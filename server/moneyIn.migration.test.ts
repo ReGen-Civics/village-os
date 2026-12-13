@@ -77,6 +77,9 @@ describe.skipIf(!configured)("the money_in migration, run twice", () => {
     expect(s.money_in.create).toMatch(/`dedupe_key` varchar\(160\)[^,]*NOT NULL/);
     expect(s.money_in.create).toMatch(/`posting_key` varchar\(191\)[^,]*NOT NULL/);
     expect(s.unit_locks.create).toMatch(/UNIQUE KEY `unit_locks_ref` \(`lock_ref`\)/);
+    expect(s.money_in.create).toMatch(/UNIQUE KEY `money_in_voice_posting` \(`voice_posting_key`\)/);
+    expect(s.money_in.create).toMatch(/`voice_posting_key` varchar\(191\)[^,]*NOT NULL/);
+    expect(s.money_in.create).toMatch(/`voice_status` varchar\(16\)[^,]*NOT NULL DEFAULT 'none'/);
     expect(s.unit_locks.create).toMatch(/`lock_ref` varchar\(160\)[^,]*NOT NULL/);
   });
 

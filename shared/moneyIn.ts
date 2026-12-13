@@ -31,9 +31,9 @@
  * Pure: no pool, no clock, no ledger. The server is `server/lib/moneyIn.ts`.
  */
 import { canonicalJson } from "./canonicalJson";
-import { INVESTMENT_EQUITY_SOURCE } from "./voiceFromMoney";
 import type { TokenRate } from "./crowdpool/model";
 import { rateFraction } from "./crowdpool/tokens";
+import { CROWDPOOL_CASH_VOICE_SOURCE, INVESTMENT_EQUITY_SOURCE, INVESTMENT_VOICE_SOURCE, voiceForUnits } from "./voiceFromMoney";
 
 /** The one token a record issues (R18). The server asserts it equals `EARNED_EQUITY` in server/lib/economy.ts. */
 export const MONEY_IN_TOKEN = "earned-equity" as const;
@@ -262,6 +262,14 @@ export interface MoneyInIssuingFields {
   tokenSlug: string;
   /** The record's own units, floored (the contract's `tokenUnitsFor` at `rateSnapshot`). */
   units: number;
+  /**
+   * Cash only: the value in the currency the village's Voice is scaled in, when
+   * the cash arrived in another one (question X6: the amount the bank actually
+   * credited, or the steward's rate that day; never a live rate). Null otherwise.
+   */
+  voiceBasisMinor: number | null;
+  /** Cash only: the currency the basis is in, frozen at recording (K25). Null otherwise. */
+  voiceCurrency: string | null;
   rateSnapshot: string;
 }
 
@@ -288,6 +296,8 @@ export function fingerprintInput(f: MoneyInIssuingFields): string {
     tokenSlug: f.tokenSlug,
     units: f.units,
     userId: f.userId,
+    voiceBasisMinor: f.voiceBasisMinor,
+    voiceCurrency: f.voiceCurrency,
   });
 }
 
@@ -302,4 +312,102 @@ export function isChannel(v: unknown): v is MoneyInChannel {
 }
 export function isStatus(v: unknown): v is MoneyInStatus {
   return typeof v === "string" && (MONEY_IN_STATUSES as readonly string[]).includes(v);
+}
+
+// ── Voice for cash (crowdpool ruling R36) ────────────────────────────────────
+
+/**
+ * The Voice sources a money-in record mints under: the investor path's
+ * `investment_voice` and a co-founder's `crowdpool_cash_voice`. Both are on
+ * `MONEY_VOICE_SOURCES`, so the per-source cash cap reads them as cash. The
+ * ledger binds them to the `money-in-voice:` key namespace both ways, as it binds
+ * the unit sources to `money-in:`.
+ */
+export const MONEY_IN_VOICE_SOURCES: readonly string[] = Object.freeze([INVESTMENT_VOICE_SOURCE, CROWDPOOL_CASH_VOICE_SOURCE]);
+
+export function moneyInVoiceSource(kind: MoneyInKind): string {
+  return kind === "investment" ? INVESTMENT_VOICE_SOURCE : CROWDPOOL_CASH_VOICE_SOURCE;
+}
+
+/**
+ * Where a record's Voice stands. Only cash earns Voice (R36; goods and other
+ * help earn none, S3), and only once its units have issued.
+ *
+ *   none      not decided yet (goods stay here: they earn none)
+ *   zero      decided, and it rounds to nothing (or the village set the dial to 0)
+ *   held      worked out and waiting: the person has not signed the membership
+ *             agreement (II.18). It issues, at this amount, once they sign
+ *   issued    posted, once, under the record's own Voice key
+ *   reversed  taken back with the record, or cancelled before it issued
+ */
+export const MONEY_IN_VOICE_STATUSES = ["none", "zero", "held", "issued", "reversed"] as const;
+export type MoneyInVoiceStatus = (typeof MONEY_IN_VOICE_STATUSES)[number];
+
+/**
+ * The Voice one cash record earns, in Voice's minor units: its value in whole
+ * units of the Voice scale's currency, times the model's `voicePerUnit`, at
+ * `cashPct` percent of it, floored at Voice's own decimals (`voiceForUnits`,
+ * the same arithmetic work Voice uses). 0 for anything that earns nothing.
+ */
+/**
+ * X6'S BOUND (coordinator, 2026-12-12, from ADV's #2500 finding: EUR 0.01 named
+ * as $9,999,999,999 issued 999,999,999.90 Voice). Cash in a currency other than
+ * the village's Voice currency names its value in that currency, and the rate
+ * that value implies must sit within X6_BAND_PCT of the reference rate: the
+ * latest one dated ON OR BEFORE the day the cash arrived and no more than
+ * X6_WINDOW_DAYS before it. A rate after that day, or older, is never used, and
+ * with none the record is refused. So the Voice is always proportional to the
+ * cash's own amount at a checked rate; no basis can multiply it.
+ */
+export const X6_BAND_PCT = 10;
+export const X6_WINDOW_DAYS = 7;
+
+/** Whether a named value sits within the band of the reference rate, and how far it is. */
+export function x6Verdict(input: {
+  amountMinor: number;
+  cashDigits: number;
+  basisMinor: number;
+  voiceDigits: number;
+  /** Voice-currency units per one cash-currency unit. */
+  referenceRate: number;
+}): { ok: boolean; impliedRate: number; deviationPct: number } {
+  const amount = input.amountMinor / 10 ** input.cashDigits;
+  const basis = input.basisMinor / 10 ** input.voiceDigits;
+  const impliedRate = amount > 0 ? basis / amount : Number.POSITIVE_INFINITY;
+  const deviationPct = input.referenceRate > 0 ? (impliedRate / input.referenceRate - 1) * 100 : Number.POSITIVE_INFINITY;
+  const ok =
+    Number.isSafeInteger(input.basisMinor) && input.basisMinor > 0 && Number.isFinite(deviationPct) && Math.abs(deviationPct) <= X6_BAND_PCT;
+  return { ok, impliedRate, deviationPct };
+}
+
+/**
+ * THE PRICE A CASH RECORD'S VOICE IS FROZEN AT (K25, option c): the saved
+ * model's voicePerUnit and the cash percent at the moment it was recorded, read
+ * back from the record. Null when no model was saved then (its Voice waits for
+ * the first model in its own currency) or the stored text does not parse.
+ */
+export interface FrozenVoicePrice {
+  voicePerUnit: number;
+  cashPct: number;
+  modelVersion: number;
+}
+
+export function frozenVoicePrice(stored: string | null): FrozenVoicePrice | null {
+  if (!stored) return null;
+  try {
+    const p = JSON.parse(stored) as Record<string, unknown>;
+    const { voicePerUnit, cashPct, modelVersion } = p;
+    if (typeof voicePerUnit !== "number" || !Number.isFinite(voicePerUnit) || voicePerUnit < 0) return null;
+    if (typeof cashPct !== "number" || !Number.isFinite(cashPct) || cashPct < 0) return null;
+    if (typeof modelVersion !== "number" || !Number.isInteger(modelVersion) || modelVersion < 1) return null;
+    return { voicePerUnit, cashPct, modelVersion };
+  } catch {
+    return null;
+  }
+}
+
+export function cashVoiceMinor(basisMinor: number, currencyDigits: number, voicePerUnit: number, cashPct: number, voiceDecimals: number): number {
+  if (!Number.isSafeInteger(basisMinor) || basisMinor <= 0) return 0;
+  const voice = voiceForUnits(basisMinor / 10 ** currencyDigits, voicePerUnit, cashPct);
+  return Math.round(voice * 10 ** voiceDecimals);
 }

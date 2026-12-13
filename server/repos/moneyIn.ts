@@ -43,6 +43,20 @@ export interface MoneyInRow {
   signedBy: string | null;
   signedAt: Date | null;
   postingKey: string;
+  voiceBasisMinor: number | null;
+  voicePostingKey: string;
+  voiceMinor: number | null;
+  voiceStatus: string;
+  voiceRateSnapshot: string | null;
+  voiceIssuedAt: Date | null;
+  voiceCurrency: string | null;
+  voicePrice: string | null;
+  voiceRef: string | null;
+  voiceRestatedBasisMinor: number | null;
+  voiceRestatedCurrency: string | null;
+  voiceRestatedRef: string | null;
+  voiceRestatedBy: string | null;
+  voiceRestatedAt: Date | null;
   noticeEndsAt: Date | null;
   issuedAt: Date | null;
   endedAt: Date | null;
@@ -53,7 +67,7 @@ export interface MoneyInRow {
 const COLUMNS =
   "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
   "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, issued_units, debt_units, written_off_units, written_off_by, written_off_note, written_off_at, rate_snapshot, fingerprint, " +
-  "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
+  "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, voice_basis_minor, voice_posting_key, voice_minor, voice_status, voice_rate_snapshot, voice_issued_at, voice_currency, voice_price, voice_ref, voice_restated_basis_minor, voice_restated_currency, voice_restated_ref, voice_restated_by, voice_restated_at, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
 
 const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
 
@@ -89,6 +103,20 @@ function toRow(r: RowDataPacket): MoneyInRow {
     signedBy: r.signed_by == null ? null : String(r.signed_by),
     signedAt: date(r.signed_at),
     postingKey: String(r.posting_key),
+    voiceBasisMinor: r.voice_basis_minor == null ? null : Number(r.voice_basis_minor),
+    voicePostingKey: String(r.voice_posting_key),
+    voiceMinor: r.voice_minor == null ? null : Number(r.voice_minor),
+    voiceStatus: String(r.voice_status ?? "none"),
+    voiceRateSnapshot: r.voice_rate_snapshot == null ? null : String(r.voice_rate_snapshot),
+    voiceIssuedAt: date(r.voice_issued_at),
+    voiceCurrency: r.voice_currency == null ? null : String(r.voice_currency),
+    voicePrice: r.voice_price == null ? null : String(r.voice_price),
+    voiceRef: r.voice_ref == null ? null : String(r.voice_ref),
+    voiceRestatedBasisMinor: r.voice_restated_basis_minor == null ? null : Number(r.voice_restated_basis_minor),
+    voiceRestatedCurrency: r.voice_restated_currency == null ? null : String(r.voice_restated_currency),
+    voiceRestatedRef: r.voice_restated_ref == null ? null : String(r.voice_restated_ref),
+    voiceRestatedBy: r.voice_restated_by == null ? null : String(r.voice_restated_by),
+    voiceRestatedAt: date(r.voice_restated_at),
     noticeEndsAt: date(r.notice_ends_at),
     issuedAt: date(r.issued_at),
     endedAt: date(r.ended_at),
@@ -119,14 +147,20 @@ export interface NewMoneyInRow {
   recordedBy: string;
   recordedAt: Date;
   postingKey: string;
+  voiceBasisMinor: number | null;
+  voicePostingKey: string;
+  voiceCurrency: string | null;
+  voicePrice: string | null;
+  voiceRef: string | null;
 }
 
 /** Insert one record. Throws ER_DUP_ENTRY when the receipt or the posting key is taken. */
 export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
   await db.query(
     "INSERT INTO money_in (id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, " +
-      "earmark, commitment_id, received_on, token_slug, units, rate_snapshot, fingerprint, status, recorded_by, recorded_at, posting_key) " +
-      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "earmark, commitment_id, received_on, token_slug, units, rate_snapshot, fingerprint, status, recorded_by, recorded_at, posting_key, " +
+      "voice_basis_minor, voice_posting_key, voice_currency, voice_price, voice_ref) " +
+      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     [
       r.id,
       r.kind,
@@ -149,6 +183,11 @@ export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
       r.recordedBy,
       r.recordedAt,
       r.postingKey,
+      r.voiceBasisMinor,
+      r.voicePostingKey,
+      r.voiceCurrency,
+      r.voicePrice,
+      r.voiceRef,
     ],
   );
 }
@@ -317,4 +356,79 @@ export async function writeOffMoneyInDebtRow(
     [owed, w.by, w.note, w.at, id, owed],
   );
   return r.affectedRows === 1;
+}
+
+/**
+ * The reference rate X6 checks a named value against: the latest stored rate for
+ * `quote` dated ON OR BEFORE `day` and no more than `windowDays` before it
+ * (units of `quote` per one unit of `base`, the table's base). The base itself
+ * is 1 on any day. Null when no rate falls in that window.
+ */
+export async function referenceRateOn(db: Db, base: string, quote: string, day: string, windowDays: number): Promise<{ rate: number; asOf: string } | null> {
+  if (quote === base) return { rate: 1, asOf: day };
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT rate, DATE_FORMAT(as_of, '%Y-%m-%d') AS as_of FROM fx_rates WHERE quote = ? AND as_of <= ? AND as_of >= DATE_SUB(?, INTERVAL ? DAY) ORDER BY as_of DESC LIMIT 1",
+    [quote, day, day, windowDays],
+  );
+  const r = rows[0];
+  return r && Number(r.rate) > 0 ? { rate: Number(r.rate), asOf: String(r.as_of) } : null;
+}
+
+/** Restate a waiting record's Voice basis (K25), once, and only while its Voice is still `none` (compare-and-set). */
+export async function restateVoiceBasisRow(
+  conn: PoolConnection,
+  id: string,
+  r: { basisMinor: number; currency: string; ref: string; by: string; at: Date },
+): Promise<boolean> {
+  const [res] = await conn.query<ResultSetHeader>(
+    "UPDATE money_in SET voice_restated_basis_minor = ?, voice_restated_currency = ?, voice_restated_ref = ?, voice_restated_by = ?, voice_restated_at = ? " +
+      "WHERE id = ? AND voice_status = 'none' AND voice_restated_basis_minor IS NULL",
+    [r.basisMinor, r.currency, r.ref, r.by, r.at, id],
+  );
+  return res.affectedRows === 1;
+}
+
+/** The record a Voice posting key names, locked. Compared byte for byte by the caller. */
+export async function lockedMoneyInRowByVoiceKey(conn: PoolConnection, voicePostingKey: string): Promise<MoneyInRow | null> {
+  const [rows] = await conn.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM money_in WHERE voice_posting_key = ? FOR UPDATE`, [voicePostingKey]);
+  return rows[0] ? toRow(rows[0]) : null;
+}
+
+/** Ids of issued records whose Voice is in one of `voiceStatuses`, oldest arrival first. */
+export async function issuedIdsWithVoiceStatus(db: Db, voiceStatuses: readonly string[]): Promise<string[]> {
+  if (voiceStatuses.length === 0) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT id FROM money_in WHERE status = 'issued' AND form = 'cash' AND voice_status IN (${voiceStatuses.map(() => "?").join(",")}) ORDER BY received_on, recorded_at, id`,
+    [...voiceStatuses],
+  );
+  return rows.map((r) => String(r.id));
+}
+
+/**
+ * Move a record's Voice from one status to another, and only from that one (the
+ * compare-and-set), writing what the move decided. Returns whether this call moved it.
+ */
+export async function moveMoneyInVoice(
+  db: Db,
+  id: string,
+  from: string,
+  to: string,
+  patch: { voiceMinor?: number; voiceRateSnapshot?: string; voiceIssuedAt?: Date } = {},
+): Promise<boolean> {
+  const sets = ["voice_status = ?"];
+  const args: unknown[] = [to];
+  if (patch.voiceMinor !== undefined) {
+    sets.push("voice_minor = ?");
+    args.push(patch.voiceMinor);
+  }
+  if (patch.voiceRateSnapshot !== undefined) {
+    sets.push("voice_rate_snapshot = ?");
+    args.push(patch.voiceRateSnapshot);
+  }
+  if (patch.voiceIssuedAt !== undefined) {
+    sets.push("voice_issued_at = ?");
+    args.push(patch.voiceIssuedAt);
+  }
+  const [res] = await db.query<ResultSetHeader>(`UPDATE money_in SET ${sets.join(", ")} WHERE id = ? AND voice_status = ?`, [...args, id, from]);
+  return res.affectedRows === 1;
 }

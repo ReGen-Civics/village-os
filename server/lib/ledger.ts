@@ -54,9 +54,9 @@ import {
 } from "../repos/tokenLedger";
 import { refusalWords } from "./refuse";
 import { USAGE_EXPIRED, USAGE_EXPIRY_SOURCE, parseExpiryPolicy, type ExpiryPolicy } from "../../shared/usageCredits";
-import { MONEY_IN_REPAY_SOURCE, MONEY_IN_SOURCES, canonicalLockRef, holdsFor, moneyInRate, moneyInSource, isForm, isKind } from "../../shared/moneyIn";
+import { MONEY_IN_REPAY_SOURCE, MONEY_IN_SOURCES, MONEY_IN_VOICE_SOURCES, canonicalLockRef, holdsFor, moneyInRate, moneyInSource, moneyInVoiceSource, isForm, isKind } from "../../shared/moneyIn";
 import { rateFraction } from "../../shared/crowdpool/tokens";
-import { lockedMoneyInRowById, lockedMoneyInRowByPostingKey } from "../repos/moneyIn";
+import { lockedMoneyInRowById, lockedMoneyInRowByPostingKey, lockedMoneyInRowByVoiceKey } from "../repos/moneyIn";
 import {
   activeLockedUnits,
   activeLocksBackedBy,
@@ -767,6 +767,31 @@ function validateLeg(input: TransferInput): { tokenType: string; amount: number 
   }
 
   /*
+   * THE SAME BINDING FOR A CASH RECORD'S VOICE (crowdpool ruling R36). The two
+   * money-in Voice sources live in the `money-in-voice:` namespace and nothing
+   * else does, so Voice for cash is only ever minted against its record.
+   */
+  if (MONEY_IN_VOICE_SOURCES.includes(foldedSource) && input.source !== foldedSource) {
+    return {
+      error:
+        `source ${JSON.stringify(input.source)} differs only in case or whitespace from the money-in Voice source ` +
+        `"${foldedSource}", and the ledger's collation cannot tell them apart. Post "${foldedSource}" exactly`,
+    };
+  }
+  const inMoneyInVoiceNamespace = /^\s*money-in-voice:/i.test(key);
+  const moneyInVoiceSourced = MONEY_IN_VOICE_SOURCES.includes(input.source);
+  if (inMoneyInVoiceNamespace !== moneyInVoiceSourced) {
+    return {
+      error: inMoneyInVoiceNamespace
+        ? `idempotency key ${JSON.stringify(key.slice(0, 60))} is in the money-in-voice: namespace, which only a cash record's own Voice issues under`
+        : `source "${input.source}" is minted only for a cash money-in record, under that record's own Voice key`,
+    };
+  }
+  if (moneyInVoiceSourced && input.allowNegative !== undefined) {
+    return { error: "a money-in Voice issue never carries a debt proof: it moves Voice out of a faucet" };
+  }
+
+  /*
    * The debt capability. Refused BEFORE any transaction opens, which is the
    * only refusal worth having: a caller who reaches this with `true`, with a
    * hand-built object, or with the wrong proof for its source moves nothing
@@ -1186,6 +1211,48 @@ async function moneyInRepayRefusal(
 }
 
 /**
+ * THE MONEY-IN VOICE LAW (crowdpool ruling R36). Voice for cash is minted against
+ * its record and nothing else: the record this Voice key names, byte for byte,
+ * must be cash whose units have issued, whose Voice money in has decided to
+ * issue (`voice_status` issued, written in the same transaction as this
+ * posting), for exactly the Voice it worked out, to its own person, in a Voice
+ * token, under its door's Voice source, out of a faucet. Whether the person has
+ * signed the membership agreement is decided before the status moves
+ * (server/lib/moneyIn.ts); a held Voice record is refused here.
+ */
+async function moneyInVoiceRefusal(
+  conn: PoolConnection,
+  input: TransferInput,
+  tokenType: string,
+  amount: number,
+  fromFaucet: boolean,
+): Promise<string | null> {
+  const row = await lockedMoneyInRowByVoiceKey(conn, input.idempotencyKey);
+  if (!row || row.voicePostingKey !== input.idempotencyKey) {
+    return `no money-in record mints Voice under ${JSON.stringify(input.idempotencyKey.slice(0, 80))}`;
+  }
+  if (row.status !== "issued" || row.form !== "cash") {
+    return `money-in record ${row.id} earns Voice only as cash whose units have issued, and it is ${row.form}, ${row.status}`;
+  }
+  if (row.voiceStatus !== "issued" || row.voiceMinor === null || amount !== row.voiceMinor) {
+    return `money-in record ${row.id}'s Voice is ${row.voiceStatus} at ${row.voiceMinor ?? "nothing"}, and this posting moves ${amount}`;
+  }
+  if (input.to !== memberAccount(row.userId)) {
+    return `money-in record ${row.id}'s Voice goes to its own person's account, and this posting pays ${JSON.stringify(input.to)}`;
+  }
+  if (tokenDef(tokenType)?.kind !== "voice") {
+    return `money-in record ${row.id} mints Voice, and ${tokenType} is not a Voice token`;
+  }
+  if (!isKind(row.kind) || input.source !== moneyInVoiceSource(row.kind)) {
+    return `money-in record ${row.id}'s Voice issues under its own door's Voice source, and this posting carries ${JSON.stringify(input.source)}`;
+  }
+  if (!fromFaucet) {
+    return `money-in record ${row.id}'s Voice issues out of the Voice faucet; "${input.from}" is not one`;
+  }
+  return null;
+}
+
+/**
  * THE UNIT-LOCK LAW (crowdpool ruling R19, Rye: "while they have the lease
  * those tokens are "locked" from transfer though still getting rights").
  *
@@ -1383,6 +1450,10 @@ async function postTransferInside(
   // The money-in law, under the same locks and just as unconditional.
   if (MONEY_IN_SOURCES.includes(input.source)) {
     const refusal = await moneyInRefusal(conn, input, tokenType, amount, fromAcct.faucet);
+    if (refusal) return { ok: false, duplicate: false, toBalance: 0, error: refusal };
+  }
+  if (MONEY_IN_VOICE_SOURCES.includes(input.source)) {
+    const refusal = await moneyInVoiceRefusal(conn, input, tokenType, amount, fromAcct.faucet);
     if (refusal) return { ok: false, duplicate: false, toBalance: 0, error: refusal };
   }
 
@@ -1685,7 +1756,8 @@ async function postTransferPairOnce(
     if (leg.allowNegative) return fail("allowNegative is illegal in a paired post: a swap may never create debt");
     // A money-in record issues one leg under its own key. Nothing about it is
     // a pair, and the money-in law is written once, in the single-leg poster.
-    if ([...MONEY_IN_SOURCES, MONEY_IN_REPAY_SOURCE].includes(String(leg.source ?? "").trim().toLowerCase())) {
+    const legSource = String(leg.source ?? "").trim().toLowerCase();
+    if (MONEY_IN_SOURCES.includes(legSource) || MONEY_IN_VOICE_SOURCES.includes(legSource) || legSource === MONEY_IN_REPAY_SOURCE) {
       return fail("a money-in issue is a single posting under its record's own key, never one leg of a pair");
     }
   }
@@ -2005,6 +2077,12 @@ export interface UnitLockOutcome {
   ok: boolean;
   /** The same lock already stood under this ref: nothing changed. */
   duplicate: boolean;
+  /**
+   * Release only: no lock was ever made under this ref. Still a refusal, so a
+   * misspelt ref never reads as released, but a fact a caller can branch on
+   * (a lease recorded before the lock door was wired has nothing to release).
+   */
+  notFound?: true;
   lockId?: string;
   error?: string;
 }
@@ -2126,7 +2204,7 @@ export async function releaseUnits(
     const existing = await lockedUnitLockByRef(conn, ref);
     if (!existing || existing.lockRef !== ref) {
       await conn.rollback();
-      return { ok: false, duplicate: false, error: `no lock stands under ${JSON.stringify(ref)}` };
+      return { ok: false, duplicate: false, notFound: true, error: `no lock stands under ${JSON.stringify(ref)}` };
     }
     if (existing.releasedAt) {
       await conn.rollback();

@@ -930,8 +930,31 @@ under, read when it would issue and again by the ledger; when the switch goes on
 once, dated on the record to the day it arrived (R24; the ledger row's own time is the
 moment of issue, K8). A record that has not issued can always end (declined, disowned,
 reversed), so bounced cash never mints. Earmarks and receipts are stored in one spelling
-each. No Voice issues from money in yet: II.18 says only a member who has signed earns
-Voice, and the signing gate is not built.
+each.
+
+**Cash earns Voice, at a village's own percent (R36).** When a cash record's units issue,
+it earns `voice.cash_pct` (default 10, II.18's "investment and dues 1/10") of the village
+model's `voicePerUnit` on its value in the village's Voice currency. Every cash record
+freezes that currency when it is recorded (coordinator ruling K25): the saved model's, else
+the one Make This Yours sets, and with neither, cash is refused; the site's default never
+stands in. Its value is its own amount, or, for cash in another currency, the value the record
+names (`voiceBasisMinor`, the bank's credit or the day's rate; question X6), which must sit
+within 10% of the reference rate dated on or before the day the cash arrived and no more
+than seven days earlier, refused with none, so no named value can multiply the cash. When a
+model is saved, its `voicePerUnit` and the cash percent are frozen into the record too, and a
+later model never re-prices it. Cash recorded before any model waits (#995) for the first
+model in its own currency; if that model counts in another, two stewards restate the value
+in it under the same band and window (`restateMoneyInVoiceBasis`), and the record keeps both.
+Goods and other help earn none (S3).
+It posts once under the record's own Voice key (`money-in-voice:`), as `investment_voice`
+or `crowdpool_cash_voice`, both MONEY sources, so the per-source cash cap reads them and a
+work-only count never does; the ledger binds them to that namespace the way it binds the
+unit sources. **Only a member who has signed earns it (II.18).** `hasSignedMembership`
+(`server/lib/membershipSigned.ts`) asks for a current, in-force alignment on the member's
+own membership letter; for anyone else the Voice waits `held` at the amount it earned, and
+`issuePendingMoneyIn` issues it once they sign. A reversal takes issued Voice back and
+cancels Voice still waiting. A crowdpool role period (`crowdpool_role`) is work, on the
+work Voice list (K5).
 
 **Units a lease backs are locked (R19).** `lockUnits` holds N units of a member's token in
 place under a reference (`lease:<id>`, stored in one spelling), naming the money-in records

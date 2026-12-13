@@ -53,6 +53,7 @@ import {
   MONEY_IN_TOKEN,
   NOTICE_DAYS,
   UNISSUED_ENDABLE,
+  cashVoiceMinor,
   fingerprintInput,
   holdsFor,
   isCampaignEarmark,
@@ -61,10 +62,16 @@ import {
   isKind,
   isStatus,
   moneyInDedupeKey,
+  X6_BAND_PCT,
+  X6_WINDOW_DAYS,
   asTokenRate,
+  frozenVoicePrice,
+  x6Verdict,
   moneyInRate,
   moneyInSource,
+  moneyInVoiceSource,
   normalizeEarmark,
+  type MoneyInVoiceStatus,
   type MoneyInChannel,
   type MoneyInForm,
   type MoneyInHold,
@@ -80,6 +87,8 @@ import {
   heldMoneyInByEarmark,
   insertMoneyIn,
   lockedCarry,
+  issuedIdsWithVoiceStatus,
+  moveMoneyInVoice,
   lockedMoneyInRowById,
   moneyInIdsInStatus,
   moneyInRowByDedupeKey,
@@ -87,6 +96,8 @@ import {
   moneyInRowsForUser,
   moneyInIdsWithDebt,
   moveMoneyIn,
+  referenceRateOn,
+  restateVoiceBasisRow,
   writeOffMoneyInDebtRow,
   setCarry,
   setMoneyInDebt,
@@ -96,7 +107,14 @@ import {
 import { lockedUnitsBackedBy, lockedUnitsNow, locksReleasedBy, releaseActiveLocksOfAccount, releaseLocksByIds } from "../repos/unitLocks";
 import { clawbacksToFaucet, mintedBySource, sourcesOfKeys } from "../repos/voiceLedger";
 import { cashTokensOn } from "./cashSwitch";
-import { EARNED_EQUITY, EQUITY_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
+import { EARNED_EQUITY, EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
+import { hasSignedMembership } from "./membershipSigned";
+import { currentModel } from "./valuationStore";
+import { readConfigDocument } from "../repos/appConfigDocs";
+import { FX_BASE } from "../../shared/money";
+import type { ValuationModel } from "../../shared/valuation";
+import { numberVar } from "./variables";
+import { CASH_VOICE_PCT_DEFAULT } from "../../shared/voiceFromMoney";
 import { balanceOf, lockLedgerAccounts, memberAccount, originalKeyOf, postTransferOn, tokenDef } from "./ledger";
 import { MONEY_IN_REPAY_SOURCE } from "../../shared/moneyIn";
 
@@ -133,7 +151,9 @@ export type MoneyInRefusalCode =
   | "signoff_recorder"
   | "held"
   | "ledger_refused"
-  | "writeoff_needs_two";
+  | "writeoff_needs_two"
+  | "currency_unset"
+  | "needs_two_stewards";
 
 export type MoneyInRefusal = { ok: false; code: MoneyInRefusalCode; error: string };
 
@@ -168,6 +188,22 @@ export interface MoneyInRecord {
   writtenOffBy: string[];
   writtenOffNote: string | null;
   writtenOffAt: string | null;
+  /** Cash only: its value in the village's Voice currency, frozen at recording (X6, K25). */
+  voiceBasisMinor: number | null;
+  /** Cash only: the village's Voice currency when it was recorded (K25). */
+  voiceCurrency: string | null;
+  /** Whether its Voice price (the model's voicePerUnit and the cash percent) was frozen at recording (K25). */
+  voicePriceFrozen: boolean;
+  /** A basis two stewards restated in the model's currency (K25), when its first model counted in another. */
+  voiceRestatedBasisMinor: number | null;
+  voiceRestatedCurrency: string | null;
+  voiceRestatedBy: string[];
+  voiceRestatedAt: string | null;
+  /** Where its Voice stands (R36): none, zero, held (unsigned, II.18), issued or reversed. */
+  voiceStatus: MoneyInVoiceStatus;
+  /** The Voice it earned, in Voice's minor units, once worked out. */
+  voiceMinor: number | null;
+  voicePostingKey: string;
   /** The ledger source the units issue under: the door the value came through. */
   source: string;
   status: MoneyInStatus;
@@ -212,6 +248,16 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
     writtenOffBy: r.writtenOffBy ? r.writtenOffBy.split(",") : [],
     writtenOffNote: r.writtenOffNote,
     writtenOffAt: iso(r.writtenOffAt),
+    voiceBasisMinor: r.voiceBasisMinor,
+    voiceCurrency: r.voiceCurrency,
+    voicePriceFrozen: frozenVoicePrice(r.voicePrice) !== null,
+    voiceRestatedBasisMinor: r.voiceRestatedBasisMinor,
+    voiceRestatedCurrency: r.voiceRestatedCurrency,
+    voiceRestatedBy: r.voiceRestatedBy ? r.voiceRestatedBy.split(",") : [],
+    voiceRestatedAt: iso(r.voiceRestatedAt),
+    voiceStatus: r.voiceStatus as MoneyInVoiceStatus,
+    voiceMinor: r.voiceMinor,
+    voicePostingKey: r.voicePostingKey,
     source: isKind(kind) && isForm(form) ? moneyInSource(kind, form) : "",
     status: (isStatus(r.status) ? r.status : "awaiting_holder_yes") as MoneyInStatus,
     fingerprint: r.fingerprint,
@@ -274,6 +320,8 @@ function fingerprintOf(r: MoneyInRow): string {
       receivedOn: r.receivedOn,
       tokenSlug: r.tokenSlug,
       units: r.units,
+      voiceBasisMinor: r.voiceBasisMinor,
+      voiceCurrency: r.voiceCurrency,
       rateSnapshot: r.rateSnapshot,
     }),
   );
@@ -323,6 +371,13 @@ export interface RecordMoneyInInput {
    * the fraction). Blank refuses: nothing is recorded until the village writes a rate.
    */
   tokensPerUnit: TokenRate | null;
+  /**
+   * Cash in a currency other than the one the village's Voice is scaled in: the
+   * value in that currency's minor units, the amount the bank actually credited or
+   * the steward's rate on the day it arrived (question X6; never a live rate).
+   * Required for such cash, ignored otherwise.
+   */
+  voiceBasisMinor?: number | null;
   recordedBy: string;
   now?: Date;
 }
@@ -389,9 +444,37 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   const dedupeKey = moneyInDedupeKey(input.channel, receiptRef);
   if (dedupeKey.length > MAX_DEDUPE_KEY) return refuse("invalid", "the receipt is too long for this channel");
 
+  // K25 and X6: cash freezes the village's Voice currency, its value in it (checked against the day's reference rate
+  // when it came in another), and, when a model is saved, the price its Voice will be worked out at.
+  let voiceBasisMinor: number | null = null;
+  let voiceCurrency: string | null = null;
+  let voicePrice: string | null = null;
+  let voiceRef: string | null = null;
+  if (input.form === "cash") {
+    const scale = await villageVoiceScale(pool);
+    if (!scale) {
+      return refuse("currency_unset", "the village has not said what currency it counts in (Make This Yours, or a saved valuation model), so no cash is recorded until it does");
+    }
+    voiceCurrency = scale.currency;
+    if (scale.currency === currency) {
+      voiceBasisMinor = amountMinor;
+    } else {
+      const named = Number(input.voiceBasisMinor);
+      if (input.voiceBasisMinor === null || input.voiceBasisMinor === undefined || !Number.isSafeInteger(named) || named <= 0) {
+        return refuse("invalid", `cash in ${currency} names its value in ${scale.currency}, the currency the village's Voice is counted in (the amount the bank credited, or the day's rate)`);
+      }
+      const checked = await x6Reference(pool, { amountMinor, cashCurrency: currency, basisMinor: named, basisCurrency: scale.currency, receivedOn: input.receivedOn });
+      if (!checked.ok) return refuse("invalid", checked.error);
+      voiceBasisMinor = named;
+      voiceRef = checked.ref;
+    }
+    if (scale.model) voicePrice = canonicalJson({ cashPct: cashVoicePct(), modelVersion: scale.model.version, voicePerUnit: scale.model.voicePerUnit });
+  }
+
   const id = randomUUID();
   const postingKey = keys.moneyIn(villageId(), id);
-  const tooLong = keyTooLong(postingKey);
+  const voicePostingKey = keys.moneyInVoice(villageId(), id);
+  const tooLong = keyTooLong(postingKey) ?? keyTooLong(voicePostingKey);
   if (tooLong) return refuse("invalid", tooLong);
 
   const rateSnapshot = canonicalJson({ currencyDigits, tokenDecimals, tokensPerUnit: rate });
@@ -410,12 +493,14 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
     receivedOn: input.receivedOn,
     tokenSlug: MONEY_IN_TOKEN,
     units,
+    voiceBasisMinor,
+    voiceCurrency,
     rateSnapshot,
   };
   const fingerprint = sha256(fingerprintInput(fields));
 
   try {
-    await insertMoneyIn(pool, { ...fields, dedupeKey, fingerprint, status: "awaiting_holder_yes", recordedBy, recordedAt: now, postingKey });
+    await insertMoneyIn(pool, { ...fields, dedupeKey, fingerprint, status: "awaiting_holder_yes", recordedBy, recordedAt: now, postingKey, voicePostingKey, voicePrice, voiceRef });
   } catch (e: any) {
     if (e?.code !== "ER_DUP_ENTRY") throw e;
     const existing = await moneyInRowByDedupeKey(pool, dedupeKey);
@@ -693,6 +778,7 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
   }
   const to = memberAccount(first.userId);
 
+  let issuedDuplicate = false;
   for (let attempt = 1; ; attempt++) {
     const conn = await pool.getConnection();
     try {
@@ -763,9 +849,8 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
       await setCarry(conn, where.key, step.carry);
       await moveMoneyIn(conn, id, "signed_off", "issued", { issuedAt: at ?? new Date() });
       await conn.commit();
-      // Read back on this connection: a second one from the pool while this is held starves a busy pool (ADV).
-      const after = (await moneyInRowById(conn, id)) as MoneyInRow;
-      return { ok: true, duplicate, record: toRecord(after) };
+      issuedDuplicate = duplicate;
+      break;
     } catch (e) {
       try { await conn.rollback(); } catch { /* already rolled back */ }
       if (!lostConcurrencyRace(e) || attempt >= 3) throw e;
@@ -774,6 +859,11 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
       conn.release();
     }
   }
+  // With the issue's connection released: cash Voice follows its units (R36) in its own keyed step, which takes its
+  // own connection and locks, so it never runs while the issue holds one (ADV). A refusal there never undoes the units.
+  if (first.form === "cash") await issueMoneyInVoice(pool, id, at ?? new Date());
+  const after = (await moneyInRowById(pool, id)) as MoneyInRow;
+  return { ok: true, duplicate: issuedDuplicate, record: toRecord(after) };
 }
 
 export interface PendingOutcome {
@@ -787,6 +877,8 @@ export interface PendingOutcome {
   refused: Array<{ id: string; error: string }>;
   /** Reversed records whose debt a repayment paid down in this run (K17). */
   debtsPaid: string[];
+  /** Cash records whose Voice issued in this run (a held one whose person has since signed, among them). */
+  voiceIssued: string[];
 }
 
 /**
@@ -795,7 +887,7 @@ export interface PendingOutcome {
  * times: every move is a compare-and-set and every issue is keyed.
  */
 export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): Promise<PendingOutcome> {
-  const out: PendingOutcome = { noticeEnded: [], released: [], reheld: [], issued: [], refused: [], debtsPaid: [] };
+  const out: PendingOutcome = { noticeEnded: [], released: [], reheld: [], issued: [], refused: [], debtsPaid: [], voiceIssued: [] };
   const switchOn = cashTokensOn();
   // A member notice that ran its seven days with no vote stopping it goes on, into a hold or to issue.
   for (const id of await moneyInIdsInStatus(pool, ["in_notice"])) {
@@ -822,7 +914,229 @@ export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): P
     else out.refused.push({ id, error: issued.error });
   }
   out.debtsPaid = await collectMoneyInDebts(pool);
+  // Voice for issued cash still waiting: worked out, or held for a person who has since signed (II.18, US10.3).
+  for (const id of await issuedIdsWithVoiceStatus(pool, ["none", "held"])) {
+    const v = await issueMoneyInVoice(pool, id, now);
+    if (v.ok && v.status === "issued" && !v.duplicate) out.voiceIssued.push(id);
+  }
   return out;
+}
+
+// ── Voice for cash (crowdpool ruling R36) ───────────────────────────────────
+
+/**
+ * THE VILLAGE'S VOICE CURRENCY (K25): the saved model's when the village has
+ * adopted one, else the currency its founder chose in Make This Yours. Never the
+ * site's default and never the cash's own: with neither set, null, and cash is
+ * refused. `model` is the saved model, or null before one exists.
+ */
+async function villageVoiceScale(pool: Pool): Promise<{ currency: string; model: ValuationModel | null } | null> {
+  const doc = await readConfigDocument<{ project?: { fiatCurrency?: string } }>(pool, "brand");
+  const chosen = String(doc?.project?.fiatCurrency ?? "").trim().toUpperCase();
+  const model = await currentModel(pool, /^[A-Z]{3}$/.test(chosen) ? chosen : "XXX");
+  if (model.version > 0) return { currency: model.currency, model };
+  return /^[A-Z]{3}$/.test(chosen) ? { currency: chosen, model: null } : null;
+}
+
+/**
+ * X6'S CHECK: the value a record names in another currency, against the latest
+ * reference rate dated on or before the day the cash arrived and no more than
+ * X6_WINDOW_DAYS before it, within X6_BAND_PCT. Returns the reference it used,
+ * frozen with the record, or the refusal in words.
+ */
+async function x6Reference(
+  pool: Pool,
+  i: { amountMinor: number; cashCurrency: string; basisMinor: number; basisCurrency: string; receivedOn: string },
+): Promise<{ ok: true; ref: string } | { ok: false; error: string }> {
+  const cash = await referenceRateOn(pool, FX_BASE, i.cashCurrency, i.receivedOn, X6_WINDOW_DAYS);
+  const basis = await referenceRateOn(pool, FX_BASE, i.basisCurrency, i.receivedOn, X6_WINDOW_DAYS);
+  if (!cash || !basis) {
+    return {
+      ok: false,
+      error: `no reference rate from ${i.cashCurrency} to ${i.basisCurrency} is dated on ${i.receivedOn} or in the ${X6_WINDOW_DAYS} days before it, so the value it names cannot be checked; record it once a rate for that day is known`,
+    };
+  }
+  const referenceRate = basis.rate / cash.rate;
+  const verdict = x6Verdict({ amountMinor: i.amountMinor, cashDigits: minorDigits(i.cashCurrency), basisMinor: i.basisMinor, voiceDigits: minorDigits(i.basisCurrency), referenceRate });
+  if (!verdict.ok) {
+    return {
+      ok: false,
+      error: `the value named in ${i.basisCurrency} implies ${verdict.impliedRate.toPrecision(6)} per ${i.cashCurrency}, ${Math.abs(verdict.deviationPct).toFixed(1)}% from the reference rate of ${referenceRate.toPrecision(6)}; it must be within ${X6_BAND_PCT}%`,
+    };
+  }
+  return { ok: true, ref: canonicalJson({ basisAsOf: basis.asOf, cashAsOf: cash.asOf, impliedRate: verdict.impliedRate, referenceRate }) };
+}
+
+/** The village's cash Voice percent (`voice.cash_pct`), its platform default when the dial cannot be read. */
+export function cashVoicePct(): number {
+  try {
+    return numberVar("voice.cash_pct");
+  } catch {
+    return CASH_VOICE_PCT_DEFAULT;
+  }
+}
+
+export type VoiceOutcome = { ok: true; status: MoneyInVoiceStatus; duplicate: boolean; waiting?: string } | MoneyInRefusal;
+
+/**
+ * THE VOICE A CASH RECORD EARNS, issued once its units have (R36).
+ *
+ * Worked out once, the first time it is asked: the cash's value in the currency
+ * the village's Voice is scaled in (the record's own amount, or its X6 basis),
+ * times the model's `voicePerUnit`, at `voice.cash_pct` percent, floored at
+ * Voice's decimals, and the rates it used kept on the record. Then:
+ *
+ *   - the village has adopted no valuation model yet: it stays `none`, worked
+ *     out by nothing, the same guard that keeps work Voice off a pay line (#995),
+ *     and `issuePendingMoneyIn` works it out once a model is saved;
+ *   - rounds to nothing, or the dial is 0: `zero`, and nothing ever posts;
+ *   - the person has NOT signed the membership agreement: `held` at that amount
+ *     (II.18; voice-from-money US10.3), and `issuePendingMoneyIn` issues it once
+ *     they have signed. Nothing about the units waits on this;
+ *   - otherwise it posts, once, from the Voice faucet under the record's own Voice
+ *     key and its door's Voice source, which the cash cap reads as money.
+ *
+ * Goods earn none (S3) and are never asked. Safe to call any number of times.
+ */
+export async function issueMoneyInVoice(pool: Pool, id: string, now: Date = new Date()): Promise<VoiceOutcome> {
+  const row = await moneyInRowById(pool, id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  const status = row.voiceStatus as MoneyInVoiceStatus;
+  if (row.form !== "cash" || row.status !== "issued") return { ok: true, status, duplicate: true };
+  if (status !== "none" && status !== "held") return { ok: true, status, duplicate: true };
+  let voiceMinor = row.voiceMinor ?? 0;
+  if (status === "none") {
+    const priced = await voicePricing(pool, row);
+    if (!priced.ok) return { ok: true, status: "none", duplicate: true, waiting: priced.waiting };
+    voiceMinor = cashVoiceMinor(priced.basisMinor, minorDigits(priced.currency), priced.voicePerUnit, priced.cashPct, decimalsFor(VILLAGE_VOICE));
+    const snapshot = canonicalJson({ basisMinor: priced.basisMinor, cashPct: priced.cashPct, currency: priced.currency, frozenAtRecording: priced.frozen, modelVersion: priced.modelVersion, voicePerUnit: priced.voicePerUnit });
+    if (voiceMinor <= 0) {
+      await moveMoneyInVoice(pool, id, "none", "zero", { voiceMinor: 0, voiceRateSnapshot: snapshot });
+      return { ok: true, status: "zero", duplicate: false };
+    }
+    if (!(await hasSignedMembership(pool, row.userId, now))) {
+      await moveMoneyInVoice(pool, id, "none", "held", { voiceMinor, voiceRateSnapshot: snapshot });
+      return { ok: true, status: "held", duplicate: false };
+    }
+    if (!(await moveMoneyInVoice(pool, id, "none", "held", { voiceMinor, voiceRateSnapshot: snapshot }))) {
+      const now2 = (await moneyInRowById(pool, id)) as MoneyInRow;
+      return { ok: true, status: now2.voiceStatus as MoneyInVoiceStatus, duplicate: true };
+    }
+  } else if (!(await hasSignedMembership(pool, row.userId, now))) {
+    return { ok: true, status: "held", duplicate: true };
+  }
+  // From `held`, with the person signed: post it, and mark it issued in the same transaction.
+  const to = memberAccount(row.userId);
+  for (let attempt = 1; ; attempt++) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await lockLedgerAccounts(conn, VOICE_MINT, to);
+      const locked = await lockedMoneyInRowById(conn, id);
+      if (!locked || locked.voiceStatus !== "held" || locked.voiceMinor === null) {
+        await conn.rollback();
+        return { ok: true, status: (locked?.voiceStatus ?? status) as MoneyInVoiceStatus, duplicate: true };
+      }
+      await moveMoneyInVoice(conn, id, "held", "issued", { voiceIssuedAt: now });
+      const posted = await postTransferOn(conn, {
+        from: VOICE_MINT,
+        to,
+        tokenType: VILLAGE_VOICE,
+        amount: locked.voiceMinor,
+        source: moneyInVoiceSource(locked.kind as MoneyInKind),
+        sourceRef: locked.id,
+        description: `Voice for cash received ${locked.receivedOn}`,
+        idempotencyKey: keys.moneyInVoice(villageId(), locked.id),
+      });
+      if (!posted.ok) {
+        await conn.rollback();
+        return refuse("ledger_refused", posted.error ?? "the ledger refused the Voice");
+      }
+      await conn.commit();
+      return { ok: true, status: "issued", duplicate: posted.duplicate };
+    } catch (e) {
+      try { await conn.rollback(); } catch { /* already rolled back */ }
+      if (!lostConcurrencyRace(e) || attempt >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 25 * attempt + Math.floor(Math.random() * 25)));
+    } finally {
+      conn.release();
+    }
+  }
+}
+
+/**
+ * WHAT A CASH RECORD'S VOICE IS WORKED OUT AT (K25, option c). A price frozen at
+ * recording is used as it stands, whatever model came later. With none (cash
+ * recorded before any model), it waits for a saved model (#995) and is priced at
+ * that model only when the model counts in the record's frozen currency, or in
+ * the currency two stewards restated its basis in. Otherwise it waits, and says
+ * why: nothing guesses a conversion.
+ */
+async function voicePricing(
+  pool: Pool,
+  row: MoneyInRow,
+): Promise<
+  | { ok: true; basisMinor: number; currency: string; voicePerUnit: number; cashPct: number; modelVersion: number; frozen: boolean }
+  | { ok: false; waiting: string }
+> {
+  const currency = row.voiceCurrency;
+  const basis = row.voiceBasisMinor;
+  if (!currency || basis === null) return { ok: false, waiting: "this record froze no Voice currency or value, so its Voice cannot be worked out" };
+  const frozen = frozenVoicePrice(row.voicePrice);
+  if (frozen) return { ok: true, basisMinor: basis, currency, voicePerUnit: frozen.voicePerUnit, cashPct: frozen.cashPct, modelVersion: frozen.modelVersion, frozen: true };
+  const scale = await villageVoiceScale(pool);
+  const model = scale?.model ?? null;
+  if (!model) return { ok: false, waiting: "the village has saved no valuation model yet, so no Voice is worked out (#995)" };
+  const now = { voicePerUnit: model.voicePerUnit, cashPct: cashVoicePct(), modelVersion: model.version, frozen: false };
+  if (model.currency === currency) return { ok: true, basisMinor: basis, currency, ...now };
+  if (row.voiceRestatedBasisMinor !== null && row.voiceRestatedCurrency === model.currency) {
+    return { ok: true, basisMinor: row.voiceRestatedBasisMinor, currency: model.currency, ...now };
+  }
+  return { ok: false, waiting: `its value is in ${currency} and the village's model counts in ${model.currency}: two stewards restate it in ${model.currency}` };
+}
+
+/**
+ * RESTATE A WAITING RECORD'S VOICE BASIS (K25): only for cash recorded before any
+ * model whose first model counts in another currency, only by two different
+ * stewards (both live holders of the power the caller passes), and held to X6's
+ * band and window in the model's currency. The record keeps both bases.
+ */
+export async function restateMoneyInVoiceBasis(
+  pool: Pool,
+  input: { id: string; basisMinor: number; by: readonly [string, string]; stewardHolders: readonly string[]; now?: Date },
+): Promise<MoveOutcome> {
+  const by = (input.by ?? []).map((v) => String(v ?? "").trim());
+  if (by.length !== 2 || by.some((v) => v === "" || v.includes(",") || v.length > 64)) return refuse("needs_two_stewards", "a basis is restated by two stewards together, each named");
+  if (by[0] === by[1]) return refuse("needs_two_stewards", "a basis is restated by two different stewards, never one person twice");
+  const holders = new Set((input.stewardHolders ?? []).map((v) => String(v)));
+  if (!holders.has(by[0]) || !holders.has(by[1])) return refuse("needs_two_stewards", "both who restate a basis hold the steward's power");
+  const row = await moneyInRowById(pool, input.id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  if (row.form !== "cash" || row.voiceStatus !== "none") return refuse("wrong_state", `money-in record ${row.id} has no Voice waiting to be worked out`);
+  if (frozenVoicePrice(row.voicePrice)) return refuse("wrong_state", `money-in record ${row.id} froze its Voice price when it was recorded, so its basis stands`);
+  if (row.voiceRestatedBasisMinor !== null) return { ok: true, duplicate: true, record: toRecord(row) };
+  const scale = await villageVoiceScale(pool);
+  const model = scale?.model ?? null;
+  if (!model) return refuse("wrong_state", "the village has saved no valuation model yet: the record's Voice waits for one, in its own currency");
+  if (model.currency === row.voiceCurrency) return refuse("wrong_state", `the village's model counts in ${model.currency}, the record's own Voice currency, so nothing needs restating`);
+  const named = Number(input.basisMinor);
+  if (!Number.isSafeInteger(named) || named <= 0) return refuse("invalid", `the restated value is a positive whole number of ${model.currency} minor units`);
+  const checked = await x6Reference(pool, { amountMinor: row.amountMinor, cashCurrency: row.currency, basisMinor: named, basisCurrency: model.currency, receivedOn: row.receivedOn });
+  if (!checked.ok) return refuse("invalid", checked.error);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await lockedMoneyInRowById(conn, row.id);
+    const done = await restateVoiceBasisRow(conn, row.id, { basisMinor: named, currency: model.currency, ref: checked.ref, by: by.join(","), at: input.now ?? new Date() });
+    await conn.commit();
+    const after = (await moneyInRowById(conn, row.id)) as MoneyInRow;
+    return { ok: true, duplicate: !done, record: toRecord(after) };
+  } catch (e) {
+    try { await conn.rollback(); } catch { /* already rolled back */ }
+    throw e;
+  } finally {
+    conn.release();
+  }
 }
 
 // ── Reverse ─────────────────────────────────────────────────────────────────
@@ -895,6 +1209,7 @@ export async function reverseMoneyIn(pool: Pool, input: { id: string; by: string
     } else {
       const partial = await reverseIntoDebt(pool, current, issued, ending);
       if (!partial.ok) return partial;
+      await reverseItsVoice(pool, current.id, reason);
       await tellLeaseOwners(pool, current.id, reason);
       return { ok: true, duplicate: false, record: toRecord((await moneyInRowById(pool, current.id)) as MoneyInRow) };
     }
@@ -922,8 +1237,24 @@ export async function reverseMoneyIn(pool: Pool, input: { id: string; by: string
       conn.release();
     }
   }
+  await reverseItsVoice(pool, current.id, reason);
   await tellLeaseOwners(pool, current.id, reason);
   return { ok: true, duplicate, record: toRecord((await moneyInRowById(pool, current.id)) as MoneyInRow) };
+}
+
+/**
+ * An issued record's Voice comes back with its units, on the whole reversal and
+ * on one that leaves a debt (K17) alike: posted Voice through the ledger's
+ * reversal, waiting Voice cancelled.
+ */
+async function reverseItsVoice(pool: Pool, id: string, reason: string): Promise<void> {
+  const withVoice = (await moneyInRowById(pool, id)) as MoneyInRow;
+  if (withVoice.voiceStatus === "issued") {
+    const back = await reverse(pool, withVoice.voicePostingKey, { from: memberAccount(withVoice.userId), to: VOICE_MINT, tokenSlug: VILLAGE_VOICE, note: reason.slice(0, 200) });
+    if (back.ok) await moveMoneyInVoice(pool, id, "issued", "reversed");
+  } else if (withVoice.voiceStatus === "held" || withVoice.voiceStatus === "none") {
+    await moveMoneyInVoice(pool, id, withVoice.voiceStatus, "reversed");
+  }
 }
 
 /**

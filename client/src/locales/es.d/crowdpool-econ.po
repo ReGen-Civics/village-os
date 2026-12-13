@@ -1,0 +1,14 @@
+# needs-native-review: the cash Voice dial (crowdpool R36), 12 Dec 2026
+msgctxt "game variable voice.cash_pct, label"
+msgid "Voice for cash, as a share of the work rate"
+msgstr "Voz por efectivo, como parte de la tasa del trabajo"
+
+# needs-native-review: the cash Voice dial (crowdpool R36), 12 Dec 2026
+msgctxt "game variable voice.cash_pct, description"
+msgid "How much Voice one unit of cash earns, as a percent of what one unit of paid work earns. It applies to cash from the investor path and to a co-founder's crowdpool cash alike; goods and other help earn no Voice from it. The Voice issues when the cash's own units issue, and waits with them while the village's legal switch for cash holds them. Only a member who has signed the membership agreement earns Voice, so a member who has not signed keeps it waiting until they do. At the default of 10, cash earns a tenth of what the same value of work earns. Set it to 0 and cash earns no Voice."
+msgstr "Cuánta Voz gana una unidad de efectivo, como porcentaje de lo que gana una unidad de trabajo pagado. Se aplica por igual al efectivo de la ruta de inversión y al efectivo de un cofundador en el crowdpool; los bienes y otras ayudas no ganan Voz por esto. La Voz se emite cuando se emiten las unidades del propio efectivo, y espera con ellas mientras el interruptor legal de la aldea para el efectivo las retiene. Solo gana Voz un miembro que firmó el acuerdo de membresía, así que la de un miembro que no ha firmado espera hasta que firme. Con el valor por defecto de 10, el efectivo gana una décima parte de lo que gana el mismo valor en trabajo. Ponlo en 0 y el efectivo no gana Voz."
+
+# needs-native-review: the cash Voice dial (crowdpool R36), 12 Dec 2026
+msgctxt "game variable unit"
+msgid "% of the work rate"
+msgstr "% de la tasa del trabajo"

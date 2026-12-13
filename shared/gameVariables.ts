@@ -990,6 +990,24 @@ export const VARIABLES: VariableDef[] = [
     unit: "equity",
   },
   {
+    // R36 (Rye, 2026-12-12): "build a switch to set at what % voice is issued
+    // for cash". A percent of the village model's `voicePerUnit`, the same
+    // scale work Voice reads, so the two never drift. 10 is constitution
+    // II.18's "investment and dues 1/10" (`CASH_VOICE_PCT_DEFAULT`,
+    // shared/voiceFromMoney.ts). Read by server/lib/moneyIn.ts when a cash
+    // record's units issue.
+    key: "voice.cash_pct",
+    category: "The Mint",
+    label: "Voice for cash, as a share of the work rate",
+    description:
+      "How much Voice one unit of cash earns, as a percent of what one unit of paid work earns. It applies to cash from the investor path and to a co-founder's crowdpool cash alike; goods and other help earn no Voice from it. The Voice issues when the cash's own units issue, and waits with them while the village's legal switch for cash holds them. Only a member who has signed the membership agreement earns Voice, so a member who has not signed keeps it waiting until they do. At the default of 10, cash earns a tenth of what the same value of work earns. Set it to 0 and cash earns no Voice.",
+    type: "percentage",
+    default: "10",
+    min: 0,
+    max: 100,
+    unit: "% of the work rate",
+  },
+  {
     key: "economy.claims_week_days",
     category: "The Mint",
     label: "How many days Claims Week stays open",
