@@ -100,6 +100,7 @@ import {
   referenceRateOn,
   restateVoiceBasisRow,
   setWriteOffFirstKey,
+  setRestateFirstKey,
   writeOffMoneyInDebtRow,
   setCarry,
   setMoneyInDebt,
@@ -201,6 +202,10 @@ export interface MoneyInRecord {
   voiceRestatedCurrency: string | null;
   voiceRestatedBy: string[];
   voiceRestatedAt: string | null;
+  /** A restatement waiting for its second steward (K25): who pressed first, at what value, and when. */
+  restateFirstBy: string | null;
+  restateFirstBasisMinor: number | null;
+  restateFirstAt: string | null;
   /** Where its Voice stands (R36): none, zero, held (unsigned, II.18), issued or reversed. */
   voiceStatus: MoneyInVoiceStatus;
   /** The Voice it earned, in Voice's minor units, once worked out. */
@@ -260,6 +265,9 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
     voiceRestatedCurrency: r.voiceRestatedCurrency,
     voiceRestatedBy: r.voiceRestatedBy ? r.voiceRestatedBy.split(",") : [],
     voiceRestatedAt: iso(r.voiceRestatedAt),
+    restateFirstBy: r.restateFirstBy,
+    restateFirstBasisMinor: r.restateFirstBasisMinor,
+    restateFirstAt: iso(r.restateFirstAt),
     voiceStatus: r.voiceStatus as MoneyInVoiceStatus,
     voiceMinor: r.voiceMinor,
     voicePostingKey: r.voicePostingKey,
@@ -1102,6 +1110,85 @@ async function voicePricing(
   return { ok: false, waiting: `its value is in ${currency} and the village's model counts in ${model.currency}: two stewards restate it in ${model.currency}` };
 }
 
+/** Whether a record's Voice basis may be restated at a value (K25), and the X6 reference it is checked against. Reads only. */
+type RestatementCheck =
+  | { ok: true; done: true; row: MoneyInRow }
+  | { ok: true; done: false; row: MoneyInRow; named: number; currency: string; ref: string }
+  | MoneyInRefusal;
+
+async function restatementCheck(pool: Pool, id: string, basisMinor: unknown): Promise<RestatementCheck> {
+  const row = await moneyInRowById(pool, id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  if (row.form !== "cash" || row.voiceStatus !== "none") return refuse("wrong_state", `money-in record ${row.id} has no Voice waiting to be worked out`);
+  if (frozenVoicePrice(row.voicePrice)) return refuse("wrong_state", `money-in record ${row.id} froze its Voice price when it was recorded, so its basis stands`);
+  if (row.voiceRestatedBasisMinor !== null) return { ok: true, done: true, row };
+  const scale = await villageVoiceScale(pool);
+  const model = scale?.model ?? null;
+  if (!model) return refuse("wrong_state", "the village has saved no valuation model yet: the record's Voice waits for one, in its own currency");
+  if (model.currency === row.voiceCurrency) return refuse("wrong_state", `the village's model counts in ${model.currency}, the record's own Voice currency, so nothing needs restating`);
+  const named = Number(basisMinor);
+  if (!Number.isSafeInteger(named) || named <= 0) return refuse("invalid", `the restated value is a positive whole number of ${model.currency} minor units`);
+  const checked = await x6Reference(pool, { amountMinor: row.amountMinor, cashCurrency: row.currency, basisMinor: named, basisCurrency: model.currency, receivedOn: row.receivedOn });
+  if (!checked.ok) return refuse("invalid", checked.error);
+  return { ok: true, done: false, row, named, currency: model.currency, ref: checked.ref };
+}
+
+/**
+ * A RESTATEMENT BY TWO PRESSES (K25, through the stewards' route). The first steward's
+ * press records their key and the value they name, once the value passes X6; a second
+ * press by ANOTHER person (K26: not the same account and no address naming the same
+ * person) at the SAME value restates the basis with both names. The same person again,
+ * or anyone naming a different value, replaces the first key: two people agree on one
+ * number. Decided under the record's row lock and committed before the restatement runs
+ * on its own connection, so no connection is held while another is asked for.
+ */
+export type RestatementPress = { ok: true; stage: "first" | "done"; duplicate: boolean; record: MoneyInRecord } | MoneyInRefusal;
+
+export async function pressMoneyInRestatement(
+  pool: Pool,
+  input: { id: string; by: string; byKeys: readonly string[]; basisMinor: unknown; stewardHolders: readonly string[]; now?: Date },
+): Promise<RestatementPress> {
+  const by = String(input.by ?? "").trim();
+  if (by === "" || by.includes(",") || by.length > 64) return refuse("needs_two_stewards", "a restatement press names its steward");
+  if (!new Set((input.stewardHolders ?? []).map(String)).has(by)) return refuse("needs_two_stewards", "only a holder of the steward's power restates a basis");
+  const check = await restatementCheck(pool, input.id, input.basisMinor);
+  if (!check.ok) return check;
+  if (check.done) return { ok: true, stage: "done", duplicate: true, record: toRecord(check.row) };
+  const me = { id: by, keys: Array.from(new Set((input.byKeys ?? []).map(String))) };
+  const conn = await pool.getConnection();
+  let second: string | null = null;
+  let firstPress: { duplicate: boolean } | null = null;
+  try {
+    await conn.beginTransaction();
+    const row = await lockedMoneyInRowById(conn, input.id);
+    if (!row) {
+      await conn.rollback();
+      return refuse("not_found", "no such money-in record");
+    }
+    if (row.voiceRestatedBasisMinor !== null) {
+      await conn.rollback();
+      return { ok: true, stage: "done", duplicate: true, record: toRecord(row) };
+    }
+    const first = row.restateFirstBy ? { id: row.restateFirstBy, keys: parseKeys(row.restateFirstKeys) } : null;
+    const same = first !== null && samePerson(first, me);
+    if (!first || same || row.restateFirstBasisMinor !== check.named) {
+      await setRestateFirstKey(conn, row.id, { by, keys: JSON.stringify(me.keys), basisMinor: check.named, at: input.now ?? new Date() });
+      firstPress = { duplicate: same && row.restateFirstBasisMinor === check.named };
+    } else {
+      second = first.id;
+    }
+    await conn.commit();
+  } catch (e) {
+    try { await conn.rollback(); } catch { /* already rolled back */ }
+    throw e;
+  } finally {
+    conn.release();
+  }
+  if (firstPress) return { ok: true, stage: "first", duplicate: firstPress.duplicate, record: toRecord((await moneyInRowById(pool, input.id)) as MoneyInRow) };
+  const done = await restateMoneyInVoiceBasis(pool, { id: input.id, basisMinor: check.named, by: [second!, by], stewardHolders: input.stewardHolders, now: input.now });
+  return done.ok ? { ok: true, stage: "done", duplicate: done.duplicate, record: done.record } : done;
+}
+
 /**
  * RESTATE A WAITING RECORD'S VOICE BASIS (K25): only for cash recorded before any
  * model whose first model counts in another currency, only by two different
@@ -1117,19 +1204,12 @@ export async function restateMoneyInVoiceBasis(
   if (by[0] === by[1]) return refuse("needs_two_stewards", "a basis is restated by two different stewards, never one person twice");
   const holders = new Set((input.stewardHolders ?? []).map((v) => String(v)));
   if (!holders.has(by[0]) || !holders.has(by[1])) return refuse("needs_two_stewards", "both who restate a basis hold the steward's power");
-  const row = await moneyInRowById(pool, input.id);
-  if (!row) return refuse("not_found", "no such money-in record");
-  if (row.form !== "cash" || row.voiceStatus !== "none") return refuse("wrong_state", `money-in record ${row.id} has no Voice waiting to be worked out`);
-  if (frozenVoicePrice(row.voicePrice)) return refuse("wrong_state", `money-in record ${row.id} froze its Voice price when it was recorded, so its basis stands`);
-  if (row.voiceRestatedBasisMinor !== null) return { ok: true, duplicate: true, record: toRecord(row) };
-  const scale = await villageVoiceScale(pool);
-  const model = scale?.model ?? null;
-  if (!model) return refuse("wrong_state", "the village has saved no valuation model yet: the record's Voice waits for one, in its own currency");
-  if (model.currency === row.voiceCurrency) return refuse("wrong_state", `the village's model counts in ${model.currency}, the record's own Voice currency, so nothing needs restating`);
-  const named = Number(input.basisMinor);
-  if (!Number.isSafeInteger(named) || named <= 0) return refuse("invalid", `the restated value is a positive whole number of ${model.currency} minor units`);
-  const checked = await x6Reference(pool, { amountMinor: row.amountMinor, cashCurrency: row.currency, basisMinor: named, basisCurrency: model.currency, receivedOn: row.receivedOn });
-  if (!checked.ok) return refuse("invalid", checked.error);
+  const check = await restatementCheck(pool, input.id, input.basisMinor);
+  if (!check.ok) return check;
+  if (check.done) return { ok: true, duplicate: true, record: toRecord(check.row) };
+  const { row, named } = check;
+  const model = { currency: check.currency };
+  const checked = { ref: check.ref };
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();

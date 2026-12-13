@@ -111,6 +111,8 @@ const ALLOWED = {
     "The crowdpool, reversing money in that never arrived (K17). Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
   "POST /api/admin/crowdpool/money-in/:id/decline":
     "The crowdpool, a sign-off holder declining money in before it issues. Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
+  "POST /api/admin/crowdpool/money-in/:id/restate-voice":
+    "The crowdpool, K25's two-steward restatement of a money-in Voice basis. Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
   "POST /api/admin/crowdpool/money-in/:id/write-off":
     "The crowdpool, K24's two-steward write-off of a reversed record's debt. Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
   "POST /api/admin/backup/heartbeat":

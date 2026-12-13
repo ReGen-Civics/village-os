@@ -57,7 +57,9 @@
 --                   X6 reference rate the basis was checked against. A record
 --                   recorded before any model, whose first model counts in
 --                   another currency, has its basis restated by two stewards
---                   (voice_restated_*), and keeps both bases
+--                   (voice_restated_*), and keeps both bases. restate_first_* is
+--                   the first steward's press and value, waiting for a second,
+--                   different person's press at the same value (K26 keys)
 --   posting_key     the one ledger idempotency key the record issues under,
 --                   fixed when it is recorded. The ledger finds the record by
 --                   this key and refuses an issuing posting under any other
@@ -140,6 +142,10 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `voice_restated_ref` text NULL,
   `voice_restated_by` varchar(140) NULL,
   `voice_restated_at` datetime NULL,
+  `restate_first_by` varchar(64) NULL,
+  `restate_first_keys` text NULL,
+  `restate_first_basis_minor` bigint NULL,
+  `restate_first_at` datetime NULL,
   `notice_ends_at` datetime NULL,
   `issued_at` datetime NULL,
   `ended_at` datetime NULL,

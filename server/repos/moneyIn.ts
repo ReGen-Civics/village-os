@@ -61,6 +61,10 @@ export interface MoneyInRow {
   voiceRestatedRef: string | null;
   voiceRestatedBy: string | null;
   voiceRestatedAt: Date | null;
+  restateFirstBy: string | null;
+  restateFirstKeys: string | null;
+  restateFirstBasisMinor: number | null;
+  restateFirstAt: Date | null;
   noticeEndsAt: Date | null;
   issuedAt: Date | null;
   endedAt: Date | null;
@@ -71,7 +75,7 @@ export interface MoneyInRow {
 const COLUMNS =
   "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
   "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, issued_units, debt_units, written_off_units, written_off_by, written_off_note, written_off_at, writeoff_first_by, writeoff_first_keys, writeoff_first_note, writeoff_first_at, rate_snapshot, fingerprint, " +
-  "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, voice_basis_minor, voice_posting_key, voice_minor, voice_status, voice_rate_snapshot, voice_issued_at, voice_currency, voice_price, voice_ref, voice_restated_basis_minor, voice_restated_currency, voice_restated_ref, voice_restated_by, voice_restated_at, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
+  "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, voice_basis_minor, voice_posting_key, voice_minor, voice_status, voice_rate_snapshot, voice_issued_at, voice_currency, voice_price, voice_ref, voice_restated_basis_minor, voice_restated_currency, voice_restated_ref, voice_restated_by, voice_restated_at, restate_first_by, restate_first_keys, restate_first_basis_minor, restate_first_at, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
 
 const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
 
@@ -125,6 +129,10 @@ function toRow(r: RowDataPacket): MoneyInRow {
     voiceRestatedRef: r.voice_restated_ref == null ? null : String(r.voice_restated_ref),
     voiceRestatedBy: r.voice_restated_by == null ? null : String(r.voice_restated_by),
     voiceRestatedAt: date(r.voice_restated_at),
+    restateFirstBy: r.restate_first_by == null ? null : String(r.restate_first_by),
+    restateFirstKeys: r.restate_first_keys == null ? null : String(r.restate_first_keys),
+    restateFirstBasisMinor: r.restate_first_basis_minor == null ? null : Number(r.restate_first_basis_minor),
+    restateFirstAt: date(r.restate_first_at),
     noticeEndsAt: date(r.notice_ends_at),
     issuedAt: date(r.issued_at),
     endedAt: date(r.ended_at),
@@ -401,6 +409,15 @@ export async function restateVoiceBasisRow(
     "UPDATE money_in SET voice_restated_basis_minor = ?, voice_restated_currency = ?, voice_restated_ref = ?, voice_restated_by = ?, voice_restated_at = ? " +
       "WHERE id = ? AND voice_status = 'none' AND voice_restated_basis_minor IS NULL",
     [r.basisMinor, r.currency, r.ref, r.by, r.at, id],
+  );
+  return res.affectedRows === 1;
+}
+
+/** Record (or replace) the first steward's press on a restatement (K25), only while the basis is unrestated. */
+export async function setRestateFirstKey(conn: PoolConnection, id: string, k: { by: string; keys: string; basisMinor: number; at: Date }): Promise<boolean> {
+  const [res] = await conn.query<ResultSetHeader>(
+    "UPDATE money_in SET restate_first_by = ?, restate_first_keys = ?, restate_first_basis_minor = ?, restate_first_at = ? WHERE id = ? AND voice_restated_basis_minor IS NULL",
+    [k.by, k.keys, k.basisMinor, k.at, id],
   );
   return res.affectedRows === 1;
 }
