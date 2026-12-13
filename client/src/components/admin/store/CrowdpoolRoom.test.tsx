@@ -18,14 +18,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { formatMoney } from "@shared/money";
 import { defaultCampaignSettings, type Offer } from "@shared/crowdpool/model";
 import { acceptAll, publicTally, tallyOf, toTallyRow } from "@shared/crowdpool/tally";
 import { settingsProblems } from "@shared/crowdpool/checks";
 import { partValueCapMinor, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
 import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureCashTokens, fixtureDebts, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureRoleMarks, fixtureRoleSeats, fixtureVariables } from "./CrowdpoolRoom.fixture";
 import { leaseStateOf, roomReadOf } from "./CrowdpoolApi";
-import { useCrowdpoolWords } from "./CrowdpoolWords";
+import { roomMoney, useCrowdpoolWords } from "./CrowdpoolWords";
 import { leaseOffers } from "./CrowdpoolLease";
 import type { BoardRead } from "./CrowdpoolApi";
 
@@ -86,7 +85,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const money = (minor: number) => formatMoney(minor, "EUR", undefined, "en");
+// W3, restated apart from the room's own formatter: a whole amount reads without cents, one with cents keeps them.
+const money = (minor: number) => {
+  const cents = minor % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat("en", { style: "currency", currency: "EUR", minimumFractionDigits: cents, maximumFractionDigits: cents }).format(minor / 100);
+};
 const room = (b: BoardRead, part: PartKey) => render(<BoardReady token="tok" board={b} reload={() => {}} firstPart={part} />);
 const posts = () => calls.filter((c) => c.method !== "GET");
 
@@ -525,6 +528,35 @@ const ADMIN_CODES_AT_294136D9 = ["ACCEPT_ALL_SHUT", "ACCEPT_THROUGH_ACCEPT_ALL",
 const FLOW_PRESS_CODES_AT_294136D9 = ["ALREADY_CONFIRMED", "ALREADY_SIGNED_OFF", "CHANNEL_INVALID", "MONEY_IN_REFUSED", "NOT_CONFIRMED", "NOT_FOUND", "NOT_RECORDED_IN_MONEY_IN", "NOT_THROUGH_MONEY_IN", "NO_ACTOR", "NOTICE_REQUIRED", "OFFER_NOT_CONFIRMED", "OFFER_NOT_FOUND", "OWN_DELIVERY", "PAUSED", "PAUSED_REQUIRED", "RECEIVED_ON_INVALID", "RECEIVED_ON_REQUIRED", "USER_ID_INVALID"];
 const engineRoutes = import.meta.glob("../../../../../shared/crowdpoolRoutes.ts", { eager: true }) as Record<string, { CROWDPOOL_ADMIN_CODES?: readonly string[] }>;
 
+describe("the coordinator's walk (13 Dec): W3 and W8", () => {
+  it("W3: a whole amount reads without cents, and an amount with cents keeps every digit", () => {
+    expect(roomMoney(48_302_900, "USD", "en")).toBe("$483,029");
+    expect(roomMoney(1_250, "USD", "en")).toBe("$12.50");
+    expect(roomMoney(1_205, "USD", "en")).toBe("$12.05");
+    expect(roomMoney(0, "EUR", "en")).toBe("€0");
+    expect(roomMoney(500, "JPY", "en")).toBe("¥500");
+    room(fixtureBoard(), "shortlist");
+    const tile = document.querySelector('[data-crowdpool-tally-value="offered"]')!.textContent!;
+    expect(tile).toMatch(/^€[\d,]+$/);
+  });
+  it("W8: the shortlist's lots fold by category, each fold closed, its name and its count in the line that opens it", () => {
+    const b = fixtureBoard();
+    room(b, "shortlist");
+    const folds = Array.from(document.querySelectorAll<HTMLDetailsElement>("details[data-crowdpool-board-category]"));
+    expect(folds.map((f) => f.getAttribute("data-crowdpool-board-category"))).toEqual(b.settings.categories.map((c) => c.id));
+    for (const fold of folds) {
+      const category = b.settings.categories.find((c) => c.id === fold.getAttribute("data-crowdpool-board-category"))!;
+      expect(fold.open).toBe(false);
+      const head = fold.querySelector(":scope > summary")!;
+      expect(head.textContent).toContain(category.label);
+      expect(head.querySelector("[data-crowdpool-board-category-count]")!.textContent).toMatch(/^\d+ shortlisted of \d+ lots?$/);
+      // Every confirmed lot of the category is inside its fold, and no other category's.
+      const inside = Array.from(fold.querySelectorAll("[data-crowdpool-board-lot]")).map((el) => el.getAttribute("data-crowdpool-board-lot"));
+      expect(inside).toEqual(b.settings.lots.filter((l) => l.categoryId === category.id && l.confirmed).map((l) => l.id));
+    }
+  });
+});
+
 describe("every code a press can meet has words of its own", () => {
   it("ENGINE's admin codes and FLOW's delivery and lease codes each read in words, never the plain fallback", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
@@ -680,7 +712,7 @@ describe("ECON: money in's steward acts, the debts and the held count", () => {
     expect(reads()).toBe(1);
     const waiting = details.querySelector("[data-crowdpool-restate-waiting]")!;
     expect(waiting.getAttribute("data-by")).toBe("other");
-    expect(waiting.textContent).toContain(formatMoney(25_000, "USD", undefined, "en"));
+    expect(waiting.textContent).toContain("$250 first");
     expect(details.textContent).toContain("Its Voice basis, in USD");
   });
   it("the held count is ECON's read: units in all, and this campaign's records and units", () => {

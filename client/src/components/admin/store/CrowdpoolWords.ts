@@ -10,7 +10,7 @@
  * `formatMoney` in the campaign's currency.
  */
 import { useLingui } from "@lingui/react/macro";
-import { formatMoney } from "@shared/money";
+import { exponentOf, formatMoney } from "@shared/money";
 import type { CampaignMode, LotAssignment, LotSource, OfferState, PartKind, SeatKind } from "@shared/crowdpool/model";
 import type { PlaceVerdict, RefusalCode, SettingsProblem } from "@shared/crowdpool/checks";
 import type { AcceptAllCode } from "@shared/crowdpool/tally";
@@ -63,11 +63,25 @@ export const PROBLEM_PART: Record<SettingsProblem, "settings" | "lots"> = {
   closeDate: "settings",
 };
 
+/**
+ * W3 (the coordinator's walk, 13 Dec 2026): a whole amount reads without its cents ("$483,029", never "$483,029.00").
+ * An amount with cents keeps every digit, since each figure the room shows is exact (R45).
+ */
+export function roomMoney(minor: number, currency: string, locale: string): string {
+  const digits = exponentOf(currency);
+  if (digits === 0 || minor % 10 ** digits !== 0) return formatMoney(minor, currency, undefined, locale);
+  try {
+    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(minor / 10 ** digits);
+  } catch {
+    return formatMoney(minor, currency, undefined, locale);
+  }
+}
+
 export function useCrowdpoolWords(currency: string) {
   const { t, i18n } = useLingui();
   const locale = i18n.locale || "en";
   const money = (minor: number) =>
-    currency ? formatMoney(minor, currency, undefined, locale) : t({ message: `${minor} (no currency set yet)`, context: "the Store, Crowdpool: an amount before the campaign has a currency" });
+    currency ? roomMoney(minor, currency, locale) : t({ message: `${minor} (no currency set yet)`, context: "the Store, Crowdpool: an amount before the campaign has a currency" });
   const count = (n: number) => n.toLocaleString(locale);
   /** A calendar day (YYYY-MM-DD, already the village's), written the site's way. */
   const day = (iso: string) => dayText(iso, locale);

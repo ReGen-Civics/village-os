@@ -18,10 +18,9 @@ import { useLingui } from "@lingui/react/macro";
 import { KitAct } from "@/components/kit/KitAct";
 import { KitTextBox } from "@/components/kit/textBox";
 import { BTN_SECONDARY, CARD, FIELD, HINT, LABEL } from "@/components/journey/look";
-import { formatMoney } from "@shared/money";
 import { CROWDPOOL_ROUTES, getJson, isMoneyInDebts, isMoneyInRecord, MONEY_IN_CODES, pressMoneyIn, type BoardRead, type DeliveryRow, type Got, type MoneyInCode, type MoneyInDebt, type MoneyInPress, type MoneyInRecordSeen } from "./CrowdpoolApi";
 import { toMinor } from "./CrowdpoolSetup";
-import type { CrowdpoolWords } from "./CrowdpoolWords";
+import { roomMoney, type CrowdpoolWords } from "./CrowdpoolWords";
 
 type Said = { text: string; alert?: boolean } | null;
 const SaidLine = ({ said }: { said: Said }) =>
@@ -82,7 +81,7 @@ export function MoneyInActs({ token, board, w, row, reload, waitingSecondKey }: 
   }, [open, token, recordId, restate.record]);
   const seen = restate.record ?? served;
   const voiceCurrency = seen?.voiceCurrency ?? board.settings.currency;
-  const inVoice = (minor: number) => formatMoney(minor, voiceCurrency, undefined, w.locale);
+  const inVoice = (minor: number) => roomMoney(minor, voiceCurrency, w.locale);
   const basisMinor = toMinor(basis, voiceCurrency);
   const basisOk = basisMinor !== null && Number.isFinite(basisMinor) && basisMinor > 0;
   const restateWaiting = seen?.restateFirstBy ? seen : null;
