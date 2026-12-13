@@ -209,8 +209,6 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
   const answerWithin = field<number>(b, "answerWithinDays", (v) => intIn(v, 1, 365), null);
   // K11, K12: the public floor is a platform minimum of 3 no village can lower.
   const publicFloor = field<number>(b, "publicFloor", (v) => intIn(v, PUBLIC_FLOOR_MIN, 100), 3);
-  // K11: public money rounds down to at least PUBLIC_ROUNDING_MIN_WHOLE whole units; no village rounds finer.
-  const rounding = field<number>(b, "publicRoundingWhole", (v) => intIn(v, PUBLIC_ROUNDING_MIN_WHOLE, 1_000_000_000), PUBLIC_ROUNDING_MIN_WHOLE);
   const behind = field<number>(b, "behindAfterDays", (v) => intIn(v, 0, 3650), 30);
   const commentWindow = field<number>(b, "commentWindowDays", (v) => intIn(v, 1, 365), null);
   const closesOn = field<string>(b, "closesOn", (v) => typeof v === "string" && DAY.test(v), null);
@@ -220,7 +218,7 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
     ["valuePerSeatMinor", valuePerSeat], ["minCashPerPlaceMinor", minCash], ["maxYears", maxYears], ["minRoleYears", minRoleYears],
     ["targets.valueMinor", targetValue], ["targets.cashMinor", targetCash], ["targets.seats", seats], ["acceptFloors.valueMinor", floorValue],
     ["acceptFloors.cashMinor", floorCash], ["confirmWindowDays", confirmWindow], ["answerWithinDays", answerWithin], ["publicFloor", publicFloor],
-    ["behindAfterDays", behind], ["publicRoundingWhole", rounding], ["commentWindowDays", commentWindow], ["closesOn", closesOn], ["extendedTo", extendedTo], ["tokensPerUnit", rate],
+    ["behindAfterDays", behind], ["commentWindowDays", commentWindow], ["closesOn", closesOn], ["extendedTo", extendedTo], ["tokensPerUnit", rate],
   ];
   for (const [name, v] of checks) if (v === false) return fail(name);
   // Fields that cannot be blank: blank reads as their ruled default.
@@ -264,7 +262,8 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
     closesOn: d(closesOn),
     extendedTo: d(extendedTo),
     publicFloor: n(publicFloor) ?? 3,
-    publicRoundingWhole: n(rounding) ?? PUBLIC_ROUNDING_MIN_WHOLE,
+    // R45: not a village setting. The contract's own default until v1.2.3 drops the field.
+    publicRoundingWhole: PUBLIC_ROUNDING_MIN_WHOLE,
   };
   return {
     ok: true,

@@ -142,7 +142,7 @@ const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T):
 const CAMPAIGN_COLUMNS = [
   "id", "slug", "title", "summary", "status", "mode", "currency", "value_per_seat_minor", "min_cash_per_place_minor",
   "max_years", "target_value_minor", "target_cash_minor", "target_seats", "floor_value_minor", "floor_cash_minor",
-  "min_role_years", "confirm_window_days", "answer_within_days", "public_basis", "public_floor", "public_rounding_whole", "public_offered",
+  "min_role_years", "confirm_window_days", "answer_within_days", "public_basis", "public_floor", "public_offered",
   "public_shortlisted", "public_confirmed", "public_delivered", "behind_after_days", "lot_assignment",
   "assignment_criteria", "comment_window_days", "closes_on", "extended_to", "tokens_per_unit",
   "disclaimer", "ack_text", "investor_url", "shared", "created_by", "created_at", "updated_at",
@@ -159,7 +159,7 @@ function campaignValues(id: string, w: CampaignWrite, createdBy: string | null, 
     s.mode === "seats" ? blankZero(s.valuePerSeatMinor) : null, Math.max(0, s.minCashPerPlaceMinor), s.maxYears,
     s.targets.valueMinor, s.targets.cashMinor,
     s.mode === "seats" ? blankZero(s.targets.seats) : null, s.acceptFloors.valueMinor, s.acceptFloors.cashMinor,
-    s.minRoleYears, s.confirmWindowDays, w.answerWithinDays, s.publicBasis, s.publicFloor, s.publicRoundingWhole,
+    s.minRoleYears, s.confirmWindowDays, w.answerWithinDays, s.publicBasis, s.publicFloor,
     s.publicTallies.offered ? 1 : 0, s.publicTallies.shortlisted ? 1 : 0, s.publicTallies.confirmed ? 1 : 0, s.publicTallies.delivered ? 1 : 0,
     s.behindAfterDays, s.lotAssignment, s.assignmentCriteria, s.commentWindowDays, s.closesOn, s.extendedTo,
     w.tokensPerUnit, w.disclaimer, w.ackText, w.investorUrl, w.shared ? 1 : 0, createdBy, createdAt, updatedAt,
@@ -243,7 +243,9 @@ function settingsOf(r: RowDataPacket, categories: LotCategory[], lots: Lot[], ap
     closesOn: day(r.closes_on),
     extendedTo: day(r.extended_to),
     publicFloor: num(r.public_floor) ?? 3,
-    publicRoundingWhole: num(r.public_rounding_whole) ?? PUBLIC_ROUNDING_MIN_WHOLE,
+    // R45: no village rounds its public figures. Contract v1.2.2 still requires the field and rounds at its own
+    // default; v1.2.3 drops both, and this line goes with them.
+    publicRoundingWhole: PUBLIC_ROUNDING_MIN_WHOLE,
   };
 }
 

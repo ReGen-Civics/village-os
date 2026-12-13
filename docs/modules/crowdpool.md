@@ -113,8 +113,9 @@ acceptable, so the campaign read shows the same moment the room does, with no da
 holds: a public tier shows no totals below the floor of 3 offers (no village sets it lower), and a
 co-founder is named only while their own tick is on, so unticking removes the name at once. The
 read also carries the village's `today`, which the member page passes to `checkOffer` as `asOf`.
-Until contract v1.2.3 lands, the contract's `publicTally` still rounds public money down to the
-campaign's `publicRoundingWhole`; v1.2.3 drops that rounding, and the column goes with it.
+No village sets a rounding step. Contract v1.2.2's `publicTally` still rounds public money down at
+its own default (10,000 whole units). v1.2.3 drops that, and the read becomes exact with no change
+here beyond removing the default.
 
 **Stewards value down, never up (K18).** An agreed value never passes the contract's
 `agreedValueCeiling`: what the person stated for the part (`VALUE_ABOVE_STATED`). Where they

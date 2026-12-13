@@ -296,7 +296,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     }
     const read = await call("GET", "/api/crowdpool/village/seats");
     expect(read.body.tally.offered.offers).toBe(3);
-    // K11: the total rounds DOWN to the public step (10,000 whole units at least), so it is never the exact sum.
+    // Contract v1.2.2 still rounds DOWN at its own default step (10,000 whole units); v1.2.3 makes this the exact sum.
     const sum = amounts.reduce((a, b) => a + b, 0);
     const c = (await campaignById(pool, ids.seats))!;
     expect(read.body.tally.offered.cashMinor).toBe(roundDownToStep(sum, publicStepMinor(c.settings)));
