@@ -67,7 +67,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     await loadTokenRegistry(pool);
     await seedEconomy(pool, villageId());
     await loadTokenRegistry(pool);
-    await q("INSERT INTO `module_settings` (`module_id`, `lifecycle`) VALUES ('crowdpool', 'public')");
+    await q("INSERT INTO `module_settings` (`module_id`, `lifecycle`) VALUES ('crowdpool', 'public')"); // module-review-ok: turns the crowdpool module on in the scratch schema this suite provisioned
     await loadModuleSettings(pool);
     for (const id of ["maker", "st-1", "st-2", "holder"]) {
       await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x')", [id, id, `${id}@examples.invalid`]);
@@ -180,7 +180,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
   });
 
   it("with the module off, every delivery route answers 404", async () => {
-    await q("UPDATE `module_settings` SET `lifecycle` = 'off' WHERE `module_id` = 'crowdpool'");
+    await q("UPDATE `module_settings` SET `lifecycle` = 'off' WHERE `module_id` = 'crowdpool'"); // module-review-ok: turns the crowdpool module off in the scratch schema this suite provisioned
     await loadModuleSettings(pool);
     expect((await call("GET", `/api/admin/crowdpool/campaigns/${campaignId}/deliveries`, "st-1")).status).toBe(404);
     expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/confirm", "st-1", {})).status).toBe(404);
