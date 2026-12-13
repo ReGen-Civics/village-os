@@ -142,20 +142,46 @@ export interface ShareInput {
   generatedAt: string;
 }
 
-/** What a published name may never carry: control, format and default-ignorable characters (ADV on v1.2.3 and v1.2.4). */
-const NAME_STRIP = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "gu");
-/** Six or more digits in any script, with spaces, hyphens, dots, slashes or brackets between them: a phone or account number. */
-const LONG_NUMBER = new RegExp("\\p{Nd}(?:[\\s\\-.\\/()]*\\p{Nd}){5,}", "u");
+/**
+ * What a published name never carries: control characters and bidi controls (ADV on v1.2.3 to v1.2.5). Joiners
+ * (the Persian ZWNJ, the Sinhala and Malayalam ZWJ, emoji sequences), variation selectors and flags stay: they are
+ * the person's own text.
+ */
+const PUBLISH_STRIP = new RegExp("[\\p{Cc}\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "gu");
+/** What the TEST copy drops before it is checked: every control, format and default-ignorable character (ADV on v1.2.4). */
+const TEST_STRIP = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "gu");
+/** Six or more digits in any script with anything but letters between them: a phone, an account or a date (ADV on v1.2.5). */
+const LONG_NUMBER = new RegExp("\\p{Nd}(?:[^\\p{L}\\p{Nd}]*\\p{Nd}){5,}", "u");
 
-/** A name fit to publish: one line, trimmed, short, and nothing shaped like an address. Null when it is not. */
+type GraphemeSegmenter = new (locale?: string, options?: { granularity: "grapheme" }) => { segment(text: string): Iterable<{ segment: string }> };
+
+/** At most `max` UTF-16 units, cut on a grapheme boundary: never half a surrogate pair, never a split emoji. */
+function cutAtGrapheme(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const Segmenter = (Intl as unknown as { Segmenter?: GraphemeSegmenter }).Segmenter;
+  const pieces = Segmenter ? Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(text), (s) => s.segment) : Array.from(text);
+  let out = "";
+  for (const piece of pieces) {
+    if (out.length + piece.length > max) break;
+    out += piece;
+  }
+  return out;
+}
+
+/**
+ * A name fit to publish: one line, trimmed, short, and nothing shaped like an address. Null when it is not.
+ *
+ * Two copies (ADV on v1.2.5). What is PUBLISHED is the person's own text, less controls and bidi controls only, never
+ * re-normalised, so running the rule on its own answer changes nothing: the hub's reader re-runs it and must see the
+ * same name. What is TESTED is a separate copy in NFKC with every invisible character dropped, so a full-width @ is an
+ * @ and no invisible character can split a number.
+ */
 export function publishableName(raw: string): string | null {
-  // NFKC first, so full-width digits and a full-width or small @ read as what they are (ADV on v1.2.4). Then every
-  // control, format and default-ignorable character goes, so a zero-width space or a soft hyphen cannot split a
-  // number, and no bidi override is published; spaces collapse to one.
-  const one = String(raw ?? "").normalize("NFKC").replace(/\s+/g, " ").replace(NAME_STRIP, "").replace(/\s+/g, " ").trim();
+  const published = cutAtGrapheme(String(raw ?? "").replace(/\s+/g, " ").replace(PUBLISH_STRIP, "").replace(/\s+/g, " ").trim(), NAME_MAX).trim();
+  const test = published.normalize("NFKC").replace(TEST_STRIP, "");
   // A name nobody can see is no name (HUB, v1.2.3): the reader refuses it, so the builder never publishes it.
-  if (visibleText(one) === "" || one.includes("@") || LONG_NUMBER.test(one)) return null;
-  return one.length > NAME_MAX ? one.slice(0, NAME_MAX).trim() : one;
+  if (visibleText(published) === "" || test.includes("@") || LONG_NUMBER.test(test)) return null;
+  return published;
 }
 
 /** The village's own page a hub visitor lands on. Always on the village's origin. */
