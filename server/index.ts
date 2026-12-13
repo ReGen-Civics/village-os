@@ -291,6 +291,7 @@ import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan"
 import { registerCrowdpoolHolderConfirm, registerCrowdpoolVillage, serveMakerDeliveries } from "./routes/crowdpoolVillage"; // crowdpool lane ENGINE: the village's own campaign
 import { answerCommitmentLive, createTaggedApplication, createTaggedOpenProposal, crowdpoolRoleLibrary, crowdpoolSeederListener } from "./lib/crowdpoolRoles"; // crowdpool lane ROLES: the tag, the library, the season turn's live check (wired at composition)
 import { commitmentStillLive, offerById as crowdpoolOfferById } from "./repos/crowdpoolOffers"; // crowdpool lane ENGINE: whether a tagged role's commitment still holds
+import { rolesMarkedForCrowdpool } from "./repos/crowdpoolRoles"; // crowdpool lane ROLES: the roles a steward marked for the crowdpool library (K29)
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
 import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
 import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
@@ -13209,6 +13210,8 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     tagOpenProposal: ({ offer, part, holder, confirmedOn }) => createTaggedOpenProposal({ decide: { getPool, notify, notifyAdmins, members, liveHoldersOf, calendar: seatCalendar, consentAfterInterviews: () => boolVar("org.consent_after_interviews"), now: () => new Date() } }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, holder, confirmedOn }),
     // ENGINE ends an offer's leases on withdrawal, completion and reassignment through FLOW's endLotLease (R19, ADV K-9), releasing through the lease ledger.
     endLotLease: (leaseId, endedBy) => endLotLease(getPool(), { leaseId, endedBy }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() }).then((r) => ({ ok: r.ok })),
+    // K29 (ENGINE-handover-final): ROLES' mark. Without it every role an offer names is refused UNKNOWN_ROLE (fail closed).
+    markedForCrowdpool: async () => new Set((await rolesMarkedForCrowdpool(getPool())).map((r) => r.id)),
   }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
   answerCommitmentLive((terms) => commitmentStillLive(getPool(), terms)); // ROLES: until this is registered the season turn opens no crowdpool renewal
   // ROLES: a confirmed offer that takes a lot puts its people on the resident path, the Founding Seeder (Q25). No second record.
