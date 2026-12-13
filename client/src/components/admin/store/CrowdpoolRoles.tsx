@@ -136,7 +136,7 @@ export function RoleSeats({ token, board, w, offer }: { token: string; board: { 
   }, [token, offer.id, due]);
   if (!due || got.phase === "loading") return null;
   if (got.phase !== "ready") {
-    return <p className={HINT} data-crowdpool-role-seats="unread">{t({ message: "Where its roles stand in the role system could not be read.", context: "the Store, Crowdpool: role seats not read (S1)" })}</p>;
+    return <p className={HINT} data-crowdpool-role-seats="unread">{t({ message: "Where its roles stand in the role system could not be read.", context: "the Store, Crowdpool: a role chain not read (S1)" })}</p>;
   }
   const status: Record<ApplicationStatus, string> = {
     "awaiting-holder": t({ message: "waiting for the role's holder", context: "the Store, Crowdpool: a role application's state (S1)" }),
@@ -153,7 +153,7 @@ export function RoleSeats({ token, board, w, offer }: { token: string; board: { 
       {got.body.seats.map((seat) => {
         const last = seat.applications[seat.applications.length - 1];
         const part = offer.parts.find((p) => p.id === seat.partId);
-        const label = part && part.kind === "role" ? t({ message: `${w.part.role} at ${part.commitmentPct}%`, context: "the Store, Crowdpool: which role part a seat line is (S1)" }) : w.part.role;
+        const label = part && part.kind === "role" ? t({ message: `${w.part.role} at ${part.commitmentPct}%`, context: "the Store, Crowdpool: which role part a chain line is (S1)" }) : w.part.role;
         return (
           <li key={seat.partId} className="text-sm text-foreground" data-crowdpool-role-seat={seat.partId} data-refused-renewal={seat.refusedRenewal ? "yes" : "no"}>
             {!last

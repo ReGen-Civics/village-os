@@ -2205,12 +2205,6 @@ msgid "The campaigns"
 msgstr "Las campañas"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolRoles.tsx
-msgctxt "the Store, Crowdpool: which role part a seat line is (S1)"
-msgid "{0} at {1}%"
-msgstr "{0} al {1}%"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
 msgctxt "the Store, Crowdpool: under the public figures"
 msgid "Both pages read the same offers through the same tally, so the public figures agree with the tiles above."
@@ -2949,6 +2943,12 @@ msgid "You recorded this, so someone other than you gives the second key. Second
 msgstr "Usted lo registró, así que otra persona da la segunda llave. Segunda llave: nadie todavía."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolRoles.tsx
+msgctxt "the Store, Crowdpool: a role chain not read (S1)"
+msgid "Where its roles stand in the role system could not be read."
+msgstr "No se pudo leer en qué punto están sus roles en el sistema de roles."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
 msgctxt "the Store, Crowdpool: a setting"
 msgid "How lots are given out"
@@ -3631,12 +3631,6 @@ msgid "Paused."
 msgstr "En pausa."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolRoles.tsx
-msgctxt "the Store, Crowdpool: role seats not read (S1)"
-msgid "Where its roles stand in the role system could not be read."
-msgstr "No se pudo leer en qué punto están sus roles en el sistema de roles."
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a money-in act refused (ECON)"
 msgid "Write the reason first. The person reads it."
@@ -3719,6 +3713,12 @@ msgstr "Compartida por primera vez el {0}."
 msgctxt "the Store, Crowdpool: a value agreed (K18)"
 msgid "Agreed."
 msgstr "Acordado."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolRoles.tsx
+msgctxt "the Store, Crowdpool: which role part a chain line is (S1)"
+msgid "{0} at {1}%"
+msgstr "{0} al {1}%"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
