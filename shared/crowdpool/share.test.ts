@@ -231,3 +231,19 @@ describe("a name nobody can see is no name, on both sides (HUB, v1.2.3) [SPEC-C1
     expect(readShareDoc(d)).toEqual({ ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" });
   });
 });
+
+describe("no control character reaches the public page (ADV on v1.2.3) [SPEC-C125]", () => {
+  it("a name loses its control characters, and one made only of them is no name", () => {
+    expect(publishableName("\u0001\u0002")).toBeNull();
+    expect(publishableName("A\u0007na")).toBe("Ana");
+    const d = JSON.parse(JSON.stringify(buildShareDoc(input(offers, people))));
+    d.cofounders.named[0].displayName = "A\u0007na";
+    expect(readShareDoc(d)).toEqual({ ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" });
+  });
+
+  it("a disclaimer of control characters is no disclaimer", () => {
+    const d = JSON.parse(JSON.stringify(buildShareDoc(input(offers, people))));
+    d.disclaimer.text = "\u0001\u0007";
+    expect(readShareDoc(d)).toEqual({ ok: false, problem: "NO_DISCLAIMER" });
+  });
+});

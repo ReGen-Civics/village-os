@@ -210,3 +210,15 @@ describe("every default-ignorable character is invisible (ADV on v1.2.2) [SPEC-C
     expect(approvalsValid({ recordedBy: "s1", recordedAt: "2027-01-01T00:00:00Z", approved: true, note: "\u3164" })).toBe(false);
   });
 });
+
+describe("control and format characters are no text (ADV on v1.2.3) [SPEC-C124]", () => {
+  it("C0 and C1 controls, and the invisible format controls, are stripped", () => {
+    for (const t of ["\u0001\u0007", "\u007F\u0085\u009F", "\uFFF9\uFFFA\uFFFB", "\u{13430}\u{13431}", "\u0600"]) expect(visibleText(t)).toBe("");
+    expect(visibleText("a\u0007b")).toBe("ab");
+    expect(visibleText("\u{1F469}\u200D\u{1F33E}")).toBe("\u{1F469}\u{1F33E}");
+  });
+
+  it("so an approvals note of control characters opens nothing", () => {
+    expect(approvalsValid({ recordedBy: "s1", recordedAt: "2027-01-01T00:00:00Z", approved: true, note: "\u0001\u0002" })).toBe(false);
+  });
+});

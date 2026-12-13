@@ -390,7 +390,7 @@ export function acceptAll(
     const codesFor: RefusalCode[] = c.refusals.map((r) => r.code);
     // K19: what the person stated got them in the door; what a steward agreed is what is accepted.
     const s = shortlistCheck(o, settings, table);
-    if (!s.ok) codesFor.push(s.code);
+    if (!s.ok && !codesFor.includes(s.code)) codesFor.push(s.code);
     if (codesFor.length > 0) refused.push({ offerId: o.id, codes: codesFor });
   }
   const holders = new Map<string, number>();
