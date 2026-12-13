@@ -256,23 +256,40 @@ export function offerValue(offer: Pick<Offer, "parts" | "heldUnits">, settings: 
 /** The key a part without a named holder is added up under: the household's own, as a whole. */
 export const WHOLE_OFFER = "whole-offer" as const;
 
+/** One holder's share of an offer. `countedMinor` is what every village-facing figure reads (K19). */
+export interface HolderSubtotal {
+  /** As the person stated it: their own builder's figure. */
+  valueMinor: number;
+  /** What counts for the village: agreed values only (K19). The room and every public or steward figure read this. */
+  countedMinor: number;
+  /** Stated value still awaiting a steward's valuation: `valueMinor` less `countedMinor`. */
+  awaitingMinor: number;
+  cashMinor: number;
+  heldMinor: number;
+}
+
 /**
  * Value and cash per holder, so a household's page and the room add it up the same way (research REC-17): each
  * part under the member who brings it (a role always has one), and parts with no named holder under
- * `WHOLE_OFFER`. The subtotals add up to `offerValue`'s totals; village equity already held sits under its holder, apart.
+ * `WHOLE_OFFER`. The subtotals add up to `offerValue`'s totals, stated, counted and awaiting alike; village equity
+ * already held sits under its holder, apart.
  */
-export function subtotalsByHolder(offer: Pick<Offer, "parts" | "heldUnits">, settings: ValueSettings, table: ValueTable): Record<string, { valueMinor: number; cashMinor: number; heldMinor: number }> {
-  const out: Record<string, { valueMinor: number; cashMinor: number; heldMinor: number }> = {};
+export function subtotalsByHolder(offer: Pick<Offer, "parts" | "heldUnits">, settings: ValueSettings, table: ValueTable): Record<string, HolderSubtotal> {
+  const out: Record<string, HolderSubtotal> = {};
   const at = (key: string) => {
-    if (!out[key]) out[key] = { valueMinor: 0, cashMinor: 0, heldMinor: 0 };
+    if (!out[key]) out[key] = { valueMinor: 0, countedMinor: 0, awaitingMinor: 0, cashMinor: 0, heldMinor: 0 };
     return out[key]!;
   };
   for (const part of offer.parts) {
     if (!partCounts(part)) continue;
-    const v = partValue(part, settings, table).valueMinor;
+    const pv = partValue(part, settings, table);
+    const v = pv.valueMinor;
     if (v === null) continue;
     const key = part.holderRef || WHOLE_OFFER;
     at(key).valueMinor += v;
+    // K19: a stated value counts for the person alone until a steward agrees it.
+    if (pv.agreed) at(key).countedMinor += v;
+    else at(key).awaitingMinor += v;
     if (part.kind === "cash") at(key).cashMinor += v;
   }
   for (const h of heldByHolder(offer)) {
