@@ -45,6 +45,7 @@
  * recognition and Amora is equity. Nothing here may ever quietly turn one into
  * the other, and no surface should let a member read one number as the other.
  */
+import { CROWDPOOL_TAG } from "../../shared/crowdpool/model";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { lostConcurrencyRace } from "../db/concurrency";
 import {
@@ -3322,7 +3323,7 @@ export async function runSettlement(
   // The adopted application's terms ride along too: a seat held through one is
   // paid its Earned Equity and Credits by its End of Moon invoice (below).
   const [seats] = await pool.query<RowDataPacket[]>(
-    "SELECT a.`id`, a.`org_role_id`, a.`user_id`, r.`value_tokens`, sa.`id` AS `adopted_application_id`, sa.`settings_json` AS `application_terms` " +
+    "SELECT a.`id`, a.`org_role_id`, a.`user_id`, r.`value_tokens`, sa.`id` AS `adopted_application_id`, sa.`settings_json` AS `application_terms`, sa.`tag` AS `application_tag` " +
       "FROM `org_role_assignments` a " +
       "LEFT JOIN `org_roles` r ON r.`id` = a.`org_role_id` " +
       "LEFT JOIN `seat_applications` sa ON sa.`id` = a.`application_id` AND sa.`status` = 'adopted' " +
@@ -3390,8 +3391,10 @@ export async function runSettlement(
    * (`seatsOnCashRoles`). Every other token on the role's list is still paid
    * here, since the invoice pays none of it.
    */
+  // K5, one period, one posting (crowdpool): a seat held on a crowdpooling-tagged application is paid its Earned
+  // Equity by the crowdpool's own delivery postings and no Credits (S2), so this mint pays it neither.
   const byInvoice = (seat: RowDataPacket, token: string): boolean =>
-    INVOICE_PAID_TOKENS.has(token) && seat.adopted_application_id != null && termsPayByInvoice(seat.application_terms);
+    INVOICE_PAID_TOKENS.has(token) && seat.adopted_application_id != null && (seat.application_tag === CROWDPOOL_TAG || termsPayByInvoice(seat.application_terms));
   const paid = new Set<string>();
   for (const { seat, quote } of quoted) {
     const userId = String(seat.user_id);
