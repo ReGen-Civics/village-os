@@ -267,6 +267,15 @@ async function move(ctx, offerId, to, extra = {}, who = ctx.v.people.steward, v 
   return caller(v.base, 209)("POST", R.admin.move(encodeURIComponent(offerId)), { to, ...extra }, who.token);
 }
 
+/**
+ * After a move the tree should have refused landed anyway, the offer goes back to waiting, so one defect does not
+ * cascade into every step after it. Recorded in the step's evidence.
+ */
+async function undoWrongMove(ctx, offerId, v = ctx.v) {
+  const r = await caller(v.base, 220)("POST", R.admin.move(encodeURIComponent(offerId)), { to: "submitted" }, v.people.steward.token);
+  return r.status;
+}
+
 /** The state of an offer as its maker reads it. */
 async function stateOf(ctx, who, id, v = ctx.v) {
   const r = await caller(v.base, 210)("GET", R.offer(encodeURIComponent(id)), undefined, who.token);
@@ -829,7 +838,8 @@ async function journeyD(ctx) {
       expect(ctx.offers.namesSteward, "no offer naming the steward was sent");
       const r = await move(ctx, ctx.offers.namesSteward, "shortlisted", {});
       const state = await stateOf(ctx, ctx.people.below, ctx.offers.namesSteward);
-      expect(r.status === 403 && state === "submitted", "the steward shortlisted an offer that names them", { status: r.status, codes: codesOf(r), state });
+      const undone = state === "shortlisted" ? await undoWrongMove(ctx, ctx.offers.namesSteward) : null;
+      expect(r.status === 403 && state === "submitted", "the steward shortlisted an offer that names them", { status: r.status, codes: codesOf(r), state, undone });
       return { evidence: { status: r.status, codes: codesOf(r) } };
     });
 
@@ -843,6 +853,7 @@ async function journeyD(ctx) {
       expect(own.submit?.status < 300, "the steward could not send an offer of their own", { codes: codesOf(own.submit ?? own.create) });
       const r = await move(ctx, own.id, "shortlisted", {});
       const state = await stateOf(ctx, st, own.id);
+      if (state === "shortlisted") await undoWrongMove(ctx, own.id);
       expect(state !== "shortlisted", "the steward shortlisted their own offer", { status: r.status, codes: codesOf(r), state });
       return { evidence: { status: r.status, codes: codesOf(r), state } };
     });
@@ -861,7 +872,8 @@ async function journeyD(ctx) {
       const r = await move(ctx, ctx.offers.rolesOnly, "shortlisted", { lotId: target.id });
       const state = await stateOf(ctx, ctx.people.rolesOnly, ctx.offers.rolesOnly);
       void wanted;
-      expect(r.status >= 400 && state === "submitted", "the offer was shortlisted onto a lot it cannot reach", { status: r.status, codes: codesOf(r), state, lot: target.id, lotMinimum: target.minimumMinor });
+      const undone = state === "shortlisted" ? await undoWrongMove(ctx, ctx.offers.rolesOnly) : null;
+      expect(r.status >= 400 && state === "submitted", "the offer was shortlisted onto a lot it cannot reach", { status: r.status, codes: codesOf(r), state, lot: target.id, lotMinimum: target.minimumMinor, undone });
       return { evidence: { codes: codesOf(r), lot: target.id } };
     });
 
@@ -1146,10 +1158,11 @@ async function journeyEOff(ctx) {
   const call = caller(v.base, 216);
   const offPool = mysql.createPool({ uri: `${ctx.db}/${v.schema}`, connectionLimit: 2 });
   try {
-    if (!(await precondition(j, ctx, v, [MODULE_ON, CAMPAIGN_OPEN, LOTS_CONFIRMED, LEGAL_OFF]))) return;
+    const TAKING = ["the OFF village's campaign still taking offers (status open; a campaign past accept all takes none)", (r) => r.campaign?.status === "open"];
+    if (!(await precondition(j, ctx, v, [MODULE_ON, TAKING, LOTS_CONFIRMED, LEGAL_OFF]))) return;
     const offCtx = { ...ctx, v, slug: v.campaign.slug, campaignId: v.campaign.id, people: v.people, pool: offPool };
     let offerId;
-    await j.step("on the OFF village a mixed offer is sent, shortlisted, accepted and confirmed", { expected: "confirmed", route: "offers, move, accept-all, confirm" }, async () => {
+    await j.step("on the OFF village a mixed offer is sent, shortlisted, accepted and confirmed", { expected: "confirmed", route: "POST /api/crowdpool/village/:slug/offers; /api/admin/crowdpool move, accept-all; confirm" }, async () => {
       const view = await publicRead(offCtx, who.token, v);
       const cat = [...(view.json?.categories ?? [])].sort((a, b) => a.minimumMinor - b.minimumMinor)[0];
       const role = bandedRole(offCtx, 0);
