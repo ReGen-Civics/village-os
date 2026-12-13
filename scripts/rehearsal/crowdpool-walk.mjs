@@ -272,8 +272,12 @@ async function move(ctx, offerId, to, extra = {}, who = ctx.v.people.steward, v 
  * cascade into every step after it. Recorded in the step's evidence.
  */
 async function undoWrongMove(ctx, offerId, v = ctx.v) {
-  const r = await caller(v.base, 220)("POST", R.admin.move(encodeURIComponent(offerId)), { to: "submitted" }, v.people.steward.token);
-  return r.status;
+  const call = caller(v.base, 220);
+  const r = await call("POST", R.admin.move(encodeURIComponent(offerId)), { to: "submitted" }, v.people.steward.token);
+  // The lot the wrong move assigned stays on the offer otherwise, and accept all later refuses it at that lot
+  // (SHORTLISTED_OFFER_REFUSED, seen on ENGINE 697efbc0).
+  const l = await call("POST", R.admin.lot(encodeURIComponent(offerId)), { lotId: null }, v.people.steward.token);
+  return { move: r.status, lotCleared: l.status };
 }
 
 /** The state of an offer as its maker reads it. */
