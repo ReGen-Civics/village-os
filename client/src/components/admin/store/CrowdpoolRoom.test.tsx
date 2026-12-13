@@ -22,7 +22,7 @@ import { formatMoney } from "@shared/money";
 import { defaultCampaignSettings, type Offer } from "@shared/crowdpool/model";
 import { acceptAll, publicTally, tallyOf, toTallyRow } from "@shared/crowdpool/tally";
 import { settingsProblems } from "@shared/crowdpool/checks";
-import { partValueCapMinor } from "@shared/crowdpool/value";
+import { partValueCapMinor, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
 import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureDeliveries, fixtureEngineBoard, fixtureVariables } from "./CrowdpoolRoom.fixture";
 import type { BoardRead } from "./CrowdpoolApi";
 
@@ -655,6 +655,24 @@ describe("v1.2.2 on the offers: K16, K10, K18", () => {
     };
     expect(shortlistNeeds(tractor({ statedValueMinor: 300_000_000, agreedValueMinor: 300_000_000 }))).toContain("above the most one part may count for");
     expect(shortlistNeeds(tractor({ statedValueMinor: 1.5, agreedValueMinor: null, agreedBy: null }))).toContain("its amount cannot be read");
+  });
+  it("v1.2.5: a household's figures per holder are subtotalsByHolder's, counted apart from what awaits valuation", () => {
+    // Ana (h2) also brings tools at her own figure: it awaits valuation and counts for nothing yet.
+    const b = withOffer(fixtureBoard(), "o10", (o) => ({ ...o, parts: [...o.parts, { id: "o10-tools", kind: "equipment", holderRef: "h2", mode: "give", quantity: 1, unit: "toolkit", statedValueMinor: 400_000, years: 1 } as unknown as Offer["parts"][number]] }));
+    const o10 = b.offers.find((o) => o.id === "o10")!;
+    const subs = subtotalsByHolder(o10, b.settings, b.table);
+    const box = card("o10", b).querySelector('[data-crowdpool-holder-figures="o10"]') as HTMLElement;
+    const line = (key: string) => box.querySelector(`[data-crowdpool-holder="${key}"]`) as HTMLElement;
+    for (const key of ["h1", "h2", WHOLE_OFFER]) {
+      expect(line(key).getAttribute("data-counted")).toBe(String(subs[key]!.countedMinor));
+      expect(line(key).textContent).toContain(`${money(subs[key]!.countedMinor)} counted`);
+    }
+    expect(subs.h2!.awaitingMinor).toBe(400_000);
+    expect(line("h2").textContent).toContain("Ana Moana");
+    expect(line("h2").textContent).toContain(`${money(400_000)} awaiting valuation`);
+    expect(line("h1").textContent).not.toContain("awaiting valuation");
+    cleanup();
+    expect(card("o3").querySelector("[data-crowdpool-holder-figures]")).toBeNull();
   });
   it("K19: the tallies count agreed value, and say what still awaits valuation beside it", () => {
     const b = fixtureBoard();

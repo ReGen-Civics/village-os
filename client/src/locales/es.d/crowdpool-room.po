@@ -443,6 +443,12 @@ msgid "Read exactly as {rateExact} village equity per {0}."
 msgstr "Se lee exactamente como {rateExact} de patrimonio de la aldea por {0}."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: one holder's counted value (K19)"
+msgid "{0} counted, of it {1} cash"
+msgstr "{0} contado, de ello {1} en efectivo"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 msgctxt "the Store, Crowdpool: a delivery recorded once"
 msgid "Waiting for a second key"
@@ -567,6 +573,12 @@ msgstr "Registra esta nota en el registro de aprobaciones de la campaña: su nom
 msgctxt "the Store, Crowdpool: a group"
 msgid "The waitlist, in order"
 msgstr "La lista de espera, en orden"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: parts no one holder brings"
+msgid "Shared by the offer"
+msgstr "Compartido por la oferta"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolValue.tsx
@@ -1167,6 +1179,12 @@ msgstr "Partes de la sala del crowdpool"
 msgctxt "the Store, Crowdpool: the money switches"
 msgid "Cash and Voice"
 msgstr "Efectivo y Voz"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: one holder's stated value not yet counted (K19)"
+msgid "{0} awaiting valuation"
+msgstr "{0} pendiente de valoración"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -2154,6 +2172,12 @@ msgstr "En blanco hasta que la aldea la fije, y hasta entonces no se emite nada.
 msgctxt "the Store, Crowdpool: a launch step (Q20)"
 msgid "The co-founder agreement people confirm against is written."
 msgstr "El acuerdo de cofundadores que las personas confirman está escrito."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: one holder's village equity already held (R25)"
+msgid "already holds {0} in village equity"
+msgstr "ya tiene {0} en patrimonio de la aldea"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx

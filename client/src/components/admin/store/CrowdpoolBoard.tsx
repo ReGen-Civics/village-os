@@ -22,7 +22,7 @@ import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, L
 import type { Offer, OfferPart, OfferState } from "@shared/crowdpool/model";
 import { canMove, MOVES } from "@shared/crowdpool/states";
 import { canPlace, shortlistCheck, type ShortlistVerdict } from "@shared/crowdpool/checks";
-import { needsValuation, partValue } from "@shared/crowdpool/value";
+import { needsValuation, partValue, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
 import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
 import { ValueAgreement } from "./CrowdpoolValue";
@@ -176,6 +176,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
           {t({ message: "Already holds village equity, which counts toward the minimum once the village sets its token rate.", context: "the Store, Crowdpool: held equity with no rate (R25)" })}
         </p>
       ) : null}
+      <HolderFigures board={board} w={w} offer={offer} />
       <Acknowledged board={board} w={w} offerId={offer.id} />
       {facts && facts.unverified.length > 0 ? (
         <p className="text-sm text-foreground" data-crowdpool-offer-unverified={facts.unverified.join(" ")}>
@@ -211,6 +212,39 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
 
       <AnswerBox token={token} board={board} w={w} reload={reload} offer={offer} />
     </article>
+  );
+}
+
+/**
+ * A household's or an organisation's figures per holder (research REC-17), as the contract adds them up
+ * (`subtotalsByHolder`), so the room and the household's own page agree: what counts for the village (`countedMinor`,
+ * agreed values only, K19), of it cash, what still awaits valuation, and village equity already held. Parts with no
+ * named holder sit under the offer as a whole. Drawn only for an offer with more than one holder.
+ */
+function HolderFigures({ board, w, offer }: { board: BoardRead; w: CrowdpoolWords; offer: Offer }) {
+  const { t } = useLingui();
+  if ((offer.holders ?? []).length < 2) return null;
+  const subtotals = subtotalsByHolder(offer, board.settings, board.table);
+  const people = board.facts.find((f) => f.offerId === offer.id)?.people ?? [];
+  const keys = [...offer.holders.map((h) => h.ref).filter((ref) => subtotals[ref]), ...(subtotals[WHOLE_OFFER] ? [WHOLE_OFFER] : [])];
+  if (keys.length === 0) return null;
+  return (
+    <ul className="space-y-1" data-crowdpool-holder-figures={offer.id}>
+      {keys.map((key) => {
+        const sub = subtotals[key]!;
+        const who = key === WHOLE_OFFER ? t({ message: "Shared by the offer", context: "the Store, Crowdpool: parts no one holder brings" }) : people.find((p) => p.ref === key)?.name ?? w.noName;
+        const counted = t({ message: `${w.money(sub.countedMinor)} counted, of it ${w.money(sub.cashMinor)} cash`, context: "the Store, Crowdpool: one holder's counted value (K19)" });
+        const awaiting = sub.awaitingMinor > 0 ? `; ${t({ message: `${w.money(sub.awaitingMinor)} awaiting valuation`, context: "the Store, Crowdpool: one holder's stated value not yet counted (K19)" })}` : "";
+        const held = sub.heldMinor > 0 ? `; ${t({ message: `already holds ${w.money(sub.heldMinor)} in village equity`, context: "the Store, Crowdpool: one holder's village equity already held (R25)" })}` : "";
+        return (
+          <li key={key} className="text-sm text-foreground" data-crowdpool-holder={key} data-counted={sub.countedMinor} data-awaiting={sub.awaitingMinor}>
+            {who}: {counted}
+            {awaiting}
+            {held}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
