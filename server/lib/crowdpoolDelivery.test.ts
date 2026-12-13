@@ -220,6 +220,16 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
     expect(carryRateKey({ numerator: 10, denominator: 14 })).toBe("5/7");
   });
 
+  it("$100.00 at 16.06 per $1 issues 1,606, never 1,605 (ADV at cc962a62, closed by the exact rate of v1.2.4)", () => {
+    // A role period: Earned Equity posted by FLOW, through its carry, keyed by the exact rate 803/50.
+    const role = issuePlan(facts({ valueMinor: 10_000 }), { ...CTX, tokensPerUnit: 16.06 }, 0);
+    expect(role.kind === "post" && [role.posting.units, role.carryOut]).toEqual([1606, { paidMinor: 10_000, issuedUnits: 1606 }]);
+    expect(carryRateKey(16.06)).toBe("803/50");
+    // Cash: what FLOW hands money_in for the same $100.00 at the same rate.
+    const cash = issuePlan({ ...facts({ valueMinor: 10_000 }), kind: "cash", receivedOn: "2027-02-01" }, { ...CTX, moneyInBuilt: true, tokensPerUnit: 16.06 }, 0);
+    expect(cash).toMatchObject({ kind: "money-in", units: 1606 });
+  });
+
   it("past a safe integer (v1.2.5): nothing issues, the value stays owed and says why, and the carry is not used up", () => {
     // Work: a carry so large the next total would pass 2^53.
     const huge = { paidMinor: Number.MAX_SAFE_INTEGER, issuedUnits: 0 };

@@ -223,6 +223,23 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     }
   });
 
+  it("ADV's rate at cc962a62: $100.00 at 16.06 per $1 posts 1,606 and keeps its carry under the exact rate 803/50", async () => {
+    const u = await member("fs-rate", "rate@examples.invalid");
+    const camp = await campaign("fs-rate", false);
+    await q("UPDATE `crowdpool_campaigns` SET `tokens_per_unit` = 16.06 WHERE `id` = ?", [camp]);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
+    const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
+    await delivery("fr-1", offerId, "p1", "2027-01-31", 10_000);
+    await pressDeliveryKey(deps, { deliveryId: "fr-1", by: "fs-steward" });
+    if ((tokenDef(EARNED_EQUITY_TOKEN)?.decimals ?? 0) === 0) {
+      const [[led]] = (await q("SELECT `amount` FROM `token_ledger` WHERE `idempotency_key` = ?", [deliveryKey(offerId, "p1", "fr-1")])) as any;
+      expect(Number(led.amount)).toBe(1606);
+      const [rows] = (await q("SELECT `rate_key`, `paid_minor`, `issued_units` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
+      expect(rows.map((r: any) => [String(r.rate_key), Number(r.paid_minor), Number(r.issued_units)])).toEqual([["803/50", 10_000, 1606]]);
+    }
+  });
+
   it("a part named under a holder with no account earns for nobody yet, never for the offer's maker", async () => {
     const maker = await member("fs-maker2", "maker2@examples.invalid");
     const camp = await campaign("fs-noacct", false);
