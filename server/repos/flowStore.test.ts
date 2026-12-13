@@ -14,8 +14,8 @@ import { runLapse, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { shareDocFor } from "../routes/crowdpoolShare";
 import { insertCampaign, setCampaignShared } from "./crowdpool";
 import { insertOffer, moveOffer, setShowName, type OfferBody } from "./crowdpoolOffers";
-import { campaignRate, deliveriesOfOffer, deliveryStore, jobStore, moneyInOfFrom, partLabel, shareSource } from "./flowStore";
-import { EARNED_EQUITY_TOKEN, carryRateKey, deliveryKey, defaultCampaignSettings, readShareDoc, type CampaignSettings } from "../../shared/crowdpool";
+import { campaignRate, deliveriesOfOffer, deliveryStore, jobStore, moneyInOfFrom, partLabel, shareSource, shownTokenUnits } from "./flowStore";
+import { EARNED_EQUITY_TOKEN, EMPTY_CARRY, carryRateKey, deliveryKey, defaultCampaignSettings, readShareDoc, tokensWithCarry, tokenUnitsFor, type CampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 
 const configured = testDbConfigured();
@@ -61,6 +61,31 @@ describe("what a part is called in a note", () => {
     expect(partLabel("role", "x")).toBe("Your role");
     expect(partLabel("cash", null)).toBe("A payment");
     expect(partLabel("knowledge", null)).toBe("Your knowledge");
+  });
+});
+
+describe("the units a cash delivery shows are money_in's, per campaign (K23)", () => {
+  it("one person giving to two campaigns at the same rate: each delivery shows what money_in issued for its own campaign, never one apart", () => {
+    // money_in's carry is per person, token, currency, rate AND campaign (K23), through the contract's own carry (K22).
+    const issue = (carry: typeof EMPTY_CARRY, valueMinor: number) => {
+      const r = tokensWithCarry(valueMinor, carry, 2, 1, 0);
+      if (r === null || r.refused) throw new Error("no issue");
+      return r;
+    };
+    const a1 = issue(EMPTY_CARRY, 1550); // campaign A, first $15.50: 15
+    const b1 = issue(EMPTY_CARRY, 1550); // campaign B, its own carry: 15, not 16
+    const a2 = issue(a1.carry, 1550); // campaign A again: 16, the half from a1 carried
+    expect([a1.units, b1.units, a2.units]).toEqual([15, 15, 16]);
+    // FLOW's own figure for each is the delivery alone, floored: 15 every time.
+    const own = tokenUnitsFor(1550, 2, 1, 0) as number;
+    expect(own).toBe(15);
+    // What FLOW shows is money_in's figure for each record, so both campaigns agree with money_in exactly.
+    const record = (issuedUnits: number) => ({ status: "signed_off", fingerprint: "fp", units: 15, issuedUnits });
+    expect([a1, b1, a2].map((r) => shownTokenUnits(own, record(r.units)))).toEqual([15, 15, 16]);
+    // Before money_in issues, its record's own figure; with no record yet, FLOW's; a zero from money_in stays a zero.
+    expect(shownTokenUnits(own, { status: "awaiting_holder_yes", fingerprint: "fp", units: 15, issuedUnits: null })).toBe(15);
+    expect(shownTokenUnits(own, undefined)).toBe(15);
+    expect(shownTokenUnits(own, { status: "signed_off", fingerprint: "fp", units: 0, issuedUnits: 0 })).toBe(0);
   });
 });
 
@@ -132,8 +157,13 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     view = await deliveriesOfOffer(pool, offerId, { moneyInOf: reader });
     expect(view.map((d) => [d.id, d.held, d.fingerprint])).toEqual([["fd-1", false, null], ["fd-1b", false, "fp-held"]]);
     // ECON's own reader, one line: a record it does not hold shows nothing.
-    const fromEcon = moneyInOfFrom(pool, async (_p, id) => (id === "mi-held" ? { status: "awaiting_holder_yes", fingerprint: "fp-econ" } : null));
-    expect(await fromEcon(["mi-held", "mi-gone", "mi-held"])).toEqual(new Map([["mi-held", { status: "awaiting_holder_yes", fingerprint: "fp-econ" }]]));
+    const fromEcon = moneyInOfFrom(pool, async (_p, id) => (id === "mi-held" ? { status: "awaiting_holder_yes", fingerprint: "fp-econ", units: 15, issuedUnits: null } : null));
+    expect(await fromEcon(["mi-held", "mi-gone", "mi-held"])).toEqual(new Map([["mi-held", { status: "awaiting_holder_yes", fingerprint: "fp-econ", units: 15, issuedUnits: null }]]));
+    // K23: once money_in has issued, the delivery shows money_in's figure, never FLOW's own beside it.
+    record.status = "signed_off";
+    Object.assign(record, { units: 1, issuedUnits: 7 });
+    view = await deliveriesOfOffer(pool, offerId, { moneyInOf: reader });
+    expect(view.find((d) => d.id === "fd-1b")?.tokenUnits).toBe(7);
     // The person's "I've delivered this" lands on ENGINE's row once, and never on one a steward confirmed (L14).
     const c4 = await pool.getConnection();
     try {

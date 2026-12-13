@@ -159,7 +159,10 @@ export interface MakerDelivery {
   saidDelivered: boolean;
   confirmed: boolean;
   paused: boolean;
-  /** What is owed or was issued, in the token's units; null while a blank rate holds it. Never a balance. */
+  /**
+   * What is owed or was issued, in the token's units; null while a blank rate holds it. Never a balance. For a delivery
+   * money_in recorded, money_in's own figure (`shownTokenUnits`, K23), so the two never stand one apart.
+   */
   tokenUnits: number | null;
   /** What keeps it from issuing now (owe reasons, or `awaiting-money-in`). Empty once issued. */
   holds: string[];
@@ -180,10 +183,28 @@ export interface MakerDelivery {
   fingerprint: string | null;
 }
 
-/** What the maker view reads of one `money_in` record: its status (for `held`) and what the person confirms (E1). */
+/**
+ * What the maker view reads of one `money_in` record: its status (for `held`), what the person confirms (E1), and money_in's
+ * own units (K23): what the record shows, and what it issued once it has issued. Absent units are money_in's to give.
+ */
 export interface MoneyInGlimpse {
   status: string;
   fingerprint: string;
+  units?: number | null;
+  issuedUnits?: number | null;
+}
+
+/**
+ * The units a delivery shows (K23: for crowdpool cash, the units FLOW shows equal the units money_in issued for the same
+ * campaign, never one apart). For a delivery money_in has recorded, money_in's own figure: what it issued once it has
+ * issued (its per-campaign carry, K22), else what its record shows. Otherwise FLOW's own figure. A zero from money_in is
+ * money_in's zero, never replaced by FLOW's.
+ */
+export function shownTokenUnits(own: number | null, record: MoneyInGlimpse | undefined): number | null {
+  if (record === undefined) return own;
+  if (typeof record.issuedUnits === "number") return record.issuedUnits;
+  if (typeof record.units === "number") return record.units;
+  return own;
 }
 export type MoneyInReader = (ids: string[]) => Promise<Map<string, MoneyInGlimpse>>;
 
@@ -194,12 +215,16 @@ export const AWAITING_PERSON_YES = "awaiting_holder_yes";
  * The reader, from the economics lane's own `moneyInRecord(pool, id)` (server/lib/moneyIn.ts on #2493). The one line the
  * server adds at composition: `moneyInOf: moneyInOfFrom(getPool(), moneyInRecord)`.
  */
-export function moneyInOfFrom(pool: Pool, moneyInRecord: (pool: Pool, id: string) => Promise<{ status: string; fingerprint: string } | null>): MoneyInReader {
+export function moneyInOfFrom(
+  pool: Pool,
+  moneyInRecord: (pool: Pool, id: string) => Promise<{ status: string; fingerprint: string; units?: number | null; issuedUnits?: number | null } | null>,
+): MoneyInReader {
+  const whole = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) ? v : null);
   return async (ids) => {
     const out = new Map<string, MoneyInGlimpse>();
     for (const id of Array.from(new Set(ids))) {
       const r = await moneyInRecord(pool, id);
-      if (r) out.set(id, { status: String(r.status), fingerprint: String(r.fingerprint) });
+      if (r) out.set(id, { status: String(r.status), fingerprint: String(r.fingerprint), units: whole(r.units), issuedUnits: whole(r.issuedUnits) });
     }
     return out;
   };
@@ -236,7 +261,7 @@ export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyIn
       saidDelivered: r.said_at != null,
       confirmed: r.confirmed_at != null,
       paused: r.paused_at != null,
-      tokenUnits: r.token_units == null ? null : Number(r.token_units),
+      tokenUnits: shownTokenUnits(r.token_units == null ? null : Number(r.token_units), record),
       holds,
       issued: r.issued_at != null,
       held: record !== undefined && record.status === "held",
