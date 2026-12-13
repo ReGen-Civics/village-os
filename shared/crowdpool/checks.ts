@@ -332,6 +332,7 @@ export function canPlace(offer: Pick<Offer, "place" | "parts" | "heldUnits" | "h
 export type ShortlistVerdict =
   | { ok: true }
   | { ok: false; code: "HOLDER_UNVERIFIED"; refs: string[] }
+  | { ok: false; code: "VALUE_ABOVE_CAP" | "BAD_PART"; partIds: string[] }
   | { ok: false; code: "VALUE_NOT_AGREED"; partIds: string[] }
   | { ok: false; code: "VALUE_BELOW_MINIMUM" };
 
@@ -345,6 +346,13 @@ export function shortlistCheck(offer: Pick<Offer, "place" | "parts" | "heldUnits
   // K16: every person named on the offer is verified before any steward move.
   const unverified = unverifiedHolders(offer);
   if (unverified.length > 0) return { ok: false, code: "HOLDER_UNVERIFIED", refs: unverified };
+  // A part over the cap or with a bad amount can never be accepted, so it is never shortlisted either: the cap may
+  // have come back down to the formula since Send (ADV on v1.2.3), and the offer would hold its lot for nothing.
+  const unpriced = offerValue(offer, settings, table).unpriced;
+  const overCap = unpriced.filter((u) => u.reason === "ABOVE_CAP").map((u) => u.partId);
+  if (overCap.length > 0) return { ok: false, code: "VALUE_ABOVE_CAP", partIds: overCap };
+  const badParts = unpriced.filter((u) => u.reason === "BAD_AMOUNT").map((u) => u.partId);
+  if (badParts.length > 0) return { ok: false, code: "BAD_PART", partIds: badParts };
   const waiting = needsValuation(offer, settings, table);
   if (waiting.length > 0) return { ok: false, code: "VALUE_NOT_AGREED", partIds: waiting };
   const counted = offerValue(offer, settings, table);
