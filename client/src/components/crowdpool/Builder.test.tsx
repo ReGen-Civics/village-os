@@ -383,12 +383,13 @@ describe("the name to show follows the contract's name rule (v1.2.5)", () => {
     expect(q("[data-name-refused]")).not.toBeNull();
   });
 
-  it("refuses six digits split by commas, and publishes a zero-width space as typed (v1.2.6)", () => {
+  it("refuses six digits split by commas (v1.2.6), and a name hiding a zero-width space (v1.2.7)", () => {
     nameField("Ana 12,34,56");
     expect(q("[data-name-refused]")).not.toBeNull();
     cleanup();
+    // A hidden character can carry an address, so the rule refuses the name rather than publish it.
     nameField("A\u200Bna");
-    expect(q("[data-name-refused]")).toBeNull();
+    expect(q("[data-name-refused]")?.textContent).toContain("leave out phone numbers and email or web addresses");
     expect(q("[data-name-shown]")).toBeNull();
   });
 
