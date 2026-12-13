@@ -50,7 +50,7 @@ const SETTINGS = {
       { id: "big", label: "Big lots", minimumMinor: 50000000 },
     ],
   },
-  moneyDials: { "crowdpool.cash_tokens_on": true, "crowdpool.cash_voice_pct (PROVISIONAL key name)": 10, tokensPerDollarOfValue: 1 },
+  moneyDials: { "crowdpool.cash_tokens_on": true, "voice.cash_pct": 10, tokensPerDollarOfValue: 1 },
   lotAssignment: "first_come_first_served",
   publicTallies: { offered: "public", confirmed: "public", shortlisted: "admin_only", delivered: "admin_only" },
 };
@@ -124,8 +124,21 @@ test("settings: later rulings correct the pack, and every correction is said", (
   assert.deepEqual(settings.lots, [], "lots come in through the import, as drafts (R23)");
   assert.equal(dials.cashTokensOn, true, "R35: on for the rehearsal village");
   assert.equal(dials.cashVoicePct, 10, "R36");
-  for (const f of ["publicBasis", "closesOn", "approvals", "cashVoicePct key"]) assert.ok(provisional.some((p) => p.field === f), `${f} is said`);
+  for (const f of ["publicBasis", "closesOn", "approvals"]) assert.ok(provisional.some((p) => p.field === f), `${f} is said`);
   assert.equal(campaignSettings(pack, { legalSwitchOn: false }).dials.cashTokensOn, false, "the OFF village");
+});
+
+test("a pack without the money dials by their real keys is refused, never guessed (R35, R36)", () => {
+  const lots = LOTS;
+  const without = { ...SETTINGS, moneyDials: { "crowdpool.cash_tokens_on": true, "crowdpool.cash_voice_pct (PROVISIONAL key name)": 10 } };
+  const a = readPack(packDir({ "settings.json": JSON.stringify(without), "lots.csv": lots, "roles.csv": "role_id\n" }));
+  assert.ok(a.problems.some((p) => /voice\.cash_pct/.test(p)), a.problems.join("\n"));
+  const badSwitch = { ...SETTINGS, moneyDials: { "crowdpool.cash_tokens_on": "yes", "voice.cash_pct": 10 } };
+  const b = readPack(packDir({ "settings.json": JSON.stringify(badSwitch), "lots.csv": lots, "roles.csv": "role_id\n" }));
+  assert.ok(b.problems.some((p) => /crowdpool\.cash_tokens_on/.test(p)), b.problems.join("\n"));
+  const outOfRange = { ...SETTINGS, moneyDials: { "crowdpool.cash_tokens_on": true, "voice.cash_pct": 140 } };
+  const c = readPack(packDir({ "settings.json": JSON.stringify(outOfRange), "lots.csv": lots, "roles.csv": "role_id\n" }));
+  assert.ok(c.problems.some((p) => /between 0 and 100/.test(p)));
 });
 
 test("the derived value target is the sum of the lots' minimums, a lot's own minimum first (Q12, R9)", () => {

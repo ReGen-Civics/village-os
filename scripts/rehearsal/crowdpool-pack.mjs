@@ -87,6 +87,10 @@ function cell(v) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+/** The money dials a pack must carry, by their real keys (R35 the legal switch; R36 cash Voice, ECON #2500). */
+export const LEGAL_SWITCH_KEY = "crowdpool.cash_tokens_on";
+export const CASH_VOICE_KEY = "voice.cash_pct";
+
 /** The contract's pinned lot CSV columns (shared/crowdpool/lots.ts, contract v1.2). */
 export const LOT_CSV_COLUMNS = ["lot", "category", "category_minimum", "lot_minimum", "place_ref"];
 
@@ -119,8 +123,23 @@ export function readPack(dir) {
   const lots = lotsText === null ? [] : normaliseLots(csvObjects(lotsText), settings);
   const roles = rolesText === null ? [] : csvObjects(rolesText);
   if (settings && !settings.campaign) problems.push("settings.json has no campaign");
+  problems.push(...dialProblems(settings));
   problems.push(...lotProblems(lots, settings));
   return { dir, settings, lots, roles, problems };
+}
+
+/**
+ * The money dials, read by their exact keys and never guessed: a pack without them, or with a value of the wrong
+ * shape, is refused, so a stand-up can never leave a dial unset and still call the village ready.
+ */
+export function dialProblems(settings) {
+  if (!settings) return [];
+  const d = settings.moneyDials ?? {};
+  const out = [];
+  if (typeof d[LEGAL_SWITCH_KEY] !== "boolean") out.push(`settings.json moneyDials has no boolean ${LEGAL_SWITCH_KEY} (R35)`);
+  const pct = d[CASH_VOICE_KEY];
+  if (typeof pct !== "number" || !Number.isFinite(pct) || pct < 0 || pct > 100) out.push(`settings.json moneyDials has no ${CASH_VOICE_KEY} between 0 and 100 (R36)`);
+  return out;
 }
 
 /** A label as an id: lower case, runs of anything else as one hyphen ("Studio home S01" -> "studio-home-s01"). */
@@ -237,9 +256,7 @@ export function campaignSettings(pack, opts = {}) {
   const lotAssignment = /first.?come/.test(String(pack.settings?.lotAssignment ?? "")) || c.completionTieBreak ? "first-come" : "steward";
   const approvals = opts.approvals ?? null;
   if (approvals) say("approvals", approvals.note, "R33: the village's approvals are in place; the rehearsal records them as its steward (TEST DATA who and when)");
-  const legalSwitchOn = opts.legalSwitchOn ?? Boolean(dials["crowdpool.cash_tokens_on"]);
-  const cashVoiceKey = Object.keys(dials).find((k) => /cash_voice/i.test(k));
-  if (cashVoiceKey && /PROVISIONAL/.test(cashVoiceKey)) say("cashVoicePct key", cashVoiceKey, "the pack's key name is provisional until ECON names the dial");
+  const legalSwitchOn = opts.legalSwitchOn ?? dials[LEGAL_SWITCH_KEY] === true;
 
   const settings = {
     mode: c.mode ?? "lots",
@@ -265,11 +282,11 @@ export function campaignSettings(pack, opts = {}) {
     publicFloor: c.publicFloor ?? 3,
     tokensPerUnit: c.tokensPerUnit ?? dials.tokensPerDollarOfValue ?? null,
     // R36, the contract's ValueTable.cashVoicePct: the percent of the work-Voice scale one unit of cash earns.
-    cashVoicePct: cashVoiceKey ? Number(dials[cashVoiceKey]) : null,
+    cashVoicePct: dials[CASH_VOICE_KEY] ?? null,
   };
   const dialValues = {
     cashTokensOn: legalSwitchOn,
-    cashVoicePct: cashVoiceKey ? dials[cashVoiceKey] : null,
+    cashVoicePct: dials[CASH_VOICE_KEY] ?? null,
   };
   return { settings, dials: dialValues, village: pack.settings?.village ?? {}, provisional };
 }

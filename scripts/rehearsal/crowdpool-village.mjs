@@ -47,7 +47,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import mysql from "mysql2/promise";
 import { assertLocalBase, assertScratchDb } from "./guard.mjs";
-import { bandedRoles, campaignSettings, emailOf, lotCounts, lotCsv, PASSWORD, PEOPLE, readPack } from "./crowdpool-pack.mjs";
+import { bandedRoles, campaignSettings, CASH_VOICE_KEY, emailOf, lotCounts, lotCsv, PASSWORD, PEOPLE, readPack } from "./crowdpool-pack.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
@@ -341,8 +341,8 @@ async function waitForHealth(child, base) {
 
 /** The dial keys the walk reads. ECON names the cash Voice dial; the candidates are read back and the hit kept. */
 export const DIAL_KEYS = ["crowdpool.cash_tokens_on", "crowdpool.role_required", "crowdpool.preferred_lots_max"];
-// R36's dial is `voice.cash_pct` (ECON, village-os #2500); the pack's provisional name is kept as a fallback only.
-export const CASH_VOICE_CANDIDATES = ["voice.cash_pct", "crowdpool.cash_voice_pct"];
+// R36's dial, by its one real key (ECON, village-os #2500). No fallback: a server without it fails the set-up step.
+export { CASH_VOICE_KEY } from "./crowdpool-pack.mjs";
 
 async function main() {
   const packDir = opt("pack");
@@ -473,10 +473,11 @@ async function main() {
     // 4. The module on, and the money dials (R35 the legal switch; R36 cash Voice).
     await attempt("the crowdpool module on", "PUT /api/admin/modules/crowdpool/lifecycle", call("PUT", "/api/admin/modules/crowdpool/lifecycle", { lifecycle: "public" }, admin.token));
     await attempt(`the legal switch ${dials.cashTokensOn ? "on" : "off"}`, "PUT /api/admin/variables/crowdpool.cash_tokens_on", call("PUT", "/api/admin/variables/crowdpool.cash_tokens_on", { value: dials.cashTokensOn }, admin.token));
+    // The dial by its one real key; a server that does not know it fails this step loudly (and the stand-up exits 3).
     const known = await readVariables(call, admin.token);
-    const cashVoiceKey = CASH_VOICE_CANDIDATES.find((k) => known.has(k)) ?? [...known.keys()].find((k) => /cash.*voice|voice.*cash/i.test(k)) ?? null;
-    if (cashVoiceKey && dials.cashVoicePct !== null) await attempt(`cash Voice at ${dials.cashVoicePct}%`, `PUT /api/admin/variables/${cashVoiceKey}`, call("PUT", `/api/admin/variables/${cashVoiceKey}`, { value: dials.cashVoicePct }, admin.token));
-    else steps.push({ what: "cash Voice dial", route: CASH_VOICE_CANDIDATES.join(" | "), ok: false, status: 404, answer: "no cash Voice dial under any candidate key (R36: ECON names it)" });
+    const cashVoiceKey = CASH_VOICE_KEY;
+    if (known.has(cashVoiceKey)) await attempt(`cash Voice at ${dials.cashVoicePct}%`, `PUT /api/admin/variables/${cashVoiceKey}`, call("PUT", `/api/admin/variables/${cashVoiceKey}`, { value: dials.cashVoicePct }, admin.token));
+    else steps.push({ what: `cash Voice dial ${cashVoiceKey} (R36)`, route: `PUT /api/admin/variables/${cashVoiceKey}`, ok: false, status: 404, answer: `the server has no variable ${cashVoiceKey}` });
 
     // 5. The people: one per journey, each a signed member; the steward and the second key hold their powers by role.
     const people = { admin };
