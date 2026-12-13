@@ -8,7 +8,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
-import { checkOffer, lotMinimumMinor, partValue, type CampaignSettings, type OfferPart, type ValueTable } from "@shared/crowdpool";
+import { checkOffer, lotMinimumMinor, needsValuation, partValue, type CampaignSettings, type OfferPart, type ValueTable } from "@shared/crowdpool";
 import { EYEBROW, HINT, NOTE, QUIET } from "@/components/journey/look";
 import type { OfferDraft } from "./api";
 import { moneyMinor, villageDay } from "./format";
@@ -46,6 +46,8 @@ export default function OfferSummary({
   const { t, i18n } = useLingui();
   const cur = settings.currency;
   const check = given ?? checkOffer(asContractOffer(draft), settings, table, asOf ?? undefined);
+  // K19: the parts still awaiting a steward's valuation, as the contract lists them.
+  const awaiting = new Set(needsValuation(draft, settings, table));
   const hidden = (p: OfferPart) => p.kind === "role" && hiddenRoleIds.includes(p.roleId);
   const anyHidden = draft.parts.some(hidden);
   const place = draft.place;
@@ -102,10 +104,17 @@ export default function OfferSummary({
                       {shown === "hidden"
                         ? t({ message: "Valued by the village", context: "crowdpool summary: a role whose band this reader may not read" })
                         : v.valueMinor === null
-                          ? t({ message: "Value agreed with a steward", context: "crowdpool summary: a part nobody can price yet" })
+                          ? awaiting.has(p.id)
+                            ? t({ message: "Awaiting a steward's valuation", context: "crowdpool summary: a part with no figure until a steward values it, K19" })
+                            : t({ message: "Not counted until it is fixed", context: "crowdpool summary: a part with a malformed amount or above the cap" })
                           : moneyMinor(v.valueMinor, cur)}
                     </span>
                   </div>
+                  {shown !== "hidden" && v.valueMinor !== null && awaiting.has(p.id) && (
+                    <p className={HINT} data-summary-awaiting="">
+                      {t({ message: "The value you gave, awaiting a steward's valuation", context: "crowdpool summary: a stated value until a steward values it, K19" })}
+                    </p>
+                  )}
                   <p className={HINT}>
                     {p.kind === "role"
                       ? t({ message: `${p.commitmentPct}% for ${plural(p.years, { one: "# year", other: "# years" })}`, context: "crowdpool summary: a role's commitment and years" })

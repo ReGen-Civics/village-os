@@ -1439,11 +1439,6 @@ msgid "its own minimum {0}"
 msgstr "su propio mínimo {0}"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
-msgctxt "crowdpool summary: a part nobody can price yet"
-msgid "Value agreed with a steward"
-msgstr "Valor acordado con un custodio"
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool summary: a partner taking no place, clarify Q15"
 msgid "No place: you are a partner bringing what you can"
 msgstr "Sin lugar: usted es una persona aliada que trae lo que puede"
@@ -1889,26 +1884,56 @@ msgid "A role takes at least {MIN_ROLE_COMMITMENT_PCT}% of your time and attenti
 msgstr "Un rol toma al menos el {MIN_ROLE_COMMITMENT_PCT}% de su tiempo y atención."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16 Send waits
-msgctxt "crowdpool offer: next step, a person named has not confirmed, Send waits, K16"
-msgid "We email them as soon as your offer saves. Send opens once everyone named has confirmed from that email."
-msgstr "Les escribimos en cuanto su oferta se guarda. Enviar se abre cuando todas las personas nombradas hayan confirmado desde ese correo."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16 Send waits
-msgctxt "crowdpool holder confirm: what the yes does, Send waits, K16"
-msgid "If that is right, confirm below. The offer can go to the stewards once everyone named on it has confirmed."
-msgstr "Si es así, confirme abajo. La oferta puede ir a los custodios cuando todas las personas nombradas en ella hayan confirmado."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16 Send waits
 msgctxt "crowdpool builder: parts nobody can price yet"
 msgid "{waitingOnStewards, plural, one {# part has} other {# parts have}} no value yet. A steward agrees it with you, and it is left out of the total until then."
 msgstr "{waitingOnStewards, plural, one {# parte todavía no tiene} other {# partes todavía no tienen}} valor. Un custodio lo acuerda con usted y queda fuera del total hasta entonces."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16 Send waits
-msgctxt "crowdpool builder: every named person confirms before Send, K16"
-msgid "Each person you name gets an email to confirm their address as soon as your offer saves. You can send your offer once everyone named on it has confirmed."
-msgstr "Cada persona que nombre recibe un correo para confirmar su dirección en cuanto su oferta se guarda. Puede enviar su oferta cuando todas las personas nombradas en ella hayan confirmado."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16 Send waits
 msgctxt "crowdpool builder: ask the server again who has confirmed, K16"
 msgid "Check who has confirmed"
 msgstr "Ver quién ha confirmado"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.3
+msgctxt "crowdpool summary: a part with no figure until a steward values it, K19"
+msgid "Awaiting a steward's valuation"
+msgstr "En espera de la valoración de un custodio"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.3
+msgctxt "crowdpool offer: next step, a person named has not confirmed, the stewards wait, K16"
+msgid "We email them as soon as your offer saves. The stewards can shortlist your offer once everyone named has confirmed from that email."
+msgstr "Les escribimos en cuanto su oferta se guarda. Los custodios pueden preseleccionar su oferta cuando todas las personas nombradas hayan confirmado desde ese correo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.3
+msgctxt "crowdpool builder: every named person confirms before the stewards act, K16"
+msgid "Each person you name gets an email to confirm their address as soon as your offer saves. The stewards can shortlist your offer once everyone named on it has confirmed."
+msgstr "Cada persona que nombre recibe un correo para confirmar su dirección en cuanto su oferta se guarda. Los custodios pueden preseleccionar su oferta cuando todas las personas nombradas en ella hayan confirmado."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.3
+msgctxt "crowdpool offer: next step, a part awaits a steward's valuation, K19"
+msgid "The stewards value each part before they shortlist an offer. You need do nothing."
+msgstr "Los custodios valoran cada parte antes de preseleccionar una oferta. Usted no necesita hacer nada."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.3
+msgctxt "crowdpool summary: a part with a malformed amount or above the cap"
+msgid "Not counted until it is fixed"
+msgstr "No cuenta hasta que se corrija"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.3
+msgctxt "crowdpool offer: refusal, a part awaits a steward's valuation, K19"
+msgid "A steward has not yet valued every part of this offer."
+msgstr "Un custodio todavía no ha valorado todas las partes de esta oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.3
+msgctxt "crowdpool builder: stated values awaiting a steward's valuation, K19"
+msgid "{statedAwaiting, plural, one {# part is awaiting a steward's valuation. Your offer can be sent with the value you gave it, and the steward's value is the one that counts toward your place.} other {# parts are awaiting a steward's valuation. Your offer can be sent with the values you gave them, and the stewards' values are the ones that count toward your place.}}"
+msgstr "{statedAwaiting, plural, one {# parte está en espera de la valoración de un custodio. Su oferta puede enviarse con el valor que usted le dio, y el valor del custodio es el que cuenta para su lugar.} other {# partes están en espera de la valoración de un custodio. Su oferta puede enviarse con los valores que usted les dio, y los valores de los custodios son los que cuentan para su lugar.}}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.3
+msgctxt "crowdpool summary: a stated value until a steward values it, K19"
+msgid "The value you gave, awaiting a steward's valuation"
+msgstr "El valor que usted dio, en espera de la valoración de un custodio"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.3
+msgctxt "crowdpool holder confirm: what the yes does, K16"
+msgid "If that is right, confirm below. The stewards can consider the offer once everyone named on it has confirmed."
+msgstr "Si es así, confirme abajo. Los custodios pueden considerar la oferta cuando todas las personas nombradas en ella hayan confirmado."

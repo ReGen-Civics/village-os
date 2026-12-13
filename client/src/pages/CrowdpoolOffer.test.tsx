@@ -207,7 +207,7 @@ describe("the builder stands behind the crowdpool's gate (R32)", () => {
   });
 });
 
-describe("everyone named confirms before Send (K16)", () => {
+describe("everyone named confirms their address (K16)", () => {
   async function withSam() {
     await build("5");
     fireEvent.click(q('[data-seat-kind="household"] input') as HTMLElement);
@@ -217,15 +217,14 @@ describe("everyone named confirms before Send (K16)", () => {
     await waitFor(() => expect(stored?.body.holders).toContainEqual({ ref: "h2", name: "Sam", email: "sam@example.org" }));
   }
 
-  it("Send waits for Sam, and opens when the person asks again after Sam confirms", async () => {
+  it("the person asks again who has confirmed, and sees Sam confirmed once Sam has", async () => {
     await withSam();
     await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("waiting"));
-    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
     confirmed.add("h2");
     fireEvent.click(q("[data-holders-check]") as HTMLElement);
     await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("confirmed"));
     expect(calls).toContain("GET /api/crowdpool/offers/o-9");
-    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
+    expect(q("[data-holders-check]")).toBeNull();
   });
 
   it("takes who has confirmed from each save's answer", async () => {

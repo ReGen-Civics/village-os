@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { checkOffer, offerValue, roleValueMinor, type OfferCheck, type RolePart } from "@shared/crowdpool";
+import { checkOffer, needsValuation, offerValue, roleValueMinor, shortlistCheck, type OfferCheck, type RolePart } from "@shared/crowdpool";
 import { fixtureCampaign, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import type { CampaignRead, OfferDraft } from "./api";
 import Builder from "./Builder";
@@ -252,17 +252,6 @@ describe("a role whose band this reader may not read (bandHidden)", () => {
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("the server's check refusing a person still to confirm keeps Send shut, with its sentence (K16)", () => {
-    const start = addHolder(setSeatKind({ ...emptyDraft(read.settings), place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null } }, "household"), "Sam", "sam@example.org");
-    const withHidden = { ...start, parts: [newRolePart(FIXTURE_ROLES.find((r) => r.bandHidden)!, "self", read.settings)] };
-    const passing = checkOffer(asContractOffer({ ...withHidden, holderVerified: { h2: true } }), read.settings, read.table, TODAY);
-    // The server's answer on a role it values from its card, with Sam not yet confirmed.
-    const server: OfferCheck = { ...passing, ok: false, refusals: [{ code: "HOLDER_UNVERIFIED", votePath: { tier: "highest", subject: "every person named on an offer is verified (K16)", where: "the offer" }, ref: "h2" }], gapMinor: 0, valueMinor: 123_456_00 };
-    render(<Harness read={read} start={withHidden} serverCheck={server} />);
-    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
-    expect(q('[data-refusal="HOLDER_UNVERIFIED"]')?.textContent).toContain("Send opens once everyone named has confirmed");
-  });
-
   it("without the server's answer yet, Send waits and no figure shows", () => {
     const start = { ...emptyDraft(read.settings), place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null } };
     render(<Harness read={read} start={{ ...start, parts: [newRolePart(FIXTURE_ROLES.find((r) => r.bandHidden)!, "self", read.settings)] }} />);
@@ -300,20 +289,15 @@ describe("contract v1.2.2 in the builder", () => {
   /** A role offer in category A that meets every rule, with the parts given. */
   const ready = (d: OfferDraft = emptyDraft(read.settings)) => addPart(chooseCategoryOf(d, CAT_A), newRolePart(FIXTURE_ROLES[0], MAKER_REF, read.settings));
 
-  it("Send waits until everyone named has confirmed, as ENGINE's Send does (K16, 49f5b6f9)", () => {
+  it("a person still to confirm holds the stewards' shortlist, never Send (K16, v1.2.3)", () => {
     const start = addHolder(setSeatKind(ready(), "household"), "Sam", "sam@example.org");
-    render(<Harness read={read} start={start} />);
-    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
-    expect(q('[data-refusal="HOLDER_UNVERIFIED"]')?.textContent).toContain("We email them as soon as your offer saves.");
-    expect(q("[data-send-locked]")?.textContent).toContain("has not confirmed their address yet");
-    expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("waiting");
-  });
-
-  it("opens Send once the server says everyone named has confirmed", () => {
-    const start = { ...addHolder(setSeatKind(ready(), "household"), "Sam", "sam@example.org"), holderVerified: { h2: true } };
+    // The contract keeps HOLDER_UNVERIFIED for the stewards' moves (shortlistCheck), not the person's Send.
+    expect(shortlistCheck(asContractOffer(start), read.settings, read.table)).toEqual({ ok: false, code: "HOLDER_UNVERIFIED", refs: ["h2"] });
     render(<Harness read={read} start={start} />);
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
     expect(q('[data-refusal="HOLDER_UNVERIFIED"]')).toBeNull();
+    expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("waiting");
+    expect(q("[data-holders-confirm]")?.textContent).toContain("The stewards can shortlist your offer once everyone named on it has confirmed.");
   });
 
   it("the read's own today is the check's today, before this browser's (ENGINE 49f5b6f9)", () => {
@@ -338,7 +322,7 @@ describe("contract v1.2.2 in the builder", () => {
   });
 });
 
-describe("parts with no value yet (v1.2.2's reasons)", () => {
+describe("parts with no value yet, and stated values awaiting a steward (v1.2.3, K19)", () => {
   it("a part above the cap says so as a refusal, and is not counted as waiting on the stewards", () => {
     const start = addPart(chooseCategoryOf(emptyDraft(read.settings), CAT_A), { id: "goods-1", kind: "equipment", mode: "give", quantity: 1, unit: "tractor", statedValueMinor: 20_000_000_000, years: 1 });
     render(<Harness read={read} start={start} />);
@@ -346,9 +330,15 @@ describe("parts with no value yet (v1.2.2's reasons)", () => {
     expect(q("[data-unpriced]")).toBeNull();
   });
 
-  it("every reason a part has no value is decided: the stewards settle it, or the person fixes it", async () => {
-    const { STEWARDS_SETTLE } = await import("./Builder");
-    expect(STEWARDS_SETTLE).toEqual({ ROLE_UNPRICED: true, ROLE_OTHER_CURRENCY: true, NEEDS_SECOND_KEY: true, ABOVE_CEILING: true, BAD_AMOUNT: false, ABOVE_CAP: false });
+  it("a stated value counts for Send and is shown as awaiting a steward's valuation (K19)", () => {
+    const withRole = addPart(chooseCategoryOf(emptyDraft(read.settings), CAT_A), newRolePart(FIXTURE_ROLES[0], MAKER_REF, read.settings));
+    const start = addPart(withRole, { id: "goods-1", kind: "equipment", mode: "give", quantity: 1, unit: "tractor", statedValueMinor: 1_000_000, years: 1 });
+    expect(needsValuation(start, read.settings, read.table)).toEqual(["goods-1"]);
+    render(<Harness read={read} start={start} />);
+    expect(q("[data-awaiting-valuation]")?.dataset.awaitingValuation).toBe("1");
+    expect(q("[data-unpriced]")).toBeNull();
+    expect(q('[data-summary-part="goods-1"] [data-summary-awaiting]')?.textContent).toBe("The value you gave, awaiting a steward's valuation");
+    expect(q('[data-summary-part="goods-1"] [data-summary-part-value]')?.textContent).toBe(moneyMinor(1_000_000, "EUR"));
   });
 });
 

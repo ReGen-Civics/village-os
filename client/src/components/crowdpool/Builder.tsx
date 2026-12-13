@@ -21,6 +21,7 @@ import {
   PREFERRED_LOTS_MAX,
   SEAT_KINDS,
   checkOffer,
+  needsValuation,
   offerValue,
   partValue,
   rolePeriodValueMinor,
@@ -31,7 +32,6 @@ import {
   type OfferPart,
   type RefusalCode,
   type RolePart,
-  type UnpricedReason,
 } from "@shared/crowdpool";
 import CommitmentSlider from "@/components/roleCard/CommitmentSlider";
 import MicInput from "@/components/form/MicInput";
@@ -333,7 +333,7 @@ function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDraft; on
           <p className={HINT}>{t({ message: "Names and addresses stay between you and the stewards.", context: "crowdpool builder: member names are private" })}</p>
           {/* K16: everyone named confirms their own address, so the stewards know who is on the offer. */}
           <p className={NOTE} data-holders-confirm="">
-            {t({ message: "Each person you name gets an email to confirm their address as soon as your offer saves. You can send your offer once everyone named on it has confirmed.", context: "crowdpool builder: every named person confirms before Send, K16" })}
+            {t({ message: "Each person you name gets an email to confirm their address as soon as your offer saves. The stewards can shortlist your offer once everyone named on it has confirmed.", context: "crowdpool builder: every named person confirms before the stewards act, K16" })}
           </p>
           <p className={`${QUIET} text-foreground`}>{t({ message: "You", context: "crowdpool offer: the maker, in a household's list" })}</p>
           {others.map((h) => {
@@ -705,27 +705,18 @@ export function doorCode(check: OfferCheck): "CASH_ONLY" | "CASH_NEEDS_ROLE" {
 
 // ── The running total (research REC-13, REC-17, REC-20, REC-21, REC-22) ──────
 
-/**
- * Which of the contract's reasons a part has no value for wait on the stewards (they agree or second the value with
- * the person), and which are the person's to fix: those two already have their own refusal sentence (BAD_PART,
- * VALUE_ABOVE_CAP), so the "no value yet" line leaves them out. Keyed by the union, so a new reason is a decision here.
- */
-export const STEWARDS_SETTLE: Record<UnpricedReason, boolean> = {
-  ROLE_UNPRICED: true,
-  ROLE_OTHER_CURRENCY: true,
-  NEEDS_SECOND_KEY: true,
-  ABOVE_CEILING: true,
-  BAD_AMOUNT: false,
-  ABOVE_CAP: false,
-};
-
 function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { read: CampaignRead; draft: OfferDraft; check: OfferCheck; onAddRole: () => void; hideFigures: boolean }) {
   const { t, i18n } = useLingui();
   const tokens = tokensNoun(useShareNames().equity);
   const s = read.settings;
   const cur = s.currency;
   const takesPlace = draft.place.kind !== "none";
-  const waitingOnStewards = check.unpriced.filter((u) => STEWARDS_SETTLE[u.reason]).length;
+  // K19 (v1.2.3): the parts still awaiting a steward's valuation are the contract's own list (`needsValuation`). Those
+  // with no figure at all are left out of the total; those at the person's stated figure count for Send only.
+  const awaitingIds = needsValuation(draft, s, read.table);
+  const noFigure = new Set(check.unpriced.map((u) => u.partId));
+  const waitingOnStewards = awaitingIds.filter((id) => noFigure.has(id)).length;
+  const statedAwaiting = awaitingIds.length - waitingOnStewards;
   const sub = (parts: OfferPart[]) => offerValue({ parts }, s, read.table).valueMinor;
   const roles = draft.parts.filter((p) => p.kind === "role");
   const cash = draft.parts.filter((p) => p.kind === "cash");
@@ -827,6 +818,11 @@ function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { read: Camp
       {waitingOnStewards > 0 && (
         <p className={`${HINT} mt-2`} data-unpriced="">
           {t({ message: `${plural(waitingOnStewards, { one: "# part has", other: "# parts have" })} no value yet. A steward agrees it with you, and it is left out of the total until then.`, context: "crowdpool builder: parts nobody can price yet" })}
+        </p>
+      )}
+      {statedAwaiting > 0 && (
+        <p className={`${HINT} mt-2`} data-awaiting-valuation={statedAwaiting}>
+          {t({ message: `${plural(statedAwaiting, { one: "# part is awaiting a steward's valuation. Your offer can be sent with the value you gave it, and the steward's value is the one that counts toward your place.", other: "# parts are awaiting a steward's valuation. Your offer can be sent with the values you gave them, and the stewards' values are the ones that count toward your place." })}`, context: "crowdpool builder: stated values awaiting a steward's valuation, K19" })}
         </p>
       )}
 

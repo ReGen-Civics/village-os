@@ -111,9 +111,13 @@ export function refusalWords(code: RefusalCode, f: RefusalFacts): RefusalWords {
       says: msg({ message: "One part is worth more than any single part can be recorded at.", context: "crowdpool offer: refusal, a part above the platform's cap on one part, K10" }),
       next: msg({ message: "Check that part's amount, or split it into smaller parts.", context: "crowdpool offer: next step, a part above the platform's cap on one part, K10" }),
     },
+    VALUE_NOT_AGREED: {
+      says: msg({ message: "A steward has not yet valued every part of this offer.", context: "crowdpool offer: refusal, a part awaits a steward's valuation, K19" }),
+      next: msg({ message: "The stewards value each part before they shortlist an offer. You need do nothing.", context: "crowdpool offer: next step, a part awaits a steward's valuation, K19" }),
+    },
     HOLDER_UNVERIFIED: {
       says: msg({ message: "Someone named on this offer has not confirmed their address yet.", context: "crowdpool offer: refusal, a person named has not confirmed, K16" }),
-      next: msg({ message: "We email them as soon as your offer saves. Send opens once everyone named has confirmed from that email.", context: "crowdpool offer: next step, a person named has not confirmed, Send waits, K16" }),
+      next: msg({ message: "We email them as soon as your offer saves. The stewards can shortlist your offer once everyone named has confirmed from that email.", context: "crowdpool offer: next step, a person named has not confirmed, the stewards wait, K16" }),
     },
     VALUE_BELOW_MINIMUM: {
       says: lots

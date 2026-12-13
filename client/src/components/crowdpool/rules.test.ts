@@ -223,13 +223,12 @@ describe("everyone named on an offer confirms their address (K16)", () => {
 describe("the draft as the contract reads it (K16, v1.2.2)", () => {
   it("the maker is known by their account and each other person by their confirmation, as the server last said", async () => {
     const { asContractOffer } = await import("./offerDraft");
-    const { checkOffer } = await import("@shared/crowdpool");
+    const { unverifiedHolders } = await import("@shared/crowdpool");
     let d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam", "sam@example.org");
     expect(asContractOffer(d).holders).toEqual([{ ref: "self", accountRef: "self" }, { ref: "h2", verifiedEmail: false }]);
-    const table = { guides: {}, tokensPerUnit: null, cashVoicePct: 0 };
-    expect(checkOffer(asContractOffer(d), lots, table).refusals.filter((r) => r.code === "HOLDER_UNVERIFIED").map((r) => r.ref)).toEqual(["h2"]);
+    expect(unverifiedHolders(asContractOffer(d))).toEqual(["h2"]);
     d = { ...d, holderVerified: { h2: true } };
-    expect(checkOffer(asContractOffer(d), lots, table).refusals.some((r) => r.code === "HOLDER_UNVERIFIED")).toBe(false);
+    expect(unverifiedHolders(asContractOffer(d))).toEqual([]);
   });
 
   it("takes the server's word on who has confirmed, only for the people still on the draft", async () => {
