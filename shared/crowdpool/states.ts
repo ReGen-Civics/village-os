@@ -150,12 +150,69 @@ export const OPEN_REFUSAL_WORDS: Record<"APPROVALS_MISSING" | "CAMPAIGN_CLOSED",
   CAMPAIGN_CLOSED: "This campaign has closed to new offers.",
 };
 
+/** Zero-width and invisible characters a text can hide behind (K12). */
+const INVISIBLE = /[\u00AD\u180E\u200B-\u200F\u2028-\u202F\u205F-\u206F\uFEFF]/g;
+
+/** A text with every invisible character and every space removed: empty means nothing a person can read (K12). */
+export function visibleText(text: unknown): string {
+  return typeof text === "string" ? text.replace(INVISIBLE, "").replace(/\s+/g, "") : "";
+}
+
+/** A time as an instant in milliseconds, or null when it is not one. Times compare as instants, never as text (K12). */
+export function instantOf(iso: string | null | undefined): number | null {
+  if (typeof iso !== "string" || iso.trim() === "") return null;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? t : null;
+}
+
+/** Earlier first; a missing or unreadable time comes after every real one. 0 when equal. */
+export function instantOrder(a: string | null | undefined, b: string | null | undefined): number {
+  const x = instantOf(a);
+  const y = instantOf(b);
+  if (x !== null && y !== null) return x - y;
+  if (x !== null) return -1;
+  if (y !== null) return 1;
+  return 0;
+}
+
 /**
- * Whether the campaign takes offers on `today`: only once its approvals are recorded (R33), and through its
- * close date or its one extension (clarify Q22).
+ * Whether an approvals record is explicit (K12): an account, a readable time, `approved` exactly true and a note
+ * with visible words. An empty object, blank fields or the word "no" open nothing.
+ */
+export function approvalsValid(a: unknown): boolean {
+  if (!a || typeof a !== "object" || Array.isArray(a)) return false;
+  const r = a as Record<string, unknown>;
+  return typeof r.recordedBy === "string" && visibleText(r.recordedBy) !== ""
+    && instantOf(r.recordedAt as string) !== null
+    && r.approved === true
+    && visibleText(r.note) !== "";
+}
+
+/**
+ * Whether the campaign takes offers on `today`: only once an explicit approvals record exists (R33, K12), and
+ * through its close date or its one extension (clarify Q22).
  */
 export function offersOpen(settings: { approvals: unknown; closesOn: string | null; extendedTo: string | null }, today: string): OpenVerdict {
-  if (!settings.approvals) return { ok: false, code: "APPROVALS_MISSING" };
+  if (!approvalsValid(settings.approvals)) return { ok: false, code: "APPROVALS_MISSING" };
   if (!takesOffersOn(settings, today)) return { ok: false, code: "CAMPAIGN_CLOSED" };
   return { ok: true };
+}
+
+/**
+ * An offer's place in line after its maker edits it (X13, the coordinator's default): an edit within the same
+ * category, or to one with a lower or equal minimum, keeps the place it had; a move to a category with a HIGHER
+ * minimum takes a new place, from the moment the offer first meets that category's minimum (`nowIso` when it
+ * meets it with this edit, null until it does).
+ */
+export function commitAfterEdit(
+  before: { categoryId: string | null; committedAt: string | null },
+  after: { categoryId: string | null; meetsMinimum: boolean },
+  minimumOf: (categoryId: string) => number | null,
+  nowIso: string,
+): string | null {
+  if (before.categoryId === after.categoryId || before.categoryId === null || after.categoryId === null) return before.committedAt;
+  const was = minimumOf(before.categoryId);
+  const now = minimumOf(after.categoryId);
+  if (was !== null && now !== null && now <= was) return before.committedAt;
+  return after.meetsMinimum ? nowIso : null;
 }

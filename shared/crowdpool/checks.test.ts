@@ -3,7 +3,7 @@
  * checks.ts and the named test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { CASH_REFUSAL_WORDS, REFUSALS, checkOffer, needsAcknowledgement, settingsProblems } from "./checks";
+import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, needsAcknowledgement, settingsProblems } from "./checks";
 import { defaultCampaignSettings, emptyValueTable } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -239,9 +239,9 @@ describe("the most years, the least value and the least cash [SPEC-C11]", () => 
   it("refuses a bad amount, and instalments that do not add up (clarify Q21), by the part", () => {
     expect(checkOffer(offer([fullRole(), cash(-5)]), settings(), table()).refusals.find((r) => r.code === "BAD_PART")?.partId).toBe("c1");
     const good = cash(10_000, { instalments: [{ dueOn: "2027-01-01", amountMinor: EUR(4_000) }, { dueOn: "2027-07-01", amountMinor: EUR(6_000) }] });
-    expect(checkOffer(offer([fullRole(), good]), settings(), table()).ok).toBe(true);
+    expect(checkOffer(offer([fullRole(), good]), settings(), table(), "2026-12-01").ok).toBe(true);
     const short = cash(10_000, { instalments: [{ dueOn: "2027-01-01", amountMinor: EUR(4_000) }] });
-    expect(codes(checkOffer(offer([fullRole(), short]), settings(), table()))).toContain("BAD_PART");
+    expect(codes(checkOffer(offer([fullRole(), short]), settings(), table(), "2026-12-01"))).toContain("BAD_PART");
   });
 });
 
@@ -326,5 +326,52 @@ describe("parts under a member's name (research REC-17)", () => {
 
   it("a role may name the season it starts in, and no field counts hours", () => {
     expect(checkOffer(offer([role({ commitmentPct: 100, startSeasonId: "season-2027" })]), settings(), table()).ok).toBe(true);
+  });
+});
+
+describe("ADV's contract findings, closed (K12) [SPEC-C60 to C64]", () => {
+  it("a role commits at least 10% for at least a year, even when its card sets no minimum", () => {
+    for (const pct of [0, 1, 9]) expect(codes(checkOffer(offer([role({ commitmentPct: pct, commitmentMin: null }), cash(60_000)]), settings(), table()))).toContain("ROLE_TOO_SMALL");
+    expect(codes(checkOffer(offer([role({ commitmentPct: 100, years: 0.5 })]), settings({ minRoleYears: 0.25 }), table()))).toContain("ROLE_TOO_SHORT");
+  });
+
+  it("a holder's village equity listed twice is refused", () => {
+    const o = { ...offer([fullRole()]), heldUnits: [{ holderRef: "h1", units: 30_000, decimals: 0 }, { holderRef: "h1", units: 30_000, decimals: 0 }] };
+    expect(checkOffer(o, settings(), table({ tokensPerUnit: 1 })).refusals.find((r) => r.code === "BAD_PART")?.ref).toBe("h1");
+  });
+
+  it("every due date falls within the most years of the later of today and the close, never in the past, and never with no day to count from", () => {
+    const far = cash(1_000, { instalments: [{ dueOn: "2045-01-01", amountMinor: EUR(1_000) }] });
+    expect(codes(checkOffer(offer([fullRole(), far]), settings({ maxYears: 7 }), table(), "2027-01-01"))).toContain("PART_TOO_LONG");
+    const near = cash(1_000, { instalments: [{ dueOn: "2030-01-01", amountMinor: EUR(1_000) }] });
+    expect(checkOffer(offer([fullRole(), near]), settings({ maxYears: 7 }), table(), "2027-01-01").ok).toBe(true);
+    expect(codes(checkOffer(offer([fullRole(), near]), settings({ maxYears: 7 }), table()))).toContain("PART_TOO_LONG");
+    const past = cash(1_000, { instalments: [{ dueOn: "2026-06-01", amountMinor: EUR(1_000) }] });
+    expect(codes(checkOffer(offer([fullRole(), past]), settings({ maxYears: 7 }), table(), "2027-01-01"))).toContain("PART_TOO_LONG");
+  });
+
+  it("an offer is refused unless its approvals are explicit", () => {
+    for (const approvals of [{}, { recordedBy: "", recordedAt: "", approved: true, note: "" }, "no", { recordedBy: "s", recordedAt: "2027-01-01T00:00:00Z", approved: false, note: "x" }, { recordedBy: "s", recordedAt: "2027-01-01T00:00:00Z", approved: true, note: "\u200B" }]) {
+      expect(codes(checkOffer(offer([fullRole()]), settings({ approvals: approvals as never }), table()))).toContain("APPROVALS_MISSING");
+    }
+  });
+});
+
+describe("a lot is given only to an offer that reaches it (K10) [SPEC-C65]", () => {
+  // 3,000 a month at 30% for 5 years is 54,000: category A's 50,000 yes, lot A3's own 60,000 no.
+  const o = lotOffer([role({ commitmentPct: 30 })], "cat-a");
+
+  it("refuses a lot out of reach, one outside the category, and a draft lot", () => {
+    expect(canPlace(o, "a1", lotSettings(), table())).toEqual({ ok: true });
+    expect(canPlace(o, "a3", lotSettings(), table())).toEqual({ ok: false, code: "VALUE_BELOW_MINIMUM" });
+    expect(canPlace(o, "b1", lotSettings(), table())).toEqual({ ok: false, code: "UNKNOWN_LOT" });
+    const s = lotSettings();
+    s.lots = s.lots.map((l) => (l.id === "a2" ? { ...l, confirmed: false } : l));
+    expect(canPlace(o, "a2", s, table())).toEqual({ ok: false, code: "UNKNOWN_LOT" });
+  });
+
+  it("counts village equity already held toward the reach (R25)", () => {
+    const withHeld = { ...o, heldUnits: [{ holderRef: "h1", units: 6_000, decimals: 0 }] };
+    expect(canPlace(withHeld, "a3", lotSettings(), table({ tokensPerUnit: 1 }))).toEqual({ ok: true });
   });
 });

@@ -20,7 +20,7 @@
  */
 import { ceilingAt } from "../commitmentRange";
 import { minorDigits } from "../seatSettings";
-import type { CampaignSettings, Lot, LotCategory, Offer, OfferPart, OfferPlace, RolePart, ValueTable } from "./model";
+import { PART_VALUE_CAP_WHOLE, type CampaignSettings, type HeldTokens, type Lot, type LotCategory, type Offer, type OfferPart, type OfferPlace, type RolePart, type ValueTable } from "./model";
 
 /** Synodic months in a year: the village's moons (shared/lunar.ts SYNODIC_MONTH_DAYS = 29.53058867). */
 export const MOONS_PER_YEAR = 365.25 / 29.53058867;
@@ -28,7 +28,7 @@ export const MOONS_PER_YEAR = 365.25 / 29.53058867;
 /** Periods a role band's `per` holds in one year. */
 export const PERIODS_PER_YEAR = { month: 12, moon: MOONS_PER_YEAR, year: 1 } as const;
 
-export type UnpricedReason = "ROLE_UNPRICED" | "ROLE_OTHER_CURRENCY" | "BAD_AMOUNT";
+export type UnpricedReason = "ROLE_UNPRICED" | "ROLE_OTHER_CURRENCY" | "BAD_AMOUNT" | "ABOVE_CAP" | "NEEDS_SECOND_KEY";
 
 export interface PartValue {
   /** Minor units, or null when the part cannot be priced yet. */
@@ -63,11 +63,13 @@ export function roleValueMinor(part: Pick<RolePart, "band" | "commitmentPct" | "
   return Math.floor(period * PERIODS_PER_YEAR[part.band.per] * part.years + 1e-7);
 }
 
-export function partValue(part: OfferPart, settings: Pick<CampaignSettings, "currency">, table: ValueTable): PartValue {
-  if (part.kind !== "cash" && part.agreedValueMinor !== null && part.agreedValueMinor !== undefined) {
-    if (!isWhole(part.agreedValueMinor)) return { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
-    return { valueMinor: part.agreedValueMinor, agreed: true };
-  }
+/** The platform's sanity cap on one part, in the campaign's minor units (K10). */
+export function partValueCapMinor(currency: string): number {
+  return PART_VALUE_CAP_WHOLE * 10 ** minorDigits(currency);
+}
+
+/** What the contract itself computes for a part, before any steward's figure: a role's band value, goods' stated value. */
+function computedValue(part: OfferPart, settings: Pick<CampaignSettings, "currency">): PartValue {
   switch (part.kind) {
     case "cash":
       return isWhole(part.amountMinor) ? { valueMinor: part.amountMinor, agreed: true } : { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
@@ -81,6 +83,45 @@ export function partValue(part: OfferPart, settings: Pick<CampaignSettings, "cur
     default:
       return isWhole(part.statedValueMinor) ? { valueMinor: part.statedValueMinor, agreed: false } : { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
   }
+}
+
+/**
+ * Whether a steward's agreed value carries a valid second key (K10): another holder than the one who agreed it.
+ */
+export function hasSecondKey(part: Pick<OfferPart, "agreedBy" | "agreedSecondKeyBy">): boolean {
+  const by = part.agreedBy ?? null;
+  const second = part.agreedSecondKeyBy ?? null;
+  return typeof second === "string" && second.trim() !== "" && second !== by;
+}
+
+/**
+ * A part's value. A steward's agreed value wins at or below what the contract computes; above it (or where the
+ * contract computes nothing, as for a role in another currency) it counts only with a second key from another
+ * holder, and until then the computed figure stands (K10). Nothing is worth more than the platform cap.
+ */
+export function partValue(part: OfferPart, settings: Pick<CampaignSettings, "currency">, table: ValueTable): PartValue {
+  const computed = computedValue(part, settings);
+  let result = computed;
+  if (part.kind !== "cash" && part.agreedValueMinor !== null && part.agreedValueMinor !== undefined) {
+    if (!isWhole(part.agreedValueMinor)) return { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
+    const withinComputed = computed.valueMinor !== null && part.agreedValueMinor <= computed.valueMinor;
+    if (withinComputed || hasSecondKey(part)) result = { valueMinor: part.agreedValueMinor, agreed: true };
+    else if (computed.valueMinor === null) result = { valueMinor: null, agreed: false, reason: "NEEDS_SECOND_KEY" };
+  }
+  if (result.valueMinor !== null && result.valueMinor > partValueCapMinor(settings.currency)) return { valueMinor: null, agreed: false, reason: "ABOVE_CAP" };
+  return result;
+}
+
+/** One entry per holder (K12): a holder listed twice counts once, the first entry. */
+export function heldByHolder(offer: Pick<Offer, "heldUnits">): HeldTokens[] {
+  const seen = new Set<string>();
+  const out: HeldTokens[] = [];
+  for (const h of offer.heldUnits ?? []) {
+    if (seen.has(h.holderRef)) continue;
+    seen.add(h.holderRef);
+    out.push(h);
+  }
+  return out;
 }
 
 export interface OfferValue {
@@ -127,7 +168,7 @@ export function partCounts(part: OfferPart): boolean {
 
 export function offerValue(offer: Pick<Offer, "parts" | "heldUnits">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): OfferValue {
   const out: OfferValue = { valueMinor: 0, cashMinor: 0, deliveredMinor: 0, deliveredCashMinor: 0, unpriced: [], unagreed: [], setAside: [], heldMinor: 0, heldUnpriced: false };
-  for (const h of offer.heldUnits ?? []) {
+  for (const h of heldByHolder(offer)) {
     const v = heldValueMinor(h.units, h.decimals, settings.currency, table.tokensPerUnit);
     if (v === null) out.heldUnpriced = out.heldUnpriced || (isWhole(h.units) && h.units > 0);
     else out.heldMinor += v;
@@ -173,7 +214,7 @@ export function subtotalsByHolder(offer: Pick<Offer, "parts" | "heldUnits">, set
     at(key).valueMinor += v;
     if (part.kind === "cash") at(key).cashMinor += v;
   }
-  for (const h of offer.heldUnits ?? []) {
+  for (const h of heldByHolder(offer)) {
     const v = heldValueMinor(h.units, h.decimals, settings.currency, table.tokensPerUnit);
     if (v !== null) at(h.holderRef).heldMinor += v;
   }

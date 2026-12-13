@@ -31,7 +31,9 @@ describe("a role's value comes from its card's band (R3) [SPEC-C1]", () => {
   it("never converts a band in another currency: it waits for a steward's value", () => {
     const r = role({ band: { amount: 3000, currency: "USD", per: "month" } });
     expect(partValue(r, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "ROLE_OTHER_CURRENCY" });
-    expect(partValue({ ...r, agreedValueMinor: EUR(70_000) }, settings(), table())).toEqual({ valueMinor: EUR(70_000), agreed: true });
+    // The contract computes nothing for it, so a steward's figure needs a second key from another holder (K10).
+    expect(partValue({ ...r, agreedValueMinor: EUR(70_000), agreedBy: "s1" }, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "NEEDS_SECOND_KEY" });
+    expect(partValue({ ...r, agreedValueMinor: EUR(70_000), agreedBy: "s1", agreedSecondKeyBy: "s2" }, settings(), table())).toEqual({ valueMinor: EUR(70_000), agreed: true });
   });
 
   it("a card with no price is unpriced, never zero", () => {
@@ -164,5 +166,28 @@ describe("a household adds up by member (research REC-17) [SPEC-C47]", () => {
     });
     const total = Object.values(sub).reduce((n, x) => n + x.valueMinor, 0);
     expect(total).toBe(offerValue(o, settings(), table()).valueMinor);
+  });
+});
+
+describe("a steward's figure above the computed one needs a second key, and nothing passes the cap (K10, K12) [SPEC-C56 to C59]", () => {
+  it("an agreed value at or below what the contract computes counts at once", () => {
+    expect(partValue(role({ agreedValueMinor: EUR(80_000), agreedBy: "s1" }), settings(), table())).toEqual({ valueMinor: EUR(80_000), agreed: true });
+  });
+
+  it("above it, the computed figure stands until another holder gives the second key", () => {
+    const high = role({ agreedValueMinor: EUR(999_999), agreedBy: "s1" });
+    expect(partValue(high, settings(), table()).valueMinor).toBe(EUR(90_000));
+    expect(partValue({ ...high, agreedSecondKeyBy: "s1" }, settings(), table()).valueMinor).toBe(EUR(90_000));
+    expect(partValue({ ...high, agreedSecondKeyBy: "s2" }, settings(), table()).valueMinor).toBe(EUR(999_999));
+  });
+
+  it("no part is worth more than the platform's cap, whoever agreed it", () => {
+    const huge = goods(1, { agreedValueMinor: EUR(100_000_001), agreedBy: "s1", agreedSecondKeyBy: "s2" });
+    expect(partValue(huge, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "ABOVE_CAP" });
+  });
+
+  it("a holder listed twice counts once (K12)", () => {
+    const twice = { ...offer([role()]), heldUnits: [{ holderRef: "h1", units: 30_000, decimals: 0 }, { holderRef: "h1", units: 30_000, decimals: 0 }] };
+    expect(offerValue(twice, settings(), table({ tokensPerUnit: 1 })).heldMinor).toBe(EUR(30_000));
   });
 });

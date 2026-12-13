@@ -22,9 +22,10 @@
  *
  * Pure: no clock, no database.
  */
-import type { CampaignNeed, CampaignSettings, Offer, OfferState, PublicBasis, TallyTier, ValueTable } from "./model";
+import { PLATFORM_PUBLIC_FLOOR, PUBLIC_ROUNDING_MIN_WHOLE, type CampaignNeed, type CampaignSettings, type Offer, type OfferState, type PublicBasis, type TallyTier, type ValueTable } from "./model";
+import { minorDigits } from "../seatSettings";
 import { checkOffer, type RefusalCode } from "./checks";
-import { inTier, type Tier } from "./states";
+import { approvalsValid, inTier, instantOrder, type Tier } from "./states";
 import { effectiveTargets, liveLots, lotMinimumMinor, offerValue, partCounts, placesFor } from "./value";
 
 /** One offer as the tally needs it. `toTallyRow` builds it, so every lane derives it the same way. */
@@ -224,11 +225,9 @@ export interface LotAssignmentPlan {
 }
 
 /** Earlier commitment first; an offer that never committed comes after every one that did. 0 when equal. */
+/** Earlier commitment first, compared as instants (K12, ADV finding 7); one that never committed comes last. */
 function commitOrder(a: string | null, b: string | null): number {
-  if (a && b) return a.localeCompare(b);
-  if (a && !b) return -1;
-  if (!a && b) return 1;
-  return 0;
+  return instantOrder(a, b);
 }
 
 /**
@@ -342,7 +341,7 @@ export function acceptAll(
   offers: readonly Offer[],
   settings: CampaignSettings,
   table: ValueTable,
-  opts: { commentWindowOpen?: boolean; takenElsewhere?: readonly string[] } = {},
+  opts: { commentWindowOpen?: boolean; takenElsewhere?: readonly string[]; asOf?: string } = {},
 ): AcceptAllVerdict {
   const rows = offers.map((o) => toTallyRow(o, settings, table));
   const tally = tallyOf(rows);
@@ -380,7 +379,7 @@ export function acceptAll(
 
   const refused: AcceptAllVerdict["refused"] = [];
   for (const o of Array.from(withLots.values())) {
-    const c = checkOffer(o, settings, table);
+    const c = checkOffer(o, settings, table, opts.asOf);
     if (!c.ok) refused.push({ offerId: o.id, codes: c.refusals.map((r) => r.code) });
   }
   const holders = new Map<string, number>();
@@ -390,7 +389,8 @@ export function acceptAll(
 
   const codes: AcceptAllCode[] = [];
   if (refused.some((r) => r.codes.includes("SETTINGS_INCOMPLETE"))) codes.push("SETTINGS_INCOMPLETE");
-  if (!settings.approvals) codes.push("APPROVALS_MISSING");
+  // The same explicit record that opens offers (K12): an account, a time, approved: true, a visible note.
+  if (!approvalsValid(settings.approvals)) codes.push("APPROVALS_MISSING");
   if (waiting.length === 0) codes.push("NOTHING_SHORTLISTED");
   if (tally.shortlisted.valueMinor < floors.valueMinor) codes.push("VALUE_FLOOR_NOT_MET");
   if (tally.shortlisted.cashMinor < floors.cashMinor) codes.push("CASH_FLOOR_NOT_MET");
@@ -423,7 +423,7 @@ export interface WaitlistEntry {
 /** The waitlist in the order freed places are offered (R12: "then the place goes to the waitlist in order"). */
 export function waitlistOrder(entries: readonly WaitlistEntry[]): string[] {
   return [...entries]
-    .sort((a, b) => a.position - b.position || a.waitlistedAt.localeCompare(b.waitlistedAt) || a.offerId.localeCompare(b.offerId))
+    .sort((a, b) => a.position - b.position || instantOrder(a.waitlistedAt, b.waitlistedAt) || a.offerId.localeCompare(b.offerId))
     .map((e) => e.offerId);
 }
 
@@ -449,8 +449,21 @@ export interface PublicTally {
   floor: number;
 }
 
+/** The public floor: the village's, never below the platform's 3 (K11, S7). */
 export function floorOf(settings: Pick<CampaignSettings, "publicFloor">): number {
-  return Math.max(1, Math.floor(Number.isFinite(settings.publicFloor) ? settings.publicFloor : 3));
+  return Math.max(PLATFORM_PUBLIC_FLOOR, Math.floor(Number.isFinite(settings.publicFloor) ? settings.publicFloor : PLATFORM_PUBLIC_FLOOR));
+}
+
+/** The public rounding step in the campaign's minor units: the village's, never below $10,000's worth (K11). */
+export function publicStepMinor(settings: Pick<CampaignSettings, "publicRoundingWhole" | "currency">): number {
+  const whole = Number.isFinite(settings.publicRoundingWhole) ? Math.max(PUBLIC_ROUNDING_MIN_WHOLE, Math.floor(settings.publicRoundingWhole)) : PUBLIC_ROUNDING_MIN_WHOLE;
+  return whole * 10 ** minorDigits(settings.currency);
+}
+
+/** A money figure rounded DOWN to the public step (K11). */
+export function roundDownToStep(minor: number, stepMinor: number): number {
+  if (!Number.isFinite(minor) || minor <= 0 || !(stepMinor > 0)) return 0;
+  return Math.floor(minor / stepMinor) * stepMinor;
 }
 
 /** Whether a tally is public. Anything the village has not made public is admin only. */
@@ -459,8 +472,15 @@ export function isPublicTally(settings: Pick<CampaignSettings, "publicTallies">,
 }
 
 /** The tally as anyone may see it: the public tallies only; counts and places always, totals from the floor up. */
-export function publicTally(tally: Tally, settings: Pick<CampaignSettings, "publicFloor" | "publicTallies">): PublicTally {
+/**
+ * The tally as anyone may see it (R29 item 7, K11): the public tallies only; counts and places exact; money figures
+ * from the floor up, rounded DOWN to the public step, so a before-and-after reading never gives one offer's value.
+ * The server serves it from one daily snapshot (ENGINE); admin reads `tallyOf` exact and live.
+ */
+export function publicTally(tally: Tally, settings: Pick<CampaignSettings, "publicFloor" | "publicTallies" | "publicRoundingWhole" | "currency">): PublicTally {
   const floor = floorOf(settings);
+  const step = publicStepMinor(settings);
+  const money = (n: number) => roundDownToStep(n, step);
   const tier = (key: "offered" | "shortlisted" | "confirmed"): PublicTier | null => {
     if (!isPublicTally(settings, key)) return null;
     const t = tally[key];
@@ -468,8 +488,8 @@ export function publicTally(tally: Tally, settings: Pick<CampaignSettings, "publ
       offers: t.offers,
       places: t.places,
       placesByCategory: { ...t.placesByCategory },
-      valueMinor: t.offers >= floor ? t.valueMinor : null,
-      cashMinor: t.offers >= floor ? t.cashMinor : null,
+      valueMinor: t.offers >= floor ? money(t.valueMinor) : null,
+      cashMinor: t.offers >= floor ? money(t.cashMinor) : null,
     };
   };
   const d = tally.delivered;
@@ -480,7 +500,7 @@ export function publicTally(tally: Tally, settings: Pick<CampaignSettings, "publ
     delivered: !isPublicTally(settings, "delivered")
       ? null
       : d.offers >= floor
-        ? { offers: d.offers, valueMinor: d.valueMinor, cashMinor: d.cashMinor }
+        ? { offers: d.offers, valueMinor: money(d.valueMinor), cashMinor: money(d.cashMinor) }
         : { offers: d.offers, valueMinor: null, cashMinor: null },
     waitingOnPerson: isPublicTally(settings, "shortlisted") ? tally.waitingOnPerson : null,
     floor,
@@ -495,7 +515,11 @@ export function publicTally(tally: Tally, settings: Pick<CampaignSettings, "publ
  */
 export function publicCashPerOpenPlace(settings: CampaignSettings, tally: Tally): OpenPlaceCash {
   const basis: PublicBasis | null = isPublicTally(settings, settings.publicBasis) ? settings.publicBasis : isPublicTally(settings, "confirmed") ? "confirmed" : null;
-  if (basis && tally[basis].offers >= floorOf(settings)) return cashPerOpenPlace(settings, tally, basis);
+  // Worked from the basis cash rounded DOWN to the public step (K11), so the cash still needed moves only in steps.
+  if (basis && tally[basis].offers >= floorOf(settings)) {
+    const rounded: Tally = { ...tally, [basis]: { ...tally[basis], cashMinor: roundDownToStep(tally[basis].cashMinor, publicStepMinor(settings)) } };
+    return cashPerOpenPlace(settings, rounded, basis);
+  }
   const b: PublicBasis = basis ?? "confirmed";
   const blanked: Tally = {
     ...tally,
