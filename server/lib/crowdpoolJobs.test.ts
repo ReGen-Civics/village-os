@@ -19,6 +19,7 @@ import {
   runLapse,
   runLeaseSweep,
   runReminders,
+  runScheduleSweep,
   type AcceptedOffer,
   type CrowdpoolJobDeps,
   type JobCampaign,
@@ -73,7 +74,7 @@ describe("when the reminders fall", () => {
 const CAMPAIGN: JobCampaign = { id: "camp-1", slug: "founding", title: "Founding", confirmWindowDays: 14, behindAfterDays: 30, disclaimer: "Co-founders only. Investors use the investor route.", investorUrl: null };
 const PERSON = { email: "p@examples.invalid", name: "Pat Person", userId: null };
 
-function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[]; awaitingLease?: string[] } = {}) {
+function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[]; awaitingLease?: string[]; awaitingSchedule?: string[] } = {}) {
   const accepted = new Map((over.accepted ?? []).map((o) => [o.id, o]));
   const lapsed: LapsedOffer[] = [...(over.lapsedEarlier ?? [])];
   const writes: string[] = [];
@@ -99,6 +100,7 @@ function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; de
       async lapsedSince(_c, since) { return lapsed.filter((l) => l.lapsedAt.getTime() >= since.getTime()); },
       async openDeliveries() { return over.deliveries ?? []; },
       async offersAwaitingLease() { writes.push("read:awaiting-lease"); return over.awaitingLease ?? []; },
+      async offersAwaitingSchedule() { writes.push("read:awaiting-schedule"); return over.awaitingSchedule ?? []; },
     },
     mail: {
       async postEmail(e): Promise<PostResult> {
@@ -258,7 +260,8 @@ describe("with the module off", () => {
     w.turnOff();
     const asked: string[] = [];
     w.deps.leaseDue = async (id) => (asked.push(id), { ok: true });
-    for (const run of [runLapse, runReminders, runBehind, runDigest, runLeaseSweep]) expect(await run(w.deps)).toContain("module is off");
+    w.deps.scheduleDue = async (id) => (asked.push(id), { ok: true, written: 1 });
+    for (const run of [runLapse, runReminders, runBehind, runDigest, runLeaseSweep, runScheduleSweep]) expect(await run(w.deps)).toContain("module is off");
     expect(asked).toEqual([]);
     expect([...w.writes, ...w.letters, ...w.notices]).toEqual([]);
   });
@@ -291,15 +294,43 @@ describe("the daily lease sweep (R19)", () => {
     expect(w.writes).toEqual([]);
   });
 
-  it("the daily run is the behind chase, then the sweep; a chase that fails never skips the sweep, and still fails the run", async () => {
-    const w = world({ deliveries: [delivery()], awaitingLease: ["of-a"] });
+  it("the daily run is the schedule, the behind chase, then the sweep; a chase that fails never skips the sweep, and still fails the run", async () => {
+    const w = world({ deliveries: [delivery()], awaitingLease: ["of-a"], awaitingSchedule: ["of-s"] });
     const asked: string[] = [];
     w.deps.leaseDue = async (id) => (asked.push(id), { ok: true });
-    expect(await runDaily(w.deps)).toMatch(/delivery\(ies\) behind; 1 lease\(s\) recorded, 0 still waiting, 0 skipped$/);
-    expect(asked).toEqual(["of-a"]);
+    w.deps.scheduleDue = async (id) => (asked.push(`schedule:${id}`), { ok: true, written: 3 });
+    expect(await runDaily(w.deps)).toMatch(/^3 delivery row\(s\) scheduled, 0 skipped; \d+ delivery\(ies\) behind; 1 lease\(s\) recorded, 0 still waiting, 0 skipped$/);
+    expect(asked).toEqual(["schedule:of-s", "of-a"]);
+    asked.length = 0;
     w.deps.store.openDeliveries = async () => { throw new Error("the deliveries could not be read"); };
     await expect(runDaily(w.deps)).rejects.toThrow("the deliveries could not be read");
-    expect(asked).toEqual(["of-a", "of-a"]);
+    expect(asked).toEqual(["schedule:of-s", "of-a"]);
+  });
+});
+
+describe("the schedule's daily backfill (ADV at the integration head, finding 1)", () => {
+  it("asks once for each confirmed offer with an unscheduled part, adds up what it wrote, and one that fails never stops the rest", async () => {
+    const w = world({ awaitingSchedule: ["of-a", "of-b", "of-c"] });
+    const asked: string[] = [];
+    w.deps.scheduleDue = async (id) => {
+      asked.push(id);
+      if (id === "of-b") throw new Error("the offer could not be read");
+      return { ok: true, written: id === "of-a" ? 12 : 0 };
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await runScheduleSweep(w.deps)).toBe("12 delivery row(s) scheduled, 1 skipped");
+    } finally {
+      warn.mockRestore();
+    }
+    expect(asked).toEqual(["of-a", "of-b", "of-c"]);
+    expect([...w.letters, ...w.notices]).toEqual([]);
+  });
+
+  it("with no schedule door wired, nothing is read or asked", async () => {
+    const w = world({ awaitingSchedule: ["of-a"] });
+    expect(await runScheduleSweep(w.deps)).toBe("no schedule door is wired, so no schedule was written");
+    expect(w.writes).toEqual([]);
   });
 });
 
@@ -317,6 +348,7 @@ describe("registration", () => {
       [CROWDPOOL_JOBS.behind, 86_400_000],
       [CROWDPOOL_JOBS.digest, 604_800_000],
     ]);
+    w.deps.scheduleDue = async (id) => (asked.push(`schedule:${id}`), { ok: true, written: 0 });
     await runs.get(CROWDPOOL_JOBS.behind)!();
     expect(asked).toEqual(["of-a"]);
   });

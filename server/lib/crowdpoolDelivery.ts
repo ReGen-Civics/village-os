@@ -85,7 +85,7 @@ import {
   type PartKind,
   type TokenRate,
 } from "../../shared/crowdpool";
-import { minorDigits } from "../../shared/seatSettings";
+import { minorDigits } from "../../shared/crowdpool/digits";
 
 /**
  * K5: a confirmed role period is WORK, posted under the contract's `CROWDPOOL_ROLE_SOURCE` (`crowdpool_role`, which
@@ -328,6 +328,10 @@ export interface DeliveryStore {
   recordSignOff(conn: PoolConnection, deliveryId: string, change: { secondKeyBy: string; issuedAt: Date | null }): Promise<void>;
   recordOutcome(conn: PoolConnection, deliveryId: string, outcome: DeliveryOutcome): Promise<void>;
   setPaused(conn: PoolConnection, deliveryId: string, pausedAt: Date | null): Promise<void>;
+  /** The delivery a money_in record was made for, or null. */
+  deliveryOfMoneyIn(conn: PoolConnection, moneyInId: string): Promise<string | null>;
+  /** Stamps `issued_at` once, on a delivery not yet stamped. True when this call stamped it. */
+  recordIssued(conn: PoolConnection, deliveryId: string, issuedAt: Date): Promise<boolean>;
   /** The person said they delivered it (L14): stamps `said_at` once, and never on a delivery a steward confirmed. */
   recordSaid(conn: PoolConnection, deliveryId: string, saidAt: Date): Promise<void>;
   /**
@@ -459,8 +463,26 @@ const owed = (f: DeliveryFacts, units: number | null, holds: string[], refusal: 
 });
 
 /** Settle a confirmed delivery on the caller's transaction. Idempotent: an issued or recorded delivery is left alone. */
-async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFacts, channel: string): Promise<DeliveryOutcome | null> {
-  if (f.issuedAt || f.moneyInId) return null;
+/**
+ * What money_in is still to be told about a settled delivery. K30 (c): it is asked AFTER the press's transaction
+ * commits (`recordAfterCommit`), never while this connection holds the delivery's row: money_in reaches the pool, and
+ * eight presses holding eight connections would wait for a ninth for ever. money_in keys the record on the delivery
+ * (the receipt), so asking again after a crash, or from two presses at once, is its duplicate.
+ */
+interface PendingRecord {
+  deliveryId: string;
+  units: number | null;
+  input: MoneyInRecordInput;
+}
+
+interface Settled {
+  outcome: DeliveryOutcome | null;
+  record: PendingRecord | null;
+}
+
+async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFacts, channel: string): Promise<Settled> {
+  if (f.issuedAt || f.moneyInId) return { outcome: null, record: null };
+  let record: PendingRecord | null = null;
   const c = await deps.context(conn, f.campaignId);
   const ctx: IssueContext = { ...c, campaignId: f.campaignId, moneyInBuilt: deps.moneyIn !== null };
   const now = deps.now();
@@ -485,13 +507,18 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
         outcome = owed(f, plan.units, plan.reasons, plan.refusal ?? null);
         break;
       case "money-in": {
-        const r = await (deps.moneyIn as MoneyInSeam).record({
-          kind: plan.recordKind,
-          deliveryId: f.id, offerId: f.offerId, campaignId: f.campaignId, earmark: plan.earmark, form: plan.form, amountMinor: f.valueMinor,
-          currency: c.currency, channel: plan.form === "goods" ? "other" : channel, receivedOn: plan.countsFrom, tokensPerUnit: c.tokensPerUnit as TokenRate,
-          userId: f.recipientUserId as string, recordedBy: f.confirmedBy as string,
-        });
-        outcome = r.ok ? { ...owed(f, plan.units, ["awaiting-money-in"]), moneyInId: r.moneyInId } : owed(f, plan.units, ["refused"], r.error);
+        // Awaiting money_in until it has the record; it is asked once this transaction commits (K30 c).
+        record = {
+          deliveryId: f.id,
+          units: plan.units,
+          input: {
+            kind: plan.recordKind,
+            deliveryId: f.id, offerId: f.offerId, campaignId: f.campaignId, earmark: plan.earmark, form: plan.form, amountMinor: f.valueMinor,
+            currency: c.currency, channel: plan.form === "goods" ? "other" : channel, receivedOn: plan.countsFrom, tokensPerUnit: c.tokensPerUnit as TokenRate,
+            userId: f.recipientUserId as string, recordedBy: f.confirmedBy as string,
+          },
+        };
+        outcome = owed(f, plan.units, ["awaiting-money-in"]);
         break;
       }
       case "post": {
@@ -513,7 +540,31 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
     }
   }
   await deps.store.recordOutcome(conn, f.id, outcome);
-  return outcome;
+  return { outcome, record };
+}
+
+/**
+ * money_in's record for a settled cash or goods delivery, asked with no connection held (K30 c), then written onto the
+ * delivery under its row lock. A delivery another press recorded meanwhile keeps that record (money_in's receipt key
+ * made it the same one). If money_in cannot be reached, the delivery stays awaiting it and the issue press asks again.
+ */
+async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: DeliveryOutcome | null): Promise<DeliveryOutcome | null> {
+  let r: Awaited<ReturnType<MoneyInSeam["record"]>>;
+  try {
+    r = await (deps.moneyIn as MoneyInSeam).record(p.input);
+  } catch (err) {
+    console.warn("[crowdpool] money_in could not be asked for a delivery's record; the issue press asks again", err);
+    return settled;
+  }
+  return inTransaction<DeliveryOutcome | null>(deps.pool, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, p.deliveryId);
+    if (!f) return settled;
+    if (f.moneyInId) return { ...owed(f, p.units, ["awaiting-money-in"]), moneyInId: f.moneyInId };
+    if (f.issuedAt) return settled;
+    const outcome = r.ok ? { ...owed(f, p.units, ["awaiting-money-in"]), moneyInId: r.moneyInId } : owed(f, p.units, ["refused"], r.error);
+    await deps.store.recordOutcome(conn, f.id, outcome);
+    return outcome;
+  });
 }
 
 async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promise<T | { rollback: T }>): Promise<T> {
@@ -547,7 +598,7 @@ export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
  * while it is not wired); anything a blank rate, a missing account or an unlaunched village holds is owed.
  */
 export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; receivedOn?: string | null; channel?: string | null; holders?: readonly string[] }): Promise<PressResult> {
-  const after: { issued: IssuedFor | null } = { issued: null };
+  const after: { issued: IssuedFor | null; record: PendingRecord | null } = { issued: null, record: null };
   const result = await inTransaction<PressResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
@@ -556,12 +607,15 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
     const now = deps.now();
     const receivedOn = input.receivedOn ?? null;
     await deps.store.recordConfirm(conn, f.id, { confirmedBy: input.by, confirmedAt: now, receivedOn });
-    const outcome = await settleOn(conn, deps, { ...f, confirmedBy: input.by, confirmedAt: now, receivedOn }, input.channel || "other");
+    const { outcome, record } = await settleOn(conn, deps, { ...f, confirmedBy: input.by, confirmedAt: now, receivedOn }, input.channel || "other");
     after.issued = issuedFor(f, outcome);
+    after.record = record;
     return { ok: true, outcome };
   });
-  if (result.ok) await afterCommit(deps, after.issued);
-  return result;
+  if (!result.ok) return result;
+  const outcome = after.record ? await recordAfterCommit(deps, after.record, result.outcome) : result.outcome;
+  await afterCommit(deps, after.issued);
+  return { ok: true, outcome };
 }
 
 export type SignOffResult =
@@ -576,23 +630,25 @@ export type SignOffResult =
  * request body.
  */
 export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; signoffHolders: readonly string[] }): Promise<SignOffResult> {
-  const after: { issued: IssuedFor | null } = { issued: null };
-  const result = await inTransaction<SignOffResult>(deps.pool, async (conn) => {
+  // K30 (c): the checks under the row lock, committed; money_in is asked with no connection held; then the delivery
+  // says so. money_in decides who may sign and answers a second signer itself, so two presses at once never sign twice.
+  type Checked = { ok: true; moneyInId: string; offerId: string; recipientUserId: string | null; seam: MoneyInSeam };
+  const checked = await inTransaction<Checked | SignOffResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (!throughMoneyIn(f.kind)) return { rollback: { ok: false, code: "NOT_THROUGH_MONEY_IN" } };
     if (ownOffer(f, input.by, input.byEmailKeys)) return { rollback: { ok: false, code: ownOfferAnswer(f, input.by, input.signoffHolders) } };
     if (f.secondKeyBy) return { rollback: { ok: false, code: "ALREADY_SIGNED_OFF" } };
     if (!f.moneyInId || !deps.moneyIn) return { rollback: { ok: false, code: "NOT_RECORDED_IN_MONEY_IN" } };
-    const r = await deps.moneyIn.signOff({ moneyInId: f.moneyInId, signerId: input.by, signoffHolders: input.signoffHolders });
-    if (!r.ok) return { rollback: { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error } };
-    await deps.store.recordSignOff(conn, f.id, { secondKeyBy: input.by, issuedAt: r.issued ? deps.now() : null });
-    // money_in issued the units on this sign-off: the step after an issue follows the commit.
-    if (r.issued && f.recipientUserId !== null) after.issued = { offerId: f.offerId, userId: f.recipientUserId };
-    return { ok: true, issued: r.issued };
+    return { ok: true, moneyInId: f.moneyInId, offerId: f.offerId, recipientUserId: f.recipientUserId, seam: deps.moneyIn };
   });
-  if (result.ok) await afterCommit(deps, after.issued);
-  return result;
+  if (!checked.ok || !("seam" in checked)) return checked as SignOffResult;
+  const r = await checked.seam.signOff({ moneyInId: checked.moneyInId, signerId: input.by, signoffHolders: input.signoffHolders });
+  if (!r.ok) return { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error };
+  await inTransaction<void>(deps.pool, (conn) => deps.store.recordSignOff(conn, input.deliveryId, { secondKeyBy: input.by, issuedAt: r.issued ? deps.now() : null }));
+  // money_in issued the units on this sign-off: the step after an issue follows.
+  await afterCommit(deps, r.issued && checked.recipientUserId !== null ? { offerId: checked.offerId, userId: checked.recipientUserId } : null);
+  return { ok: true, issued: r.issued };
 }
 
 export type PersonYesResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "NOT_YOURS" | "NOT_RECORDED_IN_MONEY_IN"; error?: string } | { ok: false; code: "MONEY_IN_REFUSED"; moneyInCode: string; error: string };
@@ -603,15 +659,18 @@ export type PersonYesResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "N
  * `POST /api/crowdpool/deliveries/:id/yes` with `{ fingerprint }`, the maker signed in.
  */
 export async function personSaysYes(deps: DeliveryDeps, input: { deliveryId: string; userId: string; fingerprint: string }): Promise<PersonYesResult> {
-  return inTransaction<PersonYesResult>(deps.pool, async (conn) => {
+  // K30 (c): the delivery is read and checked, its connection given back, and only then is money_in asked.
+  const checked = await inTransaction<{ ok: true; moneyInId: string; seam: MoneyInSeam } | PersonYesResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (f.recipientUserId === null || f.recipientUserId !== input.userId) return { rollback: { ok: false, code: "NOT_YOURS" } };
     if (!f.moneyInId || !deps.moneyIn) return { rollback: { ok: false, code: "NOT_RECORDED_IN_MONEY_IN" } };
-    const r = await deps.moneyIn.personYes({ moneyInId: f.moneyInId, userId: input.userId, fingerprint: input.fingerprint });
-    if (!r.ok) return { rollback: { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error } };
-    return { ok: true };
+    return { ok: true, moneyInId: f.moneyInId, seam: deps.moneyIn };
   });
+  if (!checked.ok || !("seam" in checked)) return checked as PersonYesResult;
+  const r = await checked.seam.personYes({ moneyInId: checked.moneyInId, userId: input.userId, fingerprint: input.fingerprint });
+  if (!r.ok) return { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error };
+  return { ok: true };
 }
 
 export type SaidResult = { ok: true; fresh: boolean } | { ok: false; code: "NO_ACTOR" | "NOT_FOUND" | "NOT_YOURS" | "OFFER_NOT_CONFIRMED" };
@@ -644,7 +703,7 @@ export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
  * column yet, asked for) must be handed the day again. It is never dated by its confirmation instead.
  */
 export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: string, opts: { channel?: string | null; receivedOn?: string | null; by?: string | null; byEmailKeys?: readonly (string | null | undefined)[] } = {}): Promise<IssueResult> {
-  const after: { issued: IssuedFor | null } = { issued: null };
+  const after: { issued: IssuedFor | null; record: PendingRecord | null } = { issued: null, record: null };
   const result = await inTransaction<IssueResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
@@ -654,12 +713,39 @@ export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: str
     const receivedOn = f.receivedOn ?? opts.receivedOn ?? null;
     if (receivedOn !== null && (!isDay(receivedOn) || receivedOn > deps.today())) return { rollback: { ok: false, code: "RECEIVED_ON_INVALID" } };
     if (f.kind === "cash" && receivedOn === null && !f.issuedAt && !f.moneyInId) return { rollback: { ok: false, code: "RECEIVED_ON_REQUIRED" } };
-    const outcome = await settleOn(conn, deps, { ...f, receivedOn }, opts.channel || "other");
+    const { outcome, record } = await settleOn(conn, deps, { ...f, receivedOn }, opts.channel || "other");
     after.issued = issuedFor(f, outcome);
+    after.record = record;
     return { ok: true, outcome };
   });
-  if (result.ok) await afterCommit(deps, after.issued);
-  return result;
+  if (!result.ok) return result;
+  const outcome = after.record ? await recordAfterCommit(deps, after.record, result.outcome) : result.outcome;
+  await afterCommit(deps, after.issued);
+  return { ok: true, outcome };
+}
+
+/**
+ * money_in issued a record's units outside any press here: its hourly job, after a notice window or once the legal
+ * switch is on (ADV at the integration head, finding 4). ECON's issued listener calls this after its commit, so it holds
+ * nothing of ECON's. The delivery says it issued (`issued_at`, K8's second date), once, and the step after an issue
+ * runs (the lot's lease). A record no delivery made, or one already stamped, changes nothing here and runs no step.
+ */
+export async function moneyInIssued(
+  deps: Pick<DeliveryDeps, "pool" | "store" | "now" | "afterIssue">,
+  input: { moneyInId: string; issuedAt?: Date | string | null },
+): Promise<{ stamped: boolean }> {
+  const at = input.issuedAt ? new Date(input.issuedAt) : deps.now();
+  const none = { stamped: false, issued: null };
+  const r = await inTransaction<{ stamped: boolean; issued: IssuedFor | null }>(deps.pool, async (conn) => {
+    const id = await deps.store.deliveryOfMoneyIn(conn, input.moneyInId);
+    if (id === null) return none;
+    const f = await deps.store.lockForUpdate(conn, id);
+    if (!f || f.issuedAt) return none;
+    if (!(await deps.store.recordIssued(conn, id, Number.isNaN(at.getTime()) ? deps.now() : at))) return none;
+    return { stamped: true, issued: f.recipientUserId !== null ? { offerId: f.offerId, userId: f.recipientUserId } : null };
+  });
+  if (r.stamped) await afterCommit(deps as DeliveryDeps, r.issued);
+  return { stamped: r.stamped };
 }
 
 export type PauseResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_CONFIRMED" };

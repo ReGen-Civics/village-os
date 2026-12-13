@@ -94,6 +94,14 @@ export const deliveryStore: DeliveryStore = {
       [o.tokenSlug, o.tokenUnits, JSON.stringify(o.holds), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
     );
   },
+  async deliveryOfMoneyIn(conn, moneyInId) {
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT id FROM crowdpool_deliveries WHERE money_in_id = ? ORDER BY id LIMIT 1", [moneyInId]);
+    return rows[0] ? String(rows[0].id) : null;
+  },
+  async recordIssued(conn, deliveryId, issuedAt) {
+    const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET issued_at = ? WHERE id = ? AND issued_at IS NULL", [issuedAt, deliveryId]);
+    return Number(r?.affectedRows ?? 0) === 1;
+  },
   async setPaused(conn, deliveryId, pausedAt) {
     await conn.query("UPDATE crowdpool_deliveries SET paused_at = ? WHERE id = ? AND confirmed_at IS NULL", [pausedAt, deliveryId]);
   },
@@ -395,6 +403,17 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
       const [[r]] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM crowdpool_offers WHERE campaign_id = ? AND state = 'submitted'", [campaignId]);
       return Number(r?.n ?? 0);
     },
+    async offersAwaitingSchedule(): Promise<string[]> {
+      // A confirmed or delivering offer with a counted part (a core part, or an add-on accepted) that has no row yet.
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT DISTINCT o.id FROM crowdpool_offers o JOIN crowdpool_offer_parts p ON p.offer_id = o.id " +
+          "WHERE o.state IN ('confirmed', 'delivering') AND (p.add_on IS NULL OR p.add_on = 'accepted') " +
+          "AND NOT EXISTS (SELECT 1 FROM crowdpool_deliveries d WHERE d.offer_id = o.id AND d.part_id = p.id) " +
+          "ORDER BY o.id LIMIT ?",
+        [LEASE_SWEEP_MAX],
+      );
+      return rows.map((r) => String(r.id));
+    },
     async offersAwaitingLease(): Promise<string[]> {
       // Confirmed or delivering, never complete: ENGINE ends a completed offer's lease, and the sweep must not record it again.
       const [rows] = await pool.query<RowDataPacket[]>(
@@ -411,6 +430,33 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
 
 /** The most offers one daily sweep asks about; the rest wait a day. A village's lot offers are far fewer. */
 export const LEASE_SWEEP_MAX = 500;
+
+/** The parts of an offer that already have a delivery row: each is scheduled once (server/lib/crowdpoolSchedule.ts). */
+export async function scheduledPartsOf(pool: Pool, offerId: string): Promise<Set<string>> {
+  const [rows] = await pool.query<RowDataPacket[]>("SELECT DISTINCT part_id FROM crowdpool_deliveries WHERE offer_id = ?", [offerId]);
+  return new Set(rows.map((r) => String(r.part_id)));
+}
+
+/**
+ * An offer's schedule rows, all or none, in one transaction. A row whose offer, part and day already stand is left as
+ * it is (the unique key refuses it, and only that statement rolls back), so two writers at once write it once. Returns
+ * the rows this call added. Not `ON DUPLICATE KEY UPDATE`: the pool connects with FOUND_ROWS, so a duplicate would
+ * count as added.
+ */
+export async function insertScheduleRows(pool: Pool, offerId: string, rows: ReadonlyArray<{ id: string; partId: string; dueOn: string; valueMinor: number }>): Promise<number> {
+  return inTransaction(pool, async (conn) => {
+    let added = 0;
+    for (const r of rows) {
+      try {
+        await conn.query("INSERT INTO crowdpool_deliveries (id, offer_id, part_id, due_on, value_minor) VALUES (?, ?, ?, ?, ?)", [r.id, offerId, r.partId, r.dueOn, r.valueMinor]);
+        added += 1;
+      } catch (e: any) {
+        if (e?.code !== "ER_DUP_ENTRY") throw e;
+      }
+    }
+    return added;
+  });
+}
 
 // ── The share publisher (crowdpoolShare.ts) ─────────────────────────────────
 

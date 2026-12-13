@@ -12,6 +12,8 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { insertInvitation } from "../repos/investorMilestones";
 import { crowdpoolHoldsOn } from "../repos/placeHolds";
 import { handOverHome, sellParcel } from "./investorMilestones";
+import { EARNED_EQUITY } from "./economy";
+import { EARNED_EQUITY_TOKEN } from "../../shared/crowdpool";
 import {
   PlaceBusyError,
   crowdpoolHoldsRefuse,
@@ -120,6 +122,12 @@ async function offer(id: string, lotId: string | null, state: string, userId: st
 
 const home = (homeRef: string, userId: string, earnedUnits = 1_000_000) => ({
   homeRef, reservationId: null, userId, recordedBy: "u-steward", minShares: 1, investedUnits: 0, earnedUnits, badgesOn: false,
+});
+
+describe("the lease ledger's side of the seat-settings wall (pure)", () => {
+  it("the economy's Earned Equity, which the lease ledger locks, is the contract's EARNED_EQUITY_TOKEN", () => {
+    expect(EARNED_EQUITY).toBe(EARNED_EQUITY_TOKEN);
+  });
 });
 
 describe("the lease's history and whose units (pure; R19)", () => {

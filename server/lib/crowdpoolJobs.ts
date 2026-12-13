@@ -12,7 +12,9 @@
  *   crowdpool-behind     daily   A delivery past its due date by the village's behind point makes one steward task
  *                                and one kind note to the person, once per delivery, and CHANGES NOTHING ELSE: no
  *                                seat, token, lot or state moves because a delivery is behind (REC-35).
- *                                The same run then sweeps the leases due (R19): every confirmed or delivering offer
+ *                                The same run first writes any confirmed offer's missing delivery schedule
+ *                                (`runScheduleSweep`, server/lib/crowdpoolSchedule.ts), and last sweeps the leases due
+ *                                (R19): every confirmed or delivering offer
  *                                holding a lot with no holding lease is asked for it again (`runLeaseSweep`), so
  *                                units that arrived outside any FLOW press (money_in's own issue after a notice
  *                                window or a hold, Earned Equity from roles or quests) still get their lot's lease.
@@ -170,6 +172,11 @@ export interface CrowdpoolJobStore {
    * them. Never `complete` (ENGINE ends a completed offer's lease), never one that lapsed or was withdrawn.
    */
   offersAwaitingLease(): Promise<string[]>;
+  /**
+   * Confirmed or delivering offers with a counted part (core, or an add-on accepted) that has no delivery row yet: the
+   * schedule's backfill, for an offer whose `offer-confirmed` was missed or whose part was priced later.
+   */
+  offersAwaitingSchedule(): Promise<string[]>;
 }
 
 export interface StewardNotice {
@@ -195,6 +202,8 @@ export interface CrowdpoolJobDeps {
    * with ECON's doors). Absent: the sweep has no door and asks nothing.
    */
   leaseDue?(offerId: string): Promise<{ ok: boolean; code?: string }>;
+  /** Write an offer's delivery schedule for its parts with none (`scheduleOffer`). Absent: the backfill asks nothing. */
+  scheduleDue?(offerId: string): Promise<{ ok: boolean; written?: number }>;
   mail: CrowdpoolMailDeps;
   /** The notification spine (`insertNotification`), bound to its deps. Never throws by contract. */
   notify(n: StewardNotice): Promise<{ fresh: boolean }>;
@@ -339,11 +348,35 @@ export async function runLeaseSweep(deps: CrowdpoolJobDeps): Promise<string> {
   return `${leased} lease(s) recorded, ${waiting} still waiting, ${failed} skipped`;
 }
 
-/** The daily run: the behind chase, then the lease sweep. Each runs whatever the other did; a failure is reported after both. */
+/**
+ * The schedule's daily backfill: every confirmed offer with a counted part that has no delivery row is scheduled
+ * (ADV at the integration head, finding 1). Each offer on its own; one that fails waits until tomorrow.
+ */
+export async function runScheduleSweep(deps: CrowdpoolJobDeps): Promise<string> {
+  if (!deps.moduleOn()) return OFF;
+  if (!deps.scheduleDue) return "no schedule door is wired, so no schedule was written";
+  let rows = 0;
+  let failed = 0;
+  for (const offerId of await deps.store.offersAwaitingSchedule()) {
+    try {
+      const r = await deps.scheduleDue(offerId);
+      if (r.ok) rows += r.written ?? 0;
+    } catch (err) {
+      failed += 1;
+      console.warn(`[crowdpool] the schedule sweep skipped offer ${offerId} until tomorrow`, err);
+    }
+  }
+  return `${rows} delivery row(s) scheduled, ${failed} skipped`;
+}
+
+/**
+ * The daily run: the schedule's backfill, the behind chase, then the lease sweep. Each runs whatever the others did; a
+ * failure is reported after all three.
+ */
 export async function runDaily(deps: CrowdpoolJobDeps): Promise<string> {
   const said: string[] = [];
   let failure: unknown = null;
-  for (const run of [runBehind, runLeaseSweep]) {
+  for (const run of [runScheduleSweep, runBehind, runLeaseSweep]) {
     try {
       said.push(await run(deps));
     } catch (err) {
