@@ -87,12 +87,13 @@ import {
   moneyInRowsForUser,
   moneyInIdsWithDebt,
   moveMoneyIn,
+  writeOffMoneyInDebtRow,
   setCarry,
   setMoneyInDebt,
   type CarryKey,
   type MoneyInRow,
 } from "../repos/moneyIn";
-import { lockedUnitsBackedBy, lockedUnitsNow, locksReleasedBy, releaseLocksByIds } from "../repos/unitLocks";
+import { lockedUnitsBackedBy, lockedUnitsNow, locksReleasedBy, releaseActiveLocksOfAccount, releaseLocksByIds } from "../repos/unitLocks";
 import { clawbacksToFaucet, mintedBySource, sourcesOfKeys } from "../repos/voiceLedger";
 import { cashTokensOn } from "./cashSwitch";
 import { EARNED_EQUITY, EQUITY_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
@@ -131,7 +132,8 @@ export type MoneyInRefusalCode =
   | "signoff_not_role"
   | "signoff_recorder"
   | "held"
-  | "ledger_refused";
+  | "ledger_refused"
+  | "writeoff_needs_two";
 
 export type MoneyInRefusal = { ok: false; code: MoneyInRefusalCode; error: string };
 
@@ -161,6 +163,11 @@ export interface MoneyInRecord {
    * their own records; a steward reads every one through `moneyInDebts`.
    */
   debtUnits: number;
+  /** A debt two stewards wrote off with a note (K24): how many units, who (both), why, and when. */
+  writtenOffUnits: number;
+  writtenOffBy: string[];
+  writtenOffNote: string | null;
+  writtenOffAt: string | null;
   /** The ledger source the units issue under: the door the value came through. */
   source: string;
   status: MoneyInStatus;
@@ -201,6 +208,10 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
     units: r.units,
     issuedUnits: r.issuedUnits,
     debtUnits: r.debtUnits,
+    writtenOffUnits: r.writtenOffUnits,
+    writtenOffBy: r.writtenOffBy ? r.writtenOffBy.split(",") : [],
+    writtenOffNote: r.writtenOffNote,
+    writtenOffAt: iso(r.writtenOffAt),
     source: isKind(kind) && isForm(form) ? moneyInSource(kind, form) : "",
     status: (isStatus(r.status) ? r.status : "awaiting_holder_yes") as MoneyInStatus,
     fingerprint: r.fingerprint,
@@ -982,9 +993,9 @@ async function reverseIntoDebt(
  * the person's locks (K17), oldest first. Safe to run any number of times: each
  * repayment is keyed on the debt it started from, and the debt only falls.
  */
-export async function collectMoneyInDebts(pool: Pool): Promise<string[]> {
+export async function collectMoneyInDebts(pool: Pool, userId?: string): Promise<string[]> {
   const paid: string[] = [];
-  for (const id of await moneyInIdsWithDebt(pool)) {
+  for (const id of await moneyInIdsWithDebt(pool, userId)) {
     const first = await moneyInRowById(pool, id);
     if (!first) continue;
     const account = memberAccount(first.userId);
@@ -1039,6 +1050,70 @@ export async function moneyInDebts(pool: Pool): Promise<Array<{ recordId: string
     if (r && r.debtUnits > 0) out.push({ recordId: r.id, userId: r.userId, debtUnits: r.debtUnits, tokenSlug: r.tokenSlug, receivedOn: r.receivedOn, endReason: r.endReason });
   }
   return out;
+}
+
+/**
+ * A LEAVER'S MONEY IN, AT THE EXIT (coordinator ruling K24), run by the settle
+ * before it sweeps: every lock still standing on the leaver's account releases
+ * (their leases end with them), then K17's pay-down takes their debts back from
+ * the units that freed, and what is still owed comes back. The settle refuses to
+ * sweep past a debt still owed: two stewards write the remainder off with a note
+ * (`writeOffMoneyInDebt`), and only then does it go on. Safe to run again.
+ */
+export async function settleMoneyInForExit(
+  pool: Pool,
+  input: { userId: string; exitId: string; now?: Date },
+): Promise<{ released: string[]; debtsPaid: string[]; stillOwed: Array<{ recordId: string; units: number }> }> {
+  const released = await releaseActiveLocksOfAccount(pool, memberAccount(input.userId), `exit:${input.exitId}`, input.now ?? new Date());
+  const debtsPaid = await collectMoneyInDebts(pool, input.userId);
+  const stillOwed: Array<{ recordId: string; units: number }> = [];
+  for (const id of await moneyInIdsWithDebt(pool, input.userId)) {
+    const r = await moneyInRowById(pool, id);
+    if (r && r.debtUnits > 0) stillOwed.push({ recordId: r.id, units: r.debtUnits });
+  }
+  return { released, debtsPaid, stillOwed };
+}
+
+/**
+ * WRITE A DEBT OFF (K24): only two stewards together, both holding the power the
+ * caller passes the live holders of, never the same person twice, and with a note
+ * saying why. The record keeps the units written off, both names, the note and
+ * the moment; its debt goes to 0. Nothing moves in the ledger: the units were
+ * never there to take.
+ */
+export async function writeOffMoneyInDebt(
+  pool: Pool,
+  input: { id: string; by: readonly [string, string]; note: string; stewardHolders: readonly string[]; now?: Date },
+): Promise<MoveOutcome> {
+  const by = (input.by ?? []).map((s) => String(s ?? "").trim());
+  const note = String(input.note ?? "").trim();
+  if (by.length !== 2 || by.some((s) => s === "" || s.includes(",") || s.length > 64)) return refuse("writeoff_needs_two", "a debt is written off by two stewards together, each named");
+  if (by[0] === by[1]) return refuse("writeoff_needs_two", "a debt is written off by two different stewards, never one person twice");
+  const holders = new Set((input.stewardHolders ?? []).map((s) => String(s)));
+  if (!holders.has(by[0]) || !holders.has(by[1])) return refuse("writeoff_needs_two", "both who write a debt off hold the steward's power");
+  if (note === "") return refuse("invalid", "a write-off says why");
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const row = await lockedMoneyInRowById(conn, input.id);
+    if (!row) {
+      await conn.rollback();
+      return refuse("not_found", "no such money-in record");
+    }
+    if (row.debtUnits <= 0) {
+      await conn.rollback();
+      return { ok: true, duplicate: true, record: toRecord(row) };
+    }
+    await writeOffMoneyInDebtRow(conn, row.id, row.debtUnits, { by: by.join(","), note: note.slice(0, 2000), at: input.now ?? new Date() });
+    await conn.commit();
+    const after = (await moneyInRowById(conn, row.id)) as MoneyInRow;
+    return { ok: true, duplicate: false, record: toRecord(after) };
+  } catch (e) {
+    try { await conn.rollback(); } catch { /* already rolled back */ }
+    throw e;
+  } finally {
+    conn.release();
+  }
 }
 
 /** Tell the lease's owner about every lock a record's reversal released. Safe to call again. */

@@ -945,8 +945,13 @@ marked short (`setLeaseShortListener`). Reversing any OTHER record takes back on
 free above the locks it does not back (`money_in_repay`), and the rest stands on the record as
 `debt_units`, the locks standing; units that later land above the locks pay it down
 (coordinator ruling K17). The person sees the debt on their own records and a steward sees
-every one (`moneyInDebts`). The exit sweep leaves locked units out of the split and counts
-them as kept. `releaseUnits` ends a lock; the row stays as the record.
+every one (`moneyInDebts`). At an exit the leaver's locks release first, because their
+leases end with them; K17's pay-down then takes their debts back from the units that freed,
+and only then does the sweep split what is left (coordinator ruling K24). A debt still owed
+stops the settle until two stewards write it off together with a note
+(`writeOffMoneyInDebt`); the record keeps the units, both names, the note and the moment.
+A lock that somehow stands at the sweep is left out of the split and counted as kept.
+`releaseUnits` ends a lock; the row stays as the record.
 
 ### Caps on what a ballot counts, by source, and resting Voice (0407)
 

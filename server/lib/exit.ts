@@ -51,6 +51,7 @@ import { stripeConfigured } from "./payments";
 import { cashWords, leftTheVillage, unpaidCashOf } from "./formerMember";
 import { usersRepo } from "../repos/users";
 import { refusalWords } from "./refuse";
+import { settleMoneyInForExit } from "./moneyIn";
 
 /*
  * UNITS IN THIS FILE, stated once so no future sweep has to guess.
@@ -898,6 +899,16 @@ export async function sweepBalances(
   if (openRedemptions > 0) {
     return nothing(
       `This member has ${openRedemptions} open redemption(s). Each is withdrawn, confirmed or refused before their balances settle.`,
+    );
+  }
+
+  // K24: the leaver's locks release (their leases end with them), K17 debts are paid down from the units that
+  // freed, and a debt still owed stops the settle until two stewards write it off with a note.
+  const moneyIn = await settleMoneyInForExit(pool, { userId: input.userId, exitId: input.exitId, now });
+  if (moneyIn.stillOwed.length > 0) {
+    const units = moneyIn.stillOwed.reduce((sum, d) => sum + d.units, 0);
+    return nothing(
+      `This member still owes ${units} equity unit(s) on ${moneyIn.stillOwed.length} money-in record(s) whose money never arrived, after their released units paid what they could. Two stewards write the rest off with a note, and then the balances settle.`,
     );
   }
 

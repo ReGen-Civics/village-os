@@ -70,6 +70,7 @@ import {
   signOffMoneyIn,
   type MoneyInRecord,
   type RecordMoneyInInput,
+  writeOffMoneyInDebt,
 } from "./lib/moneyIn";
 import { createExit, sweepBalances, type ExitSplitPolicy } from "./lib/exit";
 
@@ -1031,26 +1032,73 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(r.error).toMatch(/locked/);
     });
 
-    it("leaves locked units in place at an exit sweep and settles the rest", async () => {
-      const who = await holderOf(100);
+    /** A leaver: the users row an exit needs, an exit with no notice, and the policy the sweep runs on. */
+    const leaving = async (who: string) => {
       await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
         "INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'h')",
         [who, who, `${who}@example.test`],
       );
-      await lockUnits(pool, { account: memberAccount(who), tokenType: EARNED_EQUITY, units: 60, lockRef: `lease:${randomUUID()}`, reason: "Lease on lot 3", lockedBy: "steward" });
       const made = await createExit(pool, { userId: who, kind: "voluntary", openedBy: "admin", noticeDays: 0 });
       if (!made.ok) throw new Error(made.error);
-      const policy: ExitSplitPolicy = {
-        keepPct: { credit: 100, voice: 100, recognition: 0, equity: 0 },
-        remainderAccount: "burn",
-        coolingDays: 0,
-        voiceOnExit: "keep",
-        voiceConvertRate: "0",
-      };
-      const result = await sweepBalances(pool, { exitId: made.exit.id, userId: who, policy });
+      const policy: ExitSplitPolicy = { keepPct: { credit: 100, voice: 100, recognition: 0, equity: 0 }, remainderAccount: "burn", coolingDays: 0, voiceOnExit: "keep", voiceConvertRate: "0" };
+      return { settle: () => sweepBalances(pool, { exitId: made.exit.id, userId: who, policy }) };
+    };
+
+    /** A reversed record that left a debt of 80 behind a lease lock naming no record (K17). */
+    const owing = async () => {
+      const rec = await confirmed({ amountMinor: 80_00 });
+      await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      await lockUnits(pool, { account: memberAccount(rec.userId), tokenType: EARNED_EQUITY, units: 80, lockRef: `lease:${randomUUID()}`, reason: "t", lockedBy: "steward" });
+      expect((await reverseMoneyIn(pool, { id: rec.id, by: SIGNER, reason: "never arrived" })).ok).toBe(true);
+      expect((await moneyInRecord(pool, rec.id))?.debtUnits).toBe(80);
+      return rec;
+    };
+
+    it("releases a leaver's locks at the exit, so every unit settles (K24)", async () => {
+      const who = await holderOf(100);
+      const exit = await leaving(who);
+      await lockUnits(pool, { account: memberAccount(who), tokenType: EARNED_EQUITY, units: 60, lockRef: `lease:${randomUUID()}`, reason: "Lease on lot 3", lockedBy: "steward" });
+      const result = await exit.settle();
       expect(result.errors).toEqual([]);
-      expect(await equityOf(who)).toBe(60);
-      expect(result.swept[EARNED_EQUITY]).toBe(40);
+      expect(await lockedUnits(pool, memberAccount(who), EARNED_EQUITY)).toBe(0);
+      expect(await equityOf(who)).toBe(0);
+      expect(result.swept[EARNED_EQUITY]).toBe(100);
+      await conserves();
+    });
+
+    it("pays a leaver's K17 debt down from the units their released locks freed, before the sweep (K24)", async () => {
+      const rec = await owing();
+      const exit = await leaving(rec.userId);
+      const result = await exit.settle();
+      expect(result.errors).toEqual([]);
+      expect(result.refusal).toBeNull();
+      expect((await moneyInRecord(pool, rec.id))?.debtUnits).toBe(0);
+      expect(await equityOf(rec.userId)).toBe(0);
+      expect(await rowsUnder(keys.moneyInRepay(villageId(), rec.id, 80))).toHaveLength(1);
+      await conserves();
+    });
+
+    it("stops the settle while a debt is still owed, and only two stewards with a note write it off (K24)", async () => {
+      const rec = await owing();
+      // Owing more than the leaver will ever hold: the pay-down can take 80, and 40 stays owed.
+      await pool.query("UPDATE money_in SET debt_units = 120 WHERE id = ?", [rec.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      const exit = await leaving(rec.userId);
+      const blocked = await exit.settle();
+      expect(blocked.refusal).toMatch(/still owes 40 equity unit/);
+      expect((await moneyInRecord(pool, rec.id))?.debtUnits).toBe(40);
+      const stewards = ["u-steward-a", "u-steward-b"];
+      const writeOff = (by: readonly [string, string], note: string) => writeOffMoneyInDebt(pool, { id: rec.id, by, note, stewardHolders: stewards });
+      expect(await writeOff(["u-steward-a", "u-steward-a"], "gone")).toMatchObject({ ok: false, code: "writeoff_needs_two" });
+      expect(await writeOff(["u-steward-a", "u-someone"], "gone")).toMatchObject({ ok: false, code: "writeoff_needs_two" });
+      expect(await writeOff(["u-steward-a", "u-steward-b"], "  ")).toMatchObject({ ok: false, code: "invalid" });
+      expect((await moneyInRecord(pool, rec.id))?.debtUnits).toBe(40);
+      const done = await writeOff(["u-steward-a", "u-steward-b"], "The cheque bounced and the member has left.");
+      expect(done.ok).toBe(true);
+      const after = await moneyInRecord(pool, rec.id);
+      expect(after).toMatchObject({ debtUnits: 0, writtenOffUnits: 40, writtenOffBy: ["u-steward-a", "u-steward-b"], writtenOffNote: "The cheque bounced and the member has left." });
+      const settled = await exit.settle();
+      expect(settled.refusal).toBeNull();
+      expect(settled.errors).toEqual([]);
       await conserves();
     });
   });

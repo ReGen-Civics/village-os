@@ -142,6 +142,16 @@ export async function moneyInIdByPostingKey(conn: PoolConnection, postingKey: st
 }
 
 /** Release the given locks, once each, naming who or what released them. */
+/** Release every lock still standing on one account (K24: a leaver's leases end with them). Returns their ids. */
+export async function releaseActiveLocksOfAccount(db: Db, accountId: string, releasedBy: string, at: Date): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM unit_locks WHERE account_id = ? AND released_at IS NULL ORDER BY locked_at, id", [accountId]);
+  const ids = rows.map((r) => String(r.id));
+  if (ids.length > 0) {
+    await db.query("UPDATE unit_locks SET released_at = ?, released_by = ? WHERE account_id = ? AND released_at IS NULL", [at, releasedBy.slice(0, 200), accountId]);
+  }
+  return ids;
+}
+
 export async function releaseLocksByIds(conn: PoolConnection, ids: readonly string[], releasedBy: string, at: Date): Promise<void> {
   for (const id of ids) {
     await conn.query("UPDATE unit_locks SET released_at = ?, released_by = ? WHERE id = ? AND released_at IS NULL", [at, releasedBy, id]);

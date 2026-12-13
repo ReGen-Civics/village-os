@@ -30,6 +30,10 @@ export interface MoneyInRow {
   units: number;
   issuedUnits: number | null;
   debtUnits: number;
+  writtenOffUnits: number;
+  writtenOffBy: string | null;
+  writtenOffNote: string | null;
+  writtenOffAt: Date | null;
   rateSnapshot: string;
   fingerprint: string;
   status: string;
@@ -48,7 +52,7 @@ export interface MoneyInRow {
 
 const COLUMNS =
   "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
-  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, issued_units, debt_units, rate_snapshot, fingerprint, " +
+  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, issued_units, debt_units, written_off_units, written_off_by, written_off_note, written_off_at, rate_snapshot, fingerprint, " +
   "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
 
 const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
@@ -72,6 +76,10 @@ function toRow(r: RowDataPacket): MoneyInRow {
     units: Number(r.units),
     issuedUnits: r.issued_units == null ? null : Number(r.issued_units),
     debtUnits: Number(r.debt_units ?? 0),
+    writtenOffUnits: Number(r.written_off_units ?? 0),
+    writtenOffBy: r.written_off_by == null ? null : String(r.written_off_by),
+    writtenOffNote: r.written_off_note == null ? null : String(r.written_off_note),
+    writtenOffAt: date(r.written_off_at),
     rateSnapshot: String(r.rate_snapshot),
     fingerprint: String(r.fingerprint),
     status: String(r.status),
@@ -290,7 +298,23 @@ export async function setMoneyInDebt(db: Db, id: string, from: number, to: numbe
 }
 
 /** Ids of records that still owe units back, oldest arrival first. */
-export async function moneyInIdsWithDebt(db: Db): Promise<string[]> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM money_in WHERE debt_units > 0 ORDER BY received_on, recorded_at, id");
+export async function moneyInIdsWithDebt(db: Db, userId?: string): Promise<string[]> {
+  const [rows] = userId === undefined
+    ? await db.query<RowDataPacket[]>("SELECT id FROM money_in WHERE debt_units > 0 ORDER BY received_on, recorded_at, id")
+    : await db.query<RowDataPacket[]>("SELECT id FROM money_in WHERE debt_units > 0 AND user_id = ? ORDER BY received_on, recorded_at, id", [userId]);
   return rows.map((r) => String(r.id));
+}
+
+/** Write a reversed record's remaining debt off (K24), only from the value the caller read (compare-and-set). */
+export async function writeOffMoneyInDebtRow(
+  conn: PoolConnection,
+  id: string,
+  owed: number,
+  w: { by: string; note: string; at: Date },
+): Promise<boolean> {
+  const [r] = await conn.query<ResultSetHeader>(
+    "UPDATE money_in SET debt_units = 0, written_off_units = written_off_units + ?, written_off_by = ?, written_off_note = ?, written_off_at = ? WHERE id = ? AND debt_units = ?",
+    [owed, w.by, w.note, w.at, id, owed],
+  );
+  return r.affectedRows === 1;
 }
