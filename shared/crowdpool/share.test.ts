@@ -498,7 +498,7 @@ describe("every invisible character a name keeps changes what the reader sees, a
     expect(nameVerdict("Ana 888 555 1234")).toEqual({ ok: false, reason: "CONTACT_DETAIL" });
     expect(nameVerdict("ana@mail.example")).toEqual({ ok: false, reason: "CONTACT_DETAIL" });
     expect(nameVerdict("   ")).toEqual({ ok: false, reason: "EMPTY" });
-    expect(nameVerdict("\u2800\u2800")).toEqual({ ok: false, reason: "EMPTY" });
+    expect(nameVerdict("\u2800\u2800")).toEqual({ ok: false, reason: "HIDDEN_CHARACTER" });
     expect(nameVerdict("Ana Ruiz")).toEqual({ ok: true, name: "Ana Ruiz" });
   });
 
@@ -560,3 +560,67 @@ describe("one script per word and the published text in NFC (K28 (e), (f)) [SPEC
     }
   });
 });
+
+describe("blanks count as hidden, dashes split words, a second script is bounded, same-script ligatures stand (K28 (g) to (i)) [SPEC-C166 to C176]", () => {
+  it("refuses characters that draw nothing: ADV's Braille-blank groups, the half fill space, the null notehead", () => {
+    expect(nameVerdict("Pia One \u2800 \u2800\u2800 \u2800")).toEqual({ ok: false, reason: "HIDDEN_CHARACTER" });
+    expect(nameVerdict("Pia\u303F One")).toEqual({ ok: false, reason: "HIDDEN_CHARACTER" });
+    expect(nameVerdict("Pia \u{1D159}One")).toEqual({ ok: false, reason: "HIDDEN_CHARACTER" });
+    expect(nameVerdict("Pia\u3164One")).toEqual({ ok: false, reason: "HIDDEN_CHARACTER" });
+  });
+
+  it("splits words at spaces and any dash, never at a dot", () => {
+    expect(publishableName("Anna-\u041C\u0430\u0440\u0438\u044F Ivanova")).toBe("Anna-\u041C\u0430\u0440\u0438\u044F Ivanova");
+    expect(publishableName("Anna\u2013\u041C\u0430\u0440\u0438\u044F")).toBe("Anna\u2013\u041C\u0430\u0440\u0438\u044F");
+    expect(publishableName("A.B.C.E.H.K.M.O.P.T.X")).toBe("A.B.C.E.H.K.M.O.P.T.X");
+    expect(nameVerdict("A.B.C.\u0415.H.K")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("Dr.\u0418\u0432\u0430\u043D")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("Ann.\u0418\u0432\u0430\u043D")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+  });
+
+  it("allows at most 4 words outside the most-used script, each of 3 letters or more", () => {
+    const latin = "Ana Bea Cid Dan Eva Fay";
+    const cyrillic = ["\u0418\u0432\u0430\u043D", "\u041F\u0451\u0442\u0440", "\u041E\u043B\u0435\u0433", "\u041D\u0438\u043D\u0430", "\u0412\u0435\u0440\u0430"];
+    expect(publishableName(`${latin} ${cyrillic.slice(0, 4).join(" ")}`)).not.toBeNull();
+    expect(nameVerdict(`${latin} ${cyrillic.join(" ")}`)).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    // Spaced initials cannot swap alphabets one bit at a time: Cyrillic, Greek or Cherokee twins of A, B, C.
+    expect(nameVerdict("A \u0412 C \u0415 H K")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("A \u0392 C D")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("A \u13AA B \u13DF")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+  });
+
+  it("pins the names K28 (h) keeps: the 3-letter minimum only pairs look-alike scripts, and a tie never lets order decide", () => {
+    for (const name of [
+      "Jenny \u738B",
+      "Wang \u5C0F\u660E",
+      "Kim \uBBFC\uC900",
+      "Dan \u05D3\u05DF",
+      "Ali \u0639\u0644\u064A",
+      "Anna-\u041C\u0430\u0440\u0438\u044F Ivanova",
+      "Pia \u041C\u0430\u0440\u0438\u044F",
+    ]) expect(publishableName(name)).toBe(name);
+    expect(publishableName("Li \u5C0F\u660E")).toBe("Li \u5C0F\u660E");
+    expect(nameVerdict("\u0392 Pia")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("Pia \u0392")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("\u0392 A")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("A \u0392")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+  });
+
+  it("counts a Japanese, Chinese or Korean name as one script", () => {
+    expect(publishableName("\u6797 \u3055")).toBe("\u6797 \u3055");
+    const tenWords = "\u5C71 \u7530 \u6797 \u674E \u738B \u3055 \u3084 \u304B \u3086 \u3053";
+    expect(publishableName(tenWords)).toBe(tenWords);
+    expect(publishableName("\u5C71\u7530 \u3086\u3046\u5B50")).toBe("\u5C71\u7530 \u3086\u3046\u5B50");
+  });
+
+  it("lets a letter spelled as several letters of its own script stand", () => {
+    for (const name of ["\u0132sselmeer", "\u01C5ana", "\u0149ame", "\uFB13\u0561", "\uFDF2", "\u0644\uFEFB"]) expect(publishableName(name)).toBe(name);
+  });
+
+  it("refuses the Latin presentation ligatures, letter numbers, and single-letter look-alikes", () => {
+    for (const raw of ["Gra\uFB01ti", "Ra\uFB00a", "\u216B Ana", "\uFE8D\u0644", "\u3131\uAE40", "\uFDFA"]) {
+      expect(nameVerdict(raw)).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    }
+  });
+});
+

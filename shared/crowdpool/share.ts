@@ -148,10 +148,12 @@ export interface ShareInput {
  * the person's own text.
  */
 const PUBLISH_STRIP = new RegExp("[\\p{Cc}\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "gu");
-/** One invisible character: a control, format or default-ignorable code point. */
-const HIDDEN = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "u");
+/** Characters that draw nothing although no category says so (K28 (g)): the Braille blank, the half fill space, the null notehead. */
+const DRAWS_NOTHING = "\\u2800\\u303F\\u{1D159}";
+/** One invisible character: a control, format or default-ignorable code point, or one that draws nothing. */
+const HIDDEN = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}" + DRAWS_NOTHING + "]", "u");
 /** Every invisible code point in a text, to count them (K28 (d)). */
-const HIDDEN_ALL = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "gu");
+const HIDDEN_ALL = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}" + DRAWS_NOTHING + "]", "gu");
 /** K28 (d): no published name carries more than this many invisible code points in all, a cap on any channel. */
 export const NAME_HIDDEN_MAX = 8;
 /** K28 (c): the only tag sequences a name keeps, the flags of England, Scotland and Wales. */
@@ -225,6 +227,44 @@ const RESTRICTIVE_SETS: ReadonlyArray<readonly string[]> = [
 ];
 /** The Letterlike Symbols and Mathematical Alphanumeric blocks: a letter there is a styled look-alike. */
 const STYLED_BLOCK = new RegExp("^[\\u2100-\\u214F\\u{1D400}-\\u{1D7FF}]$", "u");
+/** K28 (h): for (f), a word ends at a space or any dash; a dot joins, so "A.B.C." is one word. */
+const WORD_BREAK = new RegExp("[\\s\\p{Pd}]+", "u");
+/** K28 (h): the scripts of UTS #39's highly restrictive sets count as one script across a name. */
+const CJK = ["Han", "Hiragana", "Katakana", "Bopomofo", "Hangul"];
+/** K28 (h): at most this many words outside a name's most-used script. */
+const OTHER_SCRIPT_WORDS_MAX = 4;
+/** K28 (h): the scripts with Latin look-alikes; where a name pairs two of them, a minority word has at least 3 letters. */
+const LOOK_ALIKE_SCRIPTS = ["Latin", "Cyrillic", "Greek", "Lisu", "Cherokee", "Armenian", "Coptic"];
+const OTHER_SCRIPT_WORD_LETTERS = 3;
+/** K28 (i): the Latin presentation ligatures (ff, fi, fl, ffi, ffl, long s t, st): fonts draw those letters that way anyway. */
+const LATIN_LIGATURE = new RegExp("^[\\uFB00-\\uFB06]$", "u");
+const PLAIN_LETTER = new RegExp("^\\p{L}$", "u");
+const LETTER_OR_MARK_ONLY = new RegExp("^[\\p{L}\\p{M}]+$", "u");
+const LETTERS = new RegExp("\\p{L}", "gu");
+
+/** The script of one character, Common and Inherited as null, any script not told apart as "Other". */
+function scriptOf(ch: string): string | null {
+  if (COMMON_OR_INHERITED.test(ch)) return null;
+  const found = WORD_SCRIPTS.find(([, test]) => test.test(ch));
+  return found ? found[0] : "Other";
+}
+
+/**
+ * K28 (i): a letter NFKC spells as several letters of its own script stands (the Dutch IJ, the Croatian Dz, the
+ * Afrikaans 'n, Armenian and Arabic ligatures such as men-now and the lam-alef). A letter number never does (XII), and
+ * the Latin presentation ligatures U+FB00 to U+FB06 are refused, since fonts draw those letters that way anyway.
+ */
+function sameScriptLigature(ch: string): boolean {
+  if (!PLAIN_LETTER.test(ch) || LATIN_LIGATURE.test(ch)) return false;
+  const spelled = ch.normalize("NFKC");
+  if (!LETTER_OR_MARK_ONLY.test(spelled) || (spelled.match(LETTERS) ?? []).length < 2) return false;
+  const own = scriptOf(ch);
+  return Array.from(spelled).every((c) => {
+    const script = scriptOf(c);
+    return script === null || script === own;
+  });
+}
+
 const LETTER = new RegExp("^[\\p{L}\\p{Nl}]$", "u");
 const MODIFIER_LETTER = new RegExp("^\\p{Lm}$", "u");
 const WIDTH_FORM = new RegExp("^[\\uFF00-\\uFFEF]$", "u");
@@ -237,19 +277,34 @@ const WIDTH_FORM = new RegExp("^[\\uFF00-\\uFFEF]$", "u");
  * one script are accepted, and whole words in different scripts stay allowed.
  */
 function mixesScripts(published: string): boolean {
-  for (const word of published.split(/\s+/)) {
+  const words: Array<{ group: string; letters: number }> = [];
+  for (const word of published.split(WORD_BREAK)) {
     const scripts = new Set<string>();
     for (const ch of Array.from(word)) {
       if (LETTER.test(ch) && STYLED_BLOCK.test(ch)) return true;
-      if (LETTER.test(ch) && !MODIFIER_LETTER.test(ch) && !WIDTH_FORM.test(ch) && ch.normalize("NFKC") !== ch) return true;
-      if (COMMON_OR_INHERITED.test(ch)) continue;
-      const found = WORD_SCRIPTS.find(([, test]) => test.test(ch));
-      scripts.add(found ? found[0] : "Other");
+      if (LETTER.test(ch) && !MODIFIER_LETTER.test(ch) && !WIDTH_FORM.test(ch) && ch.normalize("NFKC") !== ch && !sameScriptLigature(ch)) return true;
+      const script = scriptOf(ch);
+      if (script !== null) scripts.add(script);
     }
     const used = Array.from(scripts);
     if (used.length > 1 && !RESTRICTIVE_SETS.some((set) => used.every((script) => set.indexOf(script) >= 0))) return true;
+    if (used.length === 0) continue;
+    // A restrictive set (Japanese, Chinese with Bopomofo, Korean, each with Latin) counts as one script.
+    const group = used.some((script) => CJK.indexOf(script) >= 0) ? "CJK" : used[0]!;
+    words.push({ group, letters: (word.match(LETTERS) ?? []).length });
   }
-  return false;
+  // K28 (h): across the name, at most 4 words outside its most-used script, so no alphabet swap carries more than 4
+  // bits. Where the name pairs two scripts with Latin look-alikes, each word outside the most-used one has 3 letters or
+  // more, so spaced initials cannot swap alphabets a bit at a time. On a tie the limits cover every tied script.
+  const count = new Map<string, number>();
+  for (const w of words) count.set(w.group, (count.get(w.group) ?? 0) + 1);
+  if (count.size < 2) return false;
+  const most = Array.from(count.values()).reduce((top, n) => Math.max(top, n), 0);
+  if (words.length - most > OTHER_SCRIPT_WORDS_MAX) return true;
+  const mains = Array.from(count.entries()).filter(([, n]) => n === most).map(([group]) => group);
+  const lookAlikes = Array.from(count.keys()).filter((group) => LOOK_ALIKE_SCRIPTS.indexOf(group) >= 0);
+  if (lookAlikes.length < 2) return false;
+  return words.some((w) => LOOK_ALIKE_SCRIPTS.indexOf(w.group) >= 0 && (mains.length > 1 || w.group !== mains[0]) && w.letters < OTHER_SCRIPT_WORD_LETTERS);
 }
 
 /** Six or more digits in any script with anything but letters between them: a phone, an account or a date (ADV on v1.2.5). */
@@ -296,8 +351,8 @@ export function nameVerdict(raw: string): NameVerdict {
   // Text a viewer cannot see is refused before the checks, so no invisible character can split a number or hide an
   // address; the few kept are no letters, so a digit run counts straight across them.
   if (carriesHiddenText(published)) return { ok: false, reason: "HIDDEN_CHARACTER" };
-  // A name nobody can see is no name (HUB, v1.2.3): the reader refuses it, so the builder never publishes it.
-  if (visibleText(published) === "") return { ok: false, reason: "EMPTY" };
+  // A name nobody can see is no name (HUB, v1.2.3). Since K28 (g) every character that draws nothing is refused just
+  // above, so a published name always has something visible: the old emptiness check could no longer fail.
   const test = published.normalize("NFKC");
   if (test.includes("@") || LONG_NUMBER.test(test)) return { ok: false, reason: "CONTACT_DETAIL" };
   if (mixesScripts(published)) return { ok: false, reason: "MIXED_SCRIPT" };
