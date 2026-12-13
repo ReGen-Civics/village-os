@@ -22,7 +22,7 @@
  *
  * Pure: no clock, no database.
  */
-import { minorDigits } from "../seatSettings";
+import { minorDigits } from "./digits";
 import type { Lot, LotCategory, LotSource } from "./model";
 
 export const LOT_CSV_COLUMNS = ["lot", "category", "category_minimum", "lot_minimum", "place_ref"] as const;

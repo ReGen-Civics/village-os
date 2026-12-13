@@ -19,7 +19,7 @@
  * Pure: no clock, no database.
  */
 import { ceilingAt } from "../commitmentRange";
-import { minorDigits } from "../seatSettings";
+import { minorDigits } from "./digits";
 import { rateFraction } from "./tokens";
 import { PART_CAP_MULTIPLE, type TokenRate, type CampaignSettings, type HeldTokens, type Lot, type LotCategory, type Offer, type OfferPart, type OfferPlace, type RolePart, type ValueTable } from "./model";
 
