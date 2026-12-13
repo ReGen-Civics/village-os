@@ -52,7 +52,9 @@ const lease = (() => {
   return { locks, released, ledger };
 })();
 
-const STEWARDS = new Set(["st-1", "st-2", "maker", "st-maker-alias"]);
+const STEWARDS = new Set(["st-1", "st-2", "maker", "st-maker-alias", "st-only"]);
+/** Holders of money_in's sign-off power, cash.pay (E2E phase 2: Tess holds it and is no steward; st-only is the reverse). */
+const SIGNERS = new Set(["st-1", "st-2", "maker", "st-maker-alias", "tess"]);
 const body = (holderUserId: string | null): OfferBody => ({
   seatKind: "person",
   holders: [{ ref: "h1", userId: holderUserId, name: null }],
@@ -109,10 +111,10 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     app.use(express.json());
     register(app, {
       getPool: () => pool,
-      async guardCapability(req, res) {
+      async guardCapability(req, res, cap) {
         const who = String(req.headers["x-user"] ?? "");
         if (!who) return void res.status(401).json({ error: "auth_required" }), false;
-        if (!STEWARDS.has(who)) return void res.status(403).json({ error: "forbidden" }), false;
+        if (!(cap === "cash.pay" ? SIGNERS : STEWARDS).has(who)) return void res.status(403).json({ error: "forbidden" }), false;
         return true;
       },
       async authedUser(req) {
@@ -453,6 +455,35 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect(steps).toEqual([id]);
     expect(await store.moneyInAwaitingIssueStamp()).not.toContain("mi-heal");
     expect(await runIssuedSweep(sweep)).toBe("0 issued delivery(ies) stamped, 0 skipped");
+  });
+
+  it("E2E phase 2: the second key's door is the sign-off power: a cash.pay holder who is no steward signs, a steward without it never does", async () => {
+    await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('signoff-person', 'signoff-person', 'signoff-person@examples.invalid', 'x'), ('tess', 'Tess', 'tess@examples.invalid', 'x'), ('st-only', 'st-only', 'st-only@examples.invalid', 'x')");
+    const id = await insertOffer(pool, {
+      campaignId, userId: "signoff-person", emailKey: "signoff-person@examples.invalid",
+      body: { seatKind: "person", holders: [{ ref: "h1", userId: "signoff-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p-cash", kind: "cash", years: 1, amountMinor: 75_000, instalments: [{ dueOn: "2027-01-20", amountMinor: 75_000 }] }] },
+    });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2026-12-31T15:00:00Z"), id]);
+    await crowdpoolScheduleListener({ pool, timeZone: () => "UTC", now: () => new Date("2027-02-10T15:00:00Z") })({ kind: "offer-confirmed", campaignId, offerId: id });
+    const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ?", [id])) as any;
+    const signed: string[] = [];
+    const saved = moneyIn;
+    moneyIn = { async record() { return { ok: true, moneyInId: "mi-signoff" }; }, async personYes() { return { ok: true }; }, async signOff(i) { signed.push(i.signerId); return { ok: true, issued: true }; } };
+    try {
+      // Tess holds cash.pay and is no steward: the first key is not hers, the second is.
+      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "tess", { receivedOn: "2027-01-20" })).status).toBe(403);
+      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "st-1", { receivedOn: "2027-01-20" })).status).toBe(200);
+      // A steward who does not hold the sign-off power never signs.
+      expect(await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/second-key`, "st-only", {})).toEqual({ status: 403, body: { error: "forbidden" } });
+      expect(signed).toEqual([]);
+      expect(await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/second-key`, "tess", {})).toEqual({ status: 200, body: { ok: true, issued: true } });
+      expect(signed).toEqual(["tess"]);
+      const [[after]] = (await q("SELECT `second_key_by`, `issued_at` FROM `crowdpool_deliveries` WHERE `id` = ?", [row.id])) as any;
+      expect(after.second_key_by).toBe("tess");
+      expect(after.issued_at).not.toBeNull();
+    } finally {
+      moneyIn = saved;
+    }
   });
 
   it("with the module off, every delivery route answers 404", async () => {
