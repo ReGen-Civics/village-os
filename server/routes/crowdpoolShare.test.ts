@@ -203,7 +203,10 @@ describe("withdrawn, missing and refused", () => {
     expect((await get("/api/public/crowdpool/shares.json")).status).toBe(503);
     canSign = true;
     origin = "http://localhost:5000";
-    expect((await get("/api/public/crowdpool/founding/share.json")).status).toBe(503);
+    const plain = await get("/api/public/crowdpool/founding/share.json");
+    expect(plain.status).toBe(503);
+    // Refused by the origin check itself, before the village's read-back would also refuse the join link.
+    expect(await plain.json()).toEqual({ error: "share_unavailable", reason: "no_https_origin" });
     expect(publicOrigin("https://village.example/some/path")).toBe("https://village.example");
     expect(publicOrigin("not a url")).toBeNull();
   });
