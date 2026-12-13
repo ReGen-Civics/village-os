@@ -50,6 +50,12 @@ export const REFUSALS = {
   TOO_MANY_PREFERENCES: { tier: "village", subject: "crowdpool.preferred_lots_max", where: ROOM },
   /** Cash and nothing else (R5; clarify Q15 for an offer taking no place). The client opens the investor door. */
   CASH_ONLY: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
+  /**
+   * Cash in an offer with no role, beside other parts (K7, pending Rye's X8; R5, R31). Money with no work of the
+   * giver's own is an investment, and crowdpooling takes none: cash comes with a role, and the investor route is
+   * the door for the rest. A no-role supporter's goods, knowledge and connections stay welcome.
+   */
+  CASH_NEEDS_ROLE: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
   /** An offer taking a place with no role (R5). */
   NO_ROLE: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
   /** An offer with no parts at all. */
@@ -191,8 +197,10 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
   const counted = offer.parts.filter(partCounts);
   const roles = counted.filter((p): p is RolePart => p.kind === "role");
   const cashOnly = counted.length > 0 && counted.every((p) => p.kind === "cash");
+  const cashWithoutRole = !cashOnly && roles.length === 0 && counted.some((p) => p.kind === "cash");
   if (cashOnly) refusals.push(refusal("CASH_ONLY"));
   else if (takesPlace && roles.length === 0 && counted.length > 0) refusals.push(refusal("NO_ROLE"));
+  if (cashWithoutRole && !takesPlace) refusals.push(refusal("CASH_NEEDS_ROLE"));
   const holderRefs = new Set(offer.holders.map((h) => h.ref).filter((r) => typeof r === "string" && r.trim() !== ""));
   if (takesPlace && holderRefs.size === 0) refusals.push(refusal("NO_HOLDERS"));
   // A non-role part named under a member must name one on the offer (research REC-17).
@@ -225,7 +233,7 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
     refusals,
     unpriced: value.unpriced,
     preferredLotsOutOfReach,
-    investorDoor: cashOnly,
+    investorDoor: cashOnly || cashWithoutRole,
     valueMinor: value.valueMinor,
     cashMinor: value.cashMinor,
     heldMinor: value.heldMinor,
@@ -249,3 +257,9 @@ export function needsAcknowledgement(person: { ref: string; acknowledgement: Cof
   if (!ack) return true;
   return ack.personRef !== person.ref || ack.textVersion !== currentTextVersion;
 }
+
+/** The plain words for the cash refusals, which the client also says in the reader's language, beside the investor door. */
+export const CASH_REFUSAL_WORDS: Record<"CASH_ONLY" | "CASH_NEEDS_ROLE", string> = {
+  CASH_ONLY: "Every co-founder brings a role. Add one to send this offer. To put in cash alone, use the investor route.",
+  CASH_NEEDS_ROLE: "Cash comes with a role here. Add a role to bring cash, or use the investor route for cash alone.",
+};
