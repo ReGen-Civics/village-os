@@ -116,7 +116,8 @@ test("settings: later rulings correct the pack, and every correction is said", (
   const { settings, dials, provisional } = campaignSettings(pack, { closesOn: "2027-03-01", approvals: { recordedBy: "s", recordedAt: "2026-12-12T00:00:00Z", note: "rehearsal" } });
   assert.equal(settings.publicBasis, "confirmed", "R30: the public basis reads confirmed");
   assert.deepEqual(settings.publicTallies, { offered: true, shortlisted: false, confirmed: true, delivered: false }, "R29 item 7");
-  assert.equal(settings.lotAssignment, "first_come", "R27, R29 item 2");
+  assert.equal(settings.lotAssignment, "first-come", "R27, R29 item 2, in the contract's own word");
+  assert.equal(settings.cashVoicePct, 10, "R36, the contract's cashVoicePct");
   assert.equal(settings.maxYears, 7, "R20");
   assert.equal(settings.confirmWindowDays, 14, "R12");
   assert.equal(settings.minCashPerPlaceMinor, 0, "R2");

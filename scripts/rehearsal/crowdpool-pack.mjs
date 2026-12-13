@@ -233,11 +233,12 @@ export function campaignSettings(pack, opts = {}) {
   }
   const closesOn = opts.closesOn ?? c.closesOn ?? null;
   if (!c.closesOn) say("closesOn", closesOn, "the pack has no close date (Q22); TEST DATA");
-  const lotAssignment = pack.settings?.lotAssignment === "first_come_first_served" || c.completionTieBreak ? "first_come" : "criteria";
+  // The contract's names (v1.2 model.ts LOT_ASSIGNMENTS): "first-come" or "steward".
+  const lotAssignment = /first.?come/.test(String(pack.settings?.lotAssignment ?? "")) || c.completionTieBreak ? "first-come" : "steward";
   const approvals = opts.approvals ?? null;
   if (approvals) say("approvals", approvals.note, "R33: the village's approvals are in place; the rehearsal records them as its steward (TEST DATA who and when)");
   const legalSwitchOn = opts.legalSwitchOn ?? Boolean(dials["crowdpool.cash_tokens_on"]);
-  const cashVoiceKey = Object.keys(dials).find((k) => /cash_voice/.test(k));
+  const cashVoiceKey = Object.keys(dials).find((k) => /cash_voice/i.test(k));
   if (cashVoiceKey && /PROVISIONAL/.test(cashVoiceKey)) say("cashVoicePct key", cashVoiceKey, "the pack's key name is provisional until ECON names the dial");
 
   const settings = {
@@ -263,6 +264,8 @@ export function campaignSettings(pack, opts = {}) {
     extendedTo: c.extendedTo ?? null,
     publicFloor: c.publicFloor ?? 3,
     tokensPerUnit: c.tokensPerUnit ?? dials.tokensPerDollarOfValue ?? null,
+    // R36, the contract's ValueTable.cashVoicePct: the percent of the work-Voice scale one unit of cash earns.
+    cashVoicePct: cashVoiceKey ? Number(dials[cashVoiceKey]) : null,
   };
   const dialValues = {
     cashTokensOn: legalSwitchOn,
@@ -335,6 +338,7 @@ export const PEOPLE = [
   { key: "first", name: "Ada First", journey: "E", holds: "nothing; wants the same lot as Ben Second, sends first" },
   { key: "second", name: "Ben Second", journey: "E", holds: "nothing; wants the same lot as Ada First, sends second" },
   { key: "waitlisted", name: "Wren Waitlist", journey: "E", holds: "nothing; the offer after every lot is taken" },
+  { key: "mover", name: "Max Mover", journey: "E", holds: "nothing; sends early for a village lot, then moves to a pricier category (R42)" },
 ];
 
 /** A person's address on example.test, from their name. */

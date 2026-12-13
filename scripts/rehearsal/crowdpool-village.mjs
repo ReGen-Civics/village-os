@@ -221,10 +221,11 @@ export function campaignBody(settings, { slug, title, summary }) {
     closesOn: settings.closesOn,
     extendedTo: settings.extendedTo,
     tokensPerUnit: settings.tokensPerUnit,
+    cashVoicePct: settings.cashVoicePct, // R36 (contract ValueTable.cashVoicePct); a route that does not read it drops it
     tokenDecimals: 0, // II.28: the equity token is whole units (FLOW's correction, PROGRAM.md changelog)
     publicBasis: settings.publicBasis,
     publicTallies: settings.publicTallies,
-    lotAssignment: settings.lotAssignment === "first_come" ? "first-come" : "steward",
+    lotAssignment: settings.lotAssignment,
     assignmentCriteria: settings.assignmentCriteria,
   };
 }
@@ -260,7 +261,8 @@ export async function setUpCampaign({ call, attempt, steward, pack, settings, sl
   if (dry.status < 300) {
     out.dryRun = { lots: dry.json?.lots?.length ?? null, categories: dry.json?.categories?.length ?? null, problems: dry.json?.problems ?? null };
     const imported = await attempt("the lot import (R23)", "POST /api/admin/crowdpool/campaigns/:id/lots/import", call("POST", `/api/admin/crowdpool/campaigns/${id}/lots/import`, { csv }, steward.token));
-    const lotIds = (imported.json?.lots ?? imported.json?.campaign?.allLots ?? []).map((l) => l.id).filter(Boolean);
+    // Every imported lot is a draft until a steward confirms it (R23): confirm exactly the drafts.
+    const lotIds = (imported.json?.campaign?.allLots ?? []).filter((l) => l.confirmed === false).map((l) => l.id);
     if (lotIds.length) {
       const confirmed = await attempt("the steward confirms the imported lots", "POST /api/admin/crowdpool/lots/confirm", call("POST", "/api/admin/crowdpool/lots/confirm", { campaignId: out.id, lotIds }, steward.token));
       out.lotsConfirmed = confirmed.json?.confirmed ?? 0;
@@ -276,8 +278,8 @@ export async function setUpCampaign({ call, attempt, steward, pack, settings, sl
   // R33: no offers until the approvals are recorded. Recorded by the steward, with a note.
   const appr = await attempt(
     "the steward records the campaign's approvals (R33)",
-    "PUT /api/admin/crowdpool/campaigns/:id/approvals",
-    call("PUT", `/api/admin/crowdpool/campaigns/${id}/approvals`, { approved: true, note: "Rehearsal: the village's approvals are recorded as in place (TEST DATA)." }, steward.token),
+    "POST /api/admin/crowdpool/campaigns/:id/approvals",
+    call("POST", `/api/admin/crowdpool/campaigns/${id}/approvals`, { approved: true, note: "Rehearsal: the village's approvals are recorded as in place (TEST DATA)." }, steward.token),
   );
   out.approvalsBy = appr.status < 300 ? "route" : null;
   const agreement = await attempt(
