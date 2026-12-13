@@ -83,7 +83,8 @@ export interface EngineCampaign {
 /** An offer as its maker reads it (ENGINE's `makerView`). */
 export interface EngineOffer {
   offer: Offer;
-  holders: Array<{ ref: string; name: string | null; self: boolean }>;
+  /** K16: each person named beside the maker gives an address and confirms it; `verified` once they have. */
+  holders: Array<{ ref: string; name: string | null; self: boolean; email?: string | null; verified?: boolean }>;
   campaign: { id: string; slug: string; title: string };
   check: OfferCheck;
   state: {
@@ -226,6 +227,10 @@ export interface OfferDraft {
   parts: OfferPart[];
   /** The holder ref to the name the maker gave that person. Never public. */
   holderLabels: Record<string, string>;
+  /** K16: the holder ref to the address that person confirms from. Never public. */
+  holderEmails: Record<string, string>;
+  /** K16: who has confirmed their address, as the server last said. Read only. */
+  holderVerified?: Record<string, boolean>;
   /** Show my name on the public list of co-founders once I confirm (R15). Starts false. */
   showName: boolean;
   /** The name to show when `showName` is ticked. */
@@ -259,9 +264,9 @@ export interface DeliveryRecord {
   issued: boolean;
   /** Delivered and signed off, waiting on the village's legal switch for cash (R35). False whenever the switch is on. */
   held: boolean;
-  /** K8: the day the cash arrived, and the day its units issued, each YYYY-MM-DD in the village's zone. */
+  /** K8: the day it arrived (YYYY-MM-DD, a civil date) and the moment its units issued (an instant, read in the village's zone). */
   receivedOn?: string | null;
-  issuedOn?: string | null;
+  issuedAt?: string | null;
   /** E1: the money-in record waiting for the person's own yes, by the fingerprint they are shown. */
   moneyIn?: { fingerprint: string; awaitingYes: boolean } | null;
 }
@@ -275,7 +280,7 @@ export interface MembershipRead {
 /** An offer as its maker reads it, with what the page needs from its campaign beside it. */
 export interface OfferRead {
   offer: Offer;
-  draft: Pick<OfferDraft, "holderLabels" | "showName" | "displayName">;
+  draft: Pick<OfferDraft, "holderLabels" | "holderEmails" | "holderVerified" | "showName" | "displayName">;
   campaign: CampaignRead["campaign"];
   settings: CampaignSettings;
   table: ValueTable;
@@ -292,6 +297,13 @@ export interface OfferRead {
   preferenceRank: number | null;
   deliveries: DeliveryRecord[];
   statusToken: string | null;
+}
+
+/** ENGINE's answer to a named person's confirmation (K16). Only `ok` is served today. */
+export interface HolderConfirmed {
+  ok: true;
+  name?: string | null;
+  campaign?: { slug: string; title: string } | null;
 }
 
 export interface ServerRefusal {
@@ -374,10 +386,16 @@ export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
 }
 
 /** The body ENGINE's `readOfferBody` takes: holders carry their names, the maker is `self`. */
+/** An address worth sending: ENGINE refuses a malformed one, which would fail the whole save. */
+export function sendableEmail(raw: string | undefined): string | null {
+  const t = (raw ?? "").trim();
+  return t.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t) ? t : null;
+}
+
 export function offerBody(d: OfferDraft) {
   return {
     seatKind: d.seatKind,
-    holders: d.holders.map((h) => ({ ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null })),
+    holders: d.holders.map((h) => (h.ref === "self" ? { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null } : { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null, email: sendableEmail(d.holderEmails[h.ref]) })),
     place: d.place,
     parts: d.parts,
   };
@@ -386,8 +404,14 @@ export function offerBody(d: OfferDraft) {
 export function draftFromEngine(v: EngineOffer): OfferDraft {
   const { seatKind, holders, place, parts } = v.offer;
   const labels: Record<string, string> = {};
-  for (const h of v.holders) if (!h.self && h.name) labels[h.ref] = h.name;
-  return { seatKind, holders, place, parts, holderLabels: labels, showName: v.showName, displayName: v.displayName ?? "", ...(v.offer.heldUnits ? { heldUnits: v.offer.heldUnits } : {}) };
+  const emails: Record<string, string> = {};
+  const verified: Record<string, boolean> = {};
+  for (const h of v.holders) {
+    if (!h.self && h.name) labels[h.ref] = h.name;
+    if (!h.self && h.email) emails[h.ref] = h.email;
+    if (!h.self) verified[h.ref] = h.verified === true;
+  }
+  return { seatKind, holders, place, parts, holderLabels: labels, holderEmails: emails, holderVerified: verified, showName: v.showName, displayName: v.displayName ?? "", ...(v.offer.heldUnits ? { heldUnits: v.offer.heldUnits } : {}) };
 }
 
 /**
@@ -467,7 +491,7 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
     ok: true,
     data: {
       offer: v.offer,
-      draft: { holderLabels: d.holderLabels, showName: d.showName, displayName: d.displayName },
+      draft: { holderLabels: d.holderLabels, holderEmails: d.holderEmails, holderVerified: d.holderVerified, showName: d.showName, displayName: d.displayName },
       campaign: c.data.campaign,
       settings: c.data.settings,
       table: c.data.table,
@@ -525,6 +549,11 @@ export const crowdpoolApi = {
   membership: () => call<MembershipRead>(`/membership`),
   signMembership: (version: string) => call<MembershipRead>(`/membership/sign`, { method: "POST", body: { version } }),
   /** Lane FLOW's route for "I've delivered this". */
+  /**
+   * K16: a person named on an offer confirms their address with the token their letter carried (FLOW's link,
+   * `/crowdpool/holders/confirm?token=`). ENGINE answers `{ ok: true }`; a name and the campaign show when it adds them.
+   */
+  confirmHolder: (token: string) => call<HolderConfirmed>("/holders/confirm", { method: "POST", body: { token } }),
   saidDelivered: (deliveryId: string) => call<{ id: string }>(`/deliveries/${enc(deliveryId)}/said`, { method: "POST", body: {} }),
   offer: async (id: string): Promise<ApiResult<OfferRead>> => {
     const r = await call<EngineOffer>(`/offers/${enc(id)}`);

@@ -99,6 +99,7 @@ const ALLOWLIST = {
   // A crowdpool offer's private status link (lane MEMBER, research REC-25): its door is the receipt email, by
   // design, so a person with no account can follow their offer. Signed in, the same page opens by id.
   "/crowdpool/status/:token": "an offer's private status page, reached from the link in the receipt email",
+  "/crowdpool/holders/confirm": "K16: a person named on an offer confirms their address, reached only from the link in their own letter",
   "/door/:code": "what a member's printed code opens; its doors are paper QR codes",
   "/aboard/welcome": "where joining lands, once; reached from the joining form and the Google return",
   "/welcome": "a village's public front door: the invitation letter, links the village posts outside the app, and its own bottom bar",

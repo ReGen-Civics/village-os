@@ -36,7 +36,7 @@ import CommitmentSlider from "@/components/roleCard/CommitmentSlider";
 import MicInput from "@/components/form/MicInput";
 import ValueCallout from "@/components/roleCard/ValueCallout";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, LINK, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
-import type { CampaignRead, CrowdpoolRole, OfferDraft, RouteCode } from "./api";
+import { sendableEmail, type CampaignRead, type CrowdpoolRole, type OfferDraft, type RouteCode } from "./api";
 import { CofounderLine, DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
 import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
@@ -46,6 +46,7 @@ import {
   MAKER_REF,
   addHolder,
   addPart,
+  setHolderEmail,
   canRankMore,
   categoryChosen,
   chooseCategory,
@@ -63,7 +64,7 @@ import {
   unrankLot,
   updatePart,
 } from "./offerDraft";
-import { lotRuleWords, partKindWord, perWord, rankWord, refusalWords, routeCodeWords, seatKindWord, type RefusalFacts } from "./words";
+import { lotRuleWords, partKindWord, perWord, rankWord, refusalWords, routeWordsFor, seatKindWord, type RefusalFacts } from "./words";
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 
@@ -80,6 +81,8 @@ export interface BuilderProps {
   serverRefusals: RefusalCode[];
   /** ENGINE's own answer when it is not a refusal of the offer's rules (a closed campaign, a slow-down, ...). */
   serverRoute: RouteCode | null;
+  /** The field ENGINE named with that answer, when it changes the words (K16's `holders`). */
+  serverField?: string | null;
   /** The village's seasons, for a role's first season (research REC-06); empty hides the choice. */
   seasons?: Array<{ id: string; name: string; startsOn: string; endsOn: string }>;
   /** Today in the village's zone, YYYY-MM-DD: seasons already over are not offered. */
@@ -320,16 +323,48 @@ function WhoSection({ draft, onChange }: { draft: OfferDraft; onChange: (d: Offe
       {draft.seatKind !== "person" && (
         <div className="mt-4 grid gap-2" data-holders="">
           <p className={LABEL}>{t({ message: "The people on this offer", context: "crowdpool builder: household or organisation members" })}</p>
-          <p className={HINT}>{t({ message: "Names stay between you and the stewards.", context: "crowdpool builder: member names are private" })}</p>
+          <p className={HINT}>{t({ message: "Names and addresses stay between you and the stewards.", context: "crowdpool builder: member names are private" })}</p>
+          {/* K16: everyone named confirms their own address, so the stewards know who is on the offer. */}
+          <p className={NOTE} data-holders-confirm="">
+            {t({ message: "Each person you name gets an email to confirm their address. The stewards can shortlist your offer once everyone named on it has confirmed.", context: "crowdpool builder: every named person confirms, K16" })}
+          </p>
           <p className={`${QUIET} text-foreground`}>{t({ message: "You", context: "crowdpool offer: the maker, in a household's list" })}</p>
-          {others.map((h) => (
-            <div key={h.ref} className="flex items-center gap-2" data-holder={h.ref}>
-              <MicInput className={FIELD} value={draft.holderLabels[h.ref] ?? ""} onChange={(e) => onChange(renameHolder(draft, h.ref, e.target.value))} aria-label={t({ message: "Name", context: "crowdpool builder: a member's name" })} />
-              <button type="button" className={BTN_SECONDARY} onClick={() => onChange(removeHolder(draft, h.ref))} aria-label={t({ message: "Remove this person", context: "crowdpool builder: remove a member" })}>
-                <Trash2 className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          ))}
+          {others.map((h) => {
+            const email = draft.holderEmails[h.ref] ?? "";
+            const verified = draft.holderVerified?.[h.ref] === true;
+            const malformed = email.trim() !== "" && sendableEmail(email) === null;
+            return (
+              <div key={h.ref} className={`${QUIET} grid gap-2`} data-holder={h.ref} data-holder-state={verified ? "confirmed" : sendableEmail(email) ? "waiting" : "no-address"}>
+                <div className="flex items-center gap-2">
+                  <MicInput className={FIELD} value={draft.holderLabels[h.ref] ?? ""} onChange={(e) => onChange(renameHolder(draft, h.ref, e.target.value))} aria-label={t({ message: "Name", context: "crowdpool builder: a member's name" })} />
+                  <button type="button" className={BTN_SECONDARY} onClick={() => onChange(removeHolder(draft, h.ref))} aria-label={t({ message: "Remove this person", context: "crowdpool builder: remove a member" })}>
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <input
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  className={FIELD}
+                  value={email}
+                  disabled={verified}
+                  aria-invalid={malformed || undefined}
+                  onChange={(e) => onChange(setHolderEmail(draft, h.ref, e.target.value))}
+                  aria-label={t({ message: "Their email", context: "crowdpool builder: a member's email, K16" })}
+                  data-holder-email=""
+                />
+                <p className={HINT}>
+                  {verified
+                    ? t({ message: "Confirmed their address.", context: "crowdpool builder: a member confirmed, K16" })
+                    : malformed
+                      ? t({ message: "That address does not look complete yet.", context: "crowdpool builder: a member's malformed email, K16" })
+                      : sendableEmail(email)
+                        ? t({ message: "Waiting for them to confirm from their email.", context: "crowdpool builder: a member not yet confirmed, K16" })
+                        : t({ message: "Add their email so they can confirm.", context: "crowdpool builder: a member with no email yet, K16" })}
+                </p>
+              </div>
+            );
+          })}
           <div className="flex items-end gap-2">
             <div className="grid flex-1 gap-1">
               <label htmlFor={`${ids}-new`} className={LABEL}>{t({ message: "Add a person", context: "crowdpool builder: add a member" })}</label>
@@ -797,7 +832,7 @@ function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { read: Camp
 
 function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck }) {
   const { t, i18n } = useLingui();
-  const { read, draft, onChange, onSend, sending, serverRefusals, serverRoute, roles } = props;
+  const { read, draft, onChange, onSend, sending, serverRefusals, serverRoute, serverField, roles } = props;
   const s = read.settings;
   const lockId = useId();
   const roleTitles = useMemo(() => Object.fromEntries(roles.map((r) => [r.roleId, r.name])), [roles]);
@@ -850,7 +885,7 @@ function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck 
         )}
         {serverRoute !== null && serverRoute !== "OFFER_REFUSED" && (
           <p className={`${QUIET} text-foreground`} role="alert" data-server-route={serverRoute}>
-            {routeCodeWords(i18n, serverRoute)}
+            {routeWordsFor(i18n, serverRoute, serverField)}
           </p>
         )}
         {serverRefusals.length > 0 && (

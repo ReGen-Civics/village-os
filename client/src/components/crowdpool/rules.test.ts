@@ -8,7 +8,7 @@ import { PREFERRED_LOTS_MAX, REFUSALS, type RefusalCode } from "@shared/crowdpoo
 import { lotSettings } from "@shared/crowdpool/__fixtures__/campaign";
 import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
 import { crowdpoolIsOn, portalDestination } from "./doors";
-import { refusalWords, offerStateWords, rankWord, type RefusalFacts } from "./words";
+import { refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, villageToday, zonePlace } from "./format";
 import { FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
@@ -174,7 +174,7 @@ describe("the adapter to ENGINE's routes (api.ts)", () => {
     expect(preferenceRankOf({ kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1", "a2"], assignedLotId: "a2" })).toBe(2);
     expect(preferenceRankOf({ kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1"], assignedLotId: "a3" })).toBeNull();
     const d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam");
-    expect(offerBody(d).holders).toEqual([{ ref: "self", name: null }, { ref: "h2", name: "Sam" }]);
+    expect(offerBody(d).holders).toEqual([{ ref: "self", name: null }, { ref: "h2", name: "Sam", email: null }]);
   });
 });
 
@@ -183,5 +183,35 @@ describe("the cash refusals say the contract's own words (K7, R40)", () => {
     const { CASH_REFUSAL_WORDS } = await import("@shared/crowdpool");
     const facts: RefusalFacts = { mode: "lots", gap: "", minimum: "", minCash: "", cashGap: "", maxYears: 7, minRoleYears: 1, roleMin: null };
     for (const code of ["CASH_ONLY", "CASH_NEEDS_ROLE"] as const) expect(i18n._(refusalWords(code, facts).says)).toBe(CASH_REFUSAL_WORDS[code]);
+  });
+});
+
+describe("everyone named on an offer confirms their address (K16)", () => {
+  it("sends a well-formed address for each person beside the maker, none for the maker, and nothing malformed", async () => {
+    const { offerBody, sendableEmail } = await import("./api");
+    let d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam", "sam@example.org");
+    d = addHolder(d, "Kit", "kit@example");
+    expect(offerBody(d).holders).toEqual([
+      { ref: "self", name: null },
+      { ref: "h2", name: "Sam", email: "sam@example.org" },
+      { ref: "h3", name: "Kit", email: null },
+    ]);
+    expect(sendableEmail(" a@b.co ")).toBe("a@b.co");
+    expect(sendableEmail("a b@c.d")).toBeNull();
+  });
+
+  it("says what to fix when ENGINE refuses the people named, and keeps the plain sentence for any other field", () => {
+    expect(routeWordsFor(i18n, "BAD_BODY", "holders")).toBe("One of the people you named could not be saved. Check each email is whole, and give each person their own address, not yours.");
+    expect(routeWordsFor(i18n, "BAD_BODY", "place")).toBe(routeCodeWords(i18n, "BAD_BODY"));
+    expect(routeWordsFor(i18n, "SLOW_DOWN", "holders")).toBe(routeCodeWords(i18n, "SLOW_DOWN"));
+  });
+
+  it("reads each person's address and confirmation back from the maker's view", async () => {
+    const { draftFromEngine } = await import("./api");
+    const { fixtureEngineOffer } = await import("./api.fixtures");
+    const v = fixtureEngineOffer("submitted", { holders: [{ ref: "self", name: null, self: true }, { ref: "h2", name: "Sam", self: false, email: "sam@example.org", verified: false }, { ref: "h3", name: "Kit", self: false, email: "kit@example.org", verified: true }] });
+    const d = draftFromEngine(v);
+    expect(d.holderEmails).toEqual({ h2: "sam@example.org", h3: "kit@example.org" });
+    expect(d.holderVerified).toEqual({ h2: false, h3: true });
   });
 });

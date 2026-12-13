@@ -126,6 +126,7 @@ const PAGES = [
   "client/src/pages/CrowdpoolVillage.tsx",
   "client/src/pages/CrowdpoolOffer.tsx",
   "client/src/pages/CrowdpoolOfferStatus.tsx",
+  "client/src/pages/CrowdpoolHolderConfirm.tsx",
 ];
 
 /** Every file the joining journey draws with, pages included. */

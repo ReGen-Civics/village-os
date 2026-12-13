@@ -340,6 +340,17 @@ export function routeCodeWords(i18n: I18n, code: RouteCode): string {
   return i18n._(words[code]);
 }
 
+/**
+ * ENGINE's answer with the field it names, when the field changes what to do. K16: the people an offer names are
+ * refused as one field (`holders`): an address that is not whole, or the maker's own address given for somebody else.
+ */
+export function routeWordsFor(i18n: I18n, code: RouteCode, field?: string | null): string {
+  if (code === "BAD_BODY" && field === "holders") {
+    return i18n._(msg({ message: "One of the people you named could not be saved. Check each email is whole, and give each person their own address, not yours.", context: "crowdpool: server answer, a named person's address refused, K16" }));
+  }
+  return routeCodeWords(i18n, code);
+}
+
 /** The route code in a server answer, when it is one of ENGINE's. */
 export function routeCodeOf(error: unknown): RouteCode | null {
   return typeof error === "string" && (ROUTE_CODES as readonly string[]).includes(error) ? (error as RouteCode) : null;

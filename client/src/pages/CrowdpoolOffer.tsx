@@ -22,7 +22,7 @@ import { useAutosave, type SaveResult } from "@/components/roleProposal/useAutos
 import { useSeason } from "@/lib/gameApi";
 import { EYEBROW, H1, LEDE, LINK, LINK_DOOR, NOTE, WORLD } from "@/components/journey/look";
 import { crowdpoolApi, type CampaignRead, type CrowdpoolRole, type OfferDraft, type RouteCode } from "@/components/crowdpool/api";
-import { routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
+import { routeCodeOf, routeWordsFor } from "@/components/crowdpool/words";
 import Builder from "@/components/crowdpool/Builder";
 import { CofounderGate } from "@/components/crowdpool/Cofounder";
 import { draftPointerKey, emptyDraft } from "@/components/crowdpool/offerDraft";
@@ -61,6 +61,7 @@ export default function CrowdpoolOffer() {
   const [sending, setSending] = useState(false);
   const [serverRefusals, setServerRefusals] = useState<RefusalCode[]>([]);
   const [serverRoute, setServerRoute] = useState<RouteCode | null>(null);
+  const [serverField, setServerField] = useState<string | null>(null);
   const [serverCheck, setServerCheck] = useState<OfferCheck | null>(null);
   const idRef = useRef<string | null>(null);
   const draftRef = useRef<OfferDraft | null>(null);
@@ -115,7 +116,10 @@ export default function CrowdpoolOffer() {
     const d = draftRef.current;
     if (!d) return { ok: true };
     const r = idRef.current ? await crowdpoolApi.saveOffer(idRef.current, d) : await crowdpoolApi.createOffer(slug, d);
-    if (!r.ok) return { ok: false, error: routeCodeOf(r.refusal?.error) ? routeCodeWords(i18n, routeCodeOf(r.refusal?.error)!) : "" };
+    if (!r.ok) {
+      const code = routeCodeOf(r.refusal?.error);
+      return { ok: false, error: code ? routeWordsFor(i18n, code, r.refusal?.field) : "" };
+    }
     if (!idRef.current) {
       idRef.current = r.data.id;
       writePointer(slug, r.data.id);
@@ -140,6 +144,7 @@ export default function CrowdpoolOffer() {
     setDraft(d);
     setServerRefusals([]);
     setServerRoute(null);
+    setServerField(null);
     autosave.touch("settings");
   };
 
@@ -166,6 +171,7 @@ export default function CrowdpoolOffer() {
       }
       setServerRefusals(r.refusal?.codes ?? []);
       setServerRoute(routeCodeOf(r.refusal?.error));
+      setServerField(r.refusal?.field ?? null);
     } finally {
       setSending(false);
     }
@@ -219,6 +225,7 @@ export default function CrowdpoolOffer() {
               sending={sending}
               serverRefusals={serverRefusals}
               serverRoute={serverRoute}
+              serverField={serverField}
               seasons={season?.seasons ?? []}
               serverCheck={serverCheck}
               today={season?.today ?? null}

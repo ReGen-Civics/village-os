@@ -165,13 +165,13 @@ describe("cash and the village's legal switch (R35, K8, E1)", () => {
   });
 
   it("says nothing about the switch when it is on", async () => {
-    await open("delivering", { deliveries: [cashDelivery({ held: false, issued: true, receivedOn: "2026-11-02", issuedOn: "2026-12-12" })] });
+    await open("delivering", { deliveries: [cashDelivery({ held: false, issued: true, receivedOn: "2026-11-02", issuedAt: "2026-12-12T15:30:00.000Z" })] });
     expect(q("[data-delivery-held]")).toBeNull();
     expect(q('[data-delivery="d9"]')?.dataset.deliveryState).toBe("confirmed");
   });
 
   it("shows both dates, arrived and issued (K8)", async () => {
-    await open("delivering", { deliveries: [cashDelivery({ issued: true, receivedOn: "2026-11-02", issuedOn: "2026-12-12" })] });
+    await open("delivering", { deliveries: [cashDelivery({ issued: true, receivedOn: "2026-11-02", issuedAt: "2026-12-12T15:30:00.000Z" })] });
     expect(q("[data-delivery-dates]")?.textContent).toBe("Arrived Mon, 2 November 2026, issued Sat, 12 December 2026");
   });
 
@@ -207,5 +207,14 @@ describe("the membership signature at confirm (II.18, X4)", () => {
     await waitFor(() => expect(q("[data-confirm-button]")).not.toBeNull());
     await new Promise((r) => setTimeout(r, 20));
     expect(q("[data-membership]")).toBeNull();
+  });
+});
+
+describe("everyone named confirms their address (K16)", () => {
+  it("lists who has confirmed and says the stewards wait for everyone", async () => {
+    await open("submitted", { holders: [{ ref: "self", name: null, self: true }, { ref: "h2", name: "Sam", self: false, email: "sam@example.org", verified: false }, { ref: "h3", name: "Kit", self: false, email: "kit@example.org", verified: true }] });
+    expect(Array.from(document.querySelectorAll("[data-holder-status]")).map((e) => (e as HTMLElement).dataset.holderStatus)).toEqual(["waiting", "confirmed"]);
+    expect(q("[data-holders-status]")?.textContent).toContain("Sam: waiting for them to confirm from their email");
+    expect(q("[data-holders-status]")?.textContent).toContain("once everyone named on it has confirmed");
   });
 });

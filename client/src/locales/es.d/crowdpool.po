@@ -1757,3 +1757,126 @@ msgstr "Las palabras de cofundación de la aldea cambiaron. Recargue para leerla
 msgctxt "crowdpool: server answer, the role library is not served"
 msgid "The village's roles are not open here yet, so an offer cannot be built. Come back soon."
 msgstr "Los roles de la aldea todavía no están abiertos aquí, así que no se puede armar una oferta. Vuelva pronto."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+#. placeholder {0}: read.draft.holderLabels[ref] || ref
+msgctxt "crowdpool status: a member not yet confirmed, K16"
+msgid "{0}: waiting for them to confirm from their email"
+msgstr "{0}: esperando que confirme desde su correo"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool status: steward moves wait for every confirmation, K16"
+msgid "The stewards can shortlist your offer once everyone named on it has confirmed."
+msgstr "Los custodios pueden preseleccionar su oferta cuando todas las personas nombradas en ella hayan confirmado."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: confirmed, K16"
+msgid "Thank you. Your address is confirmed."
+msgstr "Gracias. Su dirección quedó confirmada."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: link to the campaign, K16"
+msgid "Read about the campaign"
+msgstr "Leer sobre la campaña"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: why this page, K16"
+msgid "Someone named you on their offer to become a co-founder, as part of their household or group."
+msgstr "Alguien le nombró en su oferta para ser cofundador o cofundadora, como parte de su hogar o grupo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool builder: every named person confirms, K16"
+msgid "Each person you name gets an email to confirm their address. The stewards can shortlist your offer once everyone named on it has confirmed."
+msgstr "Cada persona que nombre recibe un correo para confirmar su dirección. Los custodios pueden preseleccionar su oferta cuando todas las personas nombradas en ella hayan confirmado."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool builder: a member confirmed, K16"
+msgid "Confirmed their address."
+msgstr "Confirmó su dirección."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: no token or a cut one, K16"
+msgid "This link is missing part of its key."
+msgstr "A este enlace le falta parte de su clave."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool builder: a member with no email yet, K16"
+msgid "Add their email so they can confirm."
+msgstr "Agregue su correo para que pueda confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool builder: a member's email, K16"
+msgid "Their email"
+msgstr "Su correo"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: the offer, no campaign named, K16"
+msgid "You are confirmed on the offer that named you. The person who named you sees it on their offer's page."
+msgstr "Quedó confirmado o confirmada en la oferta que le nombró. La persona que le nombró lo ve en la página de su oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: the yes, K16"
+msgid "Yes, I am part of this offer"
+msgstr "Sí, formo parte de esta oferta"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: a used or unknown link, K16"
+msgid "This link has been used already, or it is not one we sent. If you confirmed before, there is nothing more to do. If not, ask the person who named you to check the email address on their offer."
+msgstr "Este enlace ya se usó, o no es uno que hayamos enviado. Si ya confirmó antes, no hay nada más que hacer. Si no, pida a la persona que le nombró que revise la dirección de correo en su oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool builder: member names are private"
+msgid "Names and addresses stay between you and the stewards."
+msgstr "Los nombres y las direcciones quedan entre usted y los custodios."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: heading, K16"
+msgid "Confirm you are part of an offer"
+msgstr "Confirme que forma parte de una oferta"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: no yes, nothing recorded, K16"
+msgid "If you know nothing of this offer, close this page. Nothing is recorded in your name without your yes."
+msgstr "Si no sabe nada de esta oferta, cierre esta página. No se registra nada a su nombre sin su sí."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: confirmed, with their name, K16"
+msgid "Thank you, {who}. Your address is confirmed."
+msgstr "Gracias, {who}. Su dirección quedó confirmada."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: what to do with a cut link, K16"
+msgid "Open the link from your email again. If your email program split it across two lines, copy the whole of it into your browser."
+msgstr "Abra otra vez el enlace de su correo. Si su programa de correo lo partió en dos líneas, copie el enlace completo en su navegador."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool builder: a member's malformed email, K16"
+msgid "That address does not look complete yet."
+msgstr "Esa dirección todavía no parece completa."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool builder: a member not yet confirmed, K16"
+msgid "Waiting for them to confirm from their email."
+msgstr "Esperando que confirme desde su correo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool: server answer, a named person's address refused, K16"
+msgid "One of the people you named could not be saved. Check each email is whole, and give each person their own address, not yours."
+msgstr "No se pudo guardar a una de las personas que nombró. Revise que cada correo esté completo y dé a cada persona su propia dirección, no la suya."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+msgctxt "crowdpool holder confirm: what the yes does, K16"
+msgid "If that is right, confirm below. The stewards can consider the offer once everyone named on it has confirmed."
+msgstr "Si es así, confirme abajo. Los custodios pueden considerar la oferta cuando todas las personas nombradas en ella hayan confirmado."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+#. placeholder {0}: campaign.title
+msgctxt "crowdpool holder confirm: which offer, K16"
+msgid "You are confirmed on the offer that named you, in {0}. The person who named you sees it on their offer's page."
+msgstr "Quedó confirmado o confirmada en la oferta que le nombró, en {0}. La persona que le nombró lo ve en la página de su oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
+#. placeholder {0}: read.draft.holderLabels[ref] || ref
+msgctxt "crowdpool status: a member confirmed, K16"
+msgid "{0}: confirmed their address"
+msgstr "{0}: confirmó su dirección"

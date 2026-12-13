@@ -257,3 +257,27 @@ describe("a role whose band this reader may not read (bandHidden)", () => {
     expect(q('[data-refusal="VALUE_BELOW_MINIMUM"]')).toBeNull();
   });
 });
+
+describe("everyone named on an offer confirms their address (K16)", () => {
+  it("takes each person's email, says who still has to confirm, and flags a malformed address", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    fireEvent.click(q('[data-seat-kind="household"] input') as HTMLElement);
+    expect(q("[data-holders-confirm]")?.textContent).toContain("once everyone named on it has confirmed");
+    fireEvent.change(screen.getByLabelText("Add a person"), { target: { value: "Sam" } });
+    fireEvent.click(screen.getByText("Add"));
+    expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("no-address");
+    fireEvent.change(q('[data-holder="h2"] [data-holder-email]') as HTMLInputElement, { target: { value: "sam@example" } });
+    expect(q('[data-holder="h2"] [data-holder-email]')?.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(q('[data-holder="h2"] [data-holder-email]') as HTMLInputElement, { target: { value: "sam@example.org" } });
+    expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("waiting");
+    expect(last!.holderEmails).toEqual({ h2: "sam@example.org" });
+  });
+
+  it("shows a confirmed person as confirmed and keeps their address fixed", () => {
+    const start = { ...emptyDraft(read.settings), seatKind: "household" as const, holders: [{ ref: "self" }, { ref: "h2" }], holderLabels: { h2: "Sam" }, holderEmails: { h2: "sam@example.org" }, holderVerified: { h2: true } };
+    render(<Harness read={read} start={start} />);
+    expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("confirmed");
+    expect((q('[data-holder="h2"] [data-holder-email]') as HTMLInputElement).disabled).toBe(true);
+  });
+});

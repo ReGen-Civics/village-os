@@ -271,7 +271,7 @@ export default function CrowdpoolOfferStatus() {
                 // `held` is FLOW's reading of the money-in record (R35): only then is the village's switch for cash off.
                 const st = deliveryState({ ...d, issueHeld: d.held }, today, settings.behindAfterDays);
                 const arrived = villageDay(d.receivedOn ?? null);
-                const issued = villageDay(d.issuedOn ?? null);
+                const issued = d.issuedAt && !Number.isNaN(Date.parse(d.issuedAt)) ? villageDay(villageToday(campaign.timezone, new Date(d.issuedAt))) : null;
                 return (
                   <li key={d.id} className={`${QUIET} flex flex-wrap items-center justify-between gap-2`} data-delivery={d.id} data-delivery-state={st}>
                     <span>
@@ -324,6 +324,24 @@ export default function CrowdpoolOfferStatus() {
           <div className="mt-4">
             <OfferSummary draft={{ ...offer, holderLabels: read.draft.holderLabels }} settings={settings} table={read.table} roleTitles={roleTitles} />
           </div>
+          {/* K16: everyone named beside the maker confirms their address before the stewards can move the offer. */}
+          {Object.keys(read.draft.holderVerified ?? {}).length > 0 && (
+            <div className="mt-4 grid gap-1" data-holders-status="">
+              <p className={LABEL}>{t({ message: "The people on this offer", context: "crowdpool builder: household or organisation members" })}</p>
+              <ul className="grid gap-1">
+                {Object.entries(read.draft.holderVerified ?? {}).map(([ref, ok]) => (
+                  <li key={ref} className={HINT} data-holder-status={ok ? "confirmed" : "waiting"}>
+                    {ok
+                      ? t({ message: `${read.draft.holderLabels[ref] || ref}: confirmed their address`, context: "crowdpool status: a member confirmed, K16" })
+                      : t({ message: `${read.draft.holderLabels[ref] || ref}: waiting for them to confirm from their email`, context: "crowdpool status: a member not yet confirmed, K16" })}
+                  </li>
+                ))}
+              </ul>
+              {Object.values(read.draft.holderVerified ?? {}).some((ok) => !ok) && (
+                <p className={HINT}>{t({ message: "The stewards can shortlist your offer once everyone named on it has confirmed.", context: "crowdpool status: steward moves wait for every confirmation, K16" })}</p>
+              )}
+            </div>
+          )}
           <div className="mt-4 grid gap-1" data-display-name="">
             <label htmlFor="cp-status-name" className={LABEL}>{t({ message: "The name to show", context: "crowdpool builder: the public name, R15" })}</label>
             <MicInput id="cp-status-name" className={FIELD} maxLength={60} value={name ?? read.draft.displayName} onChange={(e) => setName(e.target.value)} />

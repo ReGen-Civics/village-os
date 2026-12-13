@@ -18,7 +18,7 @@ export function localId(prefix: string): string {
 
 export function emptyDraft(settings: Pick<CampaignSettings, "mode">): OfferDraft {
   const place: OfferPlace = settings.mode === "lots" ? { kind: "lot", categoryId: "", preferredLotIds: [], assignedLotId: null } : { kind: "seat" };
-  return { seatKind: "person", holders: [{ ref: MAKER_REF }], place, parts: [], holderLabels: {}, showName: false, displayName: "" };
+  return { seatKind: "person", holders: [{ ref: MAKER_REF }], place, parts: [], holderLabels: {}, holderEmails: {}, showName: false, displayName: "" };
 }
 
 /** Whether the person has chosen a lot category yet. Until then the builder asks for one before anything else. */
@@ -73,16 +73,21 @@ export function setSeatKind(d: OfferDraft, seatKind: OfferDraft["seatKind"]): Of
   // A person offers alone: other people and their roles leave with the choice.
   if (seatKind === "person") {
     const parts = d.parts.filter((p) => p.kind !== "role" || p.holderRef === MAKER_REF);
-    return { ...d, seatKind, holders: [{ ref: MAKER_REF }], holderLabels: {}, parts };
+    return { ...d, seatKind, holders: [{ ref: MAKER_REF }], holderLabels: {}, holderEmails: {}, parts };
   }
   return { ...d, seatKind };
 }
 
-export function addHolder(d: OfferDraft, label: string): OfferDraft {
+export function addHolder(d: OfferDraft, label: string, email = ""): OfferDraft {
   let n = 2;
   while (d.holders.some((h) => h.ref === `h${n}`)) n += 1;
   const ref = `h${n}`;
-  return { ...d, holders: [...d.holders, { ref }], holderLabels: { ...d.holderLabels, [ref]: label } };
+  return { ...d, holders: [...d.holders, { ref }], holderLabels: { ...d.holderLabels, [ref]: label }, holderEmails: { ...d.holderEmails, [ref]: email } };
+}
+
+/** K16: the address a person named on the offer confirms from. */
+export function setHolderEmail(d: OfferDraft, ref: string, email: string): OfferDraft {
+  return { ...d, holderEmails: { ...d.holderEmails, [ref]: email } };
 }
 
 export function renameHolder(d: OfferDraft, ref: string, label: string): OfferDraft {
@@ -93,7 +98,8 @@ export function renameHolder(d: OfferDraft, ref: string, label: string): OfferDr
 export function removeHolder(d: OfferDraft, ref: string): OfferDraft {
   if (ref === MAKER_REF) return d;
   const { [ref]: _gone, ...labels } = d.holderLabels;
-  return { ...d, holders: d.holders.filter((h) => h.ref !== ref), holderLabels: labels, parts: d.parts.filter((p) => p.kind !== "role" || p.holderRef !== ref) };
+  const { [ref]: _goneEmail, ...emails } = d.holderEmails;
+  return { ...d, holders: d.holders.filter((h) => h.ref !== ref), holderLabels: labels, holderEmails: emails, parts: d.parts.filter((p) => p.kind !== "role" || p.holderRef !== ref) };
 }
 
 /**

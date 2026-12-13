@@ -318,6 +318,7 @@ const CrowdpoolHome = lazyPage(() => import("./pages/CrowdpoolHome"));
 const CrowdpoolVillage = lazyPage(() => import("./pages/CrowdpoolVillage"));
 const CrowdpoolOffer = lazyPage(() => import("./pages/CrowdpoolOffer"));
 const CrowdpoolOfferStatus = lazyPage(() => import("./pages/CrowdpoolOfferStatus"));
+const CrowdpoolHolderConfirm = lazyPage(() => import("./pages/CrowdpoolHolderConfirm"));
 const Journal = lazyPage(() => import("./pages/Journal"));
 const Protocols = lazyPage(() => import("./pages/Protocols"));
 const HiddenMap = lazyPage(() => import("./pages/HiddenMap"));
@@ -445,6 +446,7 @@ function Router() {
       <Route path="/crowdpool" component={CrowdpoolHome} />
       <Route path="/crowdpool/offer/:id" component={CrowdpoolOfferStatus} />
       <Route path="/crowdpool/status/:token" component={CrowdpoolOfferStatus} />
+      <Route path="/crowdpool/holders/confirm" component={CrowdpoolHolderConfirm} />
       <Route path="/crowdpool/:slug/offer" component={CrowdpoolOffer} />
       <Route path="/crowdpool/:slug" component={CrowdpoolVillage} />
       {/* The geographic map is what /map means now. The nested-circles org
