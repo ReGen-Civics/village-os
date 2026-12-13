@@ -376,6 +376,55 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(await acknowledgementOf(pool, { userId: "u-ana", emailKey: "ana@example.test" }, v1)).toBeNull();
   });
 
+  it("K32 under a race: a value move waits on a confirm in flight and finds the deal locked; a confirm waits on a value move", async () => {
+    const campaignId = await lotCampaign(pool);
+    const offerOf = async () => {
+      const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
+      await pool.query("UPDATE `crowdpool_offers` SET `state` = 'accepted' WHERE `id` = ?", [id]); // module-review-ok: fixture SQL, an offer waiting for its yes
+      return id;
+    };
+    const settled = <T,>(p: Promise<T>) => { const box = { done: false, value: undefined as T | undefined }; void p.then((v) => { box.done = true; box.value = v; }); return box; };
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    // The yes lands first and is still open: the agree and a second key on a figure proposed BEFORE the yes both wait, then find no row.
+    const first = await offerOf();
+    expect(await proposePartValue(pool, first, "g1", 6_000, "u-steward")).toBe(true);
+    const yes = await pool.getConnection();
+    try {
+      await yes.beginTransaction();
+      await yes.query("UPDATE `crowdpool_offers` SET `state` = 'confirmed' WHERE `id` = ? AND `state` = 'accepted'", [first]); // module-review-ok: fixture SQL, the person's confirm held open
+      const agree = settled(agreePartValue(pool, first, "g1", 3_000, "u-steward"));
+      const key = settled(secondKeyPartValue(pool, first, "g1", 6_000, "u-other"));
+      await pause(400);
+      expect([agree.done, key.done], "both wait on the offer's lock").toEqual([false, false]);
+      await yes.commit();
+    } finally {
+      yes.release();
+    }
+    await pause(200);
+    const agreed = (await offerById(pool, first))!.offer.parts[0];
+    expect(agreed.agreedValueMinor).toBeNull();
+    expect(await agreePartValue(pool, first, "g1", 3_000, "u-steward")).toBe(false);
+
+    // The value move lands first and is still open: the confirm waits for it, so the yes is given on the new value.
+    const second = await offerOf();
+    const steward = await pool.getConnection();
+    try {
+      await steward.beginTransaction();
+      expect(await agreePartValue(steward, second, "g1", 4_000, "u-steward")).toBe(true);
+      const confirm = settled(moveOffer(pool, second, "accepted", "confirmed", {}));
+      await pause(400);
+      expect(confirm.done, "the confirm waits on the steward's open update").toBe(false);
+      await steward.commit();
+      await pause(200);
+      expect(confirm.done && confirm.value).toBe(true);
+    } finally {
+      steward.release();
+    }
+    const after = (await offerById(pool, second))!;
+    expect([after.offer.state, after.offer.parts[0].agreedValueMinor]).toEqual(["confirmed", 4_000]);
+  });
+
   it("K10: the store itself refuses the proposer's own second key, and a value changed since", async () => {
     const campaignId = await lotCampaign(pool);
     const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });

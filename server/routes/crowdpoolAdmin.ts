@@ -382,6 +382,15 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   const pool = () => deps.getPool();
   const no = (res: Response, status: number, code: CrowdpoolAdminCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
   const { guardCapability } = deps;
+  /**
+   * K32: why the store refused a value move. When the person confirmed between this route's read and its write, the
+   * store's own WHERE refused it under the offer's lock; the steward is told the deal is locked, not that nothing changed.
+   */
+  const afterRefusedValue = async (offerId: string, partId: string): Promise<CrowdpoolAdminCode> => {
+    const fresh = await offerById(pool(), offerId);
+    const p = fresh?.offer.parts.find((x) => x.id === partId);
+    return fresh && p && valueLockedAtConfirm(fresh.offer.state, p) ? "VALUE_LOCKED_AT_CONFIRM" : "NOTHING_CHANGED";
+  };
   /** An offer as a steward reads it, with the people's names (admin only, behind `crowdpool.manage`). */
   const stewardView = async (campaign: CampaignRecord, rec: OfferRecord) => {
     const ids = Array.from(new Set([rec.userId, ...rec.holders.map((h) => h.userId)].filter((id): id is string => typeof id === "string" && id !== "")));
@@ -829,14 +838,14 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       if (v !== null && req.body?.secondKey === true) {
         if (pending !== v) return no(res, 409, "NOTHING_CHANGED");
         if (rec.partLinks[part.id]?.pendingBy === actor) return no(res, 403, "SECOND_KEY_SAME_PERSON");
-        if (!(await secondKeyPartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
+        if (!(await secondKeyPartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-agreed", actorRole: "second steward", note: String(v) }, deps.now());
       } else if (v !== null && ceiling.needsSecondKey) {
-        if (!(await proposePartValue(pool(), rec.offer.id, part.id, v, actor))) return no(res, 409, "NOTHING_CHANGED");
+        if (!(await proposePartValue(pool(), rec.offer.id, part.id, v, actor))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-proposed", actorRole: "steward", note: String(v) }, deps.now());
         return res.status(202).json({ ...(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!)), secondKeyNeeded: true });
       } else {
-        if (!(await agreePartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
+        if (!(await agreePartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, deps.now());
       }
     }
