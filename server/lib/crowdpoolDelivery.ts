@@ -404,10 +404,10 @@ export function moneyInSeamFrom(
         currency: i.currency,
         channel: i.channel,
         receiptRef: `crowdpool:delivery:${i.deliveryId}`,
-        // ADV round 2, finding 3: the delivery itself, so money_in holds ONE record per delivery whatever the channel
-        // (a press raced against the first key, or a crash between money_in's commit and the delivery's write). The
-        // field name is proposed to ECON; until ECON reads it, money_in ignores it and keys on channel and receipt.
-        sourceRef: `crowdpool:delivery:${i.deliveryId}`,
+        // ADV round 2, finding 3 (ECON's field): the delivery itself, so money_in holds ONE record per delivery whatever
+        // the channel or receipt (a press raced against the first key, or a crash between money_in's commit and the
+        // delivery's write). A second record for it answers the first as a duplicate, or is refused when its facts differ.
+        deliveryRef: i.deliveryId,
         earmark: i.earmark,
         receivedOn: i.receivedOn,
         tokensPerUnit: i.tokensPerUnit,

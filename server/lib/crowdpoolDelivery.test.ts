@@ -285,9 +285,9 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
     const input: MoneyInRecordInput = { kind: "contribution", deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 500, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 1, userId: "u-1", recordedBy: "u-a" };
     expect(await seam.record(input)).toEqual({ ok: true, moneyInId: "mi-1" });
     expect(seen[0]).toMatchObject({ kind: "contribution", form: "cash", receiptRef: "crowdpool:delivery:dl-9", earmark: "campaign:camp-1", receivedOn: "2027-02-01", recordedBy: "u-a" });
-    // ADV round 2, finding 3: the delivery travels as the record's source, so money_in can hold one record per delivery
-    // on any channel.
-    expect(seen[0].sourceRef).toBe("crowdpool:delivery:dl-9");
+    // ADV round 2, finding 3: the delivery travels as money_in's deliveryRef (ECON's field), so money_in holds one record
+    // per delivery on any channel.
+    expect(seen[0].deliveryRef).toBe("dl-9");
     expect(await seam.signOff({ moneyInId: "mi-1", signerId: "u-b", signoffHolders: ["u-a", "u-b"] })).toEqual({ ok: true, issued: true });
     expect(seen[1]).toEqual({ id: "mi-1", signerId: "u-b", signoffHolders: ["u-a", "u-b"] });
     // The kind is passed through, never defaulted: an investment would arrive as one, and nothing makes one up.
