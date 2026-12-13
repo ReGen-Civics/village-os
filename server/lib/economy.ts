@@ -424,6 +424,20 @@ export const keys = {
    */
   reversal: (v: string, eventKey: string) => `reversal:${esc(v)}:${eventKey}`,
   voiceClaim: (v: string, claimRowId: string) => `voice-claim:${esc(v)}:${esc(claimRowId)}`,
+  /**
+   * The ONE posting a money-in record issues under (server/lib/moneyIn.ts).
+   * Fixed on the record when it is recorded, and the ledger finds the record
+   * by it: a posting with a money-in source under any other key is refused
+   * (`moneyInRefusal` in server/lib/ledger.ts). The record id is the
+   * occurrence, so a retry is the duplicate and never a second issue.
+   */
+  moneyIn: (v: string, recordId: string) => `money-in:${esc(v)}:${esc(recordId)}`,
+  /**
+   * One repayment of a reversed record's debt (coordinator ruling K17). `owedBefore`
+   * is the debt outstanding before this posting, which only ever falls, so each
+   * repayment of one record has its own key and a retry is the duplicate.
+   */
+  moneyInRepay: (v: string, recordId: string, owedBefore: number) => `money-in-repay:${esc(v)}:${esc(recordId)}:${esc(owedBefore)}`,
   /** The intent an earned equity claim is dispatched under. Same row, same rule, its own prefix. */
   equityClaim: (v: string, claimRowId: string) => `equity-claim:${esc(v)}:${esc(claimRowId)}`,
   /**
