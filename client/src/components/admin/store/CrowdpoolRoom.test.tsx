@@ -644,7 +644,7 @@ describe("ECON: money in's steward acts, the debts and the held count", () => {
     room(fixtureBoard(), "deliveries");
     await waitFor(() => expect(document.querySelector('[data-crowdpool-debt="mi-8"]')).toBeTruthy());
     const debt = document.querySelector('[data-crowdpool-debt="mi-8"]') as HTMLElement;
-    expect(debt.textContent).toContain("Sade Mensah: 4,000 village-equity still owed");
+    expect(debt.textContent).toContain("Sade Mensah: 4,000 village equity still owed");
     // The first steward writes the note.
     fireEvent.change(debt.querySelector("[data-crowdpool-debt-note]")!, { target: { value: "The bank will not return it" } });
     fireEvent.click(debt.querySelector("[data-crowdpool-debt-press]")!);

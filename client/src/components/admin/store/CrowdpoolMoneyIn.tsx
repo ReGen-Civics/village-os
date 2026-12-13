@@ -180,10 +180,12 @@ function DebtLine({ token, board, w, debt, reload }: { token: string; board: Boa
   const writeOff = usePress(token, debt.recordId, w, reload);
   const name = board.facts.flatMap((f) => f.people).find((p) => p.userId === debt.userId)?.name ?? t({ message: "A person", context: "the Store, Crowdpool: a debt's person with no name on record (ECON)" });
   const waiting = writeOff.record?.writeOffFirstBy ? writeOff.record : null;
+  // The one token the crowdpool issues reads as the room words it everywhere; a slug it does not know reads as served.
+  const tokenName = debt.tokenSlug === "village-equity" ? t({ message: "village equity", context: "the Store, Crowdpool: the one token a delivery earns (R18)" }) : debt.tokenSlug;
   return (
     <div className="space-y-2" data-crowdpool-debt={debt.recordId}>
       <p className="text-sm text-foreground">
-        {t({ message: `${name}: ${w.count(debt.debtUnits)} ${debt.tokenSlug} still owed, from money in of ${w.day(debt.receivedOn)}.`, context: "the Store, Crowdpool: a debt line (ECON, K17)" })}
+        {t({ message: `${name}: ${w.count(debt.debtUnits)} ${tokenName} still owed, from money in of ${w.day(debt.receivedOn)}.`, context: "the Store, Crowdpool: a debt line (ECON, K17)" })}
         {debt.endReason ? ` ${t({ message: `Reason: ${debt.endReason}`, context: "the Store, Crowdpool: why a money-in record ended (ECON)" })}` : ""}
       </p>
       {waiting ? (

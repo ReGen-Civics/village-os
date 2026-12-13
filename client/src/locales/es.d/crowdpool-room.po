@@ -275,6 +275,12 @@ msgid "A shortlisted offer has no lot assigned yet."
 msgstr "Una oferta preseleccionada todavía no tiene lote asignado."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
+msgctxt "the Store, Crowdpool: a debt line (ECON, K17)"
+msgid "{name}: {0} {tokenName} still owed, from money in of {1}."
+msgstr "{name}: {0} de {tokenName} todavía adeudados, del dinero que entró el {1}."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolValue.tsx
 msgctxt "the Store, Crowdpool: a value waiting on a holder (K16)"
 msgid "Valued once everyone named on the offer has confirmed their address."
@@ -1441,6 +1447,7 @@ msgstr "Hecho"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
+#: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
 msgctxt "the Store, Crowdpool: the one token a delivery earns (R18)"
 msgid "village equity"
 msgstr "patrimonio de la aldea"
@@ -2311,12 +2318,6 @@ msgstr "retenida: el rol está completo"
 msgctxt "the Store, Crowdpool: the approvals note"
 msgid "The note"
 msgstr "La nota"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
-msgctxt "the Store, Crowdpool: a debt line (ECON, K17)"
-msgid "{name}: {0} {1} still owed, from money in of {2}."
-msgstr "{name}: {0} {1} todavía adeudados, del dinero que entró el {2}."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
