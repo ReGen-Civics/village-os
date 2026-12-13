@@ -104,8 +104,6 @@ import {
   currentAgreement,
   listCampaigns,
   needsOf,
-  publicSnapshotOf,
-  putPublicSnapshot,
   recordAcknowledgement,
   updatesOf,
   type CampaignRecord,
@@ -508,37 +506,30 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!campaign) return;
     const view = await publicCampaignView(pool(), campaign, { instanceId: deps.instanceId(), villageName: deps.villageName(), origin: deps.origin(), today: deps.today(), now: deps.now() });
     const { share } = view;
-    // K11: what moves with offers is served from the day's one snapshot, never live, so reading before and
-    // after one change cannot give that offer's figures. The first read of the village's day takes it. The
-    // snapshot holds FIGURES only: names are read live, so a person who unticks their name leaves the page at
-    // once and never waits for tomorrow's snapshot (ADV at 12d17f8b, K19's privacy rule).
+    // R45 (Rye, 2026-12-12): the read is LIVE. Guessing who made which offer is accepted, so no daily snapshot;
+    // what still holds is the public floor of 3 and a name only with its person's tick, both in the share projection.
     const today = deps.today();
-    const live = { tally: share.tally, cashPerOpenPlace: share.cashPerOpenPlace, categories: share.categories, lots: share.lots, needs: share.needs, cofounders: { confirmed: share.cofounders.confirmed }, generatedAt: share.generatedAt };
-    let figures = (await publicSnapshotOf(pool(), campaign.id, today)) as typeof live | null;
-    if (!figures) {
-      await putPublicSnapshot(pool(), campaign.id, today, live, deps.now());
-      figures = ((await publicSnapshotOf(pool(), campaign.id, today)) as typeof live | null) ?? live;
-    }
     res.json({
       campaign: share.campaign,
       takesOffers: view.takesOffers,
       terms: { ...share.terms, minRoleYears: campaign.settings.minRoleYears, confirmWindowDays: campaign.settings.confirmWindowDays, answerWithinDays: campaign.answerWithinDays, extendedTo: campaign.settings.extendedTo },
       targets: share.targets,
-      tally: figures.tally,
-      cashPerOpenPlace: figures.cashPerOpenPlace,
-      categories: figures.categories,
-      lots: figures.lots,
-      needs: figures.needs,
-      cofounders: { confirmed: figures.cofounders.confirmed, named: share.cofounders.named },
-      snapshotDay: today,
+      tally: share.tally,
+      cashPerOpenPlace: share.cashPerOpenPlace,
+      categories: share.categories,
+      lots: share.lots,
+      needs: share.needs,
+      cofounders: share.cofounders,
+      // The village's own today, which the builder passes to `checkOffer` as `asOf`.
+      today,
       disclaimer: share.disclaimer,
       lotAssignment: { rule: campaign.settings.lotAssignment, criteria: campaign.settings.assignmentCriteria },
       settings: publicSettings(campaign.settings),
       table: campaign.table,
       timezone: deps.timezone(),
       lastUpdateAt: (await updatesOf(pool(), campaign.id, 1))[0]?.postedAt ?? null,
-      offersOpen: offersOpen(campaign.settings, deps.today()),
-      generatedAt: figures.generatedAt,
+      offersOpen: offersOpen(campaign.settings, today),
+      generatedAt: share.generatedAt,
     });
   });
 

@@ -241,7 +241,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     await db?.drop();
   });
   beforeEach(async () => {
-    for (const t of ["crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts", "crowdpool_offer_events", "crowdpool_agreements", "crowdpool_needs", "crowdpool_approvals", "crowdpool_acknowledgements", "crowdpool_lot_leases", "crowdpool_updates", "crowdpool_public_snapshots"]) {
+    for (const t of ["crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts", "crowdpool_offer_events", "crowdpool_agreements", "crowdpool_needs", "crowdpool_approvals", "crowdpool_acknowledgements", "crowdpool_lot_leases", "crowdpool_updates"]) {
       await pool.query(`DELETE FROM \`${t}\``); // module-review-ok: fixture SQL empties the scratch schema's crowdpool tables
     }
     holders = new Set(["u-steward", "u-other"]);
@@ -923,27 +923,24 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(ended).toEqual(["cl-a1", "cl-a2"]);
   });
 
-  it("K11: the public figures are the day's one snapshot; a change shows the next day, and the room reads live", async () => {
-    const first = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+  it("R45: the public read is live, the same moment as the room's, and says the village's today", async () => {
+    await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
     const before = await call("GET", "/api/crowdpool/village/seats");
     expect(before.body.tally.offered.offers).toBe(1);
+    expect(before.body.today).toBe(TODAY);
     await sent("seats", { user: "u-ana" }, bodyOf([roleIn()]));
-    expect((await call("GET", "/api/crowdpool/village/seats")).body.tally.offered.offers).toBe(1);
+    expect((await call("GET", "/api/crowdpool/village/seats")).body.tally.offered.offers).toBe(2);
     const board = await call("GET", `/api/admin/crowdpool/campaigns/${ids.seats}/board`, { user: "u-steward" });
     expect(board.body.tally.offered.offers).toBe(2);
-    const later = TODAY_NEXT;
-    todayOverride = later;
+    todayOverride = TODAY_NEXT;
     try {
-      const next = await call("GET", "/api/crowdpool/village/seats");
-      expect(next.body.tally.offered.offers).toBe(2);
-      expect(next.body.snapshotDay).toBe(later);
+      expect((await call("GET", "/api/crowdpool/village/seats")).body.today).toBe(TODAY_NEXT);
     } finally {
       todayOverride = null;
     }
-    expect(first).toBeTruthy();
   });
 
-  it("a name the person unticks leaves the public page at once; only figures wait for the next snapshot", async () => {
+  it("a name shows only with its person's tick, and leaves the public page the moment they untick it", async () => {
     const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
     expect((await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } })).status).toBe(200);
@@ -953,9 +950,5 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const gone = await call("GET", "/api/crowdpool/village/seats");
     expect(gone.body.cofounders.named).toEqual([]);
     expect(JSON.stringify(gone.body)).not.toContain("Wren H.");
-    // The stored snapshot itself never held the name.
-    const [rows]: any = await pool.query("SELECT `body` FROM `crowdpool_public_snapshots` WHERE `campaign_id` = ?", [ids.seats]); // module-review-ok: fixture SQL reads the snapshot back
-    expect(rows.length).toBeGreaterThan(0);
-    for (const r of rows) expect(String(typeof r.body === "string" ? r.body : JSON.stringify(r.body))).not.toContain("Wren H.");
   });
 });

@@ -655,26 +655,6 @@ export async function recordAcknowledgement(
   return r.affectedRows > 0;
 }
 
-// ── The daily public snapshot (K11) ─────────────────────────────────────────
-
-/** Today's snapshot of a campaign's public figures, or null when none was taken today. */
-export async function publicSnapshotOf(db: Db, campaignId: string, day: string): Promise<Record<string, unknown> | null> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT `day`, `body` FROM `crowdpool_public_snapshots` WHERE `campaign_id` = ?", [campaignId]);
-  const r = rows[0];
-  if (!r || (r.day instanceof Date ? r.day.toISOString().slice(0, 10) : String(r.day).slice(0, 10)) !== day) return null;
-  return jsonOf<Record<string, unknown> | null>(r.body, null);
-}
-
-/** Keeps the day's snapshot. A second take on the same day keeps the first, so a day has one picture. */
-export async function putPublicSnapshot(db: Db, campaignId: string, day: string, body: Record<string, unknown>, now: Date = new Date()): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(
-    "INSERT INTO `crowdpool_public_snapshots` (`campaign_id`, `day`, `body`, `taken_at`) VALUES (?, ?, ?, ?) " +
-      "ON DUPLICATE KEY UPDATE `body` = IF(`day` = VALUES(`day`), `body`, VALUES(`body`)), `taken_at` = IF(`day` = VALUES(`day`), `taken_at`, VALUES(`taken_at`)), `day` = VALUES(`day`)",
-    [campaignId, day, JSON.stringify(body), now],
-  );
-  return r.affectedRows > 0;
-}
-
 // ── Updates (REC-37) ────────────────────────────────────────────────────────
 
 export interface CampaignUpdate {

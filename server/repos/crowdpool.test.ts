@@ -65,7 +65,7 @@ const TABLES = [
   "crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_lot_leases", "crowdpool_value_guides",
   "crowdpool_needs", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts",
   "crowdpool_deliveries", "crowdpool_offer_events", "crowdpool_agreements", "crowdpool_updates",
-  "crowdpool_acknowledgements", "crowdpool_approvals", "crowdpool_token_carry", "crowdpool_public_snapshots",
+  "crowdpool_acknowledgements", "crowdpool_approvals", "crowdpool_token_carry",
 ];
 
 function writeOf(s: CampaignSettings, over: Partial<CampaignWrite> = {}): CampaignWrite {
@@ -126,9 +126,9 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
       return out;
     };
     const before = await show();
-    expect(before).toHaveLength(18);
+    expect(before).toHaveLength(17);
     const statements = splitStatements(fs.readFileSync(MIGRATION, "utf8"));
-    expect(statements.length).toBe(18);
+    expect(statements.length).toBe(17);
     for (const s of statements) await pool.query(s); // module-review-ok: the migration's own statements, the second run
     expect(await show()).toEqual(before);
   });

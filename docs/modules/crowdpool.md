@@ -108,14 +108,13 @@ cannot shortlist, value, place or accept one either (`unverifiedHolders`, `canPl
 keeps a confirmation only for the same holder at the same address, so a sent offer cannot take a
 new address: the edit is refused in the contract's words, and the person withdraws and sends anew.
 
-**Public figures change once a day (K11).** The tallies, the lot table, the cash line, the needs
-and the count of confirmed co-founders in the campaign read are the day's one snapshot
-(`crowdpool_public_snapshots`, taken by the first read of the village's day), so reading before
-and after one change cannot give that offer's figures. The snapshot holds figures only: the named
-co-founders are read live, so a person who unticks their name leaves the page at once. Stewards
-read live figures on the board. Public money rounds DOWN to the campaign's
-`publicRoundingWhole` (never below the contract's 10,000 whole units) through the contract's
-`publicTally`; counts stay exact.
+**The public read is live (R45).** Rye ruled that people guessing who made which offer is
+acceptable, so the campaign read shows the same moment the room does, with no daily snapshot. What
+holds: a public tier shows no totals below the floor of 3 offers (no village sets it lower), and a
+co-founder is named only while their own tick is on, so unticking removes the name at once. The
+read also carries the village's `today`, which the member page passes to `checkOffer` as `asOf`.
+Until contract v1.2.3 lands, the contract's `publicTally` still rounds public money down to the
+campaign's `publicRoundingWhole`; v1.2.3 drops that rounding, and the column goes with it.
 
 **Stewards value down, never up (K18).** An agreed value never passes the contract's
 `agreedValueCeiling`: what the person stated for the part (`VALUE_ABOVE_STATED`). Where they
