@@ -600,12 +600,13 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
           return (
           // W8 (the coordinator's walk, 13 Dec 2026): a campaign of 143 lots read one per line. Each category folds, closed
           // until opened, its name and its count in the line that opens it.
-          <details key={c.id} className={`${CARD} space-y-3`} data-crowdpool-board-category={c.id}>
+          <details key={c.id} className={CARD} data-crowdpool-board-category={c.id}>
             <summary className="min-h-[44px] cursor-pointer py-2 text-foreground" data-crowdpool-board-category-head="">
               <span className="font-semibold">{c.label}</span>{" "}
               <span className="text-sm text-muted-foreground" data-crowdpool-board-category-count="">{t({ message: `${shortlisted} shortlisted of ${lotCount}`, context: "the Store, Crowdpool: a category's places on the shortlist" })}</span>
             </summary>
-            <ul className="space-y-2">
+            {/* The gap under the head is the list's own, so a closed fold keeps none. */}
+            <ul className="mt-3 space-y-2">
               {fig.lots
                 .filter((l) => l.lot.categoryId === c.id && !l.draft)
                 .map((l) => {
