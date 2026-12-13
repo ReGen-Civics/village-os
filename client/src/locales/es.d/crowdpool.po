@@ -1742,3 +1742,18 @@ msgstr "Puede cambiar su oferta hasta que los custodios la preseleccionen, y ret
 msgctxt "roles page, other ways to join, with crowdpooling on"
 msgid "Live here one day? Co-found the village through its crowdpooling."
 msgstr "¿Quiere vivir aquí algún día? Cofunde la aldea a través de su fondo colectivo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool: server answer, the campaign closed"
+msgid "This campaign has closed. Your offer stays as it was sent."
+msgstr "Esta campaña ya cerró. Su oferta queda como la envió."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool: server answer, the gate's words changed or were never acknowledged, R32"
+msgid "The village's co-founder words changed. Reload to read them again before you go on."
+msgstr "Las palabras de cofundación de la aldea cambiaron. Recargue para leerlas otra vez antes de seguir."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool: server answer, the role library is not served"
+msgid "The village's roles are not open here yet, so an offer cannot be built. Come back soon."
+msgstr "Los roles de la aldea todavía no están abiertos aquí, así que no se puede armar una oferta. Vuelva pronto."

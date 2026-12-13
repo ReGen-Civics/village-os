@@ -319,6 +319,9 @@ export function routeCodeWords(i18n: I18n, code: RouteCode): string {
     SIGN_IN_FIRST: msg({ message: "Come in through the Portal or sign in first, so the offer is yours.", context: "crowdpool: server answer, nobody known is asking" }),
     NO_CAMPAIGN: msg({ message: "This campaign is not open here. Go back to the campaigns and choose one.", context: "crowdpool: server answer, no such campaign" }),
     NOT_TAKING_OFFERS: msg({ message: "This campaign is not taking offers now. Your offer stays saved.", context: "crowdpool: server answer, offers closed" }),
+    APPROVALS_MISSING: msg({ message: "The village has not yet recorded the approvals this campaign needs, so it cannot take offers yet.", context: "crowdpool offer: refusal, approvals not recorded, R33" }),
+    CAMPAIGN_CLOSED: msg({ message: "This campaign has closed. Your offer stays as it was sent.", context: "crowdpool: server answer, the campaign closed" }),
+    ACKNOWLEDGEMENT_NEEDED: msg({ message: "The village's co-founder words changed. Reload to read them again before you go on.", context: "crowdpool: server answer, the gate's words changed or were never acknowledged, R32" }),
     NOT_YOURS: msg({ message: "This offer belongs to someone else.", context: "crowdpool: server answer, not the maker" }),
     NO_OFFER: msg({ message: "We could not find this offer. The link may be wrong or out of date.", context: "crowdpool status: not found" }),
     BAD_BODY: msg({ message: "Part of your offer could not be read. Check each part and try again.", context: "crowdpool: server answer, a malformed offer" }),
@@ -332,6 +335,7 @@ export function routeCodeWords(i18n: I18n, code: RouteCode): string {
     AGREEMENT_CHANGED: msg({ message: "The co-founder agreement changed since this page opened. Reload to read the new version, then confirm.", context: "crowdpool: server answer, the agreement changed" }),
     WINDOW_PASSED: msg({ message: "The time to confirm has passed, so the place goes to the next person on the waitlist.", context: "crowdpool: server answer, confirm window passed" }),
     NAME_NOT_PUBLISHABLE: msg({ message: "That name cannot be shown publicly. Try a shorter name with letters and spaces.", context: "crowdpool: server answer, a name that cannot be published" }),
+    NO_ROLE_LIBRARY: msg({ message: "The village's roles are not open here yet, so an offer cannot be built. Come back soon.", context: "crowdpool: server answer, the role library is not served" }),
   };
   return i18n._(words[code]);
 }

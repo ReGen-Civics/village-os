@@ -105,9 +105,17 @@ export interface EngineOffer {
   deliveries?: DeliveryRecord[];
 }
 
+/** ENGINE's gate read (R32): whether this person must acknowledge, the words in force and their version. */
+export interface EngineGate {
+  needed: boolean;
+  text: string | null;
+  version: string;
+  acknowledgedAt: string | null;
+}
+
 /**
- * The crowdpool's own gate (R32), as asked of ENGINE: the village's words with their version, who is asking, and
- * that person's acknowledgement if any. `text` null means the platform's words (words.ts `gateWords`).
+ * The crowdpool's own gate as the page reads it: the words with their version, and an acknowledgement shaped as the
+ * contract's, so `needsAcknowledgement` decides. `text` null means the platform's words (words.ts `gateWords`).
  */
 export interface GateRead {
   text: string | null;
@@ -382,6 +390,20 @@ export function draftFromEngine(v: EngineOffer): OfferDraft {
   return { seatKind, holders, place, parts, holderLabels: labels, showName: v.showName, displayName: v.displayName ?? "", ...(v.offer.heldUnits ? { heldUnits: v.offer.heldUnits } : {}) };
 }
 
+/**
+ * ENGINE's gate answer in the contract's terms. The server already ran `needsAcknowledgement` for this person; an
+ * answer of "not needed" stands as their acknowledgement of the version in force, so the page's own check agrees.
+ */
+export function gateFromEngine(g: EngineGate): GateRead {
+  const ref = "server";
+  return {
+    text: g.text && g.text.trim() ? g.text : null,
+    textVersion: g.version,
+    personRef: ref,
+    acknowledgement: g.needed ? null : { personRef: ref, at: g.acknowledgedAt ?? "", textVersion: g.version },
+  };
+}
+
 /** Which of the person's ranked lots they hold, 1 to 3, read off the offer itself; null when none of them. */
 export function preferenceRankOf(place: OfferPlace): number | null {
   if (place.kind !== "lot" || !place.assignedLotId) return null;
@@ -492,8 +514,11 @@ export const crowdpoolApi = {
     offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/confirm`, { method: "POST", body: { agreementId: agreement.id, agreementHash: agreement.hash } })),
   showName: async (id: string, show: boolean, displayName: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/show-name`, { method: "PUT", body: { show, displayName } })),
   /** The crowdpool's gate (R32): the words, their version and this person's acknowledgement (asked of ENGINE). */
-  gate: (slug: string) => call<GateRead>(`/village/${enc(slug)}/acknowledgement`),
-  acknowledge: (slug: string, textVersion: string) => call<{ acknowledgement: CofounderAcknowledgement }>(`/village/${enc(slug)}/acknowledgement`, { method: "POST", body: { textVersion } }),
+  gate: async (slug: string): Promise<ApiResult<GateRead>> => {
+    const r = await call<EngineGate>(`/village/${enc(slug)}/acknowledgement`);
+    return r.ok ? { ok: true, data: gateFromEngine(r.data) } : r;
+  },
+  acknowledge: (slug: string, textVersion: string) => call<{ needed: boolean; version: string }>(`/village/${enc(slug)}/acknowledgement`, { method: "POST", body: { version: textVersion } }),
   /** E1: the person's own yes to a money-in record, by the fingerprint they were shown (ENGINE over FLOW's `personSaysYes`). */
   deliveryYes: (deliveryId: string, fingerprint: string) => call<{ id: string }>(`/deliveries/${enc(deliveryId)}/yes`, { method: "POST", body: { fingerprint } }),
   /** II.18 and X4: the membership signature, offered at confirm. A stub until ECON names its route (asked). */

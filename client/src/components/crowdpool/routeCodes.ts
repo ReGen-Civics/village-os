@@ -1,12 +1,16 @@
 /**
- * The codes ENGINE's routes answer with beside the contract's `RefusalCode`s (CROWDPOOL_ROUTE_CODES in
- * server/routes/crowdpoolVillage.ts). Mirrored here until the list moves to shared/ (asked of ENGINE): the words for
- * them are keyed by this union, so a code missing here fails the compiler where it is worded.
+ * The codes ENGINE's member routes answer with beside the contract's `RefusalCode`s: its `CROWDPOOL_ROUTE_CODES`, now in
+ * `shared/crowdpoolRoutes.ts` on wt/crowdpool-engine e3669d36. Mirrored here, in its order, until that file lands on
+ * main, then this file imports it instead: the words are keyed by this union, so a code missing here fails the
+ * compiler where it is worded.
  */
 export const ROUTE_CODES = [
   "SIGN_IN_FIRST",
   "NO_CAMPAIGN",
   "NOT_TAKING_OFFERS",
+  "APPROVALS_MISSING",
+  "CAMPAIGN_CLOSED",
+  "ACKNOWLEDGEMENT_NEEDED",
   "NOT_YOURS",
   "NO_OFFER",
   "BAD_BODY",
@@ -20,5 +24,6 @@ export const ROUTE_CODES = [
   "AGREEMENT_CHANGED",
   "WINDOW_PASSED",
   "NAME_NOT_PUBLISHABLE",
+  "NO_ROLE_LIBRARY",
 ] as const;
 export type RouteCode = (typeof ROUTE_CODES)[number];

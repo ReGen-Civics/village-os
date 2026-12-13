@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { effectiveTargets } from "@shared/crowdpool";
 import { cash, lotOffer, role } from "@shared/crowdpool/__fixtures__/campaign";
 import { CAT_A, fixtureEngineCampaign, fixtureEngineOffer } from "@/components/crowdpool/api.fixtures";
-import { toCampaignRead, type CampaignRead, type EngineCampaign, type EngineOffer, type GateRead } from "@/components/crowdpool/api";
+import { toCampaignRead, type CampaignRead, type EngineCampaign, type EngineGate, type EngineOffer } from "@/components/crowdpool/api";
 import { DOOR_SIZE } from "@/components/crowdpool/Cofounder";
 import { GATE_WORDS_VERSION } from "@/components/crowdpool/words";
 import { moneyMinor } from "@/components/crowdpool/format";
@@ -38,8 +38,8 @@ import CrowdpoolVillage from "./CrowdpoolVillage";
 let raw: EngineCampaign;
 let payload: CampaignRead;
 let mine: EngineOffer[] = [];
-/** The gate ENGINE will answer with (R32); null: the route is not there yet, so the page falls back to the pop-up. */
-let gate: GateRead | null = null;
+/** The gate ENGINE answers with (R32); null: no route, so the page keeps its own record. */
+let gate: EngineGate | null = null;
 const acknowledged: string[] = [];
 const seasonZone = "Pacific/Auckland";
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -64,7 +64,7 @@ beforeEach(() => {
         if (!gate) return new Response(JSON.stringify({ error: "NO_CAMPAIGN" }), { status: 404 });
         if (init?.method === "POST") {
           acknowledged.push(String(init.body));
-          return json({ acknowledgement: { personRef: gate.personRef, at: "2026-12-12T20:00:00Z", textVersion: gate.textVersion } });
+          return json({ needed: false, version: gate.version });
         }
         return json(gate);
       }
@@ -250,7 +250,7 @@ describe("the reader's own offer (research REC-19)", () => {
 
 describe("the crowdpool's own gate (R32)", () => {
   it("asks for the acknowledgement before the page opens, records it by version, then opens the page", async () => {
-    gate = { text: null, textVersion: "v2", personRef: "u7", acknowledgement: null };
+    gate = { needed: true, text: null, version: "v2", acknowledgedAt: null };
     render(<CrowdpoolVillage />);
     const g = await waitFor(() => {
       const el = q("[data-cofounder-gate]");
@@ -267,18 +267,18 @@ describe("the crowdpool's own gate (R32)", () => {
     fireEvent.click(g.querySelector("[data-gate-tick] input") as HTMLElement);
     fireEvent.click(g.querySelector("[data-gate-acknowledge]") as HTMLElement);
     await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
-    expect(acknowledged).toEqual(['{"textVersion":"v2"}']);
+    expect(acknowledged).toEqual(['{"version":"v2"}']);
   });
 
   it("opens straight away for a person who acknowledged these words", async () => {
-    gate = { text: "The village's own words.", textVersion: "v2", personRef: "u7", acknowledgement: { personRef: "u7", at: "2026-12-01T00:00:00Z", textVersion: "v2" } };
+    gate = { needed: false, text: "The village's own words.", version: "v2", acknowledgedAt: "2026-12-01T00:00:00Z" };
     await open();
     await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
     expect(q("[data-cofounder-gate]")).toBeNull();
   });
 
   it("asks again when the words changed, and shows the village's own words", async () => {
-    gate = { text: "The village's own words.", textVersion: "v3", personRef: "u7", acknowledgement: { personRef: "u7", at: "2026-12-01T00:00:00Z", textVersion: "v2" } };
+    gate = { needed: true, text: "The village's own words.", version: "v3", acknowledgedAt: null };
     render(<CrowdpoolVillage />);
     await waitFor(() => expect(q("[data-cofounder-gate]")?.dataset.cofounderGate).toBe("v3"));
     expect(q("[data-gate-text]")?.textContent).toBe("The village's own words.");
