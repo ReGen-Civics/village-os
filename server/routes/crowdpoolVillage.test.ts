@@ -105,6 +105,8 @@ const limits = new Map<string, number>();
 const held: Record<string, number> = {};
 const ended: string[] = [];
 const LIBRARY = [{ roleId: "role-a", name: "Host", circleId: null, aim: null, band: CARDS_BAND(), bandHidden: false, commitmentMin: 30, comingSoon: false }];
+/** What ROLES' library answers in this test; a test may swap it for a hidden band (K29). */
+let libraryNow: unknown[] = LIBRARY;
 function CARDS_BAND() { return { amount: 3000, currency: "EUR", per: "month" }; }
 /** The people the tests make offers as, each past the co-founder gate unless a test says otherwise. */
 const MAKERS = [{ userId: "u-wren", emailKey: "wren@example.test" }, { userId: "u-ana", emailKey: "anabel@example.test" }, { userId: "u-bo", emailKey: "bo@example.test" }, { userId: "u-steward", emailKey: "sam@example.test" }, { userId: "u-other", emailKey: "other@example.test" }, { userId: "u-guest", emailKey: "gale@example.test" }, { userId: null, emailKey: "wren@example.test" }];
@@ -210,7 +212,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       villageName: () => "A test village",
       origin: () => "https://village.example.test",
       roleCards: async (roleIds) => new Map(roleIds.filter((r) => CARDS[r]).map((r) => [r, CARDS[r]])),
-      roleLibrary: async () => LIBRARY,
+      roleLibrary: async () => libraryNow,
       userById: async (id: string) => USERS[id] ?? null,
       tagRole: async ({ offer, part, candidate }) => {
         if (failTagging.has(part.id)) throw new Error("the roles seam is down");
@@ -572,16 +574,20 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
 
   // ── The role cards the server copies from ─────────────────────────────────
 
-  it("a role is offered only from a listed, open card, with its band and least commitment", async () => {
+  it("a role is offered only from a listed, open card marked for the crowdpool (K29), with its band and least commitment", async () => {
     await createOrgRole(pool, { id: "r-host", name: "Host", seats: 1 });
     await createOrgRole(pool, { id: "r-hidden", name: "Hidden", seats: 1 });
     await pool.query("UPDATE `org_roles` SET `commitment_min` = 40 WHERE `id` = 'r-host'"); // module-review-ok: fixture SQL sets the card's least commitment
     await pool.query("UPDATE `org_roles` SET `listed` = 0 WHERE `id` = 'r-hidden'"); // module-review-ok: fixture SQL hides a card
     const band = { amount: 2500, currency: "EUR", per: "month" as const };
     await saveSections(pool, "r-host", { ...EMPTY_SECTIONS, payCeiling: band }, "u-steward");
-    const cards = await roleCardsFrom(() => pool)(["r-host", "r-hidden", "r-none"]);
+    await createOrgRole(pool, { id: "r-unmarked", name: "Unmarked", seats: 1 });
+    const marked = async () => new Set(["r-host", "r-hidden"]);
+    const cards = await roleCardsFrom(() => pool, marked)(["r-host", "r-hidden", "r-unmarked", "r-none"]);
     expect(Array.from(cards.keys())).toEqual(["r-host"]);
     expect(cards.get("r-host")).toEqual({ band, commitmentMin: 40 });
+    // With ROLES' mark unwired, no role is marked: every role is unknown (fail closed).
+    expect((await roleCardsFrom(() => pool)(["r-host"])).size).toBe(0);
   });
 
   // ── v1.2: what the read carries, the doors, the gates ─────────────────────
@@ -611,6 +617,13 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(list.body.campaigns.map((c: any) => c.slug).sort()).toEqual(["lots", "seats"]);
     expect(list.body.campaigns[0]).toEqual({ slug: expect.any(String), title: expect.any(String), status: "open" });
     expect((await call("GET", "/api/crowdpool/village/seats/roles")).body).toEqual({ roles: LIBRARY });
+    // K29: where the village hides pay ranges site-wide, the library sends the band hidden; the crowdpool shows it.
+    libraryNow = [{ ...LIBRARY[0], band: null, bandHidden: true }];
+    try {
+      expect((await call("GET", "/api/crowdpool/village/seats/roles")).body).toEqual({ roles: LIBRARY });
+    } finally {
+      libraryNow = LIBRARY;
+    }
   });
 
   it("R32: no offer write without the acknowledgement of the words in force; the press names the version it read", async () => {
@@ -1023,6 +1036,20 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const stored = (await offerById(pool, id))!.displayName ?? "";
     expect(stored).toBe("Wren H.");
     expect(stored).not.toContain("\u202E");
+  });
+
+  it("REC-17: a household partner reads the offer they are named on, with only their own part", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), cashIn(5_000_00, { holderRef: "h2" })], { seatKind: "household", holders: [{ ref: "self", name: "Wren" }, { ref: "h2", name: "Partner", email: "partner@example.test" }] }));
+    const partner = await call("GET", "/api/crowdpool/village/seats/named", { visitor: "partner@example.test" });
+    expect(partner.status).toBe(200);
+    expect(partner.body.offers).toHaveLength(1);
+    expect(partner.body.offers[0]).toMatchObject({ offer: { id }, namedBy: "Wren", holders: [{ ref: "h2", name: "Partner", verified: true }] });
+    expect(partner.body.offers[0].parts.map((p: any) => p.id)).toEqual(["c1"]);
+    expect(JSON.stringify(partner.body)).not.toContain("wren@example.test");
+    // The maker reads their own offer in the maker view, and a stranger is named on nothing.
+    expect((await call("GET", "/api/crowdpool/village/seats/named", { user: "u-wren" })).body.offers).toEqual([]);
+    expect((await call("GET", "/api/crowdpool/village/seats/named", { user: "u-bo" })).body.offers).toEqual([]);
+    expect((await call("GET", "/api/crowdpool/village/seats/named")).status).toBe(401);
   });
 
   it("an address changed in an edit is asked again: a draft waits for Send, a sent offer is asked at once and waits for the press", async () => {
