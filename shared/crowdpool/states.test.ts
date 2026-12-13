@@ -2,7 +2,7 @@
  * The offer's states and who may move it. Controls in tasks.md (SPEC-C13, C14).
  */
 import { describe, expect, it } from "vitest";
-import { ENDINGS, MOVES, OPEN_REFUSAL_WORDS, approvalsValid, commitAfterEdit, instantOrder, visibleText, RECONFIRM_CHANGES, canEditCore, canMove, confirmBy, daysBetween, deliveryState, inTier, lapseDue, offersOpen, takesOffersOn } from "./states";
+import { ENDINGS, MOVES, OPEN_REFUSAL_WORDS, approvalsValid, commitAfterEdit, instantOf, instantOrder, isCalendarDay, visibleText, RECONFIRM_CHANGES, canEditCore, canMove, confirmBy, daysBetween, deliveryState, inTier, lapseDue, offersOpen, takesOffersOn } from "./states";
 import { OFFER_STATES } from "./model";
 
 describe("who may move an offer [SPEC-C13]", () => {
@@ -164,5 +164,49 @@ describe("moving to a dearer category takes a new place in line (X13) [SPEC-C68]
   it("starts again from when the offer first meets the dearer category", () => {
     expect(commitAfterEdit(before, { categoryId: "cat-b", meetsMinimum: true }, min, "2027-02-01T00:00:00Z")).toBe("2027-02-01T00:00:00Z");
     expect(commitAfterEdit(before, { categoryId: "cat-b", meetsMinimum: false }, min, "2027-02-01T00:00:00Z")).toBeNull();
+  });
+});
+
+describe("into a category for the first time takes a place from now (X13, ADV on v1.2.2) [SPEC-C112]", () => {
+  const min = (id: string) => ({ "cat-a": 50, "cat-c": 250 })[id] ?? null;
+
+  it("from no category it commits now when it meets the minimum, null until it does", () => {
+    expect(commitAfterEdit({ categoryId: null, committedAt: "2027-01-01T00:00:00Z" }, { categoryId: "cat-c", meetsMinimum: true }, min, "2027-03-01T00:00:00Z")).toBe("2027-03-01T00:00:00Z");
+    expect(commitAfterEdit({ categoryId: null, committedAt: null }, { categoryId: "cat-c", meetsMinimum: true }, min, "2027-03-01T00:00:00Z")).toBe("2027-03-01T00:00:00Z");
+    expect(commitAfterEdit({ categoryId: null, committedAt: "2027-01-01T00:00:00Z" }, { categoryId: "cat-c", meetsMinimum: false }, min, "2027-03-01T00:00:00Z")).toBeNull();
+  });
+
+  it("leaving every category keeps its time, and coming back takes a new one", () => {
+    const left = commitAfterEdit({ categoryId: "cat-a", committedAt: "2027-01-01T00:00:00Z" }, { categoryId: null, meetsMinimum: true }, min, "2027-02-01T00:00:00Z");
+    expect(left).toBe("2027-01-01T00:00:00Z");
+    expect(commitAfterEdit({ categoryId: null, committedAt: left }, { categoryId: "cat-a", meetsMinimum: true }, min, "2027-03-01T00:00:00Z")).toBe("2027-03-01T00:00:00Z");
+  });
+});
+
+describe("a day that does not exist is no day (ADV on v1.2.2) [SPEC-C113 to C115]", () => {
+  it("reads back as itself or is refused", () => {
+    for (const d of ["2027-02-28", "2028-02-29", "2027-12-31"]) expect(isCalendarDay(d)).toBe(true);
+    for (const d of ["2027-02-30", "2045-13-45", "2099-99-99", "2027-2-3", "", null]) expect(isCalendarDay(d)).toBe(false);
+  });
+
+  it("a part due on a day that does not exist is never quietly on time", () => {
+    const facts = { confirmed: false, saidDelivered: false, paused: false, dueOn: "2045-13-45" };
+    expect(deliveryState(facts as never, "2046-06-01", 30)).toBe("behind");
+  });
+
+  it("a time on a day that does not exist is no instant", () => {
+    expect(instantOf("2027-02-30T10:00:00Z")).toBeNull();
+    expect(instantOf("2027-02-28T10:00:00Z")).toBe(Date.parse("2027-02-28T10:00:00Z"));
+  });
+});
+
+describe("every default-ignorable character is invisible (ADV on v1.2.2) [SPEC-C117]", () => {
+  it("Hangul fillers, selectors, joiners, tag characters and the Braille blank are no text", () => {
+    for (const t of ["\u3164", "\u115F\u1160\uFFA0", "\u034F", "\uFE0F", "\u180B", "\u17B4", "\u{E0020}", "\u{1BCA0}", "\u2800"]) expect(visibleText(t)).toBe("");
+    expect(visibleText("a\u3164b")).toBe("ab");
+  });
+
+  it("so an approvals note of one Hangul filler opens nothing", () => {
+    expect(approvalsValid({ recordedBy: "s1", recordedAt: "2027-01-01T00:00:00Z", approved: true, note: "\u3164" })).toBe(false);
   });
 });

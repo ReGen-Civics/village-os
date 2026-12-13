@@ -261,3 +261,27 @@ describe("a carry belongs to one rate (ADV finding 1) [SPEC-C83]", () => {
     for (const r of [null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(carryRateKey(r)).toBeNull();
   });
 });
+
+describe("a repeating rate never issues above the exact amount (ADV on v1.2.2) [SPEC-C118]", () => {
+  // 150,000,000.00 at 2 token decimals: enough for a billionth read too high to show.
+  const paid = 15_000_000_000;
+
+  it("2/3 and 1/7 issue at most the exact floor, and miss it by a hair at most", () => {
+    for (const [num, den] of [[2, 3], [1, 7], [5, 7], [1, 3]] as const) {
+      const exact = Number((BigInt(paid) * BigInt(num)) / BigInt(den));
+      const once = tokenUnitsFor(paid, 2, num / den, 2)!;
+      expect(once).toBeLessThanOrEqual(exact);
+      expect(exact - once).toBeLessThan(100);
+      const carried = tokensWithCarry(paid, EMPTY_CARRY, 2, num / den, 2)!;
+      expect(carried.units).toBeLessThanOrEqual(exact);
+    }
+  });
+
+  it("a terminating rate stays exact", () => {
+    expect(tokenUnitsFor(paid, 2, 0.3, 2)).toBe(4_500_000_000);
+    expect(tokenUnitsFor(paid, 2, 0.125, 2)).toBe(1_875_000_000);
+    expect(tokenUnitsFor(paid, 2, 1.25, 2)).toBe(18_750_000_000);
+    expect(carryRateKey(0.3)).toBe(300_000_000);
+    expect(carryRateKey(2 / 3)).toBe(666_666_666);
+  });
+});
