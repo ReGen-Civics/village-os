@@ -172,6 +172,17 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-cash/second-key", "st-2", {})).toEqual({ status: 200, body: { ok: true, issued: true } });
   });
 
+  it("\"I've delivered this\": the person the delivery pays, signed in; the maker on a holder's part and a steward meet a missing one (L14)", async () => {
+    expect((await call("POST", "/api/crowdpool/deliveries/dv-role2/said", null, {})).status).toBe(401);
+    expect(await call("POST", "/api/crowdpool/deliveries/dv-role2/said", "maker", {})).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+    expect(await call("POST", "/api/crowdpool/deliveries/dv-role2/said", "st-1", {})).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+    expect(await call("POST", "/api/crowdpool/deliveries/no-such/said", "holder", {})).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+    expect(await call("POST", "/api/crowdpool/deliveries/dv-role2/said", "holder", {})).toEqual({ status: 200, body: { ok: true, fresh: true } });
+    expect(await call("POST", "/api/crowdpool/deliveries/dv-role2/said", "holder", {})).toEqual({ status: 200, body: { ok: true, fresh: false } });
+    const list = await call("GET", `/api/admin/crowdpool/campaigns/${campaignId}/deliveries`, "st-2");
+    expect(list.body.deliveries.find((d: any) => d.id === "dv-role2")).toMatchObject({ saidDelivered: true, confirmed: false });
+  });
+
   it("pause: a boolean, and never on a confirmed delivery", async () => {
     expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "st-1", {})).status).toBe(400);
     expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "st-1", { paused: true })).toEqual({ status: 200, body: { ok: true } });
@@ -185,5 +196,6 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect((await call("GET", `/api/admin/crowdpool/campaigns/${campaignId}/deliveries`, "st-1")).status).toBe(404);
     expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/confirm", "st-1", {})).status).toBe(404);
     expect((await call("POST", "/api/crowdpool/deliveries/dv-cash/yes", "maker", { fingerprint: "fp-1" })).status).toBe(404);
+    expect((await call("POST", "/api/crowdpool/deliveries/dv-role2/said", "holder", {})).status).toBe(404);
   });
 });

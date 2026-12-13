@@ -40,7 +40,7 @@ const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0
 export const deliveryStore: DeliveryStore = {
   async lockForUpdate(conn, deliveryId) {
     const [rows] = await conn.query<RowDataPacket[]>(
-      "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.paused_at, d.issued_at, d.money_in_id, " +
+      "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.said_at, d.paused_at, d.issued_at, d.money_in_id, " +
         "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.email_key AS maker_email_key, o.confirmed_at AS offer_confirmed_at, h.user_id AS holder_user, d.received_on, " +
         "EXISTS(SELECT 1 FROM crowdpool_offer_parts rp WHERE rp.offer_id = d.offer_id AND rp.kind = 'role' AND (rp.add_on IS NULL OR rp.add_on = 'accepted')) AS has_role " +
         "FROM crowdpool_deliveries d " +
@@ -75,6 +75,7 @@ export const deliveryStore: DeliveryStore = {
       confirmedAt: at(r.confirmed_at),
       secondKeyBy: r.second_key_by == null ? null : String(r.second_key_by),
       receivedOn: r.received_on == null ? null : day(r.received_on),
+      saidAt: at(r.said_at),
       pausedAt: at(r.paused_at),
       issuedAt: at(r.issued_at),
       moneyInId: r.money_in_id == null ? null : String(r.money_in_id),
@@ -95,6 +96,9 @@ export const deliveryStore: DeliveryStore = {
   },
   async setPaused(conn, deliveryId, pausedAt) {
     await conn.query("UPDATE crowdpool_deliveries SET paused_at = ? WHERE id = ? AND confirmed_at IS NULL", [pausedAt, deliveryId]);
+  },
+  async recordSaid(conn, deliveryId, saidAt) {
+    await conn.query("UPDATE crowdpool_deliveries SET said_at = ? WHERE id = ? AND said_at IS NULL AND confirmed_at IS NULL", [saidAt, deliveryId]);
   },
   async lockCarry(conn, campaignId, userId) {
     try {
@@ -149,21 +153,52 @@ export interface MakerDelivery {
    */
   receivedOn: string | null;
   issuedAt: string | null;
+  /**
+   * What the person confirms with their yes (E1): `money_in`'s fingerprint of the record, shown only while that record
+   * waits on their yes (E2E's finding at `40c11c8a`). Null for work and role parts, before the record exists, once
+   * they have answered, and while the reader is not wired.
+   */
+  fingerprint: string | null;
+}
+
+/** What the maker view reads of one `money_in` record: its status (for `held`) and what the person confirms (E1). */
+export interface MoneyInGlimpse {
+  status: string;
+  fingerprint: string;
+}
+export type MoneyInReader = (ids: string[]) => Promise<Map<string, MoneyInGlimpse>>;
+
+/** `money_in`'s status for a record that waits on its person's yes (the economics lane's `awaiting_holder_yes`). */
+export const AWAITING_PERSON_YES = "awaiting_holder_yes";
+
+/**
+ * The reader, from the economics lane's own `moneyInRecord(pool, id)` (server/lib/moneyIn.ts on #2493). The one line the
+ * server adds at composition: `moneyInOf: moneyInOfFrom(getPool(), moneyInRecord)`.
+ */
+export function moneyInOfFrom(pool: Pool, moneyInRecord: (pool: Pool, id: string) => Promise<{ status: string; fingerprint: string } | null>): MoneyInReader {
+  return async (ids) => {
+    const out = new Map<string, MoneyInGlimpse>();
+    for (const id of Array.from(new Set(ids))) {
+      const r = await moneyInRecord(pool, id);
+      if (r) out.set(id, { status: String(r.status), fingerprint: String(r.fingerprint) });
+    }
+    return out;
+  };
 }
 
 /**
  * One offer's deliveries for its maker's own page (ENGINE's maker view): the schedule and where each stands. `held`
- * reads `money_in`'s own status through `moneyInStatusOf` (the economics lane's record), so it is never guessed here;
- * without that reader nothing reads as held.
+ * and `fingerprint` read `money_in`'s own record through `moneyInOf` (the economics lane's), so neither is guessed
+ * here; without that reader nothing reads as held and no fingerprint shows.
  */
-export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyInStatusOf?(ids: string[]): Promise<Map<string, string>> } = {}): Promise<MakerDelivery[]> {
+export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyInOf?: MoneyInReader } = {}): Promise<MakerDelivery[]> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT d.id, d.part_id, d.due_on, d.value_minor, d.said_at, d.confirmed_at, d.paused_at, d.token_units, d.holds_json, d.issued_at, d.money_in_id, d.received_on, p.kind " +
       "FROM crowdpool_deliveries d JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id WHERE d.offer_id = ? ORDER BY d.due_on, d.id",
     [offerId],
   );
   const ids = rows.map((r) => r.money_in_id).filter((v): v is string => v != null).map(String);
-  const status = ids.length && opts.moneyInStatusOf ? await opts.moneyInStatusOf(ids) : new Map<string, string>();
+  const records = ids.length && opts.moneyInOf ? await opts.moneyInOf(ids) : new Map<string, MoneyInGlimpse>();
   return rows.map((r) => {
     let holds: string[] = [];
     try {
@@ -172,6 +207,7 @@ export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyIn
     } catch {
       holds = [];
     }
+    const record = r.money_in_id == null ? undefined : records.get(String(r.money_in_id));
     return {
       id: String(r.id),
       partId: String(r.part_id),
@@ -184,9 +220,10 @@ export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyIn
       tokenUnits: r.token_units == null ? null : Number(r.token_units),
       holds,
       issued: r.issued_at != null,
-      held: r.money_in_id != null && status.get(String(r.money_in_id)) === "held",
+      held: record !== undefined && record.status === "held",
       receivedOn: r.received_on == null ? null : day(r.received_on),
       issuedAt: r.issued_at == null ? null : (at(r.issued_at) as Date).toISOString(),
+      fingerprint: record !== undefined && record.status === AWAITING_PERSON_YES ? record.fingerprint : null,
     };
   });
 }
@@ -199,7 +236,7 @@ export interface StewardDelivery extends MakerDelivery {
   moneyInId: string | null;
 }
 
-export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { moneyInStatusOf?(ids: string[]): Promise<Map<string, string>> } = {}): Promise<StewardDelivery[]> {
+export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { moneyInOf?: MoneyInReader } = {}): Promise<StewardDelivery[]> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT d.id, d.offer_id FROM crowdpool_deliveries d JOIN crowdpool_offers o ON o.id = d.offer_id WHERE o.campaign_id = ? ORDER BY d.due_on, d.id",
     [campaignId],

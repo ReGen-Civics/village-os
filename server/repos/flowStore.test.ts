@@ -14,7 +14,7 @@ import { runLapse, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { shareDocFor } from "../routes/crowdpoolShare";
 import { insertCampaign, setCampaignShared } from "./crowdpool";
 import { insertOffer, moveOffer, setShowName, type OfferBody } from "./crowdpoolOffers";
-import { campaignRate, deliveriesOfOffer, deliveryStore, jobStore, partLabel, shareSource } from "./flowStore";
+import { campaignRate, deliveriesOfOffer, deliveryStore, jobStore, moneyInOfFrom, partLabel, shareSource } from "./flowStore";
 import { EARNED_EQUITY_TOKEN, deliveryKey, defaultCampaignSettings, readShareDoc, type CampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 
@@ -116,15 +116,36 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     // The maker's own view reads the same row back: confirmed, issued, nothing holding it.
     await delivery("fd-1b", offerId, "p1", "2027-02-28", 100_000);
     expect(await deliveriesOfOffer(pool, offerId)).toEqual([
-      { id: "fd-1", partId: "p1", kind: "role", dueOn: "2027-01-31", valueMinor: 100_000, saidDelivered: false, confirmed: true, paused: false, tokenUnits: 1000 * 10 ** dec, holds: [], issued: true, held: false, receivedOn: null, issuedAt: "2027-02-10T15:00:00.000Z" },
-      { id: "fd-1b", partId: "p1", kind: "role", dueOn: "2027-02-28", valueMinor: 100_000, saidDelivered: false, confirmed: false, paused: false, tokenUnits: null, holds: [], issued: false, held: false, receivedOn: null, issuedAt: null },
+      { id: "fd-1", partId: "p1", kind: "role", dueOn: "2027-01-31", valueMinor: 100_000, saidDelivered: false, confirmed: true, paused: false, tokenUnits: 1000 * 10 ** dec, holds: [], issued: true, held: false, receivedOn: null, issuedAt: "2027-02-10T15:00:00.000Z", fingerprint: null },
+      { id: "fd-1b", partId: "p1", kind: "role", dueOn: "2027-02-28", valueMinor: 100_000, saidDelivered: false, confirmed: false, paused: false, tokenUnits: null, holds: [], issued: false, held: false, receivedOn: null, issuedAt: null, fingerprint: null },
     ]);
-    // Held reads money_in's own status for the record a delivery points at, and nothing else.
+    // Held and the fingerprint read money_in's own record for the one a delivery points at, and nothing else.
     await q("UPDATE `crowdpool_deliveries` SET `money_in_id` = 'mi-held' WHERE `id` = 'fd-1b'");
     const seen: string[][] = [];
-    const view = await deliveriesOfOffer(pool, offerId, { moneyInStatusOf: async (ids) => { seen.push(ids); return new Map([["mi-held", "held"]]); } });
+    const record = { status: "held", fingerprint: "fp-held" };
+    const reader = async (ids: string[]) => { seen.push(ids); return new Map([["mi-held", { ...record }]]); };
+    let view = await deliveriesOfOffer(pool, offerId, { moneyInOf: reader });
     expect(seen).toEqual([["mi-held"]]);
-    expect(view.map((d) => [d.id, d.held])).toEqual([["fd-1", false], ["fd-1b", true]]);
+    expect(view.map((d) => [d.id, d.held, d.fingerprint])).toEqual([["fd-1", false, null], ["fd-1b", true, null]]);
+    // While the record waits on its person's yes, the person is shown what they confirm (E1), and only then.
+    record.status = "awaiting_holder_yes";
+    view = await deliveriesOfOffer(pool, offerId, { moneyInOf: reader });
+    expect(view.map((d) => [d.id, d.held, d.fingerprint])).toEqual([["fd-1", false, null], ["fd-1b", false, "fp-held"]]);
+    // ECON's own reader, one line: a record it does not hold shows nothing.
+    const fromEcon = moneyInOfFrom(pool, async (_p, id) => (id === "mi-held" ? { status: "awaiting_holder_yes", fingerprint: "fp-econ" } : null));
+    expect(await fromEcon(["mi-held", "mi-gone", "mi-held"])).toEqual(new Map([["mi-held", { status: "awaiting_holder_yes", fingerprint: "fp-econ" }]]));
+    // The person's "I've delivered this" lands on ENGINE's row once, and never on one a steward confirmed (L14).
+    const c4 = await pool.getConnection();
+    try {
+      await deliveryStore.recordSaid(c4, "fd-1b", new Date("2027-02-11T09:00:00Z"));
+      await deliveryStore.recordSaid(c4, "fd-1b", new Date("2027-02-12T09:00:00Z"));
+      await deliveryStore.recordSaid(c4, "fd-1", new Date("2027-02-11T09:00:00Z"));
+      expect((await deliveryStore.lockForUpdate(c4, "fd-1b"))?.saidAt).toEqual(new Date("2027-02-11T09:00:00Z"));
+      expect((await deliveryStore.lockForUpdate(c4, "fd-1"))?.saidAt).toBeNull();
+    } finally {
+      c4.release();
+    }
+    expect((await deliveriesOfOffer(pool, offerId)).map((d) => [d.id, d.saidDelivered])).toEqual([["fd-1", false], ["fd-1b", true]]);
   });
 
   it("the carry on ENGINE's tables: none kept without its table, then 15 and 16 units for two periods of $15.50 once it exists", async () => {

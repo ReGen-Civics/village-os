@@ -2,6 +2,7 @@
  * THE DELIVERY ROUTES (the coordinator's K15; lane FLOW). FLOW owns deliveries, so it owns their doors:
  *
  *   POST /api/crowdpool/deliveries/:id/yes                    the person's own yes to their money_in record (E1)
+ *   POST /api/crowdpool/deliveries/:id/said                   the person's own "I've delivered this" (L14)
  *   GET  /api/admin/crowdpool/campaigns/:id/deliveries        a campaign's deliveries, for its stewards
  *   POST /api/admin/crowdpool/deliveries/:id/confirm          the first key (cash with the day it arrived)
  *   POST /api/admin/crowdpool/deliveries/:id/second-key       cash and goods: money_in's own sign-off (E2)
@@ -12,9 +13,9 @@
  *
  * WHO. Each route mounts behind `requireModule("crowdpool")` itself, so it answers 404 with the module off whatever
  * order the server registers things in. The steward routes ask the one capability gate for `crowdpool.manage`
- * (`guardCapability`, which answers 401 or 403 itself) before they read or write anything. The yes is the signed-in
- * person's own: only the person a delivery pays may give it, and anybody else gets the same 404 as a delivery that
- * does not exist, so the route never says whose a delivery is.
+ * (`guardCapability`, which answers 401 or 403 itself) before they read or write anything. The yes and the "said" are
+ * the signed-in person's own: only the person a delivery pays may give them, and anybody else gets the same 404 as a
+ * delivery that does not exist, so the route never says whose a delivery is.
  *
  * K6, K10 at the keys: the press carries the presser's account, their verified address (the entrance's, else their
  * account's) and the live holders of the power, so a steward named on the offer by either is refused, and the
@@ -30,12 +31,13 @@ import {
   issueConfirmedDelivery,
   personSaysYes,
   pressDeliveryKey,
+  saySaidDelivered,
   setDeliveryPaused,
   signOffDelivery,
   type DeliveryDeps,
   type MoneyInSeam,
 } from "../lib/crowdpoolDelivery";
-import { campaignRate, deliveriesOfCampaign, deliveryStore } from "../repos/flowStore";
+import { campaignRate, deliveriesOfCampaign, deliveryStore, type MoneyInReader } from "../repos/flowStore";
 
 export const MANAGE = "crowdpool.manage" as Capability;
 
@@ -51,8 +53,8 @@ export interface CrowdpoolDeliveryRouteDeps {
   signoffHolders(): Promise<string[]>;
   /** The economics lane's money_in, through `moneyInSeamFrom`; null while it is not wired (K1). */
   moneyIn(): MoneyInSeam | null;
-  /** money_in's own status per record, for `held` (R35); absent while it is not wired. */
-  moneyInStatusOf?(ids: string[]): Promise<Map<string, string>>;
+  /** money_in's own record per id, for `held` (R35) and the fingerprint (E1); absent while it is not wired. */
+  moneyInOf?: MoneyInReader;
   /** The village's calendar day, YYYY-MM-DD. */
   today(): string;
   now(): Date;
@@ -125,6 +127,19 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
     }),
   );
 
+  // ── The person's own "I've delivered this" (L14) ──
+  app.post(
+    "/api/crowdpool/deliveries/:id/said",
+    withModule(async (req, res) => {
+      const user = await deps.authedUser(req);
+      if (!user) return res.status(401).json({ error: "auth_required" });
+      const id = String(req.params.id ?? "");
+      if (!ID.test(id)) return res.status(404).json({ error: "NOT_FOUND" });
+      const r = await saySaidDelivered(deliveryDeps(), { deliveryId: id, userId: String(user.id) });
+      return r.ok ? res.json({ ok: true, fresh: r.fresh }) : refusal(res, r);
+    }),
+  );
+
   // ── The stewards' list ──
   app.get(
     "/api/admin/crowdpool/campaigns/:id/deliveries",
@@ -132,7 +147,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       if (!(await deps.guardCapability(req, res, MANAGE))) return;
       const id = String(req.params.id ?? "");
       if (!ID.test(id)) return res.status(404).json({ error: "NOT_FOUND" });
-      const deliveries = await deliveriesOfCampaign(deps.getPool(), id, { moneyInStatusOf: deps.moneyInStatusOf });
+      const deliveries = await deliveriesOfCampaign(deps.getPool(), id, { moneyInOf: deps.moneyInOf });
       return res.json({ deliveries });
     }),
   );

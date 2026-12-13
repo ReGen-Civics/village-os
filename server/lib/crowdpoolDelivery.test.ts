@@ -24,6 +24,7 @@ import {
   moneyInSeamFrom,
   personSaysYes,
   pressDeliveryKey,
+  saySaidDelivered,
   setDeliveryPaused,
   signOffDelivery,
   throughMoneyIn,
@@ -54,6 +55,7 @@ const facts = (over: Partial<DeliveryFacts> = {}): DeliveryFacts => ({
   confirmedAt: null,
   secondKeyBy: null,
   receivedOn: null,
+  saidAt: null,
   pausedAt: null,
   issuedAt: null,
   moneyInId: null,
@@ -219,6 +221,40 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
   });
 });
 
+describe("the person's own \"I've delivered this\" (L14)", () => {
+  // The press opens a transaction and the store stands in for ENGINE's table, so a connection that does nothing is all
+  // it needs: what this proves is who may say it and what saying it changes, never the SQL.
+  const quietPool = { getConnection: async () => ({ beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {} }) } as unknown as mysql.Pool;
+  const at = new Date("2027-02-10T15:00:00Z");
+  const said = (store: DeliveryStore): DeliveryDeps => ({ pool: quietPool, store, context: async () => ({ currency: "USD", tokensPerUnit: 1 }), moneyIn: null, now: () => at, today: () => TODAY });
+
+  it("only the person the delivery pays says it, and anybody else meets the yes's NOT_YOURS", async () => {
+    const store = memoryStore([facts({ id: "dl-s", kind: "cash" }), facts({ id: "dl-h", recipientUserId: null })]);
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-s", userId: "u-steward" })).toEqual({ ok: false, code: "NOT_YOURS" });
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-h", userId: "u-maker" })).toEqual({ ok: false, code: "NOT_YOURS" });
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-none", userId: "u-maker" })).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-s", userId: "" })).toEqual({ ok: false, code: "NO_ACTOR" });
+    expect(store.rows.get("dl-s")!.saidAt).toBeNull();
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-s", userId: "u-maker" })).toEqual({ ok: true, fresh: true });
+    expect(store.rows.get("dl-s")!.saidAt).toEqual(at);
+  });
+
+  it("says it once, never after a steward's key, never on an offer its person did not confirm, and moves nothing else", async () => {
+    const store = memoryStore([facts({ id: "dl-s" }), facts({ id: "dl-c", confirmedAt: at, confirmedBy: "u-steward" }), facts({ id: "dl-u", offerConfirmed: false })]);
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-s", userId: "u-maker" })).toEqual({ ok: true, fresh: true });
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-s", userId: "u-maker" })).toEqual({ ok: true, fresh: false });
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-c", userId: "u-maker" })).toEqual({ ok: true, fresh: false });
+    expect(store.rows.get("dl-c")!.saidAt).toBeNull();
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-u", userId: "u-maker" })).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
+    expect(store.rows.get("dl-u")!.saidAt).toBeNull();
+    // Saying it is no key: nothing is confirmed, issued, owed or recorded in money_in.
+    const r = store.rows.get("dl-s")!;
+    expect([r.confirmedAt, r.confirmedBy, r.issuedAt, r.moneyInId]).toEqual([null, null, null, null]);
+    expect(store.outcomes.size).toBe(0);
+    expect(deliveryState({ dueOn: r.dueOn, saidDelivered: r.saidAt !== null, confirmed: r.confirmedAt !== null, paused: r.pausedAt !== null }, "2027-06-01", 30)).toBe("delivered");
+  });
+});
+
 // ── Against a real ledger ───────────────────────────────────────────────────
 
 const configured = testDbConfigured();
@@ -266,6 +302,10 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
     },
     async setPaused(_c, id, at) {
       map.get(id)!.pausedAt = at;
+    },
+    async recordSaid(_c, id, at) {
+      const r = map.get(id)!;
+      if (r.saidAt === null && r.confirmedAt === null) r.saidAt = at;
     },
   };
 }

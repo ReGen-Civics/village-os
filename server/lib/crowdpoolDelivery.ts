@@ -50,6 +50,9 @@
  *       confirmed until resumed, and a confirmed delivery cannot be paused.
  *   L12 A delivery's value is what the schedule says (`value_minor`), the scheduled share of the promise. This file
  *       never reads or writes a balance of its own: what a person HOLDS lives only in the ledger.
+ *   L14 Only the person a delivery pays says they delivered it (E2E's finding at `40c11c8a`), and saying it moves
+ *       nothing: it is no key and confirms nothing, it only tells the stewards the delivery waits on them and keeps
+ *       the chase from calling it behind. Anybody else meets the same `NOT_YOURS` the yes gives.
  *
  * JOBS NEVER RELEASE VALUE (server/lib/scheduler.ts). Every function here that can issue runs on a steward's press,
  * through a route; no job calls `pressDeliveryKey`, `issueConfirmedDelivery` or `signOffDelivery`.
@@ -114,8 +117,8 @@ export interface DeliveryFacts {
   offerPeople: string[];
   /**
    * The addresses the offer names, as email keys (K10: K6 matches by account AND by verified email): the address the
-   * offer was made with. Household holders carry no address in ENGINE's v1.2 table, so a holder with no account is
-   * matched only once ENGINE stores one.
+   * offer was made with, and each household holder's address once that holder verified it (ENGINE's K16). An address
+   * a holder has not verified is nobody's yet, so it names nobody.
    */
   offerEmailKeys: string[];
   /** Whether the offer was ever confirmed by its person (L13). */
@@ -128,6 +131,8 @@ export interface DeliveryFacts {
   secondKeyBy: string | null;
   /** The day the money (or the thing) arrived, YYYY-MM-DD in the village's zone (L5). */
   receivedOn: string | null;
+  /** When the person said they delivered it (L14); null while they have not. */
+  saidAt: Date | null;
   pausedAt: Date | null;
   /** When it issued; null while anything is owed or `money_in` has not issued it. */
   issuedAt: Date | null;
@@ -306,6 +311,8 @@ export interface DeliveryStore {
   recordSignOff(conn: PoolConnection, deliveryId: string, change: { secondKeyBy: string; issuedAt: Date | null }): Promise<void>;
   recordOutcome(conn: PoolConnection, deliveryId: string, outcome: DeliveryOutcome): Promise<void>;
   setPaused(conn: PoolConnection, deliveryId: string, pausedAt: Date | null): Promise<void>;
+  /** The person said they delivered it (L14): stamps `said_at` once, and never on a delivery a steward confirmed. */
+  recordSaid(conn: PoolConnection, deliveryId: string, saidAt: Date): Promise<void>;
   /**
    * The carry: the person's value not yet turned into tokens in this campaign, read LOCKED for this transaction, and
    * written back in it. A store with nowhere to keep it answers 0 and keeps nothing (a remainder is then floored away,
@@ -547,6 +554,26 @@ export async function personSaysYes(deps: DeliveryDeps, input: { deliveryId: str
     const r = await deps.moneyIn.personYes({ moneyInId: f.moneyInId, userId: input.userId, fingerprint: input.fingerprint });
     if (!r.ok) return { rollback: { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error } };
     return { ok: true };
+  });
+}
+
+export type SaidResult = { ok: true; fresh: boolean } | { ok: false; code: "NO_ACTOR" | "NOT_FOUND" | "NOT_YOURS" | "OFFER_NOT_CONFIRMED" };
+
+/**
+ * The person's own "I've delivered this" (L14; E2E's finding, MEMBER's button). Only the person the delivery pays may
+ * say it, on an offer they confirmed (L13). Saying it again, or after a steward confirmed the delivery, changes
+ * nothing and answers `fresh: false`. It posts nothing and records nothing in `money_in`.
+ */
+export async function saySaidDelivered(deps: DeliveryDeps, input: { deliveryId: string; userId: string }): Promise<SaidResult> {
+  if (!input.userId) return { ok: false, code: "NO_ACTOR" };
+  return inTransaction<SaidResult>(deps.pool, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, input.deliveryId);
+    if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    if (f.recipientUserId === null || f.recipientUserId !== input.userId) return { rollback: { ok: false, code: "NOT_YOURS" } };
+    if (!f.offerConfirmed) return { rollback: { ok: false, code: "OFFER_NOT_CONFIRMED" } };
+    if (f.confirmedAt !== null || f.saidAt !== null) return { ok: true, fresh: false };
+    await deps.store.recordSaid(conn, f.id, deps.now());
+    return { ok: true, fresh: true };
   });
 }
 
