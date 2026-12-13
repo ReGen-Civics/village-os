@@ -67,8 +67,9 @@ CREATE TABLE IF NOT EXISTS `crowdpool_campaigns` (
   -- The tier the public cash figures read: shortlisted or confirmed.
   `public_basis` varchar(12) NOT NULL DEFAULT 'confirmed',
   `public_floor` int NOT NULL DEFAULT 3,
-  -- K11: public money figures round down to this many whole units of the currency (never below 10,000).
-  `public_rounding_whole` int NOT NULL DEFAULT 10000,
+  -- K20 (d): a village's raise of the per-part cap, in whole units. The cap is ten times the largest live place
+  -- minimum unless this is higher; it never lowers it. A village-tier decision, so no steward route writes it.
+  `part_value_cap_whole` bigint NULL,
   -- R29 item 7: four tallies, offered and confirmed public by default.
   `public_offered` tinyint NOT NULL DEFAULT 1,
   `public_shortlisted` tinyint NOT NULL DEFAULT 0,

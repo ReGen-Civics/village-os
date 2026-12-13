@@ -21,7 +21,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type mysql from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { splitStatements } from "../db/migrate";
-import { checkOffer, liveLots, settingsProblems, type CampaignSettings, type Lot } from "../../shared/crowdpool";
+import { checkOffer, liveLots, settingsProblems, shortlistCheck, type CampaignSettings, type Lot } from "../../shared/crowdpool";
 import { cash, goods, lotSettings, role, settings as seatSettings, table } from "../../shared/crowdpool/__fixtures__/campaign";
 import {
   addAgreementVersion,
@@ -134,7 +134,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
   });
 
   it("a lots campaign reads back as the same contract settings, and they take offers", async () => {
-    const s = lotSettings({ minCashPerPlaceMinor: 1_000_00, acceptFloors: { valueMinor: 500_000_00, cashMinor: null }, closesOn: "2027-03-01", publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: false }, lotAssignment: "steward", assignmentCriteria: "Those who live here most of the year first.", publicRoundingWhole: 25_000 });
+    const s = lotSettings({ minCashPerPlaceMinor: 1_000_00, acceptFloors: { valueMinor: 500_000_00, cashMinor: null }, closesOn: "2027-03-01", publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: false }, lotAssignment: "steward", assignmentCriteria: "Those who live here most of the year first.", partValueCapWhole: 25_000_000 });
     const id = await lotCampaign(pool, "test-campaign", s);
     await replaceValueGuides(pool, id, { land: { unit: "hectare", valuePerUnitMinor: 2_500_000 } });
     const back = await campaignById(pool, id);
@@ -221,8 +221,10 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     // As the server calls it: with the village's today, the anchor instalment dates are read from (v1.2.2).
     const stored = checkOffer(rec.offer, campaign.settings, campaign.table, "2026-12-12");
     expect(stored).toEqual(direct);
-    // K16: the holder with neither an account nor a confirmed address is the one refusal.
-    expect(stored.refusals.map((r) => [r.code, (r as { ref?: string }).ref ?? null])).toEqual([["HOLDER_UNVERIFIED", "h2"]]);
+    // K16 timing (v1.2.3): an unverified holder never stops Send, so the stored offer passes; a steward move would
+    // refuse it for the holder with neither an account nor a confirmed address.
+    expect(stored.ok).toBe(true);
+    expect(shortlistCheck(rec.offer, campaign.settings, campaign.table)).toMatchObject({ ok: false, code: "HOLDER_UNVERIFIED", refs: ["h2"] });
     expect((await offersByMaker(pool, { userId: null, emailKey: "wren@example.test" })).map((o) => o.offer.id)).toEqual([id]);
   });
 
