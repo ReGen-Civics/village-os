@@ -28,13 +28,13 @@ const MANAGE_HOLDERS = ["u-steward", "u-other"];
 const CASH_HOLDERS = ["u-steward", "u-other", "u-cashier"];
 
 const calls: Array<{ fn: string; args: unknown }> = [];
-const record = (userId: string) => ({ id: "rec-1", userId, status: "issued" }) as any;
+const record = (userId: string) => ({ id: "rec-1", userId, status: "issued", fingerprint: "the-persons-own", writeOffFirstBy: "u-other" }) as any;
 let recordPerson = "u-stranger";
 
 const seam: Partial<MoneyInRouteSeam> = {
   cashTokensOn: () => false,
   heldMoneyInCounts: async () => ({ village: { records: 2, units: 150 }, byCampaign: { c1: { records: 2, units: 150 } } }),
-  moneyInDebts: async () => [{ recordId: "rec-9", userId: "u-stranger", debtUnits: 40, tokenSlug: "earned-equity", receivedOn: "2026-12-01", endReason: "bounced" }],
+  moneyInDebts: async () => [{ recordId: "rec-9", userId: "u-stranger", debtUnits: 40, tokenSlug: "earned-equity", receivedOn: "2026-12-01", endReason: "bounced", writeOffFirstBy: "u-other", writeOffFirstAt: "2026-12-13T09:00:00.000Z" }],
   moneyInRecord: async (_pool, id) => (id === "rec-1" ? record(recordPerson) : null),
   reverseMoneyIn: async (_pool, input) => {
     calls.push({ fn: "reverse", args: input });
@@ -117,7 +117,16 @@ describe("money in's steward doors", () => {
   it("lists every record still owing to its stewards, and nobody else", async () => {
     expect((await send("GET", "/api/admin/crowdpool/money-in/debts", "u-plain")).status).toBe(403);
     const r = await send("GET", "/api/admin/crowdpool/money-in/debts", "u-steward");
-    expect(r).toMatchObject({ status: 200, body: { debts: [{ recordId: "rec-9", debtUnits: 40 }] } });
+    expect(r).toMatchObject({ status: 200, body: { debts: [{ recordId: "rec-9", debtUnits: 40, writeOffFirstBy: "u-other" }] } });
+  });
+
+  it("reads one record for its stewards, a waiting first press included, and never its fingerprint", async () => {
+    expect((await send("GET", "/api/admin/crowdpool/money-in/rec-1", null)).status).toBe(401);
+    expect((await send("GET", "/api/admin/crowdpool/money-in/rec-1", "u-plain")).status).toBe(403);
+    expect((await send("GET", "/api/admin/crowdpool/money-in/missing", "u-steward")).status).toBe(404);
+    const r = await send("GET", "/api/admin/crowdpool/money-in/rec-1", "u-steward");
+    expect(r).toMatchObject({ status: 200, body: { record: { id: "rec-1", writeOffFirstBy: "u-other" } } });
+    expect(r.body.record).not.toHaveProperty("fingerprint");
   });
 
   it("reverses only with a reason, only for a holder of the cash key, never the steward's own record by K26's person key", async () => {

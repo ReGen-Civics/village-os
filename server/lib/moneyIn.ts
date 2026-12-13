@@ -1140,11 +1140,34 @@ export async function collectMoneyInDebts(pool: Pool, userId?: string): Promise<
 }
 
 /** Every reversed record that still owes units back: what a steward reads (K17). The person reads their own. */
-export async function moneyInDebts(pool: Pool): Promise<Array<{ recordId: string; userId: string; debtUnits: number; tokenSlug: string; receivedOn: string; endReason: string | null }>> {
-  const out = [];
+export interface MoneyInDebt {
+  recordId: string;
+  userId: string;
+  debtUnits: number;
+  tokenSlug: string;
+  receivedOn: string;
+  endReason: string | null;
+  /** A write-off waiting for its second steward (K24): who pressed first, and when; null when none waits. */
+  writeOffFirstBy: string | null;
+  writeOffFirstAt: string | null;
+}
+
+export async function moneyInDebts(pool: Pool): Promise<MoneyInDebt[]> {
+  const out: MoneyInDebt[] = [];
   for (const id of await moneyInIdsWithDebt(pool)) {
     const r = await moneyInRowById(pool, id);
-    if (r && r.debtUnits > 0) out.push({ recordId: r.id, userId: r.userId, debtUnits: r.debtUnits, tokenSlug: r.tokenSlug, receivedOn: r.receivedOn, endReason: r.endReason });
+    if (r && r.debtUnits > 0) {
+      out.push({
+        recordId: r.id,
+        userId: r.userId,
+        debtUnits: r.debtUnits,
+        tokenSlug: r.tokenSlug,
+        receivedOn: r.receivedOn,
+        endReason: r.endReason,
+        writeOffFirstBy: r.writeOffFirstBy,
+        writeOffFirstAt: iso(r.writeOffFirstAt),
+      });
+    }
   }
   return out;
 }

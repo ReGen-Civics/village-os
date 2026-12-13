@@ -1222,6 +1222,8 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(await press("u-steward-a", ["a@example.com"], "  ")).toMatchObject({ ok: false, code: "invalid" });
       const first = await press("u-steward-a", ["a@example.com"], "The cheque bounced.");
       expect(first).toMatchObject({ ok: true, stage: "first", duplicate: false });
+      // The waiting press shows on the stewards' debts list, so a second steward sees it after a reload.
+      expect((await moneyInDebts(pool)).find((d) => d.recordId === rec.id)).toMatchObject({ writeOffFirstBy: "u-steward-a", writeOffFirstAt: expect.any(String) });
       expect(await moneyInRecord(pool, rec.id)).toMatchObject({ debtUnits: 80, writeOffFirstBy: "u-steward-a", writtenOffUnits: 0 });
       // The same person again, from the same account: their own first key is replaced, nothing is written off.
       expect(await press("u-steward-a", ["a@example.com"], "The cheque bounced twice.")).toMatchObject({ ok: true, stage: "first", duplicate: true });

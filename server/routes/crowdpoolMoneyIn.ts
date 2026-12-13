@@ -4,6 +4,7 @@
  *
  *   GET  /api/admin/crowdpool/cash-tokens                 the legal switch and the cash it holds (K13: read only)
  *   GET  /api/admin/crowdpool/money-in/debts              every reversed record still owing (K17), for its stewards
+ *   GET  /api/admin/crowdpool/money-in/:id                one record for its stewards, a waiting first press on it included
  *   POST /api/admin/crowdpool/money-in/:id/reverse        {reason}: the money never arrived (K17 when a lock stands)
  *   POST /api/admin/crowdpool/money-in/:id/decline        {reason}: a sign-off holder's no, before it issues
  *   POST /api/admin/crowdpool/money-in/:id/write-off      {note}: K24, the first or the second steward's press
@@ -156,6 +157,21 @@ export function registerCrowdpoolMoneyInRoutes(app: Express, deps: CrowdpoolMone
     withModule(async (req, res) => {
       if (!(await deps.guardCapability(req, res, MANAGE))) return;
       return res.json({ debts: await seam.moneyInDebts(deps.getPool()) });
+    }),
+  );
+
+  // ── One record, for its stewards: what the room shows after a reload, a waiting first press included ──
+  app.get(
+    "/api/admin/crowdpool/money-in/:id",
+    withModule(async (req, res) => {
+      if (!(await deps.guardCapability(req, res, MANAGE))) return;
+      const id = String(req.params.id ?? "");
+      if (!ID.test(id)) return res.status(404).json({ error: "not_found" });
+      const record = await seam.moneyInRecord(deps.getPool(), id);
+      if (!record) return res.status(404).json({ error: "not_found" });
+      // The fingerprint is what the person confirms (E1): nobody else reads it, a steward included.
+      const { fingerprint: _theirs, ...shown } = record;
+      return res.json({ record: shown });
     }),
   );
 
