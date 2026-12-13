@@ -173,9 +173,18 @@ export async function markLeaseShortRow(db: Db, id: string): Promise<boolean> {
   return Number(r?.affectedRows ?? 0) === 1;
 }
 
-/** End a holding lease, once. True when this call ended it. */
+/** One lease by id, LOCKED for the caller's transaction, with the id as STORED (the column's collation matches any case). */
+export async function leaseForUpdate(conn: PoolConnection, id: string): Promise<(CrowdpoolLease & { ended: boolean }) | null> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT id, campaign_id, lot_id, offer_id, user_id, units, holds, ended_at FROM crowdpool_lot_leases WHERE id = ? FOR UPDATE",
+    [id],
+  );
+  return rows[0] ? { ...toLease(rows[0]), ended: rows[0].ended_at != null } : null;
+}
+
+/** End a lease that has not ended, holding or short, once. True when this call ended it. Always by the STORED id. */
 export async function endLease(db: Db, id: string, endedAt: Date): Promise<boolean> {
-  const [r]: any = await db.query("UPDATE crowdpool_lot_leases SET holds = 0, ended_at = ? WHERE id = ? AND holds = 1", [endedAt, id]);
+  const [r]: any = await db.query("UPDATE crowdpool_lot_leases SET holds = 0, ended_at = ? WHERE id = ? AND ended_at IS NULL", [endedAt, id]);
   return Number(r?.affectedRows ?? 0) === 1;
 }
 

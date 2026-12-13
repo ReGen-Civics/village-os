@@ -41,7 +41,7 @@ export const deliveryStore: DeliveryStore = {
   async lockForUpdate(conn, deliveryId) {
     const [rows] = await conn.query<RowDataPacket[]>(
       "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.paused_at, d.issued_at, d.money_in_id, " +
-        "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.confirmed_at AS offer_confirmed_at, h.user_id AS holder_user, d.received_on, " +
+        "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.email_key AS maker_email_key, o.confirmed_at AS offer_confirmed_at, h.user_id AS holder_user, d.received_on, " +
         "EXISTS(SELECT 1 FROM crowdpool_offer_parts rp WHERE rp.offer_id = d.offer_id AND rp.kind = 'role' AND (rp.add_on IS NULL OR rp.add_on = 'accepted')) AS has_role " +
         "FROM crowdpool_deliveries d " +
         "JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id " +
@@ -66,6 +66,7 @@ export const deliveryStore: DeliveryStore = {
       valueMinor: Number(r.value_minor),
       recipientUserId: recipient,
       offerPeople: people,
+      offerEmailKeys: r.maker_email_key == null || String(r.maker_email_key).trim() === "" ? [] : [String(r.maker_email_key).trim().toLowerCase()],
       offerConfirmed: r.offer_confirmed_at != null,
       offerHasRole: Number(r.has_role) === 1,
       confirmedBy: r.confirmed_by == null ? null : String(r.confirmed_by),
@@ -319,7 +320,7 @@ export function shareSource(pool: Pool): { campaignBySlug(slug: string): Promise
         summary: c.summary ?? "",
         status: c.status as CampaignStatus,
         shared: c.shared,
-        everShared: c.shared || c.firstSharedAt !== null,
+        everShared: c.firstSharedAt !== null,
         settings: c.settings,
         table: c.table,
         needs: await needsOf(pool, c.id),

@@ -40,6 +40,7 @@ import {
   holdingLeaseOn,
   endLease,
   holdingLeasesOf,
+  leaseForUpdate,
   insertLease,
   leasesOfOffer,
   markLeaseShortRow,
@@ -179,20 +180,47 @@ export type ReleaseUnits = (input: { lockRef: string; releasedBy: string }) => P
 
 /**
  * End a lease (the offer withdrawn, lapsed or complete, the person leaving, the lot reassigned) and free exactly its
- * units (R19; ADV K-9). The row ends first and the lock is released after, so units are never free while the lease
- * still reads as holding; a release that fails leaves the units locked and a second press releases them. Safe to
- * press again: an ended lease and a released lock are each the same fact arriving twice.
+ * units (R19; ADV K-9; ADV's FLOW finding 1). The lease row is read LOCKED and everything after uses its STORED id,
+ * never the caller's spelling (the column matches any case, the ledger's lock reference matches byte for byte). The row
+ * is ended and the ledger asked to release inside one transaction: a refused or failed release rolls the ending back,
+ * so a lease never reads as ended while its units stay locked. If the release went through and the commit did not,
+ * the next press finds the lease still holding and the release a duplicate, and ends it: a retry heals.
  */
 export async function endLotLease(
   pool: Pool,
   input: { leaseId: string; endedBy: string },
   deps: { releaseUnits: ReleaseUnits | null; now(): Date },
-): Promise<{ ok: true; ended: boolean; released: boolean } | { ok: false; code: "LEDGER_RELEASE_REFUSED"; message: string }> {
-  const ended = await endLease(pool, input.leaseId, deps.now());
-  if (!deps.releaseUnits) return { ok: true, ended, released: false };
-  const r = await deps.releaseUnits({ lockRef: leaseLockRef(input.leaseId), releasedBy: input.endedBy });
-  if (!r.ok) return { ok: false, code: "LEDGER_RELEASE_REFUSED", message: r.error ?? "The ledger refused to release the lease's units." };
-  return { ok: true, ended, released: !r.duplicate };
+): Promise<{ ok: true; ended: boolean; released: boolean } | { ok: false; code: "NO_SUCH_LEASE" | "LEDGER_RELEASE_REFUSED"; message: string }> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const lease = await leaseForUpdate(conn, input.leaseId);
+    if (!lease) {
+      await conn.rollback();
+      return { ok: false, code: "NO_SUCH_LEASE", message: "There is no such lease." };
+    }
+    const ended = await endLease(conn, lease.id, deps.now());
+    let released = false;
+    if (deps.releaseUnits) {
+      const r = await deps.releaseUnits({ lockRef: leaseLockRef(lease.id), releasedBy: input.endedBy });
+      if (!r.ok) {
+        await conn.rollback();
+        return { ok: false, code: "LEDGER_RELEASE_REFUSED", message: r.error ?? "The ledger refused to release the lease's units." };
+      }
+      released = !r.duplicate;
+    }
+    await conn.commit();
+    return { ok: true, ended, released };
+  } catch (err) {
+    try {
+      await conn.rollback();
+    } catch {
+      /* the connection is already gone */
+    }
+    throw err;
+  } finally {
+    conn.release();
+  }
 }
 
 /** A steward notice, the notification spine's shape (server/lib/notify.ts). */

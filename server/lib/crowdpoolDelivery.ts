@@ -112,6 +112,12 @@ export interface DeliveryFacts {
   recipientUserId: string | null;
   /** Everyone with an account the offer names: its maker and every holder (L7, K6). */
   offerPeople: string[];
+  /**
+   * The addresses the offer names, as email keys (K10: K6 matches by account AND by verified email): the address the
+   * offer was made with. Household holders carry no address in ENGINE's v1.2 table, so a holder with no account is
+   * matched only once ENGINE stores one.
+   */
+  offerEmailKeys: string[];
   /** Whether the offer was ever confirmed by its person (L13). */
   offerConfirmed: boolean;
   /** Whether the offer carries a counted role (R5, R31): with one, cash and goods are a co-founder's contribution. */
@@ -141,9 +147,11 @@ export function ownOfferAnswer(f: Pick<DeliveryFacts, "recipientUserId" | "offer
   return others.length === 0 ? "NOTICE_REQUIRED" : "OWN_DELIVERY";
 }
 
-/** Whether `by` is anybody the offer names (L7, K6). */
-export function ownOffer(f: Pick<DeliveryFacts, "recipientUserId" | "offerPeople">, by: string): boolean {
-  return (f.recipientUserId !== null && by === f.recipientUserId) || f.offerPeople.includes(by);
+/** Whether `by` (and their verified address, when the caller knows it) is anybody the offer names (L7, K6, K10). */
+export function ownOffer(f: Pick<DeliveryFacts, "recipientUserId" | "offerPeople"> & Partial<Pick<DeliveryFacts, "offerEmailKeys">>, by: string, byEmailKey?: string | null): boolean {
+  if ((f.recipientUserId !== null && by === f.recipientUserId) || f.offerPeople.includes(by)) return true;
+  const key = String(byEmailKey ?? "").trim().toLowerCase();
+  return key !== "" && (f.offerEmailKeys ?? []).includes(key);
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -152,12 +160,12 @@ const isDay = (s: unknown): s is string =>
 
 /** Whether a steward may give the first key now. Pure. `today` is the village's calendar day. */
 export function confirmStep(
-  f: Pick<DeliveryFacts, "kind" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt">,
+  f: Pick<DeliveryFacts, "kind" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt"> & Partial<Pick<DeliveryFacts, "offerEmailKeys">>,
   by: string,
-  input: { receivedOn?: string | null; today: string; holders?: readonly string[] },
+  input: { receivedOn?: string | null; today: string; holders?: readonly string[]; byEmailKey?: string | null },
 ): { ok: true } | { ok: false; code: KeyRefusal } {
   if (!by) return { ok: false, code: "NO_ACTOR" };
-  if (ownOffer(f, by)) return { ok: false, code: ownOfferAnswer(f, by, input.holders) };
+  if (ownOffer(f, by, input.byEmailKey)) return { ok: false, code: ownOfferAnswer(f, by, input.holders) };
   if (!f.offerConfirmed) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
   if (f.confirmedAt) return { ok: false, code: "ALREADY_CONFIRMED" };
   if (f.pausedAt) return { ok: false, code: "PAUSED" };
@@ -477,11 +485,11 @@ export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
  * transaction: work posts Earned Equity once under its key; cash and goods are recorded into `money_in` (or owed
  * while it is not wired); anything a blank rate, a missing account or an unlaunched village holds is owed.
  */
-export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; receivedOn?: string | null; channel?: string | null; holders?: readonly string[] }): Promise<PressResult> {
+export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKey?: string | null; receivedOn?: string | null; channel?: string | null; holders?: readonly string[] }): Promise<PressResult> {
   return inTransaction<PressResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
-    const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today(), holders: input.holders });
+    const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today(), holders: input.holders, byEmailKey: input.byEmailKey });
     if (!step.ok) return { rollback: { ok: false, code: step.code } };
     const now = deps.now();
     const receivedOn = input.receivedOn ?? null;
@@ -502,12 +510,12 @@ export type SignOffResult =
  * signed onto the delivery once `money_in` accepted it. `signoffHolders` comes from the server's own gate, never a
  * request body.
  */
-export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: string; by: string; signoffHolders: readonly string[] }): Promise<SignOffResult> {
+export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKey?: string | null; signoffHolders: readonly string[] }): Promise<SignOffResult> {
   return inTransaction<SignOffResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (!throughMoneyIn(f.kind)) return { rollback: { ok: false, code: "NOT_THROUGH_MONEY_IN" } };
-    if (ownOffer(f, input.by)) return { rollback: { ok: false, code: ownOfferAnswer(f, input.by, input.signoffHolders) } };
+    if (ownOffer(f, input.by, input.byEmailKey)) return { rollback: { ok: false, code: ownOfferAnswer(f, input.by, input.signoffHolders) } };
     if (f.secondKeyBy) return { rollback: { ok: false, code: "ALREADY_SIGNED_OFF" } };
     if (!f.moneyInId || !deps.moneyIn) return { rollback: { ok: false, code: "NOT_RECORDED_IN_MONEY_IN" } };
     const r = await deps.moneyIn.signOff({ moneyInId: f.moneyInId, signerId: input.by, signoffHolders: input.signoffHolders });

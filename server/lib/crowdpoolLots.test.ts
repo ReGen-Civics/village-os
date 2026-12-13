@@ -250,8 +250,15 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
     expect(await recordLotLease(pool, args("off-l2", "lot-l2", null, 10_000_000, 300_000), deps)).toMatchObject({ ok: true, leaseId: "lease-off-l2-1", units: 100_000, duplicate: false });
     expect(locks.map((l) => l.lockRef)).toContain("lease:lease-off-l2-1");
     expect((await leaseLockedUnits(pool, u)).units).toBe(100_000);
-    // The ledger refusing the release says so, and the row has ended: the units stay locked until a second press frees them.
+    // ADV's FLOW finding 1: a refused release rolls the ending back, so the lease still holds and its units stay counted.
     expect(await endLotLease(pool, { leaseId: "lease-off-l2-1", endedBy: "u-steward" }, { releaseUnits: async () => ({ ok: false, error: "no" }), now: () => new Date() })).toMatchObject({ ok: false, code: "LEDGER_RELEASE_REFUSED" });
+    expect((await leaseLockedUnits(pool, u)).units).toBe(100_000);
+    // Asked by the id in another case, the ledger is asked for the STORED id's lock, and both come apart never.
+    const asked: string[] = [];
+    expect(await endLotLease(pool, { leaseId: "LEASE-OFF-L2-1", endedBy: "u-steward" }, { releaseUnits: async (i) => { asked.push(i.lockRef); return { ok: true, duplicate: false }; }, now: () => new Date() })).toEqual({ ok: true, ended: true, released: true });
+    expect(asked).toEqual(["lease:lease-off-l2-1"]);
+    expect((await leaseLockedUnits(pool, u)).units).toBe(0);
+    expect(await endLotLease(pool, { leaseId: "no-such-lease", endedBy: "u-steward" }, endDeps)).toMatchObject({ ok: false, code: "NO_SUCH_LEASE" });
   });
 
   it("Q16: never a lease for a lot no confirmed offer holds for the person, never two on one lot, never with a blank rate", async () => {

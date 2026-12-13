@@ -47,6 +47,7 @@ const facts = (over: Partial<DeliveryFacts> = {}): DeliveryFacts => ({
   valueMinor: 150_000,
   recipientUserId: "u-maker",
   offerPeople: ["u-maker"],
+  offerEmailKeys: ["maker@examples.invalid"],
   offerConfirmed: true,
   offerHasRole: true,
   confirmedBy: null,
@@ -99,6 +100,13 @@ describe("the first key (L5, L7, L11)", () => {
     expect(confirmStep(household, "u-maker", { today: TODAY, holders: ["u-maker", "u-steward"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
     // Nobody said who else could act: refused, the safe answer.
     expect(confirmStep(household, "u-maker", { today: TODAY })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+  });
+
+  it("K6, K10: a steward whose verified address is the offer's own is refused, whatever the case, with or without an account link", () => {
+    const f = facts({ recipientUserId: null, offerPeople: [] });
+    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKey: " Maker@Examples.Invalid " })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKey: "other@examples.invalid" })).toEqual({ ok: true });
+    expect(confirmStep(f, "u-steward", { today: TODAY })).toEqual({ ok: true });
   });
 
   it("L13: tokens only for an offer its person confirmed", () => {
