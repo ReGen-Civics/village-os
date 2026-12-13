@@ -11,10 +11,11 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { formatMoney } from "@shared/money";
-import type { CampaignMode, OfferState, PartKind, SeatKind } from "@shared/crowdpool/model";
+import type { CampaignMode, LotAssignment, LotSource, OfferState, PartKind, SeatKind } from "@shared/crowdpool/model";
 import type { RefusalCode, SettingsProblem } from "@shared/crowdpool/checks";
 import type { AcceptAllCode } from "@shared/crowdpool/tally";
-import type { DeliveryState } from "@shared/crowdpool/states";
+import type { DeliveryState, OpenVerdict } from "@shared/crowdpool/states";
+import type { LotRowProblem } from "@shared/crowdpool/lots";
 import type { Hold } from "@shared/crowdpool/tokens";
 import type { CampaignPhase } from "./CrowdpoolApi";
 import type { ChaseKey, TallyKey } from "./CrowdpoolFigures";
@@ -77,7 +78,9 @@ export function useCrowdpoolWords(currency: string) {
     UNKNOWN_CATEGORY: t({ message: "It names a lot category this campaign does not have.", context: "the Store, Crowdpool: an offer's check" }),
     UNKNOWN_LOT: t({ message: "It names a lot this campaign does not have, or one outside its category.", context: "the Store, Crowdpool: an offer's check" }),
     TOO_MANY_PREFERENCES: t({ message: "It ranks more lots than the campaign allows, or one lot twice.", context: "the Store, Crowdpool: an offer's check" }),
+    APPROVALS_MISSING: t({ message: "The village has not recorded that its approvals are in place, so the campaign takes no offers yet.", context: "the Store, Crowdpool: an offer's check" }),
     CASH_ONLY: t({ message: "It brings cash and nothing else. Every co-founder brings a role; cash alone goes to the investor route.", context: "the Store, Crowdpool: an offer's check" }),
+    CASH_NEEDS_ROLE: t({ message: "It brings cash with no role. Cash comes with a role here; cash alone goes to the investor route.", context: "the Store, Crowdpool: an offer's check" }),
     NO_ROLE: t({ message: "It takes a place and holds no role. Every co-founder brings a role.", context: "the Store, Crowdpool: an offer's check" }),
     EMPTY_OFFER: t({ message: "It holds nothing yet.", context: "the Store, Crowdpool: an offer's check" }),
     NO_HOLDERS: t({ message: "It names nobody to hold its role.", context: "the Store, Crowdpool: an offer's check" }),
@@ -109,17 +112,18 @@ export function useCrowdpoolWords(currency: string) {
       LOT_UNASSIGNED: () => t({ message: "A shortlisted offer has no lot assigned yet.", context: "the Store, Crowdpool: why accept all is shut" }),
       LOT_TWICE: () => t({ message: "One lot is assigned to two shortlisted offers.", context: "the Store, Crowdpool: why accept all is shut" }),
       SETTINGS_INCOMPLETE: () => t({ message: "The campaign's settings have blanks.", context: "the Store, Crowdpool: why accept all is shut" }),
+      APPROVALS_MISSING: () => t({ message: "The village has not recorded that its approvals are in place.", context: "the Store, Crowdpool: why accept all is shut" }),
       COMMENT_WINDOW_OPEN: () => t({ message: "The members' comment window on the shortlist is still open.", context: "the Store, Crowdpool: why accept all is shut" }),
     };
     return words[code]();
   };
 
   const problem: Record<SettingsProblem, { line: string; door: string }> = {
-    mode: { line: t({ message: "The campaign does not say whether it runs by lots or by seats.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Choose lots or seats", context: "the Store, Crowdpool: the door to a blank setting" }) }, // voice-ok: R10, a campaign runs by lots or by seats; a seat here is a place in the village, never a role
+    mode: { line: t({ message: "The campaign does not say whether it runs by lots or by places in the village.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Choose lots or places", context: "the Store, Crowdpool: the door to a blank setting" }) },
     currency: { line: t({ message: "No currency is set, so no figure can be worked out.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Set the currency", context: "the Store, Crowdpool: the door to a blank setting" }) },
     maxYears: { line: t({ message: "The most years a part may take is blank.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Set the most years", context: "the Store, Crowdpool: the door to a blank setting" }) },
-    valuePerSeat: { line: t({ message: "The value each seat brings is blank.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Set the value per seat", context: "the Store, Crowdpool: the door to a blank setting" }) }, // voice-ok: R10, a seat is a place in the village, never a role
-    seats: { line: t({ message: "The number of seats is blank.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Set how many seats", context: "the Store, Crowdpool: the door to a blank setting" }) }, // voice-ok: R10, a seat is a place in the village, never a role
+    valuePerSeat: { line: t({ message: "The value each place brings is blank.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Set the value per place", context: "the Store, Crowdpool: the door to a blank setting" }) },
+    seats: { line: t({ message: "The number of places is blank.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Set how many places", context: "the Store, Crowdpool: the door to a blank setting" }) },
     categories: { line: t({ message: "The lot categories are missing, repeated, or one has no minimum.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Fix the categories in Lots", context: "the Store, Crowdpool: the door to a blank setting" }) },
     lots: { line: t({ message: "The lots are missing, repeated, or one names no category or minimum.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Fix the lots in Lots", context: "the Store, Crowdpool: the door to a blank setting" }) },
     cashTarget: { line: t({ message: "The cash target cannot be read.", context: "the Store, Crowdpool: a blank setting" }), door: t({ message: "Set the cash target", context: "the Store, Crowdpool: the door to a blank setting" }) },
@@ -158,12 +162,13 @@ export function useCrowdpoolWords(currency: string) {
     behind: t({ message: "Behind: time for a talk", context: "the Store, Crowdpool: a delivery's state" }),
     delivered: t({ message: "Delivered, says the person", context: "the Store, Crowdpool: a delivery's state" }),
     confirmed: t({ message: "Confirmed", context: "the Store, Crowdpool: a delivery's state" }),
+    held: t({ message: "Confirmed, its units held", context: "the Store, Crowdpool: a delivery's state" }),
     paused: t({ message: "Paused", context: "the Store, Crowdpool: a delivery's state" }),
   };
 
   const hold: Record<Hold, string> = {
-    "legal-ruling": t({ message: "Held until counsel rules on cash tokens", context: "the Store, Crowdpool: why a delivery's tokens wait" }),
-    "money-in-unbuilt": t({ message: "Held until the village can record money and goods in", context: "the Store, Crowdpool: why a delivery's tokens wait" }),
+    "legal-ruling": t({ message: "Waits for the village's switch for cash tokens", context: "the Store, Crowdpool: why a delivery's units wait" }),
+    "money-in-unbuilt": t({ message: "Waits until the village can record money and goods in", context: "the Store, Crowdpool: why a delivery's units wait" }),
   };
 
   const tier: Record<TallyKey, { name: string; line: string }> = {
@@ -189,7 +194,7 @@ export function useCrowdpoolWords(currency: string) {
 
   const mode: Record<CampaignMode, string> = {
     lots: t({ message: "By lots: each co-founder takes a lot, priced by its category or on its own", context: "the Store, Crowdpool: how a campaign runs" }),
-    seats: t({ message: "By seats: each co-founder takes a seat, all at one price", context: "the Store, Crowdpool: how a campaign runs" }), // voice-ok: R10, a seat is a place in the village, never a role
+    seats: t({ message: "By places: each co-founder takes a place in the village, all at one price", context: "the Store, Crowdpool: how a campaign runs" }),
   };
 
   const seatKind: Record<SeatKind, string> = {
@@ -198,10 +203,67 @@ export function useCrowdpoolWords(currency: string) {
     organisation: t({ message: "An organisation", context: "the Store, Crowdpool: who makes an offer" }),
   };
 
+  const open: Record<Exclude<OpenVerdict, { ok: true }>["code"], string> = {
+    APPROVALS_MISSING: t({ message: "Offers open once the village has recorded that its approvals are in place.", context: "the Store, Crowdpool: why offers cannot open" }),
+    CAMPAIGN_CLOSED: t({ message: "The close date has passed, so the campaign takes no new offers.", context: "the Store, Crowdpool: why offers cannot open" }),
+  };
+
+  const assignment: Record<LotAssignment, string> = {
+    "first-come": t({ message: "First come, first served: the earliest offer to commit gets its highest choice still free", context: "the Store, Crowdpool: how lots are given out" }),
+    steward: t({ message: "By the stewards' published criteria, with first come as the tie-break", context: "the Store, Crowdpool: how lots are given out" }),
+  };
+
+  const source: Record<LotSource, string> = {
+    hand: t({ message: "typed by hand", context: "the Store, Crowdpool: where a lot came from" }),
+    csv: t({ message: "from the CSV", context: "the Store, Crowdpool: where a lot came from" }),
+    "agent-draft": t({ message: "drafted by the founder's agent", context: "the Store, Crowdpool: where a lot came from" }),
+  };
+
+  const lotProblem: Record<LotRowProblem, string> = {
+    MISSING_COLUMN: t({ message: "a required column is missing", context: "the Store, Crowdpool: a lot file's problem" }),
+    EMPTY_FILE: t({ message: "the file holds no lots", context: "the Store, Crowdpool: a lot file's problem" }),
+    MISSING_LOT: t({ message: "the lot has no name", context: "the Store, Crowdpool: a lot file's problem" }),
+    MISSING_CATEGORY: t({ message: "the lot names no category", context: "the Store, Crowdpool: a lot file's problem" }),
+    BAD_AMOUNT: t({ message: "an amount cannot be read: whole digits, no thousands separators", context: "the Store, Crowdpool: a lot file's problem" }),
+    CATEGORY_MINIMUM_DIFFERS: t({ message: "this category's minimum differs from an earlier row's", context: "the Store, Crowdpool: a lot file's problem" }),
+    DUPLICATE_LOT: t({ message: "the lot appears twice", context: "the Store, Crowdpool: a lot file's problem" }),
+    BAD_ROW: t({ message: "the row cannot be read", context: "the Store, Crowdpool: a lot file's problem" }),
+  };
+
+  /**
+   * A refusal from ENGINE or FLOW, by its code. Codes the room meets are worded here; anything else falls back to the
+   * server's own words, then to one plain line, never to a raw code.
+   */
+  const pressRefused = (code: string | null, server: string | null): string => {
+    const known: Record<string, string> = {
+      OWN_OFFER: t({ message: "This is your own offer, so another steward, or the village, answers it.", context: "the Store, Crowdpool: a press refused" }),
+      OWN_DELIVERY: t({ message: "You are named on this offer, so someone else gives the keys on its deliveries.", context: "the Store, Crowdpool: a press refused" }),
+      OFFER_NOT_CONFIRMED: t({ message: "Nothing is delivered on an offer its person has not confirmed.", context: "the Store, Crowdpool: a press refused" }),
+      PREVIEW_STALE: t({ message: "The shortlist changed since this preview, so nobody was emailed. Read the preview again.", context: "the Store, Crowdpool: a press refused" }),
+      ACCEPT_ALL_SHUT: t({ message: "Accept all is shut on the server's own reading. Nobody was emailed.", context: "the Store, Crowdpool: a press refused" }),
+      LOT_TAKEN: t({ message: "Another offer holds that lot.", context: "the Store, Crowdpool: a press refused" }),
+      LOT_HELD: t({ message: "An offer holds one of those lots, so it cannot be taken out.", context: "the Store, Crowdpool: a press refused" }),
+      LOT_UNASSIGNED: t({ message: "Choose the lot first.", context: "the Store, Crowdpool: a press refused" }),
+      NOT_NEXT: t({ message: "A freed place goes to the first offer on the waitlist.", context: "the Store, Crowdpool: a press refused" }),
+      NO_FREE_PLACE: t({ message: "No place is free for this offer.", context: "the Store, Crowdpool: a press refused" }),
+      OFFER_REFUSED: t({ message: "The offer does not meet its place's minimum there.", context: "the Store, Crowdpool: a press refused" }),
+      SETTINGS_INCOMPLETE: t({ message: "The settings have blanks, so offers cannot open.", context: "the Store, Crowdpool: a press refused" }),
+      SETTINGS_LOCKED: t({ message: "Offers have been sent, so how it runs and the currency stay as they are.", context: "the Store, Crowdpool: a press refused" }),
+      SLUG_TAKEN: t({ message: "Another campaign has that address.", context: "the Store, Crowdpool: a press refused" }),
+      NOT_A_MOVE: t({ message: "That answer is not open from the offer's state.", context: "the Store, Crowdpool: a press refused" }),
+      NOTHING_CHANGED: t({ message: "Nothing changed: it was already so.", context: "the Store, Crowdpool: a press refused" }),
+      CASH_AT_FACE: t({ message: "Cash counts at its amount; it is never agreed.", context: "the Store, Crowdpool: a press refused" }),
+      APPROVALS_MISSING: t({ message: "Offers open once the village has recorded that its approvals are in place.", context: "the Store, Crowdpool: why offers cannot open" }),
+    };
+    if (code && code in known) return known[code]!;
+    if (server && !/^[A-Z_]+$/.test(server) && !/^[a-z_]+$/.test(server)) return server;
+    return t({ message: "It did not go through. Nothing changed.", context: "the Store, Crowdpool: a press refused" });
+  };
+
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, count, day, noName, nameJoin, refusal, acceptCode, problem, state, part, delivery, hold, tier, phase, chase, mode, seatKind };
+  return { locale, money, count, day, noName, nameJoin, open, assignment, source, lotProblem, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;

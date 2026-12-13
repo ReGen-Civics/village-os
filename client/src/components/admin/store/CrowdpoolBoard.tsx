@@ -13,7 +13,7 @@
  *
  * THE LOG names a role, never a stranger's name (REC-46).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 import { KitAct } from "@/components/kit/KitAct";
@@ -22,7 +22,8 @@ import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, L
 import type { Offer, OfferPart, OfferState } from "@shared/crowdpool/model";
 import { canMove, MOVES } from "@shared/crowdpool/states";
 import { partValue } from "@shared/crowdpool/value";
-import { acceptAllNow, moveOffer, offerPlace, type BoardRead } from "./CrowdpoolApi";
+import { needsAcknowledgement } from "@shared/crowdpool/checks";
+import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
 import { whenText, type CrowdpoolWords } from "./CrowdpoolWords";
 import type { PartProps } from "./CrowdpoolRoom";
@@ -113,8 +114,8 @@ function PartLine({ p, board, w }: { p: OfferPart; board: BoardRead; w: Crowdpoo
 function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer: Offer }) {
   const { t } = useLingui();
   const check = fig.checks.get(offer.id)!;
+  const value = fig.values.get(offer.id);
   const facts = fig.facts.get(offer.id);
-  const events = board.events.filter((e) => e.offerId === offer.id).sort((a, b) => a.at.localeCompare(b.at));
   const zone = board.campaign.timeZone;
   const place = offer.place;
   return (
@@ -124,7 +125,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
           <p className="font-semibold text-foreground">{namesOf(board, offer.id, w)}</p>
           <p className={HINT}>
             {w.seatKind[offer.seatKind]}
-            {facts?.sentAt ? ` · ${t({ message: `sent ${whenText(facts.sentAt, zone, w.locale)}`, context: "the Store, Crowdpool: when an offer was sent" })}` : ""}
+            {(offer.committedAt ?? facts?.committedAt) ? ` · ${t({ message: `in line since ${whenText((offer.committedAt ?? facts?.committedAt)!, zone, w.locale)}`, context: "the Store, Crowdpool: when an offer was first sent passing its checks" })}` : ""}
           </p>
         </div>
         <span className={CHIP_SOFT}>{w.state[offer.state]}</span>
@@ -140,7 +141,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
             {place.assignedLotId ? ` ${t({ message: `Assigned: ${lotLabel(board, place.assignedLotId)}.`, context: "the Store, Crowdpool: the lot a steward assigned" })}` : null}
           </>
         ) : place.kind === "seat"
-            ? t({ message: "Takes a seat.", context: "the Store, Crowdpool: an offer's place" }) // voice-ok: R10, a seat is a place in the village, never a role
+            ? t({ message: "Takes a place in the village.", context: "the Store, Crowdpool: an offer's place" })
             : t({ message: "Takes no place: a partner bringing things.", context: "the Store, Crowdpool: an offer's place" })}
       </p>
 
@@ -157,9 +158,21 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
         {t({ message: `Value ${w.money(check.valueMinor)}, of it cash ${w.money(check.cashMinor)}, against a minimum of ${w.money(check.needValueMinor)}.`, context: "the Store, Crowdpool: an offer against its minimum" })}{" "}
         {check.gapMinor > 0 ? t({ message: `${w.money(check.gapMinor)} short.`, context: "the Store, Crowdpool: an offer under its minimum" }) : null}
       </p>
-      {facts?.heldValueMinor !== undefined && facts?.heldValueMinor !== null ? (
+      {value && value.heldMinor > 0 ? (
         <p className="text-sm text-foreground" data-crowdpool-offer-held="">
-          {t({ message: `Already holds ${w.money(facts.heldValueMinor)} in the village's token, which counts toward the minimum.`, context: "the Store, Crowdpool: tokens the person already holds (R25)" })}
+          {t({ message: `Already holds village equity worth ${w.money(value.heldMinor)} at the village's rate, which counts toward the minimum.`, context: "the Store, Crowdpool: village equity the person already holds (R25)" })}
+        </p>
+      ) : value?.heldUnpriced ? (
+        <p className={HINT} data-crowdpool-offer-held="unpriced">
+          {t({ message: "Already holds village equity, which counts toward the minimum once the village sets its token rate.", context: "the Store, Crowdpool: held equity with no rate (R25)" })}
+        </p>
+      ) : null}
+      <Acknowledged board={board} w={w} offerId={offer.id} />
+      {facts?.notice ? (
+        <p className="text-sm text-foreground" data-crowdpool-offer-notice="">
+          {facts.notice.stoppedAt
+            ? t({ message: `A member notice on this offer was stopped ${whenText(facts.notice.stoppedAt, zone, w.locale)}.`, context: "the Store, Crowdpool: a K6 notice that a vote stopped" })
+            : t({ message: `A steward is named on this offer, so a member notice runs until ${whenText(facts.notice.endsAt, zone, w.locale)}. A village vote can stop it.`, context: "the Store, Crowdpool: a K6 notice running" })}
         </p>
       ) : null}
 
@@ -178,24 +191,79 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
       {facts?.stateReason ? <p className="text-sm text-foreground">{t({ message: `The stewards' reason: ${facts.stateReason}`, context: "the Store, Crowdpool: the reason given with an answer" })}</p> : null}
       {facts?.alternative ? <p className="text-sm text-foreground">{t({ message: `The alternative offered: ${facts.alternative}`, context: "the Store, Crowdpool: the alternative given with a decline" })}</p> : null}
 
-      <details className="space-y-2" data-crowdpool-offer-log="">
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">{t({ message: plural(events.length, { one: "Its log: # entry", other: "Its log: # entries" }), context: "the Store, Crowdpool: an offer's log" })}</summary>
-        {events.length === 0 ? (
-          <p className={HINT}>{t({ message: "Nothing logged yet.", context: "the Store, Crowdpool: an empty log" })}</p>
-        ) : (
-          <ol className="space-y-1">
-            {events.map((e) => (
-              <li key={e.id} className={HINT} data-crowdpool-log-entry={e.id}>
-                {whenText(e.at, zone, w.locale)} · {e.actorRole ?? t({ message: "the village", context: "the Store, Crowdpool: a log entry with no role" })} · {e.fromState && e.toState ? `${w.state[e.fromState]} → ${w.state[e.toState]}` : e.kind}
-                {e.note ? ` · ${e.note}` : ""}
-              </li>
-            ))}
-          </ol>
-        )}
-      </details>
+      <OfferLog token={token} board={board} w={w} offerId={offer.id} />
 
       <AnswerBox token={token} board={board} w={w} reload={reload} offer={offer} />
     </article>
+  );
+}
+
+/** Each person the offer names, and whether they acknowledged the co-founder words now in force (R32). */
+function Acknowledged({ board, w, offerId }: { board: BoardRead; w: CrowdpoolWords; offerId: string }) {
+  const { t } = useLingui();
+  const facts = board.facts.find((f) => f.offerId === offerId);
+  const zone = board.campaign.timeZone;
+  if (!facts || facts.acknowledgements === null || facts.acknowledgements === undefined) {
+    return <p className={HINT} data-crowdpool-offer-ack="absent">{t({ message: "Who acknowledged the co-founder words is not served yet.", context: "the Store, Crowdpool: acknowledgements not served (R32)" })}</p>;
+  }
+  const current = board.campaign.ackVersion ?? "";
+  return (
+    <ul className="space-y-1" data-crowdpool-offer-ack="">
+      {facts.acknowledgements.map((a) => {
+        const name = a.name ?? w.noName;
+        const ack = a.acknowledgement;
+        const stale = needsAcknowledgement({ ref: a.personRef, acknowledgement: ack }, current);
+        return (
+          <li key={a.personRef} className={HINT} data-crowdpool-ack-person={a.personRef} data-current={stale ? "no" : "yes"}>
+            {!ack
+              ? t({ message: `${name} has not acknowledged the co-founder words.`, context: "the Store, Crowdpool: a person with no acknowledgement (R32)" })
+              : stale
+                ? t({ message: `${name} acknowledged an earlier version (${ack.textVersion}) on ${whenText(ack.at, zone, w.locale)}, and is asked again.`, context: "the Store, Crowdpool: an acknowledgement of older words (R32)" })
+                : t({ message: `${name} acknowledged the co-founder words on ${whenText(ack.at, zone, w.locale)}, version ${ack.textVersion}.`, context: "the Store, Crowdpool: an acknowledgement (R32)" })}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The offer's log, read when it is opened (`GET /admin/crowdpool/offers/:id`): by a role, never a stranger's name (REC-46). */
+function OfferLog({ token, board, w, offerId }: { token: string; board: BoardRead; w: CrowdpoolWords; offerId: string }) {
+  const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  const [got, setGot] = useState<Got<{ log: OfferEvent[] }>>({ phase: "loading" });
+  const zone = board.campaign.timeZone;
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    void getJson(CROWDPOOL_ROUTES.offer(offerId), token, isOfferWithLog).then((g) => live && setGot(g));
+    return () => {
+      live = false;
+    };
+  }, [open, offerId, token]);
+  const events = got.phase === "ready" ? [...got.body.log].sort((a, b) => a.at.localeCompare(b.at)) : [];
+  return (
+    <details className="space-y-2" data-crowdpool-offer-log={got.phase} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary className="cursor-pointer text-sm font-semibold text-foreground">
+        {got.phase === "ready" ? t({ message: plural(events.length, { one: "Its log: # entry", other: "Its log: # entries" }), context: "the Store, Crowdpool: an offer's log" }) : t({ message: "Its log", context: "the Store, Crowdpool: an offer's log, before it is read" })}
+      </summary>
+      {!open ? null : got.phase === "loading" ? (
+        <p className={HINT} role="status">{t({ message: "Reading the log.", context: "the Store, Crowdpool: while an offer's log loads" })}</p>
+      ) : got.phase !== "ready" ? (
+        <p className="text-sm text-destructive">{t({ message: "The log could not be read just now.", context: "the Store, Crowdpool: an offer's log failed" })}</p>
+      ) : events.length === 0 ? (
+        <p className={HINT}>{t({ message: "Nothing logged yet.", context: "the Store, Crowdpool: an empty log" })}</p>
+      ) : (
+        <ol className="space-y-1">
+          {events.map((e) => (
+            <li key={e.id} className={HINT} data-crowdpool-log-entry={e.id}>
+              {whenText(e.at, zone, w.locale)} · {e.actorRole ?? t({ message: "the village", context: "the Store, Crowdpool: a log entry with no role" })} · {e.fromState && e.toState ? `${w.state[e.fromState]} → ${w.state[e.toState]}` : e.kind}
+              {e.note ? ` · ${e.note}` : ""}
+            </li>
+          ))}
+        </ol>
+      )}
+    </details>
   );
 }
 
@@ -210,20 +278,24 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
   const [reason, setReason] = useState("");
   const [alternative, setAlternative] = useState("");
   const place = offer.place;
-  const [lotId, setLotId] = useState<string>(place.kind === "lot" ? place.assignedLotId ?? place.preferredLotIds[0] ?? "" : "");
+  const firstCome = board.settings.lotAssignment === "first-come";
+  // No lot is chosen for the steward: their first choice may be held by another offer.
+  const [lotId, setLotId] = useState<string>(place.kind === "lot" ? place.assignedLotId ?? "" : "");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
   if (answers.length === 0) return null;
   const names = namesOf(board, offer.id, w);
-  const needsLot = to === "shortlisted" && place.kind === "lot";
+  const choosesLot = to === "shortlisted" && place.kind === "lot";
+  // First come gives the lot at accept all (R27); by the stewards' criteria, they hold one when they shortlist.
+  const needsLot = choosesLot && !firstCome;
   const verdict = to ? canMove(offer.state, to, "steward", reason) : null;
   const ready = !!verdict?.ok && (to !== "declined" || alternative.trim() !== "") && (!needsLot || lotId !== "");
-  const lotChoices = place.kind === "lot" ? board.settings.lots.filter((l) => l.categoryId === place.categoryId) : [];
+  const lotChoices = place.kind === "lot" ? board.settings.lots.filter((l) => l.categoryId === place.categoryId && l.confirmed === true) : [];
   const answerWord = (s: OfferState) =>
     s === "shortlisted" ? t({ message: "Shortlist", context: "the Store, Crowdpool: an answer" }) : s === "waitlisted" ? t({ message: "Waitlist", context: "the Store, Crowdpool: an answer" }) : s === "declined" ? t({ message: "Decline", context: "the Store, Crowdpool: an answer" }) : t({ message: "Back to waiting", context: "the Store, Crowdpool: an answer that takes an offer off the shortlist" });
   const does =
     to === "shortlisted"
-      ? needsLot && lotId
+      ? choosesLot && lotId
         ? t({ message: `Shortlists the offer for ${lotLabel(board, lotId)}. It is held while the village gathers the rest; nothing is asked of the person yet.`, context: "the Store, Crowdpool: what shortlisting for a lot does" })
         : t({ message: "Shortlists the offer. It is held while the village gathers the rest; nothing is asked of the person yet.", context: "the Store, Crowdpool: what shortlisting does" })
       : to === "waitlisted"
@@ -236,7 +308,7 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
     if (!to || !ready) return;
     setBusy(true);
     setSaid(null);
-    const r = await moveOffer(token, offer.id, { to, reason: reason.trim() || null, alternative: to === "declined" ? alternative.trim() : null, lotId: needsLot ? lotId : null });
+    const r = await moveOffer(token, offer.id, { to, reason: reason.trim() || null, alternative: to === "declined" ? alternative.trim() : null, ...(choosesLot && lotId ? { lotId } : {}) });
     setBusy(false);
     if (r.ok) {
       setSaid({ text: t({ message: `Done: ${w.state[to]}.`, context: "the Store, Crowdpool: an answer went through" }) });
@@ -244,7 +316,7 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
       setReason("");
       setAlternative("");
       reload();
-    } else setSaid({ text: r.message || t({ message: "The answer did not go through. Nothing changed.", context: "the Store, Crowdpool: an answer failed" }), alert: true });
+    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
   };
   return (
     <div className="space-y-3 border-t border-border pt-3" data-crowdpool-answer={offer.id}>
@@ -257,11 +329,15 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
       </div>
       {to ? (
         <div className="space-y-3">
-          {needsLot ? (
+          {choosesLot ? (
             <label className="block space-y-1">
               <span className={LABEL}>{t({ message: "The lot it is held for", context: "the Store, Crowdpool: assigning a lot" })}</span>
               <select className={FIELD} value={lotId} onChange={(e) => setLotId(e.target.value)} data-crowdpool-answer-lot="">
-                <option value="">{t({ message: "Choose a lot", context: "the Store, Crowdpool: assigning a lot" })}</option>
+                <option value="">
+                  {firstCome
+                    ? t({ message: "Leave it to first come at accept all", context: "the Store, Crowdpool: shortlisting without holding a lot" })
+                    : t({ message: "Choose a lot", context: "the Store, Crowdpool: assigning a lot" })}
+                </option>
                 {lotChoices.map((l) => {
                   const rank = place.kind === "lot" ? place.preferredLotIds.indexOf(l.id) : -1;
                   return (
@@ -327,7 +403,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
     if (r.ok) {
       setSaid({ text: t({ message: plural(accept.toAccept.length, { one: "Done. # person was emailed to confirm.", other: "Done. # people were emailed to confirm." }), context: "the Store, Crowdpool: accept all went through" }) });
       reload();
-    } else setSaid({ text: r.message || t({ message: "Accept all did not go through. Nobody was emailed.", context: "the Store, Crowdpool: accept all failed" }), alert: true });
+    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
   };
   const ia = accept.ifAllConfirm;
   return (
@@ -346,10 +422,15 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
             <ul className="space-y-1" data-crowdpool-to-accept="">
               {accept.toAccept.map((id) => {
                 const o = board.offers.find((x) => x.id === id)!;
+                const planned = accept.plannedLots.find((p) => p.offerId === id);
                 return (
-                  <li key={id} className="text-sm text-foreground" data-crowdpool-to-accept-offer={id}>
+                  <li key={id} className="text-sm text-foreground" data-crowdpool-to-accept-offer={id} data-planned-lot={planned?.lotId ?? ""}>
                     {namesOf(board, id, w)}
-                    {o.place.kind === "lot" && o.place.assignedLotId ? ` · ${lotLabel(board, o.place.assignedLotId)}` : ""}
+                    {planned
+                      ? ` · ${t({ message: `${lotLabel(board, planned.lotId)}, their choice ${planned.rank}, by first come`, context: "the Store, Crowdpool: the lot first come gives an offer" })}`
+                      : o.place.kind === "lot" && o.place.assignedLotId
+                        ? ` · ${lotLabel(board, o.place.assignedLotId)}`
+                        : ""}
                   </li>
                 );
               })}
@@ -410,11 +491,11 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
           <div key={c.id} className={`${CARD} space-y-3`} data-crowdpool-board-category={c.id}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="font-semibold text-foreground">{c.label}</h4>
-              <span className={HINT}>{t({ message: plural(fig.lots.filter((l) => l.lot.categoryId === c.id).length, { one: `${sl.placesByCategory[c.id] ?? 0} shortlisted of # lot`, other: `${sl.placesByCategory[c.id] ?? 0} shortlisted of # lots` }), context: "the Store, Crowdpool: a category's places on the shortlist" })}</span>
+              <span className={HINT}>{t({ message: plural(fig.lots.filter((l) => l.lot.categoryId === c.id && !l.draft).length, { one: `${sl.placesByCategory[c.id] ?? 0} shortlisted of # lot`, other: `${sl.placesByCategory[c.id] ?? 0} shortlisted of # lots` }), context: "the Store, Crowdpool: a category's places on the shortlist" })}</span>
             </div>
             <ul className="space-y-2">
               {fig.lots
-                .filter((l) => l.lot.categoryId === c.id)
+                .filter((l) => l.lot.categoryId === c.id && !l.draft)
                 .map((l) => {
                   const holder = board.offers.find((o) => o.place.kind === "lot" && o.place.assignedLotId === l.lot.id && ["shortlisted", "accepted", "confirmed", "delivering", "complete"].includes(o.state));
                   return (
@@ -439,8 +520,68 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
       ) : (
         <p className="text-sm text-foreground">{t({ message: `${sl.places} of ${fig.targets.places} places are shortlisted.`, context: "the Store, Crowdpool: places on the shortlist" })}</p>
       )}
-      <p className={HINT}>{t({ message: "Each lot's queue is read by rank, then by the day the offer became complete when the village keeps that tie-break. The stewards assign the lot when they shortlist.", context: "the Store, Crowdpool: how a lot's queue is read" })}</p>
+      {board.settings.mode === "lots" && board.settings.lotAssignment === "steward" ? <HoldLots token={token} board={board} w={w} reload={reload} /> : null}
+      <p className={HINT} data-crowdpool-queue-rule={board.settings.lotAssignment}>
+        {board.settings.lotAssignment === "first-come"
+          ? t({ message: "Each lot's queue is read by when each offer first committed, then by rank. At accept all, the earliest offer to commit gets its highest choice still free.", context: "the Store, Crowdpool: how a lot's queue is read, first come" })
+          : t({ message: "Each lot's queue is read by rank, with first come as the tie-break. The stewards hold a lot for each shortlisted offer.", context: "the Store, Crowdpool: how a lot's queue is read, by the stewards' criteria" })}
+      </p>
     </section>
+  );
+}
+
+/** By the stewards' criteria: the shortlisted offers still waiting for a lot, each with a press to hold one (ENGINE's `/lot`). */
+function HoldLots({ token, board, w, reload }: { token: string; board: BoardRead; w: CrowdpoolWords; reload: () => void }) {
+  const { t } = useLingui();
+  const waiting = board.offers.filter((o) => o.state === "shortlisted" && o.place.kind === "lot" && !o.place.assignedLotId);
+  const [pick, setPick] = useState<Record<string, string>>({});
+  const [said, setSaid] = useState<Said>(null);
+  const [busy, setBusy] = useState(false);
+  if (waiting.length === 0) return null;
+  const held = new Set(board.offers.filter((o) => o.place.kind === "lot" && o.place.assignedLotId && ["shortlisted", "accepted", "confirmed", "delivering", "complete"].includes(o.state)).map((o) => (o.place as { assignedLotId: string }).assignedLotId));
+  const hold = async (offerId: string) => {
+    const lotId = pick[offerId];
+    if (!lotId) return;
+    setBusy(true);
+    setSaid(null);
+    const r = await holdLot(token, offerId, lotId);
+    setBusy(false);
+    if (r.ok) reload();
+    else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+  };
+  return (
+    <div className={`${CARD} space-y-3`} data-crowdpool-hold-lots={waiting.length}>
+      <h4 className="font-semibold text-foreground">{t({ message: "Shortlisted, waiting for a lot", context: "the Store, Crowdpool: a group" })}</h4>
+      <ul className="space-y-3">
+        {waiting.map((o) => {
+          const place = o.place as Extract<typeof o.place, { kind: "lot" }>;
+          const free = board.settings.lots.filter((l) => l.confirmed === true && l.categoryId === place.categoryId && !held.has(l.id));
+          return (
+            <li key={o.id} className="flex flex-wrap items-end gap-2" data-crowdpool-hold-lot={o.id}>
+              <label className="block min-w-48 flex-1 space-y-1">
+                <span className={LABEL}>{namesOf(board, o.id, w)}</span>
+                <select className={FIELD} value={pick[o.id] ?? ""} onChange={(e) => setPick((p) => ({ ...p, [o.id]: e.target.value }))}>
+                  <option value="">{t({ message: "Choose a lot", context: "the Store, Crowdpool: assigning a lot" })}</option>
+                  {free.map((l) => {
+                    const rank = place.preferredLotIds.indexOf(l.id);
+                    return (
+                      <option key={l.id} value={l.id}>
+                        {rank >= 0 ? t({ message: `${l.label}, their choice ${rank + 1}`, context: "the Store, Crowdpool: a lot the person ranked" }) : l.label}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+              <button type="button" className={BTN_SECONDARY} disabled={busy || !pick[o.id]} onClick={() => void hold(o.id)} data-crowdpool-hold-press={o.id}>
+                {t({ message: "Hold this lot", context: "the Store, Crowdpool: a button" })}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={HINT}>{t({ message: "Holding a lot tells nobody: the person hears at accept all.", context: "the Store, Crowdpool: under holding a lot" })}</p>
+      <SaidLine said={said} />
+    </div>
   );
 }
 
@@ -454,23 +595,27 @@ export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
   const next = fig.waitlist[0] ?? null;
+  /** The lot a freed place would be: the one it holds, else its highest choice still open, else any open lot of its category. */
+  const lotFor = (o: Offer): string | null => {
+    if (o.place.kind !== "lot") return null;
+    if (o.place.assignedLotId) return o.place.assignedLotId;
+    const open = fig.lots.filter((l) => !l.draft && l.held === "open" && l.lot.categoryId === (o.place as { categoryId: string }).categoryId);
+    return o.place.preferredLotIds.find((id) => open.some((l) => l.lot.id === id)) ?? open[0]?.lot.id ?? null;
+  };
   const freeFor = (o: Offer): boolean => {
-    if (o.place.kind === "lot") {
-      const cat = o.place.categoryId;
-      return fig.lots.some((l) => l.lot.categoryId === cat && l.held === "open");
-    }
+    if (o.place.kind === "lot") return lotFor(o) !== null;
     if (o.place.kind === "seat") return fig.tally.shortlisted.places < fig.targets.places;
     return true;
   };
-  const offer = async (id: string) => {
+  const offer = async (id: string, lotId: string | null) => {
     setBusy(true);
     setSaid(null);
-    const r = await offerPlace(token, id);
+    const r = await offerPlace(token, id, lotId);
     setBusy(false);
     if (r.ok) {
       setSaid({ text: t({ message: "Done. The place was offered.", context: "the Store, Crowdpool: a place offered from the waitlist" }) });
       reload();
-    } else setSaid({ text: r.message || t({ message: "The place was not offered. Nothing changed.", context: "the Store, Crowdpool: offering a place failed" }), alert: true });
+    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
   };
   return (
     <section className="space-y-6" aria-labelledby="cp-confirm-h" data-crowdpool-confirm="">
@@ -516,7 +661,7 @@ export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
                         does={t({ message: "Offers them the freed place. Their window to confirm opens now.", context: "the Store, Crowdpool: what offering a place does" })}
                         told={[t({ message: `${namesOf(board, id, w)}, by email, with the deadline in the village's zone.`, context: "the Store, Crowdpool: who is told of an offered place" })]}
                       >
-                        <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void offer(id)} data-crowdpool-offer-place={id}>
+                        <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void offer(id, lotFor(o))} data-crowdpool-offer-place={id}>
                           {t({ message: "Offer them the place", context: "the Store, Crowdpool: a button" })}
                         </button>
                       </KitAct>

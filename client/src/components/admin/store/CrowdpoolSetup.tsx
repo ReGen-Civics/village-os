@@ -1,16 +1,18 @@
 /**
- * THE CROWDPOOL ROOM'S SETUP: starting a campaign, its settings and targets (ROOM-2), and its lots (ROOM-3's table,
- * R23's masterplan, Q19's CSV import with a dry run).
+ * THE CROWDPOOL ROOM'S SETUP: starting a campaign, its launch checklist, its settings and targets (ROOM-2).
  *
- * SETTINGS. The steward edits a copy of the campaign's `CampaignSettings` and value table; `settingsProblems` (the
- * contract's) names every blank in words, live as they type and again on the saved campaign, each with a door that
- * opens its field. A blank campaign takes no offers (the contract fails closed).
+ * THE LAUNCH CHECKLIST. Settings whole (`settingsProblems`, every blank named with a door to its field), lots confirmed
+ * (R23), approvals in place (R33: who, when and a note, append only; "offers cannot open until it is done"), the
+ * co-founder agreement written (Q20), then opening for offers (`offersOpen`, the contract's). ENGINE enforces each;
+ * the room shows it and its door.
  *
- * LOTS. The masterplan is the map's own: `MasterplanCard` (components/map/MapSlate.tsx), the one upload behind the
- * map's route and power (`map.edit`), used here unchanged, so the village keeps one plan and the founder's agent reads
- * the same file. The lots come from it through a CSV, sent to ENGINE's import as a dry run first and kept only by a
- * person's press. The founder's own agent may write that CSV from the masterplan, as it drafts the map; a person
- * still reads the dry run and keeps it.
+ * SETTINGS. The steward edits a copy of the campaign and sends ENGINE's flat body whole (`readCampaignBody`): every
+ * setting, the token rate, the four public-tally switches (R29 item 7), the lot assignment rule (R27), the village's
+ * co-founder line (R16) and acknowledgement words (R32). Blank fails closed.
+ *
+ * MONEY SWITCHES. The legal switch for cash (`crowdpool.cash_tokens_on`, R35) and the cash Voice percent (R36) are the
+ * village's dials: the Greenhouse is their one home. The room reads them, says plainly what the switch's state means,
+ * and turns the switch on only with the approvals note (who, when, a note), showing how many held records will issue.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
@@ -18,23 +20,34 @@ import { plural } from "@lingui/core/macro";
 import { KitAct } from "@/components/kit/KitAct";
 import { KitTextBox } from "@/components/kit/textBox";
 import MicInput from "@/components/form/MicInput";
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL, TICK } from "@/components/journey/look";
-import { MasterplanCard } from "@/components/map/MapSlate";
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL, LINK_DOOR, TICK } from "@/components/journey/look";
 import { minorDigits } from "@shared/seatSettings";
-import { CAMPAIGN_MODES, type CampaignMode, type CampaignSettings, type PublicBasis, type ValueTable } from "@shared/crowdpool/model";
+import { CAMPAIGN_MODES, CASH_VOICE_PCT_DEFAULT, LOT_ASSIGNMENTS, TALLY_TIERS, type CampaignMode, type CampaignSettings, type LotAssignment, type PublicBasis, type TallyTier } from "@shared/crowdpool/model";
 import { settingsProblems } from "@shared/crowdpool/checks";
 import { effectiveTargets } from "@shared/crowdpool/value";
-import { ModuleOff } from "./ModuleOffNote";
-import { CROWDPOOL_ROUTES, getJson, importLots, isMasterplan, saveCampaign, startCampaign, type Got, type LotImport, type MasterplanSeen } from "./CrowdpoolApi";
+import {
+  CASH_TOKENS_DIAL,
+  CASH_VOICE_DIAL,
+  dialDoor,
+  moveCampaign,
+  recordApprovals,
+  saveCampaign,
+  setCashTokens,
+  startCampaign,
+  writeAgreement,
+  type BoardRead,
+  type CampaignBody,
+} from "./CrowdpoolApi";
 import { PROBLEM_FIELD, PROBLEM_PART, whenText } from "./CrowdpoolWords";
+import { openAddress } from "./openAddress";
 import type { PartProps } from "./CrowdpoolRoom";
 
-type Said = { text: string; alert?: boolean } | null;
+export type Said = { text: string; alert?: boolean } | null;
 
-function SaidLine({ said, id }: { said: Said; id?: string }) {
+export function SaidLine({ said }: { said: Said }) {
   if (!said) return null;
   return (
-    <p role={said.alert ? "alert" : "status"} className={said.alert ? "text-sm text-destructive" : "text-sm text-foreground"} data-crowdpool-said={id ?? ""}>
+    <p role={said.alert ? "alert" : "status"} className={said.alert ? "text-sm text-destructive" : "text-sm text-foreground"} data-crowdpool-said="">
       {said.text}
     </p>
   );
@@ -46,26 +59,35 @@ export function StartCampaign({ token, onStarted }: { token: string; onStarted: 
   const { t } = useLingui();
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [mode, setMode] = useState<CampaignMode>("lots");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
-  const slugOk = /^[a-z0-9][a-z0-9-]{1,78}$/.test(slug);
+  const modeWords: Record<CampaignMode, string> = {
+    lots: t({ message: "By lots", context: "the Store, Crowdpool: how a new campaign runs" }),
+    seats: t({ message: "By places in the village", context: "the Store, Crowdpool: how a new campaign runs" }),
+  };
+  const slugOk = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/.test(slug);
   const start = async () => {
     setBusy(true);
     setSaid(null);
-    const r = await startCampaign(token, { title: title.trim(), slug });
+    const r = await startCampaign(token, { title: title.trim(), slug, mode });
     setBusy(false);
     if (r.ok) onStarted();
-    else setSaid({ text: r.message || t({ message: "The campaign was not started. Nothing changed.", context: "the Store, Crowdpool: starting a campaign failed" }), alert: true });
+    else
+      setSaid({
+        text: r.code === "SLUG_TAKEN" ? t({ message: "Another campaign has that address.", context: "the Store, Crowdpool: a press refused" }) : t({ message: "The campaign was not started. Nothing changed.", context: "the Store, Crowdpool: starting a campaign failed" }),
+        alert: true,
+      });
   };
   return (
     <section className={`${CARD} space-y-4`} aria-labelledby="cp-start-h" data-crowdpool-start="">
       <h3 id="cp-start-h" className="font-display text-xl text-card-foreground">{t({ message: "No campaign yet", context: "the Store, Crowdpool: the room with no campaign" })}</h3>
       <p className="text-sm text-foreground">
-        {t({ message: "Start the village's crowdpool here. It starts blank and takes no offers until its settings are whole: the currency, how it runs, the minimums and the targets.", context: "the Store, Crowdpool: starting a campaign" })}
+        {t({ message: "Start the village's crowdpool here. It starts as a draft and takes no offers until its settings are whole, its approvals are recorded and it is opened.", context: "the Store, Crowdpool: starting a campaign" })}
       </p>
       <label className="block space-y-1">
         <span className={LABEL}>{t({ message: "Its name", context: "the Store, Crowdpool: a campaign's title" })}</span>
-        <MicInput className={FIELD} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+        <MicInput className={FIELD} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
       </label>
       <label className="block space-y-1">
         <span className={LABEL}>{t({ message: "Its address on the site", context: "the Store, Crowdpool: a campaign's slug" })}</span>
@@ -73,11 +95,20 @@ export function StartCampaign({ token, onStarted }: { token: string; onStarted: 
         <input className={FIELD} value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} autoComplete="off" spellCheck={false} maxLength={80} />
         <span className={HINT}>{t({ message: `The campaign page opens at /crowdpool/${slug || "..."}. Lowercase letters, digits and hyphens.`, context: "the Store, Crowdpool: under the slug" })}</span>
       </label>
+      <fieldset className="space-y-2">
+        <legend className={LABEL}>{t({ message: "How it runs", context: "the Store, Crowdpool: a setting" })}</legend>
+        {CAMPAIGN_MODES.map((m) => (
+          <label key={m} className="flex items-center gap-3 text-sm text-foreground">
+            <input type="radio" className={TICK} name="cp-start-mode" checked={mode === m} onChange={() => setMode(m)} />
+            {modeWords[m]}
+          </label>
+        ))}
+      </fieldset>
       <KitAct
         kind="everyday"
-        does={t({ message: "Starts a blank campaign. It takes no offers and shows nothing in public until its settings are whole and it is opened.", context: "the Store, Crowdpool: what starting a campaign does" })}
+        does={t({ message: "Starts a draft campaign. It takes no offers and shows nothing in public until it is opened.", context: "the Store, Crowdpool: what starting a campaign does" })}
         told={t({ message: "Nobody is told.", context: "the Store, Crowdpool: who is told" })}
-        line={t({ message: "Starts it blank. Nobody is told.", context: "the Store, Crowdpool: starting a campaign, one line" })}
+        line={t({ message: "Starts it as a draft. Nobody is told.", context: "the Store, Crowdpool: starting a campaign, one line" })}
       >
         <button type="button" className={BTN_PRIMARY} disabled={busy || !title.trim() || !slugOk} onClick={() => void start()} data-crowdpool-start-press="">
           {t({ message: "Start the campaign", context: "the Store, Crowdpool: a button" })}
@@ -88,7 +119,7 @@ export function StartCampaign({ token, onStarted }: { token: string; onStarted: 
   );
 }
 
-// ── Settings (ROOM-2) ───────────────────────────────────────────────────────
+// ── Reading and writing figures ─────────────────────────────────────────────
 
 /** A whole-unit figure as typed, to minor units; blank is null; anything unreadable is NaN, which the contract refuses. PURE. */
 export function toMinor(text: string, currency: string): number | null {
@@ -101,8 +132,9 @@ export const fromMinor = (minor: number | null, currency: string): string => (mi
 const toInt = (text: string): number | null => (text.trim() === "" ? null : /^\d+$/.test(text.trim()) ? Number(text.trim()) : Number.NaN);
 const toNum = (text: string): number | null => (text.trim() === "" ? null : /^\d+(\.\d+)?$/.test(text.trim()) ? Number(text.trim()) : Number.NaN);
 
-interface Draft {
+export interface Draft {
   title: string;
+  summary: string;
   mode: CampaignMode;
   currency: string;
   valuePerSeat: string;
@@ -115,22 +147,28 @@ interface Draft {
   valueFloor: string;
   cashFloor: string;
   confirmDays: string;
+  answerDays: string;
   publicBasis: PublicBasis;
   publicFloor: string;
+  publicTallies: Record<TallyTier, boolean>;
+  lotAssignment: LotAssignment;
+  criteria: string;
   behindDays: string;
-  tieBreak: boolean;
   commentDays: string;
   closesOn: string;
   extendedTo: string;
   tokensPerUnit: string;
   disclaimer: string;
+  ackText: string;
 }
 
-function draftOf(title: string, s: CampaignSettings, table: ValueTable, disclaimer: string | null): Draft {
+export function draftOf(board: BoardRead): Draft {
+  const s = board.settings;
   const c = s.currency;
   const n = (v: number | null) => (v === null ? "" : String(v));
   return {
-    title,
+    title: board.campaign.title,
+    summary: board.campaign.summary ?? "",
     mode: s.mode,
     currency: c,
     valuePerSeat: s.valuePerSeatMinor ? fromMinor(s.valuePerSeatMinor, c) : "",
@@ -143,19 +181,23 @@ function draftOf(title: string, s: CampaignSettings, table: ValueTable, disclaim
     valueFloor: fromMinor(s.acceptFloors.valueMinor, c),
     cashFloor: fromMinor(s.acceptFloors.cashMinor, c),
     confirmDays: n(s.confirmWindowDays),
+    answerDays: n(board.campaign.answerWithinDays),
     publicBasis: s.publicBasis,
     publicFloor: n(s.publicFloor),
+    publicTallies: { ...s.publicTallies },
+    lotAssignment: s.lotAssignment,
+    criteria: s.assignmentCriteria ?? "",
     behindDays: n(s.behindAfterDays),
-    tieBreak: s.completionTieBreak,
     commentDays: n(s.commentWindowDays),
     closesOn: s.closesOn ?? "",
     extendedTo: s.extendedTo ?? "",
-    tokensPerUnit: n(table.tokensPerUnit),
-    disclaimer: disclaimer ?? "",
+    tokensPerUnit: n(board.table.tokensPerUnit),
+    disclaimer: board.campaign.disclaimer ?? "",
+    ackText: board.campaign.ackText ?? "",
   };
 }
 
-/** The draft as the contract's settings, keeping the lots and categories as they are (they change in Lots). PURE. */
+/** The draft as the contract's settings, keeping the lots, categories and approvals as they are. PURE. */
 export function settingsOf(d: Draft, base: CampaignSettings): CampaignSettings {
   const c = d.currency.trim().toUpperCase();
   return {
@@ -171,35 +213,75 @@ export function settingsOf(d: Draft, base: CampaignSettings): CampaignSettings {
     confirmWindowDays: toInt(d.confirmDays),
     publicBasis: d.publicBasis,
     publicFloor: toInt(d.publicFloor) ?? 3,
+    publicTallies: { ...d.publicTallies },
+    lotAssignment: d.lotAssignment,
+    assignmentCriteria: d.criteria.trim() || null,
     behindAfterDays: toInt(d.behindDays),
-    completionTieBreak: d.tieBreak,
     commentWindowDays: toInt(d.commentDays),
     closesOn: d.closesOn.trim() || null,
     extendedTo: d.extendedTo.trim() || null,
   };
 }
 
-export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
+/** ENGINE's flat campaign body, from the draft (`readCampaignBody`). PURE. */
+export function bodyOf(d: Draft, board: BoardRead): CampaignBody {
+  const s = settingsOf(d, board.settings);
+  const rate = toNum(d.tokensPerUnit);
+  return {
+    slug: board.campaign.slug,
+    title: d.title.trim(),
+    summary: d.summary.trim() || null,
+    mode: s.mode,
+    currency: s.currency,
+    valuePerSeatMinor: s.valuePerSeatMinor,
+    minCashPerPlaceMinor: s.minCashPerPlaceMinor,
+    maxYears: s.maxYears,
+    minRoleYears: s.minRoleYears,
+    targets: s.targets,
+    acceptFloors: s.acceptFloors,
+    confirmWindowDays: s.confirmWindowDays,
+    answerWithinDays: toInt(d.answerDays),
+    publicFloor: s.publicFloor,
+    behindAfterDays: s.behindAfterDays,
+    commentWindowDays: s.commentWindowDays,
+    closesOn: s.closesOn,
+    extendedTo: s.extendedTo,
+    tokensPerUnit: rate !== null && Number.isFinite(rate) && rate > 0 ? rate : null,
+    publicBasis: s.publicBasis,
+    publicTallies: s.publicTallies,
+    lotAssignment: s.lotAssignment,
+    assignmentCriteria: s.assignmentCriteria,
+    disclaimer: d.disclaimer.trim() || null,
+    ackText: d.ackText.trim() || null,
+    investorUrl: board.campaign.investorUrl,
+  };
+}
+
+// ── Settings (ROOM-2) ───────────────────────────────────────────────────────
+
+export function SettingsPart(props: PartProps) {
+  const { token, board, fig, w, reload, go } = props;
   const { t } = useLingui();
-  const [d, setD] = useState<Draft>(() => draftOf(board.campaign.title, board.settings, board.table, board.campaign.disclaimer));
+  const [d, setD] = useState<Draft>(() => draftOf(board));
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
-  useEffect(() => setD(draftOf(board.campaign.title, board.settings, board.table, board.campaign.disclaimer)), [board]);
+  useEffect(() => setD(draftOf(board)), [board]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((was) => ({ ...was, [k]: v }));
   const next = useMemo(() => settingsOf(d, board.settings), [d, board.settings]);
   const liveProblems = useMemo(() => settingsProblems(next), [next]);
   const derived = effectiveTargets({ ...next, targets: { ...next.targets, valueMinor: null } });
-  const rate = toNum(d.tokensPerUnit);
   const save = async () => {
     setBusy(true);
     setSaid(null);
-    const table: ValueTable = { ...board.table, tokensPerUnit: rate !== null && Number.isFinite(rate) && rate > 0 ? rate : null };
-    const r = await saveCampaign(token, board.campaign.id, { settings: next, table, title: d.title.trim(), disclaimer: d.disclaimer.trim() || null });
+    const r = await saveCampaign(token, board.campaign.id, bodyOf(d, board));
     setBusy(false);
     if (r.ok) {
       setSaid({ text: t({ message: "Saved. The room reads the campaign again.", context: "the Store, Crowdpool: settings saved" }) });
       reload();
-    } else setSaid({ text: r.message || t({ message: "The settings were not saved. Nothing changed.", context: "the Store, Crowdpool: settings not saved" }), alert: true });
+    } else {
+      const field = typeof r.extra.field === "string" ? r.extra.field : null;
+      setSaid({ text: r.code === "BAD_BODY" && field ? t({ message: `The server could not read the field ${field}. Nothing was saved.`, context: "the Store, Crowdpool: settings refused, by field" }) : w.pressRefused(r.code, r.message), alert: true });
+    }
   };
   const money = (k: "valuePerSeat" | "minCash" | "valueTarget" | "cashTarget" | "valueFloor" | "cashFloor", id: string, label: string, hint?: string) => (
     <label className="block space-y-1">
@@ -208,16 +290,22 @@ export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
       {hint ? <span className={HINT}>{hint}</span> : null}
     </label>
   );
-  const whole = (k: "seats" | "confirmDays" | "publicFloor" | "behindDays" | "commentDays" | "maxYears" | "minRoleYears" | "tokensPerUnit", id: string, label: string, hint?: string) => (
+  const whole = (k: "seats" | "confirmDays" | "answerDays" | "publicFloor" | "behindDays" | "commentDays" | "maxYears" | "minRoleYears" | "tokensPerUnit", id: string, label: string, hint?: string) => (
     <label className="block space-y-1">
       <span className={LABEL}>{label}</span>
       <input id={id} className={FIELD} inputMode="decimal" value={d[k]} onChange={(e) => set(k, e.target.value)} data-crowdpool-setting={k} />
       {hint ? <span className={HINT}>{hint}</span> : null}
     </label>
   );
+  const basisWords: Record<PublicBasis, string> = {
+    shortlisted: t({ message: "The shortlist", context: "the Store, Crowdpool: the public basis" }),
+    confirmed: t({ message: "Confirmed offers", context: "the Store, Crowdpool: the public basis" }),
+  };
   return (
     <section className="space-y-6" aria-labelledby="cp-settings-h" data-crowdpool-settings="">
       <h3 id="cp-settings-h" className="font-display text-xl text-card-foreground">{t({ message: "Settings and targets", context: "the Store, Crowdpool: a section" })}</h3>
+
+      <LaunchChecklist {...props} />
 
       <div className={`${CARD} space-y-3`} data-crowdpool-problems={fig.problems.length}>
         {fig.problems.length === 0 ? (
@@ -239,10 +327,16 @@ export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
         )}
       </div>
 
+      <MoneySwitches {...props} />
+
       <div className={`${CARD} space-y-4`}>
         <label className="block space-y-1">
           <span className={LABEL}>{t({ message: "The campaign's name", context: "the Store, Crowdpool: a setting" })}</span>
-          <MicInput className={FIELD} value={d.title} onChange={(e) => set("title", e.target.value)} maxLength={120} />
+          <MicInput className={FIELD} value={d.title} onChange={(e) => set("title", e.target.value)} maxLength={200} />
+        </label>
+        <label className="block space-y-1">
+          <span className={LABEL}>{t({ message: "What it is for, in a few lines", context: "the Store, Crowdpool: a setting" })}</span>
+          <KitTextBox className={FIELD} value={d.summary} onChange={(e) => set("summary", e.target.value)} maxLength={4000} />
         </label>
         <fieldset id="cp-field-mode" tabIndex={-1} className="space-y-2">
           <legend className={LABEL}>{t({ message: "How it runs", context: "the Store, Crowdpool: a setting" })}</legend>
@@ -256,15 +350,32 @@ export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
         <label className="block space-y-1">
           <span className={LABEL}>{t({ message: "Currency", context: "the Store, Crowdpool: a setting" })}</span>
           <input id="cp-field-currency" className={FIELD} value={d.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} maxLength={3} autoComplete="off" />
-          <span className={HINT}>{t({ message: "Three letters, as banks write it. Every figure is in this currency.", context: "the Store, Crowdpool: under the currency" })}</span>
+          <span className={HINT}>{t({ message: "Three letters, as banks write it. Every figure is in this currency. It holds once an offer has been sent.", context: "the Store, Crowdpool: under the currency" })}</span>
         </label>
         {d.mode === "seats" ? (
           <>
-            {money("valuePerSeat", "cp-field-value-per-seat", t({ message: "The value each seat brings", context: "the Store, Crowdpool: a setting" }) /* voice-ok: R10, a seat is a place in the village, never a role */)}
-            {whole("seats", "cp-field-seats", t({ message: "How many seats", context: "the Store, Crowdpool: a setting" }) /* voice-ok: R10, a seat is a place in the village, never a role */)}
+            {money("valuePerSeat", "cp-field-value-per-seat", t({ message: "The value each place brings", context: "the Store, Crowdpool: a setting" }))}
+            {whole("seats", "cp-field-seats", t({ message: "How many places in the village", context: "the Store, Crowdpool: a setting" }))}
           </>
         ) : (
-          <p className={HINT}>{t({ message: "By lots, each lot's minimum comes from its category or its own price, set in Lots.", context: "the Store, Crowdpool: where lot minimums are set" })}</p>
+          <>
+            <p className={HINT}>{t({ message: "By lots, each lot's minimum comes from its category or its own price, set in Lots.", context: "the Store, Crowdpool: where lot minimums are set" })}</p>
+            <fieldset className="space-y-2" data-crowdpool-setting="lotAssignment">
+              <legend className={LABEL}>{t({ message: "How lots are given out", context: "the Store, Crowdpool: a setting" })}</legend>
+              {LOT_ASSIGNMENTS.map((a) => (
+                <label key={a} className="flex items-center gap-3 text-sm text-foreground">
+                  <input type="radio" className={TICK} name="cp-assignment" checked={d.lotAssignment === a} onChange={() => set("lotAssignment", a)} data-crowdpool-assignment={a} />
+                  {w.assignment[a]}
+                </label>
+              ))}
+            </fieldset>
+            {d.lotAssignment === "steward" ? (
+              <label className="block space-y-1">
+                <span className={LABEL}>{t({ message: "The stewards' criteria, published to everyone offering", context: "the Store, Crowdpool: a setting" })}</span>
+                <KitTextBox className={FIELD} value={d.criteria} onChange={(e) => set("criteria", e.target.value)} maxLength={2000} />
+              </label>
+            ) : null}
+          </>
         )}
         {money("minCash", "cp-field-min-cash", t({ message: "Minimum cash per place", context: "the Store, Crowdpool: a setting" }), t({ message: "Zero lets people come without cash. The member page still shows the average cash needed per place.", context: "the Store, Crowdpool: under minimum cash" }))}
         {whole("maxYears", "cp-field-max-years", t({ message: "The most years any part may take to deliver", context: "the Store, Crowdpool: a setting" }))}
@@ -281,6 +392,7 @@ export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
 
       <div className={`${CARD} space-y-4`}>
         <h4 className="font-semibold text-foreground">{t({ message: "Answers, dates and what the public sees", context: "the Store, Crowdpool: a group of settings" })}</h4>
+        {whole("answerDays", "cp-field-answer-days", t({ message: "Days the stewards promise to answer an offer in", context: "the Store, Crowdpool: a setting" }), t({ message: "Said on the campaign page. Blank: no promise.", context: "the Store, Crowdpool: under the answer promise" }))}
         {whole("confirmDays", "cp-field-confirm-days", t({ message: "Days to confirm after accept all", context: "the Store, Crowdpool: a setting" }), t({ message: "After this many days an unconfirmed place goes to the waitlist, in order. Blank: no window.", context: "the Store, Crowdpool: under the confirm window" }))}
         {whole("behindDays", "cp-field-behind-days", t({ message: "Days past due before a part reads as behind", context: "the Store, Crowdpool: a setting" }), t({ message: "Behind starts a talk: one task for a steward and one kind note. Nothing else changes.", context: "the Store, Crowdpool: under the behind point" }))}
         {whole("commentDays", "cp-field-comment-days", t({ message: "Days members may comment on the shortlist before accept all", context: "the Store, Crowdpool: a setting" }), t({ message: "Blank: no comment window.", context: "the Store, Crowdpool: under the comment window" }))}
@@ -294,25 +406,36 @@ export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
             <input type="date" className={FIELD} value={d.extendedTo} onChange={(e) => set("extendedTo", e.target.value)} />
           </label>
         </div>
+        <fieldset className="space-y-2" data-crowdpool-setting="publicTallies">
+          <legend className={LABEL}>{t({ message: "Which tallies anyone may see", context: "the Store, Crowdpool: a setting" })}</legend>
+          {TALLY_TIERS.map((k) => (
+            <label key={k} className="flex items-center gap-3 text-sm text-foreground">
+              <input type="checkbox" className={TICK} checked={d.publicTallies[k]} onChange={(e) => set("publicTallies", { ...d.publicTallies, [k]: e.target.checked })} data-crowdpool-public-tally={k} />
+              {w.tier[k].name}
+            </label>
+          ))}
+          <span className={HINT}>{t({ message: "Offered and confirmed show in public unless the village keeps them in admin; shortlisted and delivered stay in admin unless the village shows them.", context: "the Store, Crowdpool: under the public tallies" })}</span>
+        </fieldset>
         <fieldset className="space-y-2">
           <legend className={LABEL}>{t({ message: "Public lines count from", context: "the Store, Crowdpool: a setting" })}</legend>
           {(["shortlisted", "confirmed"] as const).map((b) => (
             <label key={b} className="flex items-center gap-3 text-sm text-foreground">
               <input type="radio" className={TICK} name="cp-basis" checked={d.publicBasis === b} onChange={() => set("publicBasis", b)} />
-              {b === "shortlisted" ? t({ message: "The shortlist", context: "the Store, Crowdpool: the public basis" }) : t({ message: "Confirmed offers", context: "the Store, Crowdpool: the public basis" })}
+              {basisWords[b]}
             </label>
           ))}
         </fieldset>
         {whole("publicFloor", "cp-field-public-floor", t({ message: "Fewest offers before a tally shows its totals in public", context: "the Store, Crowdpool: a setting" }), t({ message: "Below it the public sees the count alone, so nobody's figures can be read off a total.", context: "the Store, Crowdpool: under the public floor" }))}
-        <label className="flex items-center gap-3 text-sm text-foreground">
-          <input type="checkbox" className={TICK} checked={d.tieBreak} onChange={(e) => set("tieBreak", e.target.checked)} />
-          {t({ message: "When two offers rank one lot alike, the one complete first comes first", context: "the Store, Crowdpool: a setting" })}
-        </label>
-        {whole("tokensPerUnit", "cp-field-rate", t({ message: "Tokens per unit of value delivered", context: "the Store, Crowdpool: a setting" }), t({ message: "Blank until the village sets it, and nothing issues until then. Tokens come only on delivery.", context: "the Store, Crowdpool: under the token rate" }))}
+        {whole("tokensPerUnit", "cp-field-rate", t({ message: "Village equity per unit of value delivered", context: "the Store, Crowdpool: a setting" }), t({ message: "Blank until the village sets it, and nothing issues until then. Village equity comes only on delivery.", context: "the Store, Crowdpool: under the token rate" }))}
         <label className="block space-y-1">
           <span className={LABEL}>{t({ message: "The co-founder line on every crowdpool page", context: "the Store, Crowdpool: a setting" })}</span>
           <KitTextBox className={FIELD} value={d.disclaimer} onChange={(e) => set("disclaimer", e.target.value)} maxLength={600} />
           <span className={HINT}>{t({ message: "Blank uses the platform's words: crowdpooling is for people joining as co-founders, and anyone investing uses the investor route.", context: "the Store, Crowdpool: under the disclaimer" })}</span>
+        </label>
+        <label className="block space-y-1">
+          <span className={LABEL}>{t({ message: "The words each person acknowledges before the crowdpool page opens", context: "the Store, Crowdpool: a setting (R32)" })}</span>
+          <KitTextBox className={FIELD} value={d.ackText} onChange={(e) => set("ackText", e.target.value)} maxLength={2000} />
+          <span className={HINT}>{t({ message: "Blank uses the platform's words. Changing them asks everyone to acknowledge the new version.", context: "the Store, Crowdpool: under the acknowledgement words" })}</span>
         </label>
       </div>
 
@@ -334,170 +457,275 @@ export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
         </KitAct>
         <SaidLine said={said} />
       </div>
+
+      <AgreementBox {...props} />
     </section>
   );
 }
 
-// ── Lots (ROOM-3, R23, Q19) ─────────────────────────────────────────────────
+// ── The launch checklist (R23, R33, Q20) ────────────────────────────────────
 
-export function LotsPart({ token, board, fig, w, reload }: PartProps) {
+function LaunchChecklist({ token, board, fig, w, reload, go }: PartProps) {
   const { t } = useLingui();
-  const s = board.settings;
-  const [plan, setPlan] = useState<Got<{ masterplan: MasterplanSeen | null }>>({ phase: "loading" });
-  useEffect(() => {
-    let live = true;
-    void getJson(CROWDPOOL_ROUTES.masterplan, token, isMasterplan).then((g) => live && setPlan(g));
-    return () => {
-      live = false;
-    };
-  }, [token]);
-  const held = (h: "confirmed" | "shortlisted" | "open") =>
-    h === "confirmed" ? t({ message: "Confirmed", context: "the Store, Crowdpool: a lot held by a confirmed offer" }) : h === "shortlisted" ? t({ message: "Shortlisted", context: "the Store, Crowdpool: a lot held on the shortlist" }) : t({ message: "Open", context: "the Store, Crowdpool: a lot nobody holds" });
-  return (
-    <section className="space-y-6" aria-labelledby="cp-lots-h" data-crowdpool-lots="">
-      <h3 id="cp-lots-h" className="font-display text-xl text-card-foreground">{t({ message: "Lots", context: "the Store, Crowdpool: a section" })}</h3>
-
-      <div className={`${CARD} space-y-3`} data-crowdpool-masterplan={plan.phase === "ready" ? (plan.body.masterplan ? "kept" : "none") : plan.phase}>
-        <h4 className="font-semibold text-foreground">{t({ message: "The masterplan", context: "the Store, Crowdpool: a group" })}</h4>
-        {plan.phase === "loading" ? (
-          <p className={HINT} role="status">{t({ message: "Reading the masterplan.", context: "the Store, Crowdpool: while the masterplan loads" })}</p>
-        ) : plan.phase === "off" ? (
-          <>
-            <p className="text-sm text-foreground">{t({ message: "The masterplan is kept by the map, and the map is off.", context: "the Store, Crowdpool: the map module is off" })}</p>
-            <ModuleOff module={plan.module || "map"} />
-          </>
-        ) : plan.phase === "refused" ? (
-          <p className={HINT}>{t({ message: "The masterplan opens to whoever may draft the map. Ask them to upload it, or to give you that power.", context: "the Store, Crowdpool: the masterplan read was refused" })}</p>
-        ) : plan.phase === "failed" ? (
-          <p className="text-sm text-destructive">{t({ message: "The masterplan could not be read just now.", context: "the Store, Crowdpool: the masterplan read failed" })}</p>
-        ) : (
-          <>
-            {plan.body.masterplan ? (
-              <p className="text-sm text-foreground" data-crowdpool-masterplan-kept="">
-                {t({ message: `Kept: ${plan.body.masterplan.originalName || plan.body.masterplan.filename}, uploaded ${whenText(plan.body.masterplan.uploadedAt, board.campaign.timeZone, w.locale)}. The lot table below is fed from it.`, context: "the Store, Crowdpool: the masterplan kept" })}
-              </p>
-            ) : (
-              <p className="text-sm text-foreground" data-crowdpool-masterplan-none="">
-                {t({ message: "No masterplan is uploaded yet. Upload it here: the map keeps the same file, and the lots are read from it.", context: "the Store, Crowdpool: no masterplan yet" })}
-              </p>
-            )}
-            <MasterplanCard />
-          </>
-        )}
-      </div>
-
-      {s.mode !== "lots" ? (
-        <p className="text-sm text-foreground" data-crowdpool-lots-none="">{t({ message: "This campaign runs by seats, so it has no lots. Change how it runs in Settings.", context: "the Store, Crowdpool: lots in a seats campaign" })}</p> // voice-ok: R10, a campaign runs by lots or by seats; a seat is a place in the village, never a role
-      ) : (
-        <div id="cp-field-categories" tabIndex={-1} className="space-y-4" data-crowdpool-lot-table="">
-          <div id="cp-field-lots" tabIndex={-1} />
-          {s.categories.length === 0 ? (
-            <p className="text-sm text-foreground">{t({ message: "No lot categories yet. Import the lots below.", context: "the Store, Crowdpool: an empty lot table" })}</p>
-          ) : (
-            s.categories.map((c) => {
-              const lots = fig.lots.filter((l) => l.lot.categoryId === c.id);
-              return (
-                <div key={c.id} className={`${CARD} space-y-3`} data-crowdpool-category={c.id}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h4 className="font-semibold text-foreground">{c.label}</h4>
-                    <span className={HINT}>{t({ message: plural(lots.length, { one: `Minimum ${w.money(c.minimumMinor)} · # lot`, other: `Minimum ${w.money(c.minimumMinor)} · # lots` }), context: "the Store, Crowdpool: a lot category's line" })}</span>
-                  </div>
-                  <ul className="space-y-2">
-                    {lots.map((l) => (
-                      <li key={l.lot.id} className="store-figure flex flex-wrap items-center justify-between gap-3" data-crowdpool-lot={l.lot.id} data-held={l.held}>
-                        <span className="text-sm text-foreground">
-                          {l.lot.label}
-                          {l.lot.minimumMinor !== null ? ` · ${t({ message: `priced on its own at ${w.money(l.lot.minimumMinor)}`, context: "the Store, Crowdpool: a lot with its own minimum" })}` : ""}
-                          {l.lot.placeRef ? ` · ${t({ message: "on the map", context: "the Store, Crowdpool: a lot linked to a place" })}` : ""}
-                        </span>
-                        <span className="flex flex-wrap items-center gap-2">
-                          {l.queue.length ? <span className={HINT}>{t({ message: `Wanted by ${l.queue.length}`, context: "the Store, Crowdpool: offers ranking a lot" })}</span> : null}
-                          <span className={CHIP_SOFT}>{held(l.held)}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })
-          )}
-          <LotImportBox token={token} campaignId={board.campaign.id} w={w} reload={reload} />
-        </div>
-      )}
-    </section>
-  );
-}
-
-function LotImportBox({ token, campaignId, w, reload }: { token: string; campaignId: string; w: PartProps["w"]; reload: () => void }) {
-  const { t } = useLingui();
-  const [csv, setCsv] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [dry, setDry] = useState<LotImport | null>(null);
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
-  const read = async (file: File) => {
+  const zone = board.campaign.timeZone;
+  const approvals = board.settings.approvals;
+  const drafts = fig.lots.filter((l) => l.draft).length;
+  const confirmedLots = fig.lots.filter((l) => !l.draft).length;
+  const lotsOk = board.settings.mode !== "lots" || (confirmedLots > 0 && drafts === 0);
+  const agreement = board.campaign.agreement;
+  const record = async () => {
+    setBusy(true);
     setSaid(null);
-    setDry(null);
-    setName(file.name);
-    const text = await file.text();
-    setCsv(text);
-    setBusy(true);
-    const r = await importLots(token, campaignId, text, true);
-    setBusy(false);
-    if (r.ok) setDry(r.body);
-    else setSaid({ text: r.message || t({ message: "The file could not be read as lots. Nothing changed.", context: "the Store, Crowdpool: the dry run failed" }), alert: true });
-  };
-  const keep = async () => {
-    if (csv === null) return;
-    setBusy(true);
-    const r = await importLots(token, campaignId, csv, false);
+    const r = await recordApprovals(token, board.campaign.id, note.trim());
     setBusy(false);
     if (r.ok) {
-      setSaid({ text: t({ message: `Kept: ${r.body.lots.length} lots in ${r.body.categories.length} categories.`, context: "the Store, Crowdpool: the lots were kept" }) });
-      setDry(null);
-      setCsv(null);
+      setNote("");
       reload();
-    } else setSaid({ text: r.message || t({ message: "The lots were not kept. Nothing changed.", context: "the Store, Crowdpool: keeping the lots failed" }), alert: true });
+    } else setSaid({ text: r.status === 404 && !r.code ? t({ message: "This village's server does not record approvals yet. Nothing changed.", context: "the Store, Crowdpool: the approvals route not built yet" }) : w.pressRefused(r.code, r.message), alert: true });
   };
+  const status = board.campaign.status;
+  const openable = (status === "draft" || status === "closed") && fig.problems.length === 0 && fig.open.ok && lotsOk;
+  const move = async (to: "open" | "closed") => {
+    setBusy(true);
+    setSaid(null);
+    const r = await moveCampaign(token, board.campaign.id, to);
+    setBusy(false);
+    if (r.ok) reload();
+    else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+  };
+  const firstProblem = fig.problems[0];
+  const step = (ok: boolean, key: string, words: string, door?: { label: string; onOpen: () => void }) => (
+    <li className="flex flex-wrap items-center justify-between gap-3" data-crowdpool-launch-step={key} data-done={ok ? "yes" : "no"}>
+      <span className="text-sm text-foreground">
+        <span className={CHIP_SOFT}>{ok ? t({ message: "Done", context: "the Store, Crowdpool: a launch step done" }) : t({ message: "Not yet", context: "the Store, Crowdpool: a launch step to do" })}</span> {words}
+      </span>
+      {!ok && door ? (
+        <button type="button" className={BTN_SECONDARY} onClick={door.onOpen}>
+          {door.label}
+        </button>
+      ) : null}
+    </li>
+  );
   return (
-    <div className={`${CARD} space-y-3`} data-crowdpool-import="">
-      <h4 className="font-semibold text-foreground">{t({ message: "Import the lots", context: "the Store, Crowdpool: a group" })}</h4>
-      <p className="text-sm text-foreground">
-        {t({ message: "A CSV file with one row per lot: the lot's name, its category, its category's minimum, its own minimum (blank for the category's), and its place on the map (blank for none). The founder's own agent can write this file from the masterplan. The room reads it first and keeps nothing until you press Keep.", context: "the Store, Crowdpool: how the lot import works" })}
-      </p>
-      <label className={`${BTN_SECONDARY} cursor-pointer`}>
-        {t({ message: "Choose a CSV file", context: "the Store, Crowdpool: a button" })}
-        <input type="file" accept=".csv,text/csv" className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void read(f); e.target.value = ""; }} data-crowdpool-import-file="" />
-      </label>
-      {busy ? <p className={HINT} role="status">{t({ message: "Reading the file.", context: "the Store, Crowdpool: while the import runs" })}</p> : null}
-      {dry ? (
-        <div className="space-y-2" data-crowdpool-dry-run="">
-          <p className="text-sm text-foreground">{t({ message: `${name}: ${dry.lots.length} lots in ${dry.categories.length} categories.`, context: "the Store, Crowdpool: a dry run's count" })}</p>
-          <ul className="space-y-1">
-            {dry.categories.map((c) => (
-              <li key={c.id} className={HINT}>{t({ message: `${c.label}: minimum ${w.money(c.minimumMinor)}, ${dry.lots.filter((l) => l.categoryId === c.id).length} lots`, context: "the Store, Crowdpool: a dry run's category" })}</li>
-            ))}
-          </ul>
-          {dry.problems.length ? (
-            <ul className="space-y-1" data-crowdpool-dry-problems={dry.problems.length}>
-              {dry.problems.map((p) => (
-                <li key={p.line} className="text-sm text-destructive">{t({ message: `Line ${p.line}: ${p.words}`, context: "the Store, Crowdpool: a row the import could not read" })}</li>
-              ))}
-            </ul>
-          ) : null}
+    <div className={`${CARD} space-y-4`} data-crowdpool-launch="">
+      <h4 className="font-semibold text-foreground">{t({ message: "Before offers open", context: "the Store, Crowdpool: the launch checklist" })}</h4>
+      <ol className="space-y-2">
+        {step(fig.problems.length === 0, "settings", t({ message: "Every setting is whole.", context: "the Store, Crowdpool: a launch step" }), firstProblem ? { label: w.problem[firstProblem].door, onOpen: () => go(PROBLEM_PART[firstProblem], PROBLEM_FIELD[firstProblem]) } : undefined)}
+        {board.settings.mode === "lots"
+          ? step(
+              lotsOk,
+              "lots",
+              drafts > 0
+                ? t({ message: plural(drafts, { one: "The lots are confirmed. # drafted lot waits for a steward.", other: "The lots are confirmed. # drafted lots wait for a steward." }), context: "the Store, Crowdpool: a launch step with drafts waiting" })
+                : t({ message: "The lots are confirmed.", context: "the Store, Crowdpool: a launch step" }),
+              { label: t({ message: "Open the lots", context: "the Store, Crowdpool: the door to the lots" }), onOpen: () => go("lots") },
+            )
+          : null}
+        {step(
+          !!approvals,
+          "approvals",
+          approvals ? t({ message: `Approvals are in place: recorded by ${approvals.recordedBy} on ${whenText(approvals.recordedAt, zone, w.locale)}. "${approvals.note}"`, context: "the Store, Crowdpool: the approvals record (R33)" }) : t({ message: "The village's approvals are recorded as in place.", context: "the Store, Crowdpool: a launch step (R33)" }),
+        )}
+        {step(
+          !!agreement,
+          "agreement",
+          agreement ? t({ message: `The co-founder agreement is written: version ${agreement.version}, ${agreement.title}.`, context: "the Store, Crowdpool: the agreement in force (Q20)" }) : t({ message: "The co-founder agreement people confirm against is written.", context: "the Store, Crowdpool: a launch step (Q20)" }),
+          { label: t({ message: "Write it below", context: "the Store, Crowdpool: the door to the agreement" }), onOpen: () => document.getElementById("cp-agreement")?.scrollIntoView({ block: "start" }) },
+        )}
+      </ol>
+
+      {!approvals ? (
+        <div className="space-y-2" id="cp-field-approvals" tabIndex={-1} data-crowdpool-approvals="">
+          <p className="text-sm text-foreground">{t({ message: "Each village runs counsel before a crowdpooling campaign. Record here that its approvals are in place: your name, now, and a note saying what was approved and by whom.", context: "the Store, Crowdpool: the approvals step (R33)" })}</p>
+          <label className="block space-y-1">
+            <span className={LABEL}>{t({ message: "The note", context: "the Store, Crowdpool: the approvals note" })}</span>
+            <KitTextBox className={FIELD} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} data-crowdpool-approvals-note="" />
+          </label>
           <KitAct
-            kind="everyday"
-            does={t({ message: "Keeps these lots and categories as the campaign's. A lot already held keeps its offer.", context: "the Store, Crowdpool: what keeping the lots does" })}
-            told={t({ message: "Nobody is told.", context: "the Store, Crowdpool: who is told" })}
-            line={t({ message: "Keeps the lots. Nobody is told.", context: "the Store, Crowdpool: keeping the lots, one line" })}
+            kind="cannot-undo"
+            does={t({ message: "Records, in the campaign's log, that the village's approvals are in place: your name, now and this note. Offers can open after it. A later record takes its place; the log keeps every one.", context: "the Store, Crowdpool: what recording approvals does" })}
+            told={[t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" })]}
           >
-            <button type="button" className={BTN_PRIMARY} disabled={busy || dry.problems.length > 0} onClick={() => void keep()} data-crowdpool-import-keep="">
-              {t({ message: "Keep these lots", context: "the Store, Crowdpool: a button" })}
+            <button type="button" className={BTN_PRIMARY} disabled={busy || note.trim() === ""} onClick={() => void record()} data-crowdpool-approvals-press="">
+              {t({ message: "Record that approvals are in place", context: "the Store, Crowdpool: a button" })}
             </button>
           </KitAct>
-          {dry.problems.length > 0 ? <p className={HINT}>{t({ message: "Fix the lines above in the file and choose it again.", context: "the Store, Crowdpool: a dry run with problems" })}</p> : null}
         </div>
       ) : null}
+      {board.campaign.approvalsLog && board.campaign.approvalsLog.length > 1 ? (
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-foreground">{t({ message: "Earlier approvals records", context: "the Store, Crowdpool: the approvals log" })}</summary>
+          <ul className="space-y-1">
+            {board.campaign.approvalsLog.slice(1).map((a) => (
+              <li key={a.recordedAt} className={HINT}>
+                {t({ message: `${a.recordedBy}, ${whenText(a.recordedAt, zone, w.locale)}: ${a.note}`, context: "the Store, Crowdpool: an earlier approvals record" })}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      <div className="space-y-2 border-t border-border pt-3" data-crowdpool-campaign-status={status}>
+        <p className="text-sm text-foreground">
+          {status === "draft"
+            ? t({ message: "The campaign is a draft: it takes no offers and shows nothing in public.", context: "the Store, Crowdpool: a draft campaign" })
+            : status === "closed"
+              ? t({ message: "The campaign is closed to new offers.", context: "the Store, Crowdpool: a closed campaign" })
+              : t({ message: "The campaign takes offers.", context: "the Store, Crowdpool: an open campaign" })}
+        </p>
+        {(status === "draft" || status === "closed") && !fig.open.ok ? (
+          <p className={HINT} data-crowdpool-open-refused={fig.open.code}>
+            {w.open[fig.open.code]}
+          </p>
+        ) : null}
+        {status === "draft" || status === "closed" ? (
+          <KitAct
+            kind="sends"
+            does={t({ message: "Opens the campaign for offers. Its page takes offers, and people who asked to hear are told.", context: "the Store, Crowdpool: what opening does" })}
+            told={[t({ message: "Everyone who asked to hear when offers open, by email.", context: "the Store, Crowdpool: who opening tells" })]}
+          >
+            <button type="button" className={BTN_PRIMARY} disabled={busy || !openable} onClick={() => void move("open")} data-crowdpool-open-press="">
+              {t({ message: "Open for offers", context: "the Store, Crowdpool: a button" })}
+            </button>
+          </KitAct>
+        ) : (
+          <KitAct
+            kind="everyday"
+            does={t({ message: "Closes the campaign to new offers. Offers already in keep their course.", context: "the Store, Crowdpool: what closing does" })}
+            told={t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" })}
+            line={t({ message: "Closes it to new offers. Nobody is told.", context: "the Store, Crowdpool: closing, one line" })}
+          >
+            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void move("closed")} data-crowdpool-close-press="">
+              {t({ message: "Close to new offers", context: "the Store, Crowdpool: a button" })}
+            </button>
+          </KitAct>
+        )}
+      </div>
+      <SaidLine said={said} />
+    </div>
+  );
+}
+
+// ── The money switches (R35, R36) ───────────────────────────────────────────
+
+function MoneySwitches({ token, board, w, reload }: PartProps) {
+  const { t } = useLingui();
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<Said>(null);
+  const on = board.dials.cashTokensOn;
+  const held = board.dials.heldRecords ?? (board.deliveries ? board.deliveries.filter((x) => x.held).length : null);
+  const voice = board.dials.cashVoicePct ?? board.table.cashVoicePct ?? CASH_VOICE_PCT_DEFAULT;
+  const turnOn = async () => {
+    setBusy(true);
+    setSaid(null);
+    const r = await setCashTokens(token, true, note.trim());
+    setBusy(false);
+    if (r.ok) {
+      setNote("");
+      reload();
+    } else setSaid({ text: r.status === 404 && !r.code ? t({ message: "This village's server cannot record the switch with its note yet. It can be turned on in the Greenhouse.", context: "the Store, Crowdpool: the switch route not built yet" }) : w.pressRefused(r.code, r.message), alert: true });
+  };
+  const door = (key: string) => (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    openAddress(dialDoor(key));
+  };
+  return (
+    <div className={`${CARD} space-y-4`} id="cp-field-cash-switch" tabIndex={-1} data-crowdpool-money-switches="">
+      <h4 className="font-semibold text-foreground">{t({ message: "Cash and Voice", context: "the Store, Crowdpool: the money switches" })}</h4>
+      <div className="space-y-2" data-crowdpool-cash-switch={on === null ? "unknown" : on ? "on" : "off"}>
+        <p className="text-sm text-foreground">
+          {on === null
+            ? t({ message: "The village's switch for cash tokens could not be read.", context: "the Store, Crowdpool: the legal switch unknown (R35)" })
+            : on
+              ? t({ message: "On: cash earns village equity and Voice on the day it arrives.", context: "the Store, Crowdpool: the legal switch on (R35)" })
+              : t({ message: "Off: cash is recorded and signed off, and its village equity and Voice wait until this is on.", context: "the Store, Crowdpool: the legal switch off (R35)" })}
+        </p>
+        {on === false ? (
+          <>
+            {held !== null ? (
+              <p className="text-sm text-foreground" data-crowdpool-held-records={held}>
+                {t({ message: plural(held, { one: "Turning it on issues # held record, dated to the day its cash arrived.", other: "Turning it on issues # held records, each dated to the day its cash arrived." }), context: "the Store, Crowdpool: what turning the switch on issues" })}
+              </p>
+            ) : (
+              <p className={HINT}>{t({ message: "How many held records it would issue is not served yet.", context: "the Store, Crowdpool: held count not served" })}</p>
+            )}
+            <label className="block space-y-1">
+              <span className={LABEL}>{t({ message: "The approvals note for turning it on", context: "the Store, Crowdpool: the switch's note" })}</span>
+              <KitTextBox className={FIELD} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} data-crowdpool-cash-switch-note="" />
+            </label>
+            <KitAct
+              kind="cannot-undo"
+              does={t({ message: "Turns on cash tokens for the village: every held record issues once, dated to the day its cash arrived, and new cash earns as it arrives. Your name, now and this note are recorded.", context: "the Store, Crowdpool: what turning the switch on does" })}
+              told={[t({ message: "Each person whose held cash issues sees it on their ledger.", context: "the Store, Crowdpool: who the switch tells" })]}
+            >
+              <button type="button" className={BTN_PRIMARY} disabled={busy || note.trim() === ""} onClick={() => void turnOn()} data-crowdpool-cash-switch-press="">
+                {t({ message: "Turn on cash tokens", context: "the Store, Crowdpool: a button" })}
+              </button>
+            </KitAct>
+          </>
+        ) : null}
+        <a href={dialDoor(CASH_TOKENS_DIAL)} className={LINK_DOOR} onClick={door(CASH_TOKENS_DIAL)}>
+          {t({ message: "Open the switch in the Greenhouse", context: "the Store, Crowdpool: the door to the legal switch's dial" })}
+        </a>
+      </div>
+      <div className="space-y-1 border-t border-border pt-3" data-crowdpool-cash-voice={voice}>
+        <p className="text-sm text-foreground">{t({ message: `Cash earns Voice at ${voice}% of the work-Voice scale, when its units issue.`, context: "the Store, Crowdpool: the cash Voice percent (R36)" })}</p>
+        <a href={dialDoor(CASH_VOICE_DIAL)} className={LINK_DOOR} onClick={door(CASH_VOICE_DIAL)}>
+          {t({ message: "Change it in the Greenhouse", context: "the Store, Crowdpool: the door to the cash Voice dial" })}
+        </a>
+      </div>
+      <SaidLine said={said} />
+    </div>
+  );
+}
+
+// ── The co-founder agreement (Q20) ──────────────────────────────────────────
+
+function AgreementBox({ token, board, w, reload }: PartProps) {
+  const { t } = useLingui();
+  const current = board.campaign.agreement;
+  const [title, setTitle] = useState(current?.title ?? "");
+  const [body, setBody] = useState(current?.body ?? "");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<Said>(null);
+  const zone = board.campaign.timeZone;
+  const write = async () => {
+    setBusy(true);
+    setSaid(null);
+    const r = await writeAgreement(token, board.campaign.id, title.trim(), body.trim());
+    setBusy(false);
+    if (r.ok) reload();
+    else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+  };
+  return (
+    <div className={`${CARD} space-y-3`} id="cp-agreement" data-crowdpool-agreement={current ? current.version : "none"}>
+      <h4 className="font-semibold text-foreground">{t({ message: "The co-founder agreement", context: "the Store, Crowdpool: a group" })}</h4>
+      <p className="text-sm text-foreground">
+        {current
+          ? t({ message: `Version ${current.version}, written ${whenText(current.createdAt, zone, w.locale)}. Everyone who confirms accepts the version in force that day; a new version leaves earlier confirmations as they were.`, context: "the Store, Crowdpool: the agreement in force" })
+          : t({ message: "No agreement is written yet. People confirm their place by accepting it.", context: "the Store, Crowdpool: no agreement yet" })}
+      </p>
+      <label className="block space-y-1">
+        <span className={LABEL}>{t({ message: "Its title", context: "the Store, Crowdpool: the agreement's title" })}</span>
+        <MicInput className={FIELD} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
+      </label>
+      <label className="block space-y-1">
+        <span className={LABEL}>{t({ message: "Its words", context: "the Store, Crowdpool: the agreement's words" })}</span>
+        <KitTextBox className={FIELD} value={body} onChange={(e) => setBody(e.target.value)} maxLength={60000} />
+      </label>
+      <KitAct
+        kind="cannot-undo"
+        does={t({ message: "Keeps these words as a new version of the agreement. Each version is kept for good; people confirming from now on accept this one.", context: "the Store, Crowdpool: what writing the agreement does" })}
+        told={[t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" })]}
+      >
+        <button type="button" className={BTN_SECONDARY} disabled={busy || !title.trim() || !body.trim()} onClick={() => void write()} data-crowdpool-agreement-press="">
+          {current ? t({ message: "Keep as a new version", context: "the Store, Crowdpool: a button" }) : t({ message: "Keep the agreement", context: "the Store, Crowdpool: a button" })}
+        </button>
+      </KitAct>
       <SaidLine said={said} />
     </div>
   );

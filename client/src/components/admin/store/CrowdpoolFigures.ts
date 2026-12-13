@@ -2,20 +2,21 @@
  * EVERY FIGURE THE CROWDPOOL ROOM DRAWS, COMPUTED BY THE CONTRACT (`shared/crowdpool/`), NEVER BY THE ROOM.
  *
  * The rule this file exists for (tasks.md ROOM-3): **every number in the room equals the member page's number for the
- * same moment, because both come from `tallyOf`.** The board read hands over the offers, the settings and the value
- * table; this file runs the contract's own functions on them and nothing else: `toTallyRow` and `tallyOf` for the
- * tallies, `acceptAll` for the button and its preview, `checkOffer` per offer, `lotConflicts` and `preferenceQueue`
- * for the board, `cashPerOpenPlace` and `needFill` for what is still needed, `waitlistOrder`, `confirmBy` and
- * `deliveryState` for the rest. No sum, share or count here is worked out a second way.
+ * same moment, because both come from `tallyOf`.** The room puts the campaign and the board together into one read
+ * (`roomReadOf`, CrowdpoolApi.ts) and runs the contract's own functions on it and nothing else: `toTallyRow` and
+ * `tallyOf` for the four tallies (R29 item 7), `publicTally` for what the member page shows, `acceptAll` for the button,
+ * its preview and the lots first come would give (R27), `checkOffer` per offer, `lotConflicts` and `preferenceQueue`
+ * for the board, `cashPerOpenPlace` and `needFill` for what is still needed, `offersOpen` for the approvals step
+ * (R33), `waitlistOrder`, `confirmBy` and `deliveryState` for the rest. No sum, share or count here is worked out a
+ * second way.
  *
- * Imported file by file from the contract (never its index), so the Store's chunk carries the tally and its checks and
- * none of the share document's signing code.
+ * Imported file by file from the contract (never its index), so the Store's chunk carries the tally and its checks.
  *
  * PURE: no clock (the village's day comes in the read), no fetch.
  */
-import type { CampaignSettings, Lot, Offer, OfferState } from "@shared/crowdpool/model";
+import { TALLY_TIERS, type CampaignSettings, type Lot, type Offer, type OfferState, type TallyTier } from "@shared/crowdpool/model";
 import { checkOffer, settingsProblems, type OfferCheck, type SettingsProblem } from "@shared/crowdpool/checks";
-import { confirmBy, deliveryState, type DeliveryState } from "@shared/crowdpool/states";
+import { confirmBy, deliveryState, offersOpen, type DeliveryState, type OpenVerdict } from "@shared/crowdpool/states";
 import {
   acceptAll,
   cashPerOpenPlace,
@@ -34,83 +35,53 @@ import {
   type Tally,
   type TallyRow,
 } from "@shared/crowdpool/tally";
-import { effectiveTargets, lotMinimumMinor, type EffectiveTargets } from "@shared/crowdpool/value";
+import { GOODS_KINDS } from "@shared/crowdpool/tokens";
+import { effectiveTargets, lotMinimumMinor, offerValue, type EffectiveTargets, type OfferValue } from "@shared/crowdpool/value";
 import type { BoardRead, DeliveryRow, OfferFacts } from "./CrowdpoolApi";
 
-/**
- * The four tallies Rye named (R29 item 7: "4 tallies 2 public - offered and confirmed are public - and shortlisted and
- * delivered are private in admin (optional to set public)"), in the order the room draws them. The room draws each one
- * the contract's `Tally` carries, read off `tallyOf`'s own answer; a tally the vendored contract does not carry yet is
- * not drawn, and never worked out here.
- */
-export const TALLY_KEYS = ["offered", "shortlisted", "confirmed", "delivered"] as const;
-export type TallyKey = (typeof TALLY_KEYS)[number];
+export type TallyKey = TallyTier;
 
 export interface TierFigure {
   key: TallyKey;
   offers: number;
-  /** Lots or seats taken; null for a tally that counts no places (delivered). */
+  /** Lots or places taken; null for a tally that counts no places (delivered). */
   places: number | null;
   valueMinor: number;
   cashMinor: number;
+  /** Whether the village shows this tally in public (R29 item 7). */
+  public: boolean;
 }
 
-interface TierLike {
-  offers: number;
-  places?: number;
-  valueMinor: number;
-  cashMinor: number;
+/** The four tallies (R29 item 7: offered and confirmed public by default), in order, read off `tallyOf`. PURE. */
+export function tiersOf(t: Tally, settings: Pick<CampaignSettings, "publicTallies">): TierFigure[] {
+  return TALLY_TIERS.map((key) => {
+    const pub = settings.publicTallies?.[key] === true;
+    if (key === "delivered") return { key, offers: t.delivered.offers, places: null, valueMinor: t.delivered.valueMinor, cashMinor: t.delivered.cashMinor, public: pub };
+    const v = t[key];
+    return { key, offers: v.offers, places: v.places, valueMinor: v.valueMinor, cashMinor: v.cashMinor, public: pub };
+  });
 }
 
-const isTierLike = (v: unknown): v is TierLike =>
-  !!v && typeof v === "object" && typeof (v as TierLike).offers === "number" && typeof (v as TierLike).valueMinor === "number" && typeof (v as TierLike).cashMinor === "number";
-
-/** The tallies `tallyOf` answered with, in the room's order. PURE. */
-export function tiersOf(t: Tally): TierFigure[] {
-  const bag = t as unknown as Partial<Record<TallyKey, unknown>>;
-  const out: TierFigure[] = [];
-  for (const key of TALLY_KEYS) {
-    const v = bag[key];
-    if (!isTierLike(v)) continue;
-    out.push({ key, offers: v.offers, places: typeof v.places === "number" ? v.places : null, valueMinor: v.valueMinor, cashMinor: v.cashMinor });
-  }
-  return out;
-}
-
-/**
- * Which tallies the village shows in public, when the contract's settings carry the switch (R29 item 7). Null while
- * the vendored contract has no such field: the room then draws no switch and says what the member page shows from
- * `publicTally` alone. PURE.
- */
-export function publicTalliesOf(settings: CampaignSettings): Partial<Record<TallyKey, boolean>> | null {
-  const v = (settings as unknown as { publicTallies?: unknown }).publicTallies;
-  if (!v || typeof v !== "object") return null;
-  const out: Partial<Record<TallyKey, boolean>> = {};
-  for (const k of TALLY_KEYS) {
-    const on = (v as Record<string, unknown>)[k];
-    if (typeof on === "boolean") out[k] = on;
-  }
-  return out;
-}
-
-/** The kinds whose delivery needs a second key from someone other than the recorder (research REC-38). */
-export const SECOND_KEY_KINDS: readonly string[] = ["cash", "land"];
+/** The kinds whose delivery takes a second key from someone other than the recorder: cash and goods, through money in (REC-38, ECON's sign-off). */
+export const SECOND_KEY_KINDS: readonly string[] = ["cash", ...GOODS_KINDS];
 
 export interface DeliveryFigure {
   row: DeliveryRow;
   offerId: string;
-  partKind: string | null;
+  partKind: string;
   state: DeliveryState;
-  /** Recorded by a steward and waiting for a second holder's key: cash and land only. */
+  /** Recorded by a steward and waiting for a second holder's key. */
   waitingSecondKey: boolean;
 }
 
 export interface LotFigure {
   lot: Lot;
   minimumMinor: number | null;
+  /** A drafted lot (CSV or the founder's agent) takes no offer until a steward confirms it (R23). */
+  draft: boolean;
   /** Who holds it now: a confirmed offer, a shortlisted one (accepted counts as shortlisted), or nobody. */
   held: "confirmed" | "shortlisted" | "open";
-  /** The offers wanting it, in the order `preferenceQueue` reads them. */
+  /** The offers wanting it, in the order `preferenceQueue` reads them for the village's assignment rule. */
   queue: string[];
 }
 
@@ -118,12 +89,15 @@ export interface BoardFigures {
   rows: TallyRow[];
   tally: Tally;
   tiers: TierFigure[];
-  /** What a signed-out reader of the member page sees for the same moment. */
+  /** What a reader of the member page sees for the same moment. */
   shown: PublicTally;
   targets: EffectiveTargets;
   problems: SettingsProblem[];
+  /** Whether offers may open: the approvals step (R33) and the close date. */
+  open: OpenVerdict;
   accept: AcceptAllVerdict;
   checks: Map<string, OfferCheck>;
+  values: Map<string, OfferValue>;
   facts: Map<string, OfferFacts>;
   conflicts: Array<{ lotId: string; offerIds: string[] }>;
   lots: LotFigure[];
@@ -134,7 +108,8 @@ export interface BoardFigures {
   waitlist: string[];
   /** When each accepted offer's window closes, ISO, by offer id; absent with no window. */
   confirmByOf: Map<string, string>;
-  deliveries: DeliveryFigure[];
+  /** Null while FLOW's deliveries are not served. */
+  deliveries: DeliveryFigure[] | null;
   chase: Record<ChaseKey, string[]>;
 }
 
@@ -144,19 +119,20 @@ export type ChaseKey = (typeof CHASE_KEYS)[number];
 
 const LIVE: readonly OfferState[] = ["submitted", "shortlisted", "waitlisted"];
 
-/** Every figure the room draws, from one board read. PURE. */
+/** Every figure the room draws, from one read. PURE. */
 export function boardFigures(board: BoardRead): BoardFigures {
   const { settings, table, offers } = board;
   const rows = offers.map((o) => toTallyRow(o, settings, table));
   const tally = tallyOf(rows);
   const facts = new Map(board.facts.map((f) => [f.offerId, f] as const));
   const checks = new Map(offers.map((o) => [o.id, checkOffer(o, settings, table)] as const));
+  const values = new Map(offers.map((o) => [o.id, offerValue(o, settings, table)] as const));
 
   const entriesFor = (lotId: string): PreferenceEntry[] =>
     offers.flatMap((o) => {
       if (o.place.kind !== "lot" || !LIVE.includes(o.state)) return [];
       const rank = o.place.preferredLotIds.indexOf(lotId);
-      return rank < 0 ? [] : [{ offerId: o.id, rank: rank + 1, completedAt: facts.get(o.id)?.completedAt ?? null }];
+      return rank < 0 ? [] : [{ offerId: o.id, rank: rank + 1, committedAt: o.committedAt ?? facts.get(o.id)?.committedAt ?? null }];
     });
   const confirmedLots = new Set(tally.takenLots.confirmed);
   const shortlistedLots = new Set(tally.takenLots.shortlisted);
@@ -164,8 +140,9 @@ export function boardFigures(board: BoardRead): BoardFigures {
     ? settings.lots.map((lot) => ({
         lot,
         minimumMinor: lotMinimumMinor(lot, settings.categories),
+        draft: lot.confirmed !== true,
         held: confirmedLots.has(lot.id) ? "confirmed" : shortlistedLots.has(lot.id) ? "shortlisted" : "open",
-        queue: preferenceQueue(entriesFor(lot.id), settings.completionTieBreak),
+        queue: lot.confirmed === true ? preferenceQueue(entriesFor(lot.id), settings.lotAssignment) : [],
       }))
     : [];
 
@@ -174,7 +151,7 @@ export function boardFigures(board: BoardRead): BoardFigures {
       .filter((o) => o.state === "waitlisted")
       .map((o) => {
         const f = facts.get(o.id);
-        return { offerId: o.id, position: f?.waitlistPosition ?? Number.MAX_SAFE_INTEGER, waitlistedAt: f?.waitlistedAt ?? "" };
+        return { offerId: o.id, position: f?.waitlistPosition ?? Number.MAX_SAFE_INTEGER, waitlistedAt: f?.committedAt ?? "" };
       }),
   );
 
@@ -186,27 +163,27 @@ export function boardFigures(board: BoardRead): BoardFigures {
     if (by) confirmByOf.set(o.id, by.toISOString());
   }
 
-  const kindOf = new Map<string, string>();
-  for (const o of offers) for (const p of o.parts) kindOf.set(p.id, p.kind);
-  const deliveries: DeliveryFigure[] = board.deliveries.map((row) => {
-    const partKind = kindOf.get(row.partId) ?? null;
-    const needsSecond = partKind !== null && SECOND_KEY_KINDS.includes(partKind);
-    const waitingSecondKey = needsSecond && !!row.confirmedAt && !row.secondKeyBy;
-    const confirmed = !!row.confirmedAt && (!needsSecond || !!row.secondKeyBy);
-    // Recorded by a steward and waiting for the second key, it has arrived: it reads as delivered, never as due or behind.
-    const state = deliveryState({ dueOn: row.dueOn, saidDelivered: !!row.saidAt || !!row.confirmedAt, confirmed, paused: !!row.pausedAt }, board.today, settings.behindAfterDays);
-    return { row, offerId: row.offerId, partKind, state, waitingSecondKey };
-  });
+  const deliveries: DeliveryFigure[] | null = board.deliveries === null
+    ? null
+    : board.deliveries.map((row) => {
+        const needsSecond = SECOND_KEY_KINDS.includes(row.kind);
+        const waitingSecondKey = needsSecond && !!row.recordedBy && !row.secondKeyBy && !row.confirmed;
+        // Recorded once and waiting for its second key, it has arrived: it reads as delivered, never as due or behind.
+        const state = deliveryState({ dueOn: row.dueOn, saidDelivered: row.saidDelivered || !!row.recordedBy, confirmed: row.confirmed, paused: row.paused, issueHeld: row.held }, board.today, settings.behindAfterDays);
+        return { row, offerId: row.offerId, partKind: row.kind, state, waitingSecondKey };
+      });
 
   return {
     rows,
     tally,
-    tiers: tiersOf(tally),
+    tiers: tiersOf(tally, settings),
     shown: publicTally(tally, settings),
     targets: effectiveTargets(settings),
     problems: settingsProblems(settings),
+    open: offersOpen(settings, board.today),
     accept: acceptAll(offers, settings, table, { commentWindowOpen: board.commentWindowOpen }),
     checks,
+    values,
     facts,
     conflicts: lotConflicts(offers),
     lots,
@@ -218,16 +195,16 @@ export function boardFigures(board: BoardRead): BoardFigures {
     chase: {
       answer: offers.filter((o) => o.state === "submitted").map((o) => o.id),
       person: offers.filter((o) => o.state === "accepted").map((o) => o.id),
-      due: deliveries.filter((d) => d.state === "due").map((d) => d.row.id),
-      behind: deliveries.filter((d) => d.state === "behind").map((d) => d.row.id),
+      due: (deliveries ?? []).filter((d) => d.state === "due").map((d) => d.row.id),
+      behind: (deliveries ?? []).filter((d) => d.state === "behind").map((d) => d.row.id),
     },
   };
 }
 
-/** The offers a steward answers in the queue, oldest sent first. PURE. */
+/** The offers a steward answers in the queue, earliest committed first, then by id. PURE. */
 export function queueOf(offers: readonly Offer[], facts: ReadonlyMap<string, OfferFacts>): Offer[] {
-  const sent = (o: Offer) => facts.get(o.id)?.sentAt ?? "";
-  return offers.filter((o) => o.state !== "draft").sort((a, b) => sent(a).localeCompare(sent(b)) || a.id.localeCompare(b.id));
+  const at = (o: Offer) => o.committedAt ?? facts.get(o.id)?.committedAt ?? "￿";
+  return offers.filter((o) => o.state !== "draft").sort((a, b) => at(a).localeCompare(at(b)) || a.id.localeCompare(b.id));
 }
 
 /**

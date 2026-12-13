@@ -31,10 +31,25 @@ import { BTN_SECONDARY, CARD, CHIP_SOFT, H2, HINT, LABEL, LEDE, LINK_DOOR } from
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { ModuleOff } from "./ModuleOffNote";
 import { openAddress } from "./openAddress";
-import { CROWDPOOL_ROUTES, getJson, isBoard, isCampaignList, type BoardRead, type CampaignHead, type Got } from "./CrowdpoolApi";
-import { boardFigures, CHASE_KEYS, publicTalliesOf, type BoardFigures, type ChaseKey } from "./CrowdpoolFigures";
+import {
+  CROWDPOOL_ROUTES,
+  getJson,
+  isCampaignList,
+  isCampaignRead,
+  isCashTokens,
+  isDeliveries,
+  isEngineBoard,
+  isProfile,
+  isVariables,
+  roomReadOf,
+  type BoardRead,
+  type CampaignSummary,
+  type Got,
+} from "./CrowdpoolApi";
+import { boardFigures, CHASE_KEYS, type BoardFigures, type ChaseKey } from "./CrowdpoolFigures";
 import { useCrowdpoolWords, whenText, type CrowdpoolWords } from "./CrowdpoolWords";
-import { LotsPart, SettingsPart, StartCampaign } from "./CrowdpoolSetup";
+import { SettingsPart, StartCampaign } from "./CrowdpoolSetup";
+import { LotsPart } from "./CrowdpoolLots";
 import { ConfirmPart, OffersPart, ShortlistPart } from "./CrowdpoolBoard";
 import { DeliveriesPart, SharePart } from "./CrowdpoolDelivery";
 import "./CrowdpoolRoom.css";
@@ -90,6 +105,7 @@ export default function CrowdpoolRoom({ token, params = {}, onOpenTab }: { token
 /** A read's state that is not ready, said as the Store says it (design/STORE.md 2.16). */
 function NotReady({ got, what, again }: { got: Exclude<Got<unknown>, { phase: "ready" }>; what: string; again: () => void }) {
   const { t } = useLingui();
+  if (got.phase === "absent") return <p className={HINT} data-crowdpool-absent="">{t({ message: `${what} is not served by this village's server yet.`, context: "the Store, Crowdpool: a route not built yet" })}</p>;
   if (got.phase === "loading") return <p className={HINT} role="status">{t({ message: `Reading ${what}.`, context: "the Store, Crowdpool: while a read loads" })}</p>;
   if (got.phase === "off") return <ModuleOff module={got.module || "crowdpool"} />;
   if (got.phase === "refused") {
@@ -133,7 +149,7 @@ function Campaigns({ token, params }: { token: string; params: Readonly<Record<s
   if (list.phase !== "ready") return <NotReady got={list} what={t({ message: "The campaigns", context: "the Store, Crowdpool: what is being read" })} again={again} />;
   const campaigns = list.body.campaigns;
   if (campaigns.length === 0) return <StartCampaign token={token} onStarted={again} />;
-  const current: CampaignHead = campaigns.find((c) => c.id === chosen) ?? campaigns[0]!;
+  const current: CampaignSummary = campaigns.find((c) => c.id === chosen) ?? campaigns[0]!;
   return (
     <div className="space-y-6">
       {campaigns.length > 1 ? (
@@ -151,11 +167,39 @@ function Campaigns({ token, params }: { token: string; params: Readonly<Record<s
   );
 }
 
+/**
+ * The reads the room computes from: the campaign and the board (both required), and beside them the deliveries, who
+ * is reading, the dials and the legal switch, each of which may not be served yet and then reads as unknown.
+ */
 function Board({ token, campaignId, firstPart }: { token: string; campaignId: string; firstPart: PartKey | null }) {
   const { t } = useLingui();
-  const [got, reload] = useGot(CROWDPOOL_ROUTES.board(campaignId), token, isBoard);
-  if (got.phase !== "ready") return <NotReady got={got} what={t({ message: "The campaign", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
-  return <BoardReady token={token} board={got.body} reload={reload} firstPart={firstPart} />;
+  const [read, again1] = useGot(CROWDPOOL_ROUTES.campaign(campaignId), token, isCampaignRead);
+  const [board, again2] = useGot(CROWDPOOL_ROUTES.board(campaignId), token, isEngineBoard);
+  const [deliveries, again3] = useGot(CROWDPOOL_ROUTES.deliveries(campaignId), token, isDeliveries);
+  const [profile] = useGot(CROWDPOOL_ROUTES.profile, token, isProfile);
+  const [variables, again4] = useGot(CROWDPOOL_ROUTES.variables, token, isVariables);
+  const [cash, again5] = useGot(CROWDPOOL_ROUTES.cashTokens, token, isCashTokens);
+  const reload = useCallback(() => {
+    again1();
+    again2();
+    again3();
+    again4();
+    again5();
+  }, [again1, again2, again3, again4, again5]);
+  const room = useMemo(() => {
+    if (read.phase !== "ready" || board.phase !== "ready") return null;
+    return roomReadOf(read.body, board.body, {
+      deliveries: deliveries.phase === "ready" ? deliveries.body.deliveries : null,
+      youId: profile.phase === "ready" ? String(profile.body.id) : null,
+      variables: variables.phase === "ready" ? variables.body : null,
+      cashTokens: cash.phase === "ready" ? cash.body : null,
+      now: new Date(),
+    });
+  }, [read, board, deliveries, profile, variables, cash]);
+  if (read.phase !== "ready") return <NotReady got={read} what={t({ message: "The campaign", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
+  if (board.phase !== "ready") return <NotReady got={board} what={t({ message: "The offers", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
+  if (!room) return null;
+  return <BoardReady token={token} board={room} reload={reload} firstPart={firstPart} />;
 }
 
 /** The room on one board read. Exported for the tests, which hand it a read directly. */
@@ -190,7 +234,11 @@ export function BoardReady({ token, board, reload, firstPart = null }: { token: 
             {board.campaign.shared ? t({ message: "Shared on the hub", context: "the Store, Crowdpool: the share switch is on" }) : t({ message: "Not shared", context: "the Store, Crowdpool: the share switch is off" })}
           </span>
         </div>
-        <p className={HINT}>{t({ message: `Every date and time here is in the village's zone, ${zone}.`, context: "the Store, Crowdpool: the zone every date is written in" })}</p>
+        <p className={HINT} data-crowdpool-zone={board.campaign.zoneKnown ? "village" : "utc"}>
+          {board.campaign.zoneKnown
+            ? t({ message: `Every date and time here is in the village's zone, ${zone}.`, context: "the Store, Crowdpool: the zone every date is written in" })
+            : t({ message: "Every date and time here is in UTC: the campaign's read does not name the village's zone yet.", context: "the Store, Crowdpool: the zone is not served yet" })}
+        </p>
       </section>
 
       <Tallies {...props} />
@@ -217,7 +265,6 @@ export function BoardReady({ token, board, reload, firstPart = null }: { token: 
 function Tallies({ board, fig, w, go }: PartProps) {
   const { t } = useLingui();
   const open = (part: PartKey) => () => go(part);
-  const publicOf = publicTalliesOf(board.settings);
   const floors = fig.accept.floors;
   const sl = fig.tally.shortlisted;
   const shown = fig.shown;
@@ -242,7 +289,6 @@ function Tallies({ board, fig, w, go }: PartProps) {
     <div className="space-y-4">
       <KitTiles label={t({ message: "The tallies", context: "the Store, Crowdpool: the tallies' heading" })} id="cp-tallies">
         {fig.tiers.map((tier) => {
-          const pub = publicOf?.[tier.key];
           const places = tier.places === null ? null : t({ message: plural(tier.places, { one: "# place", other: "# places" }), context: "the Store, Crowdpool: the places a tally holds" });
           const cash = w.money(tier.cashMinor);
           return (
@@ -255,7 +301,7 @@ function Tallies({ board, fig, w, go }: PartProps) {
                 <span data-crowdpool-tally-line={tier.key}>
                   {t({ message: plural(tier.offers, { one: `# offer, ${cash} of it cash`, other: `# offers, ${cash} of it cash` }), context: "the Store, Crowdpool: a tally's line" })}
                   {places ? `. ${places}` : ""}
-                  {pub === undefined ? null : pub ? ` · ${t({ message: "Public", context: "the Store, Crowdpool: a tally shown in public" })}` : ` · ${t({ message: "Admin only", context: "the Store, Crowdpool: a tally kept to the admin side" })}`}
+                  {tier.public ? ` · ${t({ message: "Public", context: "the Store, Crowdpool: a tally shown in public" })}` : ` · ${t({ message: "Admin only", context: "the Store, Crowdpool: a tally kept to the admin side" })}`}
                 </span>
               }
               state="known"
@@ -290,10 +336,22 @@ function Tallies({ board, fig, w, go }: PartProps) {
       </KitTiles>
       <div className={`${CARD} space-y-1`} data-crowdpool-member-sees="">
         <p className="text-sm font-semibold text-foreground">{t({ message: "What the member page shows now", context: "the Store, Crowdpool: the public figures, same moment" })}</p>
-        <p className={HINT} data-crowdpool-member-tier="shortlisted">{t({ message: `Shortlisted: ${shownLine(shown.shortlisted.offers, shown.shortlisted.valueMinor)}`, context: "the Store, Crowdpool: a public figure" })}</p>
-        <p className={HINT} data-crowdpool-member-tier="confirmed">{t({ message: `Confirmed: ${shownLine(shown.confirmed.offers, shown.confirmed.valueMinor)}`, context: "the Store, Crowdpool: a public figure" })}</p>
-        <p className={HINT} data-crowdpool-member-tier="delivered">{t({ message: `Delivered: ${shownLine(shown.delivered.offers, shown.delivered.valueMinor)}`, context: "the Store, Crowdpool: a public figure" })}</p>
-        <p className={HINT}>{t({ message: `Waiting on the person: ${shown.waitingOnPerson}. Both pages read the same offers through the same tally, so these figures agree with the tiles above.`, context: "the Store, Crowdpool: under the public figures" })}</p>
+        {fig.tiers.map((tier) => {
+          const seen = shown[tier.key];
+          return (
+            <p key={tier.key} className={HINT} data-crowdpool-member-tier={tier.key}>
+              {w.tier[tier.key].name}:{" "}
+              {seen === null
+                ? t({ message: "kept to the admin side", context: "the Store, Crowdpool: a tally the village does not show in public" })
+                : shownLine(seen.offers, seen.valueMinor)}
+            </p>
+          );
+        })}
+        <p className={HINT}>
+          {shown.waitingOnPerson === null
+            ? t({ message: "Both pages read the same offers through the same tally, so the public figures agree with the tiles above.", context: "the Store, Crowdpool: under the public figures" })
+            : t({ message: `Waiting on the person: ${shown.waitingOnPerson}. Both pages read the same offers through the same tally, so the public figures agree with the tiles above.`, context: "the Store, Crowdpool: under the public figures" })}
+        </p>
       </div>
     </div>
   );
@@ -321,7 +379,9 @@ function ChasePart({ board, fig, w, go }: PartProps) {
         ))}
       </ul>
       <p className={HINT}>{w.chase[open].line}</p>
-      {ids.length === 0 ? (
+      {!isOffers && fig.deliveries === null ? (
+        <p className={HINT} data-crowdpool-chase-absent={open}>{t({ message: "Deliveries are not served by this village's server yet, so this list cannot be read.", context: "the Store, Crowdpool: a chase list over deliveries not served yet" })}</p>
+      ) : ids.length === 0 ? (
         <p className="text-sm text-foreground" data-crowdpool-chase-empty={open}>{t({ message: "Nothing here now.", context: "the Store, Crowdpool: an empty chase list" })}</p>
       ) : (
         <ul className="space-y-2" data-crowdpool-chase-list={open}>
@@ -338,10 +398,10 @@ function ChasePart({ board, fig, w, go }: PartProps) {
                 </li>
               );
             }
-            const d = fig.deliveries.find((x) => x.row.id === id)!;
+            const d = (fig.deliveries ?? []).find((x) => x.row.id === id)!;
             return (
               <li key={id} className={`${CARD} flex flex-wrap items-center justify-between gap-3`} data-crowdpool-chase-item={id}>
-                <span className="text-sm text-foreground">{nameOf(d.offerId)}: {d.partKind ? w.part[d.partKind as keyof typeof w.part] ?? d.partKind : ""}, {w.money(d.row.valueMinor)}</span>
+                <span className="text-sm text-foreground">{nameOf(d.offerId)}: {w.part[d.partKind as keyof typeof w.part] ?? d.partKind}, {w.money(d.row.valueMinor)}</span>
                 <span className={HINT}>{t({ message: `Due ${w.day(d.row.dueOn)}`, context: "the Store, Crowdpool: a delivery's date" })}</span>
                 <button type="button" className={BTN_SECONDARY} onClick={() => go("deliveries", `cp-delivery-${id}`)}>
                   {t({ message: "Open the delivery", context: "the Store, Crowdpool: a chase list's door" })}

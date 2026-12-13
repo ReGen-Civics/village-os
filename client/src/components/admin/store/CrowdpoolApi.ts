@@ -1,89 +1,178 @@
 /**
- * THE CROWDPOOL ROOM'S ONE DOOR TO THE SERVER (tasks.md section 4, ROOM; plan.md section 4, the admin routes).
- *
- * Every read and every press of the room goes through this file, so when lane ENGINE pushes its routes the room changes
- * here and nowhere else. The routes are plan.md's; the bodies are the crowdpool contract's own shapes
- * (`shared/crowdpool/`, vendored byte-identical): `CampaignSettings`, `ValueTable`, `Offer`, `CampaignNeed`, `Lot`,
- * `LotCategory`. What the contract does not carry (the steward's private facts about an offer, its log, the delivery
- * records, the updates) is typed here as the room reads it, each field named for the table column plan.md section 3
- * gives it. ENGINE may name them differently: this file is the one place that follows.
- *
- * THE ROOM COMPUTES EVERY FIGURE ITSELF, FROM THE CONTRACT. The board read hands over the offers, the settings and the
- * value table, and the room runs `tallyOf`, `acceptAll`, `checkOffer` and the rest on them (CrowdpoolFigures.ts). The
- * member page runs the same functions on the same rows, so a number in the room equals the member page's number for
- * the same moment. A figure the server sends beside the offers is never drawn.
+ * THE CROWDPOOL ROOM'S ONE DOOR TO THE SERVER: lane ENGINE's steward routes (server/routes/crowdpoolAdmin.ts on
+ * `wt/crowdpool-engine`, read at `ecbccd25`), and where they are not served yet, the paths the room asked ENGINE for,
+ * each marked GAP with the request the coordinator relayed.
  *
  * Every route here is behind `requireModule("crowdpool")` and `crowdpool.manage` on the server; the room asks nothing
  * while the module is off (CrowdpoolRoom.tsx).
+ *
+ * THE ROOM COMPUTES EVERY FIGURE ITSELF, FROM THE CONTRACT. It reads the campaign (settings, value table, needs,
+ * updates, agreement) and the board (every sent offer, as the contract's `Offer`, with the steward's facts beside it),
+ * puts them together into one `BoardRead` (`roomReadOf`, pure), and runs `tallyOf`, `acceptAll`, `checkOffer` and the
+ * rest on it (CrowdpoolFigures.ts). The member page runs the same functions on the same rows, so a number in the room
+ * equals the member page's for the same moment. ENGINE's own figures beside the offers are never drawn.
  */
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { moduleOffOf } from "@/lib/moduleOff";
-import type { CampaignNeed, CampaignSettings, Lot, LotCategory, Offer, OfferState, ValueTable } from "@shared/crowdpool/model";
+import type { CampaignApprovals, CampaignNeed, CampaignSettings, CofounderAcknowledgement, Offer, OfferState, PartKind, ValueTable } from "@shared/crowdpool/model";
+import type { OfferCheck } from "@shared/crowdpool/checks";
+import type { LotImport } from "@shared/crowdpool/lots";
 import type { Hold } from "@shared/crowdpool/tokens";
 
-/** plan.md section 4, the steward's routes. */
+const c = encodeURIComponent;
+
+/** ENGINE's steward routes, and the gaps the room asked for. */
 export const CROWDPOOL_ROUTES = {
   campaigns: "/admin/crowdpool/campaigns",
-  campaign: (id: string) => `/admin/crowdpool/campaigns/${encodeURIComponent(id)}`,
-  board: (id: string) => `/admin/crowdpool/campaigns/${encodeURIComponent(id)}/board`,
-  importLots: (id: string, dryRun: boolean) => `/admin/crowdpool/campaigns/${encodeURIComponent(id)}/lots/import${dryRun ? "?dryRun=1" : ""}`,
-  acceptAll: (id: string) => `/admin/crowdpool/campaigns/${encodeURIComponent(id)}/accept-all`,
-  share: (id: string) => `/admin/crowdpool/campaigns/${encodeURIComponent(id)}/share`,
-  updates: (id: string) => `/admin/crowdpool/campaigns/${encodeURIComponent(id)}/updates`,
-  move: (offerId: string) => `/admin/crowdpool/offers/${encodeURIComponent(offerId)}/move`,
-  offerPlace: (offerId: string) => `/admin/crowdpool/offers/${encodeURIComponent(offerId)}/offer-place`,
-  agree: (partId: string) => `/admin/crowdpool/parts/${encodeURIComponent(partId)}/agree`,
-  delivery: (id: string, act: DeliveryAct) => `/admin/crowdpool/deliveries/${encodeURIComponent(id)}/${act}`,
+  campaign: (id: string) => `/admin/crowdpool/campaigns/${c(id)}`,
+  board: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/board`,
+  lots: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/lots`,
+  status: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/status`,
+  agreement: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/agreement`,
+  updates: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/updates`,
+  share: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/share`,
+  acceptAll: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/accept-all`,
+  confirmLots: "/admin/crowdpool/lots/confirm",
+  offer: (id: string) => `/admin/crowdpool/offers/${c(id)}`,
+  move: (id: string) => `/admin/crowdpool/offers/${c(id)}/move`,
+  lot: (id: string) => `/admin/crowdpool/offers/${c(id)}/lot`,
+  agree: (offerId: string, partId: string) => `/admin/crowdpool/offers/${c(offerId)}/parts/${c(partId)}/agree`,
+  offerPlace: (id: string) => `/admin/crowdpool/offers/${c(id)}/offer-place`,
+  /** GAP (R33): the approvals record, append only. */
+  approvals: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/approvals`,
+  /** GAP (Q19, R23): the pinned CSV through ENGINE, as a dry run first. */
+  importLots: (id: string, dryRun: boolean) => `/admin/crowdpool/campaigns/${c(id)}/lots/import${dryRun ? "?dryRun=1" : ""}`,
+  /** GAP (FLOW's deliveries, served by ENGINE). */
+  deliveries: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/deliveries`,
+  delivery: (id: string, act: DeliveryAct) => `/admin/crowdpool/deliveries/${c(id)}/${act}`,
+  /** GAP (R35): the legal switch with its note, and how many held records it would issue. */
+  cashTokens: "/admin/crowdpool/cash-tokens",
+  /** The village's dials, the one store for them (the Greenhouse edits them). */
+  variables: "/admin/variables",
+  /** Who is reading, for the second key. */
+  profile: "/profile",
   /** The map's own masterplan (server/routes/mapMasterplan.ts): the room reads what is kept and never uploads a second way. */
   masterplan: "/map/masterplan",
 } as const;
 
-/** The three presses on a delivery (plan.md section 4). */
+/** The dial keys the room reads. The legal switch is ENGINE's registration (R35); the cash Voice key is ECON's (R36, GAP). */
+export const CASH_TOKENS_DIAL = "crowdpool.cash_tokens_on";
+export const CASH_VOICE_DIAL = "crowdpool.cash_voice_pct";
+/** Where a dial is changed: its own page in the Greenhouse, the one home of every dial. */
+export const dialDoor = (key: string) => `/admin?place=greenhouse&view=dials&variable=${c(key)}`;
+
 export type DeliveryAct = "confirm" | "second-key" | "pause";
 
-/** A campaign's phase, as `crowdpool_campaigns.status` holds it (plan.md section 3). */
+/** A campaign's phase (`crowdpool_campaigns.status`). */
 export const CAMPAIGN_PHASES = ["draft", "open", "accepting", "closed"] as const;
 export type CampaignPhase = (typeof CAMPAIGN_PHASES)[number];
 
-/** One campaign's head: what the list and the room's heading read. */
-export interface CampaignHead {
+// ── What ENGINE answers ─────────────────────────────────────────────────────
+
+/** `GET /admin/crowdpool/campaigns`: one row per campaign. */
+export interface CampaignSummary {
   id: string;
   slug: string;
   title: string;
   status: CampaignPhase;
-  /** Whether "Share on the hub" is on (C2). */
   shared: boolean;
-  /** The village's zone, an IANA name: every date and time the room writes is labelled with it (REC-41). */
-  timeZone: string;
-  /** The village's own disclaimer words (R16), or null for the platform's default. */
-  disclaimer: string | null;
+  mode: CampaignSettings["mode"];
+  problems: string[];
+  updatedAt: string;
 }
 
-/** What only the steward reads about one offer: the private side of `crowdpool_offers` and its holders. */
-export interface OfferFacts {
-  offerId: string;
-  /** The names on the offer (`crowdpool_offer_holders.name`). Steward only; never in a public read. */
-  names: string[];
-  /** When it was sent, ISO; null for a draft. */
-  sentAt: string | null;
-  /** When it first met its minimum (`completed_at`, Q26's tie-break), ISO, or null. */
-  completedAt: string | null;
-  /** The steward's reason for its last answer (`state_reason`). */
-  stateReason: string | null;
-  /** For a decline, the one real alternative offered (research REC-27). */
+/** A campaign whole (ENGINE's `CampaignRecord`). `settings.lots` holds EVERY lot, each with its source and `confirmed`. */
+export interface CampaignRecord {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  status: CampaignPhase;
+  shared: boolean;
+  firstSharedAt: string | null;
+  disclaimer: string | null;
+  ackText: string | null;
+  investorUrl: string | null;
+  answerWithinDays: number | null;
+  settings: CampaignSettings;
+  table: ValueTable;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgreementVersion {
+  id: string;
+  version: number;
+  title: string;
+  body: string;
+  contentHash: string;
+  createdAt: string;
+}
+
+export interface CampaignUpdate {
+  id: string;
+  title: string;
+  body: string;
+  postedAt: string;
+}
+
+export interface StoredNeed extends CampaignNeed {
+  unit: string | null;
+  dueOn: string | null;
+}
+
+/** `GET /admin/crowdpool/campaigns/:id`. The three GAP fields are optional until ENGINE serves them. */
+export interface CampaignRead {
+  campaign: CampaignRecord;
+  problems: string[];
+  needs: StoredNeed[];
+  agreement: AgreementVersion | null;
+  updates: CampaignUpdate[];
+  interest: number;
+  /** GAP: the village's zone (IANA) and its day in that zone. */
+  timeZone?: string;
+  today?: string;
+  /** GAP (R32): the version of the acknowledgement words now in force. */
+  ackVersion?: string;
+  /** GAP (R33): every approvals record, newest first. */
+  approvalsLog?: CampaignApprovals[];
+}
+
+export interface StoredHolder {
+  ref: string;
+  userId: string | null;
+  name: string | null;
+}
+
+/** One sent offer as the steward reads it (ENGINE's `stewardOffer`). */
+export interface StewardOffer {
+  offer: Offer;
+  holders: StoredHolder[];
+  madeBy: { member: boolean; address: string | null };
+  check: OfferCheck;
+  reason: string | null;
   alternative: string | null;
   waitlistPosition: number | null;
-  waitlistedAt: string | null;
+  committedAt: string | null;
+  completedAt: string | null;
   acceptedAt: string | null;
   confirmedAt: string | null;
-  /**
-   * R25: value the offer's people already hold in the village's token, counted toward their minimum, in the campaign's
-   * minor units. Absent while the read does not carry it; then the room says nothing about holdings.
-   */
-  heldValueMinor?: number | null;
+  agreement: { id: string; hash: string } | null;
+  showName: boolean;
+  displayName: string | null;
+  /** GAP (R32): each person the offer names, and their acknowledgement of the words, if any. */
+  acknowledgements?: Array<{ personRef: string; name: string | null; acknowledgement: CofounderAcknowledgement | null }>;
+  /** GAP (K6): the 7-day member notice an act on the steward's own offer opens, when there is no other holder. */
+  notice?: { act: string; opensAt: string; endsAt: string; stoppedAt: string | null } | null;
 }
 
-/** One line of an offer's log (`crowdpool_offer_events`, REC-46): by a role, never a stranger's name. */
+/** `GET /admin/crowdpool/campaigns/:id/board`. The room reads `offers` and `waitlist`; ENGINE's figures are not drawn. */
+export interface EngineBoard {
+  offers: StewardOffer[];
+  waitlist: string[];
+}
+
+/** One line of an offer's log (`GET /admin/crowdpool/offers/:id`, `log`): by a role, never a stranger's name. */
 export interface OfferEvent {
   id: string;
   offerId: string;
@@ -91,46 +180,86 @@ export interface OfferEvent {
   kind: string;
   fromState: OfferState | null;
   toState: OfferState | null;
-  /** The role that pressed ("steward", "co-founder", "the village"), never a person's name. */
   actorRole: string | null;
   note: string | null;
   at: string;
 }
 
-/** One scheduled delivery of a part (`crowdpool_deliveries`). */
+/** GAP: one scheduled delivery, in FLOW's maker shape plus what the steward reads (K8: both dates). */
 export interface DeliveryRow {
   id: string;
   offerId: string;
   partId: string;
-  /** YYYY-MM-DD in the village's zone. */
+  kind: PartKind;
   dueOn: string;
-  /** The scheduled share of the promise, minor units. */
   valueMinor: number;
-  /** When the person said it was delivered, ISO. */
-  saidAt: string | null;
-  confirmedAt: string | null;
-  /** Who recorded it, by name and id, for the second key (REC-38). */
-  confirmedBy: { id: string; name: string } | null;
-  secondKeyBy: { id: string; name: string } | null;
-  pausedAt: string | null;
-  /** What holds its tokens (`routeFor`): the legal ruling for cash (R5), `money_in` while it is unbuilt (K1). */
-  holds: Hold[];
-  /** Token minor units owed for it, or null while the village's rate is blank (R13). */
+  saidDelivered: boolean;
+  confirmed: boolean;
+  paused: boolean;
+  /** The village equity it earns, in the token's own units at `tokenDecimals`; null while the rate is blank. */
   tokenUnits: number | null;
+  /** The token's decimals, from the token registry (village equity is whole units). Absent reads as 0. */
+  tokenDecimals?: number;
+  holds: Hold[];
+  issued: boolean;
+  /** Confirmed, and its units wait on a hold (R35). */
+  held: boolean;
+  recordedBy: { id: string; name: string } | null;
+  secondKeyBy: { id: string; name: string } | null;
+  /** The day it arrived (K8, `received_on`), and the moment its units issued. */
+  receivedOn: string | null;
   issuedAt: string | null;
 }
 
-/** One update posted to the co-founders (`crowdpool_updates`, REC-37). */
-export interface UpdateRow {
-  id: string;
-  title: string;
-  body: string;
-  postedAt: string;
-  /** The role that posted it. */
-  postedBy: string;
+export interface CashTokens {
+  on: boolean;
+  /** Held records that turning the switch on would issue. */
+  heldRecords: number;
 }
 
-/** `GET /api/admin/crowdpool/campaigns/:id/board`: everything the room computes from, in the contract's shapes. */
+// ── What the room computes from ─────────────────────────────────────────────
+
+/** One campaign's head, as the room's heading reads it. */
+export interface CampaignHead {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  status: CampaignPhase;
+  shared: boolean;
+  /** The village's zone. "UTC", and `zoneKnown` false, until ENGINE serves it. */
+  timeZone: string;
+  zoneKnown: boolean;
+  disclaimer: string | null;
+  ackText: string | null;
+  investorUrl: string | null;
+  answerWithinDays: number | null;
+  firstSharedAt: string | null;
+  agreement: AgreementVersion | null;
+  ackVersion: string | null;
+  approvalsLog: CampaignApprovals[] | null;
+}
+
+/** What only the steward reads about one offer, from ENGINE's steward offer. */
+export interface OfferFacts {
+  offerId: string;
+  /** The names on the offer. Steward only; never in a public read. */
+  names: string[];
+  /** Accounts on the offer, so the room can refuse a key on one's own offer before the press (K6, K9). */
+  userIds: string[];
+  committedAt: string | null;
+  completedAt: string | null;
+  stateReason: string | null;
+  alternative: string | null;
+  waitlistPosition: number | null;
+  acceptedAt: string | null;
+  confirmedAt: string | null;
+  /** Null until ENGINE serves acknowledgements (R32). */
+  acknowledgements: StewardOffer["acknowledgements"] | null;
+  notice: StewardOffer["notice"] | null;
+}
+
+/** Everything the room computes from, put together from the reads. */
 export interface BoardRead {
   campaign: CampaignHead;
   settings: CampaignSettings;
@@ -138,51 +267,124 @@ export interface BoardRead {
   needs: CampaignNeed[];
   offers: Offer[];
   facts: OfferFacts[];
-  events: OfferEvent[];
-  deliveries: DeliveryRow[];
-  updates: UpdateRow[];
-  /** The village's day, YYYY-MM-DD in its zone, as the server read it. */
+  /** Null until FLOW's deliveries are served. */
+  deliveries: DeliveryRow[] | null;
+  updates: CampaignUpdate[];
+  /** The village's day, YYYY-MM-DD. */
   today: string;
-  /** Whether the members' comment window before accept all is still open (REC-45). */
+  /** ENGINE's board asks `acceptAll` with no comment window; the room asks it the same way. */
   commentWindowOpen: boolean;
-  /** Who is reading, so the room can refuse the recorder's own second key before the press. */
-  you: { id: string };
+  you: { id: string | null };
+  dials: { cashTokensOn: boolean | null; cashVoicePct: number | null; heldRecords: number | null };
 }
 
-/** The lot import's answer, dry run or not (Q19, R23): the contract's own lot shapes, plus each line it could not read. */
-export interface LotImport {
-  categories: LotCategory[];
-  lots: Lot[];
-  problems: Array<{ line: number; words: string }>;
-  /** False on a dry run; true once the lots were kept. */
-  kept: boolean;
+/** The day in a zone, YYYY-MM-DD. PURE but for the clock handed in. */
+export function dayIn(timeZone: string, at: Date): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at);
+    const v = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+    return `${v("year")}-${v("month")}-${v("day")}`;
+  } catch {
+    return at.toISOString().slice(0, 10);
+  }
 }
 
-/** The map's masterplan record, as far as the room reads it (`MasterplanRecord`, shared/mapFromMasterplan.ts). */
-export interface MasterplanSeen {
-  url: string;
-  originalName: string;
-  filename: string;
-  uploadedAt: string;
+/** The dial value in the variables answer: the same reading the Greenhouse uses (`gardenDialFrom`). PURE. */
+export function dialFrom(body: unknown, key: string): unknown {
+  const categories = (body as { categories?: unknown } | null)?.categories;
+  if (!Array.isArray(categories)) return undefined;
+  for (const cat of categories) {
+    const variables = (cat as { variables?: unknown } | null)?.variables;
+    if (!Array.isArray(variables)) continue;
+    for (const v of variables) {
+      const row = v as { key?: unknown; value?: unknown; default?: unknown } | null;
+      if (row?.key === key) return row.value ?? row.default;
+    }
+  }
+  return undefined;
 }
 
-/** A read, kept with its status, so a refusal, a module that is off and a failure each say what they are. */
+/** The reads, put together into what the room computes from. PURE: the clock comes in. */
+export function roomReadOf(
+  read: CampaignRead,
+  board: EngineBoard,
+  extra: { deliveries: DeliveryRow[] | null; youId: string | null; variables: unknown; cashTokens: CashTokens | null; now: Date },
+): BoardRead {
+  const rec = read.campaign;
+  const zone = read.timeZone && read.timeZone.trim() ? read.timeZone : null;
+  const cashOn = dialFrom(extra.variables, CASH_TOKENS_DIAL);
+  const voice = dialFrom(extra.variables, CASH_VOICE_DIAL);
+  return {
+    campaign: {
+      id: rec.id,
+      slug: rec.slug,
+      title: rec.title,
+      summary: rec.summary,
+      status: rec.status,
+      shared: rec.shared,
+      timeZone: zone ?? "UTC",
+      zoneKnown: zone !== null,
+      disclaimer: rec.disclaimer,
+      ackText: rec.ackText,
+      investorUrl: rec.investorUrl,
+      answerWithinDays: rec.answerWithinDays,
+      firstSharedAt: rec.firstSharedAt,
+      agreement: read.agreement,
+      ackVersion: read.ackVersion ?? null,
+      approvalsLog: read.approvalsLog ?? null,
+    },
+    settings: rec.settings,
+    table: rec.table,
+    needs: read.needs,
+    offers: board.offers.map((s) => s.offer),
+    facts: board.offers.map((s) => ({
+      offerId: s.offer.id,
+      names: s.holders.map((h) => h.name).filter((n): n is string => !!n && n.trim() !== ""),
+      userIds: s.holders.map((h) => h.userId).filter((u): u is string => !!u),
+      committedAt: s.committedAt,
+      completedAt: s.completedAt,
+      stateReason: s.reason,
+      alternative: s.alternative,
+      waitlistPosition: s.waitlistPosition,
+      acceptedAt: s.acceptedAt,
+      confirmedAt: s.confirmedAt,
+      acknowledgements: s.acknowledgements ?? null,
+      notice: s.notice ?? null,
+    })),
+    deliveries: extra.deliveries,
+    updates: read.updates,
+    today: read.today ?? dayIn(zone ?? "UTC", extra.now),
+    commentWindowOpen: false,
+    you: { id: extra.youId },
+    dials: {
+      cashTokensOn: extra.cashTokens ? extra.cashTokens.on : cashOn === undefined ? null : cashOn === true || String(cashOn) === "true",
+      cashVoicePct: voice === undefined || voice === null || !Number.isFinite(Number(voice)) ? null : Number(voice),
+      heldRecords: extra.cashTokens ? extra.cashTokens.heldRecords : null,
+    },
+  };
+}
+
+// ── Reading ─────────────────────────────────────────────────────────────────
+
+/** A read, kept with its status, so a refusal, a module that is off, a route not served yet and a failure each say what they are. */
 export type Got<T> =
   | { phase: "loading" }
   | { phase: "ready"; body: T }
   | { phase: "off"; module: string }
+  | { phase: "absent" }
   | { phase: "refused"; status: number; message: string | null }
   | { phase: "failed"; status: number; message: string | null };
 
-/** What a press came back with. A refusal keeps the server's own words. */
-export type Pressed<T> = { ok: true; body: T } | { ok: false; status: number; message: string | null };
+/** What a press came back with. A refusal keeps the server's code and words. */
+export type Pressed<T> = { ok: true; body: T } | { ok: false; status: number; code: string | null; message: string | null; extra: Record<string, unknown> };
 
-/** The server's answer read into a `Got`. PURE. */
+/** The server's answer read into a `Got`. A 404 that is no module answer is a route not served yet. PURE. */
 export function gotOf<T>(status: number, ok: boolean, body: unknown, isShape: (b: unknown) => b is T): Got<T> {
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
   const off = moduleOffOf(typeof b?.error === "string" ? b.error : null, typeof b?.module === "string" ? b.module : null, "crowdpool");
   if (off !== null) return { phase: "off", module: off };
   if (ok && isShape(body)) return { phase: "ready", body };
+  if (status === 404 && (!b || typeof b.error !== "string" || !/^NO_/.test(b.error))) return { phase: "absent" };
   const message = b ? refusal(b, "") || null : null;
   if (status === 401 || status === 403) return { phase: "refused", status, message };
   return { phase: "failed", status, message };
@@ -207,45 +409,94 @@ export async function send<T>(path: string, token: string, method: "POST" | "PUT
     });
     const body = await r.json().catch(() => null);
     if (r.ok) return { ok: true, body: body as T };
-    return { ok: false, status: r.status, message: body ? refusal(body, "") || null : null };
+    const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+    return { ok: false, status: r.status, code: typeof b.error === "string" ? b.error : null, message: body ? refusal(body, "") || null : null, extra: b };
   } catch {
-    return { ok: false, status: 0, message: null };
+    return { ok: false, status: 0, code: null, message: null, extra: {} };
   }
 }
 
 const isObj = (b: unknown): b is Record<string, unknown> => !!b && typeof b === "object" && !Array.isArray(b);
 
-export const isCampaignList = (b: unknown): b is { campaigns: CampaignHead[] } => isObj(b) && Array.isArray(b.campaigns);
-export const isBoard = (b: unknown): b is BoardRead =>
-  isObj(b) && isObj(b.campaign) && isObj(b.settings) && isObj(b.table) && Array.isArray(b.offers) && Array.isArray(b.facts) && typeof b.today === "string";
+export const isCampaignList = (b: unknown): b is { campaigns: CampaignSummary[] } => isObj(b) && Array.isArray(b.campaigns);
+export const isCampaignRead = (b: unknown): b is CampaignRead => isObj(b) && isObj(b.campaign) && isObj((b.campaign as Record<string, unknown>).settings) && Array.isArray(b.needs) && Array.isArray(b.updates);
+export const isEngineBoard = (b: unknown): b is EngineBoard => isObj(b) && Array.isArray(b.offers);
+export const isOfferWithLog = (b: unknown): b is StewardOffer & { log: OfferEvent[] } => isObj(b) && isObj(b.offer) && Array.isArray(b.log);
+export const isDeliveries = (b: unknown): b is { deliveries: DeliveryRow[] } => isObj(b) && Array.isArray(b.deliveries);
+export const isProfile = (b: unknown): b is { id: string | number } => isObj(b) && (typeof b.id === "string" || typeof b.id === "number");
+export const isVariables = (b: unknown): b is { categories: unknown[] } => isObj(b) && Array.isArray(b.categories);
+export const isCashTokens = (b: unknown): b is CashTokens => isObj(b) && typeof b.on === "boolean" && typeof b.heldRecords === "number";
 export const isMasterplan = (b: unknown): b is { masterplan: MasterplanSeen | null } => isObj(b) && "masterplan" in b;
+
+/** The map's masterplan record, as far as the room reads it (`MasterplanRecord`, shared/mapFromMasterplan.ts). */
+export interface MasterplanSeen {
+  url: string;
+  originalName: string;
+  filename: string;
+  uploadedAt: string;
+}
 
 // ── The presses ─────────────────────────────────────────────────────────────
 
-/** A steward's answer to an offer: shortlist (with a lot, by lots), waitlist or decline, each with a reason (`canMove`). */
+/** The flat campaign body ENGINE reads whole (`readCampaignBody`): every setting, the rate and the village's words. */
+export interface CampaignBody {
+  slug: string;
+  title: string;
+  summary: string | null;
+  mode: CampaignSettings["mode"];
+  currency: string;
+  valuePerSeatMinor: number;
+  minCashPerPlaceMinor: number;
+  maxYears: number;
+  minRoleYears: number;
+  targets: CampaignSettings["targets"];
+  acceptFloors: CampaignSettings["acceptFloors"];
+  confirmWindowDays: number | null;
+  answerWithinDays: number | null;
+  publicFloor: number;
+  behindAfterDays: number | null;
+  commentWindowDays: number | null;
+  closesOn: string | null;
+  extendedTo: string | null;
+  tokensPerUnit: number | null;
+  publicBasis: CampaignSettings["publicBasis"];
+  publicTallies: CampaignSettings["publicTallies"];
+  lotAssignment: CampaignSettings["lotAssignment"];
+  assignmentCriteria: string | null;
+  disclaimer: string | null;
+  ackText: string | null;
+  investorUrl: string | null;
+}
+
+/** A steward's answer: shortlist (with a lot, by lots), waitlist or decline, each with a reason (`canMove`). */
 export interface MoveBody {
   to: OfferState;
   reason: string | null;
   /** For a decline: the one real alternative (REC-27). */
   alternative: string | null;
-  /** By lots: the lot the steward assigns when shortlisting. */
-  lotId: string | null;
+  /** By lots: the lot the steward holds it for when shortlisting; absent leaves it to first come. */
+  lotId?: string;
 }
 
+export const saveCampaign = (token: string, id: string, body: CampaignBody) => send<{ campaign: CampaignRecord; problems: string[] }>(CROWDPOOL_ROUTES.campaign(id), token, "PUT", body);
+export const startCampaign = (token: string, body: { slug: string; title: string; mode: CampaignSettings["mode"] }) => send<{ campaign: CampaignRecord }>(CROWDPOOL_ROUTES.campaigns, token, "POST", body);
+export const moveCampaign = (token: string, id: string, to: "open" | "closed") => send<unknown>(CROWDPOOL_ROUTES.status(id), token, "POST", { to });
+export const recordApprovals = (token: string, id: string, note: string) => send<unknown>(CROWDPOOL_ROUTES.approvals(id), token, "POST", { note });
+export const writeAgreement = (token: string, id: string, title: string, body: string) => send<{ agreement: AgreementVersion }>(CROWDPOOL_ROUTES.agreement(id), token, "POST", { title, body });
 export const moveOffer = (token: string, offerId: string, body: MoveBody) => send<unknown>(CROWDPOOL_ROUTES.move(offerId), token, "POST", body);
-export const offerPlace = (token: string, offerId: string) => send<unknown>(CROWDPOOL_ROUTES.offerPlace(offerId), token, "POST", {});
-/** A steward's agreed value for an appraised part, or the answer to an add-on (REC-18). */
-export const agreePart = (token: string, partId: string, body: { agreedValueMinor?: number | null; addOn?: "accepted" | "declined" }) => send<unknown>(CROWDPOOL_ROUTES.agree(partId), token, "POST", body);
+export const holdLot = (token: string, offerId: string, lotId: string | null) => send<unknown>(CROWDPOOL_ROUTES.lot(offerId), token, "POST", { lotId });
+export const offerPlace = (token: string, offerId: string, lotId: string | null) => send<unknown>(CROWDPOOL_ROUTES.offerPlace(offerId), token, "POST", lotId ? { lotId } : {});
+export const agreePart = (token: string, offerId: string, partId: string, body: { valueMinor?: number | null; addOn?: "accepted" | "declined" }) => send<unknown>(CROWDPOOL_ROUTES.agree(offerId, partId), token, "POST", body);
 /**
- * Accept all shortlisted offers (R4). The room sends the ids its preview listed, so a server whose own list differs
- * refuses instead of emailing someone the steward never saw.
+ * Accept all shortlisted offers (R4). The press carries the list its preview showed (`expect`), and ENGINE refuses
+ * `PREVIEW_STALE` when its own list differs, so nobody is emailed whom the steward never saw.
  */
-export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[]) => send<unknown>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { offerIds });
+export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[]) => send<{ accepted: string[] }>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { expect: offerIds });
 export const pressDelivery = (token: string, id: string, act: DeliveryAct) => send<unknown>(CROWDPOOL_ROUTES.delivery(id, act), token, "POST", {});
 export const setShared = (token: string, campaignId: string, shared: boolean) => send<unknown>(CROWDPOOL_ROUTES.share(campaignId), token, "PUT", { shared });
-export const postUpdate = (token: string, campaignId: string, body: { title: string; body: string }) => send<UpdateRow>(CROWDPOOL_ROUTES.updates(campaignId), token, "POST", body);
-export const saveCampaign = (token: string, campaignId: string, body: { settings: CampaignSettings; table: ValueTable; title: string; disclaimer: string | null }) =>
-  send<unknown>(CROWDPOOL_ROUTES.campaign(campaignId), token, "PUT", body);
-export const startCampaign = (token: string, body: { title: string; slug: string }) => send<CampaignHead>(CROWDPOOL_ROUTES.campaigns, token, "POST", body);
-/** The lot CSV, as text, through ENGINE's import: a dry run first, then the same text kept (Q19). */
+export const postUpdate = (token: string, campaignId: string, body: { title: string; body: string }) => send<unknown>(CROWDPOOL_ROUTES.updates(campaignId), token, "POST", body);
+/** The CSV text through ENGINE's import (GAP): a dry run first, then the same text kept, as drafts to confirm. */
 export const importLots = (token: string, campaignId: string, csv: string, dryRun: boolean) => send<LotImport>(CROWDPOOL_ROUTES.importLots(campaignId, dryRun), token, "POST", { csv });
+export const confirmLots = (token: string, campaignId: string, lotIds: readonly string[]) => send<unknown>(CROWDPOOL_ROUTES.confirmLots, token, "POST", { campaignId, lotIds });
+/** The legal switch, with who, when and a note (R35, GAP). */
+export const setCashTokens = (token: string, on: boolean, note: string) => send<CashTokens>(CROWDPOOL_ROUTES.cashTokens, token, "POST", { on, note });
