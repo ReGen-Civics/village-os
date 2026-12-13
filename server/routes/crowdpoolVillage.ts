@@ -612,7 +612,6 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     const id = await insertOffer(pool(), { campaignId: campaign.id, userId: maker.userId, emailKey: maker.emailKey, body: read.body }, deps.now());
     await appendOfferEvent(pool(), { offerId: id, kind: "created", toState: "draft", actorRole: "the person" }, deps.now());
-    await askHolders(campaign, id, maker);
     const rec = (await offerById(pool(), id))!;
     res.status(201).json(await makerView(pool(), campaign, rec, deps.today()));
   });
@@ -639,7 +638,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     }
     if (!(await replaceOfferBody(pool(), rec.offer.id, read.body, deps.now()))) return no(res, 409, "NOT_EDITABLE");
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, deps.now());
-    await askHolders(campaign, rec.offer.id, maker);
+    // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link.
+    if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
     res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
   });
 
@@ -704,9 +704,10 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   });
 
   /**
-   * K16: a link to each named holder still unconfirmed and never asked. The token leaves only in the event. The
-   * contract's `checkOffer` refuses to send an offer while anybody named is unconfirmed, so the ask goes out from the
-   * draft, on every save. Bounded per maker: a holder past the bound stays unasked and the next save asks again.
+   * K16: a link to each named holder still unconfirmed and never asked. The token leaves only in the event. It goes
+   * out at Send, and on any later edit before shortlisting that names somebody new (K16 timing: an unverified holder
+   * never stops Send; every steward move refuses one). Bounded per maker: a holder past the bound stays unasked and
+   * the next save asks again.
    */
   async function askHolders(campaign: CampaignRecord, offerId: string, maker: Maker): Promise<void> {
     for (const h of await holdersToAsk(pool(), offerId)) {

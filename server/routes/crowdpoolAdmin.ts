@@ -52,9 +52,9 @@ import {
   defaultCampaignSettings,
   offersOpen,
   parseLotCsv,
-  PUBLIC_ROUNDING_MIN_WHOLE,
   agreedValueCeiling,
   canPlace,
+  shortlistCheck,
   unverifiedHolders,
   effectiveTargets,
   inTier,
@@ -262,8 +262,9 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
     closesOn: d(closesOn),
     extendedTo: d(extendedTo),
     publicFloor: n(publicFloor) ?? 3,
-    // R45: not a village setting. The contract's own default until v1.2.3 drops the field.
-    publicRoundingWhole: PUBLIC_ROUNDING_MIN_WHOLE,
+    // K20 (d): raising the per-part cap is a village-tier decision (`crowdpool.part_value_cap`), never a
+    // steward's body. A new campaign has none; an update keeps what is stored.
+    partValueCapWhole: null,
   };
   return {
     ok: true,
@@ -383,6 +384,20 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     no(res, 409, "HOLDER_UNVERIFIED", { offer: rec.offer.id, holders: refs });
     return true;
   };
+  /**
+   * K19 and K16: the contract's `shortlistCheck` on the offer as it would stand (at `lotId` when one is given), before
+   * a steward shortlists it or accepts it. Every person named is verified, every stated part is valued, and the
+   * agreed values plus village equity held reach the place's minimum (at a lot, `LOT_OUT_OF_REACH`, K10's word).
+   */
+  const refuseShortlist = (res: Response, campaign: CampaignRecord, rec: OfferRecord, lotId?: string | null): boolean => {
+    const placed = lotId && rec.offer.place.kind === "lot" ? { ...rec.offer, place: { ...rec.offer.place, assignedLotId: lotId } } : rec.offer;
+    const v = shortlistCheck(placed, campaign.settings, campaign.table);
+    if (v.ok) return false;
+    if (v.code === "HOLDER_UNVERIFIED") no(res, 409, "HOLDER_UNVERIFIED", { offer: rec.offer.id, holders: v.refs });
+    else if (v.code === "VALUE_NOT_AGREED") no(res, 409, "VALUE_NOT_AGREED", { offer: rec.offer.id, parts: v.partIds });
+    else no(res, 409, placed.place.kind === "lot" && placed.place.assignedLotId ? "LOT_OUT_OF_REACH" : "VALUE_BELOW_MINIMUM", { offer: rec.offer.id });
+    return true;
+  };
 
   /** R19, ADV K-9: an offer that ends, or whose lot moves, frees every lease it holds, exactly once. */
   async function endLeases(offerId: string, endedBy: string, keepLotId: string | null = null): Promise<void> {
@@ -481,7 +496,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (await slugTaken(pool(), read.write.slug, c.id)) return no(res, 409, "SLUG_TAKEN");
     const sent = (await offersOfCampaign(pool(), c.id, { withDrafts: false })).length > 0;
     if (sent && (read.write.settings.mode !== c.settings.mode || read.write.settings.currency !== c.settings.currency)) return no(res, 409, "SETTINGS_LOCKED");
-    await updateCampaign(pool(), c.id, read.write, deps.now());
+    // K20 (d): a steward's save keeps the village's own raise of the per-part cap as it stands.
+    await updateCampaign(pool(), c.id, { ...read.write, settings: { ...read.write.settings, partValueCapWhole: c.settings.partValueCapWhole } }, deps.now());
     const back = (await campaignById(pool(), c.id))!;
     res.json({ campaign: back, problems: settingsProblems(back.settings) });
   });
@@ -668,6 +684,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (reason === false || alternative === false) return no(res, 400, "BAD_BODY", { field: reason === false ? "reason" : "alternative" });
     const verdict = canMove(rec.offer.state, to, "steward", reason);
     if (!verdict.ok) return no(res, 409, "NOT_A_MOVE", { code: verdict.code, from: rec.offer.state, to });
+    const lotAsked = to === "shortlisted" && typeof req.body?.lotId === "string" ? (req.body.lotId as string) : null;
     if (to === "shortlisted" && refuseUnverified(res, rec)) return;
     const offers = await offersOfCampaign(pool(), campaign.id, { withDrafts: false });
     const stamps: MoveStamps = { reason, alternative: to === "declined" ? alternative : null };
@@ -678,6 +695,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     } else if (to === "shortlisted" && rec.offer.place.kind === "lot" && rec.offer.place.assignedLotId && heldLots(offers, rec.offer.id).has(rec.offer.place.assignedLotId)) {
       return no(res, 409, "LOT_TAKEN", { field: "lotId" });
     }
+    if (to === "shortlisted" && refuseShortlist(res, campaign, rec, lotAsked)) return;
     if (to === "waitlisted") {
       const asked = req.body?.waitlistPosition;
       const last = Math.max(0, ...offers.filter((x) => x.offer.state === "waitlisted").map((x) => x.waitlistPosition ?? 0));
@@ -815,6 +833,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     } else if (rec.offer.place.kind === "seat" && tally.shortlisted.places >= effectiveTargets(campaign.settings).places) {
       return no(res, 409, "NO_FREE_PLACE");
     }
+    if (refuseShortlist(res, campaign, rec, lotId)) return;
     const asPlaced = rec.offer.place.kind === "lot" ? { ...rec.offer, place: { ...rec.offer.place, assignedLotId: lotId } } : rec.offer;
     const check = checkOffer(asPlaced, campaign.settings, campaign.table, deps.today());
     if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code) });

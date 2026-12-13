@@ -100,22 +100,34 @@ the first time it is sent and never again.
 
 **Every person named is a verified person (K16).** The maker is known by the account or proved
 address they write with. Anybody else an offer names (a household member, an organisation's
-person) gives an address, and each is sent a link from the draft, on every save (the
+person) gives an address, and each is sent a link when the offer is sent (the
 `holder-confirm-requested` event; lane FLOW's mail sends it, and the store keeps only the token's
-sha256), at most `HOLDER_ASKS_PER_HOUR` links an hour per maker. The contract's `checkOffer`
-refuses to send an offer while anybody named is unconfirmed (`HOLDER_UNVERIFIED`), and a steward
-cannot shortlist, value, place or accept one either (`unverifiedHolders`, `canPlace`). An edit
-keeps a confirmation only for the same holder at the same address, so a sent offer cannot take a
-new address: the edit is refused in the contract's words, and the person withdraws and sends anew.
+sha256), at most `HOLDER_ASKS_PER_HOUR` links an hour per maker. An unconfirmed holder never stops
+Send (K16 timing, contract v1.2.3); every steward move refuses one instead (`HOLDER_UNVERIFIED`:
+shortlisting and accepting through `shortlistCheck`, valuing through `unverifiedHolders`, placing
+through `canPlace`). An edit keeps a confirmation only for the same holder at the same address.
+Before shortlisting, a sent offer may name somebody new, who is sent a link at once.
+
+**A stated value counts for the person, an agreed one for the village (K19).** The person's own
+Send check reads what they stated. Everything the village counts (the floors, accept all, the
+tallies, the public figures, `canPlace`) reads only agreed values for goods and help: cash at
+face, a role at the contract's value, and nothing while a part awaits valuation. Shortlisting
+and accepting refuse an offer with a part still at its stated figure (`VALUE_NOT_AGREED`, naming
+the parts), and then re-check the place's minimum on agreed values (`VALUE_BELOW_MINIMUM`, at a
+lot `LOT_OUT_OF_REACH`).
+
+**One part's cap scales with the campaign (K20 (d)).** No part is worth more than ten times the
+largest live place minimum (or the campaign's value per place), in any currency. A village may raise
+it (`part_value_cap_whole`), never lower it. Raising it is a village-tier decision
+(`crowdpool.part_value_cap`), so no steward route writes it, and a steward's settings save keeps
+what is stored.
 
 **The public read is live (R45).** Rye ruled that people guessing who made which offer is
 acceptable, so the campaign read shows the same moment the room does, with no daily snapshot. What
 holds: a public tier shows no totals below the floor of 3 offers (no village sets it lower), and a
 co-founder is named only while their own tick is on, so unticking removes the name at once. The
 read also carries the village's `today`, which the member page passes to `checkOffer` as `asOf`.
-No village sets a rounding step. Contract v1.2.2's `publicTally` still rounds public money down at
-its own default (10,000 whole units). v1.2.3 drops that, and the read becomes exact with no change
-here beyond removing the default.
+Public money is exact: no rounding step (contract v1.2.3).
 
 **Stewards value down, never up (K18).** An agreed value never passes the contract's
 `agreedValueCeiling`: what the person stated for the part (`VALUE_ABOVE_STATED`). Where they

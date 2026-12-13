@@ -24,7 +24,7 @@ import type mysql from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { adminGateWasConsulted, markAdminGate } from "../lib/adminGate";
 import { apiBehindEntrance, pageBehindEntrance } from "../../shared/entrance";
-import { acceptAll, checkOffer, partValue, publicStepMinor, roundDownToStep, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
+import { acceptAll, checkOffer, partValue, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { ackVersionOf, addAgreementVersion, campaignById, insertCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
@@ -144,13 +144,16 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     return id;
   }
 
-  /** Makes and sends an offer for a maker, returning its id. Everybody it names confirms first (K16 is in checkOffer). */
-  async function sent(slug: string, maker: Call, body: unknown) {
+  /**
+   * Makes and sends an offer for a maker, returning its id. The links go out at Send (K16 timing), and unless the test
+   * says otherwise everybody named then presses theirs, so the offer is ready for a steward.
+   */
+  async function sent(slug: string, maker: Call, body: unknown, o: { confirm?: boolean } = {}) {
     const made = await call("POST", `/api/crowdpool/village/${slug}/offers`, { ...maker, body });
     expect(made.status, JSON.stringify(made.body)).toBe(201);
-    await confirmHolders(made.body.offer.id);
     const s = await call("POST", `/api/crowdpool/offers/${made.body.offer.id}/submit`, maker);
     expect(s.status, JSON.stringify(s.body)).toBe(200);
+    if (o.confirm !== false) await confirmHolders(made.body.offer.id);
     return made.body.offer.id as string;
   }
   /** K16: each named holder presses the link they were sent, once. */
@@ -296,14 +299,11 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     }
     const read = await call("GET", "/api/crowdpool/village/seats");
     expect(read.body.tally.offered.offers).toBe(3);
-    // Contract v1.2.2 still rounds DOWN at its own default step (10,000 whole units); v1.2.3 makes this the exact sum.
-    const sum = amounts.reduce((a, b) => a + b, 0);
-    const c = (await campaignById(pool, ids.seats))!;
-    expect(read.body.tally.offered.cashMinor).toBe(roundDownToStep(sum, publicStepMinor(c.settings)));
-    expect(read.body.tally.offered.cashMinor).toBe(60_000_00);
+    // R45: the total is exact and live; still no one offer's own figure.
+    expect(read.body.tally.offered.cashMinor).toBe(amounts.reduce((a, b) => a + b, 0));
     expect(read.body.tally.shortlisted).toBeNull();
     const text = JSON.stringify(read.body);
-    for (const a of [...amounts, sum]) expect(text).not.toContain(String(a));
+    for (const a of amounts) expect(text).not.toContain(String(a));
   });
 
   it("a draft campaign reads as absent", async () => {
@@ -748,8 +748,22 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("PUT", `/api/admin/crowdpool/campaigns/${c.id}`, { user: "u-steward", body: { ...body, publicFloor: 3 } })).status).toBe(200);
   });
 
+  it("K20 (d): the village's raise of the per-part cap is kept through a steward's save, and no steward body sets it", async () => {
+    const c = (await campaignById(pool, ids.seats))!;
+    // The village's raise, as its own decision path would record it.
+    await updateCampaign(pool, c.id, writeOf({ ...c.settings, partValueCapWhole: 9_000_000 }, "seats", {}));
+    const body = { slug: "seats", title: "Seats", mode: "seats", currency: "EUR", valuePerSeatMinor: 5_000_000, targets: { cashMinor: 0, seats: 40 }, publicFloor: 3 };
+    expect((await call("PUT", `/api/admin/crowdpool/campaigns/${c.id}`, { user: "u-steward", body: { ...body, partValueCapWhole: 1 } })).status).toBe(200);
+    expect((await campaignById(pool, c.id))!.settings.partValueCapWhole).toBe(9_000_000);
+    const made = await call("POST", "/api/admin/crowdpool/campaigns", { user: "u-steward", body: { ...body, slug: "seats-new", partValueCapWhole: 9_999_999_999 } });
+    expect(made.status).toBe(201);
+    expect((await campaignById(pool, made.body.campaign.id))!.settings.partValueCapWhole).toBeNull();
+  });
+
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([goodsIn(1_000_00)], { place: { kind: "none" } }));
+    // K19: the goods are valued before any place is offered.
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 1_000_00 } })).status).toBe(200);
     await steward("waitlisted", id, { reason: "waiting" });
     expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
     expect((await call("POST", `/api/crowdpool/offers/${id}/add-ons`, { user: "u-wren", body: { part: cashIn(5_000_00, { id: "c9" }) } })).status).toBe(201);
@@ -814,94 +828,91 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
 
   // ── K16 and the leases ────────────────────────────────────────────────────
 
-  it("K16: an offer naming anybody unconfirmed is not sent; the ask goes out from the draft and a confirmation survives an edit", async () => {
+  it("K16 timing and K19: an offer naming anybody unconfirmed is sent and its links go out; no steward move until each confirms and every stated part is valued", async () => {
     const body = (holders: unknown[]) => bodyOf([roleIn(), goodsIn(10_000_00)], { seatKind: "household", holders });
-    const first = body([{ ref: "self" }, { ref: "h2", name: "Partner", email: "Partner@Example.test" }, { ref: "h3", name: "No address" }]);
-    const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: first });
+    const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: body([{ ref: "self" }, { ref: "h2", name: "Partner", email: "Partner@Example.test" }, { ref: "h3", name: "No address" }]) });
     expect(made.status).toBe(201);
     const id = made.body.offer.id as string;
-    // The draft says why it cannot go, in the contract's words.
-    expect(made.body.check.refusals.filter((r: any) => r.code === "HOLDER_UNVERIFIED").map((r: any) => r.ref)).toEqual(["h2", "h3"]);
+    // A draft asks nobody, and an unconfirmed holder never stops Send.
+    expect(events.filter((e) => e.kind === "holder-confirm-requested" && e.offerId === id)).toEqual([]);
+    expect(made.body.check.refusals.map((r: any) => r.code)).not.toContain("HOLDER_UNVERIFIED");
+    expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).status).toBe(200);
     const asks = events.filter((e) => e.kind === "holder-confirm-requested" && e.offerId === id);
     expect(asks.map((e: any) => [e.holderRef, e.email])).toEqual([["h2", "partner@example.test"]]);
-    const c = (await campaignById(pool, ids.seats))!;
-    const refused = await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" });
-    expect(refused.status).toBe(422);
-    expect(refused.body.codes).toEqual(checkOffer(asOffer(first), c.settings, c.table, "2026-12-12").refusals.map((r) => r.code));
-    expect(refused.body.codes).toContain("HOLDER_UNVERIFIED");
+    // Every steward move refuses while anybody named is unconfirmed.
+    const shortlist = await steward("shortlisted", id);
+    expect(shortlist.status).toBe(409);
+    expect(shortlist.body).toMatchObject({ error: "HOLDER_UNVERIFIED", holders: ["h2", "h3"] });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 5_000_00 } })).body.error).toBe("HOLDER_UNVERIFIED");
     const wrongLink = ["never", "sent", "by", "anyone"].join("-") + "-abcdefgh";
     expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: wrongLink } })).status).toBe(404);
     await confirmHolders(id);
     // The link works once; a second press finds nothing.
     expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: (asks[0] as any).token } })).status).toBe(404);
-    expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).body.check.refusals.filter((r: any) => r.code === "HOLDER_UNVERIFIED").map((r: any) => r.ref)).toEqual(["h3"]);
+    expect((await steward("shortlisted", id)).body).toMatchObject({ error: "HOLDER_UNVERIFIED", holders: ["h3"] });
     // The maker removes the holder with no address; the confirmed one keeps their confirmation through the edit.
     expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: body([{ ref: "self" }, { ref: "h2", name: "Partner", email: "partner@example.test" }]) })).status).toBe(200);
-    expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).status).toBe(200);
+    // K19: the tractor is still at its maker's own figure, so a steward values it before shortlisting.
+    const unvalued = await steward("shortlisted", id);
+    expect(unvalued.status).toBe(409);
+    expect(unvalued.body).toMatchObject({ error: "VALUE_NOT_AGREED", parts: ["g1"] });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 8_000_00 } })).status).toBe(200);
     expect((await steward("shortlisted", id)).status).toBe(200);
   });
 
   it("K16: the holder's link works signed out and hides while the module is off or in preview", async () => {
     // The page the email links to opens for a stranger, as an applicant's confirm link does.
     expect(pageBehindEntrance("/crowdpool/holders/confirm?token=abc")).toBe(false);
-    const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Partner", email: "partner@example.test" }] }) });
-    const ask = events.find((e) => e.kind === "holder-confirm-requested" && e.offerId === made.body.offer.id) as any;
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Partner", email: "partner@example.test" }] }), { confirm: false });
+    const ask = events.find((e) => e.kind === "holder-confirm-requested" && e.offerId === id) as any;
     for (const hidden of ["off", "preview"] as const) {
       lifecycle = hidden;
       const r = await call("POST", "/api/crowdpool/holders/confirm", { body: { token: ask.token } });
       expect([r.status, r.body.error], hidden).toEqual([404, "not_found"]);
     }
-    expect((await offerById(pool, made.body.offer.id))!.holders.find((h) => h.ref === "h2")?.verifiedAt).toBeNull();
+    expect((await offerById(pool, id))!.holders.find((h) => h.ref === "h2")?.verifiedAt).toBeNull();
     lifecycle = "members";
     // Nobody signed in: the token is the only credential.
     expect((await call("POST", "/api/crowdpool/holders/confirm", { user: null, body: { token: ask.token } })).status).toBe(200);
-    expect((await offerById(pool, made.body.offer.id))!.holders.find((h) => h.ref === "h2")?.verifiedAt).not.toBeNull();
-  });
-
-  it("K16's second line: a stored offer with an unconfirmed holder is not shortlisted, valued or placed", async () => {
-    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Partner", email: "partner@example.test" }] }));
-    // A record from before the contract held K16 at sending.
-    await pool.query("UPDATE `crowdpool_offer_holders` SET `verified_at` = NULL WHERE `offer_id` = ? AND `ref` = 'h2'", [id]); // module-review-ok: fixture SQL, an older record
-    const shortlist = await steward("shortlisted", id);
-    expect(shortlist.status).toBe(409);
-    expect(shortlist.body).toMatchObject({ error: "HOLDER_UNVERIFIED", holders: ["h2"] });
-    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 5_000_00 } })).body.error).toBe("HOLDER_UNVERIFIED");
+    expect((await offerById(pool, id))!.holders.find((h) => h.ref === "h2")?.verifiedAt).not.toBeNull();
   });
 
   it("K16 closes the household hole: a steward named on a member's offer is matched by their address, typed or confirmed", async () => {
-    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Sam", email: "sam@example.test" }] }));
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Sam", email: "sam@example.test" }] }), { confirm: false });
+    // Typed, not yet confirmed: the steward is already treated as named on it, the safer side, before K16 answers.
+    expect((await steward("shortlisted", id)).body.error).toBe("OWN_OFFER");
+    // Another holder still waits for the confirmation (K16).
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/move`, { user: "u-other", body: { to: "shortlisted" } })).body.error).toBe("HOLDER_UNVERIFIED");
+    await confirmHolders(id);
     const r = await steward("shortlisted", id);
     expect(r.status).toBe(403);
     expect(r.body.error).toBe("OWN_OFFER");
-    // Typed, not confirmed (an older record): already treated as named on it, the safer side, before K16 answers.
-    await pool.query("UPDATE `crowdpool_offer_holders` SET `verified_at` = NULL WHERE `offer_id` = ? AND `ref` = 'h2'", [id]); // module-review-ok: fixture SQL, an older record
-    expect((await steward("shortlisted", id)).body.error).toBe("OWN_OFFER");
-    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/move`, { user: "u-other", body: { to: "shortlisted" } })).body.error).toBe("HOLDER_UNVERIFIED");
-    await pool.query("UPDATE `crowdpool_offer_holders` SET `verified_at` = ? WHERE `offer_id` = ? AND `ref` = 'h2'", [new Date(), id]); // module-review-ok: fixture SQL, confirmed again
     expect((await call("POST", `/api/admin/crowdpool/offers/${id}/move`, { user: "u-other", body: { to: "shortlisted" } })).status).toBe(200);
   });
 
-  it("an address changed in an edit must be confirmed again: asked again on a draft, refused on a sent offer", async () => {
+  it("an address changed in an edit is asked again: a draft waits for Send, a sent offer is asked at once and waits for the press", async () => {
     const holdersAt = (email: string) => bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Partner", email }] });
     const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: holdersAt("partner@example.test") });
     const id = made.body.offer.id as string;
-    await confirmHolders(id);
     expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: holdersAt("elsewhere@example.test") })).status).toBe(200);
-    expect(events.filter((e) => e.kind === "holder-confirm-requested" && e.offerId === id).map((e: any) => e.email)).toEqual(["partner@example.test", "elsewhere@example.test"]);
-    expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).body.codes).toEqual(["HOLDER_UNVERIFIED"]);
-    await confirmHolders(id);
+    const asked = () => events.filter((e) => e.kind === "holder-confirm-requested" && e.offerId === id).map((e: any) => e.email);
+    expect(asked()).toEqual([]);
     expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).status).toBe(200);
-    // Sent: the same address keeps its confirmation through an edit; a new one is refused in the contract's words.
+    expect(asked()).toEqual(["elsewhere@example.test"]);
+    await confirmHolders(id);
+    // The same address keeps its confirmation through an edit, and nobody is asked again.
     expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: holdersAt("elsewhere@example.test") })).status).toBe(200);
-    const moved = await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: holdersAt("third@example.test") });
-    expect(moved.status).toBe(422);
-    expect(moved.body.codes).toEqual(["HOLDER_UNVERIFIED"]);
-    expect((await offerById(pool, id))!.holders.find((h) => h.ref === "h2")?.emailKey).toBe("elsewhere@example.test");
+    expect(asked()).toEqual(["elsewhere@example.test"]);
+    // Before shortlisting a sent offer may take a new address: it is asked at once, and no steward moves until it confirms.
+    expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: holdersAt("third@example.test") })).status).toBe(200);
+    expect(asked()).toEqual(["elsewhere@example.test", "third@example.test"]);
+    expect((await steward("shortlisted", id)).body).toMatchObject({ error: "HOLDER_UNVERIFIED", holders: ["h2"] });
+    await confirmHolders(id);
+    expect((await steward("shortlisted", id)).status).toBe(200);
   });
 
   it("the confirmation links one maker's saves send are bounded", async () => {
-    const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "P", email: "p0@example.test" }] }) });
-    const id = made.body.offer.id as string;
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "P", email: "p0@example.test" }] }), { confirm: false });
     for (let n = 1; n <= HOLDER_ASKS_PER_HOUR + 5; n++) {
       await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "P", email: `p${n}@example.test` }] }) });
     }
