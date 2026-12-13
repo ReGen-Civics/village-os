@@ -27,6 +27,7 @@ vi.mock("./lib/variables", async (importOriginal) => {
   };
 });
 
+import { writeConfigDocument } from "./repos/appConfigDocs";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import {
   checkLedgerInvariants,
@@ -92,6 +93,8 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 6 });
     await loadTokenRegistry(pool);
+    // The village counts in dollars, the currency these records arrive in, so no cash here names an X6 value.
+    await writeConfigDocument(pool, "brand", { project: { fiatCurrency: "USD" } });
   }, 180_000);
 
   afterAll(async () => {
