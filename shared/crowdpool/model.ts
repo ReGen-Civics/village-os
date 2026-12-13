@@ -24,8 +24,8 @@
  * Clarify questions carry the default this file builds to (spec.md, Clarify).
  *
  * MONEY IS WHOLE MINOR UNITS of the campaign's currency (cents for a two-decimal currency), as integers. A role
- * band is whole units of its own currency (`PayCeiling`, shared/roleCardSections.ts) and is converted once, in
- * `value.ts`.
+ * band is whole units of its own currency (`PayCeiling`, the role card's shape, declared below) and is converted
+ * once, in `value.ts`.
  *
  * WHITE-LABEL. No village's name, figure or currency appears in this folder. "Lot" is the platform's word for a
  * place a co-founder takes; the categories, their names and their prices are the village's own settings. Every
@@ -33,7 +33,18 @@
  *
  * Pure: no Node builtins, no clock, no database.
  */
-import type { PayCeiling } from "../roleCardSections";
+/**
+ * A role's pay ceiling, as its card lists it: the most the role pays in all, in whole units of its own currency, with
+ * a currency code and a period. Never a range. The role card owns this shape (shared/roleCardSections.ts). The
+ * contract declares its own copy rather than importing it, because the card's imports reach the seat settings model
+ * and no value-moving module may reach that, even through a type (shared/seatSettings.boundary.test.ts); the ledger
+ * and the economy read this file. `payCeiling.test.ts` pins the two equal, field for field (v1.2.10).
+ */
+export interface PayCeiling {
+  amount: number;
+  currency: string;
+  per: "month" | "moon" | "year";
+}
 
 /** The least commitment a role is offered at (K12, R8): one step of ten, even when its card sets no minimum. */
 export const MIN_ROLE_COMMITMENT_PCT = 10;
