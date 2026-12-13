@@ -127,6 +127,37 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     expect(view.map((d) => [d.id, d.held])).toEqual([["fd-1", false], ["fd-1b", true]]);
   });
 
+  it("the carry on ENGINE's tables: none kept without its table, then 15 and 16 units for two periods of $15.50 once it exists", async () => {
+    const u = await member("fs-carry", "carry@examples.invalid");
+    const camp = await campaign("fs-carry", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
+    const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
+    const conn = await pool.getConnection();
+    try {
+      // The table ENGINE has been asked for is not here: nothing is read or kept, and nothing throws.
+      expect(await deliveryStore.lockCarry(conn, camp, u)).toBe(0);
+      await deliveryStore.saveCarry(conn, camp, u, 99);
+    } finally {
+      conn.release();
+    }
+    // The table as asked of ENGINE (campaign, person, carry), made here until its migration lands.
+    await q("CREATE TABLE IF NOT EXISTS `crowdpool_token_carry` (`campaign_id` varchar(40) NOT NULL, `user_id` varchar(64) NOT NULL, `carry_minor` bigint NOT NULL DEFAULT 0, `updated_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (`campaign_id`, `user_id`))");
+    await delivery("fc-1", offerId, "p1", "2027-01-31", 1550);
+    await delivery("fc-2", offerId, "p1", "2027-02-28", 1550);
+    await pressDeliveryKey(deps, { deliveryId: "fc-1", by: "fs-steward" });
+    const [[c1]] = (await q("SELECT `carry_minor` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
+    const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals ?? 0;
+    if (dec === 0) {
+      expect(Number(c1.carry_minor)).toBe(50);
+      await pressDeliveryKey(deps, { deliveryId: "fc-2", by: "fs-steward" });
+      const [led] = (await q("SELECT `amount` FROM `token_ledger` WHERE `idempotency_key` IN (?, ?) ORDER BY `amount`", [deliveryKey(offerId, "p1", "fc-1"), deliveryKey(offerId, "p1", "fc-2")])) as any;
+      expect(led.map((r: any) => Number(r.amount))).toEqual([15, 16]);
+      const [[c2]] = (await q("SELECT `carry_minor` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
+      expect(Number(c2.carry_minor)).toBe(0);
+    }
+  });
+
   it("a part named under a holder with no account earns for nobody yet, never for the offer's maker", async () => {
     const maker = await member("fs-maker2", "maker2@examples.invalid");
     const camp = await campaign("fs-noacct", false);
