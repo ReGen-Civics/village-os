@@ -38,6 +38,10 @@
 --   notice_ends_at  when a record in its seven-day member notice may go on
 --                   (the recorder signed it off as the only holder, or nobody
 --                   signed in seven days); a village vote can stop it first
+--   debt_units      what a reversed record still owes back (K17): when its
+--                   reversal could take only the person's free units, the rest
+--                   stands here, the lock standing, and later units above the
+--                   account's locks pay it down. 0 for every other record
 --   posting_key     the one ledger idempotency key the record issues under,
 --                   fixed when it is recorded. The ledger finds the record by
 --                   this key and refuses an issuing posting under any other
@@ -84,6 +88,7 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `units` bigint NOT NULL,
   `units_micro` bigint NOT NULL,
   `issued_units` bigint NULL,
+  `debt_units` bigint NOT NULL DEFAULT 0,
   `rate_snapshot` text NOT NULL,
   `fingerprint` char(64) NOT NULL,
   `status` varchar(24) NOT NULL,

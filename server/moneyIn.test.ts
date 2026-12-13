@@ -61,6 +61,8 @@ import {
   equityProvenance,
   issueMoneyIn,
   issuePendingMoneyIn,
+  moneyInDebts,
+  moneyInFor,
   moneyInRecord,
   recordMoneyIn,
   reverseMoneyIn,
@@ -766,7 +768,7 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       await conserves();
     });
 
-    it("refuses the reversal of a record the lock does not name when it would cut into the lock (finding 2)", async () => {
+    it("takes back only free units when reversing a record the lock does not name, owes the rest with the lock standing, and later units pay it down (K17)", async () => {
       const a = await confirmed({ amountMinor: 100_00 });
       await signOffMoneyIn(pool, { id: a.id, signerId: SIGNER, signoffHolders: HOLDERS });
       const account = memberAccount(a.userId);
@@ -775,10 +777,66 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       await signOffMoneyIn(pool, { id: b.id, signerId: SIGNER, signoffHolders: HOLDERS });
       expect((await postTransfer(pool, { from: account, to: EQUITY_BRIDGE, tokenType: EARNED_EQUITY, amount: 50, source: "equity_claim", idempotencyKey: `door:${randomUUID()}` })).ok).toBe(true);
       const r = await reverseMoneyIn(pool, { id: b.id, by: SIGNER, reason: "bounced" });
-      expect(r).toMatchObject({ ok: false, code: "ledger_refused" });
+      expect(r).toMatchObject({ ok: true });
       expect(await equityOf(a.userId)).toBe(100);
       expect(await lockedUnits(pool, account, EARNED_EQUITY)).toBe(100);
-      expect((await moneyInRecord(pool, b.id))?.status).toBe("issued");
+      const owed = await moneyInRecord(pool, b.id);
+      expect(owed).toMatchObject({ status: "reversed", debtUnits: 50 });
+      // The person sees it on their own records; a steward sees it in the list of debts.
+      expect((await moneyInFor(pool, a.userId)).find((x) => x.id === b.id)?.debtUnits).toBe(50);
+      expect((await moneyInDebts(pool)).find((d) => d.recordId === b.id)).toMatchObject({ userId: a.userId, debtUnits: 50 });
+      // Later units above the lock pay it down, then stop when it is paid.
+      const c = await confirmed({ userId: a.userId, amountMinor: 30_00 });
+      await signOffMoneyIn(pool, { id: c.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      expect((await issuePendingMoneyIn(pool)).debtsPaid).toContain(b.id);
+      expect((await moneyInRecord(pool, b.id))?.debtUnits).toBe(20);
+      expect(await equityOf(a.userId)).toBe(100);
+      const d = await confirmed({ userId: a.userId, amountMinor: 40_00 });
+      await signOffMoneyIn(pool, { id: d.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      await issuePendingMoneyIn(pool);
+      expect((await moneyInRecord(pool, b.id))?.debtUnits).toBe(0);
+      expect(await equityOf(a.userId)).toBe(120);
+      expect((await moneyInDebts(pool)).find((x) => x.recordId === b.id)).toBeUndefined();
+      await conserves();
+    });
+
+    it("takes back what is free above the lock at once, and owes only the rest (K17)", async () => {
+      const a = await confirmed({ amountMinor: 100_00 });
+      await signOffMoneyIn(pool, { id: a.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      const account = memberAccount(a.userId);
+      await lockUnits(pool, { account, tokenType: EARNED_EQUITY, units: 60, lockRef: `lease:${randomUUID()}`, reason: "t", lockedBy: "steward", backedBy: [a.id] });
+      const b = await confirmed({ userId: a.userId, amountMinor: 50_00 });
+      await signOffMoneyIn(pool, { id: b.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      expect((await postTransfer(pool, { from: account, to: EQUITY_BRIDGE, tokenType: EARNED_EQUITY, amount: 70, source: "equity_claim", idempotencyKey: `door:${randomUUID()}` })).ok).toBe(true);
+      expect((await reverseMoneyIn(pool, { id: b.id, by: SIGNER, reason: "bounced" })).ok).toBe(true);
+      expect(await equityOf(a.userId)).toBe(60);
+      expect(await lockedUnits(pool, account, EARNED_EQUITY)).toBe(60);
+      expect((await moneyInRecord(pool, b.id))?.debtUnits).toBe(30);
+      await conserves();
+    });
+
+    it("lets a repayment take no more than the record owes, only from its own person, only in its own namespace (K17)", async () => {
+      const a = await confirmed({ amountMinor: 100_00 });
+      await signOffMoneyIn(pool, { id: a.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      const account = memberAccount(a.userId);
+      await lockUnits(pool, { account, tokenType: EARNED_EQUITY, units: 100, lockRef: `lease:${randomUUID()}`, reason: "t", lockedBy: "steward", backedBy: [a.id] });
+      const b = await confirmed({ userId: a.userId, amountMinor: 50_00 });
+      await signOffMoneyIn(pool, { id: b.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      await postTransfer(pool, { from: account, to: EQUITY_BRIDGE, tokenType: EARNED_EQUITY, amount: 50, source: "equity_claim", idempotencyKey: `door:${randomUUID()}` });
+      await reverseMoneyIn(pool, { id: b.id, by: SIGNER, reason: "bounced" });
+      // Free units arrive from elsewhere, so only the law stands between a repayment and them.
+      await postTransfer(pool, { from: MINT_FAUCET, to: account, tokenType: EARNED_EQUITY, amount: 200, source: "test_seed", idempotencyKey: `seed:${randomUUID()}` });
+      const leg = (over: Record<string, unknown>) => ({ from: account, to: EQUITY_MINT, tokenType: EARNED_EQUITY, amount: 10, source: "money_in_repay", idempotencyKey: keys.moneyInRepay(villageId(), b.id, 50), ...over });
+      const tooMuch = await postTransfer(pool, leg({ amount: 51, idempotencyKey: keys.moneyInRepay(villageId(), b.id, 999) }));
+      expect(tooMuch.ok).toBe(false);
+      expect(tooMuch.error).toMatch(/owes 50/);
+      const someoneElse = person();
+      await postTransfer(pool, { from: MINT_FAUCET, to: memberAccount(someoneElse), tokenType: EARNED_EQUITY, amount: 50, source: "test_seed", idempotencyKey: `seed:${randomUUID()}` });
+      const wrongPerson = await postTransfer(pool, leg({ from: memberAccount(someoneElse) }));
+      expect(wrongPerson.ok).toBe(false);
+      const squat = await postTransfer(pool, { from: account, to: EQUITY_MINT, tokenType: EARNED_EQUITY, amount: 1, source: "exit_settlement", idempotencyKey: keys.moneyInRepay(villageId(), b.id, 49) });
+      expect(squat.ok).toBe(false);
+      expect((await moneyInRecord(pool, b.id))?.debtUnits).toBe(50);
     });
 
     it("refuses a lock that names another person's record as backing it", async () => {
@@ -819,14 +877,15 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(await lockShortfall(pool, memberAccount(b), CREDITS)).toBe(0);
     });
 
-    it("refuses the reversal of a record no lock names when it would cut into a lock", async () => {
+    it("owes back a reversal that a lock naming no record would otherwise cut into, and the lock stands (K17)", async () => {
       const rec = await confirmed({ amountMinor: 80_00 });
       await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
       const account = memberAccount(rec.userId);
       await lockUnits(pool, { account, tokenType: EARNED_EQUITY, units: 80, lockRef: `lease:${randomUUID()}`, reason: "t", lockedBy: "steward" });
-      expect(await reverseMoneyIn(pool, { id: rec.id, by: SIGNER, reason: "never arrived" })).toMatchObject({ ok: false, code: "ledger_refused" });
+      expect((await reverseMoneyIn(pool, { id: rec.id, by: SIGNER, reason: "never arrived" })).ok).toBe(true);
       expect(await lockShortfall(pool, account, EARNED_EQUITY)).toBe(0);
       expect(await equityOf(rec.userId)).toBe(80);
+      expect((await moneyInRecord(pool, rec.id))?.debtUnits).toBe(80);
     });
 
     it("is idempotent on its reference and refuses to re-use a released one", async () => {

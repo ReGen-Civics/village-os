@@ -153,3 +153,13 @@ export async function locksReleasedBy(db: Db, releasedBy: string): Promise<UnitL
   const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM unit_locks WHERE released_by = ? ORDER BY locked_at, id`, [releasedBy]);
   return rows.map(toRow);
 }
+
+/** The units standing locks on an account and token hold that one money-in record backs. A reader's plain sum. */
+export async function lockedUnitsBackedBy(db: Db, accountId: string, tokenType: string, recordId: string): Promise<{ ids: string[]; units: number }> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT l.id, l.units FROM unit_locks l JOIN unit_lock_backing b ON b.lock_id = l.id " +
+      "WHERE l.account_id = ? AND l.token_type = ? AND l.released_at IS NULL AND b.record_id = ?",
+    [accountId, tokenType, recordId],
+  );
+  return { ids: rows.map((r) => String(r.id)), units: rows.reduce((sum, r) => sum + Number(r.units), 0) };
+}

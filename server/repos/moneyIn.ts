@@ -29,6 +29,7 @@ export interface MoneyInRow {
   units: number;
   unitsMicro: number;
   issuedUnits: number | null;
+  debtUnits: number;
   rateSnapshot: string;
   fingerprint: string;
   status: string;
@@ -47,7 +48,7 @@ export interface MoneyInRow {
 
 const COLUMNS =
   "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
-  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, units_micro, issued_units, rate_snapshot, fingerprint, " +
+  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, units_micro, issued_units, debt_units, rate_snapshot, fingerprint, " +
   "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
 
 const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
@@ -71,6 +72,7 @@ function toRow(r: RowDataPacket): MoneyInRow {
     units: Number(r.units),
     unitsMicro: Number(r.units_micro),
     issuedUnits: r.issued_units == null ? null : Number(r.issued_units),
+    debtUnits: Number(r.debt_units ?? 0),
     rateSnapshot: String(r.rate_snapshot),
     fingerprint: String(r.fingerprint),
     status: String(r.status),
@@ -259,4 +261,16 @@ export async function heldMoneyInByEarmark(db: Db): Promise<Array<{ earmark: str
     "SELECT earmark, COUNT(*) AS n, COALESCE(SUM(units_micro), 0) AS micro FROM money_in WHERE status = 'held' GROUP BY earmark ORDER BY earmark",
   );
   return rows.map((r) => ({ earmark: String(r.earmark ?? ""), records: Number(r.n), unitsMicro: Number(r.micro) }));
+}
+
+/** Set a reversed record's outstanding debt, only from the value the caller read (compare-and-set). */
+export async function setMoneyInDebt(db: Db, id: string, from: number, to: number): Promise<boolean> {
+  const [res] = await db.query<ResultSetHeader>("UPDATE money_in SET debt_units = ? WHERE id = ? AND debt_units = ?", [to, id, from]);
+  return res.affectedRows === 1;
+}
+
+/** Ids of records that still owe units back, oldest arrival first. */
+export async function moneyInIdsWithDebt(db: Db): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM money_in WHERE debt_units > 0 ORDER BY received_on, recorded_at, id");
+  return rows.map((r) => String(r.id));
 }

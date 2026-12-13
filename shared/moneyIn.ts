@@ -62,6 +62,16 @@ export const MONEY_IN_SOURCES: readonly string[] = Object.freeze([
   CROWDPOOL_GOODS_SOURCE,
 ]);
 
+/**
+ * Ledger source of units a reversed record takes back from the person's FREE
+ * units, now or later (coordinator ruling K17). When reversing a record would
+ * cut into a lock that record does not back, the reversal takes what is free,
+ * the rest stands as the record's `debt_units`, and units that later land above
+ * the account's locks pay it down, all under this source. The ledger binds it to
+ * the `money-in-repay:` key namespace and to the record's own debt.
+ */
+export const MONEY_IN_REPAY_SOURCE = "money_in_repay" as const;
+
 /** The ledger source for a record: the door the value came through, then what it was. */
 export function moneyInSource(kind: MoneyInKind, form: MoneyInForm): string {
   if (kind === "investment") return INVESTMENT_EQUITY_SOURCE;

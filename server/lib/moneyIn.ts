@@ -83,15 +83,18 @@ import {
   moneyInRowByDedupeKey,
   moneyInRowById,
   moneyInRowsForUser,
+  moneyInIdsWithDebt,
   moveMoneyIn,
   setCarryMicro,
+  setMoneyInDebt,
   type MoneyInRow,
 } from "../repos/moneyIn";
-import { locksReleasedBy } from "../repos/unitLocks";
+import { lockedUnitsBackedBy, lockedUnitsNow, locksReleasedBy, releaseLocksByIds } from "../repos/unitLocks";
 import { clawbacksToFaucet, mintedBySource, sourcesOfKeys } from "../repos/voiceLedger";
 import { cashTokensOn } from "./cashSwitch";
 import { EARNED_EQUITY, EQUITY_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
-import { lockLedgerAccounts, memberAccount, originalKeyOf, postTransferOn, tokenDef } from "./ledger";
+import { balanceOf, lockLedgerAccounts, memberAccount, originalKeyOf, postTransferOn, tokenDef } from "./ledger";
+import { MONEY_IN_REPAY_SOURCE } from "../../shared/moneyIn";
 
 export { CASH_TOKENS_DIAL, cashTokensOn } from "./cashSwitch";
 
@@ -151,6 +154,13 @@ export interface MoneyInRecord {
   unitsMicro: number;
   /** What actually posted when it issued: the exact units plus the person's carry, floored. Null before issue. */
   issuedUnits: number | null;
+  /**
+   * What a reversed record still owes back (K17): its reversal could take only the
+   * person's free units, so the rest stands here and later units above the
+   * account's locks pay it down. 0 for every other record. The person reads it on
+   * their own records; a steward reads every one through `moneyInDebts`.
+   */
+  debtUnits: number;
   /** The ledger source the units issue under: the door the value came through. */
   source: string;
   status: MoneyInStatus;
@@ -191,6 +201,7 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
     units: r.units,
     unitsMicro: r.unitsMicro,
     issuedUnits: r.issuedUnits,
+    debtUnits: r.debtUnits,
     source: isKind(kind) && isForm(form) ? moneyInSource(kind, form) : "",
     status: (isStatus(r.status) ? r.status : "awaiting_holder_yes") as MoneyInStatus,
     fingerprint: r.fingerprint,
@@ -722,6 +733,8 @@ export interface PendingOutcome {
   reheld: string[];
   issued: string[];
   refused: Array<{ id: string; error: string }>;
+  /** Reversed records whose debt a repayment paid down in this run (K17). */
+  debtsPaid: string[];
 }
 
 /**
@@ -730,7 +743,7 @@ export interface PendingOutcome {
  * times: every move is a compare-and-set and every issue is keyed.
  */
 export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): Promise<PendingOutcome> {
-  const out: PendingOutcome = { noticeEnded: [], released: [], reheld: [], issued: [], refused: [] };
+  const out: PendingOutcome = { noticeEnded: [], released: [], reheld: [], issued: [], refused: [], debtsPaid: [] };
   const switchOn = cashTokensOn();
   // A member notice that ran its seven days with no vote stopping it goes on, into a hold or to issue.
   for (const id of await moneyInIdsInStatus(pool, ["in_notice"])) {
@@ -756,6 +769,7 @@ export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): P
     if (issued.ok) out.issued.push(id);
     else out.refused.push({ id, error: issued.error });
   }
+  out.debtsPaid = await collectMoneyInDebts(pool);
   return out;
 }
 
@@ -804,16 +818,34 @@ export async function reverseMoneyIn(pool: Pool, input: { id: string; by: string
   }
   const issued = current.issuedUnits ?? 0;
   let duplicate = false;
+  /*
+   * K17. Taking the units back must leave every lock this record does NOT back
+   * standing. When it can, the whole issue is undone through the ledger's
+   * clawback (which releases any lock this record backs, if it cuts into one).
+   * When it cannot, the reversal takes only what is free above those locks, the
+   * rest stands as the record's debt, and the locks stand.
+   */
   if (issued > 0) {
-    const undone = await reverse(pool, current.postingKey, {
-      from: memberAccount(current.userId),
-      to: EQUITY_MINT,
-      tokenSlug: current.tokenSlug,
-      amount: issued,
-      note: reason.slice(0, 200),
-    });
-    if (!undone.ok) return refuse("ledger_refused", undone.error);
-    duplicate = undone.duplicate;
+    const account = memberAccount(current.userId);
+    const balance = await balanceOf(pool, account, current.tokenSlug);
+    const locked = await lockedUnitsNow(pool, account, current.tokenSlug);
+    const backed = await lockedUnitsBackedBy(pool, account, current.tokenSlug, current.id);
+    if (balance - issued >= locked - backed.units) {
+      const undone = await reverse(pool, current.postingKey, {
+        from: account,
+        to: EQUITY_MINT,
+        tokenSlug: current.tokenSlug,
+        amount: issued,
+        note: reason.slice(0, 200),
+      });
+      if (!undone.ok) return refuse("ledger_refused", undone.error);
+      duplicate = undone.duplicate;
+    } else {
+      const partial = await reverseIntoDebt(pool, current, issued, ending);
+      if (!partial.ok) return partial;
+      await tellLeaseOwners(pool, current.id, reason);
+      return { ok: true, duplicate: false, record: toRecord((await moneyInRowById(pool, current.id)) as MoneyInRow) };
+    }
   }
   // The status and the carry move together, under the same locks an issue takes.
   for (let attempt = 1; ; attempt++) {
@@ -839,6 +871,132 @@ export async function reverseMoneyIn(pool: Pool, input: { id: string; by: string
   }
   await tellLeaseOwners(pool, current.id, reason);
   return { ok: true, duplicate, record: toRecord((await moneyInRowById(pool, current.id)) as MoneyInRow) };
+}
+
+/**
+ * A REVERSAL THAT LEAVES A DEBT (K17), in one transaction: the record ends
+ * `reversed` owing everything it issued, takes back what is free above the locks
+ * it does not back (releasing any lock it does back that this cuts into), and
+ * owes the rest. Its carry comes back as with any reversal.
+ */
+async function reverseIntoDebt(
+  pool: Pool,
+  record: MoneyInRow,
+  issued: number,
+  ending: { endedAt: Date; endedBy: string; endReason: string; dedupeKey: string },
+): Promise<{ ok: true } | MoneyInRefusal> {
+  const account = memberAccount(record.userId);
+  for (let attempt = 1; ; attempt++) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await lockLedgerAccounts(conn, EQUITY_MINT, account);
+      const row = await lockedMoneyInRowById(conn, record.id);
+      if (!row || row.status !== "issued") {
+        await conn.rollback();
+        return { ok: true };
+      }
+      const balance = await balanceOf(conn, account, row.tokenSlug);
+      const locked = await lockedUnitsNow(conn, account, row.tokenSlug);
+      const backed = await lockedUnitsBackedBy(conn, account, row.tokenSlug, row.id);
+      const take = Math.max(0, Math.min(issued, balance - (locked - backed.units)));
+      const carry = await lockedCarryMicro(conn, row.userId, row.tokenSlug);
+      await setCarryMicro(conn, row.userId, row.tokenSlug, carry - (row.unitsMicro - issued * MICRO));
+      await moveMoneyIn(conn, row.id, "issued", "reversed", ending);
+      await setMoneyInDebt(conn, row.id, 0, issued);
+      if (take > 0) {
+        // What it takes from units a lock of its own holds frees that lock: the lease behind it is short now.
+        if (backed.ids.length > 0 && balance - take < locked) await releaseLocksByIds(conn, backed.ids, `reversal:${row.id}`, new Date());
+        const posted = await postTransferOn(conn, {
+          from: account,
+          to: EQUITY_MINT,
+          tokenType: row.tokenSlug,
+          amount: take,
+          source: MONEY_IN_REPAY_SOURCE,
+          sourceRef: row.id,
+          description: "Units taken back: the money behind them never arrived",
+          idempotencyKey: keys.moneyInRepay(villageId(), row.id, issued),
+        });
+        if (!posted.ok) {
+          await conn.rollback();
+          return refuse("ledger_refused", posted.error ?? "the ledger refused the repayment");
+        }
+        await setMoneyInDebt(conn, row.id, issued, issued - take);
+      }
+      await conn.commit();
+      return { ok: true };
+    } catch (e) {
+      try { await conn.rollback(); } catch { /* already rolled back */ }
+      if (!lostConcurrencyRace(e) || attempt >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 25 * attempt + Math.floor(Math.random() * 25)));
+    } finally {
+      conn.release();
+    }
+  }
+}
+
+/**
+ * Pay down every reversed record's debt from units that have since landed above
+ * the person's locks (K17), oldest first. Safe to run any number of times: each
+ * repayment is keyed on the debt it started from, and the debt only falls.
+ */
+export async function collectMoneyInDebts(pool: Pool): Promise<string[]> {
+  const paid: string[] = [];
+  for (const id of await moneyInIdsWithDebt(pool)) {
+    const first = await moneyInRowById(pool, id);
+    if (!first) continue;
+    const account = memberAccount(first.userId);
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await lockLedgerAccounts(conn, EQUITY_MINT, account);
+      const row = await lockedMoneyInRowById(conn, id);
+      const owed = row?.debtUnits ?? 0;
+      if (!row || owed <= 0) {
+        await conn.rollback();
+        continue;
+      }
+      const free = (await balanceOf(conn, account, row.tokenSlug)) - (await lockedUnitsNow(conn, account, row.tokenSlug));
+      const take = Math.max(0, Math.min(owed, free));
+      if (take <= 0) {
+        await conn.rollback();
+        continue;
+      }
+      const posted = await postTransferOn(conn, {
+        from: account,
+        to: EQUITY_MINT,
+        tokenType: row.tokenSlug,
+        amount: take,
+        source: MONEY_IN_REPAY_SOURCE,
+        sourceRef: row.id,
+        description: "Units taken back: the money behind them never arrived",
+        idempotencyKey: keys.moneyInRepay(villageId(), row.id, owed),
+      });
+      if (!posted.ok) {
+        await conn.rollback();
+        continue;
+      }
+      await setMoneyInDebt(conn, row.id, owed, owed - take);
+      await conn.commit();
+      paid.push(id);
+    } catch (e) {
+      try { await conn.rollback(); } catch { /* already rolled back */ }
+      if (!lostConcurrencyRace(e)) throw e;
+    } finally {
+      conn.release();
+    }
+  }
+  return paid;
+}
+
+/** Every reversed record that still owes units back: what a steward reads (K17). The person reads their own. */
+export async function moneyInDebts(pool: Pool): Promise<Array<{ recordId: string; userId: string; debtUnits: number; tokenSlug: string; receivedOn: string; endReason: string | null }>> {
+  const out = [];
+  for (const id of await moneyInIdsWithDebt(pool)) {
+    const r = await moneyInRowById(pool, id);
+    if (r && r.debtUnits > 0) out.push({ recordId: r.id, userId: r.userId, debtUnits: r.debtUnits, tokenSlug: r.tokenSlug, receivedOn: r.receivedOn, endReason: r.endReason });
+  }
+  return out;
 }
 
 /** Tell the lease's owner about every lock a record's reversal released. Safe to call again. */

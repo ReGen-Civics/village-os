@@ -54,8 +54,8 @@ import {
 } from "../repos/tokenLedger";
 import { refusalWords } from "./refuse";
 import { USAGE_EXPIRED, USAGE_EXPIRY_SOURCE, parseExpiryPolicy, type ExpiryPolicy } from "../../shared/usageCredits";
-import { MICRO, MONEY_IN_SOURCES, canonicalLockRef, holdsFor, moneyInSource, isForm, isKind } from "../../shared/moneyIn";
-import { lockedMoneyInRowByPostingKey } from "../repos/moneyIn";
+import { MICRO, MONEY_IN_REPAY_SOURCE, MONEY_IN_SOURCES, canonicalLockRef, holdsFor, moneyInSource, isForm, isKind } from "../../shared/moneyIn";
+import { lockedMoneyInRowById, lockedMoneyInRowByPostingKey } from "../repos/moneyIn";
 import {
   activeLockedUnits,
   activeLocksBackedBy,
@@ -746,6 +746,26 @@ function validateLeg(input: TransferInput): { tokenType: string; amount: number 
   }
 
   /*
+   * A REVERSED RECORD'S REPAYMENT (K17) is bound the same way: `money_in_repay`
+   * lives in the `money-in-repay:` namespace and nothing else does, and it never
+   * carries a debt proof, so it can take only units above the account's locks.
+   */
+  if (foldedSource === MONEY_IN_REPAY_SOURCE && input.source !== MONEY_IN_REPAY_SOURCE) {
+    return { error: `source ${JSON.stringify(input.source)} differs only in case or whitespace from "${MONEY_IN_REPAY_SOURCE}"` };
+  }
+  const inRepayNamespace = /^\s*money-in-repay:/i.test(key);
+  if (inRepayNamespace !== (input.source === MONEY_IN_REPAY_SOURCE)) {
+    return {
+      error: inRepayNamespace
+        ? `idempotency key ${JSON.stringify(key.slice(0, 60))} is in the money-in-repay: namespace, which only a reversed record's repayment uses`
+        : `source "${MONEY_IN_REPAY_SOURCE}" is posted only under a reversed record's repayment key`,
+    };
+  }
+  if (input.source === MONEY_IN_REPAY_SOURCE && input.allowNegative !== undefined) {
+    return { error: "a money-in repayment never carries a debt proof: it takes only free units" };
+  }
+
+  /*
    * The debt capability. Refused BEFORE any transaction opens, which is the
    * only refusal worth having: a caller who reaches this with `true`, with a
    * hand-built object, or with the wrong proof for its source moves nothing
@@ -1131,6 +1151,32 @@ async function moneyInRefusal(
 }
 
 /**
+ * THE REPAYMENT LAW (coordinator ruling K17). A repayment takes units from a
+ * person back to the faucet, so it must name a reversed record by its id, come
+ * from that record's own person, in its token, to a faucet, and take no more than
+ * the debt the record still shows. Money in lowers the debt in the same
+ * transaction, after this check. The unit-lock law still runs on it, with no
+ * debt proof to pass it, so it can only ever take free units.
+ */
+async function moneyInRepayRefusal(
+  conn: PoolConnection,
+  input: TransferInput,
+  tokenType: string,
+  amount: number,
+  toFaucet: boolean,
+): Promise<string | null> {
+  const parts = input.idempotencyKey.split(":");
+  const row = parts.length === 4 ? await lockedMoneyInRowById(conn, parts[2]) : null;
+  if (!row) return `no reversed money-in record owes units under ${JSON.stringify(input.idempotencyKey.slice(0, 80))}`;
+  if (row.status !== "reversed" || row.debtUnits <= 0) return `money-in record ${row.id} owes nothing back`;
+  if (input.from !== memberAccount(row.userId)) return `money-in record ${row.id} is repaid only from its own person's account`;
+  if (tokenType !== row.tokenSlug) return `money-in record ${row.id} is repaid in ${row.tokenSlug}`;
+  if (!toFaucet) return `money-in record ${row.id} is repaid to the token's faucet`;
+  if (amount > row.debtUnits) return `money-in record ${row.id} owes ${row.debtUnits}, and this posting takes ${amount}`;
+  return null;
+}
+
+/**
  * THE UNIT-LOCK LAW (crowdpool ruling R19, Rye: "while they have the lease
  * those tokens are "locked" from transfer though still getting rights").
  *
@@ -1317,6 +1363,11 @@ async function postTransferInside(
   // A single leg mirrors nothing that has a sibling: that is question 5.
   if (input.source === "reversal") {
     const refusal = await clawbackRefusal(conn, input, tokenType, amount, null, snapshot);
+    if (refusal) return { ok: false, duplicate: false, toBalance: 0, error: refusal };
+  }
+
+  if (input.source === MONEY_IN_REPAY_SOURCE) {
+    const refusal = await moneyInRepayRefusal(conn, input, tokenType, amount, accounts.get(input.to)?.faucet === true);
     if (refusal) return { ok: false, duplicate: false, toBalance: 0, error: refusal };
   }
 
@@ -1625,7 +1676,7 @@ async function postTransferPairOnce(
     if (leg.allowNegative) return fail("allowNegative is illegal in a paired post: a swap may never create debt");
     // A money-in record issues one leg under its own key. Nothing about it is
     // a pair, and the money-in law is written once, in the single-leg poster.
-    if (MONEY_IN_SOURCES.includes(String(leg.source ?? "").trim().toLowerCase())) {
+    if ([...MONEY_IN_SOURCES, MONEY_IN_REPAY_SOURCE].includes(String(leg.source ?? "").trim().toLowerCase())) {
       return fail("a money-in issue is a single posting under its record's own key, never one leg of a pair");
     }
   }
