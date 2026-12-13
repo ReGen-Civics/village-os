@@ -2,7 +2,7 @@
  * The tally, the cash per open place, accept all and the public view. Controls in tasks.md (SPEC-C15 to C20).
  */
 import { describe, expect, it } from "vitest";
-import { acceptAll, assignLotsFirstCome, cashPerOpenPlace, lotConflicts, needFill, preferenceQueue, publicCashPerOpenPlace, publicTally, tallyOf, tallyReconciles, toTallyRow, waitlistOrder, type TallyRow } from "./tally";
+import { acceptAll, assignLotsFirstCome, cashPerOpenPlace, floorOf, lotConflicts, needFill, preferenceQueue, publicCashPerOpenPlace, publicStepMinor, publicTally, roundDownToStep, tallyOf, tallyReconciles, toTallyRow, waitlistOrder, type TallyRow } from "./tally";
 import type { Offer } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -272,5 +272,91 @@ describe("first come, first served (R27, R29 item 2) [SPEC-C35]", () => {
   it("an offer that never committed comes after every one that did", () => {
     const plan = assignLotsFirstCome([c("a", null, ["a1"]), c("z", "2027-03-01T00:00:00Z", ["a1"])], s, []);
     expect(plan.assigned).toEqual([{ offerId: "z", lotId: "a1", rank: 1 }]);
+  });
+});
+
+describe("the public floor is never below 3 (K12) [SPEC-C76]", () => {
+  const two = [offer([full(), cash(10_000)], { id: "a", state: "confirmed" }), offer([full(), cash(10_000)], { id: "b", state: "confirmed" })];
+
+  it("a village's floor of 1, 0 or nonsense reads as 3", () => {
+    for (const publicFloor of [1, 0, -1, Number.NaN, 2.9]) {
+      const s = settings({ publicFloor });
+      const p = publicTally(tallyOf(rows(two, s)), s);
+      expect(p.floor).toBe(3);
+      expect(p.confirmed).toMatchObject({ offers: 2, valueMinor: null, cashMinor: null });
+    }
+    expect(floorOf(settings({ publicFloor: 5 }))).toBe(5);
+  });
+});
+
+describe("public money rounds down to the village's step, never finer than 10,000 (K11) [SPEC-C77 to C79]", () => {
+  const three = [
+    offer([full(), cash(7_000)], { id: "a", state: "confirmed" }),
+    offer([full(), cash(3_000)], { id: "b", state: "confirmed" }),
+    offer([full(), cash(5_500)], { id: "c", state: "confirmed" }),
+  ];
+
+  it("counts stay exact, money rounds down, and admin keeps the exact figure", () => {
+    const t = tallyOf(rows(three));
+    expect(t.confirmed.cashMinor).toBe(EUR(15_500));
+    const p = publicTally(t, settings());
+    expect(p.confirmed).toMatchObject({ offers: 3, places: 3, cashMinor: EUR(10_000), valueMinor: EUR(550_000) });
+    // 3 x 180,000 of roles and 15,500 of cash is 555,500: public 550,000.
+  });
+
+  it("a village may round coarser, never finer", () => {
+    const t = tallyOf(rows(three));
+    expect(publicTally(t, settings({ publicRoundingWhole: 1_000 })).confirmed?.cashMinor).toBe(EUR(10_000));
+    expect(publicTally(t, settings({ publicRoundingWhole: Number.NaN })).confirmed?.cashMinor).toBe(EUR(10_000));
+    expect(publicTally(t, settings({ publicRoundingWhole: 50_000 })).confirmed?.cashMinor).toBe(0);
+    expect(publicStepMinor(settings({ publicRoundingWhole: 25_000 }))).toBe(EUR(25_000));
+  });
+
+  it("one more offer of 5,000 moves no public figure, so it cannot be read off the difference", () => {
+    const before = publicTally(tallyOf(rows(three)), settings());
+    const after = publicTally(tallyOf(rows([...three, offer([cash(4_000)], { id: "d", state: "confirmed" })])), settings());
+    expect(after.confirmed?.cashMinor).toBe(before.confirmed?.cashMinor);
+    expect(after.confirmed?.offers).toBe(4);
+  });
+
+  it("the public cash still needed is worked from the rounded cash", () => {
+    const c = publicCashPerOpenPlace(settings(), tallyOf(rows(three)));
+    expect(c.cashStillNeededMinor).toBe(EUR(900_000) - EUR(10_000));
+  });
+
+  it("rounding refuses nonsense", () => {
+    expect(roundDownToStep(-5, 100)).toBe(0);
+    expect(roundDownToStep(Number.NaN, 100)).toBe(0);
+    expect(roundDownToStep(250, 0)).toBe(0);
+    expect(roundDownToStep(250, 100)).toBe(200);
+  });
+});
+
+describe("first come compares instants, never text (K12) [SPEC-C80, C81]", () => {
+  const s = lotSettings();
+  const c = (offerId: string, committedAt: string) => ({ offerId, categoryId: "cat-a", preferredLotIds: ["a1"], committedAt, reachMinor: EUR(180_000) });
+
+  it("an offset or a fraction of a second never jumps the line", () => {
+    // 10:15Z is earlier than 05:30-05:00 (10:30Z), though the text sorts the other way.
+    expect(assignLotsFirstCome([c("late", "2027-01-01T05:30:00-05:00"), c("early", "2027-01-01T10:15:00Z")], s, []).assigned).toEqual([{ offerId: "early", lotId: "a1", rank: 1 }]);
+    // 10:00:00Z is earlier than 10:00:00.500Z, though "." sorts before "Z".
+    expect(assignLotsFirstCome([c("late", "2027-01-01T10:00:00.500Z"), c("early", "2027-01-01T10:00:00Z")], s, []).assigned).toEqual([{ offerId: "early", lotId: "a1", rank: 1 }]);
+  });
+
+  it("the waitlist reads the same instants", () => {
+    expect(waitlistOrder([
+      { offerId: "late", position: 1, waitlistedAt: "2027-01-01T05:30:00-05:00" },
+      { offerId: "early", position: 1, waitlistedAt: "2027-01-01T10:15:00Z" },
+    ])).toEqual(["early", "late"]);
+  });
+});
+
+describe("accept all needs the same explicit approvals (K12) [SPEC-C82]", () => {
+  it("an empty or unapproved record holds the press", () => {
+    const five = ["a", "b", "c", "d", "e"].map((id) => offer([full(), cash(100_000)], { id, state: "shortlisted" }));
+    for (const approvals of [{}, { recordedBy: "s1", recordedAt: "2027-01-01T00:00:00Z", approved: false, note: "x" }]) {
+      expect(acceptAll(five, settings({ approvals: approvals as never }), table()).codes).toContain("APPROVALS_MISSING");
+    }
+    expect(acceptAll(five, settings(), table()).codes).not.toContain("APPROVALS_MISSING");
   });
 });

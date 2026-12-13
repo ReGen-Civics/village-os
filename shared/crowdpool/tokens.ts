@@ -177,44 +177,88 @@ export function leaseLockRef(leaseId: string): string {
 }
 
 /**
+ * EXACT ARITHMETIC (ADV contract finding 1, K12). A rate is read as an exact fraction, n / 10^9 tokens per whole
+ * unit of currency, and every conversion runs in BigInt, so no rate a village writes drifts: 3 tokens per $1 is
+ * exactly 3, 0.3 exactly 0.3, and a third is read as 0.333333333 (never above a third). Floored, the payments rule
+ * "floor what the member receives".
+ */
+export const RATE_SCALE = 1_000_000_000;
+
+function pow10(k: number): bigint {
+  return BigInt("1" + "0".repeat(k));
+}
+
+function rateNumerator(tokensPerUnit: number | null): bigint | null {
+  if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
+  const n = Math.round(tokensPerUnit * RATE_SCALE);
+  return Number.isSafeInteger(n) && n > 0 ? BigInt(n) : null;
+}
+
+function exactUnits(valueMinor: number, n: bigint, currencyDigits: number, tokenDecimals: number): number {
+  return Number((BigInt(valueMinor) * n * pow10(tokenDecimals)) / (BigInt(RATE_SCALE) * pow10(currencyDigits)));
+}
+
+const scalesOk = (currencyDigits: number, tokenDecimals: number) =>
+  Number.isInteger(currencyDigits) && currencyDigits >= 0 && currencyDigits <= 6 && Number.isInteger(tokenDecimals) && tokenDecimals >= 0 && tokenDecimals <= 6;
+
+/**
  * Token minor units for a delivered value. Null when the village has not written a rate: nothing issues and the
  * value waits as owed. Zero when the floor takes it to nothing.
  */
 export function tokenUnitsFor(valueMinor: number, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): number | null {
-  if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
+  const n = rateNumerator(tokensPerUnit);
+  if (n === null || !scalesOk(currencyDigits, tokenDecimals)) return null;
   if (!Number.isSafeInteger(valueMinor) || valueMinor <= 0) return 0;
-  if (!Number.isInteger(currencyDigits) || currencyDigits < 0 || !Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
-  const units = (valueMinor * tokensPerUnit * 10 ** tokenDecimals) / 10 ** currencyDigits;
-  return Math.floor(units + 1e-7);
+  return exactUnits(valueMinor, n, currencyDigits, tokenDecimals);
 }
 
 /**
- * WHOLE UNITS, NOTHING LOST, NOTHING TWICE. Earned Equity is whole units (decimals 0), so at one token per $1 a
- * role period or a cash receipt in cents leaves a fraction. The rule: floor what the member receives, and carry the
- * value not yet turned into tokens to the SAME person's next posting in the same campaign, where it counts again.
+ * WHOLE UNITS, NOTHING LOST, NOTHING TWICE, AT ANY RATE. Earned Equity is whole units, so at one token per $1 a role
+ * period or a cash receipt in cents leaves a fraction. The carry keeps two running totals per person, per campaign,
+ * per rate: the value paid in and the tokens issued. Each posting issues the floor of ALL the value paid so far at
+ * the rate, less what was already issued. So the person always holds exactly the floor of their total, whatever
+ * the rate (ADV contract finding 1: one hundred postings of $0.34 at 3 per $1 issue 102, never 100).
  *
- * The carry is kept in the campaign's currency minor units (an integer), so it never drifts. At a rate that is a
- * whole number of tokens per unit, or a whole number of units per token (every rate a village has written), it is
- * exact. At any other rate the carry is rounded down, so a cent may stay with the village; a token is never
- * issued twice.
+ * A carry belongs to one rate. When a village changes its rate, the next posting starts a new carry; past postings
+ * are never re-priced.
  */
+export interface CarryState {
+  /** All the value paid in so far, campaign minor units. */
+  paidMinor: number;
+  /** All the token minor units issued so far against it. */
+  issuedUnits: number;
+}
+
+export const EMPTY_CARRY: CarryState = Object.freeze({ paidMinor: 0, issuedUnits: 0 });
+
+/**
+ * The key a carry row is stored under: the rate in billionths of a token per unit, the very integer
+ * `tokensWithCarry` computes with, so a stored carry and the posting can never disagree about the rate. A carry
+ * belongs to one rate; a new rate is a new row (plan.md section 4, `crowdpool_token_carry`). Null while the rate
+ * is blank, when nothing issues.
+ */
+export function carryRateKey(tokensPerUnit: number | null): number | null {
+  const n = rateNumerator(tokensPerUnit);
+  return n === null ? null : Number(n);
+}
+
 export interface CarryResult {
   /** Token minor units to post now, at `tokenDecimals`. */
   units: number;
-  /** Value not yet turned into tokens, campaign minor units, to carry to this person's next posting. */
-  carryOutMinor: number;
+  /** The carry to store, in the same transaction as the posting. */
+  carry: CarryState;
 }
 
-export function tokensWithCarry(valueMinor: number, carryInMinor: number, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): CarryResult | null {
-  if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
-  if (!Number.isInteger(currencyDigits) || currencyDigits < 0 || !Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
+export function tokensWithCarry(valueMinor: number, carry: CarryState, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): CarryResult | null {
+  const n = rateNumerator(tokensPerUnit);
+  if (n === null || !scalesOk(currencyDigits, tokenDecimals)) return null;
   const value = Number.isSafeInteger(valueMinor) && valueMinor > 0 ? valueMinor : 0;
-  const carry = Number.isSafeInteger(carryInMinor) && carryInMinor > 0 ? carryInMinor : 0;
-  const total = value + carry;
-  const units = tokenUnitsFor(total, currencyDigits, tokensPerUnit, tokenDecimals) ?? 0;
-  // The value those units stand for, rounded UP, so what carries is never more than what was not issued.
-  const consumed = Math.min(total, Math.ceil((units * 10 ** currencyDigits) / (tokensPerUnit * 10 ** tokenDecimals) - 1e-7));
-  return { units, carryOutMinor: total - consumed };
+  const paid = Number.isSafeInteger(carry?.paidMinor) && carry.paidMinor > 0 ? carry.paidMinor : 0;
+  const issued = Number.isSafeInteger(carry?.issuedUnits) && carry.issuedUnits > 0 ? carry.issuedUnits : 0;
+  const total = paid + value;
+  const due = exactUnits(total, n, currencyDigits, tokenDecimals);
+  const units = Math.max(0, due - issued);
+  return { units, carry: { paidMinor: total, issuedUnits: issued + units } };
 }
 
 /**
@@ -256,7 +300,8 @@ export interface LeaseHolding {
 /** Equity minor units locked by a person's leases that hold now. */
 export function lockedUnits(leases: readonly LeaseHolding[], tokenDecimals: number): number {
   let locked = 0;
-  for (const l of leases) if (l.holds && Number.isSafeInteger(l.units) && l.units > 0) locked += l.units * 10 ** tokenDecimals;
+  // A lease's units are rounded UP before they lock (K12, fail closed): 100.5 locks 101, never nothing.
+  for (const l of leases) if (l.holds && Number.isFinite(l.units) && l.units > 0) locked += Math.ceil(l.units) * 10 ** tokenDecimals;
   return locked;
 }
 
@@ -265,16 +310,20 @@ export function freeUnits(balanceMinor: number, leases: readonly LeaseHolding[],
   return Math.max(0, balanceMinor - lockedUnits(leases, tokenDecimals));
 }
 
-export type LockVerdict = { ok: true } | { ok: false; code: "UNITS_LOCKED_BY_LEASE"; freeMinor: number; votePath: { tier: "village"; subject: string; where: string } };
+export type LockVerdict = { ok: true } | { ok: false; code: "UNITS_LOCKED_BY_LEASE" | "UNKNOWN_ACTION"; freeMinor: number; votePath: { tier: "village"; subject: string; where: string } };
 
 /**
  * Whether claiming to Hypha, redeeming, sending or an exit sweep may take `amountMinor` (R19). Refused for the part
- * a holding lease locks; the vote path is ending or moving the lease, never the lock itself.
+ * a holding lease locks, and for any action it does not know; the vote path is ending or moving the lease, never
+ * the lock itself.
  */
 export function lockAllows(action: LeaseLockedAction, amountMinor: number, balanceMinor: number, leases: readonly LeaseHolding[], tokenDecimals: number): LockVerdict {
   const free = freeUnits(balanceMinor, leases, tokenDecimals);
-  if (!(LEASE_LOCKED_ACTIONS as readonly string[]).includes(action) || amountMinor <= free) return { ok: true };
-  return { ok: false, code: "UNITS_LOCKED_BY_LEASE", freeMinor: free, votePath: { tier: "village", subject: "the lease on the lot", where: "Admin, Store, Crowdpool room, Lots" } };
+  const votePath = { tier: "village" as const, subject: "the lease on the lot", where: "Admin, Store, Crowdpool room, Lots" };
+  // An action this guard does not know is refused (K12, fail closed): a misspelt caller never moves locked units.
+  if (!(LEASE_LOCKED_ACTIONS as readonly string[]).includes(action)) return { ok: false, code: "UNKNOWN_ACTION", freeMinor: free, votePath };
+  if (Number.isFinite(amountMinor) && amountMinor >= 0 && amountMinor <= free) return { ok: true };
+  return { ok: false, code: "UNITS_LOCKED_BY_LEASE", freeMinor: free, votePath };
 }
 
 /**

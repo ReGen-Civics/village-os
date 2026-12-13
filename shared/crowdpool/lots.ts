@@ -17,7 +17,8 @@
  *   lot_minimum        optional  this lot's own minimum (R9), same format; blank means its category's
  *   place_ref          optional  the place this lot is in the places registry (`structure_key`)
  * No thousands separators: "200,000" is refused, since a comma ends a field. A field holding a comma or a quote
- * is wrapped in double quotes, with a quote inside written twice.
+ * is wrapped in double quotes, with a quote inside written twice. Every row has exactly as many fields as the
+ * header, blank ones included; a row with more or fewer is refused (`BAD_ROW`).
  *
  * Pure: no clock, no database.
  */
@@ -146,6 +147,10 @@ export function parseLotCsv(text: string, currency: string): LotImport {
   const header = rows[0]!.map((h) => h.trim().toLowerCase());
   const missing = LOT_CSV_REQUIRED.filter((c) => !header.includes(c));
   if (missing.length > 0) return { categories: [], lots: [], problems: missing.map((column) => ({ line: 1, code: "MISSING_COLUMN" as const, column })) };
+  // Every row has exactly the header's fields (ROOM, v1.2.2): an unquoted "200,000" is two fields, and reading
+  // only the first would import a minimum of 200 with no problem reported. A file with any such row imports nothing.
+  const ragged = rows.slice(1).flatMap((r, i) => (r.length !== header.length ? [{ line: i + 2, code: "BAD_ROW" as const }] : []));
+  if (ragged.length > 0) return { categories: [], lots: [], problems: ragged };
   const at = (name: string) => header.indexOf(name);
   const field = (r: string[], name: string) => (at(name) >= 0 ? (r[at(name)] ?? "") : "");
   const body = rows.slice(1).map((r) => ({
