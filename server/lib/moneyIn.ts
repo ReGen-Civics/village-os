@@ -721,9 +721,10 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
       }
       const step = tokensWithCarry(row.amountMinor, await lockedCarry(conn, where.key), where.rate.currencyDigits, where.rate.tokensPerUnit, where.rate.tokenDecimals);
       // The contract refuses past a safe integer with `refused` and the carry unchanged (v1.2.5): nothing posts.
-      if (!step || ("refused" in step && step.refused)) {
+      if (!step || step.refused) {
         await conn.rollback();
-        return refuse("too_large", `money-in record ${id} is too large to carry exactly`);
+        const reason = step?.refused ?? "its rate cannot be read";
+        return refuse("too_large", `money-in record ${id} cannot issue (${reason}): it stays signed off and owed, and nothing posts`);
       }
       const issued = step.units;
       await moveMoneyIn(conn, id, "signed_off", "signed_off", { issuedUnits: issued });
