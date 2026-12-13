@@ -41,7 +41,7 @@ import {
   type RolePart,
   type SeatKind,
 } from "../../shared/crowdpool";
-import type { PayCeiling } from "../../shared/roleCardSections";
+import type { PayCeiling } from "../../shared/crowdpool";
 import { inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
 
 /** Someone on the offer who may hold a role, with what only the maker and the stewards read. */
