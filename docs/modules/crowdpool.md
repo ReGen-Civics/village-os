@@ -23,7 +23,7 @@ never computed two ways and a refusal the server sends is the refusal the page a
 
 ### The store
 
-One migration, `drizzle/9999_crowdpool_village_campaigns.sql` (numbered at landing), fourteen
+One migration, `drizzle/9999_crowdpool_village_campaigns.sql` (numbered at landing), sixteen
 tables, expand only. They hold PROMISES (what a co-founder offers, what a steward agreed a
 thing is worth) and SCHEDULES (what falls due when), never a balance: what a person holds lives
 only in the ledger and in `money_in`. All SQL is in `server/repos/crowdpool.ts` (campaigns,
@@ -31,10 +31,16 @@ lots, needs, interest, agreement versions, updates) and `server/repos/crowdpoolO
 (offers, holders, parts, the log, delivered read from confirmed delivery rows, and
 `forgetCrowdpoolPerson`).
 
-- A campaign reads back as the contract's `CampaignSettings` plus `ValueTable`, so a route
-  runs the contract on exactly what is stored. `settings.lots` holds CONFIRMED lots only: a
-  lot from a CSV or the founder's own agent is a draft until a steward confirms it (R23), and
-  an offer naming a draft is refused as an unknown lot.
+- A campaign reads back as the contract's `CampaignSettings` plus `ValueTable` (contract v1.2),
+  so a route runs the contract on exactly what is stored. `settings.lots` holds every lot with
+  its `source` and `confirmed` flag; the contract reads only confirmed ones (`liveLots`), so a
+  lot from a CSV or the founder's own agent is a draft until a steward confirms it (R23).
+  `settings.approvals` is the latest row of `crowdpool_approvals` (R33): with none, no offer is
+  taken. No token scale is stored: each held-units snapshot carries its own decimals.
+- `crowdpool_acknowledgements` (R32) keeps one row per person per version of the words a person
+  acknowledges before the crowdpool opens to them; the version is a digest of the words.
+- `first_shared_at` is stamped the first time the share switch goes on, and `received_on` on a
+  delivery is the day the cash arrived (R24), which a steward may record later.
 - An offer reads back as the contract's `Offer`. A move is compare-and-set on the state the
   caller read, so two presses on one offer land once. `committed_at` (its place in line for
   first come, first served) and the other set-once stamps never move once written.
@@ -61,7 +67,11 @@ offer belongs to the account or the proved address that made it, and to nobody e
 
 | Route | Who | What decides |
 |---|---|---|
-| `GET /api/crowdpool/village/:slug` | past the visitor gate | `buildShareDoc`, the same projection the hub receives: floored totals, places, lots, needs (never cash ones), names only by their own tick once confirmed |
+| `GET /api/crowdpool/village` | past the visitor gate | every campaign that is not a draft: slug, title, status |
+| `GET /api/crowdpool/village/:slug` | past the visitor gate | `buildShareDoc`, the same projection the hub receives (only the public tallies, R29 item 7; confirmed lots; no cash need; names only by their own tick once confirmed), plus the settings and value table the builder runs `checkOffer` on (confirmed lots only; the approvals record without its author or words), the village's zone and the last update |
+| `GET /api/crowdpool/village/:slug/acknowledgement` | past the visitor gate | `needsAcknowledgement` for the words in force (R32) |
+| `POST /api/crowdpool/village/:slug/acknowledgement` | a member or a proved visitor | records the version the press names, once |
+| `GET /api/crowdpool/village/:slug/roles` | past the visitor gate | lane ROLES' library read, as it comes (503 until wired) |
 | `GET /api/crowdpool/village/:slug/agreement` | past the visitor gate | the agreement version in force |
 | `GET /api/crowdpool/village/:slug/mine` | a member or a proved visitor | their own offers only |
 | `POST /api/crowdpool/village/:slug/interest` | a member or a proved visitor | their own address, once per campaign; bounded |
@@ -72,7 +82,17 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `POST /api/crowdpool/offers/:id/add-ons` | its maker, once accepted | the part waits for its own answer |
 | `POST /api/crowdpool/offers/:id/confirm` | its maker | `canMove`, `lapseDue`, and the agreement's id and hash |
 | `PUT /api/crowdpool/offers/:id/show-name` | its maker | `publishableName` |
-| `GET /api/crowdpool/status/:token` | whoever holds the private link | the token's sha256; bounded |
+| `GET /api/crowdpool/status/:token` | whoever holds the private link | the token's sha256; bounded by the CALLER's address, never by the token, so guessing buys nothing |
+
+Every offer write (start, edit, send, add-on, confirm) also needs the person's acknowledgement of
+the words in force (R32: `ACKNOWLEDGEMENT_NEEDED`, carrying the words and their version), and
+starting or sending needs the campaign open (`offersOpen`: `APPROVALS_MISSING` before the
+approvals are on record, R33; `CAMPAIGN_CLOSED` after the close date). At Send the server
+snapshots the village equity each holder with an account already holds (R25): the ledger
+balance, less what their lot leases lock and what their other live offers already count
+(`availableHeldUnits`), into `heldUnits`, which counts toward the minimum and never toward the
+campaign's value. `committedAt`, the offer's place in line for first come, first served, is set
+the first time it is sent and never again.
 
 A role part's band and least commitment are COPIED OFF THE ROLE CARD on the server (listed,
 open cards only), never taken from the body, so nobody raises their own offer by sending a
@@ -83,15 +103,20 @@ the maker; no body can name another member's account.
 The steward's routes (server/routes/crowdpoolAdmin.ts). Every one asks the one gate for
 `crowdpool.manage` before it reads or writes (`guardCapability`, which also marks the admin
 default-deny): admins pass as the gate says, a role carrying the power passes, and with no
-live holder a village vote takes the act. **A steward is refused on their own offer**
-(`OWN_OFFER`): another holder, or the village, answers it.
+live holder a village vote takes the act. **A steward never acts on their own offer** (K6):
+while another holder of the power exists, the act is refused `OWN_OFFER` and the other holder
+answers it; with nobody else, it is refused `OWN_OFFER_NO_OTHER_HOLDER`, naming the village vote
+as its path. (K6 asks for a 7-day member notice a vote can stop, investor path R2's fallback; no
+server door builds that notice yet, so nothing moves until one does.)
 
 | Route | What decides |
 |---|---|
 | `GET, POST /api/admin/crowdpool/campaigns`, `GET, PUT /api/admin/crowdpool/campaigns/:id` | `settingsProblems`; once an offer is sent the mode and currency hold |
 | `PUT /api/admin/crowdpool/campaigns/:id/lots` | a lot a shortlisted offer holds cannot be taken out |
 | `PUT /api/admin/crowdpool/campaigns/:id/needs`, `.../guides` | a thing asked for says how many, of what, by when |
-| `POST /api/admin/crowdpool/campaigns/:id/status` | opening needs no blank figure |
+| `POST /api/admin/crowdpool/campaigns/:id/status` | opening needs the approvals on record (R33) and no blank figure |
+| `POST /api/admin/crowdpool/campaigns/:id/approvals` | records that the approvals are in place, with a note; append only |
+| `POST /api/admin/crowdpool/campaigns/:id/lots/import` | `parseLotCsv`; `?dryRun=1` stores nothing; a file with any problem imports nothing; every lot a draft |
 | `POST /api/admin/crowdpool/campaigns/:id/agreement`, `.../updates` | append only |
 | `PUT /api/admin/crowdpool/campaigns/:id/share` | the share switch |
 | `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll` |
@@ -124,9 +149,14 @@ listener that throws is logged and the act stands.
 
 - Mail, the lapse, reminder, behind and digest jobs, lots and the home lease, deliveries and
   tokens, and the share publisher are lane FLOW's (server/lib/crowdpool*, the share routes).
-- The application a confirmed role becomes, tagged crowdpooling, is lane ROLES' `createTaggedApplication`,
-  handed to `registerCrowdpoolVillage`. Until it is, a confirmed role waits and its log says
-  `role-application-waiting`.
+- The application a confirmed role becomes, tagged crowdpooling, is lane ROLES'
+  (server/lib/crowdpoolRoles.ts), handed to `registerCrowdpoolVillage` as `tagRole`
+  (`createTaggedApplication`, for a member holder with their own user row) and `tagOpenProposal`
+  (`createTaggedOpenProposal`, for the maker with no account or one the member door answers
+  `members_only`, from the address they proved). `roleLibrary` is ROLES' `crowdpoolRoleLibrary`.
+  Until wired, a confirmed role waits and its log says `role-application-waiting`; the next
+  confirm press makes it. ROLES' season turn asks `commitmentStillLive`
+  (server/repos/crowdpoolOffers.ts) through its `answerCommitmentLive`.
 - The member pages are lane MEMBER's; the Store's Crowdpool room is lane ROOM's.
 - `forgetCrowdpoolPerson` is written and tested but not yet called by the erasure sweep.
 

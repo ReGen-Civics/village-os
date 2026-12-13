@@ -153,7 +153,7 @@ const ALLOWED = {
    * THE VILLAGE'S OWN CROWDPOOL (crowdpool program, lane ENGINE), server slice first, the way the
    * cash budget shipped above: the routes, the power and their suite (server/routes/crowdpoolVillage.test.ts)
    * landed apart from the Crowdpool room in the Store, which lane ROOM builds
-   * (client/src/components/admin/store/Crowdpool*). Delete all fifteen lines when the room lands.
+   * (client/src/components/admin/store/Crowdpool*). Delete all seventeen lines when the room lands.
    */
   "POST /api/admin/crowdpool/campaigns": "The crowdpool, start a campaign, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "PUT /api/admin/crowdpool/campaigns/:id": "The crowdpool, its settings, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
@@ -170,6 +170,8 @@ const ALLOWED = {
   "POST /api/admin/crowdpool/campaigns/:id/accept-all": "The crowdpool, accept all shortlisted offers, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "POST /api/admin/crowdpool/offers/:id/offer-place": "The crowdpool, a freed place, in waitlist order, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "POST /api/admin/crowdpool/lots/confirm": "The crowdpool, confirm drafted lots, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/campaigns/:id/approvals": "The crowdpool, record the approvals (R33), server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/campaigns/:id/lots/import": "The crowdpool, the lot CSV with its dry run (R23), server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
 };
 
 /**

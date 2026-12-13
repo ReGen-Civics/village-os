@@ -423,7 +423,7 @@ export const POWERS: readonly PowerEntry[] = [
   {
     capability: "crowdpool.manage",
     title: "The village's crowdpool",
-    surface: "Setting the village's crowdpool campaign, its lots and needs, answering each offer with a reason, accepting the shortlist, offering a freed place in waitlist order, and the share switch",
+    surface: "Setting the village's crowdpool campaign, its lots and needs, recording its approvals, answering each offer with a reason, accepting the shortlist, offering a freed place in waitlist order, and the share switch",
     routes: [
       "/api/admin/crowdpool/campaigns",
       "/api/admin/crowdpool/campaigns/:id",
@@ -432,6 +432,8 @@ export const POWERS: readonly PowerEntry[] = [
       "/api/admin/crowdpool/offers/:id/move",
       "/api/admin/crowdpool/offers/:id/offer-place",
       "/api/admin/crowdpool/campaigns/:id/share",
+      "/api/admin/crowdpool/campaigns/:id/approvals",
+      "/api/admin/crowdpool/campaigns/:id/lots/import",
     ],
   },
 ];
