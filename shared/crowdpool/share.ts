@@ -150,6 +150,26 @@ export interface ShareInput {
 const PUBLISH_STRIP = new RegExp("[\\p{Cc}\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "gu");
 /** What the TEST copy drops before it is checked: every control, format and default-ignorable character (ADV on v1.2.4). */
 const TEST_STRIP = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "gu");
+/** One invisible character of the kinds the test copy drops: in a published name it is refused unless allowed below (v1.2.7). */
+const HIDDEN = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "u");
+/** A subdivision flag (England, Scotland, Wales): U+1F3F4, two tag letters, one to three tag letters or digits, U+E007F. */
+const TAG_FLAG = new RegExp("\\u{1F3F4}[\\u{E0061}-\\u{E007A}]{2}[\\u{E0030}-\\u{E0039}\\u{E0061}-\\u{E007A}]{1,3}\\u{E007F}", "gu");
+/** U+FE0E or U+FE0F directly after a character that takes a variation selector (an emoji or a keycap base). */
+const EMOJI_SELECTOR = new RegExp("(\\p{Emoji})[\\uFE0E\\uFE0F]", "gu");
+/** A ZWJ or ZWNJ straight after a visible character: never a run of them, never after a space or at the start. */
+const LONE_JOINER = new RegExp("(?<=[^\\u200C\\u200D\\s])[\\u200C\\u200D]", "gu");
+
+/**
+ * Whether a published name carries an invisible character a viewer cannot see but any program can read (ADV on
+ * v1.2.6: an address in tag characters after "Pia One", or a payload in variation selectors). Allowed, as real text
+ * needs them: a ZWJ or ZWNJ after a visible character (Persian, Sinhala, Malayalam, emoji sequences), one emoji
+ * variation selector, and a subdivision flag's tags. Anything else is refused, never stripped, so the rule stays
+ * idempotent.
+ */
+function carriesHiddenText(published: string): boolean {
+  const rest = published.replace(TAG_FLAG, "\uD83C\uDFF4").replace(EMOJI_SELECTOR, "$1").replace(LONE_JOINER, "");
+  return HIDDEN.test(rest);
+}
 /** Six or more digits in any script with anything but letters between them: a phone, an account or a date (ADV on v1.2.5). */
 const LONG_NUMBER = new RegExp("\\p{Nd}(?:[^\\p{L}\\p{Nd}]*\\p{Nd}){5,}", "u");
 
@@ -180,7 +200,7 @@ export function publishableName(raw: string): string | null {
   const published = cutAtGrapheme(String(raw ?? "").replace(/\s+/g, " ").replace(PUBLISH_STRIP, "").replace(/\s+/g, " ").trim(), NAME_MAX).trim();
   const test = published.normalize("NFKC").replace(TEST_STRIP, "");
   // A name nobody can see is no name (HUB, v1.2.3): the reader refuses it, so the builder never publishes it.
-  if (visibleText(published) === "" || test.includes("@") || LONG_NUMBER.test(test)) return null;
+  if (visibleText(published) === "" || carriesHiddenText(published) || test.includes("@") || LONG_NUMBER.test(test)) return null;
   return published;
 }
 
