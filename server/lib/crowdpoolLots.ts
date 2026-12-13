@@ -420,7 +420,7 @@ export async function leaseForOffer(pool: Pool, input: { offerId: string; userId
   if (!userId) return { ok: false, code: "NO_ACCOUNT", message: "The person has no account yet, so no units can be locked for them." };
   const c = await campaignById(pool, rec.offer.campaignId);
   const lot = c ? c.settings.lots.find((l) => l.id === lotId) : undefined;
-  if (!c || !lot) return { ok: false, code: "OFFER_HOLDS_NO_LOT", message: "The offer's lot is not in its campaign." };
+  if (!c || !lot) return { ok: false, code: "OFFER_HOLDS_NO_LOT", message: "The offer's lot is missing from its campaign." };
   const minimum = lotMinimumMinor(lot, c.settings.categories);
   if (minimum === null) return { ok: false, code: "LOT_MINIMUM_UNSET", message: "The lot has no minimum yet, so its lease's units cannot be worked out." };
   const decimals = deps.earnedEquityDecimals();
