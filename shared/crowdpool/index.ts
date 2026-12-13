@@ -9,3 +9,4 @@ export * from "./states";
 export * from "./tally";
 export * from "./tokens";
 export * from "./share";
+export * from "./lots";
