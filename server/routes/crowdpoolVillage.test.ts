@@ -732,20 +732,26 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await steward("shortlisted", id, { lotId: "a1" })).status).toBe(200);
   });
 
-  it("K10: a value above the computed one needs a second holder's key, and none passes the cap", async () => {
-    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
-    const agree = (user: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user, body });
-    expect((await agree("u-steward", { valueMinor: 10_000_000_001 })).body.error).toBe("VALUE_OVER_CAP");
-    const proposed = await agree("u-steward", { valueMinor: 20_000_00 });
+  it("K18: stewards value down, never up; a role with no price of its own takes a second key under the largest place", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), roleIn({ id: "r9", roleId: "role-b" }), goodsIn(10_000_00)]));
+    const agree = (part: string, user: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/${part}/agree`, { user, body });
+    // A thing: never above what the person stated, even with two stewards.
+    const up = await agree("g1", "u-steward", { valueMinor: 999_999_999 });
+    expect(up.status).toBe(422);
+    expect(up.body).toMatchObject({ error: "VALUE_ABOVE_STATED", ceilingMinor: 10_000_00 });
+    expect((await agree("g1", "u-other", { valueMinor: 10_000_01 })).body.error).toBe("VALUE_ABOVE_STATED");
+    expect((await agree("g1", "u-steward", { valueMinor: 8_000_00 })).status).toBe(200);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBe(8_000_00);
+    // A priced role: never above what the contract computes for it.
+    expect((await agree("r1", "u-steward", { valueMinor: 90_000_01 })).body.error).toBe("VALUE_ABOVE_STATED");
+    // A role with no price: two keys, never above the largest place's minimum (a seat, here).
+    expect((await agree("r9", "u-steward", { valueMinor: 50_000_01 })).body.error).toBe("VALUE_OVER_CAP");
+    const proposed = await agree("r9", "u-steward", { valueMinor: 20_000_00 });
     expect(proposed.status).toBe(202);
     expect(proposed.body.secondKeyNeeded).toBe(true);
-    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBeNull();
-    expect((await agree("u-steward", { valueMinor: 20_000_00, secondKey: true })).body.error).toBe("SECOND_KEY_SAME_PERSON");
-    expect((await agree("u-other", { valueMinor: 20_000_00, secondKey: true })).status).toBe(200);
-    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBe(20_000_00);
-    // At or below the computed figure, one key is enough.
-    expect((await agree("u-steward", { valueMinor: 8_000_00 })).status).toBe(200);
-    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBe(8_000_00);
+    expect((await agree("r9", "u-steward", { valueMinor: 20_000_00, secondKey: true })).body.error).toBe("SECOND_KEY_SAME_PERSON");
+    expect((await agree("r9", "u-other", { valueMinor: 20_000_00, secondKey: true })).status).toBe(200);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "r9")?.agreedValueMinor).toBe(20_000_00);
   });
 
   it("accept all gives lots first come, first served: the earliest to commit gets the lot both ranked first", async () => {

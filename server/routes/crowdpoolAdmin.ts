@@ -53,6 +53,9 @@ import {
   offersOpen,
   parseLotCsv,
   partValue,
+  liveLots,
+  lotMinimumMinor,
+  type OfferPart,
   effectiveTargets,
   inTier,
   LOT_ASSIGNMENTS,
@@ -132,11 +135,18 @@ export const MANAGE: Capability = "crowdpool.manage";
 export const PUBLIC_FLOOR_MIN = 3;
 
 /**
- * K10: the most any steward-set value may be for one part, in minor units, whatever the currency: a sanity cap
- * against a slipped key (a steward once agreed 999,999,999). Anything above the contract's own figure for the
- * part also needs a second holder's key.
+ * K18: stewards value DOWN, never up. An agreed value never exceeds what the person stated for a thing, nor what
+ * the contract computes for a role; to go higher, the person edits their own offer. Only where neither exists (a
+ * role band in another currency, or no band) may a steward set one, with a second holder's key, and never above
+ * the campaign's largest place minimum. Stands in for SPEC's `agreedValueCeiling` (v1.2.2) until it is vendored.
  */
-export const AGREED_VALUE_CAP_MINOR = 10_000_000_000;
+export function agreedValueCeiling(part: OfferPart, settings: CampaignSettings, table: ValueTable): { ceilingMinor: number; secondKey: boolean } {
+  if (part.kind !== "cash" && part.kind !== "role") return { ceilingMinor: Math.max(0, part.statedValueMinor), secondKey: false };
+  const computed = partValue({ ...part, agreedValueMinor: null } as OfferPart, settings, table).valueMinor;
+  if (computed !== null) return { ceilingMinor: computed, secondKey: false };
+  const largest = settings.mode === "lots" ? Math.max(0, ...liveLots(settings).map((l) => lotMinimumMinor(l, settings.categories) ?? 0)) : Math.max(0, settings.valuePerSeatMinor);
+  return { ceilingMinor: largest, secondKey: true };
+}
 
 export interface CrowdpoolAdminDeps {
   getPool(): Pool;
@@ -739,16 +749,16 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       if (part.kind === "cash") return no(res, 409, "CASH_AT_FACE");
       const v = req.body?.valueMinor;
       if (v !== null && !isWhole(v)) return no(res, 400, "BAD_BODY", { field: "valueMinor" });
-      if (v !== null && v > AGREED_VALUE_CAP_MINOR) return no(res, 422, "VALUE_OVER_CAP", { capMinor: AGREED_VALUE_CAP_MINOR });
-      // K10: above what the contract itself computes for the part, a second holder's key.
-      const computed = partValue({ ...part, agreedValueMinor: null } as typeof part, campaign.settings, campaign.table).valueMinor;
+      // K18: never above what the person stated (or the contract computes); a role with neither takes a second key.
+      const ceiling = agreedValueCeiling(part, campaign.settings, campaign.table);
+      if (v !== null && v > ceiling.ceilingMinor) return no(res, 422, ceiling.secondKey ? "VALUE_OVER_CAP" : "VALUE_ABOVE_STATED", { ceilingMinor: ceiling.ceilingMinor });
       const pending = rec.partLinks[part.id]?.pendingValueMinor ?? null;
       if (v !== null && req.body?.secondKey === true) {
         if (pending !== v) return no(res, 409, "NOTHING_CHANGED");
         if (rec.partLinks[part.id]?.pendingBy === actor) return no(res, 403, "SECOND_KEY_SAME_PERSON");
         if (!(await secondKeyPartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-agreed", actorRole: "second steward", note: String(v) }, deps.now());
-      } else if (v !== null && (computed === null || v > computed)) {
+      } else if (v !== null && ceiling.secondKey) {
         if (!(await proposePartValue(pool(), rec.offer.id, part.id, v, actor))) return no(res, 409, "NOTHING_CHANGED");
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-proposed", actorRole: "steward", note: String(v) }, deps.now());
         return res.status(202).json({ ...(await stewardOffer(pool(), campaign, (await offerById(pool(), rec.offer.id))!)), secondKeyNeeded: true });
