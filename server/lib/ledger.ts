@@ -2077,6 +2077,12 @@ export interface UnitLockOutcome {
   ok: boolean;
   /** The same lock already stood under this ref: nothing changed. */
   duplicate: boolean;
+  /**
+   * Release only: no lock was ever made under this ref. Still a refusal, so a
+   * misspelt ref never reads as released, but a fact a caller can branch on
+   * (a lease recorded before the lock door was wired has nothing to release).
+   */
+  notFound?: true;
   lockId?: string;
   error?: string;
 }
@@ -2198,7 +2204,7 @@ export async function releaseUnits(
     const existing = await lockedUnitLockByRef(conn, ref);
     if (!existing || existing.lockRef !== ref) {
       await conn.rollback();
-      return { ok: false, duplicate: false, error: `no lock stands under ${JSON.stringify(ref)}` };
+      return { ok: false, duplicate: false, notFound: true, error: `no lock stands under ${JSON.stringify(ref)}` };
     }
     if (existing.releasedAt) {
       await conn.rollback();

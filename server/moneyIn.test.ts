@@ -1019,7 +1019,7 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect((await releaseUnits(pool, { lockRef: ref, releasedBy: "steward" })).duplicate).toBe(false);
       expect((await releaseUnits(pool, { lockRef: ref, releasedBy: "steward" })).duplicate).toBe(true);
       expect(await lockUnits(pool, { account, tokenType: EARNED_EQUITY, units: 50, lockRef: ref, reason: "t", lockedBy: "steward" })).toMatchObject({ ok: false });
-      expect(await releaseUnits(pool, { lockRef: `lease:${randomUUID()}`, releasedBy: "steward" })).toMatchObject({ ok: false });
+      expect(await releaseUnits(pool, { lockRef: `lease:${randomUUID()}`, releasedBy: "steward" })).toMatchObject({ ok: false, notFound: true });
     });
 
     it("refuses a pair whose sender would cut into a lock", async () => {
