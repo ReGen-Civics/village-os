@@ -248,32 +248,54 @@ export async function answerAddOn(db: Db, offerId: string, partId: string, answe
   return r.affectedRows > 0;
 }
 
+/**
+ * K32 under a race: every value-setting update first takes the OFFER row's lock, then runs with VALUE_OPEN in its own
+ * WHERE and answers by its affected rows. The person's confirm is a compare-and-set on that same row (`moveOffer`), so
+ * it either lands first, and the update then finds no row, or waits until the update has committed: no value ever
+ * moves after the yes, however the two presses interleave. On a pool this is its own transaction; on a connection it
+ * is the caller's, which must be open for the lock to hold.
+ */
+async function underOfferLock<T>(db: Db, offerId: string, fn: (conn: Db) => Promise<T>): Promise<T> {
+  const run = async (conn: Db): Promise<T> => {
+    await conn.query("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", [offerId]);
+    return fn(conn);
+  };
+  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
+}
+
 /** A steward's agreed value for a part (null clears it). Cash is never agreed: it counts at face. */
 export async function agreePartValue(db: Db, offerId: string, partId: string, valueMinor: number | null, by: string, now: Date = new Date()): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " + VALUE_OPEN,
-    [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
-  );
-  return r.affectedRows > 0;
+  return underOfferLock(db, offerId, async (conn) => {
+    const [r] = await conn.query<ResultSetHeader>(
+      "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " + VALUE_OPEN,
+      [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
+    );
+    return r.affectedRows > 0;
+  });
 }
 
 /** K10: a value above the computed one waits for a second key. Replaces any earlier pending value. */
 export async function proposePartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = ?, `agreed_pending_by` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " + VALUE_OPEN,
-    [valueMinor, by, offerId, partId],
-  );
-  return r.affectedRows > 0;
+  return underOfferLock(db, offerId, async (conn) => {
+    const [r] = await conn.query<ResultSetHeader>(
+      "UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = ?, `agreed_pending_by` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " + VALUE_OPEN,
+      [valueMinor, by, offerId, partId],
+    );
+    return r.affectedRows > 0;
+  });
 }
 
 /** K10: a second holder's key makes the pending value the agreed one, only if it is still the value they saw. */
 export async function secondKeyPartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string, now: Date = new Date()): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = `agreed_pending_by`, `agreed_second_key_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
-      "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ? " + VALUE_OPEN,
-    [by, now, offerId, partId, valueMinor, by],
-  );
-  return r.affectedRows > 0;
+  // A figure proposed before the yes and keyed after it is refused like any other move (K32).
+  return underOfferLock(db, offerId, async (conn) => {
+    const [r] = await conn.query<ResultSetHeader>(
+      "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = `agreed_pending_by`, `agreed_second_key_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
+        "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ? " + VALUE_OPEN,
+      [by, now, offerId, partId, valueMinor, by],
+    );
+    return r.affectedRows > 0;
+  });
 }
 
 // ── K16: a named holder confirms their address ──────────────────────────────
