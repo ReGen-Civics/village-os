@@ -152,13 +152,20 @@ export interface DeliveryFacts {
   endedRecord?: EndedRecord | null;
 }
 
-/** The endings K41 (c) reopens a delivery after: the record never issued, so the money can be recorded again. */
-export type EndedRecord = "declined" | "disowned";
-const ENDED_RECORDS: readonly string[] = ["declined", "disowned"];
+/**
+ * The endings K41 (c) and K44 (c) reopen a delivery after: its record never issued (declined, disowned), or its units
+ * were taken back (reversed, before or after it issued), so the money can be recorded again.
+ */
+export type EndedRecord = "declined" | "disowned" | "reversed";
+const ENDED_RECORDS: readonly string[] = ["declined", "disowned", "reversed"];
 
-/** K41 (c): a confirmed delivery whose money_in record was declined or disowned, never issued, takes a new first key. */
+/**
+ * K41 (c), K44 (c): a confirmed delivery whose money_in record ended takes a new first key. Declined and disowned never
+ * issued; a reversed one may have, and its units were taken back, so its issue stamp goes with the reopening.
+ */
 export function mayRecordAgain(f: Pick<DeliveryFacts, "confirmedAt" | "issuedAt" | "moneyInId"> & { endedRecord?: EndedRecord | null }): boolean {
-  return f.confirmedAt !== null && f.issuedAt === null && f.moneyInId !== null && typeof f.endedRecord === "string" && ENDED_RECORDS.includes(f.endedRecord);
+  if (f.confirmedAt === null || f.moneyInId === null || typeof f.endedRecord !== "string" || !ENDED_RECORDS.includes(f.endedRecord)) return false;
+  return f.issuedAt === null || f.endedRecord === "reversed";
 }
 
 export type KeyRefusal = "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
@@ -362,9 +369,10 @@ export interface DeliveryStore {
    */
   recordSetAside(conn: PoolConnection, deliveryId: string, mark: SetAsideMark): Promise<boolean>;
   /**
-   * K41 (c): a delivery whose record ended without issuing goes back to waiting for money. Its first and second keys and
-   * its arrival day are cleared (the caller records the new first key at once), on a delivery that never issued, and
-   * the earlier record and how it ended go into the offer's history. True when this call reopened it.
+   * K41 (c), K44 (c): a delivery whose record ended goes back to waiting for money. Its first and second keys and its
+   * arrival day are cleared (the caller records the new first key at once), and its issue stamp when its record was
+   * reversed after it issued; a delivery that issued is reopened only then. The earlier record and how it ended go into
+   * the offer's history. True when this call reopened it.
    */
   reopenDelivery(conn: PoolConnection, deliveryId: string, history: { offerId: string; partId: string; previousMoneyInId: string; ending: EndedRecord; at: Date }): Promise<boolean>;
   /** The day the cash or the thing arrived, written once on a delivery whose row holds none (L5, K8). */
@@ -714,13 +722,16 @@ export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
  */
 export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; receivedOn?: string | null; channel?: string | null; holders?: readonly string[] }): Promise<PressResult> {
   const after: { issued: IssuedFor | null; record: PendingRecord | null; refusedRecord: string | null } = { issued: null, record: null, refusedRecord: null };
-  const press = () =>
+  const pressOnce = () =>
     inTransaction<PressResult>(deps.pool, async (conn) => {
+      after.issued = null;
+      after.record = null;
+      after.refusedRecord = null;
       const f = await deps.store.lockForUpdate(conn, input.deliveryId);
       if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
       const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys });
       if (!step.ok) {
-        after.refusedRecord = step.code === "ALREADY_CONFIRMED" && f.issuedAt === null ? f.moneyInId : null;
+        after.refusedRecord = step.code === "ALREADY_CONFIRMED" ? f.moneyInId : null;
         return { rollback: { ok: false, code: step.code } };
       }
       const now = deps.now();
@@ -730,21 +741,36 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
       const again = f.confirmedAt !== null && f.moneyInId !== null ? f.moneyInId : null;
       if (again !== null) await deps.store.reopenDelivery(conn, f.id, { offerId: f.offerId, partId: f.partId, previousMoneyInId: again, ending: f.endedRecord as EndedRecord, at: now });
       await deps.store.recordConfirm(conn, f.id, { confirmedBy: input.by, confirmedAt: now, receivedOn });
-      const fresh: DeliveryFacts = { ...f, confirmedBy: input.by, confirmedAt: now, receivedOn, ...(again !== null ? { moneyInId: null, secondKeyBy: null, endedRecord: null } : {}) };
+      const fresh: DeliveryFacts = { ...f, confirmedBy: input.by, confirmedAt: now, receivedOn, ...(again !== null ? { moneyInId: null, secondKeyBy: null, endedRecord: null, issuedAt: null } : {}) };
       const { outcome, record } = await settleOn(conn, deps, fresh, input.channel || "other");
       after.issued = issuedFor(f, outcome);
       after.record = record;
       return { ok: true, outcome };
     });
+  // K44 (d): a press that loses a race (MariaDB's ER_CHECKREAD, a deadlock) is asked again; one that loses every time
+  // gets the plain answer, never a raw database error: another press is recording this delivery.
+  const press = async (): Promise<PressResult> => {
+    try {
+      return await askAgainOnARace(pressOnce);
+    } catch (err) {
+      if (lostConcurrencyRace(err)) return { ok: false, code: "ALREADY_CONFIRMED" };
+      throw err;
+    }
+  };
   let result = await press();
-  // K41 (c): money_in ended the record before the morning's heal set the delivery aside. Asked with no connection held
-  // (K30 c); once set aside, the press runs once more and records it again.
+  // K41 (c), K44 (c): money_in ended the record before the morning's heal set the delivery aside. Asked with no
+  // connection held (K30 c); once set aside, the press runs once more and records it again. K44 (d): the set-aside locks
+  // the delivery by its own id first, with no plain read before it (a plain read then a lock is MariaDB's ER_CHECKREAD
+  // when another press records it between the two), and a lost race is asked again.
   const ended = after.refusedRecord;
   if (!result.ok && result.code === "ALREADY_CONFIRMED" && ended !== null && deps.moneyIn?.status) {
     const status = await deps.moneyIn.status({ moneyInId: ended });
-    if (status === MONEY_IN_DECLINED || status === MONEY_IN_DISOWNED) {
-      await moneyInSetAside(deps, { moneyInId: ended, mark: status });
-      after.refusedRecord = null;
+    if (status === MONEY_IN_DECLINED || status === MONEY_IN_DISOWNED || status === MONEY_IN_REVERSED) {
+      try {
+        await askAgainOnARace(() => moneyInSetAsideAt(deps, { deliveryId: input.deliveryId, moneyInId: ended, mark: status }));
+      } catch (err) {
+        if (!lostConcurrencyRace(err)) throw err;
+      }
       result = await press();
     }
   }
@@ -1119,6 +1145,18 @@ export async function moneyInDeclined(deps: Pick<DeliveryDeps, "pool" | "store">
  */
 export async function moneyInDisowned(deps: Pick<DeliveryDeps, "pool" | "store">, input: { moneyInId: string }): Promise<{ disowned: boolean }> {
   return { disowned: (await moneyInSetAside(deps, { ...input, mark: MONEY_IN_DISOWNED })).setAside };
+}
+
+/**
+ * K44 (d): the same, for a press that knows the delivery: its row is locked by its own id FIRST, with no plain read before
+ * it, and set aside only while it still names that record (another press may have recorded it again meanwhile).
+ */
+export async function moneyInSetAsideAt(deps: Pick<DeliveryDeps, "pool" | "store">, input: { deliveryId: string; moneyInId: string; mark: SetAsideMark }): Promise<{ setAside: boolean }> {
+  return inTransaction<{ setAside: boolean }>(deps.pool, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, input.deliveryId);
+    if (!f || f.moneyInId !== input.moneyInId) return { setAside: false };
+    return { setAside: await deps.store.recordSetAside(conn, input.deliveryId, input.mark) };
+  });
 }
 
 /** Sets a delivery aside under its lock, issued or not (its stamp kept), by the mark money_in's record gave it. */

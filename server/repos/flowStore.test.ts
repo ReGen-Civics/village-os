@@ -105,7 +105,9 @@ describe("K35 d: what money_in's record differed in rides in holds_json beside t
     expect(written).toEqual(["awaiting-money-in", "differs:rate", "earlier:declined:mi-1:u-a", "earlier:disowned:mi-2:"]);
     expect(splitHolds(written)).toEqual({ holds: ["awaiting-money-in"], differs: ["rate"], earlier });
     // A mark nobody wrote reads as nothing, never as a hold.
-    expect(splitHolds(["earlier:reversed:mi-3:u-a", "earlier:declined::u-a"])).toEqual({ holds: [], differs: [], earlier: [] });
+    expect(splitHolds(["earlier:issued:mi-3:u-a", "earlier:declined::u-a"])).toEqual({ holds: [], differs: [], earlier: [] });
+    // K44 c: a reversed record is one a delivery can be recorded again after.
+    expect(splitHolds(["earlier:reversed:mi-4:u-a"]).earlier).toEqual([{ id: "mi-4", status: "reversed", recordedBy: "u-a" }]);
   });
 });
 
@@ -438,9 +440,16 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       expect(splitHolds(after.holds_json)).toEqual({ holds: [], differs: [], earlier: [{ id: "mi-ag-1", status: "declined", recordedBy: "u-first" }] });
       const [notes] = (await q("SELECT `kind`, `part_id`, `actor_role`, `note` FROM `crowdpool_offer_events` WHERE `offer_id` = ? AND `kind` = 'note'", [offerId])) as any;
       expect(notes).toEqual([{ kind: "note", part_id: "p1", actor_role: "steward", note: expect.stringContaining("mi-ag-1 was declined") }]);
-      // An issued delivery is never reopened.
+      // An issued delivery is never reopened for a record that never issued.
       await q("UPDATE `crowdpool_deliveries` SET `issued_at` = NOW(3) WHERE `id` = 'fd-ag-2'");
       expect(await deliveryStore.reopenDelivery(conn, "fd-ag-2", { offerId, partId: "p1", previousMoneyInId: "mi-ag-2", ending: "disowned", at })).toBe(false);
+      // K44 c: it is when its record was reversed (its units taken back), and its issue stamp goes with the reopening.
+      expect(await deliveryStore.recordSetAside(conn, "fd-ag-2", "reversed")).toBe(true);
+      expect((await deliveryStore.lockForUpdate(conn, "fd-ag-2"))!.endedRecord).toBe("reversed");
+      expect(await deliveryStore.reopenDelivery(conn, "fd-ag-2", { offerId, partId: "p1", previousMoneyInId: "mi-ag-2", ending: "reversed", at })).toBe(true);
+      const [[rev]] = (await q("SELECT `issued_at`, `confirmed_at`, `holds_json` FROM `crowdpool_deliveries` WHERE `id` = 'fd-ag-2'")) as any;
+      expect(rev).toMatchObject({ issued_at: null, confirmed_at: null });
+      expect(splitHolds(rev.holds_json).earlier).toEqual([{ id: "mi-ag-2", status: "reversed", recordedBy: "u-first" }]);
     } finally {
       conn.release();
     }
