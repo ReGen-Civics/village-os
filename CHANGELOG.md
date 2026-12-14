@@ -43,6 +43,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.97 (2026-12-14)
+
+### What changed for your village
+
+- **Changing a sent application keeps every answer the form does not show.** A save used to empty answers that today's form no longer asks for, on applications sent through an older form: each role's note, the love-letter tick, the card's hours, the terms' note, each role's and goal's moves and dates, and every role after the first. Those answers now stay exactly as they were unless the applicant changes them, and a save that changes nothing records nothing. Earlier values that were emptied are still in each application's record of edits.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.96 (2026-12-14)
 
 ### What changed for your village
