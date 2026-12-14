@@ -203,6 +203,8 @@ export interface MoneyInGlimpse {
   fingerprint: string;
   units?: number | null;
   issuedUnits?: number | null;
+  /** When money_in issued the record's units (its `issuedAt`), or null until it has. */
+  issuedAt?: string | null;
 }
 
 /**
@@ -228,14 +230,14 @@ export const AWAITING_PERSON_YES = "awaiting_holder_yes";
  */
 export function moneyInOfFrom(
   pool: Pool,
-  moneyInRecord: (pool: Pool, id: string) => Promise<{ status: string; fingerprint: string; units?: number | null; issuedUnits?: number | null } | null>,
+  moneyInRecord: (pool: Pool, id: string) => Promise<{ status: string; fingerprint: string; units?: number | null; issuedUnits?: number | null; issuedAt?: string | null } | null>,
 ): MoneyInReader {
   const whole = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) ? v : null);
   return async (ids) => {
     const out = new Map<string, MoneyInGlimpse>();
     for (const id of Array.from(new Set(ids))) {
       const r = await moneyInRecord(pool, id);
-      if (r) out.set(id, { status: String(r.status), fingerprint: String(r.fingerprint), units: whole(r.units), issuedUnits: whole(r.issuedUnits) });
+      if (r) out.set(id, { status: String(r.status), fingerprint: String(r.fingerprint), units: whole(r.units), issuedUnits: whole(r.issuedUnits), issuedAt: typeof r.issuedAt === "string" ? r.issuedAt : null });
     }
     return out;
   };
@@ -405,6 +407,15 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
     async submittedCount(campaignId) {
       const [[r]] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM crowdpool_offers WHERE campaign_id = ? AND state = 'submitted'", [campaignId]);
       return Number(r?.n ?? 0);
+    },
+    async moneyInAwaitingIssueStamp(): Promise<string[]> {
+      // A delivery money_in recorded whose row still says it has not issued: money_in may have issued it while the
+      // issued listener's call was lost (ADV round 2, L3). The heal reads money_in before it stamps anything.
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT DISTINCT money_in_id FROM crowdpool_deliveries WHERE money_in_id IS NOT NULL AND issued_at IS NULL ORDER BY money_in_id LIMIT ?",
+        [LEASE_SWEEP_MAX],
+      );
+      return rows.map((r) => String(r.money_in_id));
     },
     async offersAwaitingSchedule(): Promise<string[]> {
       // A confirmed or delivering offer with a counted part (a core part, or an add-on accepted) that has no row yet.

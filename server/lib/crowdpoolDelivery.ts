@@ -404,6 +404,10 @@ export function moneyInSeamFrom(
         currency: i.currency,
         channel: i.channel,
         receiptRef: `crowdpool:delivery:${i.deliveryId}`,
+        // ADV round 2, finding 3 (ECON's field): the delivery itself, so money_in holds ONE record per delivery whatever
+        // the channel or receipt (a press raced against the first key, or a crash between money_in's commit and the
+        // delivery's write). A second record for it answers the first as a duplicate, or is refused when its facts differ.
+        deliveryRef: i.deliveryId,
         earmark: i.earmark,
         receivedOn: i.receivedOn,
         tokensPerUnit: i.tokensPerUnit,
@@ -753,6 +757,21 @@ export async function moneyInIssued(
   });
   if (r.stamped) await afterCommit(deps as DeliveryDeps, r.issued);
   return { stamped: r.stamped };
+}
+
+/**
+ * The daily heal for a lost call of ECON's issued listener (ADV round 2, L3): money_in says the record issued, the
+ * delivery still says it has not. Reads money_in's own record (`moneyInOf`, the views' reader) and, only when it has
+ * issued, does what the listener would have: stamps `issued_at` with money_in's own issue time, once, and runs the step
+ * after an issue. A record not yet issued, or one money_in does not know, changes nothing.
+ */
+export async function healMoneyInIssued(
+  deps: Pick<DeliveryDeps, "pool" | "store" | "now" | "afterIssue"> & { moneyInOf(ids: string[]): Promise<Map<string, { status: string; issuedAt?: string | null }>> },
+  moneyInId: string,
+): Promise<{ stamped: boolean }> {
+  const seen = (await deps.moneyInOf([moneyInId])).get(moneyInId);
+  if (!seen || seen.status !== "issued") return { stamped: false };
+  return moneyInIssued(deps, { moneyInId, issuedAt: seen.issuedAt ?? null });
 }
 
 export type PauseResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_CONFIRMED" };

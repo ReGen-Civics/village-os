@@ -154,6 +154,37 @@ describe("sending a letter", () => {
   });
 });
 
+describe("every letter wears the village's frame (the coordinator's walk, W6)", () => {
+  const band = (accent: string) => `<div style="background:${accent};color:#fff;padding:18px 24px"><div style="font-size:16px;font-weight:700">`;
+
+  it("the village's name on a band in its colour, a card, the words as written, and the main action a button, in every letter", () => {
+    for (const d of EVERY) {
+      const e = crowdpoolLetter(base(d, { accent: "#1d6f42" }));
+      expect(e.html, d.event).toContain(`${band("#1d6f42")}Test Village</div>`);
+      expect(e.html, d.event).toContain("max-width:520px");
+      expect(e.html, d.event).toContain('<a href="https://village.example/crowdpool/offer/off-1" style="display:inline-block;background:#1d6f42');
+      // The plain part is the letter as written: the frame is the HTML's alone.
+      expect(e.text, d.event).not.toContain("<div");
+    }
+  });
+
+  it("both languages in one letter wear it too; a village with no colour of its own gets the platform's neutral, never a broken one", () => {
+    const both = crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01" }, { lang: "en+es", accent: "#1d6f42" }));
+    expect(both.html).toContain(`${band("#1d6f42")}Test Village</div>`);
+    const neutral = crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01" }, { accent: "red; background:url(x)" }));
+    expect(neutral.html).not.toContain("url(x)");
+    expect(neutral.html).toContain(band(crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01" })).html.match(/<div style="background:(#[0-9a-f]+);color:#fff/i)![1]));
+    // The village's name is text in the band, never markup.
+    expect(crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01" }, { villageName: "<b>Bad</b> & Co" })).html).toContain("&lt;b&gt;Bad&lt;/b&gt; &amp; Co");
+  });
+
+  it("sending takes the village's colour from the mail door", async () => {
+    const po = fakePostOffice();
+    await sendCrowdpoolLetter({ ...po, accent: () => "#7a3e9d" }, base({ event: "receipt", editableUntil: "2027-02-01" }));
+    expect(po.sent[0].html).toContain(band("#7a3e9d"));
+  });
+});
+
 describe("what a letter says", () => {
   it("carries the village's disclaimer and its investor route at the foot of every letter", () => {
     for (const d of EVERY) {

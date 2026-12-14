@@ -14,11 +14,11 @@ import { seedEconomy } from "../lib/economySeed";
 import { loadModuleSettings } from "../lib/modules";
 import { insertCampaign, replaceLotTable } from "../repos/crowdpool";
 import { insertOffer, offerEvents, type OfferBody } from "../repos/crowdpoolOffers";
-import { pressDeliveryKey, type MoneyInSeam } from "../lib/crowdpoolDelivery";
+import { healMoneyInIssued, pressDeliveryKey, type MoneyInSeam } from "../lib/crowdpoolDelivery";
 import { askLeaseForOffer, endLeasesOfOffer, leaseIdFor, leaseLockRef, placeLockName, type LeaseLedger, type LockUnits } from "../lib/crowdpoolLots";
 import { crowdpoolLeaseDeps } from "../lib/crowdpoolLeaseLedger";
 import { crowdpoolScheduleListener } from "../lib/crowdpoolSchedule";
-import { runLeaseSweep, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
+import { runIssuedSweep, runLeaseSweep, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { campaignRate, deliveryStore, jobStore } from "../repos/flowStore";
 import { EARNED_EQUITY_TOKEN, defaultCampaignSettings } from "../../shared/crowdpool";
 import { register } from "./crowdpoolDeliveries";
@@ -52,7 +52,9 @@ const lease = (() => {
   return { locks, released, ledger };
 })();
 
-const STEWARDS = new Set(["st-1", "st-2", "maker", "st-maker-alias"]);
+const STEWARDS = new Set(["st-1", "st-2", "maker", "st-maker-alias", "st-only"]);
+/** Holders of money_in's sign-off power, cash.pay (E2E phase 2: Tess holds it and is no steward; st-only is the reverse). */
+const SIGNERS = new Set(["st-1", "st-2", "maker", "st-maker-alias", "tess"]);
 const body = (holderUserId: string | null): OfferBody => ({
   seatKind: "person",
   holders: [{ ref: "h1", userId: holderUserId, name: null }],
@@ -109,10 +111,10 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     app.use(express.json());
     register(app, {
       getPool: () => pool,
-      async guardCapability(req, res) {
+      async guardCapability(req, res, cap) {
         const who = String(req.headers["x-user"] ?? "");
         if (!who) return void res.status(401).json({ error: "auth_required" }), false;
-        if (!STEWARDS.has(who)) return void res.status(403).json({ error: "forbidden" }), false;
+        if (!(cap === "cash.pay" ? SIGNERS : STEWARDS).has(who)) return void res.status(403).json({ error: "forbidden" }), false;
         return true;
       },
       async authedUser(req) {
@@ -416,6 +418,74 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect(r.status).toBe(200);
     // One month of a $100 band at 50%, at one token per dollar.
     expect(r.body.outcome).toMatchObject({ tokenUnits: 50 * 10 ** dec, holds: [] });
+  });
+
+  it("ADV round 2, L3: a delivery money_in issued while its listener's call was lost is stamped by the next morning's heal, once", async () => {
+    // K7: cash rides only on an offer that brings a role, or the contract refuses its route and money_in is never asked.
+    await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('heal-person', 'heal-person', 'heal-person@examples.invalid', 'x')");
+    const id = await insertOffer(pool, {
+      campaignId, userId: "heal-person", emailKey: "heal-person@examples.invalid",
+      body: { seatKind: "person", holders: [{ ref: "h1", userId: "heal-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }, { id: "p-cash", kind: "cash", years: 1, amountMinor: 30_000, instalments: [{ dueOn: "2027-01-15", amountMinor: 30_000 }] }] },
+    });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2026-12-31T15:00:00Z"), id]);
+    await crowdpoolScheduleListener({ pool, timeZone: () => "UTC", now: () => new Date("2027-02-10T15:00:00Z") })({ kind: "offer-confirmed", campaignId, offerId: id });
+    const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ? AND `part_id` = 'p-cash'", [id])) as any;
+    // The steward's key records the cash in money_in; the sign-off and the issue happen later, and the listener's call is lost.
+    const saved = moneyIn;
+    moneyIn = { async record() { return { ok: true, moneyInId: "mi-heal" }; }, async personYes() { return { ok: true }; }, async signOff() { return { ok: true, issued: false }; } };
+    try {
+      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "st-1", { receivedOn: "2027-01-15" })).status).toBe(200);
+    } finally {
+      moneyIn = saved;
+    }
+    const store = jobStore(pool);
+    expect(await store.moneyInAwaitingIssueStamp()).toContain("mi-heal");
+    const steps: string[] = [];
+    const sweep = {
+      store,
+      moduleOn: () => true,
+      issuedDue: (moneyInId: string) => healMoneyInIssued({
+        pool, store: deliveryStore, now: () => new Date("2027-03-02T09:00:00Z"),
+        afterIssue: async (e) => void steps.push(e.offerId),
+        moneyInOf: async (ids) => new Map(ids.filter((x) => x === "mi-heal").map((x) => [x, { status: "issued", issuedAt: "2027-03-01T06:00:00.000Z" }])),
+      }, moneyInId),
+    } as unknown as CrowdpoolJobDeps;
+    expect(await runIssuedSweep(sweep)).toBe("1 issued delivery(ies) stamped, 0 skipped");
+    const [[after]] = (await q("SELECT `issued_at` FROM `crowdpool_deliveries` WHERE `id` = ?", [row.id])) as any;
+    expect(new Date(after.issued_at).toISOString()).toBe("2027-03-01T06:00:00.000Z");
+    expect(steps).toEqual([id]);
+    expect(await store.moneyInAwaitingIssueStamp()).not.toContain("mi-heal");
+    expect(await runIssuedSweep(sweep)).toBe("0 issued delivery(ies) stamped, 0 skipped");
+  });
+
+  it("E2E phase 2: the second key's door is the sign-off power: a cash.pay holder who is no steward signs, a steward without it never does", async () => {
+    // K7: the offer brings a role, so its cash goes through money_in and reaches the second key.
+    await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('signoff-person', 'signoff-person', 'signoff-person@examples.invalid', 'x'), ('tess', 'Tess', 'tess@examples.invalid', 'x'), ('st-only', 'st-only', 'st-only@examples.invalid', 'x')");
+    const id = await insertOffer(pool, {
+      campaignId, userId: "signoff-person", emailKey: "signoff-person@examples.invalid",
+      body: { seatKind: "person", holders: [{ ref: "h1", userId: "signoff-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }, { id: "p-cash", kind: "cash", years: 1, amountMinor: 75_000, instalments: [{ dueOn: "2027-01-20", amountMinor: 75_000 }] }] },
+    });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2026-12-31T15:00:00Z"), id]);
+    await crowdpoolScheduleListener({ pool, timeZone: () => "UTC", now: () => new Date("2027-02-10T15:00:00Z") })({ kind: "offer-confirmed", campaignId, offerId: id });
+    const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ? AND `part_id` = 'p-cash'", [id])) as any;
+    const signed: string[] = [];
+    const saved = moneyIn;
+    moneyIn = { async record() { return { ok: true, moneyInId: "mi-signoff" }; }, async personYes() { return { ok: true }; }, async signOff(i) { signed.push(i.signerId); return { ok: true, issued: true }; } };
+    try {
+      // Tess holds cash.pay and is no steward: the first key is not hers, the second is.
+      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "tess", { receivedOn: "2027-01-20" })).status).toBe(403);
+      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "st-1", { receivedOn: "2027-01-20" })).status).toBe(200);
+      // A steward who does not hold the sign-off power never signs.
+      expect(await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/second-key`, "st-only", {})).toEqual({ status: 403, body: { error: "forbidden" } });
+      expect(signed).toEqual([]);
+      expect(await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/second-key`, "tess", {})).toEqual({ status: 200, body: { ok: true, issued: true } });
+      expect(signed).toEqual(["tess"]);
+      const [[after]] = (await q("SELECT `second_key_by`, `issued_at` FROM `crowdpool_deliveries` WHERE `id` = ?", [row.id])) as any;
+      expect(after.second_key_by).toBe("tess");
+      expect(after.issued_at).not.toBeNull();
+    } finally {
+      moneyIn = saved;
+    }
   });
 
   it("with the module off, every delivery route answers 404", async () => {

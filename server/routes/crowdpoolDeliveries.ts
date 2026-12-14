@@ -5,7 +5,7 @@
  *   POST /api/crowdpool/deliveries/:id/said                   the person's own "I've delivered this" (L14)
  *   GET  /api/admin/crowdpool/campaigns/:id/deliveries        a campaign's deliveries, for its stewards
  *   POST /api/admin/crowdpool/deliveries/:id/confirm          the first key (cash with the day it arrived)
- *   POST /api/admin/crowdpool/deliveries/:id/second-key       cash and goods: money_in's own sign-off (E2)
+ *   POST /api/admin/crowdpool/deliveries/:id/second-key       cash and goods: money_in's own sign-off (E2), behind cash.pay
  *   POST /api/admin/crowdpool/deliveries/:id/pause            pause or resume a delivery's chase
  *   POST /api/admin/crowdpool/deliveries/:id/issue            settle what a confirmed delivery still owes
  *   POST /api/admin/crowdpool/offers/:id/lease                record the offer's lot lease again (R19), if it is due
@@ -48,6 +48,12 @@ import { PlaceBusyError, askLeaseForOffer, type LeaseLedger } from "../lib/crowd
 import { crowdpoolLeaseDeps } from "../lib/crowdpoolLeaseLedger";
 
 export const MANAGE = "crowdpool.manage" as Capability;
+/**
+ * money_in's sign-off power (investor-path R2; E2E phase 2): the second key's door. Its holders are the ones money_in
+ * counts as signers (`signoffHolders`), so a treasurer who holds it and is no crowdpool steward signs, and a steward
+ * who does not hold it never does. Never `crowdpool.manage`.
+ */
+export const SIGNOFF = "cash.pay" as Capability;
 
 export interface CrowdpoolDeliveryRouteDeps {
   getPool(): Pool;
@@ -182,9 +188,9 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
     }),
   );
 
-  /** The steward behind a press, after the gate passed, with what K6 needs to know about them. */
-  const steward = async (req: Request, res: Response): Promise<{ id: string; emailKeys: string[]; deliveryId: string } | null> => {
-    if (!(await deps.guardCapability(req, res, MANAGE))) return null;
+  /** The person behind a press, after the gate for its power passed, with what K6 needs to know about them. */
+  const steward = async (req: Request, res: Response, power: Capability = MANAGE): Promise<{ id: string; emailKeys: string[]; deliveryId: string } | null> => {
+    if (!(await deps.guardCapability(req, res, power))) return null;
     const user = await deps.authedUser(req);
     if (!user) {
       res.status(401).json({ error: "auth_required" });
@@ -215,11 +221,11 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
     }),
   );
 
-  // ── The second key on cash and goods: money_in's sign-off ──
+  // ── The second key on cash and goods: money_in's sign-off, behind the sign-off power ──
   app.post(
     "/api/admin/crowdpool/deliveries/:id/second-key",
     withModule(async (req, res) => {
-      const s = await steward(req, res);
+      const s = await steward(req, res, SIGNOFF);
       if (!s) return;
       const r = await signOffDelivery(deliveryDeps(), { deliveryId: s.deliveryId, by: s.id, byEmailKeys: s.emailKeys, signoffHolders: await deps.signoffHolders() });
       return r.ok ? res.json({ ok: true, issued: r.issued }) : refusal(res, r);

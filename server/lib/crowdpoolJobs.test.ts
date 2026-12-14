@@ -18,6 +18,7 @@ import {
   runDigest,
   runLapse,
   runLeaseSweep,
+  runIssuedSweep,
   runReminders,
   runScheduleSweep,
   type AcceptedOffer,
@@ -74,7 +75,7 @@ describe("when the reminders fall", () => {
 const CAMPAIGN: JobCampaign = { id: "camp-1", slug: "founding", title: "Founding", confirmWindowDays: 14, behindAfterDays: 30, disclaimer: "Co-founders only. Investors use the investor route.", investorUrl: null };
 const PERSON = { email: "p@examples.invalid", name: "Pat Person", userId: null };
 
-function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[]; awaitingLease?: string[]; awaitingSchedule?: string[] } = {}) {
+function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[]; awaitingLease?: string[]; awaitingSchedule?: string[]; awaitingStamp?: string[] } = {}) {
   const accepted = new Map((over.accepted ?? []).map((o) => [o.id, o]));
   const lapsed: LapsedOffer[] = [...(over.lapsedEarlier ?? [])];
   const writes: string[] = [];
@@ -101,6 +102,7 @@ function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; de
       async openDeliveries() { return over.deliveries ?? []; },
       async offersAwaitingLease() { writes.push("read:awaiting-lease"); return over.awaitingLease ?? []; },
       async offersAwaitingSchedule() { writes.push("read:awaiting-schedule"); return over.awaitingSchedule ?? []; },
+      async moneyInAwaitingIssueStamp() { writes.push("read:awaiting-stamp"); return over.awaitingStamp ?? []; },
     },
     mail: {
       async postEmail(e): Promise<PostResult> {
@@ -261,7 +263,8 @@ describe("with the module off", () => {
     const asked: string[] = [];
     w.deps.leaseDue = async (id) => (asked.push(id), { ok: true });
     w.deps.scheduleDue = async (id) => (asked.push(id), { ok: true, written: 1 });
-    for (const run of [runLapse, runReminders, runBehind, runDigest, runLeaseSweep, runScheduleSweep]) expect(await run(w.deps)).toContain("module is off");
+    w.deps.issuedDue = async (id) => (asked.push(id), { stamped: true });
+    for (const run of [runLapse, runReminders, runBehind, runDigest, runLeaseSweep, runScheduleSweep, runIssuedSweep]) expect(await run(w.deps)).toContain("module is off");
     expect(asked).toEqual([]);
     expect([...w.writes, ...w.letters, ...w.notices]).toEqual([]);
   });
@@ -299,7 +302,7 @@ describe("the daily lease sweep (R19)", () => {
     const asked: string[] = [];
     w.deps.leaseDue = async (id) => (asked.push(id), { ok: true });
     w.deps.scheduleDue = async (id) => (asked.push(`schedule:${id}`), { ok: true, written: 3 });
-    expect(await runDaily(w.deps)).toMatch(/^3 delivery row\(s\) scheduled, 0 skipped; \d+ delivery\(ies\) behind; 1 lease\(s\) recorded, 0 still waiting, 0 skipped$/);
+    expect(await runDaily(w.deps)).toMatch(/^3 delivery row\(s\) scheduled, 0 skipped; \d+ delivery\(ies\) behind; no money_in reader is wired, so nothing issued was checked; 1 lease\(s\) recorded, 0 still waiting, 0 skipped$/);
     expect(asked).toEqual(["schedule:of-s", "of-a"]);
     asked.length = 0;
     w.deps.store.openDeliveries = async () => { throw new Error("the deliveries could not be read"); };
@@ -331,6 +334,37 @@ describe("the schedule's daily backfill (ADV at the integration head, finding 1)
     const w = world({ awaitingSchedule: ["of-a"] });
     expect(await runScheduleSweep(w.deps)).toBe("no schedule door is wired, so no schedule was written");
     expect(w.writes).toEqual([]);
+  });
+});
+
+describe("the issued heal (ADV round 2, L3)", () => {
+  it("asks once for each record a delivery points at that still says not issued, counts what it stamped, and one that fails never stops the rest", async () => {
+    const w = world({ awaitingStamp: ["mi-a", "mi-b", "mi-c"] });
+    const asked: string[] = [];
+    w.deps.issuedDue = async (id) => {
+      asked.push(id);
+      if (id === "mi-b") throw new Error("money_in could not be read");
+      return { stamped: id === "mi-a" };
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await runIssuedSweep(w.deps)).toBe("1 issued delivery(ies) stamped, 1 skipped");
+    } finally {
+      warn.mockRestore();
+    }
+    expect(asked).toEqual(["mi-a", "mi-b", "mi-c"]);
+    expect([...w.letters, ...w.notices]).toEqual([]);
+  });
+
+  it("with no money_in reader wired, nothing is read or asked; the daily run heals before it sweeps the leases", async () => {
+    const w = world({ awaitingStamp: ["mi-a"], awaitingLease: ["of-a"] });
+    expect(await runIssuedSweep(w.deps)).toBe("no money_in reader is wired, so nothing issued was checked");
+    expect(w.writes).toEqual([]);
+    const order: string[] = [];
+    w.deps.issuedDue = async (id) => (order.push(`heal:${id}`), { stamped: true });
+    w.deps.leaseDue = async (id) => (order.push(`lease:${id}`), { ok: true });
+    await runDaily(w.deps);
+    expect(order).toEqual(["heal:mi-a", "lease:of-a"]);
   });
 });
 
