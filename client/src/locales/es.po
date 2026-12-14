@@ -18724,6 +18724,12 @@ msgctxt "CircleWall, aria-label"
 msgid "Every circle, as cards"
 msgstr "Todos los círculos, en tarjetas"
 
+# needs-native-review: how long backups keep an earlier copy, 2026-12-14
+#: client/src/components/NotifyPrefsPanel.tsx
+msgctxt "NotifyPrefsPanel, the erasure promise: how long backups keep an earlier copy"
+msgid "Backups keep an earlier copy for up to {BACKUP_COPY_DAYS} days, then that goes too."
+msgstr "Las copias de seguridad guardan una copia anterior hasta {BACKUP_COPY_DAYS} días, y después también se borra."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/ChangeCard.tsx
 msgctxt "proposed changes: conflict"

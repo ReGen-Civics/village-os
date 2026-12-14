@@ -15790,6 +15790,11 @@ msgctxt "CircleWall, aria-label"
 msgid "Every circle, as cards"
 msgstr "Every circle, as cards"
 
+#: client/src/components/NotifyPrefsPanel.tsx
+msgctxt "NotifyPrefsPanel, the erasure promise: how long backups keep an earlier copy"
+msgid "Backups keep an earlier copy for up to {BACKUP_COPY_DAYS} days, then that goes too."
+msgstr "Backups keep an earlier copy for up to {BACKUP_COPY_DAYS} days, then that goes too."
+
 #: client/src/components/proposals/ChangeCard.tsx
 msgctxt "proposed changes: conflict"
 msgid "Not yet"
