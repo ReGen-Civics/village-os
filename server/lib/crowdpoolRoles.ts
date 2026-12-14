@@ -134,6 +134,19 @@ export function crowdpoolSeatSettings(termsOffer: unknown, commitmentPct: number
   return { ...base, clocks: { ...(base.clocks ?? {}), commitmentPct } };
 }
 
+/**
+ * THE ACCOUNT A ROLE PART'S HOLDER IS. `part.holderRef` names a holder on the offer (`OfferHolder.ref`: "self" for the
+ * person who made it, "h1" and on for the others), never an account. The holder's `accountRef` answers; a `self`
+ * with none is the maker's own account. Null when the ref names nobody on the offer, or nobody with an account.
+ */
+export function holderAccountOf(offer: Pick<Offer, "holders">, part: Pick<RolePart, "holderRef">, makerAccountId: string | null): string | null {
+  const holder = (offer.holders ?? []).find((h) => h.ref === part.holderRef);
+  if (!holder) return null;
+  const account = typeof holder.accountRef === "string" && holder.accountRef ? holder.accountRef : null;
+  if (account) return account;
+  return holder.ref === "self" && makerAccountId ? makerAccountId : null;
+}
+
 /** The member door's body for one tagged role: the role, its seat terms and the commitment, nobody's words. */
 export function taggedApplicationBody(input: { roleId: string; settings: SeatSettings; commitmentPct: number; supersedesId?: string | null; seasonId?: string | null }): Record<string, unknown> {
   return {
@@ -182,7 +195,10 @@ export interface TaggedApplicationDeps extends Pick<AppDeps, "getPool" | "capabi
 export async function createTaggedApplication(
   deps: TaggedApplicationDeps,
   input: {
-    offer: Pick<Offer, "id" | "campaignId" | "state">;
+    /** The offer as the contract holds it: its holders carry each person's account (`accountRef`, K16). */
+    offer: Pick<Offer, "id" | "campaignId" | "state" | "holders">;
+    /** The account that made the offer: whose `self` is, when the `self` holder carries no account of its own. */
+    makerAccountId?: string | null;
     part: RolePart;
     candidate: { id: string } & Record<string, unknown>;
     confirmedOn: string;
@@ -197,7 +213,10 @@ export async function createTaggedApplication(
   const judged = tagTermsFor(input.offer, input.part, input.confirmedOn);
   if (!judged.ok) return judged.answer;
   const candidateId = String(input.candidate?.id ?? "");
-  if (!candidateId || candidateId !== input.part.holderRef) {
+  // `holderRef` names a holder ON THE OFFER ("self", "h1"), never an account: the account is resolved through the
+  // offer's own holders, and only that account's person may apply (E2E phase 2, HIGH: this once compared ids to refs).
+  const holderAccount = holderAccountOf(input.offer, input.part, input.makerAccountId ?? null);
+  if (!candidateId || !holderAccount || candidateId !== holderAccount) {
     return refused(403, "not_the_holder", "A role application is the holder's own: the person who holds the role part confirms it.");
   }
   const pool = deps.getPool();
