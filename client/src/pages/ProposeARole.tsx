@@ -284,7 +284,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
       const kept = (own?.extras ?? []).filter((x) => x.roleId !== roleId && form.roles.some((r) => r.id === x.roleId)).map((x) => ({ roleId: x.roleId, terms: { answers: {}, commitmentPct: x.terms.commitmentPct, payAsk: x.terms.payAsk, paySplit: splitOfDraft(x.terms.paySplit) } }));
       if (kept.length) setExtras((now) => [...kept, ...now.filter((x) => !kept.some((k) => k.roleId === x.roleId))].slice(0, OPEN_APPLY_ROLES - 1));
       setRampUp(d.rampUp); setPieceSuggestions(d.pieceSuggestions);
-      setPractical((p) => ({ timeZone: d.practical.timeZone || p.timeZone, windows: d.practical.windows, earliestStart: d.practical.earliestStart }));
+      setPractical((p) => ({ timeZone: editing ? d.practical.timeZone : d.practical.timeZone || p.timeZone, windows: d.practical.windows, earliestStart: d.practical.earliestStart })); // an edit keeps its own zone, blank when it had none (14 Dec 2026)
       setStone(d.step);
       setReached(d.reached);
       setRestored(server ? "server" : own ? "draft" : "carry");
@@ -936,9 +936,9 @@ function ProposeForm({ edit }: { edit: Edit }) {
                   idPrefix="propose-terms"
                 />
                 {/* More roles in this one application, each on its own terms, and the total across them (the lead, 17 Nov 2026). */}
-                {(!editing || extras.length > 0) && (
+                {(!edit.own?.termsFixed || extras.length > 0) && (
                   <Suspense fallback={null}>
-                    <MoreRoles offered={form.roles.map(asTerms)} first={asTerms(role)} firstTerms={termsStep} extras={extras} onChange={setExtras} max={OPEN_APPLY_ROLES} problemOf={(i) => problemOn(`roles.${i}`)} fixed={!!editing} />
+                    <MoreRoles offered={form.roles.map(asTerms)} first={asTerms(role)} firstTerms={termsStep} extras={extras} onChange={setExtras} max={OPEN_APPLY_ROLES} problemOf={(i) => problemOn(`roles.${i}`)} fixed={!!edit.own?.termsFixed} onFirst={editing ? (id) => { setRoleId(id); setItems([{ ...BLANK_GOAL }]); setMarks({}); setTermsStep(EMPTY_TERMS_STEP); setExtras((now) => now.filter((x) => x.roleId !== id)); } : undefined} />
                   </Suspense>
                 )}
               </section>
