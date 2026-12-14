@@ -1384,12 +1384,20 @@ async function journeyBAfter(ctx) {
       expect(read.valueVersion, "the person's view of the offer serves no valueVersion, so no yes can name the values it read (K35 a)");
       const offer = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? null;
       expect(offer?.state === "accepted", "the offer is not waiting on the person's yes, so a change before it cannot be shown", { state: offer?.state ?? null });
-      const part = (offer.parts ?? []).find((p) => p.kind !== "cash" && p.addOn !== "pending" && Number.isInteger(p.agreedValueMinor) && p.agreedValueMinor > 100);
+      // A goods part first: a role the person put no figure on takes a second key (202), which moves nothing yet.
+      const movable = (p) => p.kind !== "cash" && p.addOn !== "pending" && Number.isInteger(p.agreedValueMinor) && p.agreedValueMinor > 100;
+      const part = (offer.parts ?? []).find((p) => movable(p) && p.kind !== "role") ?? (offer.parts ?? []).find(movable);
       expect(part, "no agreed non-cash part a steward could move", { parts: (offer.parts ?? []).map((p) => ({ id: p.id, kind: p.kind, agreed: p.agreedValueMinor ?? null })) });
       const was = part.agreedValueMinor;
       const lettersBefore = lettersOf(mailTo(ctx.v.outbox, who.email), "value-changed").length;
       const moved = await call("POST", R.admin.agree(id, encodeURIComponent(part.id)), { valueMinor: was - 100 }, st.token);
-      expect(moved.status < 300, "the steward could not move the value before the yes", { status: moved.status, codes: codesOf(moved), part: part.id });
+      // The condition is shown present before any yes goes out: the value moved at once and the person's view serves a
+      // new version. Otherwise no yes is sent, so B is never confirmed early by its own control.
+      const after = moved.status === 200 && moved.json?.secondKeyNeeded !== true ? await confirmBody(ctx.v, who, ctx.offers.mixed, agreement) : null;
+      if (!after || !after.valueVersion || after.valueVersion === read.valueVersion) {
+        if (moved.status === 200) await call("POST", R.admin.agree(id, encodeURIComponent(part.id)), { valueMinor: was }, st.token);
+        expect(false, "the steward's move did not change the values the person's view serves, so a yes to the old ones cannot be shown refused", { status: moved.status, codes: codesOf(moved), secondKeyNeeded: moved.json?.secondKeyNeeded ?? null, part: part.id, before: read.valueVersion, after: after?.valueVersion ?? null });
+      }
       const r = await call("POST", R.confirm(id), read, who.token);
       const state = await stateOf(ctx, who, ctx.offers.mixed);
       const letters = await lettersTo(ctx.v, who.email, "value-changed", { atLeast: lettersBefore + 1 });
@@ -1397,7 +1405,7 @@ async function journeyBAfter(ctx) {
       expect(r.status === 409 && codesOf(r).includes("OFFER_CHANGED") && state === "accepted", "a yes to values that changed after the person read them was taken", { status: r.status, codes: codesOf(r), state, part: part.id, was, movedTo: was - 100 });
       expect(letters.length > lettersBefore, "the person got no letter that a value in their offer changed", { before: lettersBefore, after: letters.length, origins: mailTo(ctx.v.outbox, who.email).slice(-4).map((m) => m.origin) });
       expect(back && back.status < 300, "the value could not be put back before the real yes", { status: back?.status ?? null, codes: back ? codesOf(back) : null });
-      return { evidence: { part: part.id, kind: part.kind, codes: codesOf(r), letter: letters[letters.length - 1].file } };
+      return { evidence: { part: part.id, kind: part.kind, versionRead: read.valueVersion, versionAfterMove: after.valueVersion, codes: codesOf(r), letter: letters[letters.length - 1].file } };
     });
 
     const publicBefore = (await publicRead(ctx, ctx.people.rolesOnly.token)).json?.tally?.confirmed ?? null;
