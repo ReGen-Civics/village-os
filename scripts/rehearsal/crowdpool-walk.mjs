@@ -2112,6 +2112,55 @@ async function journeyBAfter(ctx) {
       return { evidence: { boardAsTess, sol: asSol.status, listed: tess.waiting.length, entry } };
     });
 
+    // K43 (b): the same wait as a page. The cash key holder's Crowdpool room is the second key's door and nothing else;
+    // the steward's room is the room it was. Each in their own browser, signed in as themselves.
+    {
+      const tj = journey(ctx, "B", "signer");
+      try {
+        await tj.open();
+        await tj.step("the cash key holder opens the Crowdpool room and sees only what waits for her second key, Mira's record among it (K43 b)", { expected: "Tess opens the Store's Crowdpool room: 'Waiting for your second key' with a card for the first instalment naming Mira Mixed, Sol Steward as recorder and the amount, with 'Give the second key' and 'Decline the money' on it; no stewards' board", surface: "room /admin store crowdpool, as a cash key holder", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolSecondKey.tsx (data-crowdpool-second-key-door, -wait, -give, -decline)", shot: true, independent: true }, async (page) => {
+          const d = ctx.b.cashDelivery;
+          const status = d?.moneyInId ? await moneyInStatus(ctx, d.moneyInId) : null;
+          expect(status === "awaiting_signoff", "the first instalment's record is not waiting for its second key", { status });
+          await tj.goto(PAGES.room);
+          const door = page.locator("[data-crowdpool-second-key-door]").first();
+          await door.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+          const card = page.locator(`[data-crowdpool-second-key-wait="${d.id}"]`).first();
+          await card.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+          const roomText = squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300);
+          expect((await door.count()) > 0, "the cash key holder's room shows no 'Waiting for your second key'", roomText);
+          const text = (await card.count()) ? squash(await card.innerText().catch(() => "")) : "";
+          expect(text !== "", "Mira's record is not in the cash key holder's view", { listed: await door.getAttribute("data-crowdpool-second-key-door").catch(() => null), roomText });
+          await card.scrollIntoViewIfNeeded().catch(() => {});
+          const currency = ctx.v.settings?.currency ?? "USD";
+          expect(text.includes(who.name) && text.includes(steward.name) && showsWhole(text, ctx.b.cashMinor / 2, currency, "down"), "the card does not name the person, who recorded it and the amount", { text: text.slice(0, 300), want: { person: who.name, recordedBy: steward.name, amount: wholeMoney(ctx.b.cashMinor / 2, currency) } });
+          const give = await card.locator(`[data-crowdpool-second-key-give="${d.id}"]`).count();
+          const decline = await card.locator(`[data-crowdpool-second-key-decline="${d.id}"]`).count();
+          expect(give > 0 && decline > 0, "the card offers no 'Give the second key' or 'Decline the money'", { give, decline });
+          const board = await page.locator("[data-crowdpool-board]").count();
+          expect(board === 0, "the cash key holder sees the stewards' board as well", { board });
+          return { evidence: { listed: await door.getAttribute("data-crowdpool-second-key-door").catch(() => null), card: text.slice(0, 200) } };
+        });
+      } finally {
+        await tj.close();
+      }
+      const sj = journey(ctx, "B", "steward");
+      try {
+        await sj.open();
+        await sj.step("the steward still sees the full Crowdpool room, not the second key's door (K43 b)", { expected: "Sol opens the Store's Crowdpool room and it draws the stewards' board, with no 'Waiting for your second key'", surface: "room /admin store crowdpool, as a steward", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolRoom.tsx (the second key's door only when the campaign read is refused)", shot: true, independent: true }, async (page) => {
+          await sj.goto(PAGES.room);
+          const boardEl = page.locator("[data-crowdpool-board]").first();
+          await boardEl.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+          const board = await boardEl.isVisible().catch(() => false);
+          const door = await page.locator("[data-crowdpool-second-key-door]").count();
+          expect(board && door === 0, "the steward's room is not the full room", { board, door, roomText: squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300) });
+          return { evidence: { board, door } };
+        });
+      } finally {
+        await sj.close();
+      }
+    }
+
     await j.step("the second key from another holder issues whole units for the cash at the rate (R24, R33, R35 on)", { expected: `units up by exactly ${ctx.b.cashMinor / 2 / 100} at ${ctx.v.settings?.tokensPerUnit ?? 1} per unit, source crowdpool_cash`, route: "POST /api/admin/crowdpool/deliveries/:id/second-key" }, async () => {
       const key = await secondKeyAs(ctx, ctx.b.cashDelivery.id);
       ctx.b.secondKey = key;
