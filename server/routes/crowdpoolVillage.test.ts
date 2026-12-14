@@ -975,6 +975,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
         partId: "g1",
         state: "accepted",
         valueVersion: expect.stringMatching(/^val-[0-9a-f]{32}$/),
+        actId: expect.stringMatching(/^[0-9a-f-]{36}$/),
         part: { kind: "equipment", unit: "tractor", roleId: null },
         fromMinor: 8_000_00,
         toMinor: 2_000_00,
@@ -1033,6 +1034,11 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await agree("g1", { valueMinor: 7_000_00 })).status).toBe(200);
     // The store holds the same line for any caller.
     expect(await agreePartValue(pool, id, "g1", null, "u-other")).toBe(false);
+    expect((await part("g1"))?.agreedValueMinor).toBe(7_000_00);
+    // K39 d: a 0 is a clear, by the route and by the store.
+    const zero = await agree("g1", { valueMinor: 0 });
+    expect([zero.status, zero.body.error]).toEqual([409, "VALUE_REQUIRED_AFTER_ACCEPT"]);
+    expect(await agreePartValue(pool, id, "g1", 0, "u-other")).toBe(false);
     expect((await part("g1"))?.agreedValueMinor).toBe(7_000_00);
     // ADV's g2: an add-on valued and accepted is held the same way; one still waiting may have its figure cleared.
     for (const g of ["g2", "g3"]) expect((await call("POST", `/api/crowdpool/offers/${id}/add-ons`, { user: "u-wren", body: { part: goodsIn(2_000_00, { id: g }) } })).status).toBe(201);

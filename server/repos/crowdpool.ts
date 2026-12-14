@@ -377,6 +377,21 @@ export async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) =>
  * agent's draft are kept as they are, since the import that brought them writes them (R23). A hand-typed
  * lot is confirmed as it lands, since the steward who typed it is the one who confirms.
  */
+/**
+ * K39 c: the campaign row under a SHARED lock, the first lock the person's yes takes, before its offer's. Every write
+ * that changes what the yes judges (the row itself, its lot table, its categories, which lots are live) takes the row
+ * EXCLUSIVELY first (`lockCampaignForWrite`), so no minimum or cap moves between the yes's read of the campaign and
+ * its move. One order everywhere, campaign then offer, so the two never wait on each other in a ring.
+ */
+export async function lockCampaignShared(conn: Db, id: string): Promise<void> {
+  await conn.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", [id]);
+}
+
+/** K39 c: the campaign row taken exclusively, first, by a settings write that runs in a transaction of its own. */
+async function lockCampaignForWrite(conn: Db, id: string): Promise<void> {
+  await conn.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [id]);
+}
+
 export async function replaceLotTable(
   pool: Pool,
   campaignId: string,
@@ -386,6 +401,7 @@ export async function replaceLotTable(
   now: Date = new Date(),
 ): Promise<void> {
   await inTransaction(pool, async (conn) => {
+    await lockCampaignForWrite(conn, campaignId);
     await conn.query("DELETE FROM `crowdpool_lot_categories` WHERE `campaign_id` = ?", [campaignId]);
     await conn.query("DELETE FROM `crowdpool_lots` WHERE `campaign_id` = ? AND `source` = 'hand'", [campaignId]);
     let sort = 0;
@@ -446,6 +462,7 @@ export async function setCategoryDescription(pool: Pool, campaignId: string, cat
  */
 export async function mergeCategories(pool: Pool, campaignId: string, categories: readonly LotCategory[]): Promise<{ added: string[]; differing: string[]; describedOtherwise: string[] }> {
   return inTransaction(pool, async (conn) => {
+    await lockCampaignForWrite(conn, campaignId);
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `minimum_minor`, `description`, `sort` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? FOR UPDATE", [campaignId]);
     const have = new Map(rows.map((r) => [String(r.id), num(r.minimum_minor)]));
     const described = new Map(rows.map((r) => [String(r.id), r.description == null ? null : String(r.description)]));
@@ -466,11 +483,16 @@ export async function mergeCategories(pool: Pool, campaignId: string, categories
 /** A steward confirms draft lots by id (R23). Returns how many changed. */
 export async function confirmLots(db: Db, campaignId: string, lotIds: readonly string[], by: string, now: Date = new Date()): Promise<number> {
   if (lotIds.length === 0) return 0;
-  const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_lots` SET `confirmed` = 1, `confirmed_by` = ?, `confirmed_at` = ? WHERE `campaign_id` = ? AND `confirmed` = 0 AND `id` IN (?)",
-    [by, now, campaignId, lotIds],
-  );
-  return r.affectedRows;
+  // A confirmed lot is live, so it can change an assigned lot's minimum: the campaign row first (K39 c).
+  const run = async (conn: Db): Promise<number> => {
+    await lockCampaignForWrite(conn, campaignId);
+    const [r] = await conn.query<ResultSetHeader>(
+      "UPDATE `crowdpool_lots` SET `confirmed` = 1, `confirmed_by` = ?, `confirmed_at` = ? WHERE `campaign_id` = ? AND `confirmed` = 0 AND `id` IN (?)",
+      [by, now, campaignId, lotIds],
+    );
+    return r.affectedRows;
+  };
+  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
 }
 
 export async function replaceValueGuides(pool: Pool, campaignId: string, guides: ValueTable["guides"]): Promise<void> {

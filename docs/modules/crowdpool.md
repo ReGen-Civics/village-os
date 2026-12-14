@@ -29,8 +29,9 @@ thing is worth) and SCHEDULES (what falls due when), never a balance: what a per
 only in the ledger and in `money_in`. All SQL is in `server/repos/crowdpool.ts` (campaigns,
 lots, needs, interest, agreement versions, updates) and `server/repos/crowdpoolOffers.ts`
 (offers, holders, parts, the log, delivered read from confirmed delivery rows, and
-`forgetCrowdpoolPerson`). K38: a confirmed delivery whose money_in record was reversed counts in no
-delivered figure, admin or public. Lane FLOW marks it by writing the hold `reversed` into its
+`forgetCrowdpoolPerson`). K38 and K39 e: a confirmed delivery whose money_in record was reversed, or
+declined, counts in no delivered figure, admin or public. Lane FLOW marks it by writing the hold `reversed`
+(or `declined`) into its
 `holds_json` (K36 c), and the store leaves a row so marked out of the part's `deliveredMinor`
 (`deliveryCounts`), on which the Delivered tally and every delivered value are built. It stays
 confirmed, and FLOW keeps it out of the chase.
@@ -111,6 +112,19 @@ hears of it. Who keyed a figure, and when, move nothing. Only a move of the figu
 told (walk 3, W21: `valueMoveBeforeConfirm`, the contract's `partValue` before and after the write, the
 "before" read under the offer's lock): a part nobody has valued already counts at the person's own stated
 figure, so a steward agreeing that very figure sends nothing, though the version still moves.
+K39 a: the event is built from the offer as the store read it under the offer's lock either side of the
+one write (`agreePartValueIf`, `secondKeyPartValueIf` answer with both reads), never from a read after the
+lock is released, and it carries that write's own `actId`, so FLOW keys the letter by the move: two
+stewards at once are each told their own move, and a figure that returns to an earlier one is told again.
+
+**The yes reads its campaign under a shared lock (K39 c).** The confirm takes the campaign row `LOCK IN
+SHARE MODE` (`lockCampaignShared`) before the offer row `FOR UPDATE`, both before any plain read, in one
+transaction, and judges the campaign read there. Every write that changes what the yes judges takes the
+campaign row exclusively first: its own UPDATE, the lot table (`replaceLotTable`), the categories
+(`mergeCategories`) and which lots are live (`confirmLots`). So a minimum raised in the same instant either
+lands before the yes reads (and refuses it) or waits until the yes has landed. One order everywhere,
+campaign then offer; accept all moves each offer and then the campaign as single statements, holding no
+lock across them, so it cannot wait on the yes in a ring.
 
 **The yes re-runs the offer's own checks (K36).** The version names values only: a place's minimum
 raised after acceptance leaves it as it was. So under the same lock, once the version matches, the yes
@@ -238,7 +252,7 @@ server door builds that notice yet, so nothing moves until one does.)
 | `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll`; each offer carries `names` |
 | `POST /api/admin/crowdpool/offers/:id/move` | `canMove(..., "steward", reason)`; never to `accepted` one by one |
 | `POST /api/admin/crowdpool/offers/:id/lot` | a confirmed lot of its category nobody shortlisted holds |
-| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer. K32: once the offer is confirmed, agreeing, re-agreeing, proposing, second-keying or clearing a part's value is refused `VALUE_LOCKED_AT_CONFIRM`, and the store's update finds no row (`VALUE_OPEN`, in the update's own WHERE, after the store takes the offer row's lock, so a value move and the person's confirm never interleave: whichever lands second waits for the first); an add-on still waiting for its answer is valued on its own. K35: an add-on the village values (goods, help, a role the contract cannot price) is accepted only once its value is agreed (`needsValuation`, the shortlist's rule), else 409 `VALUE_NOT_AGREED` with the part; both that and `checkOffer` with the add-on are judged under the offer row's lock (`acceptAddOnIf`), so a value cleared meanwhile is seen. K36: on an accepted offer, clearing the value of a part that counts (a core part, or an add-on once accepted) is refused 409 `VALUE_REQUIRED_AFTER_ACCEPT` with the state and the part, judged under the offer row's lock (`agreePartValueIf`), and the store's clear finds no row for any caller (`VALUE_CLEARABLE`); changing it stays allowed and moves the version. A waiting or declined add-on's figure may still be cleared |
+| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer. K32: once the offer is confirmed, agreeing, re-agreeing, proposing, second-keying or clearing a part's value is refused `VALUE_LOCKED_AT_CONFIRM`, and the store's update finds no row (`VALUE_OPEN`, in the update's own WHERE, after the store takes the offer row's lock, so a value move and the person's confirm never interleave: whichever lands second waits for the first); an add-on still waiting for its answer is valued on its own. K35: an add-on the village values (goods, help, a role the contract cannot price) is accepted only once its value is agreed (`needsValuation`, the shortlist's rule), else 409 `VALUE_NOT_AGREED` with the part; both that and `checkOffer` with the add-on are judged under the offer row's lock (`acceptAddOnIf`), so a value cleared meanwhile is seen. K36: on an accepted offer, clearing the value of a part that counts (a core part, or an add-on once accepted) is refused 409 `VALUE_REQUIRED_AFTER_ACCEPT` with the state and the part, judged under the offer row's lock (`agreePartValueIf`), and the store's clear finds no row for any caller (`VALUE_CLEARABLE`); changing it stays allowed and moves the version. A waiting or declined add-on's figure may still be cleared. K39 d: a 0 is a clear (`isClear`), by an agreement, a proposal or a second key, refused the same way |
 | `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
 | `POST /api/admin/crowdpool/offers/:id/offer-place` | only the first on the waitlist (`waitlistOrder`), meeting its minimum on that place |
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |
@@ -251,7 +265,8 @@ server door builds that notice yet, so nothing moves until one does.)
 exists), `offer-withdrawn`, `offer-moved`, `offers-accepted`, `place-offered`,
 `offer-confirmed`, `add-on-sent`, `add-on-answered`, and `offer-value-changed` (K35 and W21: the part
 by id and as a letter names it, `part: { kind, unit, roleId }`, its figure `fromMinor` and `toMinor` in
-the campaign's `currency`, the offer's state and its new `valueVersion`; FLOW writes to the maker alone). The mail and the jobs listen there; a
+the campaign's `currency`, the offer's state, its new `valueVersion` and the write's own `actId`, which FLOW
+keys the letter by (K39); FLOW writes to the maker alone). The mail and the jobs listen there; a
 listener that throws is logged and the act stands.
 
 ### The power and the dial
