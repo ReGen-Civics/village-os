@@ -49,6 +49,8 @@ export const CROWDPOOL_ROUTES = {
   roleSeats: (offerId: string) => `/admin/crowdpool/offers/${c(offerId)}/role-seats`,
   /** ECON's money_in steward doors (`server/routes/crowdpoolMoneyIn.ts`). */
   moneyInDebts: "/admin/crowdpool/money-in/debts",
+  /** K43 a (FLOW): the money records waiting for the viewer's second key, behind `cash.pay` alone. */
+  secondKeyWaits: "/admin/crowdpool/second-key-waits",
   /** One record as its stewards see it, a waiting first press included (ECON `8fe41d58`). */
   moneyInOne: (recordId: string) => `/admin/crowdpool/money-in/${c(recordId)}`,
   moneyIn: (recordId: string, act: MoneyInAct) => `/admin/crowdpool/money-in/${c(recordId)}/${act}`,
@@ -725,6 +727,31 @@ export const isCampaignRead = (b: unknown): b is CampaignRead => isObj(b) && isO
 export const isEngineBoard = (b: unknown): b is EngineBoard => isObj(b) && Array.isArray(b.offers);
 export const isOfferWithLog = (b: unknown): b is StewardOffer & { log: OfferEvent[] } => isObj(b) && isObj(b.offer) && Array.isArray(b.log);
 export const isDeliveries = (b: unknown): b is { deliveries: DeliveryRow[] } => isObj(b) && Array.isArray(b.deliveries);
+
+/**
+ * K43 a: one money record waiting for a second key, as FLOW's `cash.pay`-gated read serves it (FLOW, 14 Dec 2026): only
+ * what the signer needs, and only records whose person has said yes (money in's `awaiting_signoff`). FLOW leaves out the
+ * caller's own (recorded by them, paying them, or naming them). No fingerprint: that is the person's own confirmation,
+ * which money in keeps from every steward read and neither press takes.
+ */
+export interface SecondKeyWait {
+  deliveryId: string;
+  moneyInId: string;
+  campaignId: string;
+  campaignTitle: string;
+  /** The person it pays, by the name a steward reads; null when none is on record. */
+  person: string | null;
+  /** The part's kind (the contract's `PartKind`), and the person's own word for goods ("tractor"). */
+  kind: string;
+  unit?: string | null;
+  amountMinor: number;
+  currency: string;
+  /** The day it arrived, YYYY-MM-DD. */
+  receivedOn: string | null;
+  /** Who gave the first key. */
+  recordedByName: string | null;
+}
+export const isSecondKeyWaits = (b: unknown): b is { waiting: SecondKeyWait[] } => isObj(b) && Array.isArray(b.waiting);
 export const isProfile = (b: unknown): b is { id: string | number } => isObj(b) && (typeof b.id === "string" || typeof b.id === "number");
 export const isVariables = (b: unknown): b is { categories: unknown[] } => isObj(b) && Array.isArray(b.categories);
 export const isCashTokens = (b: unknown): b is CashTokens => isObj(b) && typeof b.on === "boolean" && typeof b.heldRecords === "number";

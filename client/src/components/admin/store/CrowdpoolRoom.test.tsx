@@ -2189,3 +2189,81 @@ describe("K42: Decline is the second key's no, offered beside it to exactly whoe
     expect(document.querySelector('[data-crowdpool-delivery="d3"] [data-crowdpool-delivery-open="decline"]')).toBeNull();
   });
 });
+
+describe("K43: the second key's door, for a cash.pay holder who is not a crowdpool steward", () => {
+  const wait = (over: Record<string, unknown> = {}) => ({
+    deliveryId: "d31",
+    moneyInId: "mi-31",
+    campaignId: "camp",
+    campaignTitle: "Co-found the village",
+    person: "Mira",
+    kind: "cash",
+    amountMinor: 5_000_000,
+    currency: "USD",
+    receivedOn: "2026-12-12",
+    recordedByName: "Sol",
+    unit: null,
+    ...over,
+  });
+  const refuseRoom = () => answering((u, m) => m === "GET" && u.endsWith("/admin/crowdpool/campaigns"), 403, { error: "forbidden" });
+  const door = () => document.querySelector("[data-crowdpool-second-key-door]") as HTMLElement | null;
+  const READ_BY = "Read by whoever holds the power to run the crowdpool.";
+
+  it("Tess (cash.pay, no crowdpool.manage) sees only what waits for her second key, each with its two presses", async () => {
+    refuseRoom();
+    answering((u, m) => m === "GET" && u.endsWith("/admin/crowdpool/second-key-waits"), 200, { waiting: [wait(), wait({ deliveryId: "d32", moneyInId: "mi-32", kind: "materials", unit: "tractor", person: null, recordedByName: null, receivedOn: null })] });
+    render(<CrowdpoolRoom token="tok" />);
+    await waitFor(() => expect(door()).toBeTruthy());
+    expect(door()!.querySelector("h3")!.textContent).toBe("Waiting for your second key");
+    const d31 = door()!.querySelector('[data-crowdpool-second-key-wait="d31"]') as HTMLElement;
+    expect(d31.querySelector("p.font-semibold")!.textContent).toBe("Mira: Cash, $50,000");
+    expect(d31.querySelector("[data-crowdpool-second-key-facts]")!.textContent).toContain("recorded by Sol, for Co-found the village.");
+    // No fingerprint: the person's own confirmation stays theirs (FLOW, ECON).
+    expect(d31.textContent).not.toContain("fp-");
+    const d32 = door()!.querySelector('[data-crowdpool-second-key-wait="d32"]') as HTMLElement;
+    expect(d32.querySelector("p.font-semibold")!.textContent).toBe("A person with no name on record: Materials (tractor), $50,000");
+    expect(d32.querySelector("[data-crowdpool-second-key-facts]")!.textContent).toBe("Recorded by a steward, for Co-found the village.");
+    // Nothing else of the room: no board, no part links, no "read by" line.
+    expect(document.querySelector("[data-crowdpool-board]")).toBeNull();
+    expect(document.querySelector("[data-kit-rooms]")).toBeNull();
+    expect(document.body.textContent).not.toContain(READ_BY);
+    // Give the second key: FLOW's route, then the list is read again.
+    const reads = () => calls.filter((c) => c.method === "GET" && c.url.endsWith("/admin/crowdpool/second-key-waits")).length;
+    const before = reads();
+    fireEvent.click(d31.querySelector('[data-crowdpool-second-key-give="d31"]')!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/deliveries/d31/second-key");
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    // Decline the money: ECON's decline with a reason.
+    fireEvent.click(d32.querySelector('[data-crowdpool-second-key-decline="d32"]')!);
+    fireEvent.change(d32.querySelector('[data-crowdpool-money-in-decline-reason="mi-32"]')!, { target: { value: "It never came" } });
+    fireEvent.click(d32.querySelector('[data-crowdpool-money-in-decline="mi-32"]')!);
+    await waitFor(() => expect(posts().length).toBe(2));
+    expect(posts()[1]!.url).toContain("/api/admin/crowdpool/money-in/mi-32/decline");
+    expect(posts()[1]!.body).toEqual({ reason: "It never came" });
+  });
+
+  it("with nothing waiting, the door says so", async () => {
+    refuseRoom();
+    answering((u, m) => m === "GET" && u.endsWith("/admin/crowdpool/second-key-waits"), 200, { waiting: [] });
+    render(<CrowdpoolRoom token="tok" />);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-second-key-none]")).toBeTruthy());
+    expect(document.querySelector("[data-crowdpool-second-key-none]")!.textContent).toBe("Nothing waits for your second key.");
+  });
+
+  it("Sol (a crowdpool steward) still sees the full room, and the door is never asked", async () => {
+    render(<CrowdpoolRoom token="tok" />);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-board]")).toBeTruthy());
+    expect(door()).toBeNull();
+    expect(calls.some((c) => c.url.endsWith("/admin/crowdpool/second-key-waits"))).toBe(false);
+  });
+
+  it("someone with neither power reads the room's own read-by line", async () => {
+    refuseRoom();
+    answering((u, m) => m === "GET" && u.endsWith("/admin/crowdpool/second-key-waits"), 403, { error: "forbidden" });
+    render(<CrowdpoolRoom token="tok" />);
+    await waitFor(() => expect(screen.getByText(READ_BY)).toBeTruthy());
+    expect(door()).toBeNull();
+    expect(document.querySelector("[data-crowdpool-board]")).toBeNull();
+  });
+});

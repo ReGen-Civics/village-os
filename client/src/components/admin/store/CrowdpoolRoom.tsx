@@ -54,6 +54,7 @@ import { SettingsPart, StartCampaign } from "./CrowdpoolSetup";
 import { LotsPart } from "./CrowdpoolLots";
 import { ConfirmPart, OffersPart, ShortlistPart } from "./CrowdpoolBoard";
 import { DeliveriesPart, SharePart } from "./CrowdpoolDelivery";
+import { SecondKeyDoor } from "./CrowdpoolSecondKey";
 import type { OpenPlaceCash } from "@shared/crowdpool/tally";
 import "./CrowdpoolRoom.css";
 
@@ -159,6 +160,8 @@ function Campaigns({ token, params }: { token: string; params: Readonly<Record<s
   const { t } = useLingui();
   const [list, again] = useGot(CROWDPOOL_ROUTES.campaigns, token, isCampaignList);
   const [chosen, setChosen] = useState<string | null>(params.id ?? null);
+  // K43: a reader the room refuses may still hold the second key's power; FLOW's read says whether anything waits for them.
+  if (list.phase === "refused") return <SecondKeyDoor token={token} refused={<NotReady got={list} what={t({ message: "The campaigns", context: "the Store, Crowdpool: what is being read" })} again={again} />} />;
   if (list.phase !== "ready") return <NotReady got={list} what={t({ message: "The campaigns", context: "the Store, Crowdpool: what is being read" })} again={again} />;
   const campaigns = list.body.campaigns;
   if (campaigns.length === 0) return <StartCampaign token={token} onStarted={again} />;

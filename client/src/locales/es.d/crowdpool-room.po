@@ -497,6 +497,12 @@ msgid "Your press is in. A second steward writes it off; their note may be blank
 msgstr "Su pulsación quedó registrada. Un segundo custodio la condona; su nota puede quedar en blanco, y la suya se mantiene."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: the second key's door, one record (K43)"
+msgid "{who}: {kindWord}, {amount}"
+msgstr "{who}: {kindWord}, {amount}"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a money-in act refused (ECON)"
 msgid "The figure is larger than the ledger can hold."
@@ -587,6 +593,12 @@ msgid "The number of places is blank."
 msgstr "El número de lugares está en blanco."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: the second key's door, a record whose person has no name (K43)"
+msgid "A person with no name on record"
+msgstr "Una persona sin nombre registrado"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: an offer's check (K33)"
 msgid "Someone named on it has no account and no address, so nobody can send them the link and they can never confirm."
@@ -617,6 +629,12 @@ msgid "Something in the press could not be read: a write-off's first press needs
 msgstr "Algo de la pulsación no se pudo leer: la primera pulsación de una condonación necesita una nota, y un valor reformulado debe quedar dentro de la banda de la aldea."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: what the second key does from its door (K43)"
+msgid "Gives the second key: money in signs this money off, and its village equity issues to the person."
+msgstr "Da la segunda llave: el registro de dinero que entra firma este dinero, y su patrimonio de la aldea se emite a la persona."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
 msgctxt "the Store, Crowdpool: the part cap by its formula (K20, K21)"
 msgid "{0}: ten times the largest place minimum."
@@ -645,6 +663,12 @@ msgstr "con precio propio de {0}"
 msgctxt "the Store, Crowdpool: a press refused"
 msgid "Nothing changed: it was already so."
 msgstr "Nada cambió: ya era así."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: the second key's door, a record's facts (K43)"
+msgid "Arrived {0}, recorded by {recorder}, for {1}."
+msgstr "Llegó el {0}, registrado por {recorder}, para {1}."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
@@ -1176,6 +1200,7 @@ msgstr "Fijar la fecha de cierre"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
 msgctxt "the Store, Crowdpool: who a money-in press tells (ECON)"
 msgid "Money in keeps the record of this press; the room tells nobody."
 msgstr "El registro de dinero que entra guarda esta pulsación; la sala no avisa a nadie."
@@ -1542,6 +1567,12 @@ msgid "Each lot's queue is read by when each offer first committed, then by rank
 msgstr "La fila de cada lote se lee por cuándo se comprometió cada oferta, y luego por el orden de elección. Al aceptar todas, la oferta que se comprometió antes obtiene su opción más alta aún libre."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: under the second key's door (K43)"
+msgid "Money a steward recorded, waiting for a second key from someone who holds the power to pay out cash. Give it once the money is in, or decline it with a reason the person reads."
+msgstr "Dinero que un custodio registró, a la espera de la segunda llave de alguien que tiene el poder de pagar efectivo. Désela cuando el dinero haya entrado, o recházelo con un motivo que la persona lee."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: the lots an offer ranked"
 msgid "Ranked: {0}."
@@ -1627,6 +1658,7 @@ msgstr "El plan maestro lo guarda el mapa, y el mapa está apagado."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
 msgctxt "the Store, Crowdpool: a button"
 msgid "Give the second key"
 msgstr "Dar la segunda llave"
@@ -1760,6 +1792,7 @@ msgstr "Arriendos de lotes"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
 msgctxt "the Store, Crowdpool: a part of unknown kind"
 msgid "A part"
 msgstr "Una parte"
@@ -2061,6 +2094,12 @@ msgid "Kept as drafts. Confirm them above."
 msgstr "Guardados como borradores. Confírmelos arriba."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: the second key's door, empty (K43)"
+msgid "Nothing waits for your second key."
+msgstr "Nada espera su segunda llave."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a press refused (K34)"
 msgid "That category is not in this campaign any more. Read the lots again."
@@ -2150,6 +2189,12 @@ msgstr "{0, plural, one {# lote en borrador espera a un custodio} other {# lotes
 msgctxt "the Store, Crowdpool: a decline waiting for its reason (K42)"
 msgid "Declining needs a reason first."
 msgstr "Rechazar necesita primero un motivo."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: the second key's door, a heading (K43)"
+msgid "Waiting for your second key"
+msgstr "Esperando su segunda llave"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -2363,6 +2408,12 @@ msgid "Stops offering this role in the crowdpool. Offers already sent keep it."
 msgstr "Deja de ofrecer este rol en el crowdpool. Las ofertas ya enviadas lo conservan."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: the second key given from its door (K43)"
+msgid "Your key is in. Money in signs it off, and its village equity issues to the person."
+msgstr "Su llave está dada. El registro de dinero que entra lo firma, y su patrimonio de la aldea se emite a la persona."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: who is told of an offered place"
 msgid "{0}, by email, with the deadline in the village's zone."
@@ -2511,6 +2562,12 @@ msgstr "Otro custodio propuso {0}."
 msgctxt "the Store, Crowdpool: an offer's check"
 msgid "It names a lot category this campaign does not have."
 msgstr "Nombra una categoría de lote que esta campaña no tiene."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: the second key's door, a record's facts with no arrival day (K43)"
+msgid "Recorded by {recorder}, for {0}."
+msgstr "Registrado por {recorder}, para {0}."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -2741,6 +2798,12 @@ msgid "Marked, but its role card is unlisted, so the offer builder does not show
 msgstr "Marcado, pero su tarjeta de rol no está publicada, así que el constructor de ofertas no lo muestra. Publique la tarjeta en el lugar de Roles."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: the second key's door, a recorder with no name on record (K43)"
+msgid "a steward"
+msgstr "un custodio"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: who holds a lot"
 msgid "held by {0} ({1})"
@@ -2931,6 +2994,12 @@ msgstr "Elegir lotes o lugares"
 msgctxt "the Store, Crowdpool: sharing is off"
 msgid "Off. The campaign shows only on the village's own site."
 msgstr "Apagado. La campaña solo se ve en el sitio propio de la aldea."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: the second key's door, one record of goods with its own word (K43)"
+msgid "{who}: {kindWord} ({unit}), {amount}"
+msgstr "{who}: {kindWord} ({unit}), {amount}"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -3453,6 +3522,12 @@ msgstr "El registro de dinero que entra rechazó la segunda llave. No se emitió
 msgctxt "the Store, Crowdpool: the recorder cannot give the second key"
 msgid "You recorded this, so someone other than you gives the second key. Second key: nobody yet."
 msgstr "Usted lo registró, así que otra persona da la segunda llave. Segunda llave: nadie todavía."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
+msgctxt "the Store, Crowdpool: the second key's door while it reads (K43)"
+msgid "Reading what waits for your second key."
+msgstr "Leyendo lo que espera su segunda llave."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoles.tsx
@@ -4180,6 +4255,7 @@ msgstr "Retira el documento público. El hub quita la campaña en su próxima le
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
+#: client/src/components/admin/store/CrowdpoolSecondKey.tsx
 msgctxt "the Store, Crowdpool: a button, the second key's no (K42)"
 msgid "Decline the money"
 msgstr "Rechazar el dinero"
