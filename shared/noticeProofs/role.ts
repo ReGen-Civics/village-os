@@ -42,6 +42,12 @@ export const ROLE_NOTICE_PROOFS = {
     body: { src: "ADVICE_WORDS.noticeBody", guards: ["!(names.length)"] },
     params: {},
   },
+  // The consent ask sent when an applicant changes the roles on an application (server/lib/applicationRoles.ts).
+  "role.applicationConsentAsk": {
+    title: { src: "CONSENT_WORDS.askTitle(allNames)" },
+    body: { src: "CONSENT_WORDS.askBody(closesOn)" },
+    params: { roles: "allNames", closesOn: "closesOn" },
+  },
   "role.proposalConsentAsk": {
     title: { src: "CONSENT_WORDS.askTitle(names)", guards: ["names.length"] },
     body: { src: "CONSENT_WORDS.askBody(closesOn)", guards: ["names.length"] },

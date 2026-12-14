@@ -47,6 +47,7 @@ const STEP_DONE: Record<LatestStep["kind"], MessageDescriptor> = {
   to_village: msg({ message: "Put to the village", context: "admin gate card status line, the latest step" }),
   offline_to: msg({ message: "Moved on, done offline", context: "admin gate card status line, the latest step: a decider moved it to the decision because the steps before were done offline" }),
   offline_undo: msg({ message: "Offline move undone", context: "admin gate card status line, the latest step" }),
+  roles_changed: msg({ message: "Roles changed", context: "admin gate card status line, the latest step: the applicant changed the roles they apply for" }),
 };
 
 /** The next act, short, after the name of whoever does it ("Next: Ops Steward, first reply"). Keyed by the union. */

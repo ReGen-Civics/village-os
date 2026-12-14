@@ -173,7 +173,7 @@ export async function tellRolesChanged(deps: ReviewDeps, r: RolesRerouted, appli
     for (const a of r.asked) {
       if (skip(a.userId)) continue;
       told.add(a.userId);
-      await deps.notify({ userId: a.userId, type: "open_role_proposal_consent_ask", title: CONSENT_WORDS.askTitle(allNames), body: CONSENT_WORDS.askBody(closesOn), link, actorUserId: null, dedupeKey: `op:${r.ref}:roles:${stamp}:ask:${a.userId}` });
+      await deps.notify({ userId: a.userId, type: "open_role_proposal_consent_ask", title: CONSENT_WORDS.askTitle(allNames), body: CONSENT_WORDS.askBody(closesOn), link, actorUserId: null, dedupeKey: `op:${r.ref}:roles:${stamp}:ask:${a.userId}`, words: { key: "role.applicationConsentAsk", params: { roles: allNames, closesOn } } });
     }
   }
   if (r.added.length) {
@@ -181,13 +181,13 @@ export async function tellRolesChanged(deps: ReviewDeps, r: RolesRerouted, appli
       for (const userId of await repo.liveHoldersOfRole(pool, roleId)) {
         if (skip(userId) || told.has(userId)) continue;
         told.add(userId);
-        await deps.notify({ userId, type: "application_roles_changed", title: REVIEW_WORDS.rolesAdded(name, names(r.added)), body: REVIEW_WORDS.rolesAddedBody, link, actorUserId: null, dedupeKey: `op:${r.ref}:roles:${stamp}:added:${userId}` });
+        await deps.notify({ userId, type: "application_roles_changed", title: REVIEW_WORDS.rolesAdded(name, names(r.added)), body: REVIEW_WORDS.rolesAddedBody, link, actorUserId: null, dedupeKey: `op:${r.ref}:roles:${stamp}:added:${userId}`, words: name ? { key: "application.rolesAdded", params: { applicant: name, roles: names(r.added) } } : { key: "application.rolesAddedAnon", params: { roles: names(r.added) } } });
       }
     }
   }
   for (const userId of r.toldRemoved) {
     if (skip(userId) || told.has(userId)) continue;
     told.add(userId);
-    await deps.notify({ userId, type: "application_roles_changed", title: REVIEW_WORDS.rolesRemoved(name, names(r.removed)), body: REVIEW_WORDS.rolesRemovedBody, link, actorUserId: null, dedupeKey: `op:${r.ref}:roles:${stamp}:removed:${userId}` });
+    await deps.notify({ userId, type: "application_roles_changed", title: REVIEW_WORDS.rolesRemoved(name, names(r.removed)), body: REVIEW_WORDS.rolesRemovedBody, link, actorUserId: null, dedupeKey: `op:${r.ref}:roles:${stamp}:removed:${userId}`, words: name ? { key: "application.rolesRemoved", params: { applicant: name, roles: names(r.removed) } } : { key: "application.rolesRemovedAnon", params: { roles: names(r.removed) } } });
   }
 }
