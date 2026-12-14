@@ -61,8 +61,14 @@ export const REVERSED_HOLD: SetAsideMark = "reversed";
  */
 export const DECLINED_HOLD = "declined";
 
+/**
+ * K39 (e), widened by the coordinator: money_in's own status for a record its person disowned ("it never left my bank"),
+ * and the hold its delivery reads from then on. It never issues either, so it is set aside as a declined one is.
+ */
+export const DISOWNED_HOLD = "disowned";
+
 /** The marks that set a delivery aside (K36 c, K38, K39 e): it will never issue, or its units were taken back. */
-export const SET_ASIDE_HOLDS: readonly SetAsideMark[] = [REVERSED_HOLD, DECLINED_HOLD];
+export const SET_ASIDE_HOLDS: readonly SetAsideMark[] = [REVERSED_HOLD, DECLINED_HOLD, DISOWNED_HOLD];
 
 /** The hold a money_in delivery carries until it issues (K39 f: dropped once it is stamped issued). */
 export const AWAITING_MONEY_IN = "awaiting-money-in";
@@ -74,10 +80,10 @@ export const AWAITING_MONEY_IN = "awaiting-money-in";
 const notSetAside = (col: string): string => SET_ASIDE_HOLDS.map(() => `NOT JSON_CONTAINS(COALESCE(${col}, JSON_ARRAY()), JSON_QUOTE(?))`).join(" AND ");
 
 /**
- * What a delivery's holds read as. Once money_in's record says reversed (K36 c) or declined (K39 e), only that, never
+ * What a delivery's holds read as. Once money_in's record says reversed (K36 c), declined or disowned (K39 e), only that, never
  * "awaiting money in" for a record that will not issue. A delivery stamped issued never reads `awaiting-money-in` (K39 f,
  * a row stamped before the store dropped it included). Otherwise the holds as stored. A delivery with no record, or with
- * no reader wired, reads what is stored, which says `reversed` or `declined` once the heal set it aside.
+ * no reader wired, reads what is stored, which says how its record ended once the heal set it aside.
  */
 export function holdsRead(stored: readonly string[], record: { status: string } | undefined, issued = false): string[] {
   if (record !== undefined && (SET_ASIDE_HOLDS as readonly string[]).includes(record.status)) return [record.status];
@@ -532,7 +538,7 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
       // A delivery money_in recorded whose row still says it has not issued: money_in may have issued it while the
       // issued listener's call was lost (ADV round 2, L3). The heal reads money_in before it stamps anything. One page
       // after `after`, in record-id order; the heal reads every page (ADV round 3, finding 5). A delivery the heal set
-      // aside as reversed (K36 c) or declined (K39 e) is none of them: its record will never issue.
+      // aside as reversed (K36 c), declined or disowned (K39 e) is none of them: its record will never issue.
       const from = typeof after === "string" && after !== "" ? after : null;
       const [rows] = await pool.query<RowDataPacket[]>(
         "SELECT DISTINCT money_in_id FROM crowdpool_deliveries WHERE money_in_id IS NOT NULL AND issued_at IS NULL" +
@@ -615,7 +621,7 @@ export async function insertScheduleRows(pool: Pool, offerId: string, rows: Read
 
 /**
  * Delivered value per part, from confirmed deliveries: what the tally's delivered tier reads (L12, never a balance). A
- * delivery set aside as reversed (K38) or declined (K39 e) counts for nothing, ENGINE's `deliveryCounts` rule.
+ * delivery set aside as reversed (K38), declined or disowned (K39 e) counts for nothing, ENGINE's `deliveryCounts` rule.
  */
 async function deliveredByPart(db: Db, campaignId: string): Promise<Map<string, number>> {
   const [rows] = await db.query<RowDataPacket[]>(

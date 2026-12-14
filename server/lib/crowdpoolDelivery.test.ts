@@ -18,6 +18,7 @@ import {
   MONEY_IN_BUSY,
   MONEY_IN_KINDS,
   MONEY_IN_DECLINED,
+  MONEY_IN_DISOWNED,
   MONEY_IN_RACE_TRIES,
   MONEY_IN_REVERSED,
   ROLE_PERIOD_SOURCE,
@@ -780,9 +781,9 @@ describe("issued by money_in's own job (ADV at the integration head, finding 4)"
 
   it("K39 e (ADV round 6): a record money_in declined sets its delivery aside as declined, once; nothing is stamped and no step runs", async () => {
     log.length = 0;
-    const store = memoryStore([facts({ id: "dl-dec", kind: "cash", moneyInId: "mi-dec", confirmedAt: now, secondKeyBy: "u-signer" }), facts({ id: "dl-wait", kind: "cash", moneyInId: "mi-wait" })]);
+    const store = memoryStore([facts({ id: "dl-dec", kind: "cash", moneyInId: "mi-dec", confirmedAt: now, secondKeyBy: "u-signer" }), facts({ id: "dl-wait", kind: "cash", moneyInId: "mi-wait" }), facts({ id: "dl-own", kind: "cash", moneyInId: "mi-own" })]);
     const seen: IssuedFor[] = [];
-    const states = new Map([["mi-dec", { status: MONEY_IN_DECLINED, issuedAt: null }], ["mi-wait", { status: "awaiting_signoff", issuedAt: null }]]);
+    const states = new Map([["mi-dec", { status: MONEY_IN_DECLINED, issuedAt: null }], ["mi-wait", { status: "awaiting_signoff", issuedAt: null }], ["mi-own", { status: MONEY_IN_DISOWNED, issuedAt: null }]]);
     const d = { pool: loggingPool, store, now: () => now, afterIssue: async (e: IssuedFor) => void (log.push("step"), seen.push(e)), moneyInOf: async (ids: string[]) => new Map(ids.filter((id) => states.has(id)).map((id) => [id, states.get(id)!])) };
     expect(await healMoneyInIssued(d, "mi-dec")).toEqual({ stamped: false, declined: true });
     expect(store.marks.get("dl-dec")).toBe("declined");
@@ -790,7 +791,10 @@ describe("issued by money_in's own job (ADV at the integration head, finding 4)"
     expect(await healMoneyInIssued(d, "mi-dec")).toEqual({ stamped: false });
     // A record still waiting on its sign-off is neither: it stays a candidate.
     expect(await healMoneyInIssued(d, "mi-wait")).toEqual({ stamped: false });
-    expect([...store.setAside]).toEqual(["dl-dec"]);
+    // Disowned by its person ("it never left my bank"): set aside the same way, as disowned.
+    expect(await healMoneyInIssued(d, "mi-own")).toEqual({ stamped: false, disowned: true });
+    expect(store.marks.get("dl-own")).toBe("disowned");
+    expect([...store.setAside]).toEqual(["dl-dec", "dl-own"]);
     expect(seen).toEqual([]);
     expect(log).not.toContain("step");
   });

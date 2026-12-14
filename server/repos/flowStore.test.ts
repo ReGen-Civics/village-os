@@ -14,7 +14,7 @@ import { runLapse, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { shareDocFor } from "../routes/crowdpoolShare";
 import { insertCampaign, setCampaignShared } from "./crowdpool";
 import { insertOffer, moveOffer, setShowName, type OfferBody } from "./crowdpoolOffers";
-import { AWAITING_MONEY_IN, DECLINED_HOLD, DIFFERS_MARK, LEASE_SWEEP_MAX, REVERSED_HOLD, campaignRate, deliveriesOfCampaign, deliveriesOfOffer, deliveryStore, holdsRead, holdsWithDiffers, jobStore, moneyInOfFrom, partLabel, shareSource, shownTokenUnits, splitHolds } from "./flowStore";
+import { AWAITING_MONEY_IN, DECLINED_HOLD, DISOWNED_HOLD, DIFFERS_MARK, LEASE_SWEEP_MAX, REVERSED_HOLD, campaignRate, deliveriesOfCampaign, deliveriesOfOffer, deliveryStore, holdsRead, holdsWithDiffers, jobStore, moneyInOfFrom, partLabel, shareSource, shownTokenUnits, splitHolds } from "./flowStore";
 import { EARNED_EQUITY_TOKEN, EMPTY_CARRY, carryRateKey, deliveryKey, defaultCampaignSettings, readShareDoc, tokensWithCarry, tokenUnitsFor, type CampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 
@@ -114,12 +114,15 @@ describe("K36 c (ADV round 4, H2): a delivery whose money_in record was reversed
     expect(holdsRead(splitHolds(holdsWithDiffers([REVERSED_HOLD], ["rate"])).holds, undefined)).toEqual(["reversed"]);
   });
 
-  it("K39 e: a declined record's delivery reads declined, as a reversed one reads reversed", () => {
+  it("K39 e: a declined or disowned record's delivery reads as its record ended, as a reversed one reads reversed", () => {
     expect(DECLINED_HOLD).toBe("declined");
+    expect(DISOWNED_HOLD).toBe("disowned");
     expect(holdsRead(["awaiting-money-in"], { status: "declined" })).toEqual(["declined"]);
     expect(holdsRead(splitHolds(holdsWithDiffers([DECLINED_HOLD], ["rate"])).holds, undefined)).toEqual(["declined"]);
-    // Disowned is not ruled: it reads what is stored.
-    expect(holdsRead(["awaiting-money-in"], { status: "disowned" })).toEqual(["awaiting-money-in"]);
+    expect(holdsRead(["awaiting-money-in"], { status: "disowned" })).toEqual(["disowned"]);
+    expect(holdsRead(splitHolds(holdsWithDiffers([DISOWNED_HOLD], ["rate"])).holds, undefined)).toEqual(["disowned"]);
+    // A record still waiting on the person's yes has not ended: it reads what is stored.
+    expect(holdsRead(["awaiting-money-in"], { status: "awaiting_holder_yes" })).toEqual(["awaiting-money-in"]);
   });
 
   it("K39 f: a delivery stamped issued never reads awaiting money in, a row stamped before the store dropped it included", () => {
@@ -344,9 +347,11 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const camp = await campaign("fs-declined", false);
     const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
     await delivery("fd-dec", offerId, "p1", "2032-01-31", 10_000);
+    await delivery("fd-own", offerId, "p1", "2032-02-29", 10_000);
     const conn = await pool.getConnection();
     try {
       await deliveryStore.recordOutcome(conn, "fd-dec", { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: 100, holds: ["awaiting-money-in"], postingKey: null, moneyInId: "mi-dec-a", issuedAt: null, countsFrom: "2032-02-01", refusal: null, moneyInDiffers: ["rate"] });
+      await deliveryStore.recordOutcome(conn, "fd-own", { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: 100, holds: ["awaiting-money-in"], postingKey: null, moneyInId: "mi-own-a", issuedAt: null, countsFrom: "2032-03-01", refusal: null });
       const store = jobStore(pool);
       const every = async (): Promise<string[]> => {
         const all: string[] = [];
@@ -365,10 +370,15 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       expect(splitHolds(row.holds_json)).toEqual({ holds: [DECLINED_HOLD], differs: ["rate"] });
       expect(row.issued_at).toBeNull();
       expect(await every()).not.toContain("mi-dec-a");
+      // Disowned, the same way.
+      expect(await every()).toContain("mi-own-a");
+      expect(await deliveryStore.recordSetAside(conn, "fd-own", "disowned")).toBe(true);
+      expect(await every()).not.toContain("mi-own-a");
     } finally {
       conn.release();
     }
     expect((await deliveriesOfOffer(pool, offerId)).find((d) => d.id === "fd-dec")).toMatchObject({ holds: ["declined"], issued: false });
+    expect((await deliveriesOfOffer(pool, offerId)).find((d) => d.id === "fd-own")).toMatchObject({ holds: ["disowned"], issued: false });
   });
 
   it("K39 f: every write that stamps a delivery issued drops its awaiting-money-in hold, and keeps what differed", async () => {
@@ -562,6 +572,8 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     await q("UPDATE `crowdpool_deliveries` SET `confirmed_at` = NOW(3), `confirmed_by` = 'x', `issued_at` = NOW(3), `holds_json` = ? WHERE `id` = 'fd-s2'", [JSON.stringify(["reversed", "differs:rate"])]);
     expect((await src.campaignBySlug("fs-share"))!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(100_000);
     await q("UPDATE `crowdpool_deliveries` SET `holds_json` = ? WHERE `id` = 'fd-s2'", [JSON.stringify(["declined"])]);
+    expect((await src.campaignBySlug("fs-share"))!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(100_000);
+    await q("UPDATE `crowdpool_deliveries` SET `holds_json` = ? WHERE `id` = 'fd-s2'", [JSON.stringify(["disowned"])]);
     expect((await src.campaignBySlug("fs-share"))!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(100_000);
     await q("UPDATE `crowdpool_deliveries` SET `holds_json` = NULL WHERE `id` = 'fd-s2'");
     expect((await src.campaignBySlug("fs-share"))!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(140_000);
