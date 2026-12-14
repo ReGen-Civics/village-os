@@ -138,6 +138,8 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
               .map((l) => {
                 const taken = !openLots.has(l.id);
                 const own = lotOwnMinimumMinor(l, s.categories);
+                // Walk 3 W15: the button's visible words, and its name with the lot after them.
+                const addAs = t({ message: `Add as ${rankWord(i18n, place.preferredLotIds.length + 1).toLowerCase()}`, context: "crowdpool builder: rank a lot next" });
                 return (
                   <li key={l.id} className={`${QUIET} flex flex-wrap items-center justify-between gap-2`} data-pick-lot={l.id}>
                     <span className="font-medium text-foreground">
@@ -149,9 +151,9 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                         </span>
                       )}
                     </span>
-                    <button type="button" className={BTN_NOTICE} disabled={taken || !canRankMore(place)} onClick={() => onChange(rankLot(draft, l.id))}>
+                    <button type="button" className={BTN_NOTICE} disabled={taken || !canRankMore(place)} onClick={() => onChange(rankLot(draft, l.id))} aria-label={`${addAs}: ${l.label}`}>
                       <Plus className="size-4" aria-hidden="true" />
-                      {t({ message: `Add as ${rankWord(i18n, place.preferredLotIds.length + 1).toLowerCase()}`, context: "crowdpool builder: rank a lot next" })}
+                      {addAs}
                     </button>
                   </li>
                 );

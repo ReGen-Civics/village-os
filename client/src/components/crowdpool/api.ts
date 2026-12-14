@@ -362,7 +362,7 @@ export interface OfferRead {
   check: OfferCheck | null;
   acceptedAt: string | null;
   /** The co-founder agreement a confirmation accepts (Q20), by version, id and hash. */
-  agreement: { id: string; version: string; hash: string; url: string | null } | null;
+  agreement: { id: string; version: string; hash: string; url: string | null; title: string; body: string } | null;
   /** K35 a: the value version of the offer this read shows, sent back with the confirm; null when ENGINE serves none. */
   valueVersion: string | null;
   /** K36 a: ENGINE's verdict on the yes, in the contract's own shape; null when it serves none (or not accepted). */
@@ -483,7 +483,8 @@ export function offerBody(d: OfferDraft) {
     seatKind: d.seatKind,
     holders: d.holders.map((h) => (h.ref === "self" ? { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null } : { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null, email: sendableEmail(d.holderEmails[h.ref]) })),
     place: d.place,
-    parts: d.parts,
+    // Walk 3 W12: a role part waiting for its role is kept on the page and saved once a role is chosen.
+    parts: d.parts.filter((p) => !(p.kind === "role" && p.roleId === "")),
   };
 }
 
@@ -570,7 +571,8 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
   let agreement: OfferRead["agreement"] = null;
   if (v.offer.state === "accepted") {
     const a = await call<EngineAgreement>(`/village/${enc(v.campaign.slug)}/agreement`);
-    if (a.ok) agreement = { id: a.data.agreement.id, version: a.data.agreement.version, hash: a.data.agreement.hash, url: null };
+    // Walk 3 W24: its title and words too, shown above the tick that opens Confirm.
+    if (a.ok) agreement = { id: a.data.agreement.id, version: a.data.agreement.version, hash: a.data.agreement.hash, url: null, title: typeof a.data.agreement.title === "string" ? a.data.agreement.title : "", body: typeof a.data.agreement.body === "string" ? a.data.agreement.body : "" };
   }
   const d = draftFromEngine(v);
   return {

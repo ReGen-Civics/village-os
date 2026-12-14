@@ -114,12 +114,19 @@ afterEach(() => {
 
 const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
 
+/** Walk 3 W12: a new role part starts with no role chosen, so a test adds one and picks the first role, as a person would. */
+function addRole(roleId: string = FIXTURE_ROLES[0].roleId) {
+  fireEvent.click(q("[data-add-role]") as HTMLElement);
+  const picks = Array.from(document.querySelectorAll("[data-role-pick]")) as HTMLSelectElement[];
+  fireEvent.change(picks[picks.length - 1] as HTMLSelectElement, { target: { value: roleId } });
+}
+
 async function build(years = "4") {
   render(<CrowdpoolOffer />);
   await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
   fireEvent.click(q(`[data-category-option="${CAT_A}"] input`) as HTMLElement);
   fireEvent.click(q('[data-pick-lot="a2"] button') as HTMLElement);
-  fireEvent.click(q("[data-add-role]") as HTMLElement);
+  addRole();
   fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: years } });
   await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
 }

@@ -7,14 +7,15 @@ import { describe, expect, it } from "vitest";
 import { i18n, setupI18n } from "@lingui/core";
 import { formatter } from "@lingui/format-po";
 import { compileMessage } from "@lingui/message-utils/compileMessage";
+import { generateMessageId } from "@lingui/message-utils/generateMessageId";
 // @ts-expect-error - scripts/ is untyped JavaScript, deliberately outside tsconfig
 import { mergedPoText } from "../../../../scripts/lib/poFragments.mjs";
 import { PREFERRED_LOTS_MAX, REFUSALS, lotMinimumMinor, type Lot, type RefusalCode } from "@shared/crowdpool";
 import { lotSettings } from "@shared/crowdpool/__fixtures__/campaign";
-import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
+import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, roleUnchosen, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
 import { crowdpoolIsOn, portalDestination } from "./doors";
 import { ROUTE_CODES } from "./routeCodes";
-import { confirmCheckFromEngine } from "./api";
+import { confirmCheckFromEngine, offerBody } from "./api";
 import { categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, villageToday, zonePlace } from "./format";
 import { FIXTURE_ROLES, CAT_A } from "./api.fixtures";
@@ -440,5 +441,29 @@ describe("why the confirm waits (K36 a)", () => {
       expect(said[i]?.says).not.toBe(english.says);
       expect(said[i]?.next).not.toBe(english.next);
     });
+  });
+});
+
+describe("walk 3, fix wave 5: the rules beside the pages (W12, W27)", () => {
+  it("W12: a role part can start with no role chosen, and it is not saved until one is", () => {
+    const none = newRolePart(null, MAKER_REF, { maxYears: 7 });
+    expect(none).toMatchObject({ kind: "role", roleId: "", band: null, commitmentMin: null, commitmentPct: 50, years: 7 });
+    expect(roleUnchosen(none)).toBe(true);
+    const chosen = newRolePart(FIXTURE_ROLES[0], MAKER_REF, { maxYears: 7 });
+    expect(roleUnchosen(chosen)).toBe(false);
+    const d = addPart(addPart(chooseCategory(emptyDraft(lotSettings()), CAT_A), chosen), none);
+    expect(offerBody(d).parts.map((p) => p.id)).toEqual([chosen.id]);
+  });
+
+  it("W27: the Spanish lot count agrees with each number, one lot open or confirmed in the singular", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    const both = generateMessageId("{0, plural, one {# lot} other {# lots}}: {openHere} open, {confirmedHere} confirmed", "crowdpool lot table: lots in a category, open and confirmed");
+    const openOnly = generateMessageId("{0, plural, one {# lot} other {# lots}}: {openHere} open", "crowdpool lot table: lots in a category and open, the confirmed tally private");
+    const es = setupI18n({ locale: "es", messages: { es: { [both]: compileMessage(catalog[both]?.translation as string), [openOnly]: compileMessage(catalog[openOnly]?.translation as string) } } });
+    expect(es._(both, { 0: 15, openHere: 14, confirmedHere: 1 })).toBe("15 lotes: 14 abiertos, 1 confirmado");
+    expect(es._(both, { 0: 2, openHere: 1, confirmedHere: 1 })).toBe("2 lotes: 1 abierto, 1 confirmado");
+    expect(es._(both, { 0: 9, openHere: 0, confirmedHere: 9 })).toBe("9 lotes: 0 abiertos, 9 confirmados");
+    expect(es._(openOnly, { 0: 1, openHere: 1 })).toBe("1 lote: 1 abierto");
   });
 });

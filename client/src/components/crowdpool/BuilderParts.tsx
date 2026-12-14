@@ -3,7 +3,7 @@
  * tens of a percent and years (R5, R8, R20; research REC-06, REC-14), cash and goods under the member who brings them
  * (research REC-11, REC-17, REC-23), and the field helpers they share.
  */
-import { useId, useState } from "react";
+import { createContext, useContext, useEffect, useId, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
@@ -13,7 +13,7 @@ import MicInput from "@/components/form/MicInput";
 import ValueCallout from "@/components/roleCard/ValueCallout";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL, NOTE, TICK, TILE } from "@/components/journey/look";
 import type { CampaignRead, CrowdpoolRole, OfferDraft } from "./api";
-import { minorFromTyped, moneyMinor, typedFromMinor } from "./format";
+import { minorFromTyped, moneyMinor, moneyWhole, typedFromMinor } from "./format";
 import { MAKER_REF, addPart, newCashPart, newGoodsPart, newRolePart, removePart, switchRole, updatePart } from "./offerDraft";
 import { partKindWord, perWord } from "./words";
 import type { BuilderProps } from "./Builder";
@@ -49,10 +49,19 @@ function yearsOptions(max: number): number[] {
   return Array.from({ length: top }, (_, i) => i + 1);
 }
 
+/**
+ * Walk 3 W14: the money fields whose text does not read as a number yet, marked by id. The builder holds Send while
+ * any is marked; a field that goes away (its part removed) unmarks itself.
+ */
+export const UnreadableAmounts = createContext<(id: string, unreadable: boolean) => void>(() => undefined);
+
 /** A money field in whole units that keeps what the person typed while they type it. */
 function MoneyField({ id, minor, currency, onChange, label }: { id: string; minor: number; currency: string; onChange: (minor: number) => void; label: string }) {
+  const { t } = useLingui();
+  const mark = useContext(UnreadableAmounts);
   const [text, setText] = useState(minor > 0 ? typedFromMinor(minor, currency) : "");
   const [bad, setBad] = useState(false);
+  useEffect(() => () => mark(id, false), [id, mark]);
   return (
     <div className="grid gap-1">
       <label htmlFor={id} className={LABEL}>
@@ -62,16 +71,24 @@ function MoneyField({ id, minor, currency, onChange, label }: { id: string; mino
         id={id}
         inputMode="decimal"
         autoComplete="off"
-        className={FIELD}
+        className={`${FIELD} aria-invalid:border-destructive`}
         value={text}
-        aria-invalid={bad || undefined}
+        aria-invalid={bad ? true : undefined}
+        aria-describedby={bad ? `${id}-unreadable` : undefined}
         onChange={(e) => {
           setText(e.target.value);
           const m = e.target.value.trim() === "" ? 0 : minorFromTyped(e.target.value, currency);
           setBad(m === null);
-          if (m !== null) onChange(m);
+          mark(id, m === null);
+          // W14: words in the field count as nothing, never as the number they began with.
+          onChange(m ?? 0);
         }}
       />
+      {bad && (
+        <p id={`${id}-unreadable`} className="text-sm font-medium text-foreground" data-amount-unreadable="">
+          {t({ message: "Write a number, like 18000.", context: "crowdpool builder: a money field that does not read as a number, walk W14" })}
+        </p>
+      )}
     </div>
   );
 }
@@ -89,19 +106,27 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
   const hidden = role?.bandHidden === true;
   const set = (change: Partial<RolePart>) => onChange(updatePart(draft, part.id, (p) => ({ ...(p as RolePart), ...change })));
   const holderName = (ref: string) => (ref === MAKER_REF ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : draft.holderLabels[ref] || ref);
+  // Walk 3 W12: a role part starts with no role chosen; the rest of the block waits for the choice.
+  const chosen = part.roleId !== "";
   return (
-    <div className={`${TILE} grid gap-4`} data-role-block={part.id}>
+    <div className={`${TILE} grid gap-4`} data-role-block={part.id} data-role-chosen={chosen ? "yes" : "no"}>
       <div className="grid gap-1">
         <label htmlFor={`${ids}-role`} className={LABEL}>{t({ message: "Role", context: "crowdpool builder: the role picker" })}</label>
         <select
           id={`${ids}-role`}
           className={FIELD}
           value={part.roleId}
+          data-role-pick=""
           onChange={(e) => {
             const next = roles.find((r) => r.roleId === e.target.value);
             if (next) onChange(updatePart(draft, part.id, () => switchRole(part, next)));
           }}
         >
+          {!chosen && (
+            <option value="" disabled>
+              {t({ message: "Choose a role", context: "crowdpool builder: add the first role" })}
+            </option>
+          )}
           {roles.map((r) => (
             <option key={r.roleId} value={r.roleId}>
               {r.comingSoon ? t({ message: `${r.name} (opening soon)`, context: "crowdpool builder: a coming-soon role in the picker" }) : r.name}
@@ -110,6 +135,9 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
         </select>
         {role?.aim && <p className={HINT}>{role.aim}</p>}
       </div>
+
+      {chosen && (
+      <>
 
       {draft.holders.length > 1 && (
         <div className="grid gap-1">
@@ -181,6 +209,8 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
         )}
       </div>
       <ValueCallout />
+      </>
+      )}
       <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={() => onChange(removePart(draft, part.id))}>
         <Trash2 className="size-4" aria-hidden="true" />
         {t({ message: "Remove this role", context: "crowdpool builder: remove a role" })}
@@ -207,7 +237,7 @@ export function RoleSection({ read, roles, draft, onChange, seasons }: { read: C
         ))}
       </div>
       {canAdd && (
-        <button type="button" className={`${BTN_NOTICE} mt-4`} onClick={() => onChange(addPart(draft, newRolePart(roles[0], MAKER_REF, read.settings)))} data-add-role="">
+        <button type="button" className={`${BTN_NOTICE} mt-4`} onClick={() => onChange(addPart(draft, newRolePart(null, MAKER_REF, read.settings)))} data-add-role="">
           <Plus className="size-4" aria-hidden="true" />
           {roleParts.length === 0 ? t({ message: "Choose a role", context: "crowdpool builder: add the first role" }) : t({ message: "Add another role", context: "crowdpool builder: a household adds a role" })}
         </button>
@@ -241,7 +271,7 @@ function CashBlock({ part, read, draft, onChange }: { part: CashPart; read: Camp
       <BroughtBy part={part} draft={draft} onChange={onChange} />
       {share !== null && share > 0 && (
         <p className={HINT} data-cash-guidance="">
-          {t({ message: `This place's share of the cash still needed is ${moneyMinor(share, cur)}. Offers that bring at least that are more likely to be accepted.`, context: "crowdpool builder: cash guidance beside the cash part, R2 and REC-23" })}
+          {t({ message: `This place's share of the cash still needed is ${moneyWhole(share, cur)}. Offers that bring at least that are more likely to be accepted.`, context: "crowdpool builder: cash guidance beside the cash part, R2 and REC-23" })}
         </p>
       )}
       <div className="grid gap-1">

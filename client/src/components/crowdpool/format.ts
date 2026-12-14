@@ -61,19 +61,22 @@ export function zonePlace(zone: string): string {
   return last.replace(/_/g, " ");
 }
 
-/** A calendar day (YYYY-MM-DD) as the village says it. A civil date has no zone to move it: it reads as written. */
+/**
+ * A calendar day (YYYY-MM-DD) as the village says it. A civil date has no zone to move it: it reads as written. The
+ * weekday is written out in full (walk 3 W27): Spanish shortens Tuesday to "mar", which reads as "the sea".
+ */
 export function villageDay(day: string | null | undefined): string | null {
   const s = String(day ?? "").trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
-  return new Intl.DateTimeFormat(displayLocale("en-GB"), { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${s}T12:00:00Z`));
+  return new Intl.DateTimeFormat(displayLocale("en-GB"), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${s}T12:00:00Z`));
 }
 
-/** An instant as the day and time it falls on in the village. */
+/** An instant as the day and time it falls on in the village, its weekday in full (walk 3 W27). */
 export function villageMoment(iso: string | Date | null | undefined, zone: string): string | null {
   if (!iso) return null;
   const t = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(t.getTime())) return null;
-  const opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" };
+  const opts: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" };
   try {
     return new Intl.DateTimeFormat(displayLocale("en-GB"), { ...opts, timeZone: zone || "UTC" }).format(t);
   } catch {

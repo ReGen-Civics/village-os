@@ -841,12 +841,12 @@ msgstr "Ocultar cada lote"
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool lot table: lots in a category and open, the confirmed tally private"
 msgid "{0, plural, one {# lot} other {# lots}}: {openHere} open"
-msgstr "{0, plural, one {# lote} other {# lotes}}: {openHere} abiertos"
+msgstr "{0, plural, one {# lote} other {# lotes}}: {openHere, plural, one {# abierto} other {# abiertos}}"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool lot table: lots in a category, open and confirmed"
 msgid "{0, plural, one {# lot} other {# lots}}: {openHere} open, {confirmedHere} confirmed"
-msgstr "{0, plural, one {# lote} other {# lotes}}: {openHere} abiertos, {confirmedHere} confirmados"
+msgstr "{0, plural, one {# lote} other {# lotes}}: {openHere, plural, one {# abierto} other {# abiertos}}, {confirmedHere, plural, one {# confirmado} other {# confirmados}}"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool lot table: one open lot's share of the cash still needed, research REC-10"
@@ -2160,3 +2160,53 @@ msgstr "Primero un custodio tiene que revisarlo con usted. Podrá confirmar en e
 msgctxt "crowdpool status: the maker, among the people the confirm waits on, K36 a"
 msgid "You"
 msgstr "Usted"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool builder: a money field that does not read as a number, walk W14"
+msgid "Write a number, like 18000."
+msgstr "Escriba un número, por ejemplo 18000."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool builder: Send waits for a money field that does not read as a number, walk W14"
+msgid "Write each amount as a number, like 18000."
+msgstr "Escriba cada monto como un número, por ejemplo 18000."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool builder: Send waits for a role to be chosen, walk W12"
+msgid "Choose which role you will take."
+msgstr "Elija el rol que asumirá."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: the lot the person was given, and which choice it was, walk W23"
+msgid "Your lot: {0}, your {1}."
+msgstr "Su lote: {0}, su {1}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: the lot the person was given, walk W23"
+msgid "Your lot: {0}."
+msgstr "Su lote: {0}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: the tick that opens Confirm, walk W24"
+msgid "I have read the co-founder agreement, version {0}."
+msgstr "He leído el acuerdo de cofundadores, versión {0}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: a role's deliveries in one line, walk W26"
+msgid "{count, plural, one {# moon} other {# moons}}, from {from} to {to}."
+msgstr "{count, plural, one {# luna} other {# lunas}}, desde el {from} hasta el {to}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: a part's deliveries in one line, walk W26"
+msgid "{count, plural, one {# delivery} other {# deliveries}}, from {from} to {to}."
+msgstr "{count, plural, one {# entrega} other {# entregas}}, desde el {from} hasta el {to}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: a part's next delivery date, walk W26"
+msgid "Next: {next}."
+msgstr "Próxima: el {next}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: open a part's folded deliveries, walk W26"
+msgid "Each date and how it stands"
+msgstr "Cada fecha y cómo va"
