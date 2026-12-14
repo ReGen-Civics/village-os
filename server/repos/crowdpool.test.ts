@@ -287,7 +287,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(rec.committedAt).toBe(first.toISOString());
   });
 
-  it("delivered is the sum of confirmed delivery rows only, and a reversed or declined one counts for nothing (K38, K39 e)", async () => {
+  it("delivered is the sum of confirmed delivery rows only, and a reversed, declined or disowned one counts for nothing (K38, K39 e)", async () => {
     const campaignId = await lotCampaign(pool);
     const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" }), cash(5, { id: "c1" })] } });
     const ins = "INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `confirmed_at`) VALUES (?, ?, ?, ?, ?, ?)";
@@ -300,6 +300,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     await pool.query(held, ["d4", id, "g1", "2027-04-01", 5000, new Date(), JSON.stringify(["reversed", "differs:rate"])]); // module-review-ok: fixture SQL, FLOW's recordReversed mark
     await pool.query(held, ["d5", id, "c1", "2027-04-01", 200, new Date(), JSON.stringify(["legal-ruling"])]); // module-review-ok: fixture SQL, a hold that still counts
     await pool.query(held, ["d6", id, "c1", "2027-05-01", 300, new Date(), JSON.stringify(["declined"])]); // module-review-ok: fixture SQL, K39 e: a declined record's delivery
+    await pool.query(held, ["d7", id, "g1", "2027-05-01", 900, new Date(), JSON.stringify(["disowned"])]); // module-review-ok: fixture SQL, K39 e widened: a disowned record's delivery
     const rec = (await offerById(pool, id))!;
     expect(rec.offer.parts.find((p) => p.id === "g1")?.deliveredMinor).toBe(700);
     expect(rec.offer.parts.find((p) => p.id === "c1")?.deliveredMinor).toBe(200);

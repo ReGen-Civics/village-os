@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { offerValue, tallyOf, toTallyRow } from "../../shared/crowdpool";
 import { settings as seatSettings, table as valueTable } from "../../shared/crowdpool/__fixtures__/campaign";
-import { DECLINED_HOLD, deliveryCounts, offerById, REVERSED_HOLD } from "./crowdpoolOffers";
+import { DECLINED_HOLD, deliveryCounts, DISOWNED_HOLD, offerById, REVERSED_HOLD } from "./crowdpoolOffers";
 
 describe("K38: deliveryCounts", () => {
   it("counts a confirmed delivery with no hold, or holds other than reversed", () => {
@@ -26,6 +26,11 @@ describe("K38: deliveryCounts", () => {
   it("K39 e: sets aside one whose money_in record was DECLINED, K38's twin, in either form", () => {
     expect(DECLINED_HOLD).toBe("declined");
     for (const holds of [["declined"], '["declined"]', '["differs:rate","declined"]']) expect(deliveryCounts(holds), JSON.stringify(holds)).toBe(false);
+  });
+
+  it("K39 e widened: sets aside one whose money_in record the person DISOWNED, in either form", () => {
+    expect(DISOWNED_HOLD).toBe("disowned");
+    for (const holds of [["disowned"], '["disowned"]', '["differs:amountMinor","disowned"]']) expect(deliveryCounts(holds), JSON.stringify(holds)).toBe(false);
   });
 
   it("reads anything unreadable as holding nothing, so a damaged row never silently leaves the count", () => {
@@ -70,6 +75,7 @@ describe("K38: the store leaves a reversed delivery out of every delivered figur
       { part_id: "c1", value_minor: 250000, holds_json: [] },
       { part_id: "c1", value_minor: 250000, holds_json: ["reversed"] },
       { part_id: "c1", value_minor: 100000, holds_json: '["declined"]' },
+      { part_id: "g1", value_minor: 70000, holds_json: ["disowned"] },
     ]);
     const rec = (await offerById(db, "off-1"))!;
     expect(rec.offer.parts.map((p) => [p.id, p.deliveredMinor])).toEqual([

@@ -678,12 +678,15 @@ export const REVERSED_HOLD = "reversed";
 /** K39 e: K38's twin, the hold FLOW writes once money_in DECLINED a delivery's record: the money never arrived as recorded. */
 export const DECLINED_HOLD = "declined";
 
-/** The holds that set a confirmed delivery aside from every delivered figure (K38, K39 e). */
-const SET_ASIDE_HOLDS: readonly string[] = [REVERSED_HOLD, DECLINED_HOLD];
+/** K39 e widened: the hold FLOW writes once money_in records the person DISOWNED the record ("it never left my bank"). */
+export const DISOWNED_HOLD = "disowned";
+
+/** The holds that set a confirmed delivery aside from every delivered figure (K38, K39 e), as FLOW's `SET_ASIDE_HOLDS`. */
+const SET_ASIDE_HOLDS: readonly string[] = [REVERSED_HOLD, DECLINED_HOLD, DISOWNED_HOLD];
 
 /**
- * K38 and K39 e: whether a confirmed delivery counts as delivered. One whose money_in record was reversed, or declined, is
- * set aside (FLOW's hold `reversed` or `declined`): it stays
+ * K38 and K39 e: whether a confirmed delivery counts as delivered. One whose money_in record was reversed, declined or
+ * disowned is set aside (FLOW's hold `reversed`, `declined` or `disowned`): it stays
  * confirmed in the contract's terms, but it counts in no delivered figure, admin or public (the parts' `deliveredMinor`,
  * so every tally and value built on them), and FLOW keeps it out of the chase. `holds_json` is read as FLOW reads it:
  * a JSON array of strings, or its text (MariaDB serves JSON as text); anything unreadable holds nothing. Pure.

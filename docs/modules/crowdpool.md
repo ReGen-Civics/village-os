@@ -29,9 +29,9 @@ thing is worth) and SCHEDULES (what falls due when), never a balance: what a per
 only in the ledger and in `money_in`. All SQL is in `server/repos/crowdpool.ts` (campaigns,
 lots, needs, interest, agreement versions, updates) and `server/repos/crowdpoolOffers.ts`
 (offers, holders, parts, the log, delivered read from confirmed delivery rows, and
-`forgetCrowdpoolPerson`). K38 and K39 e: a confirmed delivery whose money_in record was reversed, or
-declined, counts in no delivered figure, admin or public. Lane FLOW marks it by writing the hold `reversed`
-(or `declined`) into its
+`forgetCrowdpoolPerson`). K38 and K39 e: a confirmed delivery whose money_in record was reversed, declined
+or disowned counts in no delivered figure, admin or public. Lane FLOW marks it by writing the hold
+`reversed`, `declined` or `disowned` into its
 `holds_json` (K36 c), and the store leaves a row so marked out of the part's `deliveredMinor`
 (`deliveryCounts`), on which the Delivered tally and every delivered value are built. It stays
 confirmed, and FLOW keeps it out of the chase.
