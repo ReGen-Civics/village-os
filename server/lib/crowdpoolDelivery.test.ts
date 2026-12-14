@@ -17,6 +17,8 @@ import { seedEconomy } from "./economySeed";
 import {
   MONEY_IN_BUSY,
   MONEY_IN_KINDS,
+  MONEY_IN_DECLINED,
+  MONEY_IN_DISOWNED,
   MONEY_IN_RACE_TRIES,
   MONEY_IN_REVERSED,
   ROLE_PERIOD_SOURCE,
@@ -585,15 +587,17 @@ let pool: mysql.Pool;
 let units = (whole: number) => whole;
 
 /** ENGINE's repo, stood in by a map. Ignores the connection: atomicity with the ledger is not what it proves. */
-function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome>; carry: Map<string, CarryState>; setAside: Set<string> } {
+function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome>; carry: Map<string, CarryState>; setAside: Set<string>; marks: Map<string, string> } {
   const map = new Map(rows.map((r) => [r.id, { ...r }]));
   const outcomes = new Map<string, DeliveryOutcome>();
   const carry = new Map<string, CarryState>();
   const setAside = new Set<string>();
+  const marks = new Map<string, string>();
   return {
     rows: map,
     outcomes,
     setAside,
+    marks,
     carry,
     async lockCarry(_c, campaignId, userId, rateKey) {
       return carry.get(`${campaignId}|${userId}|${rateKey}`) ?? { paidMinor: 0, issuedUnits: 0 };
@@ -639,10 +643,11 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
       r.issuedAt = at;
       return true;
     },
-    // Sets aside issued or not, as the real store does (K38); it never touches the stamp.
-    async recordReversed(_c, id) {
-      if (setAside.has(id)) return false;
+    // Sets aside issued or not, as the real store does (K38), by the mark it is given; it never touches the stamp.
+    async recordSetAside(_c, id, mark) {
+      if (marks.get(id) === mark) return false;
       setAside.add(id);
+      marks.set(id, mark);
       return true;
     },
   };
@@ -770,6 +775,26 @@ describe("issued by money_in's own job (ADV at the integration head, finding 4)"
     expect(await moneyInReversed(d, { moneyInId: "mi-nobody" })).toEqual({ reversed: false });
     expect([...store.setAside]).toEqual(["dl-rev", "dl-done"]);
     expect(store.rows.get("dl-done")!.issuedAt).toEqual(new Date("2027-02-01T06:00:00Z"));
+    expect(seen).toEqual([]);
+    expect(log).not.toContain("step");
+  });
+
+  it("K39 e (ADV round 6): a record money_in declined sets its delivery aside as declined, once; nothing is stamped and no step runs", async () => {
+    log.length = 0;
+    const store = memoryStore([facts({ id: "dl-dec", kind: "cash", moneyInId: "mi-dec", confirmedAt: now, secondKeyBy: "u-signer" }), facts({ id: "dl-wait", kind: "cash", moneyInId: "mi-wait" }), facts({ id: "dl-own", kind: "cash", moneyInId: "mi-own" })]);
+    const seen: IssuedFor[] = [];
+    const states = new Map([["mi-dec", { status: MONEY_IN_DECLINED, issuedAt: null }], ["mi-wait", { status: "awaiting_signoff", issuedAt: null }], ["mi-own", { status: MONEY_IN_DISOWNED, issuedAt: null }]]);
+    const d = { pool: loggingPool, store, now: () => now, afterIssue: async (e: IssuedFor) => void (log.push("step"), seen.push(e)), moneyInOf: async (ids: string[]) => new Map(ids.filter((id) => states.has(id)).map((id) => [id, states.get(id)!])) };
+    expect(await healMoneyInIssued(d, "mi-dec")).toEqual({ stamped: false, declined: true });
+    expect(store.marks.get("dl-dec")).toBe("declined");
+    expect(store.rows.get("dl-dec")!.issuedAt).toBeNull();
+    expect(await healMoneyInIssued(d, "mi-dec")).toEqual({ stamped: false });
+    // A record still waiting on its sign-off is neither: it stays a candidate.
+    expect(await healMoneyInIssued(d, "mi-wait")).toEqual({ stamped: false });
+    // Disowned by its person ("it never left my bank"): set aside the same way, as disowned.
+    expect(await healMoneyInIssued(d, "mi-own")).toEqual({ stamped: false, disowned: true });
+    expect(store.marks.get("dl-own")).toBe("disowned");
+    expect([...store.setAside]).toEqual(["dl-dec", "dl-own"]);
     expect(seen).toEqual([]);
     expect(log).not.toContain("step");
   });

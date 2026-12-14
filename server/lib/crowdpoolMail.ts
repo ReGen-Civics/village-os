@@ -136,17 +136,20 @@ export function villageMoment(at: Date, timeZone: string, lang: MailLanguage = "
 }
 
 /**
- * A figure in a letter, in the campaign's currency: whole when it has no cents ("$18,000", "18.000 US$"), its cents when
- * it has them. The person's record, so it is the figure itself, never rounded.
+ * A figure in a letter, in the campaign's currency, in whole units (walk 4, W29: a role's value read "$207,791.31").
+ * MEMBER's rule, shared with the room and the pages so all three say the same figure (client/src/components/crowdpool/
+ * format.ts on MEMBER's branch): what a part is worth, what a person brings, a value before and after, rounds DOWN, so a
+ * letter never shows more than counts. A letter names nothing asked or still needed (that would round up) and no price
+ * per unit (that keeps its cents). Integer arithmetic, so a figure is never off by a float's last digit; the exact
+ * minor units stay in the data.
  */
 export function letterMoney(minor: number, currency: string, lang: MailLanguage = "en"): string {
-  const digits = minorDigits(currency);
-  const scale = 10 ** digits;
-  const whole = minor % scale === 0;
+  const scale = 10 ** minorDigits(currency);
+  const whole = Number.isFinite(minor) ? (minor - (((minor % scale) + scale) % scale)) / scale : minor;
   try {
-    return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: whole ? 0 : digits, maximumFractionDigits: digits }).format(minor / scale);
+    return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(whole);
   } catch {
-    return `${(minor / scale).toFixed(whole ? 0 : digits)} ${currency}`.trim();
+    return `${whole} ${currency}`.trim();
   }
 }
 
@@ -251,8 +254,8 @@ export type LetterDetails =
   /** K16: somebody named on an offer (a household member, a partner) is asked to confirm by the link only they hold. */
   | { event: "holder-confirm"; mark: string }
   /**
-   * K35 (a): a steward changed a value in the offer before the person confirmed it. `mark` is the offer's value version
-   * (`valueChangeMark`), so a new change is a new letter and the same change told twice is one.
+   * K35 (a): a steward changed a value in the offer before the person confirmed it. `mark` is the move's act id (K39 b,
+   * `valueLetterMark`), else the offer's value version, so each move is one letter and the same move told twice is one.
    */
   | {
       event: "value-changed";
@@ -834,6 +837,8 @@ export type CrowdpoolActEvent =
       valueVersion?: string;
       /** ENGINE 9688a207 (W21): the part as letters name it, and the figure before and after in `currency`'s minor units. */
       part?: { kind: string; unit: string | null; roleId: string | null };
+      /** K39 (b): the move's own id, unique per move (ENGINE), which keys the letter. */
+      actId?: string;
       fromMinor?: number | null;
       toMinor?: number | null;
       currency?: string;
@@ -884,6 +889,15 @@ export function deliveryPlanLines(
 function actFigure(v: unknown): number | null | undefined {
   if (v === null) return null;
   return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
+}
+
+/**
+ * K39 (b), ADV round 6: the mark a value letter is keyed by. The move's own act id when ENGINE's act carries one, so a
+ * figure that moves back to one the offer stood at before (€8,000 to €6,000 to €8,000) is still told: its value version
+ * is an earlier letter's, and the post office would drop it as a duplicate. An act with no id falls back to the version.
+ */
+export function valueLetterMark(actId: unknown, valueVersion: string): string {
+  return typeof actId === "string" && actId.trim() !== "" ? valueChangeMark(actId) : valueChangeMark(valueVersion);
 }
 
 /** The mark for an add-on's letter: the part and the answer, so each add-on answer is one letter. Hashed when not a plain id. */
@@ -1030,8 +1044,9 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       });
       return;
     }
-    // K35 (a): a steward changed a value before the person's yes. The person hears once per value version (the act's,
-    // else the same function over the offer read here), and only while the offer still waits on their yes. W21: the
+    // K35 (a): a steward changed a value before the person's yes. The person hears once per move: the act's id (K39 b),
+    // else its value version, else the same function over the offer read here; and only while the offer still waits on
+    // their yes. W21: the
     // letter names the part and its figures, from and to (ENGINE's `fromMinor`, `toMinor`); a figure that did not move
     // (an agreement at what the person stated) sends nothing. An act with no figures names the part as it stands now.
     if (e.kind === "offer-value-changed" && typeof e.offerId === "string") {
@@ -1045,7 +1060,7 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       const part = moved ? letterPartOf(moved, a.c.settings, a.c.table, await roleNamer([moved])) : await actPart(e.part, to);
       const change = part ? { part, ...(from !== undefined ? { fromMinor: from } : {}), toMinor: to !== undefined ? to : part.valueMinor } : null;
       const currency = typeof e.currency === "string" && /^[A-Z]{3}$/.test(e.currency) ? e.currency : a.c.settings.currency;
-      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valueChangeMark(version), change, currency }, to: a.to, link: offerLink(e.offerId) });
+      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valueLetterMark(e.actId, version), change, currency }, to: a.to, link: offerLink(e.offerId) });
       return;
     }
     // W25: the person confirmed. Their record: the lot, what they bring, the delivery plan's first dates, and the

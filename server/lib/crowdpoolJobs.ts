@@ -183,7 +183,7 @@ export interface CrowdpoolJobStore {
    * money_in records a delivery points at while it still says it has not issued: the issued heal's candidates, one page
    * at a time in record-id order, after `after` (null: from the start). The heal reads every page, so a record that never
    * issues (declined, or waiting on a yes nobody gives) never keeps another out (ADV round 3, finding 5). A delivery the
-   * heal set aside as reversed (K36 c) is none of them.
+   * heal set aside as reversed (K36 c), declined or disowned (K39 e) is none of them.
    */
   moneyInAwaitingIssueStamp(after?: string | null): Promise<string[]>;
   /**
@@ -224,7 +224,7 @@ export interface CrowdpoolJobDeps {
    * run the lease step when money_in says issued; set it aside when money_in says reversed (K36 c). Absent: the heal
    * asks nothing.
    */
-  issuedDue?(moneyInId: string): Promise<{ stamped: boolean; reversed?: boolean }>;
+  issuedDue?(moneyInId: string): Promise<{ stamped: boolean; reversed?: boolean; declined?: boolean; disowned?: boolean }>;
   /**
    * money_in's filtered reader (ECON's `issuedMoneyInAmong(pool, ids)`): of the ids given, the records that issued, with
    * when. The heal asks it once per page and keeps only those, oldest issue first. Absent: every candidate is asked, in
@@ -239,6 +239,18 @@ export interface CrowdpoolJobDeps {
    * `issuedAmong`, `issuedDue` reads every candidate and sets a reversed one aside itself.
    */
   reversedAmong?(ids: string[]): Promise<Array<{ id: string }>>;
+  /**
+   * K39 (e): money_in's filtered reader for declined records (ECON's `declinedMoneyInAmong(pool, ids)`, asked for), the
+   * twin of `reversedAmong`. Asked beside it, once per page, about the candidates that did not issue; each declined one
+   * goes to `issuedDue`, which sets its delivery aside. A declined record never issued, so the issued pass never asks.
+   */
+  declinedAmong?(ids: string[]): Promise<Array<{ id: string }>>;
+  /**
+   * K39 (e), widened by the coordinator: money_in's filtered reader for disowned records (ECON's
+   * `disownedMoneyInAmong(pool, ids)`, being built), the person's own "it never left my bank". Asked as `declinedAmong`
+   * is; a disowned record never issued either.
+   */
+  disownedAmong?(ids: string[]): Promise<Array<{ id: string }>>;
   mail: CrowdpoolMailDeps;
   /** The notification spine (`insertNotification`), bound to its deps. Never throws by contract. */
   notify(n: StewardNotice): Promise<{ fresh: boolean }>;
@@ -410,13 +422,19 @@ export const ISSUED_HEAL_TRIES = 3;
 /**
  * What the heal asks about: every candidate the store holds, page by page (a page that brings nothing new ends the read).
  * With money_in's filtered reader, each page is asked once and only the records that issued are kept, oldest issue first;
- * then, with the reversed reader (K36 c), the page's candidates that did not issue are asked once more, and the reversed
- * ones are kept to be set aside. Without the issued reader, every candidate, in id order.
+ * then, with the reversed reader (K36 c) and the declined and disowned ones (K39 e), the page's candidates that did not issue are asked
+ * once more each, and those ones are kept to be set aside. Without the issued reader, every candidate, in id order.
  */
-async function issuedHealDue(deps: CrowdpoolJobDeps): Promise<{ issued: string[]; reversed: string[] }> {
+async function issuedHealDue(deps: CrowdpoolJobDeps): Promise<{ issued: string[]; setAside: string[] }> {
   const seen = new Set<string>();
   const issued = new Map<string, string>();
   const reversed = new Set<string>();
+  /** One filtered question to one of money_in's ending readers; only the ids it was asked about are kept. */
+  const askEnded = async (read: ((ids: string[]) => Promise<Array<{ id: string }>>) | undefined, ids: string[]): Promise<void> => {
+    if (!read || ids.length === 0) return;
+    const asked = new Set(ids);
+    for (const r of await read(ids)) if (asked.has(r.id)) reversed.add(r.id);
+  };
   let after: string | null = null;
   for (;;) {
     const page = await deps.store.moneyInAwaitingIssueStamp(after);
@@ -426,10 +444,10 @@ async function issuedHealDue(deps: CrowdpoolJobDeps): Promise<{ issued: string[]
     if (deps.issuedAmong) {
       for (const r of await deps.issuedAmong(fresh)) if (seen.has(r.id) && !issued.has(r.id)) issued.set(r.id, r.issuedAt ?? "");
       const waiting = fresh.filter((id) => !issued.has(id));
-      if (deps.reversedAmong && waiting.length > 0) {
-        const asked = new Set(waiting);
-        for (const r of await deps.reversedAmong(waiting)) if (asked.has(r.id)) reversed.add(r.id);
-      }
+      // Records that ended before they issued: reversed (K36 c), declined and disowned (K39 e).
+      await askEnded(deps.reversedAmong, waiting);
+      await askEnded(deps.declinedAmong, waiting);
+      await askEnded(deps.disownedAmong, waiting);
     }
     after = page[page.length - 1] as string;
   }
@@ -448,9 +466,9 @@ async function issuedHealDue(deps: CrowdpoolJobDeps): Promise<{ issued: string[]
       next = page[page.length - 1] as string;
     }
   }
-  if (!deps.issuedAmong) return { issued: Array.from(seen), reversed: Array.from(reversed).sort() };
+  if (!deps.issuedAmong) return { issued: Array.from(seen), setAside: Array.from(reversed).sort() };
   const oldestFirst = Array.from(issued.keys()).sort((a, b) => (issued.get(a) as string).localeCompare(issued.get(b) as string) || a.localeCompare(b));
-  return { issued: oldestFirst, reversed: Array.from(reversed).sort() };
+  return { issued: oldestFirst, setAside: Array.from(reversed).sort() };
 }
 
 /**
@@ -459,8 +477,9 @@ async function issuedHealDue(deps: CrowdpoolJobDeps): Promise<{ issued: string[]
  * 500 by record id let records that never issue starve a real lost stamp). With money_in's reader it keeps only the
  * records money_in says issued, oldest issue first. Each is stamped with money_in's own issue time and gets its lease
  * step, on its own: a lost race (MariaDB's ER_CHECKREAD under three heals at once, a deadlock) is asked again at once, a
- * few times; anything else, or a race lost every time, waits until tomorrow. A record money_in reversed before its
- * delivery was stamped (K36 c) is handed over once and set aside: it reads `reversed` and is never a candidate again.
+ * few times; anything else, or a race lost every time, waits until tomorrow. A record money_in reversed (K36 c, K38),
+ * declined or disowned (K39 e) is handed over once and set aside: it reads as its record ended and is never a candidate
+ * again.
  */
 export async function runIssuedSweep(deps: CrowdpoolJobDeps): Promise<string> {
   if (!deps.moduleOn()) return OFF;
@@ -468,14 +487,18 @@ export async function runIssuedSweep(deps: CrowdpoolJobDeps): Promise<string> {
   const due = await issuedHealDue(deps);
   let stamped = 0;
   let setAside = 0;
+  let declined = 0;
+  let disowned = 0;
   let failed = 0;
   // The records that issued first, oldest issue first; then the reversed ones, each set aside once (K36 c).
-  for (const moneyInId of [...due.issued, ...due.reversed]) {
+  for (const moneyInId of [...due.issued, ...due.setAside]) {
     for (let attempt = 1; ; attempt++) {
       try {
         const healed = await deps.issuedDue(moneyInId);
         if (healed.stamped) stamped += 1;
         if (healed.reversed === true) setAside += 1;
+        if (healed.declined === true) declined += 1;
+        if (healed.disowned === true) disowned += 1;
         break;
       } catch (err) {
         if (lostConcurrencyRace(err) && attempt < ISSUED_HEAL_TRIES) {
@@ -488,7 +511,7 @@ export async function runIssuedSweep(deps: CrowdpoolJobDeps): Promise<string> {
       }
     }
   }
-  return `${stamped} issued delivery(ies) stamped, ${failed} skipped${setAside > 0 ? `, ${setAside} reversed set aside` : ""}`;
+  return `${stamped} issued delivery(ies) stamped, ${failed} skipped${setAside > 0 ? `, ${setAside} reversed set aside` : ""}${declined > 0 ? `, ${declined} declined set aside` : ""}${disowned > 0 ? `, ${disowned} disowned set aside` : ""}`;
 }
 
 /**

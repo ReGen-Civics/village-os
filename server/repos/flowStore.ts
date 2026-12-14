@@ -20,7 +20,7 @@ import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { EMPTY_CARRY, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind, type TokenRate } from "../../shared/crowdpool";
 import { campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
 import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
-import type { DeliveryFacts, DeliveryOutcome, DeliveryStore } from "../lib/crowdpoolDelivery";
+import type { DeliveryFacts, DeliveryOutcome, DeliveryStore, SetAsideMark } from "../lib/crowdpoolDelivery";
 import type { AcceptedOffer, Addressee, CrowdpoolJobStore, JobCampaign, LapsedOffer, OpenDelivery } from "../lib/crowdpoolJobs";
 import type { ShareSourceCampaign } from "../routes/crowdpoolShare";
 
@@ -49,18 +49,53 @@ export function holdsWithDiffers(holds: readonly string[], differs: readonly str
 
 /**
  * K36 (c), ADV round 4 (H2): money_in's own status for a record reversed (ECON's `reverseMoneyIn`), and the one hold its
- * delivery reads from then on. A delivery the heal set aside keeps it in `holds_json` (`recordReversed`), which is what
+ * delivery reads from then on. A delivery the heal set aside keeps it in `holds_json` (`recordSetAside`), which is what
  * keeps it out of the issued heal's candidates; the read says it as soon as money_in's record does.
  */
-export const REVERSED_HOLD = "reversed";
+export const REVERSED_HOLD: SetAsideMark = "reversed";
 
 /**
- * What a delivery's holds read as (K36 c): once money_in's record says reversed, only `reversed`, never "awaiting money
- * in" for a record that will not issue. Otherwise the holds as stored. A delivery with no record, or with no reader
- * wired, reads what is stored, which says `reversed` once the heal set it aside.
+ * K39 (e), ADV round 6: money_in's own status for a record a sign-off holder refused (`declineMoneyIn`), and the one hold
+ * its delivery reads from then on: K38's twin. The record never issues, so the delivery leaves the heal and every
+ * delivered figure, as a reversed one does.
  */
-export function holdsRead(stored: readonly string[], record: { status: string } | undefined): string[] {
-  return record !== undefined && record.status === REVERSED_HOLD ? [REVERSED_HOLD] : [...stored];
+export const DECLINED_HOLD = "declined";
+
+/**
+ * K39 (e), widened by the coordinator: money_in's own status for a record its person disowned ("it never left my bank"),
+ * and the hold its delivery reads from then on. It never issues either, so it is set aside as a declined one is.
+ */
+export const DISOWNED_HOLD = "disowned";
+
+/** The marks that set a delivery aside (K36 c, K38, K39 e): it will never issue, or its units were taken back. */
+export const SET_ASIDE_HOLDS: readonly SetAsideMark[] = [REVERSED_HOLD, DECLINED_HOLD, DISOWNED_HOLD];
+
+/** The hold a money_in delivery carries until it issues (K39 f: dropped once it is stamped issued). */
+export const AWAITING_MONEY_IN = "awaiting-money-in";
+
+/**
+ * SQL: the holds column `col` holds no set-aside mark. Takes `SET_ASIDE_HOLDS` as its parameters, in order. A NULL column
+ * holds nothing.
+ */
+const notSetAside = (col: string): string => SET_ASIDE_HOLDS.map(() => `NOT JSON_CONTAINS(COALESCE(${col}, JSON_ARRAY()), JSON_QUOTE(?))`).join(" AND ");
+
+/**
+ * What a delivery's holds read as. Once money_in's record says reversed (K36 c), declined or disowned (K39 e), only that, never
+ * "awaiting money in" for a record that will not issue. A delivery stamped issued never reads `awaiting-money-in` (K39 f,
+ * a row stamped before the store dropped it included). Otherwise the holds as stored. A delivery with no record, or with
+ * no reader wired, reads what is stored, which says how its record ended once the heal set it aside.
+ */
+export function holdsRead(stored: readonly string[], record: { status: string } | undefined, issued = false): string[] {
+  if (record !== undefined && (SET_ASIDE_HOLDS as readonly string[]).includes(record.status)) return [record.status];
+  return issued ? stored.filter((h) => h !== AWAITING_MONEY_IN) : [...stored];
+}
+
+/** K39 f: a delivery just stamped issued no longer waits for money in. Its other holds and what differed stay. */
+async function dropAwaitingMoneyIn(conn: PoolConnection, deliveryId: string): Promise<void> {
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
+  const { holds, differs } = splitHolds(rows[0]?.holds_json);
+  if (!holds.includes(AWAITING_MONEY_IN)) return;
+  await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers(holds.filter((h) => h !== AWAITING_MONEY_IN), differs)), deliveryId]);
 }
 
 /** A row's `holds_json`, read: its holds, and the facts money_in's record differed in. Anything unreadable is none of either. */
@@ -128,12 +163,15 @@ export const deliveryStore: DeliveryStore = {
     await conn.query("UPDATE crowdpool_deliveries SET confirmed_at = ?, confirmed_by = ?, received_on = ? WHERE id = ? AND confirmed_at IS NULL", [c.confirmedAt, c.confirmedBy, c.receivedOn, deliveryId]);
   },
   async recordSignOff(conn, deliveryId, c) {
-    await conn.query("UPDATE crowdpool_deliveries SET second_key_by = ?, issued_at = COALESCE(issued_at, ?) WHERE id = ? AND second_key_by IS NULL", [c.secondKeyBy, c.issuedAt, deliveryId]);
+    const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET second_key_by = ?, issued_at = COALESCE(issued_at, ?) WHERE id = ? AND second_key_by IS NULL", [c.secondKeyBy, c.issuedAt, deliveryId]);
+    if (c.issuedAt && Number(r?.affectedRows ?? 0) === 1) await dropAwaitingMoneyIn(conn, deliveryId);
   },
   async recordOutcome(conn, deliveryId, o: DeliveryOutcome) {
+    // K39 f: an outcome that issued waits for nothing from money_in.
+    const holds = o.issuedAt ? o.holds.filter((h) => h !== AWAITING_MONEY_IN) : o.holds;
     await conn.query(
       "UPDATE crowdpool_deliveries SET token_slug = ?, token_units = ?, holds_json = ?, posting_key = ?, money_in_id = ?, issued_at = ? WHERE id = ?",
-      [o.tokenSlug, o.tokenUnits, JSON.stringify(holdsWithDiffers(o.holds, o.moneyInDiffers)), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
+      [o.tokenSlug, o.tokenUnits, JSON.stringify(holdsWithDiffers(holds, o.moneyInDiffers)), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
     );
   },
   async deliveryOfMoneyIn(conn, moneyInId) {
@@ -145,17 +183,19 @@ export const deliveryStore: DeliveryStore = {
   },
   async recordIssued(conn, deliveryId, issuedAt) {
     const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET issued_at = ? WHERE id = ? AND issued_at IS NULL", [issuedAt, deliveryId]);
-    return Number(r?.affectedRows ?? 0) === 1;
+    const stamped = Number(r?.affectedRows ?? 0) === 1;
+    if (stamped) await dropAwaitingMoneyIn(conn, deliveryId);
+    return stamped;
   },
-  async recordReversed(conn, deliveryId) {
+  async recordSetAside(conn, deliveryId, mark) {
     // The row is the caller's, locked (`lockForUpdate`); what money_in's record differed in stays beside the hold. Only
     // the holds change: an issued delivery keeps its `issued_at` (K38).
     const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
     const row = rows[0];
     if (!row) return false;
     const { holds, differs } = splitHolds(row.holds_json);
-    if (holds.length === 1 && holds[0] === REVERSED_HOLD) return false;
-    const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers([REVERSED_HOLD], differs)), deliveryId]);
+    if (holds.length === 1 && holds[0] === mark) return false;
+    const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers([mark], differs)), deliveryId]);
     return Number(r?.affectedRows ?? 0) === 1;
   },
   async setPaused(conn, deliveryId, pausedAt) {
@@ -319,7 +359,7 @@ async function deliveriesWithRecords(db: Db, offerId: string, opts: { moneyInOf?
   const records = ids.length && opts.moneyInOf ? await opts.moneyInOf(ids) : new Map<string, MoneyInGlimpse>();
   return rows.map((r) => {
     const record = r.money_in_id == null ? undefined : records.get(String(r.money_in_id));
-    const holds = holdsRead(splitHolds(r.holds_json).holds, record);
+    const holds = holdsRead(splitHolds(r.holds_json).holds, record, r.issued_at != null);
     const delivery: MakerDelivery = {
       id: String(r.id),
       partId: String(r.part_id),
@@ -498,14 +538,14 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
       // A delivery money_in recorded whose row still says it has not issued: money_in may have issued it while the
       // issued listener's call was lost (ADV round 2, L3). The heal reads money_in before it stamps anything. One page
       // after `after`, in record-id order; the heal reads every page (ADV round 3, finding 5). A delivery the heal set
-      // aside as reversed (K36 c) is none of them: its record will never issue.
+      // aside as reversed (K36 c), declined or disowned (K39 e) is none of them: its record will never issue.
       const from = typeof after === "string" && after !== "" ? after : null;
       const [rows] = await pool.query<RowDataPacket[]>(
         "SELECT DISTINCT money_in_id FROM crowdpool_deliveries WHERE money_in_id IS NOT NULL AND issued_at IS NULL" +
-          " AND NOT JSON_CONTAINS(COALESCE(holds_json, JSON_ARRAY()), JSON_QUOTE(?))" +
+          ` AND ${notSetAside("holds_json")}` +
           (from === null ? "" : " AND money_in_id > ?") +
           " ORDER BY money_in_id LIMIT ?",
-        from === null ? [REVERSED_HOLD, LEASE_SWEEP_MAX] : [REVERSED_HOLD, from, LEASE_SWEEP_MAX],
+        from === null ? [...SET_ASIDE_HOLDS, LEASE_SWEEP_MAX] : [...SET_ASIDE_HOLDS, from, LEASE_SWEEP_MAX],
       );
       return rows.map((r) => String(r.money_in_id));
     },
@@ -515,10 +555,10 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
       const from = typeof after === "string" && after !== "" ? after : null;
       const [rows] = await pool.query<RowDataPacket[]>(
         "SELECT DISTINCT money_in_id FROM crowdpool_deliveries WHERE money_in_id IS NOT NULL AND issued_at IS NOT NULL" +
-          " AND NOT JSON_CONTAINS(COALESCE(holds_json, JSON_ARRAY()), JSON_QUOTE(?))" +
+          ` AND ${notSetAside("holds_json")}` +
           (from === null ? "" : " AND money_in_id > ?") +
           " ORDER BY money_in_id LIMIT ?",
-        from === null ? [REVERSED_HOLD, LEASE_SWEEP_MAX] : [REVERSED_HOLD, from, LEASE_SWEEP_MAX],
+        from === null ? [...SET_ASIDE_HOLDS, LEASE_SWEEP_MAX] : [...SET_ASIDE_HOLDS, from, LEASE_SWEEP_MAX],
       );
       return rows.map((r) => String(r.money_in_id));
     },
@@ -581,13 +621,13 @@ export async function insertScheduleRows(pool: Pool, offerId: string, rows: Read
 
 /**
  * Delivered value per part, from confirmed deliveries: what the tally's delivered tier reads (L12, never a balance). A
- * delivery set aside as reversed counts for nothing (K38, ENGINE's `deliveryCounts` rule).
+ * delivery set aside as reversed (K38), declined or disowned (K39 e) counts for nothing, ENGINE's `deliveryCounts` rule.
  */
 async function deliveredByPart(db: Db, campaignId: string): Promise<Map<string, number>> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT d.offer_id, d.part_id, SUM(d.value_minor) AS delivered FROM crowdpool_deliveries d JOIN crowdpool_offers o ON o.id = d.offer_id " +
-      "WHERE o.campaign_id = ? AND d.confirmed_at IS NOT NULL AND NOT JSON_CONTAINS(COALESCE(d.holds_json, JSON_ARRAY()), JSON_QUOTE(?)) GROUP BY d.offer_id, d.part_id",
-    [campaignId, REVERSED_HOLD],
+      `WHERE o.campaign_id = ? AND d.confirmed_at IS NOT NULL AND ${notSetAside("d.holds_json")} GROUP BY d.offer_id, d.part_id`,
+    [campaignId, ...SET_ASIDE_HOLDS],
   );
   return new Map(rows.map((r) => [`${r.offer_id}\u0000${r.part_id}`, Number(r.delivered)]));
 }
