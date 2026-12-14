@@ -24,6 +24,8 @@ interface Served {
   role: { id: string; name: string };
   note: { note: { facts: NoteFactLine[]; missing: string[]; questions: string[] }; version: string; at: string } | null;
   table: Array<{ ref: string; name: string; arrivedAt: string | null; facts: NoteFactLine[] | null }>;
+  /** False when the village has no AI key of its own (the lead, note 106): nothing is written, and the card says so. */
+  available?: boolean;
 }
 
 /** The class each part wears: the Gate's own (gate.css) on the card, the member look's on the page. */
@@ -126,7 +128,11 @@ export default function FactualNote({ cardRef, roleId, cls }: { cardRef: string;
               {served.note.note.questions.length ? <ul className={cls.list} data-gate-note-questions="">{served.note.note.questions.map((q, i) => <li key={i}>{q}</li>)}</ul> : <p className={cls.line}><Trans context="admin gate card, AI note: no questions listed">Nothing listed.</Trans></p>}
             </>
           ) : (
-            <p className={cls.line} data-gate-note-none=""><Trans context="admin gate card, AI note: none kept for this application">No note is kept for this proposal now.</Trans></p>
+            served.available === false ? (
+              <p className={cls.line} data-gate-note-unavailable=""><Trans context="admin gate card, AI note: the village has no AI key of its own, so no note is written">The factual note is not available: it uses only the village's own AI key, and none is set.</Trans></p>
+            ) : (
+              <p className={cls.line} data-gate-note-none=""><Trans context="admin gate card, AI note: none kept for this application">No note is kept for this proposal now.</Trans></p>
+            )
           )}
           <h5 className={cls.section}>{t({ message: `Everyone proposing for ${roleName}, in the order they arrived`, context: "admin gate card, AI note: the side-by-side table's heading" })}</h5>
           <div className={cls.tableWrap}>
