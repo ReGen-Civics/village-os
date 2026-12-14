@@ -1034,6 +1034,16 @@ expires at the next month end. The hourly `usage-credit-expiry` job runs only wi
 `ledger.usage_expiry_on`, which ships off. Boot check B2 refuses any member-to-member row
 of a token that expires, however it was written.
 
+**The reserve (0466).** Credits are backed one for one by a colones reserve (the lead, 8 Dec
+2026). `credit_reserve_entries` is its record: deposits, withdrawals, interest and signed
+corrections, typed by people, append only, kept in the first of
+`ledger.org_redemption_currencies` and beside the ledger, never inside it, like `cash_owed`.
+`reserveReport` (`server/lib/creditReserve.ts`) sets it against what it backs, read off the
+ledger and never stored: for each token that expires, what `sys:usage-mint` issued, less what
+expired and less what was retired to `sys:redeemed`, at `ledger.org_redemption_rate`. A short
+reserve is a finding to show and never a boot refusal. Who records entries, and refusing issuance
+above the reserve, wait on the lead's answers and on the issuing door.
+
 The faucet is `sys:usage-mint`, seeded by 0465 beside the sink. Issuing from it, the
 reserve that backs credits one for one, a provider converting usage credits to ordinary
 credits, and the cash-out fee are later steps of the same design. Conservation, the
