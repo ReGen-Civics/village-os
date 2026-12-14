@@ -28,7 +28,7 @@ import { settingsProblems } from "@shared/crowdpool/checks";
 import { partValueCapMinor, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
 import { cash, goods, role, EUR } from "@shared/crowdpool/__fixtures__/campaign";
 import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureCashTokens, fixtureDebts, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureRoleMarks, fixtureRoleSeats, fixtureVariables } from "./CrowdpoolRoom.fixture";
-import { differsOf, isReversed, leaseStateOf, roomReadOf } from "./CrowdpoolApi";
+import { dayIn, differsOf, isReversed, leaseStateOf, roomReadOf, stewardPeopleOf } from "./CrowdpoolApi";
 import { addOnAwaitsValuation, beforeConfirm } from "./CrowdpoolValue";
 import { roomMoney, useCrowdpoolWords, whenText, zonePlace } from "./CrowdpoolWords";
 import { leaseOffers } from "./CrowdpoolLease";
@@ -40,7 +40,9 @@ vi.mock("@/modules/ModuleProvider", async (orig) => {
   return { ...real, useModules: () => modules.state };
 });
 
-import CrowdpoolRoom, { BoardReady, type PartKey } from "./CrowdpoolRoom";
+import CrowdpoolRoom, { BoardReady, sharesByCategory, tallyPart, type PartKey } from "./CrowdpoolRoom";
+import { lastAcceptAll } from "./CrowdpoolBoard";
+import { boardFigures } from "./CrowdpoolFigures";
 import { PLACE, storeView } from "./place";
 
 let calls: Array<{ url: string; method: string; body: unknown }> = [];
@@ -459,7 +461,9 @@ describe("ROOM-4: answers carry a reason, a decline an alternative, and the log 
   it("R32: each person's acknowledgement, and who must acknowledge again", () => {
     const ines = openCard("o3").querySelector("[data-crowdpool-ack-person]")!;
     expect(ines.getAttribute("data-current")).toBe("no");
-    expect(ines.textContent).toContain("has not acknowledged them");
+    // Walk 3 (W18): by name, "Ines has not acknowledged the co-founder words yet, ...".
+    expect(ines.textContent).toMatch(/^\S.* has not acknowledged the co-founder words yet, and is asked before the crowdpool opens to them\.$/);
+    expect(ines.textContent).not.toMatch(/^The person who made the offer/);
     cleanup();
     const o1 = openCard("o1");
     expect(o1.querySelector("[data-crowdpool-ack-person]")!.getAttribute("data-current")).toBe("yes");
@@ -574,7 +578,7 @@ describe("the coordinator's walk (13 Dec): W3 and W8", () => {
       expect(fold.open).toBe(false);
       const head = fold.querySelector(":scope > summary")!;
       expect(head.textContent).toContain(category.label);
-      expect(head.querySelector("[data-crowdpool-board-category-count]")!.textContent).toMatch(/^\d+ shortlisted of \d+ lots?$/);
+      expect(head.querySelector("[data-crowdpool-board-category-count]")!.textContent).toMatch(/^\d+ taken of \d+ lots?$/);
       // Every confirmed lot of the category is inside its fold, and no other category's.
       const inside = Array.from(fold.querySelectorAll("[data-crowdpool-board-lot]")).map((el) => el.getAttribute("data-crowdpool-board-lot"));
       expect(inside).toEqual(b.settings.lots.filter((l) => l.categoryId === category.id && l.confirmed).map((l) => l.id));
@@ -1505,5 +1509,278 @@ describe("K36 b: a value on an accepted offer is changed, never emptied (ENGINE 
     expect(said).toBe("This offer is accepted, so a value it counts can be changed to another figure and never emptied: the person's yes needs every part valued. Nothing changed.");
     expect(said).not.toBe(w.pressRefused("A_CODE_NO_ROUTE_ANSWERS", null));
     expect(said).not.toBe(w.pressRefused("VALUE_LOCKED_AT_CONFIRM", null));
+  });
+  it("an accepted offer with a counted part left unvalued offers its value box and says the yes waits; a valued part, and a confirmed offer, do not", async () => {
+    const offerCard = (id: string, b: BoardRead) => {
+      room(b, "offers");
+      fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+      return document.querySelector(`[data-crowdpool-offer="${id}"]`) as HTMLElement;
+    };
+    const withPart = (part: Offer["parts"][number], state?: Offer["state"]): BoardRead => {
+      const b = fixtureBoard();
+      return { ...b, offers: b.offers.map((o) => (o.id === "o6" ? { ...o, state: state ?? o.state, parts: [...o.parts, part] } : o)) };
+    };
+    // The race ENGINE and the coordinator name: o6 is accepted, and a counted goods part has no agreed value.
+    let card = offerCard("o6", withPart(goods(5_000, { id: "o6-goods", unit: "solar panels" })));
+    expect(card.querySelector('[data-crowdpool-value-awaits-after-accept="o6-goods"]')!.textContent).toBe("Accepted with no agreed value on this part. The person's yes waits until a steward agrees it.");
+    expect((card.querySelector('[data-crowdpool-value-agreement="o6"]') as HTMLDetailsElement).open).toBe(true);
+    expect(card.querySelector('[data-crowdpool-part-value-input="o6-role"]')).toBeNull();
+    fireEvent.change(card.querySelector('[data-crowdpool-part-value-input="o6-goods"]')!, { target: { value: "4000" } });
+    fireEvent.click(card.querySelector('[data-crowdpool-part-value-press="o6-goods"]')!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/offers/o6/parts/o6-goods/agree");
+    expect(posts()[0]!.body).toEqual({ valueMinor: EUR(4_000) });
+    cleanup();
+    // Valued, it has no box: the room offers a box after acceptance only where the yes waits on it.
+    card = offerCard("o6", withPart(goods(5_000, { id: "o6-goods", unit: "solar panels", agreedValueMinor: EUR(4_000), agreedBy: "u-steward" })));
+    expect(card.querySelector('[data-crowdpool-value-awaits-after-accept="o6-goods"]')).toBeNull();
+    expect(card.querySelector('[data-crowdpool-part-value-input="o6-goods"]')).toBeNull();
+    cleanup();
+    // Past the confirm the values hold (K32), so a confirmed offer offers no box for it either.
+    card = offerCard("o6", withPart(goods(5_000, { id: "o6-goods", unit: "solar panels" }), "confirmed"));
+    expect(card.querySelector('[data-crowdpool-value-awaits-after-accept="o6-goods"]')).toBeNull();
+    expect(card.querySelector('[data-crowdpool-part-value-input="o6-goods"]')).toBeNull();
+  });
+});
+
+describe("fix wave 5, the coordinator's walk 3 as Sol (W17 to W20)", () => {
+  const offersCard = (id: string, b: BoardRead) => {
+    room(b, "offers");
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    return document.querySelector(`[data-crowdpool-offer="${id}"]`) as HTMLElement;
+  };
+  const withFacts = (id: string, over: Partial<BoardRead["facts"][number]>): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, facts: b.facts.map((f) => (f.offerId === id ? { ...f, ...over } : f)) };
+  };
+  const at = (iso: string) => `${iso}T15:00:00.000Z`;
+
+  it("W17: a steward reads the maker by their account's name, whatever the person chose for the public list", () => {
+    const self = { ref: "self", name: null, userId: "u-mira" };
+    // The maker typed no name for themselves (the public list hides it); the account's name is the steward's.
+    expect(stewardPeopleOf({ holders: [self as never], names: { maker: " Mira ", holders: [{ ref: "self", name: null, accountName: "Mira" }] } }).people[0]!.name).toBe("Mira");
+    expect(stewardPeopleOf({ holders: [self as never], names: { maker: "Mira" } }).people[0]!.name).toBe("Mira");
+    // A name the maker typed for a holder wins; a holder with none reads by their account's name.
+    expect(stewardPeopleOf({ holders: [{ ref: "self", name: "Mira R.", userId: "u-mira" } as never], names: { maker: "Mira" } }).people[0]!.name).toBe("Mira R.");
+    expect(stewardPeopleOf({ holders: [{ ref: "h2", name: null, userId: "u-tom" } as never], names: { maker: null, holders: [{ ref: "h2", name: null, accountName: "Tomas" }] } }).people[0]!.name).toBe("Tomas");
+    // Nothing served: no name, never an invented one.
+    expect(stewardPeopleOf({ holders: [self as never] }).people[0]!.name).toBeNull();
+    expect(stewardPeopleOf({ holders: [self as never], names: { maker: "  " } }).maker).toBeNull();
+    // The contact is the maker's address, once ENGINE serves it.
+    expect(stewardPeopleOf({ holders: [], names: { maker: "Mira", makerEmail: " mira@village.test " } }).email).toBe("mira@village.test");
+    expect(stewardPeopleOf({ holders: [], names: { maker: "Mira" } }).email).toBeNull();
+    // On the room's read, an offer whose holders have no name reads by its maker, so "Shortlist and tell" names them.
+    const engine = fixtureEngineBoard();
+    const o6 = engine.offers.find((s) => s.offer.id === "o6")!;
+    const nameless = { ...engine, offers: engine.offers.map((s) => (s.offer.id === "o6" ? { ...o6, holders: o6.holders.map((h) => ({ ...h, name: null })), names: { maker: "Mira", makerEmail: "mira@village.test" } } : s)) };
+    const read = roomReadOf(fixtureCampaignRead(), nameless, { deliveries: null, youId: null, variables: null, cashTokens: null, now: new Date("2026-12-14T12:00:00.000Z") });
+    expect(read.facts.find((f) => f.offerId === "o6")!.names).toEqual(["Mira"]);
+    expect(read.facts.find((f) => f.offerId === "o6")!.maker).toBe("Mira");
+    expect(read.facts.find((f) => f.offerId === "o6")!.makerEmail).toBe("mira@village.test");
+    const bare = { ...engine, offers: engine.offers.map((s) => (s.offer.id === "o6" ? { ...o6, holders: o6.holders.map((h) => ({ ...h, name: null })), names: undefined } : s)) };
+    expect(roomReadOf(fixtureCampaignRead(), bare, { deliveries: null, youId: null, variables: null, cashTokens: null, now: new Date("2026-12-14T12:00:00.000Z") }).facts.find((f) => f.offerId === "o6")!.names).toEqual([]);
+  });
+
+  it("W17: the offer's card names its maker and shows their address once it is served", () => {
+    let card = offersCard("o6", withFacts("o6", { names: ["Mira"], maker: "Mira", makerEmail: "mira@village.test" }));
+    expect(card.querySelector("p.font-semibold")!.textContent).toBe("Mira");
+    expect(card.querySelector("[data-crowdpool-offer-contact]")!.textContent).toBe("Their address: mira@village.test");
+    cleanup();
+    card = offersCard("o6", withFacts("o6", { makerEmail: null }));
+    expect(card.querySelector("[data-crowdpool-offer-contact]")).toBeNull();
+  });
+
+  it("W18: a role part is named by its role, and the acknowledgement line names the person", () => {
+    const b = fixtureBoard();
+    const roleId = b.offers.find((o) => o.id === "o6")!.parts.flatMap((p) => (p.kind === "role" ? [p.roleId] : []))[0]!;
+    let card = offersCard("o6", { ...b, roleNames: { [roleId]: "Kitchen lead" } });
+    const roleLine = Array.from(card.querySelectorAll("[data-crowdpool-offer-parts] li")).map((li) => li.textContent ?? "").find((x) => x.includes("% for "))!;
+    expect(roleLine.startsWith("Kitchen lead at 50% for ")).toBe(true);
+    cleanup();
+    card = offersCard("o6", b);
+    expect(Array.from(card.querySelectorAll("[data-crowdpool-offer-parts] li")).some((li) => (li.textContent ?? "").startsWith("Role at 50% for "))).toBe(true);
+    cleanup();
+    // The roles' names come from ROLES' list on the room's read.
+    const named = roomReadOf(fixtureCampaignRead(), fixtureEngineBoard(), { deliveries: null, youId: null, variables: null, cashTokens: null, now: new Date("2026-12-14T12:00:00.000Z"), roles: fixtureRoleMarks() }).roleNames!;
+    expect(named).toEqual(Object.fromEntries(fixtureRoleMarks().map((r) => [r.roleId, r.name])));
+    expect(named[roleId]).toBe("Kitchen lead");
+    // "Mira acknowledged the co-founder words on ...", never "Who made the offer: acknowledged them on ...".
+    card = offersCard("o7", withFacts("o7", { maker: "Mira" }));
+    const ack = card.querySelector('[data-crowdpool-ack-person="maker"]')!.textContent!;
+    expect(ack.startsWith("Mira acknowledged the co-founder words on ")).toBe(true);
+    expect(ack).not.toContain("Who made the offer");
+    cleanup();
+    card = offersCard("o7", withFacts("o7", { maker: null }));
+    expect(card.querySelector('[data-crowdpool-ack-person="maker"]')!.textContent!.startsWith("The person who made the offer acknowledged the co-founder words on ")).toBe(true);
+  });
+
+  it("W18: in the room as served, a role part reads by the name ROLES' list gives it", async () => {
+    render(<CrowdpoolRoom token="tok" />);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-board]")).toBeTruthy());
+    fireEvent.click(document.querySelector('[data-kit-rooms] a[href$="part=offers"]')!);
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-queue-filter="all"]')).toBeTruthy());
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    await waitFor(() => {
+      const lines = Array.from(document.querySelectorAll('[data-crowdpool-offer="o6"] [data-crowdpool-offer-parts] li')).map((li) => li.textContent ?? "");
+      expect(lines.some((x) => x.startsWith("Kitchen lead at 50% for "))).toBe(true);
+    });
+  });
+
+  it("W19: Save the settings says Saved, and the note stays while the room reads the campaign again", async () => {
+    render(<CrowdpoolRoom token="tok" />);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-board]")).toBeTruthy());
+    fireEvent.click(document.querySelector('[data-kit-rooms] a[href$="part=settings"]')!);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-save-settings]")).toBeTruthy());
+    const boardReads = () => calls.filter((c) => c.method === "GET" && c.url.endsWith("/admin/crowdpool/campaigns/camp/board")).length;
+    const before = boardReads();
+    // The fresh read takes a moment, as a real network does: the room must stay up while it is in flight.
+    const served = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).endsWith("/admin/crowdpool/campaigns/camp/board")) await new Promise((r) => setTimeout(r, 80));
+      return served(url, init);
+    });
+    fireEvent.click(document.querySelector("[data-crowdpool-save-settings]")!);
+    await waitFor(() => expect(boardReads()).toBeGreaterThan(before));
+    await new Promise((r) => setTimeout(r, 20));
+    // In flight: the settings and the note are still on screen, and the room never fell back to "Reading the offers."
+    expect(screen.getByText("Saved. The room reads the campaign again.")).toBeTruthy();
+    expect(document.querySelector("[data-crowdpool-board]")).toBeTruthy();
+    expect(document.querySelector("[data-crowdpool-save-settings]")).toBeTruthy();
+    // Landed: still there.
+    await new Promise((r) => setTimeout(r, 120));
+    expect(screen.getByText("Saved. The room reads the campaign again.")).toBeTruthy();
+    expect(document.querySelector("[data-crowdpool-save-settings]")).toBeTruthy();
+  });
+
+  it("W19: accept all's preview counts in the right number, and the Offered tile opens the offers", async () => {
+    // One offer shortlisted and nothing else accepted or confirmed: the preview counts one of each.
+    const open = fixtureBoardOpen();
+    const single = {
+      ...open,
+      settings: { ...open.settings, acceptFloors: { valueMinor: 0, cashMinor: 0 } },
+      offers: open.offers.map((o) => (["accepted", "confirmed", "delivering"].includes(o.state) ? { ...o, state: "declined" as const } : o.id === "o2" ? { ...o, state: "submitted" as const } : o)),
+    };
+    room(single, "shortlist");
+    expect(document.querySelector("[data-crowdpool-if-all-confirm]")!.textContent).toMatch(/^If everyone confirms, the confirmed tally becomes 1 offer and 1 place: /);
+    cleanup();
+    room(open, "shortlist");
+    expect(document.querySelector("[data-crowdpool-if-all-confirm]")!.textContent).toMatch(/^If everyone confirms, the confirmed tally becomes 5 offers and 5 places: /);
+    cleanup();
+    expect(tallyPart("offered")).toBe("offers");
+    expect(tallyPart("shortlisted")).toBe("shortlist");
+    expect(tallyPart("confirmed")).toBe("shortlist");
+    expect(tallyPart("delivered")).toBe("deliveries");
+    room(fixtureBoard(), "shortlist");
+    const door = document.querySelector('[data-crowdpool-tally-line="offered"]')!.closest(".kit-tile-door")!;
+    expect(door.textContent).toContain("Open the offers");
+    fireEvent.click(door);
+    await waitFor(() => expect(document.activeElement?.id).toBe("cp-offers-h"));
+  });
+
+  it("W20: after accept all, the shortlist says what it did, nothing new is shortlisted, and no empty gap is read out", () => {
+    const b = fixtureBoard();
+    const fig = boardFigures(b);
+    // o6 was accepted on 5 Dec and waits for its person; o7 and o9, accepted in October, confirmed.
+    const last = lastAcceptAll(b, fig.confirmByOf)!;
+    expect(last.day).toBe("2026-12-05");
+    expect(last.offers).toBe(1);
+    expect(last.toConfirm).toBe(1);
+    const by = fig.confirmByOf.get("o6")!;
+    const byDay = dayIn("Europe/Lisbon", new Date(by));
+    expect(last.confirmBy).toBe(byDay);
+    expect(lastAcceptAll({ ...b, facts: b.facts.map((f) => ({ ...f, acceptedAt: null })) }, fig.confirmByOf)).toBeNull();
+    // Confirmed since: nobody is left to confirm.
+    const answered = { ...b, offers: b.offers.map((o) => (o.id === "o6" ? { ...o, state: "confirmed" as const } : o)) };
+    expect(lastAcceptAll(answered, fig.confirmByOf)!.toConfirm).toBe(0);
+    // Two on the same day, one still waiting.
+    const two = { ...b, facts: b.facts.map((f) => (f.offerId === "o7" ? { ...f, acceptedAt: at("2026-12-05") } : f)) };
+    expect(lastAcceptAll(two, fig.confirmByOf)).toMatchObject({ offers: 2, toConfirm: 1 });
+
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    // Nothing is shortlisted now: what accept all did, and why the button is shut, say so plainly.
+    const none = { ...b, offers: b.offers.map((o) => (o.state === "shortlisted" ? { ...o, state: "submitted" as const } : o)) };
+    room(none, "shortlist");
+    const said = document.querySelector('[data-crowdpool-accepted-last="2026-12-05"]')!.textContent;
+    expect(said).toBe(`Accepted on ${w.day("2026-12-05")}: 1 offer. 1 person to confirm by ${w.day(byDay)}.`);
+    expect(document.querySelector('[data-crowdpool-accept-code="NOTHING_SHORTLISTED"]')!.textContent).toBe("Nothing new is shortlisted since then.");
+    const gaps = document.querySelector("[data-crowdpool-accept-gaps]");
+    if (gaps) expect(gaps.textContent).not.toMatch(/Still to gather: €0 of value and €0 of cash/);
+    for (const head of Array.from(document.querySelectorAll("[data-crowdpool-board-category-count]"))) expect(head.textContent).toMatch(/^\d+ taken of \d+ lots?$/);
+    cleanup();
+    room({ ...none, offers: none.offers.map((o) => (o.id === "o6" ? { ...o, state: "confirmed" as const } : o)) }, "shortlist");
+    expect(document.querySelector("[data-crowdpool-accepted-last]")!.textContent).toBe(`Accepted on ${w.day("2026-12-05")}: 1 offer. Nobody is left to confirm.`);
+    cleanup();
+    // Before any accept all there is nothing to say, and the shut reason is the plain one.
+    const never = { ...none, facts: none.facts.map((f) => ({ ...f, acceptedAt: null })) };
+    room(never, "shortlist");
+    expect(document.querySelector("[data-crowdpool-accepted-last]")).toBeNull();
+    expect(document.querySelector('[data-crowdpool-accept-code="NOTHING_SHORTLISTED"]')!.textContent).toBe("Nothing is shortlisted yet.");
+  });
+
+  it("W20: the gap line shows only while there is something still to gather", () => {
+    const b = fixtureBoard();
+    // Floors far above what is shortlisted: the gaps are read out.
+    room({ ...b, settings: { ...b.settings, acceptFloors: { valueMinor: EUR(9_000_000), cashMinor: EUR(9_000_000) } } }, "shortlist");
+    expect(document.querySelector("[data-crowdpool-accept-gaps]")!.textContent).toMatch(/^Still to gather: /);
+    cleanup();
+    // Floors at zero: nothing to gather, so nothing is read out.
+    const zero = { ...b, settings: { ...b.settings, acceptFloors: { valueMinor: 0, cashMinor: 0 } }, offers: b.offers.map((o) => (o.state === "shortlisted" ? { ...o, state: "submitted" as const } : o)) };
+    room(zero, "shortlist");
+    expect(document.querySelector('[data-crowdpool-accept="shut"]')).toBeTruthy();
+    expect(document.querySelector("[data-crowdpool-accept-gaps]")).toBeNull();
+  });
+});
+
+describe("K37 c: cash still needed, and each open place's share, at the confirmed and shortlisted tiers", () => {
+  it("stewards read cash still needed at both tiers, from the contract's cashPerOpenPlace, with each category's share a lot", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const b = fixtureBoard();
+    const fig = boardFigures(b);
+    expect(fig.cashOpen.confirmed.cashStillNeededMinor).not.toBe(fig.cashOpen.shortlisted.cashStillNeededMinor);
+    room(b, "shortlist");
+    for (const key of ["confirmed", "shortlisted"] as const) {
+      const cash = fig.cashOpen[key];
+      const open = cash.openPlaces === 1 ? "1 open place" : `${cash.openPlaces} open places`;
+      expect(document.querySelector(`[data-crowdpool-cash-needed-sum="${key}"]`)!.textContent).toBe(`${w.tier[key].name}: ${w.money(cash.cashStillNeededMinor)} still needed, ${open}.`);
+      const shares = sharesByCategory(cash.perLot, b.settings.categories);
+      expect(shares.length).toBeGreaterThan(0);
+      for (const c of shares) {
+        const line = document.querySelector(`[data-crowdpool-cash-share="${key}:${c.categoryId}"]`)!.textContent!;
+        const count = c.open === 1 ? "1 open lot" : `${c.open} open lots`;
+        expect(line).toBe(c.lowMinor === c.highMinor ? `${c.label}: ${w.money(c.lowMinor)} a lot, ${count}` : `${c.label}: ${w.money(c.lowMinor)} to ${w.money(c.highMinor)} a lot, ${count}`);
+      }
+    }
+    expect(document.querySelector("[data-crowdpool-cash-needed]")!.textContent).toContain("never the cash that has arrived");
+  });
+  it("a lot with its own minimum makes its category read as a range; by places, one share a place", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const perLot = [
+      { lotId: "a1", categoryId: "catA", minimumMinor: 100, shareMinor: 1_000_00 },
+      { lotId: "a2", categoryId: "catA", minimumMinor: 200, shareMinor: 2_000_00 },
+      { lotId: "b1", categoryId: "catB", minimumMinor: 100, shareMinor: 1_000_00 },
+    ];
+    const cats = [{ id: "catB", label: "B" }, { id: "catA", label: "A" }, { id: "catC", label: "C" }];
+    expect(sharesByCategory(perLot, cats)).toEqual([
+      { categoryId: "catB", label: "B", open: 1, lowMinor: 1_000_00, highMinor: 1_000_00 },
+      { categoryId: "catA", label: "A", open: 2, lowMinor: 1_000_00, highMinor: 2_000_00 },
+    ]);
+    // In the room: one lot of a category with two open lots asks its own, higher minimum.
+    const b = fixtureBoard();
+    const fig0 = boardFigures(b);
+    const cat = sharesByCategory(fig0.cashOpen.confirmed.perLot, b.settings.categories).find((c) => c.open >= 2)!;
+    const lotId = fig0.cashOpen.confirmed.perLot.find((l) => l.categoryId === cat.categoryId)!.lotId;
+    const ranged = { ...b, settings: { ...b.settings, lots: b.settings.lots.map((l) => (l.id === lotId ? { ...l, minimumMinor: (fig0.cashOpen.confirmed.perLot.find((x) => x.lotId === lotId)!.minimumMinor || 1) * 3 } : l)) } };
+    room(ranged, "shortlist");
+    expect(document.querySelector(`[data-crowdpool-cash-share="confirmed:${cat.categoryId}"]`)!.textContent).toMatch(new RegExp(`^${cat.label}: .+ to .+ a lot, \\d+ open lots?$`));
+    cleanup();
+    // By places: one share a place, the contract's `perSeatMinor`, with forty places to fill.
+    const seats = { ...b, settings: { ...b.settings, mode: "seats" as const, targets: { ...b.settings.targets, seats: 40 } } };
+    const fig = boardFigures(seats);
+    const seat = fig.cashOpen.confirmed.perSeatMinor;
+    expect(seat).not.toBeNull();
+    expect(seat!).toBeGreaterThan(0);
+    room(seats, "shortlist");
+    expect(document.querySelector('[data-crowdpool-cash-share="confirmed:seat"]')!.textContent).toBe(`${w.money(seat!)} a place.`);
+    for (const el of Array.from(document.querySelectorAll('[data-crowdpool-cash-share^="confirmed:"]'))) expect(el.getAttribute("data-crowdpool-cash-share")).toBe("confirmed:seat");
   });
 });

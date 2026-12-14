@@ -22,7 +22,7 @@
  *
  * Every route is ENGINE's (CrowdpoolApi.ts) behind `crowdpool.manage`; the room gates nothing itself.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 import { KitRooms } from "@/components/kit/KitRooms";
@@ -40,6 +40,7 @@ import {
   isDeliveries,
   isEngineBoard,
   isProfile,
+  isRoleMarks,
   isVariables,
   roomReadOf,
   type BoardRead,
@@ -52,11 +53,15 @@ import { SettingsPart, StartCampaign } from "./CrowdpoolSetup";
 import { LotsPart } from "./CrowdpoolLots";
 import { ConfirmPart, OffersPart, ShortlistPart } from "./CrowdpoolBoard";
 import { DeliveriesPart, SharePart } from "./CrowdpoolDelivery";
+import type { OpenPlaceCash } from "@shared/crowdpool/tally";
 import "./CrowdpoolRoom.css";
 
 /** The room's parts, in the order the work goes. */
 export const PARTS = ["settings", "lots", "offers", "shortlist", "confirm", "deliveries", "chase", "share"] as const;
 export type PartKey = (typeof PARTS)[number];
+
+/** Walk 3 (W19): where a tally's tile opens. Offered opens the offers, delivered the deliveries, the rest the shortlist. PURE. */
+export const tallyPart = (key: "offered" | "shortlisted" | "confirmed" | "delivered"): PartKey => (key === "delivered" ? "deliveries" : key === "offered" ? "offers" : "shortlist");
 /** The id of a part's own heading (`cp-<part>-h`), which takes focus when the part is opened (W11). PURE. */
 export const partHeadingId = (part: PartKey): string => `cp-${part}-h`;
 export const partOf = (v: string | undefined): PartKey | null => (PARTS as readonly string[]).includes(v ?? "") ? (v as PartKey) : null;
@@ -130,10 +135,15 @@ function NotReady({ got, what, again }: { got: Exclude<Got<unknown>, { phase: "r
 function useGot<T>(path: string | null, token: string, isShape: (b: unknown) => b is T): [Got<T>, () => void] {
   const [got, setGot] = useState<Got<T>>({ phase: "loading" });
   const [turn, setTurn] = useState(0);
+  const read = useRef<string | null>(null);
   useEffect(() => {
     if (!path) return;
     let live = true;
-    setGot({ phase: "loading" });
+    // Walk 3 (W19, W20): a reload keeps what is on screen while the fresh read is in flight, so the room never unmounts
+    // under a press and its note ("Saved.", "Done. 1 person was emailed to confirm.") stays. A first read, or another
+    // address, shows loading.
+    if (read.current !== path) setGot({ phase: "loading" });
+    read.current = path;
     void getJson(path, token, isShape).then((g) => {
       if (live) setGot(g);
     });
@@ -181,6 +191,7 @@ function Board({ token, campaignId, firstPart }: { token: string; campaignId: st
   const [profile] = useGot(CROWDPOOL_ROUTES.profile, token, isProfile);
   const [variables, again4] = useGot(CROWDPOOL_ROUTES.variables, token, isVariables);
   const [cash, again5] = useGot(CROWDPOOL_ROUTES.cashTokens, token, isCashTokens);
+  const [roles] = useGot(CROWDPOOL_ROUTES.roles, token, isRoleMarks);
   const reload = useCallback(() => {
     again1();
     again2();
@@ -196,8 +207,9 @@ function Board({ token, campaignId, firstPart }: { token: string; campaignId: st
       variables: variables.phase === "ready" ? variables.body : null,
       cashTokens: cash.phase === "ready" ? cash.body : null,
       now: new Date(),
+      roles: roles.phase === "ready" ? roles.body.roles : null,
     });
-  }, [read, board, deliveries, profile, variables, cash]);
+  }, [read, board, deliveries, profile, variables, cash, roles]);
   if (read.phase !== "ready") return <NotReady got={read} what={t({ message: "The campaign", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
   if (board.phase !== "ready") return <NotReady got={board} what={t({ message: "The offers", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
   if (!room) return null;
@@ -312,9 +324,9 @@ function Tallies({ board, fig, w, go }: PartProps) {
                 </span>
               }
               state="known"
-              href="/admin?place=store&view=crowdpool&part=shortlist"
-              onOpen={open(tier.key === "delivered" ? "deliveries" : "shortlist")}
-              where={tier.key === "delivered" ? t({ message: "Open the deliveries", context: "the Store, Crowdpool: where a tally goes" }) : t({ message: "Open the shortlist", context: "the Store, Crowdpool: where a tally goes" })}
+              href={`/admin?place=store&view=crowdpool&part=${tallyPart(tier.key)}`}
+              onOpen={open(tallyPart(tier.key))}
+              where={tier.key === "delivered" ? t({ message: "Open the deliveries", context: "the Store, Crowdpool: where a tally goes" }) : tier.key === "offered" ? t({ message: "Open the offers", context: "the Store, Crowdpool: where a tally goes (W19)" }) : t({ message: "Open the shortlist", context: "the Store, Crowdpool: where a tally goes" })}
             />
           );
         })}
@@ -360,6 +372,74 @@ function Tallies({ board, fig, w, go }: PartProps) {
             : t({ message: `Waiting on the person: ${shown.waitingOnPerson}. Both pages read the same offers through the same tally, so the public figures agree with the tiles above.`, context: "the Store, Crowdpool: under the public figures" })}
         </p>
       </div>
+      <CashStillNeeded board={board} fig={fig} w={w} />
+    </div>
+  );
+}
+
+/**
+ * Category by category, the share each open lot is asked for (K37 c): lots of one category share one minimum, so one
+ * line each, a range where a lot sets its own. In the settings' category order. PURE.
+ */
+export function sharesByCategory(perLot: OpenPlaceCash["perLot"], categories: ReadonlyArray<{ id: string; label: string }>): Array<{ categoryId: string; label: string; open: number; lowMinor: number; highMinor: number }> {
+  return categories
+    .map((c) => {
+      const lots = perLot.filter((l) => l.categoryId === c.id);
+      const shares = lots.map((l) => l.shareMinor);
+      return { categoryId: c.id, label: c.label, open: lots.length, lowMinor: shares.length ? Math.min(...shares) : 0, highMinor: shares.length ? Math.max(...shares) : 0 };
+    })
+    .filter((c) => c.open > 0);
+}
+
+/**
+ * K37 (the coordinator, 14 Dec 2026): cash still needed is the target less the basis tier's PLEDGED cash, never cash that
+ * arrived, and below the public floor the public figure leaves the tier's cash out. Stewards read it at both tiers, with
+ * no floor, from the contract's `cashPerOpenPlace` (`fig.cashOpen`), and the share each open place is asked for.
+ */
+function CashStillNeeded({ board, fig, w }: Pick<PartProps, "board" | "fig" | "w">) {
+  const { t } = useLingui();
+  const tiers = [
+    ["confirmed", fig.cashOpen.confirmed],
+    ["shortlisted", fig.cashOpen.shortlisted],
+  ] as const;
+  const lots = board.settings.mode === "lots";
+  return (
+    <div className={`${CARD} space-y-2`} data-crowdpool-cash-needed="">
+      <p className="text-sm font-semibold text-foreground">{t({ message: "Cash still needed", context: "the Store, Crowdpool: the cash target less the pledged cash (K37 c)" })}</p>
+      <p className={HINT}>
+        {t({ message: "The cash target less the cash pledged at each tier, never the cash that has arrived. Only stewards read it here, whatever the public floor.", context: "the Store, Crowdpool: what cash still needed is (K37 c)" })}
+      </p>
+      {tiers.map(([key, cash]) => {
+        const needed = w.money(cash.cashStillNeededMinor);
+        const open = t({ message: plural(cash.openPlaces, { one: "# open place", other: "# open places" }), context: "the Store, Crowdpool: a count of open places (K37 c)" });
+        return (
+          <div key={key} className="space-y-1" data-crowdpool-cash-needed-tier={key}>
+            <p className="text-sm text-foreground" data-crowdpool-cash-needed-sum={key}>
+              {t({ message: `${w.tier[key].name}: ${needed} still needed, ${open}.`, context: "the Store, Crowdpool: cash still needed at a tier (K37 c)" })}
+            </p>
+            {lots ? (
+              <ul className="space-y-1">
+                {sharesByCategory(cash.perLot, board.settings.categories).map((c) => {
+                  const count = t({ message: plural(c.open, { one: "# open lot", other: "# open lots" }), context: "the Store, Crowdpool: a count of open lots (K37 c)" });
+                  const low = w.money(c.lowMinor);
+                  const high = w.money(c.highMinor);
+                  return (
+                    <li key={c.categoryId} className={HINT} data-crowdpool-cash-share={`${key}:${c.categoryId}`}>
+                      {c.lowMinor === c.highMinor
+                        ? t({ message: `${c.label}: ${low} a lot, ${count}`, context: "the Store, Crowdpool: each open lot's cash share in a category (K37 c)" })
+                        : t({ message: `${c.label}: ${low} to ${high} a lot, ${count}`, context: "the Store, Crowdpool: open lots' cash shares in a category, a range (K37 c)" })}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : cash.perSeatMinor !== null ? (
+              <p className={HINT} data-crowdpool-cash-share={`${key}:seat`}>
+                {t({ message: `${w.money(cash.perSeatMinor)} a place.`, context: "the Store, Crowdpool: each open place's cash share (K37 c)" })}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
     </div>
   );
 }

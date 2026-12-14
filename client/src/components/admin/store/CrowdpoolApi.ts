@@ -189,6 +189,29 @@ export interface StewardOffer {
   acknowledgements?: Array<{ who: string; acknowledgedAt: string | null }>;
   /** GAP (K6, K14): the 7-day member notice an act on the steward's own offer opens, when there is no other holder. */
   notice?: { act: string; opensAt: string; endsAt: string; stoppedAt: string | null } | null;
+  /**
+   * ENGINE's `stewardNamesOf` (admin only, never public): the maker by their account's name, else the name they typed,
+   * and each holder's account name beside the name the maker typed. Walk 3 (W17): the person's "show my name" choice is
+   * about the public list only, so a steward reads these. `makerEmail` is where a steward reaches the maker (ENGINE
+   * 9688a207): the account's address, else the one the offer was made with.
+   */
+  names?: { maker: string | null; makerEmail?: string | null; holders?: Array<{ ref: string; name: string | null; accountName: string | null; email?: string | null }> };
+}
+
+/**
+ * Walk 3 (W17): the names a steward reads for one offer. Each holder by the name the maker typed, else their account's
+ * name, and the maker's own holder (`self`) by the maker's name; the maker alone when no holder has one. Steward only.
+ * PURE.
+ */
+export function stewardPeopleOf(s: Pick<StewardOffer, "holders" | "names">): { maker: string | null; email: string | null; people: Array<{ ref: string; name: string | null; userId: string | null }> } {
+  const named = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+  const maker = named(s.names?.maker);
+  const served = new Map((s.names?.holders ?? []).map((h) => [h.ref, h]));
+  const people = s.holders.map((h) => {
+    const n = served.get(h.ref);
+    return { ref: h.ref, name: named(h.name) ?? named(n?.name) ?? named(n?.accountName) ?? (h.ref === "self" ? maker : null), userId: h.userId };
+  });
+  return { maker, email: named(s.names?.makerEmail), people };
 }
 
 /** `GET /admin/crowdpool/campaigns/:id/board`. The room reads `offers` and `waitlist`; ENGINE's figures are not drawn. */
@@ -466,6 +489,9 @@ export interface OfferFacts {
   userIds: string[];
   /** Each holder by ref, with a name when one is on record, for the lines that name a holder (R32). */
   people: Array<{ ref: string; name: string | null; userId: string | null }>;
+  /** Walk 3 (W17): the maker by their account's name, and where a steward reaches them (ENGINE's `makerEmail`). */
+  maker?: string | null;
+  makerEmail?: string | null;
   /**
    * K16: the refs of holders not yet verified persons, by the contract's `unverifiedHolders` on the offer as served,
    * so the room, ENGINE's checks and the member page read one answer. ENGINE carries `accountRef` / `verifiedEmail`.
@@ -502,6 +528,8 @@ export interface BoardRead {
   commentWindowOpen: boolean;
   you: { id: string | null };
   dials: { cashTokensOn: boolean | null; cashVoicePct: number | null; heldRecords: number | null; heldUnits: number | null; campaignHeld: { records: number; units: number } | null };
+  /** Walk 3 (W18): each role's name by its id, from ROLES' list; absent or null until it is read. */
+  roleNames?: Record<string, string> | null;
 }
 
 /** The day in a zone, YYYY-MM-DD. PURE but for the clock handed in. */
@@ -534,7 +562,7 @@ export function dialFrom(body: unknown, key: string): unknown {
 export function roomReadOf(
   read: CampaignRead,
   board: EngineBoard,
-  extra: { deliveries: DeliveryRow[] | null; youId: string | null; variables: unknown; cashTokens: CashTokens | null; now: Date },
+  extra: { deliveries: DeliveryRow[] | null; youId: string | null; variables: unknown; cashTokens: CashTokens | null; now: Date; roles?: RoleMarkRow[] | null },
 ): BoardRead {
   const rec = read.campaign;
   const zone = read.timeZone && read.timeZone.trim() ? read.timeZone : null;
@@ -563,11 +591,16 @@ export function roomReadOf(
     table: rec.table,
     needs: read.needs,
     offers: board.offers.map((s) => s.offer),
-    facts: board.offers.map((s) => ({
+    facts: board.offers.map((s) => {
+      const who = stewardPeopleOf(s);
+      const names = who.people.map((p) => p.name).filter((n): n is string => n !== null);
+      return {
       offerId: s.offer.id,
-      names: s.holders.map((h) => h.name).filter((n): n is string => !!n && n.trim() !== ""),
+      names: names.length ? names : who.maker ? [who.maker] : [],
       userIds: s.holders.map((h) => h.userId).filter((u): u is string => !!u),
-      people: s.holders.map((h) => ({ ref: h.ref, name: h.name && h.name.trim() !== "" ? h.name : null, userId: h.userId })),
+      people: who.people,
+      maker: who.maker,
+      makerEmail: who.email,
       unverified: unverifiedHolders(s.offer),
       pending: Object.fromEntries(
         Object.entries(s.partLinks ?? {})
@@ -583,7 +616,8 @@ export function roomReadOf(
       confirmedAt: s.confirmedAt,
       acknowledgements: s.acknowledgements ?? null,
       notice: s.notice ?? null,
-    })),
+      };
+    }),
     deliveries: extra.deliveries,
     updates: read.updates,
     today: read.today ?? dayIn(zone ?? "UTC", extra.now),
@@ -596,6 +630,7 @@ export function roomReadOf(
       heldUnits: typeof extra.cashTokens?.heldUnits === "number" ? extra.cashTokens.heldUnits : null,
       campaignHeld: extra.cashTokens?.byCampaign?.[rec.id] ?? null,
     },
+    roleNames: extra.roles ? Object.fromEntries(extra.roles.filter((r) => typeof r.name === "string" && r.name.trim() !== "").map((r) => [r.roleId, r.name.trim()])) : null,
   };
 }
 

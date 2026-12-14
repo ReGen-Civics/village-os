@@ -23,7 +23,7 @@ import type { Offer, OfferPart, OfferState } from "@shared/crowdpool/model";
 import { canMove, MOVES } from "@shared/crowdpool/states";
 import { canPlace, shortlistCheck, type ShortlistVerdict } from "@shared/crowdpool/checks";
 import { needsValuation, partValue, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
-import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, leaseStateOf, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
+import { acceptAllNow, CROWDPOOL_ROUTES, dayIn, getJson, holdLot, isOfferWithLog, leaseStateOf, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
 import { ValueAgreement } from "./CrowdpoolValue";
 import { RoleSeats } from "./CrowdpoolRoles";
@@ -47,6 +47,57 @@ export function namesOf(board: BoardRead, offerId: string, w: CrowdpoolWords): s
 
 const lotLabel = (board: BoardRead, id: string | null) => (id ? board.settings.lots.find((l) => l.id === id)?.label ?? id : null);
 const categoryLabel = (board: BoardRead, id: string) => board.settings.categories.find((c) => c.id === id)?.label ?? id;
+
+/** What the last accept all did (walk 3, W20). */
+export interface LastAccept {
+  /** The latest day any offer was accepted, YYYY-MM-DD in the village's zone. */
+  day: string;
+  /** Offers accepted that day. */
+  offers: number;
+  /** Of them, the ones still waiting for their person's yes. */
+  toConfirm: number;
+  /** The latest day those confirm by, in the village's zone; null when none has a window. */
+  confirmBy: string | null;
+}
+
+/**
+ * Walk 3 (W20): what the last accept all did, read from the offers themselves rather than from the press's note, so a
+ * steward who comes back reads it too. Null when no offer was ever accepted. PURE.
+ */
+export function lastAcceptAll(board: Pick<BoardRead, "offers" | "facts" | "campaign">, confirmByOf: ReadonlyMap<string, string>): LastAccept | null {
+  const zone = board.campaign.timeZone;
+  const accepted = board.facts
+    .filter((f) => typeof f.acceptedAt === "string" && f.acceptedAt !== "" && !Number.isNaN(Date.parse(f.acceptedAt)))
+    .map((f) => ({ offerId: f.offerId, day: dayIn(zone, new Date(f.acceptedAt as string)) }));
+  if (accepted.length === 0) return null;
+  const day = accepted.map((a) => a.day).sort()[accepted.length - 1] as string;
+  const that = accepted.filter((a) => a.day === day);
+  const waiting = that.filter((a) => board.offers.find((o) => o.id === a.offerId)?.state === "accepted");
+  const bys = waiting
+    .map((a) => confirmByOf.get(a.offerId))
+    .filter((b): b is string => typeof b === "string" && !Number.isNaN(Date.parse(b)))
+    .map((b) => dayIn(zone, new Date(b)))
+    .sort();
+  return { day, offers: that.length, toConfirm: waiting.length, confirmBy: bys.length ? (bys[bys.length - 1] as string) : null };
+}
+
+function LastAcceptLine({ last, w }: { last: LastAccept; w: CrowdpoolWords }) {
+  const { t } = useLingui();
+  // The plurals are the count phrases alone; the sentence says each value once, by name (the edit-words shape rule).
+  const offers = t({ message: plural(last.offers, { one: "# offer", other: "# offers" }), context: "the Store, Crowdpool: a count of offers" });
+  const people = t({ message: plural(last.toConfirm, { one: "# person", other: "# people" }), context: "the Store, Crowdpool: a count of people to confirm (W20)" });
+  const day = w.day(last.day);
+  const by = last.confirmBy === null ? null : w.day(last.confirmBy);
+  return (
+    <p className="text-sm text-foreground" data-crowdpool-accepted-last={last.day}>
+      {last.toConfirm === 0
+        ? t({ message: `Accepted on ${day}: ${offers}. Nobody is left to confirm.`, context: "the Store, Crowdpool: what the last accept all did, every person answered (W20)" })
+        : by !== null
+          ? t({ message: `Accepted on ${day}: ${offers}. ${people} to confirm by ${by}.`, context: "the Store, Crowdpool: what the last accept all did (W20)" })
+          : t({ message: `Accepted on ${day}: ${offers}. ${people} to confirm, with no deadline.`, context: "the Store, Crowdpool: what the last accept all did, no confirm window (W20)" })}
+    </p>
+  );
+}
 
 /** The moves a steward may make from this state, the ones answered in the queue (accept happens by accept all). PURE. */
 export function stewardAnswers(state: OfferState): OfferState[] {
@@ -102,7 +153,9 @@ function PartLine({ p, board, w }: { p: OfferPart; board: BoardRead; w: Crowdpoo
   const text = ((): string => {
     const v = partValue(p, board.settings, board.table);
     const value = v.valueMinor === null ? t({ message: "value not set yet: a steward agrees it", context: "the Store, Crowdpool: a part nobody can price yet" }) : w.money(v.valueMinor);
-    if (p.kind === "role") return t({ message: `${w.part.role} at ${p.commitmentPct}% for ${p.years} years: ${value}`, context: "the Store, Crowdpool: a role part" });
+    // Walk 3 (W18): the role by its own name, from ROLES' list; the word "Role" until that is read.
+    const roleName = p.kind === "role" ? board.roleNames?.[p.roleId] ?? w.part.role : w.part.role;
+    if (p.kind === "role") return t({ message: `${roleName} at ${p.commitmentPct}% for ${p.years} years: ${value}`, context: "the Store, Crowdpool: a role part, by the role's name (W18)" });
     if (p.kind === "cash") {
       const plan = p.instalments?.length ? t({ message: `, in ${p.instalments.length} payments the person proposed`, context: "the Store, Crowdpool: a cash part's instalments" }) : "";
       return t({ message: `${w.part.cash}: ${value}${plan}`, context: "the Store, Crowdpool: a cash part" });
@@ -130,6 +183,11 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-semibold text-foreground">{namesOf(board, offer.id, w)}</p>
+          {facts?.makerEmail ? (
+            <p className={HINT} data-crowdpool-offer-contact="">
+              {t({ message: `Their address: ${facts.makerEmail}`, context: "the Store, Crowdpool: how a steward reaches the person who made an offer (W17)" })}
+            </p>
+          ) : null}
           <p className={HINT}>
             {w.seatKind[offer.seatKind]}
             {(offer.committedAt ?? facts?.committedAt) ? ` · ${t({ message: `in line since ${whenText((offer.committedAt ?? facts?.committedAt)!, zone, w.locale)}`, context: "the Store, Crowdpool: when an offer was first sent passing its checks" })}` : ""}
@@ -275,13 +333,16 @@ function Acknowledged({ board, w, offerId }: { board: BoardRead; w: CrowdpoolWor
       ) : null}
       <ul className="space-y-1">
         {facts.acknowledgements.map((a) => {
-          const name = a.who === "maker" ? t({ message: "Who made the offer", context: "the Store, Crowdpool: the person who made an offer, in an acknowledgement line" }) : facts.people.find((p) => p.ref === a.who)?.name ?? w.noName;
+          // Walk 3 (W18): the person by name, "Mira acknowledged the co-founder words on ...".
+          const name =
+            (a.who === "maker" ? facts.maker ?? facts.people.find((p) => p.ref === "self")?.name ?? null : facts.people.find((p) => p.ref === a.who)?.name ?? null) ??
+            (a.who === "maker" ? t({ message: "The person who made the offer", context: "the Store, Crowdpool: the maker of an offer with no name on record, in an acknowledgement line (W18)" }) : t({ message: "Someone on the offer", context: "the Store, Crowdpool: a holder with no name on record, in an acknowledgement line (W18)" }));
           const done = a.acknowledgedAt !== null;
           return (
             <li key={a.who} className={HINT} data-crowdpool-ack-person={a.who} data-current={done ? "yes" : "no"}>
               {done
-                ? t({ message: `${name}: acknowledged them on ${whenText(a.acknowledgedAt!, zone, w.locale)}.`, context: "the Store, Crowdpool: an acknowledgement of the words in force (R32)" })
-                : t({ message: `${name}: has not acknowledged them, and is asked before the crowdpool opens to them.`, context: "the Store, Crowdpool: a person with no acknowledgement of the words in force (R32)" })}
+                ? t({ message: `${name} acknowledged the co-founder words on ${whenText(a.acknowledgedAt!, zone, w.locale)}.`, context: "the Store, Crowdpool: an acknowledgement of the words in force (R32, W18)" })
+                : t({ message: `${name} has not acknowledged the co-founder words yet, and is asked before the crowdpool opens to them.`, context: "the Store, Crowdpool: a person with no acknowledgement of the words in force (R32, W18)" })}
             </li>
           );
         })}
@@ -512,12 +573,20 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
     } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
   };
   const ia = accept.ifAllConfirm;
+  // Walk 3 (W19): each count is its own plural phrase, so the sentence never reads "1 offers and 1 places".
+  const iaOffers = t({ message: plural(ia.offers, { one: "# offer", other: "# offers" }), context: "the Store, Crowdpool: a count of offers" });
+  const iaPlaces = t({ message: plural(ia.places, { one: "# place", other: "# places" }), context: "the Store, Crowdpool: a count of places" });
+  // Walk 3 (W20): what the last accept all did, read from the offers themselves, so it stays after the press's note.
+  const last = lastAcceptAll(board, fig.confirmByOf);
+  const gapValue = floorGap(sl.valueMinor, accept.floors.valueMinor);
+  const gapCash = floorGap(sl.cashMinor, accept.floors.cashMinor);
   return (
     <section className="space-y-6" aria-labelledby="cp-shortlist-h" data-crowdpool-shortlist="">
       <h3 id="cp-shortlist-h" tabIndex={-1} className="font-display text-xl text-card-foreground">{t({ message: "The shortlist", context: "the Store, Crowdpool: a section" })}</h3>
 
       <div className={`${CARD} space-y-3`} data-crowdpool-accept={accept.ok ? "open" : "shut"}>
         <h4 className="font-semibold text-foreground">{t({ message: "Accept all shortlisted offers", context: "the Store, Crowdpool: the accept all act" })}</h4>
+        {last ? <LastAcceptLine last={last} w={w} /> : null}
         {accept.ok ? (
           <>
             <p className="text-sm text-foreground">
@@ -545,7 +614,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
               })}
             </ul>
             <p className="text-sm text-foreground" data-crowdpool-if-all-confirm="">
-              {t({ message: `If everyone confirms, the confirmed tally becomes ${ia.offers} offers and ${ia.places} places: ${w.money(ia.valueMinor)}, of it cash ${w.money(ia.cashMinor)}.`, context: "the Store, Crowdpool: accept all's preview totals" })}
+              {t({ message: `If everyone confirms, the confirmed tally becomes ${iaOffers} and ${iaPlaces}: ${w.money(ia.valueMinor)}, of it cash ${w.money(ia.cashMinor)}.`, context: "the Store, Crowdpool: accept all's preview totals (W19)" })}
             </p>
             <KitAct
               kind="sends"
@@ -563,13 +632,18 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
             <ul className="space-y-1" data-crowdpool-accept-why="">
               {accept.codes.map((code) => (
                 <li key={code} className="text-sm text-foreground" data-crowdpool-accept-code={code}>
-                  {w.acceptCode(code, { valueHave: sl.valueMinor, valueFloor: accept.floors.valueMinor, cashHave: sl.cashMinor, cashFloor: accept.floors.cashMinor })}
+                  {code === "NOTHING_SHORTLISTED" && last
+                    ? t({ message: "Nothing new is shortlisted since then.", context: "the Store, Crowdpool: why accept all is shut, after an accept all (W20)" })
+                    : w.acceptCode(code, { valueHave: sl.valueMinor, valueFloor: accept.floors.valueMinor, cashHave: sl.cashMinor, cashFloor: accept.floors.cashMinor })}
                 </li>
               ))}
             </ul>
-            <p className={HINT}>
-              {t({ message: `Still to gather: ${w.money(floorGap(sl.valueMinor, accept.floors.valueMinor))} of value and ${w.money(floorGap(sl.cashMinor, accept.floors.cashMinor))} of cash.`, context: "the Store, Crowdpool: the gaps to the floors" })}
-            </p>
+            {/* W20: "Still to gather: $0 of value and $0 of cash" says nothing, so it shows only while something is still to gather. */}
+            {gapValue > 0 || gapCash > 0 ? (
+              <p className={HINT} data-crowdpool-accept-gaps="">
+                {t({ message: `Still to gather: ${w.money(gapValue)} of value and ${w.money(gapCash)} of cash.`, context: "the Store, Crowdpool: the gaps to the floors" })}
+              </p>
+            ) : null}
           </>
         )}
         {accept.refused.length ? (
@@ -606,7 +680,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
           <details key={c.id} className={CARD} data-crowdpool-board-category={c.id}>
             <summary className="min-h-[44px] cursor-pointer py-2 text-foreground" data-crowdpool-board-category-head="">
               <span className="font-semibold">{c.label}</span>{" "}
-              <span className="text-sm text-muted-foreground" data-crowdpool-board-category-count="">{t({ message: `${shortlisted} shortlisted of ${lotCount}`, context: "the Store, Crowdpool: a category's places on the shortlist" })}</span>
+              <span className="text-sm text-muted-foreground" data-crowdpool-board-category-count="">{t({ message: `${shortlisted} taken of ${lotCount}`, context: "the Store, Crowdpool: a category's places shortlisted, accepted or confirmed (W20)" })}</span>
             </summary>
             {/* The gap under the head is the list's own, so a closed fold keeps none. */}
             <ul className="mt-3 space-y-2">

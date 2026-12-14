@@ -127,6 +127,8 @@ const steward = (o: Offer, read: CampaignRead, over: Partial<StewardOffer> = {})
     // ENGINE's shape: the maker, then each other holder with an account, with when they acknowledged the words in force.
     acknowledgements: people.map((_, i) => ({ who: i === 0 ? "maker" : o.holders[i]!.ref, acknowledgedAt: at("2026-09-20") })),
     notice: null,
+    // ENGINE's `stewardNamesOf` (walk 3, W17): the maker by their account's name, each holder's account name beside it.
+    names: { maker: people[0]?.name ?? null, holders: o.holders.map((h, i) => ({ ref: h.ref, name: people[i]?.name ?? null, accountName: people[i]?.name ?? null })) },
     ...over,
   };
 };
