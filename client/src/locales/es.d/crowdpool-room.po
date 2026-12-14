@@ -587,6 +587,12 @@ msgid "It holds an @ or six or more digits close together, which reads as an add
 msgstr "Contiene una @ o seis o más cifras juntas, y eso se lee como una dirección o un teléfono. Escriba los precios y las fechas con palabras."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: declining an add-on, one line (K35)"
+msgid "Declines the add-on. The person is emailed."
+msgstr "Rechaza el añadido. Se avisa a la persona por correo."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a lot file's problem"
 msgid "the lot names no category"
@@ -1362,6 +1368,18 @@ msgid "Pause"
 msgstr "Pausar"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: accepting an add-on, one line (K35)"
+msgid "Accepts the add-on. The person is emailed."
+msgstr "Acepta el añadido. Se avisa a la persona por correo."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: who an add-on's answer tells (K35)"
+msgid "The person who made the offer is emailed the answer."
+msgstr "Se avisa por correo de la respuesta a la persona que hizo la oferta."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
 msgctxt "the Store, Crowdpool: the import route not built yet"
 msgid "This village's server does not take a lot file yet. Nothing changed."
@@ -1891,12 +1909,6 @@ msgstr "Confirma los lotes en borrador. Nadie se entera."
 msgctxt "the Store, Crowdpool: marking a role, one line (R3)"
 msgid "Offers it. Nobody is told."
 msgstr "Lo ofrece. No se avisa a nadie."
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolValue.tsx
-msgctxt "the Store, Crowdpool: accepting an add-on, one line"
-msgid "Accepts the add-on. Nobody is told."
-msgstr "Acepta el añadido. No se avisa a nadie."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -2637,12 +2649,6 @@ msgstr "Su pulsación quedó registrada. Un segundo custodio la condona."
 msgctxt "the Store, Crowdpool: starting a campaign failed"
 msgid "The campaign was not started. Nothing changed."
 msgstr "La campaña no se inició. Nada cambió."
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolValue.tsx
-msgctxt "the Store, Crowdpool: declining an add-on, one line"
-msgid "Declines the add-on. Nobody is told."
-msgstr "Rechaza el añadido. No se avisa a nadie."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
