@@ -26,7 +26,7 @@ import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
 import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/crowdpool/Cofounder";
 import OfferSummary, { NameField, partTitle } from "@/components/crowdpool/OfferSummary";
-import { moneyMinor, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
+import { moneyMinor, moneyNeeded, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
 import { confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, deliveryStateWord, leaseWords, offerStateWords, rankWord, refusalWords, routeCodeOf, routeWordsFor, type ConfirmWait } from "@/components/crowdpool/words";
 
@@ -55,6 +55,8 @@ function deliveryGroups(deliveries: readonly DeliveryRecord[], parts: readonly O
 
 /** The states in which the membership signature is offered: with the confirmation, and after it while not signed. */
 const MEMBERSHIP_STATES: readonly OfferState[] = ["accepted", "confirmed", "delivering", "complete"];
+/** Walk 4 W31: the offer is confirmed, so the name tick no longer says "once I confirm". */
+const CONFIRMED_STATES: readonly OfferState[] = ["confirmed", "delivering", "complete"];
 
 export default function CrowdpoolOfferStatus() {
   const { t, i18n } = useLingui();
@@ -199,7 +201,7 @@ export default function CrowdpoolOfferStatus() {
     const confirmWaits = confirmCheck !== null && !confirmCheck.ok;
     const wait = confirmCheck === null ? null : (confirmWaitOf(confirmCheck) ?? serverWait);
     const placeMinimum = placeMinimumMinor(offer.place, settings);
-    const waitWords = wait ? confirmWaitWords(i18n, wait, settings.mode, placeMinimum === null ? null : moneyMinor(placeMinimum, settings.currency)) : null;
+    const waitWords = wait ? confirmWaitWords(i18n, wait, settings.mode, placeMinimum === null ? null : moneyNeeded(placeMinimum, settings.currency)) : null;
     const today = villageToday(campaign.timezone);
     const heldLot = offer.place.kind === "lot" && offer.place.assignedLotId ? settings.lots.find((l) => l.id === (offer.place.kind === "lot" ? offer.place.assignedLotId : "")) ?? null : null;
     const token = read.statusToken ?? sessionToken(offer.id);
@@ -565,7 +567,11 @@ export default function CrowdpoolOfferStatus() {
               disabled={busy || (!read.draft.showName && publishableName(name ?? read.draft.displayName) === null)}
               onChange={(e) => void act(() => crowdpoolApi.showName(offer.id, e.target.checked, publishableName(name ?? read.draft.displayName) ?? (name ?? read.draft.displayName).trim()))}
             />
-            <span id="cp-status-show-name" className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
+            <span id="cp-status-show-name" className={NOTE} data-show-name-words={CONFIRMED_STATES.includes(offer.state) ? "confirmed" : "before"}>
+              {CONFIRMED_STATES.includes(offer.state)
+                ? t({ message: "Show my name on the public list of co-founders. Amounts are never shown beside a name.", context: "crowdpool status: the name tick once the offer is confirmed, walk W31" })
+                : t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}
+            </span>
           </label>
           {statusUrl && (
             <p className={`${HINT} mt-4 break-all`} data-status-link="">

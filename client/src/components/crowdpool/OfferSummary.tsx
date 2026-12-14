@@ -12,8 +12,8 @@ import { checkOffer, lotMinimumMinor, nameVerdict, needsValuation, partValue, ty
 import MicInput from "@/components/form/MicInput";
 import { EYEBROW, FIELD, HINT, LABEL, NOTE, QUIET } from "@/components/journey/look";
 import type { OfferDraft } from "./api";
-import { moneyMinor, villageDay } from "./format";
-import { MAKER_REF, asContractOffer } from "./offerDraft";
+import { moneyMinor, moneyNeeded, villageDay } from "./format";
+import { MAKER_REF, asContractOffer, roleUnchosen } from "./offerDraft";
 import { NAME_REFUSAL_WORDS, partKindWord, rankWord, withdrawRule } from "./words";
 
 export function partTitle(i18n: Parameters<typeof partKindWord>[0], part: OfferPart, roleTitles: Record<string, string>): string {
@@ -62,7 +62,7 @@ export default function OfferSummary({
           <>
             <p className="mt-1 text-foreground" data-summary-category="">
               {category
-                ? t({ message: `${category.label}, minimum ${moneyMinor(category.minimumMinor, cur)}`, context: "crowdpool summary: the lot category and its minimum" })
+                ? t({ message: `${category.label}, minimum ${moneyNeeded(category.minimumMinor, cur)}`, context: "crowdpool summary: the lot category and its minimum" })
                 : t({ message: "No category chosen yet", context: "crowdpool summary: no category" })}
             </p>
             {place.preferredLotIds.length > 0 && (
@@ -73,7 +73,7 @@ export default function OfferSummary({
                   return (
                     <li key={id} className={HINT} data-summary-lot={id}>
                       {rankWord(i18n, i + 1)}: {lot?.label ?? id}
-                      {own !== null && `, ${t({ message: `its own minimum ${moneyMinor(own, cur)}`, context: "crowdpool summary: a lot priced apart" })}`}
+                      {own !== null && `, ${t({ message: `its own minimum ${moneyNeeded(own, cur)}`, context: "crowdpool summary: a lot priced apart" })}`}
                     </li>
                   );
                 })}
@@ -81,7 +81,7 @@ export default function OfferSummary({
             )}
           </>
         )}
-        {place.kind === "seat" && <p className="mt-1 text-foreground">{t({ message: `One place in the village, minimum ${moneyMinor(settings.valuePerSeatMinor, cur)}`, context: "crowdpool summary: a place by places" })}</p>}
+        {place.kind === "seat" && <p className="mt-1 text-foreground">{t({ message: `One place in the village, minimum ${moneyNeeded(settings.valuePerSeatMinor, cur)}`, context: "crowdpool summary: a place by places" })}</p>}
         {place.kind === "none" && <p className="mt-1 text-foreground">{t({ message: "No place: you are a partner bringing what you can", context: "crowdpool summary: a partner taking no place, clarify Q15" })}</p>}
       </div>
 
@@ -93,7 +93,7 @@ export default function OfferSummary({
           <ul className="mt-1 grid gap-1">
             {draft.parts.map((p) => {
               const v = partValue(p, settings, table);
-              const shown = hidden(p) ? "hidden" : v.valueMinor === null ? "unpriced" : v.valueMinor;
+              const shown = roleUnchosen(p) ? "unchosen" : hidden(p) ? "hidden" : v.valueMinor === null ? "unpriced" : v.valueMinor;
               return (
                 <li key={p.id} className={`${QUIET} grid gap-1`} data-summary-part={p.id}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -102,7 +102,9 @@ export default function OfferSummary({
                       {p.holderRef && draft.holders.length > 1 && ` (${holderName(p.holderRef)})`}
                     </span>
                     <span className="text-foreground" data-summary-part-value={shown}>
-                      {shown === "hidden"
+                      {shown === "unchosen"
+                        ? t({ message: "Choose a role to see what it counts toward your place.", context: "crowdpool builder: a role part with no role chosen yet, walk W30" })
+                        : shown === "hidden"
                         ? t({ message: "Valued by the village", context: "crowdpool summary: a role whose band this reader may not read" })
                         : v.valueMinor === null
                           ? awaiting.has(p.id)
@@ -111,7 +113,7 @@ export default function OfferSummary({
                           : moneyMinor(v.valueMinor, cur)}
                     </span>
                   </div>
-                  {shown !== "hidden" && v.valueMinor !== null && awaiting.has(p.id) && (
+                  {shown !== "hidden" && shown !== "unchosen" && v.valueMinor !== null && awaiting.has(p.id) && (
                     <p className={HINT} data-summary-awaiting="">
                       {t({ message: "The value you gave, awaiting a steward's valuation", context: "crowdpool summary: a stated value until a steward values it, K19" })}
                     </p>
@@ -144,10 +146,10 @@ export default function OfferSummary({
           {anyHidden
             ? place.kind === "none"
               ? t({ message: "Worked out by the village", context: "crowdpool summary: a total with a hidden role band" })
-              : t({ message: `Worked out by the village, against a minimum of ${moneyMinor(check.needValueMinor, cur)}`, context: "crowdpool summary: a total with a hidden role band, against the minimum" })
+              : t({ message: `Worked out by the village, against a minimum of ${moneyNeeded(check.needValueMinor, cur)}`, context: "crowdpool summary: a total with a hidden role band, against the minimum" })
             : place.kind === "none"
               ? moneyMinor(check.valueMinor, cur)
-              : t({ message: `${moneyMinor(check.valueMinor, cur)} against a minimum of ${moneyMinor(check.needValueMinor, cur)}`, context: "crowdpool summary: total against the minimum" })}
+              : t({ message: `${moneyMinor(check.valueMinor, cur)} against a minimum of ${moneyNeeded(check.needValueMinor, cur)}`, context: "crowdpool summary: total against the minimum" })}
         </span>
       </div>
 

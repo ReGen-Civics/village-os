@@ -16,7 +16,7 @@ import { CAT_A, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings, type
 import { toCampaignRead, type CampaignRead, type EngineCampaign, type EngineGate, type EngineOffer } from "@/components/crowdpool/api";
 import { DOOR_SIZE } from "@/components/crowdpool/Cofounder";
 import { GATE_WORDS_VERSION } from "@/components/crowdpool/words";
-import { moneyMinor, moneyWhole } from "@/components/crowdpool/format";
+import { moneyMinor, moneyNeeded } from "@/components/crowdpool/format";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("wouter", () => ({
@@ -236,8 +236,8 @@ describe("the cash line and the lots (R2, C6; research REC-08, REC-09, REC-10)",
     const example = q("[data-cash-example]") as HTMLElement;
     const shares = raw.lots.filter((l) => l.cashShareMinor !== null).sort((a, b) => a.minimumMinor - b.minimumMinor);
     // A computed share reads in whole units (walk W2): the fixture's shares carry cents, which the page rounds away.
-    expect(example.textContent).toContain(moneyWhole(shares[0].cashShareMinor as number, "EUR"));
-    expect(example.textContent).toContain(moneyWhole(shares[shares.length - 1].cashShareMinor as number, "EUR"));
+    expect(example.textContent).toContain(moneyNeeded(shares[0].cashShareMinor as number, "EUR"));
+    expect(example.textContent).toContain(moneyNeeded(shares[shares.length - 1].cashShareMinor as number, "EUR"));
     expect(example.textContent).not.toMatch(/[.,]\d{2}\b/);
   });
 

@@ -17,7 +17,7 @@ import { crowdpoolIsOn, portalDestination } from "./doors";
 import { ROUTE_CODES } from "./routeCodes";
 import { confirmCheckFromEngine, offerBody } from "./api";
 import { PLATFORM_DISCLAIMER_TEXTS, disclaimerIn, categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
-import { minorFromTyped, moneyMinor, villageToday, zonePlace } from "./format";
+import { minorFromTyped, moneyMinor, moneyNeeded, moneyRate, villageToday, zonePlace } from "./format";
 import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
 
@@ -123,9 +123,9 @@ describe("the words (plan.md section 8: a code with no words fails)", () => {
 });
 
 describe("formats", () => {
-  it("writes minor units as money, with cents only when there are cents", () => {
+  it("writes minor units as money in whole units, never with cents (walk 4 W29)", () => {
     expect(moneyMinor(5_000_000, "EUR")).toMatch(/50,000(?!\.)/);
-    expect(moneyMinor(5_000_050, "EUR")).toMatch(/50,000\.50/);
+    expect(moneyMinor(5_000_050, "EUR")).toMatch(/50,000(?!\.)/);
   });
   it("reads typed whole units into minor units, refusing what is not an amount", () => {
     expect(minorFromTyped("1,200.5", "EUR")).toBe(120_050);
@@ -294,12 +294,46 @@ describe("who can never be reached (K33, contract v1.2.12)", () => {
   });
 });
 
-describe("a computed share in whole units (walk W2)", () => {
-  it("rounds a share's cents away, and keeps a whole amount as it is", async () => {
-    const { moneyWhole } = await import("./format");
-    expect(moneyWhole(4_096_835, "USD")).toBe("$40,968");
-    expect(moneyWhole(4_096_850, "USD")).toBe("$40,969");
-    expect(moneyWhole(4_000_000, "USD")).toBe("$40,000");
+describe("a computed share in whole units (walk W2), rounded up since walk 4 W29", () => {
+  it("rounds a share's cents up, and keeps a whole amount as it is", () => {
+    expect(moneyNeeded(4_096_835, "USD")).toBe("$40,969");
+    expect(moneyNeeded(4_096_801, "USD")).toBe("$40,969");
+    expect(moneyNeeded(4_096_850, "USD")).toBe("$40,969");
+    expect(moneyNeeded(4_000_000, "USD")).toBe("$40,000");
+  });
+});
+
+describe("walk 4 W29: whole units in every figure for people", () => {
+  it("writes a role's value worked out to the cent in whole units, down: never more than counts", () => {
+    expect(moneyMinor(20_779_131, "USD")).toBe("$207,791");
+    expect(moneyMinor(20_779_199, "USD")).toBe("$207,791");
+    expect(moneyMinor(20_779_100, "USD")).toBe("$207,791");
+  });
+  it("rounds what is still needed up, so a shortfall above zero never reads zero", () => {
+    expect(moneyNeeded(40, "USD")).toBe("$1");
+    expect(moneyNeeded(1, "USD")).toBe("$1");
+    expect(moneyNeeded(0, "USD")).toBe("$0");
+    expect(moneyNeeded(6_183_498, "USD")).toBe("$61,835");
+  });
+  it("keeps the comparison on screen the same as the exact one against a whole minimum", () => {
+    const minimum = 12_000_000;
+    for (const short of [1, 40, 50, 60, 99, 100, 101, 12_345]) {
+      const have = minimum - short;
+      const shownHave = Number(moneyMinor(have, "USD").replace(/[^0-9]/g, ""));
+      const shownNeed = Number(moneyNeeded(minimum, "USD").replace(/[^0-9]/g, ""));
+      const shownGap = Number(moneyNeeded(short, "USD").replace(/[^0-9]/g, ""));
+      expect(shownHave).toBeLessThan(shownNeed);
+      expect(shownHave + shownGap).toBe(shownNeed);
+    }
+    expect(moneyMinor(minimum, "USD")).toBe(moneyNeeded(minimum, "USD"));
+  });
+  it("keeps a price per unit exact: a rounded rate is wrong on every unit", () => {
+    expect(moneyRate(250, "USD")).toBe("$2.50");
+    expect(moneyRate(1_800_000, "USD")).toBe("$18,000");
+  });
+  it("writes a currency with no minor unit as it is", () => {
+    expect(moneyMinor(1_234, "JPY")).toBe(moneyNeeded(1_234, "JPY"));
+    expect(moneyMinor(1_234, "JPY")).toMatch(/1,234(?!\d)/);
   });
 });
 
@@ -500,5 +534,15 @@ describe("K37 b: the floor sentence in Spanish", () => {
     expect(es._(id("confirmed"), { floor: 3 })).toBe("Hasta que se confirmen 3 ofertas, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.");
     expect(es._(id("confirmed"), { floor: 1 })).toBe("Hasta que se confirme 1 oferta, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.");
     expect(es._(id("shortlisted"), { floor: 5 })).toBe("Hasta que se preseleccionen 5 ofertas, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.");
+  });
+});
+
+describe("walk 4: W30 and W31 in Spanish", () => {
+  it("reads both lines from the catalog fragment", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    const said = (message: string, context: string) => catalog[generateMessageId(message, context)]?.translation;
+    expect(said("Choose a role to see what it counts toward your place.", "crowdpool builder: a role part with no role chosen yet, walk W30")).toBe("Elija un rol para ver cuánto cuenta para su lugar.");
+    expect(said("Show my name on the public list of co-founders. Amounts are never shown beside a name.", "crowdpool status: the name tick once the offer is confirmed, walk W31")).toBe("Mostrar mi nombre en la lista pública de cofundadores. Los montos nunca aparecen junto a un nombre.");
   });
 });
