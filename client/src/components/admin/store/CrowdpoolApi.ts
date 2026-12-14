@@ -237,6 +237,34 @@ export interface DeliveryRow {
   /** The day it arrived (K8, `received_on`), and the moment its units issued. */
   receivedOn: string | null;
   issuedAt: string | null;
+  /**
+   * K35 d, as FLOW serves it: when money in answered this delivery's ask with its FIRST record as a duplicate, the
+   * facts it named in `differs` (money in's own names, `MONEY_IN_FACTS`). The first record's figures are the
+   * delivery's; the later ask's are not kept. Absent, null or empty: nothing differed.
+   */
+  moneyInDiffers?: string[] | null;
+}
+
+/**
+ * The facts money in compares when one delivery is asked for again (`deliveryDiffers` in ECON's `shared/moneyIn.ts`,
+ * #2493 `c5775240`): what `differs` can name. "rate" is the token rate itself; a different amount is named once, as
+ * `amountMinor`. Keyed words in the room make a name added here fail to compile until it has words.
+ */
+export const MONEY_IN_FACTS = ["kind", "form", "userId", "amountMinor", "currency", "earmark", "receivedOn", "rate"] as const;
+export type MoneyInFact = (typeof MONEY_IN_FACTS)[number];
+
+/**
+ * K35 d: what a delivery's `moneyInDiffers` names, in money in's order, split into the facts the room has words for
+ * and any other name (kept, never dropped). Null when nothing differed or the field is not a list. PURE.
+ */
+export function differsOf(row: Pick<DeliveryRow, "moneyInDiffers">): { known: MoneyInFact[]; other: string[] } | null {
+  const raw = row.moneyInDiffers;
+  if (!Array.isArray(raw)) return null;
+  const names = raw.filter((n): n is string => typeof n === "string" && n !== "");
+  if (names.length === 0) return null;
+  const known = MONEY_IN_FACTS.filter((f) => names.includes(f));
+  const other = names.filter((n) => !(MONEY_IN_FACTS as readonly string[]).includes(n));
+  return { known, other: Array.from(new Set(other)) };
 }
 
 /**

@@ -19,7 +19,7 @@ import type { KitSlipProps, SlipRecord } from "@/components/kit/KitSlip";
 import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { OfferState } from "@shared/crowdpool/model";
-import { CROWDPOOL_ROUTES, getJson, isDeliveries, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryPress, type DeliveryRow } from "./CrowdpoolApi";
+import { CROWDPOOL_ROUTES, differsOf, getJson, isDeliveries, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryPress, type DeliveryRow } from "./CrowdpoolApi";
 import { SECOND_KEY_KINDS, type DeliveryFigure } from "./CrowdpoolFigures";
 import { whenText } from "./CrowdpoolWords";
 import { namesOf } from "./CrowdpoolBoard";
@@ -101,6 +101,23 @@ export function DeliveriesPart(props: PartProps) {
 }
 
 const CONFIRMED_STATES: readonly OfferState[] = ["confirmed", "delivering", "complete"];
+
+/**
+ * K35 d: money in keeps ONE record per delivery. When a later ask for this delivery carried other facts, money in
+ * answered with the first record and named what differed; the room says which, and that the first record's figures
+ * are the ones this delivery counts and earns by. Nothing to say when nothing differed.
+ */
+function DiffersLine({ row, w }: { row: DeliveryRow; w: PartProps["w"] }) {
+  const { t } = useLingui();
+  const differs = differsOf(row);
+  if (!differs) return null;
+  const facts = w.listOf([...differs.known.map((f) => w.moneyInFact[f]), ...differs.other.map((n) => w.moneyInFactOther(n))]);
+  return (
+    <p className="text-sm text-foreground" data-crowdpool-delivery-differs={[...differs.known, ...differs.other].join(" ")}>
+      {t({ message: `Money in already held a record for this delivery and kept it. A later ask for it differed in ${facts}. The first record's figures stand: this delivery counts them and earns its village equity by them, and the later ask's figures are not kept.`, context: "the Store, Crowdpool: a delivery money in answered with its first record, naming what differed (K35)" })}
+    </p>
+  );
+}
 
 function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: DeliveryFigure }) {
   const { t } = useLingui();
@@ -209,6 +226,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
           ))}
         </ul>
       ) : null}
+      <DiffersLine row={row} w={w} />
       {row.tokenUnits !== null && row.tokenUnits > 0 ? (
         <p className={HINT} data-crowdpool-delivery-tokens="">
           {row.issuedAt
