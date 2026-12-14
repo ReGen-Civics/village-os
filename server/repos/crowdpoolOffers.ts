@@ -276,6 +276,13 @@ export const VALUE_OPEN =
 export const VALUE_CLEARABLE =
   "AND (`add_on` IN ('pending', 'declined') OR NOT EXISTS (SELECT 1 FROM `crowdpool_offers` o WHERE o.`id` = `crowdpool_offer_parts`.`offer_id` AND o.`state` = 'accepted'))";
 
+/**
+ * K41 a: a core part (no `add_on`) is never agreed at 0, in any state: a part worth nothing is taken out with the person.
+ * Appended to the agreed-value and second-key writes when the figure is 0, so every caller holds the line. A waiting
+ * add-on may still be valued 0 (it is then declined, never accepted at 0).
+ */
+export const VALUE_NONZERO_CORE = "AND `add_on` IS NOT NULL";
+
 /** A part added after acceptance, waiting for a steward's answer (research REC-18). False when its id is taken. */
 export async function addOnPart(db: Db, offerId: string, part: OfferPart, now: Date = new Date()): Promise<boolean> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM `crowdpool_offer_parts` WHERE `offer_id` = ?", [offerId]);
@@ -349,7 +356,8 @@ async function writeAgreedValue(conn: Db, offerId: string, partId: string, value
   const [r] = await conn.query<ResultSetHeader>(
     "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " +
       VALUE_OPEN +
-      (isClear(valueMinor) ? " " + VALUE_CLEARABLE : ""),
+      (isClear(valueMinor) ? " " + VALUE_CLEARABLE : "") +
+      (valueMinor === 0 ? " " + VALUE_NONZERO_CORE : ""),
     [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
   );
   return r.affectedRows > 0;
@@ -411,7 +419,8 @@ async function writeSecondKey(conn: Db, offerId: string, partId: string, valueMi
     "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = `agreed_pending_by`, `agreed_second_key_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
       "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ? " +
       VALUE_OPEN +
-      (isClear(valueMinor) ? " " + VALUE_CLEARABLE : ""),
+      (isClear(valueMinor) ? " " + VALUE_CLEARABLE : "") +
+      (valueMinor === 0 ? " " + VALUE_NONZERO_CORE : ""),
     [by, now, offerId, partId, valueMinor, by],
   );
   return r.affectedRows > 0;

@@ -381,8 +381,30 @@ export function valueRequiredAfterAccept(state: OfferState, part: OfferPart, val
   return isClear(valueMinor) && state === "accepted" && partCounts(part);
 }
 
+/** K36 b, K39 d and K41 a: why a steward's value write is refused on the offer as it stands, as the route answers it. */
+export interface ValueWriteRefusal {
+  code: "VALUE_REQUIRED_AFTER_ACCEPT" | "VALUE_ZERO_CORE_PART";
+  extra: { state: OfferState; partId: string };
+}
+
+/**
+ * K41 a: nothing counted is worth 0. On an accepted offer a counted part is never cleared or set to 0 (K36 b, K39 d:
+ * `VALUE_REQUIRED_AFTER_ACCEPT`, as before). And a core part is never agreed at 0 in ANY state (`VALUE_ZERO_CORE_PART`):
+ * a core part worth nothing is taken out of the offer with the person, never counted at 0, which would survive the
+ * offer of a place and the yes with nothing to schedule (ADV round 7, Z2). An add-on may be valued 0 while it waits;
+ * it is then declined, never accepted at 0 (`addOnAcceptRefusal`). Pure; the route runs it under the offer's lock, and
+ * the store holds the same lines for any caller (`VALUE_CLEARABLE`, `VALUE_NONZERO_CORE`).
+ */
+export function valueWriteRefusal(state: OfferState, part: OfferPart, valueMinor: number | null): ValueWriteRefusal | null {
+  if (valueRequiredAfterAccept(state, part, valueMinor)) return { code: "VALUE_REQUIRED_AFTER_ACCEPT", extra: { state, partId: part.id } };
+  if (valueMinor === 0 && part.addOn === undefined) return { code: "VALUE_ZERO_CORE_PART", extra: { state, partId: part.id } };
+  return null;
+}
+
 /** Why a steward may not accept an add-on now, as the route answers it; null when they may. */
-export type AddOnRefusal = { status: 409; code: "VALUE_NOT_AGREED"; extra: { offer: string; parts: string[] } } | { status: 422; code: "OFFER_REFUSED"; extra: { codes: string[] } };
+export type AddOnRefusal =
+  | { status: 409; code: "VALUE_NOT_AGREED" | "VALUE_ZERO_ADD_ON"; extra: { offer: string; parts: string[] } }
+  | { status: 422; code: "OFFER_REFUSED"; extra: { codes: string[] } };
 
 /**
  * K35 and K19 for add-ons: an add-on counts from the moment it is accepted, so the offer must still pass with it
@@ -396,6 +418,9 @@ export function addOnAcceptRefusal(offer: Offer, partId: string, settings: Campa
   const check = checkOffer(withIt, settings, table, asOf);
   if (!check.ok) return { status: 422, code: "OFFER_REFUSED", extra: { codes: check.refusals.map((r) => r.code) } };
   if (needsValuation(withIt, settings, table).includes(partId)) return { status: 409, code: "VALUE_NOT_AGREED", extra: { offer: offer.id, parts: [partId] } };
+  // K41 a: an add-on worth nothing is declined, never accepted at 0: counted, it would have nothing to schedule (Z3).
+  const it = withIt.parts.find((p) => p.id === partId);
+  if (it && partValue(it, settings, table).valueMinor === 0) return { status: 409, code: "VALUE_ZERO_ADD_ON", extra: { offer: offer.id, parts: [partId] } };
   return null;
 }
 
@@ -546,10 +571,10 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const event = valueChangedEventOf(campaign, before, after, partId, crypto.randomUUID());
     if (event) await emitCrowdpoolEvent(event);
   };
-  /** K36 b and K39 d, judged under the lock: a write that would empty a counted part of an accepted offer. */
-  const emptiesAfterAccept = (partId: string, v: number | null) => (fresh: OfferRecord) => {
+  /** K36 b, K39 d and K41 a, judged under the lock: a write that would empty a counted part, or set a core part to 0. */
+  const refusedWrite = (partId: string, v: number | null) => (fresh: OfferRecord): ValueWriteRefusal | null => {
     const p = fresh.offer.parts.find((x) => x.id === partId);
-    return p && valueRequiredAfterAccept(fresh.offer.state, p, v) ? ("VALUE_REQUIRED_AFTER_ACCEPT" as const) : null;
+    return p ? valueWriteRefusal(fresh.offer.state, p, v) : null;
   };
   /** An offer as a steward reads it, with the people's names (admin only, behind `crowdpool.manage`). */
   const stewardView = async (campaign: CampaignRecord, rec: OfferRecord) => {
@@ -1015,21 +1040,23 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
         if (pending !== v) return no(res, 409, "NOTHING_CHANGED");
         if (rec.partLinks[part.id]?.pendingBy === actor) return no(res, 403, "SECOND_KEY_SAME_PERSON");
         // K39 a and d: judged and read under the lock, so the letter's "from" is the figure the part held when the key landed.
-        const keyed = await secondKeyPartValueIf(pool(), rec.offer.id, part.id, v, actor, emptiesAfterAccept(part.id, v), deps.now());
-        if (!keyed.ok) return keyed.refusal ? no(res, 409, keyed.refusal, { state: "accepted", partId: part.id }) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
+        const keyed = await secondKeyPartValueIf(pool(), rec.offer.id, part.id, v, actor, refusedWrite(part.id, v), deps.now());
+        if (!keyed.ok) return keyed.refusal ? no(res, 409, keyed.refusal.code, keyed.refusal.extra) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-agreed", actorRole: "second steward", note: String(v) }, deps.now());
         await tellIfValueMoved(campaign, keyed.before, keyed.after, part.id);
       } else if (v !== null && ceiling.needsSecondKey) {
-        // K39 d: a 0 proposed on an accepted offer's counted part could only be keyed into a clear; refused at once.
-        if (valueRequiredAfterAccept(rec.offer.state, part, v)) return no(res, 409, "VALUE_REQUIRED_AFTER_ACCEPT", { state: "accepted", partId: part.id });
+        // K39 d and K41 a: a 0 proposed on an accepted offer's counted part, or on a core part at all, could only be keyed
+        // into a refused write; refused at once (the key is judged again under the lock).
+        const early = valueWriteRefusal(rec.offer.state, part, v);
+        if (early) return no(res, 409, early.code, early.extra);
         if (!(await proposePartValue(pool(), rec.offer.id, part.id, v, actor))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-proposed", actorRole: "steward", note: String(v) }, deps.now());
         return res.status(202).json({ ...(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!)), secondKeyNeeded: true });
       } else {
         // K36 b and K39 d: judged on the offer as it stands under its lock, so a clear (or a 0) meets an acceptance that
         // landed meanwhile. K39 a: the store answers with the offer read under the lock either side of the write.
-        const agreed = await agreePartValueIf(pool(), rec.offer.id, part.id, v, actor, emptiesAfterAccept(part.id, v), deps.now());
-        if (!agreed.ok) return agreed.refusal ? no(res, 409, agreed.refusal, { state: "accepted", partId: part.id }) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
+        const agreed = await agreePartValueIf(pool(), rec.offer.id, part.id, v, actor, refusedWrite(part.id, v), deps.now());
+        if (!agreed.ok) return agreed.refusal ? no(res, 409, agreed.refusal.code, agreed.refusal.extra) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, deps.now());
         await tellIfValueMoved(campaign, agreed.before, agreed.after, part.id);
       }

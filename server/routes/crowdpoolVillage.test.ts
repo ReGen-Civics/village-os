@@ -1129,6 +1129,25 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     }
   });
 
+  it("K41 a: a core part is never agreed at 0, and an add-on valued 0 while it waits is never accepted", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
+    const agree = (part: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/${part}/agree`, { user: "u-steward", body });
+    // ADV's Z2: before acceptance a 0 on g1 is refused by the route and by the store.
+    const zero = await agree("g1", { valueMinor: 0 });
+    expect([zero.status, zero.body]).toEqual([409, { error: "VALUE_ZERO_CORE_PART", state: "submitted", partId: "g1" }]);
+    expect(await agreePartValue(pool, id, "g1", 0, "u-other")).toBe(false);
+    expect((await agree("g1", { valueMinor: 8_000_00 })).status).toBe(200);
+    await steward("waitlisted", id, { reason: "waiting" });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
+    // ADV's Z3: an add-on may be valued 0 while it waits, and is then declined, never accepted.
+    expect((await call("POST", `/api/crowdpool/offers/${id}/add-ons`, { user: "u-wren", body: { part: goodsIn(2_000_00, { id: "g2" }) } })).status).toBe(201);
+    expect((await agree("g2", { valueMinor: 0 })).status).toBe(200);
+    const accepted = await agree("g2", { addOn: "accepted" });
+    expect([accepted.status, accepted.body]).toEqual([409, { error: "VALUE_ZERO_ADD_ON", offer: id, parts: ["g2"] }]);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g2")?.addOn).toBe("pending");
+    expect((await agree("g2", { addOn: "declined" })).status).toBe(200);
+  });
+
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([goodsIn(1_000_00)], { place: { kind: "none" } }));
     await steward("waitlisted", id, { reason: "waiting" });

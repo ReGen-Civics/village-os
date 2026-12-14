@@ -64,6 +64,9 @@ export const CROWDPOOL_ADMIN_CODES = [
   "BAD_PART",
   "VALUE_LOCKED_AT_CONFIRM",
   "VALUE_REQUIRED_AFTER_ACCEPT",
+  // K41 a: a core part is never agreed at 0 (any state); an add-on is never accepted at 0.
+  "VALUE_ZERO_CORE_PART",
+  "VALUE_ZERO_ADD_ON",
   "LOT_TAKEN",
   "LOT_OUT_OF_REACH",
   "LOT_UNASSIGNED",
