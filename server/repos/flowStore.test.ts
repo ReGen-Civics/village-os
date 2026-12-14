@@ -93,12 +93,19 @@ describe("K35 d: what money_in's record differed in rides in holds_json beside t
   it("writes each fact once as differs:<fact>, after the holds, and a hold list read back never carries one", () => {
     expect(holdsWithDiffers(["awaiting-money-in"], ["rate", "rate", "amountMinor"])).toEqual(["awaiting-money-in", `${DIFFERS_MARK}rate`, `${DIFFERS_MARK}amountMinor`]);
     expect(holdsWithDiffers(["awaiting-money-in"], undefined)).toEqual(["awaiting-money-in"]);
-    expect(splitHolds(JSON.stringify(["awaiting-money-in", "differs:rate"]))).toEqual({ holds: ["awaiting-money-in"], differs: ["rate"] });
+    expect(splitHolds(JSON.stringify(["awaiting-money-in", "differs:rate"]))).toEqual({ holds: ["awaiting-money-in"], differs: ["rate"], earlier: [] });
     // mysql2 hands a JSON column back parsed, and an unreadable or empty one is no hold and no fact.
-    expect(splitHolds(["refused", "differs:receivedOn"])).toEqual({ holds: ["refused"], differs: ["receivedOn"] });
-    expect(splitHolds("not json")).toEqual({ holds: [], differs: [] });
-    expect(splitHolds(null)).toEqual({ holds: [], differs: [] });
-    expect(splitHolds(["differs:"])).toEqual({ holds: [], differs: [] });
+    expect(splitHolds(["refused", "differs:receivedOn"])).toEqual({ holds: ["refused"], differs: ["receivedOn"], earlier: [] });
+    expect(splitHolds("not json")).toEqual({ holds: [], differs: [], earlier: [] });
+    expect(splitHolds(null)).toEqual({ holds: [], differs: [], earlier: [] });
+    expect(splitHolds(["differs:"])).toEqual({ holds: [], differs: [], earlier: [] });
+    // K41 c: the earlier records a delivery had ride beside its holds and never read as one, oldest first.
+    const earlier = [{ id: "mi-1", status: "declined" as const, recordedBy: "u-a" }, { id: "mi-2", status: "disowned" as const, recordedBy: null }];
+    const written = holdsWithDiffers(["awaiting-money-in"], ["rate"], earlier);
+    expect(written).toEqual(["awaiting-money-in", "differs:rate", "earlier:declined:mi-1:u-a", "earlier:disowned:mi-2:"]);
+    expect(splitHolds(written)).toEqual({ holds: ["awaiting-money-in"], differs: ["rate"], earlier });
+    // A mark nobody wrote reads as nothing, never as a hold.
+    expect(splitHolds(["earlier:reversed:mi-3:u-a", "earlier:declined::u-a"])).toEqual({ holds: [], differs: [], earlier: [] });
   });
 });
 
@@ -236,7 +243,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     }
     const [[row]] = (await q("SELECT `token_units`, `holds_json`, `money_in_id` FROM `crowdpool_deliveries` WHERE `id` = 'fd-diff'")) as any;
     expect(Number(row.token_units)).toBe(100);
-    expect(splitHolds(row.holds_json)).toEqual({ holds: ["awaiting-money-in"], differs: ["rate"] });
+    expect(splitHolds(row.holds_json)).toEqual({ holds: ["awaiting-money-in"], differs: ["rate"], earlier: [] });
     expect((await deliveriesOfOffer(pool, offerId)).find((d) => d.id === "fd-diff")).toMatchObject({ tokenUnits: 100, holds: ["awaiting-money-in"] });
     expect((await deliveriesOfCampaign(pool, camp)).find((d) => d.id === "fd-diff")).toMatchObject({ tokenUnits: 100, holds: ["awaiting-money-in"], moneyInDiffers: ["rate"], moneyInId: "mi-first", moneyInStatus: null });
     // With money_in's reader, the stewards read its own state: a record reversed after it issued says so beside the units.
@@ -323,10 +330,10 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       const [[done]] = (await q("SELECT `issued_at`, `holds_json` FROM `crowdpool_deliveries` WHERE `id` = 'fd-rev-done'")) as any;
       expect(done.issued_at).toEqual(stampBefore.issued_at);
       expect(done.issued_at).not.toBeNull();
-      expect(splitHolds(done.holds_json)).toEqual({ holds: [REVERSED_HOLD], differs: ["rate"] });
+      expect(splitHolds(done.holds_json)).toEqual({ holds: [REVERSED_HOLD], differs: ["rate"], earlier: [] });
       expect(await issuedPages()).not.toContain("mi-rev-c");
       const [[row]] = (await q("SELECT `holds_json` FROM `crowdpool_deliveries` WHERE `id` = 'fd-rev'")) as any;
-      expect(splitHolds(row.holds_json)).toEqual({ holds: [REVERSED_HOLD], differs: ["rate"] });
+      expect(splitHolds(row.holds_json)).toEqual({ holds: [REVERSED_HOLD], differs: ["rate"], earlier: [] });
       // Set aside past the first page, it is gone from every page; the one still waiting stays.
       const after = await everyPage();
       expect(after).not.toContain("mi-rev-a");
@@ -367,7 +374,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       expect(await deliveryStore.recordSetAside(conn, "fd-dec", "declined")).toBe(true);
       expect(await deliveryStore.recordSetAside(conn, "fd-dec", "declined")).toBe(false);
       const [[row]] = (await q("SELECT `holds_json`, `issued_at` FROM `crowdpool_deliveries` WHERE `id` = 'fd-dec'")) as any;
-      expect(splitHolds(row.holds_json)).toEqual({ holds: [DECLINED_HOLD], differs: ["rate"] });
+      expect(splitHolds(row.holds_json)).toEqual({ holds: [DECLINED_HOLD], differs: ["rate"], earlier: [] });
       expect(row.issued_at).toBeNull();
       expect(await every()).not.toContain("mi-dec-a");
       // Disowned, the same way.
@@ -404,6 +411,15 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       expect(await deliveryStore.reopenDelivery(conn, "fd-ag-1", { offerId, partId: "p1", previousMoneyInId: "mi-ag-1", ending: "declined", at })).toBe(true);
       const [[row]] = (await q("SELECT `confirmed_at`, `confirmed_by`, `second_key_by`, `received_on`, `money_in_id`, `issued_at` FROM `crowdpool_deliveries` WHERE `id` = 'fd-ag-1'")) as any;
       expect(row).toMatchObject({ confirmed_at: null, confirmed_by: null, second_key_by: null, received_on: null, money_in_id: "mi-ag-1", issued_at: null });
+      // The record that ended joins the row's earlier records, with who recorded it; its hold stays until the new first key settles.
+      const [[held]] = (await q("SELECT `holds_json` FROM `crowdpool_deliveries` WHERE `id` = 'fd-ag-1'")) as any;
+      expect(splitHolds(held.holds_json)).toEqual({ holds: ["declined"], differs: [], earlier: [{ id: "mi-ag-1", status: "declined", recordedBy: "u-first" }] });
+      // The new record's writes keep it: the outcome that names the new record, then its issue stamp.
+      await deliveryStore.recordConfirm(conn, "fd-ag-1", { confirmedBy: "u-again", confirmedAt: at, receivedOn: "2034-02-01" });
+      await deliveryStore.recordOutcome(conn, "fd-ag-1", { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: 100, holds: ["awaiting-money-in"], postingKey: null, moneyInId: "mi-ag-1b", issuedAt: null, countsFrom: "2034-02-01", refusal: null });
+      expect(await deliveryStore.recordIssued(conn, "fd-ag-1", at)).toBe(true);
+      const [[after]] = (await q("SELECT `holds_json` FROM `crowdpool_deliveries` WHERE `id` = 'fd-ag-1'")) as any;
+      expect(splitHolds(after.holds_json)).toEqual({ holds: [], differs: [], earlier: [{ id: "mi-ag-1", status: "declined", recordedBy: "u-first" }] });
       const [notes] = (await q("SELECT `kind`, `part_id`, `actor_role`, `note` FROM `crowdpool_offer_events` WHERE `offer_id` = ? AND `kind` = 'note'", [offerId])) as any;
       expect(notes).toEqual([{ kind: "note", part_id: "p1", actor_role: "steward", note: expect.stringContaining("mi-ag-1 was declined") }]);
       // An issued delivery is never reopened.
@@ -412,6 +428,10 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     } finally {
       conn.release();
     }
+    // The stewards' list serves the earlier records on the row; a delivery never recorded again serves none.
+    const list = await deliveriesOfCampaign(pool, camp);
+    expect(list.find((d) => d.id === "fd-ag-1")).toMatchObject({ moneyInId: "mi-ag-1b", recordedBy: "u-again", earlierMoneyIn: [{ id: "mi-ag-1", status: "declined", recordedBy: "u-first" }] });
+    expect(list.find((d) => d.id === "fd-ag-2")!.earlierMoneyIn).toEqual([]);
   });
 
   it("K39 f: every write that stamps a delivery issued drops its awaiting-money-in hold, and keeps what differed", async () => {

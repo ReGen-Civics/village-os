@@ -43,8 +43,35 @@ const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0
  */
 export const DIFFERS_MARK = "differs:";
 
-export function holdsWithDiffers(holds: readonly string[], differs: readonly string[] | undefined): string[] {
-  return [...holds.filter((h) => !h.startsWith(DIFFERS_MARK)), ...Array.from(new Set(differs ?? [])).map((d) => `${DIFFERS_MARK}${d}`)];
+/**
+ * K41 (c), ROOM's ask: each money_in record a delivery had before it was recorded again, kept in `holds_json` as
+ * `earlier:<status>:<record>:<recorded by>` (oldest first), as `differs:` is. Never a hold: every reader splits it out
+ * (`splitHolds`), the stewards' list serves it as `earlierMoneyIn`, and an exact read of a hold ("declined") never
+ * matches one.
+ */
+export const EARLIER_MARK = "earlier:";
+
+/** A record a delivery had before it was recorded again (K41 c): how it ended, and who recorded it. */
+export interface EarlierMoneyIn {
+  id: string;
+  status: EndedRecord;
+  recordedBy: string | null;
+}
+
+const earlierMark = (e: EarlierMoneyIn): string => `${EARLIER_MARK}${e.status}:${e.id}:${e.recordedBy ?? ""}`;
+
+function earlierOf(mark: string): EarlierMoneyIn | null {
+  const [status, id, ...by] = mark.slice(EARLIER_MARK.length).split(":");
+  if ((status !== "declined" && status !== "disowned") || !id) return null;
+  const recordedBy = by.join(":");
+  return { id, status, recordedBy: recordedBy === "" ? null : recordedBy };
+}
+
+const isMark = (h: string): boolean => h.startsWith(DIFFERS_MARK) || h.startsWith(EARLIER_MARK);
+
+/** A row's `holds_json`, written: its holds, what money_in's record differed in, and its earlier records, in that order. */
+export function holdsWithDiffers(holds: readonly string[], differs: readonly string[] | undefined, earlier: readonly EarlierMoneyIn[] = []): string[] {
+  return [...holds.filter((h) => !isMark(h)), ...Array.from(new Set(differs ?? [])).map((d) => `${DIFFERS_MARK}${d}`), ...earlier.map(earlierMark)];
 }
 
 /**
@@ -100,13 +127,16 @@ function endedRecordOf(holds: readonly string[]): EndedRecord | null {
 /** K39 f: a delivery just stamped issued no longer waits for money in. Its other holds and what differed stay. */
 async function dropAwaitingMoneyIn(conn: PoolConnection, deliveryId: string): Promise<void> {
   const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
-  const { holds, differs } = splitHolds(rows[0]?.holds_json);
+  const { holds, differs, earlier } = splitHolds(rows[0]?.holds_json);
   if (!holds.includes(AWAITING_MONEY_IN)) return;
-  await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers(holds.filter((h) => h !== AWAITING_MONEY_IN), differs)), deliveryId]);
+  await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers(holds.filter((h) => h !== AWAITING_MONEY_IN), differs, earlier)), deliveryId]);
 }
 
-/** A row's `holds_json`, read: its holds, and the facts money_in's record differed in. Anything unreadable is none of either. */
-export function splitHolds(raw: unknown): { holds: string[]; differs: string[] } {
+/**
+ * A row's `holds_json`, read: its holds, the facts money_in's record differed in, and its earlier records (K41 c).
+ * Anything unreadable is none of them.
+ */
+export function splitHolds(raw: unknown): { holds: string[]; differs: string[]; earlier: EarlierMoneyIn[] } {
   let list: unknown;
   try {
     list = typeof raw === "string" ? JSON.parse(raw) : raw;
@@ -115,8 +145,9 @@ export function splitHolds(raw: unknown): { holds: string[]; differs: string[] }
   }
   const all = Array.isArray(list) ? list.map(String) : [];
   return {
-    holds: all.filter((h) => !h.startsWith(DIFFERS_MARK)),
+    holds: all.filter((h) => !isMark(h)),
     differs: all.filter((h) => h.startsWith(DIFFERS_MARK) && h.length > DIFFERS_MARK.length).map((h) => h.slice(DIFFERS_MARK.length)),
+    earlier: all.filter((h) => h.startsWith(EARLIER_MARK)).map(earlierOf).filter((e): e is EarlierMoneyIn => e !== null),
   };
 }
 
@@ -175,11 +206,13 @@ export const deliveryStore: DeliveryStore = {
     if (c.issuedAt && Number(r?.affectedRows ?? 0) === 1) await dropAwaitingMoneyIn(conn, deliveryId);
   },
   async recordOutcome(conn, deliveryId, o: DeliveryOutcome) {
-    // K39 f: an outcome that issued waits for nothing from money_in.
+    // K39 f: an outcome that issued waits for nothing from money_in. K41 c: the earlier records the row names stay.
     const holds = o.issuedAt ? o.holds.filter((h) => h !== AWAITING_MONEY_IN) : o.holds;
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
+    const { earlier } = splitHolds(rows[0]?.holds_json);
     await conn.query(
       "UPDATE crowdpool_deliveries SET token_slug = ?, token_units = ?, holds_json = ?, posting_key = ?, money_in_id = ?, issued_at = ? WHERE id = ?",
-      [o.tokenSlug, o.tokenUnits, JSON.stringify(holdsWithDiffers(holds, o.moneyInDiffers)), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
+      [o.tokenSlug, o.tokenUnits, JSON.stringify(holdsWithDiffers(holds, o.moneyInDiffers, earlier)), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
     );
   },
   async deliveryOfMoneyIn(conn, moneyInId) {
@@ -196,10 +229,14 @@ export const deliveryStore: DeliveryStore = {
     return stamped;
   },
   async reopenDelivery(conn, deliveryId, h) {
-    // K41 (c): only a delivery that never issued and still holds the record that ended; the caller holds its lock.
+    // K41 (c): only a delivery that never issued and still holds the record that ended; the caller holds its lock. The
+    // record, how it ended and who recorded it join the row's earlier records (served as `earlierMoneyIn`).
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json, confirmed_by FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
+    const cur = splitHolds(rows[0]?.holds_json);
+    const was: EarlierMoneyIn = { id: h.previousMoneyInId, status: h.ending, recordedBy: rows[0]?.confirmed_by == null ? null : String(rows[0].confirmed_by) };
     const [r]: any = await conn.query(
-      "UPDATE crowdpool_deliveries SET confirmed_at = NULL, confirmed_by = NULL, second_key_by = NULL, received_on = NULL WHERE id = ? AND issued_at IS NULL AND money_in_id = ?",
-      [deliveryId, h.previousMoneyInId],
+      "UPDATE crowdpool_deliveries SET confirmed_at = NULL, confirmed_by = NULL, second_key_by = NULL, received_on = NULL, holds_json = ? WHERE id = ? AND issued_at IS NULL AND money_in_id = ?",
+      [JSON.stringify(holdsWithDiffers(cur.holds, cur.differs, [...cur.earlier, was])), deliveryId, h.previousMoneyInId],
     );
     if (Number(r?.affectedRows ?? 0) !== 1) return false;
     await appendOfferEvent(
@@ -215,9 +252,9 @@ export const deliveryStore: DeliveryStore = {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
     const row = rows[0];
     if (!row) return false;
-    const { holds, differs } = splitHolds(row.holds_json);
+    const { holds, differs, earlier } = splitHolds(row.holds_json);
     if (holds.length === 1 && holds[0] === mark) return false;
-    const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers([mark], differs)), deliveryId]);
+    const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers([mark], differs, earlier)), deliveryId]);
     return Number(r?.affectedRows ?? 0) === 1;
   },
   async setPaused(conn, deliveryId, pausedAt) {
@@ -421,6 +458,11 @@ export interface StewardDelivery extends MakerDelivery {
    * while the reader is not wired.
    */
   moneyInStatus: string | null;
+  /**
+   * K41 (c), ROOM's ask: the money_in records this delivery had before it was recorded again, oldest first, each with
+   * how it ended and who recorded it. Empty when it was never recorded again.
+   */
+  earlierMoneyIn: EarlierMoneyIn[];
 }
 
 export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { moneyInOf?: MoneyInReader } = {}): Promise<StewardDelivery[]> {
@@ -443,6 +485,7 @@ export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { m
         moneyInId: k?.money_in_id == null ? null : String(k.money_in_id),
         moneyInDiffers: splitHolds(k?.holds_json).differs,
         moneyInStatus: record?.status ?? null,
+        earlierMoneyIn: splitHolds(k?.holds_json).earlier,
       });
     }
   }
