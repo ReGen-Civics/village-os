@@ -131,8 +131,8 @@ describe("a delivery whose record ended takes a new record (K41 c), no database"
     // The person says yes to the new record by its own fingerprint; the old fingerprint is not this record.
     expect(await confirmMoneyIn(pool, { id: again.record.id, userId: PERSON, fingerprint: first.record.fingerprint })).toMatchObject({ ok: false, code: "not_the_record" });
     expect(await confirmMoneyIn(pool, { id: again.record.id, userId: PERSON, fingerprint: again.record.fingerprint })).toMatchObject({ ok: true, record: { status: "awaiting_signoff" } });
-    // A yes again on the declined record brings nothing back: it answers the yes it already had, still declined.
-    expect(await confirmMoneyIn(pool, { id: first.record.id, userId: PERSON, fingerprint: first.record.fingerprint })).toMatchObject({ ok: true, duplicate: true, record: { status: "declined" } });
+    // A yes again on the declined record is refused: the new record is the one to say yes to.
+    expect(await confirmMoneyIn(pool, { id: first.record.id, userId: PERSON, fingerprint: first.record.fingerprint })).toMatchObject({ ok: false, code: "wrong_state" });
     expect(h.rows.get(first.record.id)?.status).toBe("declined");
   });
 
@@ -145,6 +145,25 @@ describe("a delivery whose record ended takes a new record (K41 c), no database"
     expect(again.record.status).toBe("awaiting_holder_yes");
     expect(h.rows.get(first.record.id)).toMatchObject({ status: "disowned", dedupeKey: `ended:${first.record.id}`, endReason: "not my delivery" });
     expect(h.rows.size).toBe(2);
+  });
+
+  it("takes no yes on a record that ended, though it had one, and answers a yes again on a standing record as the yes it had", async () => {
+    const ENDINGS = ["declined", "disowned", "reversed"] as const;
+    for (const [i, ending] of ENDINGS.entries()) {
+      const r = await recorded(delivery(`dlv-end-${i}`));
+      expect(await confirmMoneyIn(pool, { id: r.record.id, userId: PERSON, fingerprint: r.record.fingerprint })).toMatchObject({ ok: true, duplicate: false });
+      // Ended after its yes, however it ended (a reversal after it issued, a disown while held, a decline).
+      h.rows.set(r.record.id, { ...h.rows.get(r.record.id), status: ending, dedupeKey: `ended:${r.record.id}` });
+      expect(await confirmMoneyIn(pool, { id: r.record.id, userId: PERSON, fingerprint: r.record.fingerprint })).toMatchObject({ ok: false, code: "wrong_state" });
+      expect(h.rows.get(r.record.id)?.status).toBe(ending);
+    }
+    // Standing records answer a yes again as the yes they had: waiting for the sign-off, and issued.
+    for (const [i, standing] of (["awaiting_signoff", "issued"] as const).entries()) {
+      const r = await recorded(delivery(`dlv-stand-${i}`));
+      expect(await confirmMoneyIn(pool, { id: r.record.id, userId: PERSON, fingerprint: r.record.fingerprint })).toMatchObject({ ok: true });
+      h.rows.set(r.record.id, { ...h.rows.get(r.record.id), status: standing });
+      expect(await confirmMoneyIn(pool, { id: r.record.id, userId: PERSON, fingerprint: r.record.fingerprint })).toMatchObject({ ok: true, duplicate: true, record: { status: standing } });
+    }
   });
 
   it("gives a delivery whose record still stands no second record, whatever the second ask says", async () => {

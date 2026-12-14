@@ -48,6 +48,7 @@ import type { Pool } from "mysql2/promise";
 import { canonicalJson } from "../../shared/canonicalJson";
 import { signoffRoute, signoffVerdict } from "../../shared/investorPath";
 import {
+  ENDED_STATUSES,
   MAX_DEDUPE_KEY,
   MAX_POSTABLE_UNITS,
   MONEY_IN_TOKEN,
@@ -551,7 +552,11 @@ export async function confirmMoneyIn(pool: Pool, input: { id: string; userId: st
   const moved = await moveMoneyIn(pool, row.id, "awaiting_holder_yes", "awaiting_signoff", { confirmedAt: input.now ?? new Date() });
   const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
   if (moved) return { ok: true, duplicate: false, record: toRecord(after) };
-  if (after.confirmedAt && after.status !== "disowned") return { ok: true, duplicate: true, record: toRecord(after) };
+  // A yes again on a standing record answers the yes it already had. A record that ended (declined, disowned or
+  // reversed) takes no yes, though it once had one: its delivery records again, and the new record is the one to say
+  // yes to (K41 c; FLOW asked, 14 Dec 2026, so a yes pressed on the ended record before the steward records again
+  // answers wrong_state at every caller).
+  if (after.confirmedAt && !ENDED_STATUSES.includes(after.status as MoneyInStatus)) return { ok: true, duplicate: true, record: toRecord(after) };
   return refuse("wrong_state", `money-in record ${row.id} is ${after.status} and cannot be confirmed`);
 }
 

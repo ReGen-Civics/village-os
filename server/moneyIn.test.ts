@@ -1241,6 +1241,8 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       const facts = { kind: "contribution" as const, form: "goods" as const, channel: "other" as const, earmark: "campaign:c-again", deliveryRef, receiptRef: `crowdpool:delivery:${deliveryRef}` };
       const wrong = await confirmed({ ...facts, amountMinor: 500_00 });
       expect((await declineMoneyIn(pool, { id: wrong.id, signerId: SIGNER, signoffHolders: HOLDERS, reason: "the wrong amount" })).ok).toBe(true);
+      // A yes pressed on the declined record before the steward records again is refused.
+      expect(await confirmMoneyIn(pool, { id: wrong.id, userId: wrong.userId, fingerprint: wrong.fingerprint })).toMatchObject({ ok: false, code: "wrong_state" });
       const again = await recordMoneyIn(pool, input({ ...facts, userId: wrong.userId, amountMinor: 450_00 }));
       expect(again).toMatchObject({ ok: true, duplicate: false, record: { status: "awaiting_holder_yes", amountMinor: 450_00 } });
       if (!again.ok) return;
