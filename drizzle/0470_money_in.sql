@@ -1,4 +1,4 @@
--- 0470 (taken at landing; written as 9999_ until then): money in, recorded once, and units a lease can lock.
+-- 9999 (number taken at landing): money in, recorded once, and units a lease can lock.
 --
 -- WHY. Cash and goods a person brings to the village earn the village's equity
 -- token once the person has confirmed the exact record and a sign-off holder

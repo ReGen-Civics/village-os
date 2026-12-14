@@ -23,7 +23,7 @@
  * the whole settings row the same way.
  *
  * Money is whole minor units of the campaign's currency. Nothing here is a balance (the 0156
- * doctrine, migration 0471_crowdpool_village_campaigns.sql).
+ * doctrine, migration 9999_crowdpool_village_campaigns.sql).
  */
 import crypto from "node:crypto";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
