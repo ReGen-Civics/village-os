@@ -15,6 +15,8 @@ import {
   normalizeEarmark,
   moneyInDedupeKey,
   moneyInDeliveryKey,
+  deliveryDiffers,
+  type DeliveryFacts,
   moneyInSource,
   X6_BAND_PCT,
   X6_WINDOW_DAYS,
@@ -274,6 +276,21 @@ describe("money in: one receipt, one record; one fingerprint per record", () => 
   it("does not depend on the order the fields were written in", () => {
     const reordered = Object.fromEntries(Object.entries(base).reverse()) as unknown as MoneyInIssuingFields;
     expect(fingerprintInput(reordered)).toBe(fingerprintInput(base));
+  });
+
+  it("names what a second ask for a delivery says differently, and the rate only when the rate itself differs (integration round 3)", () => {
+    const rate = canonicalJson({ currencyDigits: 2, tokenDecimals: 0, tokensPerUnit: 1 });
+    const first: DeliveryFacts = { kind: "contribution", form: "cash", userId: "u1", amountMinor: 500_00, currency: "USD", earmark: "campaign:c1", receivedOn: "2026-12-01", rateSnapshot: rate };
+    expect(deliveryDiffers(first, { ...first })).toEqual([]);
+    // Units follow from the amount, so a different amount at the same rate is named once, as the amount.
+    expect(deliveryDiffers(first, { ...first, amountMinor: 2_000_00 })).toEqual(["amountMinor"]);
+    expect(deliveryDiffers(first, { ...first, amountMinor: 2_000_00, receivedOn: "2026-12-02" })).toEqual(["amountMinor", "receivedOn"]);
+    // The rate itself: tokens per unit, or either digit count.
+    expect(deliveryDiffers(first, { ...first, rateSnapshot: canonicalJson({ currencyDigits: 2, tokenDecimals: 0, tokensPerUnit: 2 }) })).toEqual(["rate"]);
+    expect(deliveryDiffers(first, { ...first, rateSnapshot: canonicalJson({ currencyDigits: 2, tokenDecimals: 2, tokensPerUnit: 1 }) })).toEqual(["rate"]);
+    // Every fact, in one fixed order.
+    const other: DeliveryFacts = { kind: "investment", form: "goods", userId: "u2", amountMinor: 1, currency: "CRC", earmark: "campaign:c2", receivedOn: "2026-12-03", rateSnapshot: "{}" };
+    expect(deliveryDiffers(first, other)).toEqual(["kind", "form", "userId", "amountMinor", "currency", "earmark", "receivedOn", "rate"]);
   });
 });
 

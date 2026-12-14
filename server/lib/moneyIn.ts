@@ -65,6 +65,7 @@ import {
   X6_BAND_PCT,
   X6_WINDOW_DAYS,
   moneyInDeliveryKey,
+  deliveryDiffers,
   normalDeliveryRef,
   asTokenRate,
   frozenVoicePrice,
@@ -595,20 +596,17 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
           return refuse("duplicate_receipt", `delivery ${JSON.stringify(deliveryRef)} is being recorded under another record right now; ask again`);
         }
         // One delivery, one record: the first, always, whatever this ask says (ADV: a refusal strands the delivery).
-        const differs = (
-          [
-            ["kind", existing.kind === input.kind],
-            ["form", existing.form === input.form],
-            ["userId", existing.userId === userId],
-            ["amountMinor", existing.amountMinor === amountMinor],
-            ["currency", existing.currency === currency],
-            ["earmark", existing.earmark === earmark],
-            ["receivedOn", existing.receivedOn === input.receivedOn],
-            ["rate", existing.rateSnapshot === rateSnapshot && existing.units === units],
-          ] as const
-        )
-          .filter(([, same]) => !same)
-          .map(([name]) => name);
+        // "rate" names only the rate: units follow from the amount, which is named as amountMinor (integration round 3).
+        const differs = deliveryDiffers(existing, {
+          kind: input.kind,
+          form: input.form,
+          userId,
+          amountMinor,
+          currency,
+          earmark,
+          receivedOn: input.receivedOn,
+          rateSnapshot,
+        });
         return { ok: true, duplicate: true, record: toRecord(existing), ...(differs.length > 0 ? { differs } : {}) };
       }
       if (
