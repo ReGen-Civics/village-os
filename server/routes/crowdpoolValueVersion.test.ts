@@ -7,10 +7,13 @@
  *   - the confirm route and the steward's agree route, mounted as crowdpoolVillage.test.ts mounts them, on stores
  *     that answer from memory. The real `moveOfferIf` and `acceptAddOnIf` run, on the stand-in connection, with the
  *     offer as it stands "once the lock is held" handed in, which is where a steward's write lands in a race.
+ * K36: the yes re-runs the offer's own checks (the contract's `shortlistCheck`, ADV round 4), and on an accepted offer a
+ * steward may change a counted part's value but never clear it. The same rig, with the store's `agreePartValueIf` on the
+ * stand-in connection, which answers its UPDATE as VALUE_OPEN would.
  * That the store's SQL does what the stand-in assumes is crowdpoolVillage.test.ts's, against a real schema.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { checkOffer, partValue, type Offer, type OfferPart } from "../../shared/crowdpool";
+import { checkOffer, inTier, OFFER_STATES, partValue, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { goods, role, cash, settings as seatSettings, table as valueTable } from "../../shared/crowdpool/__fixtures__/campaign";
 
 type Rec = any;
@@ -35,6 +38,18 @@ const conn = {
       const rec = mem.offers.get(id);
       if (!rec || rec.offer.state !== from) return [{ affectedRows: 0 }, []];
       rec.offer.state = to;
+      return [{ affectedRows: 1 }, []];
+    }
+    if (/^UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = \?/.test(sql)) {
+      // As the store's WHERE answers it: never cash, VALUE_OPEN (no answered part of a confirmed-tier offer), and on a
+      // clear VALUE_CLEARABLE (no counted part of an accepted offer).
+      const [v, by, , offerId, partId] = args as [number | null, string | null, Date | null, string, string];
+      const rec = mem.offers.get(offerId);
+      const p = rec?.offer.parts.find((x: OfferPart) => x.id === partId);
+      if (!p || p.kind === "cash" || (inTier(rec.offer.state, "confirmed") && p.addOn !== "pending")) return [{ affectedRows: 0 }, []];
+      if (sql.includes(VALUE_CLEARABLE) && rec.offer.state === "accepted" && (p.addOn === undefined || p.addOn === "accepted")) return [{ affectedRows: 0 }, []];
+      p.agreedValueMinor = v;
+      p.agreedBy = by;
       return [{ affectedRows: 1 }, []];
     }
     if (/^UPDATE `crowdpool_offer_parts` SET `add_on`/.test(sql)) {
@@ -82,21 +97,15 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
       p.addOn = answer;
       return true;
     },
-    agreePartValue: async (_db: unknown, id: string, partId: string, v: number | null, by: string) => {
-      const p = mem.offers.get(id)?.offer.parts.find((x: OfferPart) => x.id === partId);
-      if (!p) return false;
-      p.agreedValueMinor = v;
-      p.agreedBy = v === null ? null : by;
-      return true;
-    },
+    agreePartValueIf: (_db: unknown, id: string, partId: string, v: number | null, by: string, refuse: any, now: Date) => m.agreePartValueIf(conn, id, partId, v, by, refuse, now, lockedRead),
   };
 });
 
 const { offerValueVersion } = await import("../repos/crowdpoolOffers");
 // The store's own locked writes, never the stand-ins the routes are handed above.
-const { moveOfferIf, acceptAddOnIf } = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");
-const { addOnAcceptRefusal, valueMovedBeforeConfirm, register: registerAdmin } = await import("./crowdpoolAdmin");
-const { register: registerVillage } = await import("./crowdpoolVillage");
+const { moveOfferIf, acceptAddOnIf, agreePartValue, agreePartValueIf, VALUE_CLEARABLE } = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");
+const { addOnAcceptRefusal, valueMovedBeforeConfirm, valueRequiredAfterAccept, register: registerAdmin } = await import("./crowdpoolAdmin");
+const { confirmCheckOf, confirmRefusal, register: registerVillage } = await import("./crowdpoolVillage");
 const { onCrowdpoolEvent } = await import("./crowdpoolEvents");
 
 const S = seatSettings();
@@ -447,5 +456,185 @@ describe("K35 through the routes: a steward's value move is told, and an unvalue
     const r = await call("POST", AGREE("g2"), "u-steward", { addOn: "declined" });
     expect(r.status).toBe(200);
     expect(mem.offers.get(OFFER_ID).offer.parts[2].addOn).toBe("declined");
+  });
+});
+
+// ── K36 (ADV round 4): the yes re-runs the offer's own checks; a counted value is never cleared after acceptance ──
+
+const S3 = { ...S, valuePerSeatMinor: S.valuePerSeatMinor * 3 };
+const READ = `/api/crowdpool/offers/${OFFER_ID}`;
+/** ADV's add-on: goods g2 (2,000.00 stated), valued at 1,500.00 and accepted. */
+const g2 = (over: Record<string, unknown> = {}) => goods(2000, { id: "g2", holderRef: "self", addOn: "accepted", agreedValueMinor: 150000, agreedBy: "u-steward", ...over });
+const partNow = (id: string) => mem.offers.get(OFFER_ID).offer.parts.find((p: OfferPart) => p.id === id);
+const wroteParts = () => mem.sql.some((s) => s.startsWith("UPDATE `crowdpool_offer_parts`"));
+
+describe("K36 a: the yes's own check (pure)", () => {
+  it("passes the offer a steward accepted, and names what fails once a counted part is emptied", () => {
+    expect(confirmCheckOf(theOffer(), S, T)).toEqual({ ok: true });
+    expect(confirmCheckOf(withPart(theOffer(), "g1", { agreedValueMinor: null, agreedBy: null }), S, T)).toEqual({ ok: false, code: "VALUE_NOT_AGREED", parts: ["g1"] });
+    expect(confirmCheckOf(theOffer({}, [g2({ agreedValueMinor: null, agreedBy: null })]), S, T)).toEqual({ ok: false, code: "VALUE_NOT_AGREED", parts: ["g2"] });
+  });
+
+  it("fails the place's minimum raised threefold, while the value version stays (ADV's V2)", () => {
+    expect(confirmCheckOf(theOffer(), S3, T)).toEqual({ ok: false, code: "VALUE_BELOW_MINIMUM" });
+    expect(offerValueVersion(theOffer(), S3, T)).toBe(offerValueVersion(theOffer(), S, T));
+  });
+
+  it("names a holder not verified", () => {
+    expect(confirmCheckOf(theOffer({ holders: [{ ...SELF, accountRef: null, verifiedEmail: false }] as any }), S, T)).toEqual({ ok: false, code: "HOLDER_UNVERIFIED", holders: ["self"] });
+  });
+
+  it("answers the version first, then the check, and nothing when both hold", () => {
+    const cleared = withPart(theOffer(), "g1", { agreedValueMinor: null, agreedBy: null });
+    expect(confirmRefusal(theOffer(), S, T, offerValueVersion(theOffer(), S, T))).toBeNull();
+    expect(confirmRefusal(cleared, S, T, offerValueVersion(theOffer(), S, T))).toEqual({ code: "OFFER_CHANGED", extra: {} });
+    expect(confirmRefusal(cleared, S, T, offerValueVersion(cleared, S, T))).toEqual({ code: "VALUE_NOT_AGREED", extra: { parts: ["g1"] } });
+    expect(confirmRefusal(theOffer(), S3, T, offerValueVersion(theOffer(), S, T))).toEqual({ code: "VALUE_BELOW_MINIMUM", extra: {} });
+  });
+});
+
+describe("K36 b: a counted value is never cleared after acceptance (pure, and the store's locked write)", () => {
+  const core = theOffer().parts[1];
+  it("refuses a clear only on an accepted offer, of a part that counts", () => {
+    for (const state of OFFER_STATES) {
+      expect(valueRequiredAfterAccept(state, core, null), state).toBe(state === "accepted");
+    }
+    expect(valueRequiredAfterAccept("accepted", g2(), null)).toBe(true);
+    expect(valueRequiredAfterAccept("accepted", g2({ addOn: "pending" }), null)).toBe(false);
+    expect(valueRequiredAfterAccept("accepted", g2({ addOn: "declined" }), null)).toBe(false);
+    expect(valueRequiredAfterAccept("accepted", core, 500000)).toBe(false);
+  });
+
+  it("the store judges under the lock: a refusal writes nothing, a pass writes after the lock and the read", async () => {
+    const read = (r: Rec) => async () => (mem.sql.push("READ"), r);
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    const out = await agreePartValueIf(conn as any, OFFER_ID, "g1", null, "u-steward", () => "NO", NOW, read(recOf(theOffer())));
+    expect(out).toEqual({ ok: false, refusal: "NO" });
+    expect(mem.sql.map((s) => s.split(" ")[0])).toEqual(["SELECT", "READ"]);
+    expect(g1Now()).toBe(800000);
+    const ok = await agreePartValueIf(conn as any, OFFER_ID, "g1", 500000, "u-steward", () => null, NOW, read(recOf(theOffer())));
+    expect(ok).toEqual({ ok: true });
+    expect(mem.sql.map((s) => s.split(" ")[0])).toEqual(["SELECT", "READ", "SELECT", "READ", "UPDATE"]);
+    expect(mem.sql[0]).toMatch(/FOR UPDATE$/);
+    expect(g1Now()).toBe(500000);
+  });
+
+  it("the store holds the line for any caller: a plain clear of a counted part of an accepted offer finds no row", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({}, [goods(500, { id: "g3", holderRef: "self", addOn: "pending", agreedValueMinor: 40000, agreedBy: "u-steward" })])));
+    expect(await agreePartValue(conn as any, OFFER_ID, "g1", null, "u-other")).toBe(false);
+    expect(g1Now()).toBe(800000);
+    expect(await agreePartValue(conn as any, OFFER_ID, "g1", 500000, "u-other")).toBe(true);
+    expect(await agreePartValue(conn as any, OFFER_ID, "g3", null, "u-other")).toBe(true);
+    mem.offers.get(OFFER_ID).offer.state = "waitlisted";
+    expect(await agreePartValue(conn as any, OFFER_ID, "g1", null, "u-other")).toBe(true);
+    expect(g1Now()).toBeNull();
+  });
+});
+
+describe("K36 through the routes: ADV's two cases and the threefold minimum", () => {
+  it("ADV's g1: clearing an original part of an accepted offer is refused; changing it still lands and is told", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: null });
+    expect(r.status).toBe(409);
+    expect(r.body).toEqual({ error: "VALUE_REQUIRED_AFTER_ACCEPT", state: "accepted", partId: "g1" });
+    expect(g1Now()).toBe(800000);
+    expect(wroteParts()).toBe(false);
+    expect(mem.logged.map((e) => e.kind)).not.toContain("value-cleared");
+    expect(events.filter((e) => e.kind === "offer-value-changed")).toEqual([]);
+    const changed = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 100000 });
+    expect(changed.status).toBe(200);
+    expect(g1Now()).toBe(100000);
+    expect(events.filter((e) => e.kind === "offer-value-changed")).toHaveLength(1);
+  });
+
+  it("ADV's g2: clearing an accepted add-on of an accepted offer is refused, and a waiting add-on's figure may still be cleared", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({}, [g2(), goods(500, { id: "g3", holderRef: "self", addOn: "pending", agreedValueMinor: 40000, agreedBy: "u-steward" })])));
+    const r = await call("POST", AGREE("g2"), "u-steward", { valueMinor: null });
+    expect(r.status).toBe(409);
+    expect(r.body).toEqual({ error: "VALUE_REQUIRED_AFTER_ACCEPT", state: "accepted", partId: "g2" });
+    expect(partNow("g2").agreedValueMinor).toBe(150000);
+    const waiting = await call("POST", AGREE("g3"), "u-steward", { valueMinor: null });
+    expect(waiting.status).toBe(200);
+    expect(partNow("g3").agreedValueMinor).toBeNull();
+  });
+
+  it("a clear before acceptance still lands", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({ state: "waitlisted" })));
+    const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: null });
+    expect(r.status).toBe(200);
+    expect(g1Now()).toBeNull();
+    expect(mem.logged.map((e) => e.kind)).toContain("value-cleared");
+  });
+
+  it("the race: the offer was waitlisted when the steward's route read it and accepted once the lock is held", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({ state: "waitlisted" })));
+    mem.underLock = () => recOf(theOffer({ state: "accepted" }));
+    const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: null });
+    expect(r.status).toBe(409);
+    expect(r.body.error).toBe("VALUE_REQUIRED_AFTER_ACCEPT");
+    expect(wroteParts()).toBe(false);
+    expect(g1Now()).toBe(800000);
+  });
+
+  it("an accepted offer with g1 emptied anyway (any door): the read says why and the yes is refused (VALUE_NOT_AGREED)", async () => {
+    mem.offers.set(OFFER_ID, recOf(withPart(theOffer(), "g1", { agreedValueMinor: null, agreedBy: null })));
+    const read = await call("GET", READ, "u-wren");
+    expect(read.body.check.ok).toBe(true);
+    expect(read.body.confirmCheck).toEqual({ ok: false, code: "VALUE_NOT_AGREED", parts: ["g1"] });
+    const r = await call("POST", CONFIRM, "u-wren", yes(read.body.valueVersion));
+    expect(r.status).toBe(409);
+    expect(r.body).toEqual({ error: "VALUE_NOT_AGREED", parts: ["g1"] });
+    expect(stateNow()).toBe("accepted");
+    expect(events.map((e) => e.kind)).not.toContain("offer-confirmed");
+    expect(mem.sql.some((s) => s.startsWith("UPDATE `crowdpool_offers`"))).toBe(false);
+    // A steward values it; the read passes, and the yes with the new read lands.
+    expect((await call("POST", AGREE("g1"), "u-steward", { valueMinor: 100000 })).status).toBe(200);
+    const again = await call("GET", READ, "u-wren");
+    expect(again.body.confirmCheck).toEqual({ ok: true });
+    const ok = await call("POST", CONFIRM, "u-wren", yes(again.body.valueVersion));
+    expect(ok.status).toBe(200);
+    expect(stateNow()).toBe("confirmed");
+  });
+
+  it("an accepted add-on emptied anyway: the yes is refused naming g2", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({}, [g2({ agreedValueMinor: null, agreedBy: null })])));
+    const read = await call("GET", READ, "u-wren");
+    expect(read.body.confirmCheck).toEqual({ ok: false, code: "VALUE_NOT_AGREED", parts: ["g2"] });
+    const r = await call("POST", CONFIRM, "u-wren", yes(read.body.valueVersion));
+    expect(r.status).toBe(409);
+    expect(r.body).toEqual({ error: "VALUE_NOT_AGREED", parts: ["g2"] });
+    expect(stateNow()).toBe("accepted");
+  });
+
+  it("the place's minimum raised threefold after the read: the version stays, and the yes is refused (VALUE_BELOW_MINIMUM)", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    const read = await call("GET", READ, "u-wren");
+    expect(read.body.confirmCheck).toEqual({ ok: true });
+    mem.campaigns.set("camp", { ...mem.campaigns.get("camp"), settings: S3 });
+    const again = await call("GET", READ, "u-wren");
+    expect(again.body.valueVersion).toBe(read.body.valueVersion);
+    expect(again.body.confirmCheck).toEqual({ ok: false, code: "VALUE_BELOW_MINIMUM" });
+    const r = await call("POST", CONFIRM, "u-wren", yes(read.body.valueVersion));
+    expect(r.status).toBe(409);
+    expect(r.body).toEqual({ error: "VALUE_BELOW_MINIMUM" });
+    expect(stateNow()).toBe("accepted");
+    expect(events.map((e) => e.kind)).not.toContain("offer-confirmed");
+  });
+
+  it("the yes's check reads the offer as it stands under the lock", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    const read = await call("GET", READ, "u-wren");
+    mem.underLock = () => recOf(theOffer({ holders: [{ ...SELF, accountRef: null, verifiedEmail: false }] as any }));
+    const r = await call("POST", CONFIRM, "u-wren", yes(read.body.valueVersion));
+    expect(r.status).toBe(409);
+    expect(r.body).toEqual({ error: "HOLDER_UNVERIFIED", holders: ["self"] });
+    expect(stateNow()).toBe("accepted");
+  });
+
+  it("the read carries no confirmCheck outside the accepted state", async () => {
+    for (const state of ["waitlisted", "confirmed"] as const) {
+      mem.offers.set(OFFER_ID, recOf(theOffer({ state })));
+      expect((await call("GET", READ, "u-wren")).body.confirmCheck, state).toBeNull();
+    }
   });
 });

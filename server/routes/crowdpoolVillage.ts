@@ -74,18 +74,21 @@ import {
   PREFERRED_LOTS_MAX,
   publishableDescription,
   SEAT_KINDS,
+  shortlistCheck,
   tallyOf,
   toTallyRow,
   type CampaignNeed,
   type CampaignSettings,
   type HeldTokens,
   type LotCategory,
+  type Offer,
   type OfferHolder,
   type OfferPart,
   type OfferPlace,
   type RolePart,
   type ShareCategory,
   type ShareDocShared,
+  type ValueTable,
 } from "../../shared/crowdpool";
 import { emailKeyOf } from "../../shared/comms/address";
 import { ipBucket } from "../../shared/openProposals";
@@ -474,6 +477,45 @@ export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "tit
   };
 }
 
+/**
+ * K36 a: whether the person's yes may land on the offer as it stands: the contract's `shortlistCheck`, the rule a
+ * steward met to shortlist and accept it (every person named verified, every counted part valued and none over the cap
+ * or badly stated, and the agreed values plus village equity held reaching the place's minimum). A value cleared after
+ * acceptance, or a minimum raised since, fails it. Field names as the admin routes answer them (`holders`, `parts`).
+ */
+export type ConfirmCheck =
+  | { ok: true }
+  | { ok: false; code: "HOLDER_UNVERIFIED"; holders: string[] }
+  | { ok: false; code: "VALUE_ABOVE_CAP" | "BAD_PART" | "VALUE_NOT_AGREED"; parts: string[] }
+  | { ok: false; code: "VALUE_BELOW_MINIMUM" };
+
+/** K36 a: the contract's verdict, as the read shows it and the yes answers it. Pure. */
+export function confirmCheckOf(offer: Pick<Offer, "place" | "parts" | "heldUnits" | "holders">, settings: CampaignSettings, table: ValueTable): ConfirmCheck {
+  const v = shortlistCheck(offer, settings, table);
+  if (v.ok) return { ok: true };
+  if (v.code === "HOLDER_UNVERIFIED") return { ok: false, code: v.code, holders: v.refs };
+  if (v.code === "VALUE_BELOW_MINIMUM") return { ok: false, code: v.code };
+  return { ok: false, code: v.code, parts: v.partIds };
+}
+
+/**
+ * K35 and K36 a: why the yes is refused on the offer as it stands under its lock, or null when it lands. The version
+ * first: a page that is out of date reads the offer again before any other reason is given, because the reason may be
+ * about a value it has not shown. Then the contract's own check. Pure.
+ */
+export function confirmRefusal(
+  offer: Offer,
+  settings: CampaignSettings,
+  table: ValueTable,
+  shownVersion: string,
+): { code: Extract<CrowdpoolRouteCode, "OFFER_CHANGED" | Exclude<ConfirmCheck, { ok: true }>["code"]>; extra: Record<string, unknown> } | null {
+  if (offerValueVersion(offer, settings, table) !== shownVersion) return { code: "OFFER_CHANGED", extra: {} };
+  const check = confirmCheckOf(offer, settings, table);
+  if (check.ok) return null;
+  const { ok: _ok, code, ...extra } = check;
+  return { code, extra };
+}
+
 async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord, asOf?: string) {
   const check = checkOffer(rec.offer, campaign.settings, campaign.table, asOf);
   return {
@@ -496,6 +538,8 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
     agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
     // K35: the version of the values shown here; the confirm carries it back and is refused when it moved.
     valueVersion: offerValueVersion(rec.offer, campaign.settings, campaign.table),
+    // K36 a: while the yes is open (accepted), whether it may land and why not; null in every other state.
+    confirmCheck: rec.offer.state === "accepted" ? confirmCheckOf(rec.offer, campaign.settings, campaign.table) : null,
     deliveries: makerDeliveries ? await makerDeliveries(rec.offer.id) : await deliveriesOfOffer(pool, rec.offer.id),
     log: (await offerEvents(pool, rec.offer.id)).map(({ id: _i, offerId: _o, ...e }) => e),
   };
@@ -885,7 +929,9 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   // moves nothing; it only makes the applications of roles still waiting. K35: the yes also names the
   // values the person read (`valueVersion`, from the maker's view). The store compares it under the
   // offer's lock, which every value write takes too, so a figure a steward moved after the person read
-  // it refuses the yes (OFFER_CHANGED) and nothing is confirmed.
+  // it refuses the yes (OFFER_CHANGED) and nothing is confirmed. K36 a: under the same lock the yes
+  // re-runs the contract's `shortlistCheck` on the offer as it stands and refuses with its code (a part
+  // emptied after acceptance, a minimum raised since); the read's `confirmCheck` shows the same verdict.
   app.post("/api/crowdpool/offers/:id/confirm", async (req, res) => {
     const own = await ownOffer(req, res);
     if (!own) return;
@@ -906,17 +952,19 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     }
     const shown = req.body?.valueVersion;
     if (typeof shown !== "string" || shown === "") return no(res, 400, "BAD_BODY", { field: "valueVersion" });
+    // The guard's verdict, kept for the answer: the store says only "refused".
+    let refusal = null as ReturnType<typeof confirmRefusal>;
     const moved = await moveOfferIf(
       pool(),
       rec.offer.id,
       "accepted",
       "confirmed",
-      (fresh) => offerValueVersion(fresh.offer, campaign.settings, campaign.table) === shown,
+      (fresh) => (refusal = confirmRefusal(fresh.offer, campaign.settings, campaign.table, shown)) === null,
       { confirmedAt: now, agreementTextId: agreement.id, agreementTextHash: agreement.contentHash },
       now,
     );
-    // The new figures are read again from the offer, so the page shows what changed before it asks again.
-    if (moved === "refused") return no(res, 409, "OFFER_CHANGED");
+    // The new figures are read again from the offer, so the page shows what changed (or what fails) before it asks again.
+    if (moved === "refused") return refusal ? no(res, 409, refusal.code, refusal.extra) : no(res, 409, "OFFER_CHANGED");
     if (moved !== "moved") {
       const again = await offerById(pool(), rec.offer.id);
       if (again && inTier(again.offer.state, "confirmed")) return res.json({ ...(await makerView(pool(), campaign, again, deps.today())), already: true });

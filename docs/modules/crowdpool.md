@@ -90,7 +90,7 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `POST /api/crowdpool/offers/:id/submit` | its maker | `canMove`, and `checkOffer` must pass on what is stored |
 | `POST /api/crowdpool/offers/:id/withdraw` | its maker | `canMove(..., "person")`: on their own until they confirm |
 | `POST /api/crowdpool/offers/:id/add-ons` | its maker, once accepted | the part waits for its own answer |
-| `POST /api/crowdpool/offers/:id/confirm` | its maker | `canMove`, `lapseDue`, the agreement's id and hash, and K35's `valueVersion`: 400 `BAD_BODY` without it, 409 `OFFER_CHANGED` when the values moved since the person read them |
+| `POST /api/crowdpool/offers/:id/confirm` | its maker | `canMove`, `lapseDue`, the agreement's id and hash, and K35's `valueVersion`: 400 `BAD_BODY` without it, 409 `OFFER_CHANGED` when the values moved since the person read them; then K36's `shortlistCheck` on the offer as it stands: 409 `HOLDER_UNVERIFIED` (`holders`), `VALUE_ABOVE_CAP`, `BAD_PART` or `VALUE_NOT_AGREED` (`parts`), or `VALUE_BELOW_MINIMUM` |
 | `PUT /api/crowdpool/offers/:id/show-name` | its maker | the contract's `nameVerdict` (K28): a refused name answers `NAME_NOT_PUBLISHABLE` with its `reason` (`EMPTY`, `HIDDEN_CHARACTER`, `CONTACT_DETAIL`, `MIXED_SCRIPT`) |
 | `POST /api/crowdpool/holders/confirm` | whoever holds a holder's link, signed in or not | K16: the token's sha256 confirms that holder's address, once; bounded by the caller. Mounted BEFORE the module's gate (a holder may have no account), so it reads the lifecycle itself: off and preview answer 404 |
 | `GET /api/crowdpool/status/:token` | whoever holds the private link | the token's sha256; bounded by the CALLER's address, never by the token, so guessing buys nothing |
@@ -104,6 +104,21 @@ read it refuses the yes with `OFFER_CHANGED` and nothing is confirmed; the page 
 asks again. A steward's value move before the yes (agreed, cleared or second-keyed, on an offer not yet
 in the confirmed tier) is told as `offer-value-changed`, with the offer's new version, so the person
 hears of it. Who keyed a figure, and when, move nothing.
+
+**The yes re-runs the offer's own checks (K36).** The version names values only: a place's minimum
+raised after acceptance leaves it as it was. So under the same lock, once the version matches, the yes
+runs the contract's `shortlistCheck` on the offer as it stands, the rule a steward met to shortlist and
+accept it: every person named verified, every counted part valued and none over the cap or badly
+stated, the agreed values plus village equity held reaching the place's minimum. It refuses with the
+contract's code (`confirmRefusal`, server/routes/crowdpoolVillage.ts). The version is answered first, so
+a page that is out of date reads the offer again before any other reason is given. While the offer is
+`accepted` the maker's view carries the same verdict as `confirmCheck` (`{ ok: true }`, or the code with
+its `holders` or `parts`; null in every other state), so the page says why and the confirm button
+waits. And a steward never empties a counted part after acceptance (K36 b): on an accepted offer a core
+part, or an add-on once accepted, may have its value changed but never cleared (409
+`VALUE_REQUIRED_AFTER_ACCEPT`, judged under the offer row's lock, and the store's `VALUE_CLEARABLE` for
+any caller). Before K36 a cleared part reached the yes, was locked unvalued by K32, and never brought a
+delivery or a unit.
 
 Every offer write (start, edit, send, add-on, confirm) also needs the person's acknowledgement of
 the words in force (R32: `ACKNOWLEDGEMENT_NEEDED`, carrying the words and their version), and
@@ -216,7 +231,7 @@ server door builds that notice yet, so nothing moves until one does.)
 | `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll`; each offer carries `names` |
 | `POST /api/admin/crowdpool/offers/:id/move` | `canMove(..., "steward", reason)`; never to `accepted` one by one |
 | `POST /api/admin/crowdpool/offers/:id/lot` | a confirmed lot of its category nobody shortlisted holds |
-| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer. K32: once the offer is confirmed, agreeing, re-agreeing, proposing, second-keying or clearing a part's value is refused `VALUE_LOCKED_AT_CONFIRM`, and the store's update finds no row (`VALUE_OPEN`, in the update's own WHERE, after the store takes the offer row's lock, so a value move and the person's confirm never interleave: whichever lands second waits for the first); an add-on still waiting for its answer is valued on its own. K35: an add-on the village values (goods, help, a role the contract cannot price) is accepted only once its value is agreed (`needsValuation`, the shortlist's rule), else 409 `VALUE_NOT_AGREED` with the part; both that and `checkOffer` with the add-on are judged under the offer row's lock (`acceptAddOnIf`), so a value cleared meanwhile is seen |
+| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer. K32: once the offer is confirmed, agreeing, re-agreeing, proposing, second-keying or clearing a part's value is refused `VALUE_LOCKED_AT_CONFIRM`, and the store's update finds no row (`VALUE_OPEN`, in the update's own WHERE, after the store takes the offer row's lock, so a value move and the person's confirm never interleave: whichever lands second waits for the first); an add-on still waiting for its answer is valued on its own. K35: an add-on the village values (goods, help, a role the contract cannot price) is accepted only once its value is agreed (`needsValuation`, the shortlist's rule), else 409 `VALUE_NOT_AGREED` with the part; both that and `checkOffer` with the add-on are judged under the offer row's lock (`acceptAddOnIf`), so a value cleared meanwhile is seen. K36: on an accepted offer, clearing the value of a part that counts (a core part, or an add-on once accepted) is refused 409 `VALUE_REQUIRED_AFTER_ACCEPT` with the state and the part, judged under the offer row's lock (`agreePartValueIf`), and the store's clear finds no row for any caller (`VALUE_CLEARABLE`); changing it stays allowed and moves the version. A waiting or declined add-on's figure may still be cleared |
 | `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
 | `POST /api/admin/crowdpool/offers/:id/offer-place` | only the first on the waitlist (`waitlistOrder`), meeting its minimum on that place |
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |

@@ -996,6 +996,55 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect([g2?.addOn, g2?.agreedValueMinor]).toEqual(["accepted", 1_500_00]);
   });
 
+  it("K36: on an accepted offer a counted value is changed but never cleared (VALUE_REQUIRED_AFTER_ACCEPT), and the yes re-runs the offer's own checks", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
+    const agree = (part: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/${part}/agree`, { user: "u-steward", body });
+    const part = async (p: string) => (await offerById(pool, id))!.offer.parts.find((x) => x.id === p);
+    expect((await agree("g1", { valueMinor: 8_000_00 })).status).toBe(200);
+    await steward("waitlisted", id, { reason: "waiting" });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
+    // ADV's g1: the clear is refused and the figure stays; a change still lands.
+    events.length = 0;
+    const cleared = await agree("g1", { valueMinor: null });
+    expect([cleared.status, cleared.body]).toEqual([409, { error: "VALUE_REQUIRED_AFTER_ACCEPT", state: "accepted", partId: "g1" }]);
+    expect((await part("g1"))?.agreedValueMinor).toBe(8_000_00);
+    expect(events.filter((e) => e.kind === "offer-value-changed")).toEqual([]);
+    expect((await agree("g1", { valueMinor: 7_000_00 })).status).toBe(200);
+    // The store holds the same line for any caller.
+    expect(await agreePartValue(pool, id, "g1", null, "u-other")).toBe(false);
+    expect((await part("g1"))?.agreedValueMinor).toBe(7_000_00);
+    // ADV's g2: an add-on valued and accepted is held the same way; one still waiting may have its figure cleared.
+    for (const g of ["g2", "g3"]) expect((await call("POST", `/api/crowdpool/offers/${id}/add-ons`, { user: "u-wren", body: { part: goodsIn(2_000_00, { id: g }) } })).status).toBe(201);
+    expect((await agree("g2", { valueMinor: 1_500_00 })).status).toBe(200);
+    expect((await agree("g2", { addOn: "accepted" })).status).toBe(200);
+    const g2 = await agree("g2", { valueMinor: null });
+    expect([g2.status, g2.body.error]).toEqual([409, "VALUE_REQUIRED_AFTER_ACCEPT"]);
+    expect((await part("g2"))?.agreedValueMinor).toBe(1_500_00);
+    expect((await agree("g3", { valueMinor: 1_000_00 })).status).toBe(200);
+    expect((await agree("g3", { valueMinor: null })).status).toBe(200);
+    expect((await part("g3"))?.agreedValueMinor).toBeNull();
+    expect((await agree("g3", { addOn: "declined" })).status).toBe(200);
+    // The read says the yes may land; then the seat's value is raised threefold. The version stays, the read says why,
+    // and the yes with the first read is refused with the contract's code. Nothing is confirmed.
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    const read = await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" });
+    expect(read.body.confirmCheck).toEqual({ ok: true });
+    const c = (await campaignById(pool, ids.seats))!;
+    await updateCampaign(pool, c.id, writeOf({ ...c.settings, valuePerSeatMinor: c.settings.valuePerSeatMinor * 3 }, "seats", { status: c.status, title: c.title }));
+    const again = await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" });
+    expect(again.body.valueVersion).toBe(read.body.valueVersion);
+    expect(again.body.confirmCheck).toEqual({ ok: false, code: "VALUE_BELOW_MINIMUM" });
+    const refused = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash, valueVersion: read.body.valueVersion } });
+    expect([refused.status, refused.body]).toEqual([409, { error: "VALUE_BELOW_MINIMUM" }]);
+    expect((await offerById(pool, id))!.offer.state).toBe("accepted");
+    expect(events.map((e) => e.kind)).not.toContain("offer-confirmed");
+    // The seat's value back, the same yes lands.
+    await updateCampaign(pool, c.id, writeOf(c.settings, "seats", { status: c.status, title: c.title }));
+    const ok = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash, valueVersion: read.body.valueVersion } });
+    expect(ok.status).toBe(200);
+    expect((await offerById(pool, id))!.offer.state).toBe("confirmed");
+  });
+
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([goodsIn(1_000_00)], { place: { kind: "none" } }));
     await steward("waitlisted", id, { reason: "waiting" });
