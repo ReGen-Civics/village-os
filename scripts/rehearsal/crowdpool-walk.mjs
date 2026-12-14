@@ -34,7 +34,8 @@ import { spawnSync } from "node:child_process";
 import mysql from "mysql2/promise";
 import { loadBrowserDeps, VIEWPORTS } from "./page.mjs";
 import { assertRehearsalTarget, caller, readVariables } from "./crowdpool-village.mjs";
-import { commitmentToReach, emailOf, fillerPeople, PASSWORD, roleValueMinorEstimate } from "./crowdpool-pack.mjs";
+import { cashVoiceMinorExpected, commitmentToReach, emailOf, fillerPeople, PASSWORD, roleValueMinorEstimate } from "./crowdpool-pack.mjs";
+import { VOICE_DECIMALS } from "../../shared/tokenScale.ts";
 import { expect, findingsOf, Journey, linksIn, mailTo, markdownReport, Mismatch, readOutbox, stepRecord } from "./crowdpool-e2e.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
@@ -1436,10 +1437,23 @@ async function journeyBAfter(ctx) {
     if (!(Number(voiceModel?.version ?? 0) > 0)) {
       j.steps.push(stepRecord({ journey: j.id, account: j.account, name: "cash Voice at the village's percent issues with the cash's units, under a money source (R36)", ok: false, notRun: true, expected: "needs: a saved valuation model (Voice per unit); the rehearsal village has none, so the cash's Voice waits by design", actual: JSON.stringify({ modelVersion: voiceModel?.version ?? null }) }));
     } else {
-      await j.step("cash Voice at the village's percent issues with the cash's units, under a money source (R36)", { expected: `Voice for the cash at ${ctx.v.conditions?.dials?.[ctx.v.cashVoiceKey] ?? "10"}% of the work scale`, route: "ledger village-voice" , independent: true}, async () => {
-        const rows = await q(ctx, "SELECT source, SUM(amount) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'village-voice' GROUP BY source", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
-        expect(rows.some((r) => /money|cash|invest|contribution/i.test(String(r.source)) && Number(r.n) > 0), "no money Voice for the cash", rows);
-        return { evidence: rows };
+      // The figure is the model's, worked out here from R36's words (cashVoiceMinorExpected), never read off the app:
+      // the confirmed instalment in dollars, times the model's Voice per unit, at the village's percent.
+      const pct = Number(ctx.v.conditions?.dials?.[ctx.v.cashVoiceKey]);
+      const per100 = cashVoiceMinorExpected({ amountMinor: 10_000, voicePerUnit: Number(voiceModel.voicePerUnit), pct, voiceDecimals: VOICE_DECIMALS });
+      await j.step("cash Voice: the cash's dollars at the model's Voice per unit, at the village's percent, issued once under a money source (R36)", { expected: `${pct}% of ${voiceModel.voicePerUnit} Voice per ${voiceModel.currency} 1, on the confirmed instalment ($100 gives ${per100 === null ? "?" : per100 / 10 ** VOICE_DECIMALS} Voice); the record issued and the ledger posted that figure once`, route: "money_in voice_minor; ledger village-voice", lane: "ECON", independent: true }, async () => {
+        const id = ctx.b.cashDelivery?.moneyInId ?? null;
+        expect(id, "the confirmed cash has no money-in record", { delivery: ctx.b.cashDelivery ?? null });
+        const rec = (await q(ctx, "SELECT amount_minor, currency, voice_status, voice_minor, voice_basis_minor, voice_rate_snapshot FROM money_in WHERE id = ?", [id]).catch((e) => [{ error: e.message }]))[0] ?? null;
+        expect(rec && !rec.error, "no money-in record for the confirmed cash", { id, rec });
+        const posted = await q(ctx, "SELECT source, amount FROM token_ledger WHERE token_type = 'village-voice' AND to_account = ? AND source_ref = ?", [memberAccount(who.id), id]).catch((e) => [{ error: e.message }]);
+        const want = cashVoiceMinorExpected({ amountMinor: Number(rec.amount_minor), voicePerUnit: Number(voiceModel.voicePerUnit), pct, voiceDecimals: VOICE_DECIMALS });
+        const got = posted.reduce((n, r) => n + Number(r.amount ?? 0), 0);
+        const record = { amountMinor: Number(rec.amount_minor), currency: rec.currency, voiceStatus: rec.voice_status, voiceMinor: rec.voice_minor === null ? null : Number(rec.voice_minor), basisMinor: rec.voice_basis_minor === null ? null : Number(rec.voice_basis_minor), snapshot: rec.voice_rate_snapshot };
+        expect(rec.currency === voiceModel.currency, "the cash is not in the model's currency, so its Voice goes through X6's rate, which this step does not work out", record);
+        expect(want !== null && want > 0, "the expected Voice cannot be worked out", { pct, voicePerUnit: voiceModel.voicePerUnit, record });
+        expect(rec.voice_status === "issued" && record.voiceMinor === want && got === want && posted.length === 1 && /money|cash|invest|contribution/i.test(String(posted[0]?.source)), "the cash's Voice is not the model's figure, or did not post once under a money source", { want, record, posted });
+        return { evidence: { want, posted, record } };
       });
     }
 

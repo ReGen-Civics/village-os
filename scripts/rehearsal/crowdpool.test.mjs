@@ -28,7 +28,10 @@ import {
   PEOPLE,
   readPack,
   roleValueMinorEstimate,
+  villageClock,
+  cashVoiceMinorExpected,
 } from "./crowdpool-pack.mjs";
+import { saveModelOnScratch, splitSchemaUrl } from "./valuation-model.mjs";
 import { assertRehearsalTarget, CROWDPOOL_SCHEMA_PREFIX, libraryPlan, lotsConfirmedOf, lotsHeld, lotsOf } from "./crowdpool-village.mjs";
 
 const SETTINGS = {
@@ -187,9 +190,68 @@ test("the real pack, when one is named, reads whole and lands every lot in a kno
   assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), pack.lots.length);
   const csv = csvObjects(lotCsv(pack.lots));
   assert.equal(csv.length, pack.lots.length);
-  const { settings } = campaignSettings(pack, { closesOn: "2027-03-01" });
+  const { settings, clock, valuationModel } = campaignSettings(pack, { closesOn: "2027-03-01" });
   assert.equal(settings.categories.length, Object.keys(counts).length);
   assert.ok(bandedRoles(pack.roles).length >= 1, "at least one role carries a recorded band");
+  // The pack states its own sum of minimums; the lots it carries must add up to it (R47: 122 places, $45.3M).
+  const stated = pack.settings?.derived?.valueTargetIfBlank_usd;
+  if (stated !== undefined) assert.equal(derivedValueTargetMinor(pack), stated * 100, "the lots' minimums do not sum to the pack's stated value target");
+  assert.ok(clock, "the pack names the village's clock");
+  if (valuationModel) assert.ok(valuationModel.currency && Number.isFinite(valuationModel.voicePerUnit), "the pack's valuation model has a currency and a Voice per unit");
+});
+
+test("the village's clock is the pack's season zone, else its village zone, else none", () => {
+  assert.equal(villageClock({ settings: { "season.timezone": "America/Costa_Rica", village: { timezone: "Europe/Lisbon" } } }), "America/Costa_Rica");
+  assert.equal(villageClock({ settings: { village: { timezone: "Europe/Lisbon" } } }), "Europe/Lisbon");
+  assert.equal(villageClock({ settings: {} }), null);
+  const { clock, valuationModel } = campaignSettings({ settings: { "season.timezone": "America/Costa_Rica", valuationModel: { version: 1, currency: "USD", voicePerUnit: 1 } }, lots: [], roles: [] });
+  assert.equal(clock, "America/Costa_Rica");
+  assert.deepEqual(valuationModel, { version: 1, currency: "USD", voicePerUnit: 1 });
+  assert.equal(campaignSettings({ settings: {}, lots: [], roles: [] }).valuationModel, null);
+});
+
+test("cash Voice expected from R36's words: $100 at 1 Voice per dollar and 10% is 10 Voice", () => {
+  assert.equal(cashVoiceMinorExpected({ amountMinor: 10_000, voicePerUnit: 1, pct: 10, voiceDecimals: 2 }), 1_000);
+  assert.equal(cashVoiceMinorExpected({ amountMinor: 7_500_000, voicePerUnit: 1, pct: 10, voiceDecimals: 2 }), 750_000, "the walk's first instalment, $75,000, is 7,500 Voice");
+  assert.equal(cashVoiceMinorExpected({ amountMinor: 1, voicePerUnit: 1, pct: 10, voiceDecimals: 2 }), 0, "a cent at 10% floors to nothing");
+  assert.equal(cashVoiceMinorExpected({ amountMinor: 10_000, voicePerUnit: 1, pct: 0, voiceDecimals: 2 }), 0, "a 0 dial earns none");
+  assert.equal(cashVoiceMinorExpected({ amountMinor: 10_000, voicePerUnit: undefined, pct: 10, voiceDecimals: 2 }), null);
+});
+
+test("the valuation model is saved only on a rehearsal scratch schema on this machine", async () => {
+  assert.deepEqual(splitSchemaUrl("mysql://root:pw@127.0.0.1:3307/village_rehearsal_crowdpool_walk"), { server: "mysql://root:pw@127.0.0.1:3307", schema: "village_rehearsal_crowdpool_walk" });
+  const model = { version: 1, currency: "USD", voicePerUnit: 1 };
+  await assert.rejects(saveModelOnScratch({ server: "mysql://root:pw@db.example.com:3306", schema: "village_rehearsal_x", model, actorId: null }), /this machine/);
+  await assert.rejects(saveModelOnScratch({ server: "mysql://root:pw@127.0.0.1:3307", schema: "railway", model, actorId: null }), /village_rehearsal/);
+});
+
+test("the save child loads the app's saveModelVersion and asks only the database it was handed", async () => {
+  // A loopback port nothing listens on: the child gets past every import and fails at its first query, there.
+  const net = await import("node:net");
+  const port = await new Promise((resolve) => {
+    const s = net.createServer().listen(0, "127.0.0.1", () => {
+      const p = s.address().port;
+      s.close(() => resolve(p));
+    });
+  });
+  // A whole model, so validateModel passes and the save reaches the database (a thin one is refused before it).
+  const model = {
+    version: 1,
+    currency: "USD",
+    tokens: { credits: "credits", equity: "earned-equity", voice: "village-voice" },
+    voicePerUnit: 1,
+    reward: { equityMatchPct: 100, creditsBonusPct: 10, defaultCashPct: 0 },
+    bands: [],
+    complexity: [{ key: "routine", label: "Routine", pct: 0 }],
+    responsibility: [{ key: "none", label: "None", pct: 0 }],
+    benefit: { maxPct: 25 },
+    voiceCapPerMemberPerMoon: null,
+    minQuestMinor: 500,
+    exchange: null,
+  };
+  const r = await saveModelOnScratch({ server: `mysql://root:pw@127.0.0.1:${port}`, schema: "village_rehearsal_probe", model, actorId: null });
+  assert.equal(r.ok, false);
+  assert.match(String(r.problems?.[0]), new RegExp(`ECONNREFUSED 127\\.0\\.0\\.1:${port}`), `the child asked some other database: ${JSON.stringify(r)}`);
 });
 
 // ── The walk's machinery (crowdpool-e2e.mjs) ─────────────────────────────────────────────────────────────────────

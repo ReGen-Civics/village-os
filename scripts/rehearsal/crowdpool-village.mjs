@@ -59,6 +59,7 @@ import { pathToFileURL } from "node:url";
 import mysql from "mysql2/promise";
 import { assertLocalBase, assertScratchDb } from "./guard.mjs";
 import { answersBeyondLoopback } from "./loopback.mjs";
+import { saveModelOnScratch } from "./valuation-model.mjs";
 import { bandedRoles, campaignSettings, CASH_VOICE_KEY, emailOf, lotCounts, lotCsv, PASSWORD, PEOPLE, readPack } from "./crowdpool-pack.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
@@ -449,7 +450,7 @@ async function main() {
   if (FRONT !== null && !(await portIsFree(FRONT))) throw new Error(`something already listens on 127.0.0.1:${FRONT}; is a walkable village already up? Its village.json names its pids`);
 
   const closesOn = opt("closes-on", new Date(Date.now() + 120 * 86_400_000).toISOString().slice(0, 10));
-  const { settings, dials, village, provisional } = campaignSettings(pack, { closesOn, legalSwitchOn: off ? false : undefined });
+  const { settings, dials, village, clock, valuationModel, provisional } = campaignSettings(pack, { closesOn, legalSwitchOn: off ? false : undefined });
   if (legalArg) provisional.push({ field: "cashTokensOn", value: dials.cashTokensOn, why: `--legal ${legalArg}: this run's own village, not the pack's setting` });
 
   fs.rmSync(OUT, { recursive: true, force: true });
@@ -543,6 +544,14 @@ async function main() {
     // 2. The village's own settings: its token's name, its zone, the visitor gate kept (R29 item 6, R32).
     if (village.tokenName) await attempt(`the equity token renamed ${village.tokenName}`, "PUT /api/admin/tokens/:slug", call("PUT", "/api/admin/tokens/earned-equity", { name: village.tokenName }, admin.token));
     if (village.timezone) await attempt("the village's zone", "PUT /api/admin/variables/org.all_hands_timezone", call("PUT", "/api/admin/variables/org.all_hands_timezone", { value: village.timezone }, admin.token));
+    // The village's clock (the pack's season.timezone): every crowdpool date reads villageTimezone(), the season
+    // document's zone, and the platform's is UTC until a village answers it. "This is right" is confirmTimezone.
+    if (clock) {
+      await attempt(`the village's clock ${clock} (the season document)`, "PUT /api/admin/seasons", call("PUT", "/api/admin/seasons", { cadence: "solstice-equinox", timezone: clock, seasons: [], confirmTimezone: true }, admin.token));
+      const read = await call("GET", "/api/admin/seasons", undefined, admin.token);
+      const ok = read.status === 200 && read.json?.timezone === clock && !!read.json?.timezoneAnswer;
+      steps.push({ what: `the village's clock reads ${clock}, answered`, route: "GET /api/admin/seasons", ok, status: read.status, answer: ok ? undefined : JSON.stringify({ timezone: read.json?.timezone ?? null, timezoneAnswer: read.json?.timezoneAnswer ?? null }).slice(0, 200) });
+    }
     await attempt("the visitor gate on", "PUT /api/admin/variables/entrance.required", call("PUT", "/api/admin/variables/entrance.required", { value: true }, admin.token));
 
     // 3. The recorded pay bands on their roles (the pack's roles.csv); every other role stays unbanded.
@@ -598,6 +607,21 @@ async function main() {
       "PUT /api/admin/brand",
       call("PUT", "/api/admin/brand", { project: { fiatCurrency: settings.currency } }, admin.token),
     );
+
+    // 5b3. The village's valuation model (the pack's valuationModel), saved before any cash is recorded: cash Voice is
+    // priced at the saved model's Voice per unit and waits at `none` while a village has none (K25). No route saves a
+    // model, so the app's own saveModelVersion writes it on the scratch schema (valuation-model.mjs), and the server
+    // must then read it back as every member does.
+    let valuation = null;
+    if (valuationModel) {
+      const saved = await saveModelOnScratch({ server, schema: SCHEMA, model: valuationModel, actorId: admin.id, note: "rehearsal (TEST DATA voicePerUnit)" }).catch((e) => ({ ok: false, problems: [String(e?.message ?? e)] }));
+      steps.push({ what: `the valuation model saved as version ${valuationModel.version ?? 1}, ${valuationModel.currency} at ${valuationModel.voicePerUnit} Voice per unit`, route: "saveModelVersion (server/lib/valuationStore.ts) on the scratch schema", ok: saved.ok === true && saved.version === (valuationModel.version ?? 1), status: saved.ok ? 200 : 0, answer: saved.ok ? undefined : JSON.stringify(saved.problems ?? saved).slice(0, 300) });
+      const read = await call("GET", "/api/valuation/model", undefined, admin.token);
+      const m = read.json?.model ?? null;
+      const readOk = read.status === 200 && Number(m?.version) === saved.version && m?.voicePerUnit === valuationModel.voicePerUnit && m?.currency === valuationModel.currency;
+      steps.push({ what: "the server prices with the saved model", route: "GET /api/valuation/model", ok: readOk, status: read.status, answer: readOk ? undefined : JSON.stringify({ version: m?.version ?? null, voicePerUnit: m?.voicePerUnit ?? null, currency: m?.currency ?? null }) });
+      valuation = { saved: saved.ok ? saved.stored : null, served: m ? { version: Number(m.version), currency: m.currency ?? null, voicePerUnit: m.voicePerUnit ?? null } : null };
+    }
 
     // 5c. The village's Game has started, as Amora's has. No token issues before a village's launch vote carries
     // (server/lib/gameStart.ts, R67), and that vote takes three founders, which a rehearsal does not have. So the one
@@ -672,6 +696,8 @@ async function main() {
       roles: { steward: stewardRole, signer: signerRole },
       heldBeforeOffer: { key: "mixed", units: heldUnits, minted: mint.status < 300 ? held ?? true : null },
       gameStart,
+      clock,
+      valuation,
       cashVoiceKey,
       conditions,
       people,

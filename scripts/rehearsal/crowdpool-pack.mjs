@@ -288,7 +288,27 @@ export function campaignSettings(pack, opts = {}) {
     cashTokensOn: legalSwitchOn,
     cashVoicePct: dials[CASH_VOICE_KEY] ?? null,
   };
-  return { settings, dials: dialValues, village: pack.settings?.village ?? {}, provisional };
+  return { settings, dials: dialValues, village: pack.settings?.village ?? {}, clock: villageClock(pack), valuationModel: pack.settings?.valuationModel ?? null, provisional };
+}
+
+/**
+ * The village's clock, the season document's zone every crowdpool date reads (`villageTimezone()`): the pack's
+ * `season.timezone`, else its village zone, else null (the platform's UTC stays, and dates read "UTC time").
+ */
+export function villageClock(pack) {
+  const s = pack.settings ?? {};
+  return s["season.timezone"] ?? s.season?.timezone ?? s.village?.timezone ?? null;
+}
+
+/**
+ * The Voice one cash record should earn, in Voice's minor units, worked out from R36's words and nothing of the
+ * app's: the cash in whole units of its currency, times the model's Voice per unit, at the village's percent,
+ * floored at Voice's decimals. The pack's README: $100 at 1 Voice per dollar and 10% is 10 Voice.
+ */
+export function cashVoiceMinorExpected({ amountMinor, cashDigits = 2, voicePerUnit, pct, voiceDecimals }) {
+  if (![amountMinor, voicePerUnit, pct, voiceDecimals].every(Number.isFinite)) return null;
+  const voice = (amountMinor / 10 ** cashDigits) * voicePerUnit * (pct / 100);
+  return Math.floor(voice * 10 ** voiceDecimals + 1e-9);
 }
 
 /**
