@@ -43,6 +43,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.96 (2026-12-14)
+
+### What changed for your village
+
+- **Nobody votes or comments on their own application, however the application is named.** The Gate's refusal now checks every form an application's reference can take.
+- **The erasure promise can name how long backups keep an earlier copy.** A village that knows its backup period sets it once (`BACKUP_COPY_DAYS` in `shared/backupRetention.ts`), and the line appears beside "Erase my details" on an applicant's page and "Delete my account" in a member's settings. Until it is set, nothing on any page changes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.95 (2026-12-14)
 
 ### What changed for your village
