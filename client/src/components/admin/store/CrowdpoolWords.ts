@@ -78,12 +78,38 @@ export const PROBLEM_PART: Record<SettingsProblem, "settings" | "lots"> = {
  */
 export function roomMoney(minor: number, currency: string, locale: string): string {
   const digits = exponentOf(currency);
-  if (digits === 0 || minor % 10 ** digits !== 0) return formatMoney(minor, currency, undefined, locale);
+  // Walk 4 (W29), MEMBER's rule: every figure a person reads is in whole units, rounded down unless it is asked or still
+  // needed (`wholeUpMinor`, which the caller applies first). Only the text rounds; the figure handed in keeps its cents.
+  const shown = wholeMinor(minor, currency);
   try {
-    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(minor / 10 ** digits);
+    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(shown / 10 ** digits);
   } catch {
-    return formatMoney(minor, currency, undefined, locale);
+    return formatMoney(shown, currency, undefined, locale);
   }
+}
+
+/**
+ * Walk 4 (W29), MEMBER's rule (`format.ts`): a figure a person reads, in whole units of the currency, rounded DOWN, so it
+ * never shows more than counts: what a part is worth, what a person brings, a total, a tally, a delivery. Integer
+ * arithmetic, so a negative figure rounds down too. The data and every comparison keep the exact minor units. PURE.
+ */
+export function wholeMinor(minor: number, currency: string): number {
+  if (!Number.isFinite(minor)) return minor;
+  const unit = 10 ** exponentOf(currency);
+  const rem = ((minor % unit) + unit) % unit;
+  return minor - rem;
+}
+
+/**
+ * Walk 4 (W29), MEMBER's rule: what is ASKED or STILL NEEDED (a minimum, a floor, the cash still needed, a place's share
+ * of it, a shortfall) in whole units rounded UP, so 40 cents short reads 1, never 0, and bringing the figure shown always
+ * meets it. PURE.
+ */
+export function wholeUpMinor(minor: number, currency: string): number {
+  if (!Number.isFinite(minor)) return minor;
+  const unit = 10 ** exponentOf(currency);
+  const rem = ((minor % unit) + unit) % unit;
+  return rem === 0 ? minor : minor - rem + unit;
 }
 
 export function useCrowdpoolWords(currency: string) {
@@ -91,6 +117,8 @@ export function useCrowdpoolWords(currency: string) {
   const locale = i18n.locale || "en";
   const money = (minor: number) =>
     currency ? roomMoney(minor, currency, locale) : t({ message: `${minor} (no currency set yet)`, context: "the Store, Crowdpool: an amount before the campaign has a currency" });
+  /** W29, MEMBER's rule: `money` writes whole units rounded down; `wholeUp`, what is asked or still needed, rounded up. */
+  const wholeUp = (minor: number) => (currency ? money(wholeUpMinor(minor, currency)) : money(minor));
   const count = (n: number) => n.toLocaleString(locale);
   /** A calendar day (YYYY-MM-DD, already the village's), written the site's way. */
   const day = (iso: string) => dayText(iso, locale);
@@ -126,14 +154,14 @@ export function useCrowdpoolWords(currency: string) {
       NOTHING_SHORTLISTED: () => t({ message: "Nothing is shortlisted yet.", context: "the Store, Crowdpool: why accept all is shut" }),
       VALUE_FLOOR_NOT_MET: () => {
         const have = money(f.valueHave);
-        const floor = money(f.valueFloor);
-        const gap = money(Math.max(0, f.valueFloor - f.valueHave));
+        const floor = wholeUp(f.valueFloor);
+        const gap = wholeUp(Math.max(0, f.valueFloor - f.valueHave));
         return t({ message: `Shortlisted value is ${have}, ${gap} short of the value floor of ${floor}.`, context: "the Store, Crowdpool: why accept all is shut" });
       },
       CASH_FLOOR_NOT_MET: () => {
         const have = money(f.cashHave);
-        const floor = money(f.cashFloor);
-        const gap = money(Math.max(0, f.cashFloor - f.cashHave));
+        const floor = wholeUp(f.cashFloor);
+        const gap = wholeUp(Math.max(0, f.cashFloor - f.cashHave));
         return t({ message: `Shortlisted cash is ${have}, ${gap} short of the cash floor of ${floor}.`, context: "the Store, Crowdpool: why accept all is shut" });
       },
       SHORTLISTED_OFFER_REFUSED: () => t({ message: "A shortlisted offer fails its own checks. Its card says which.", context: "the Store, Crowdpool: why accept all is shut" }),
@@ -208,6 +236,8 @@ export function useCrowdpoolWords(currency: string) {
       return issued
         ? t({ message: "Money in reversed it after it issued: its units were taken back, or stand as a debt", context: "the Store, Crowdpool: a delivery whose money-in record was reversed after it issued (K36 c)" })
         : t({ message: "Money in reversed it, so nothing issues for it", context: "the Store, Crowdpool: a delivery whose money-in record was reversed before it issued (K36 c)" });
+    if (h === "declined") return t({ message: "Money in declined it, so nothing issues for it", context: "the Store, Crowdpool: a delivery whose money-in record was declined (K39 e)" });
+    if (h === "disowned") return t({ message: "The person said it is not theirs, so nothing issues for it", context: "the Store, Crowdpool: a delivery whose money-in record the person disowned (K39 e)" });
     const flow: Record<string, string> = {
       "awaiting-money-in": t({ message: "Waits for the person's own yes and the second key", context: "the Store, Crowdpool: why a delivery's units wait" }),
       "rate-unset": t({ message: "Waits for the village's token rate", context: "the Store, Crowdpool: why a delivery's units wait" }),
@@ -317,7 +347,7 @@ export function useCrowdpoolWords(currency: string) {
       NO_CATEGORY: t({ message: "That category is not in this campaign any more. Read the lots again.", context: "the Store, Crowdpool: a press refused (K34)" }),
       BAD_DESCRIPTION: t({ message: "The description was refused as it stands. Read it again, and write prices and dates in words.", context: "the Store, Crowdpool: a press refused (K34)" }),
       VALUE_LOCKED_AT_CONFIRM: t({ message: "Its person confirmed against these values, so they hold. A change is a new offer, or an add-on valued on its own.", context: "the Store, Crowdpool: a press refused (K32)" }),
-      VALUE_REQUIRED_AFTER_ACCEPT: t({ message: "This offer is accepted, so a value it counts can be changed to another figure and never emptied: the person's yes needs every part valued. Nothing changed.", context: "the Store, Crowdpool: a press refused, a value cleared after acceptance (K36 b)" }),
+      VALUE_REQUIRED_AFTER_ACCEPT: t({ message: "This offer is accepted, so a value it counts can be changed to another figure above 0, and never emptied or set to 0: the person's yes needs every part valued. Nothing changed.", context: "the Store, Crowdpool: a press refused, a value cleared after acceptance (K36 b)" }),
       NO_OFFER: t({ message: "That offer is not on record any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       NOT_FOUND: t({ message: "That record is not on file any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       ACCEPT_THROUGH_ACCEPT_ALL: t({ message: "An offer is accepted through accept all, or by offering it a freed place.", context: "the Store, Crowdpool: a press refused" }),
@@ -443,7 +473,7 @@ export function useCrowdpoolWords(currency: string) {
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, moneyInState, moneyInStateOther, issueBusy, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
+  return { locale, money, wholeUp, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, moneyInState, moneyInStateOther, issueBusy, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;

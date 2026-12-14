@@ -21,7 +21,7 @@ import { BTN_SECONDARY, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { Offer, OfferPart, OfferState, ValueTable } from "@shared/crowdpool/model";
 import type { RefusalCode } from "@shared/crowdpool/checks";
 import { inTier } from "@shared/crowdpool/states";
-import { agreedValueCeiling, needsValuation } from "@shared/crowdpool/value";
+import { agreedValueCeiling, needsValuation, partCounts } from "@shared/crowdpool/value";
 import { agreePart, type BoardRead, type Pressed } from "./CrowdpoolApi";
 import { toMinor } from "./CrowdpoolSetup";
 import type { CrowdpoolWords } from "./CrowdpoolWords";
@@ -198,7 +198,10 @@ function PartValueBox({ token, board, w, reload, offer, part }: { token: string;
   const you = board.you.id;
   const max = ceiling.ceilingMinor!;
   const minor = toMinor(text, board.settings.currency);
-  const fits = minor !== null && Number.isFinite(minor) && minor >= 0 && minor <= max;
+  // K39 d (the coordinator, 14 Dec 2026): once the offer is accepted, 0 on a part that counts is a clear, which ENGINE
+  // refuses (`VALUE_REQUIRED_AFTER_ACCEPT`), so the box holds it back before the press.
+  const zeroRefused = offer.state === "accepted" && partCounts(part) && minor === 0;
+  const fits = minor !== null && Number.isFinite(minor) && minor >= 0 && minor <= max && !zeroRefused;
   const kindWord = w.part[part.kind];
   // K35 a: before the confirm, a value that changes (agreed, or a second key landing a proposed one) emails the person.
   // A proposal alone changes nothing counted until its second key, so it tells nobody.
@@ -275,7 +278,11 @@ function PartValueBox({ token, board, w, reload, offer, part }: { token: string;
               {ceiling.needsSecondKey ? t({ message: "Propose it", context: "the Store, Crowdpool: a button (K18)" }) : t({ message: "Agree it", context: "the Store, Crowdpool: a button (K18)" })}
             </button>
           </KitAct>
-          {text.trim() !== "" && !fits ? (
+          {zeroRefused ? (
+            <p className="w-full text-sm text-destructive" role="alert" data-crowdpool-part-value-zero={part.id}>
+              {t({ message: "Above 0: this offer is accepted, and the person's yes needs every part it counts valued.", context: "the Store, Crowdpool: 0 on a counted part after acceptance (K39 d)" })}
+            </p>
+          ) : text.trim() !== "" && !fits ? (
             <p className="w-full text-sm text-destructive" role="alert" data-crowdpool-part-value-over={part.id}>
               {t({ message: `Up to ${w.money(max)}, in whole digits.`, context: "the Store, Crowdpool: a value above its ceiling (K18)" })}
             </p>

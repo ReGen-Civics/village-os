@@ -333,7 +333,7 @@ function Tallies({ board, fig, w, go }: PartProps) {
         <KitTile
           id="crowdpool.value-floor"
           name={t({ message: "Shortlisted value against its floor", context: "the Store, Crowdpool: a meter" })}
-          value={<span data-crowdpool-meter="value">{t({ message: `${w.money(sl.valueMinor)} of ${w.money(floors.valueMinor)}`, context: "the Store, Crowdpool: a meter's value" })}</span>}
+          value={<span data-crowdpool-meter="value">{t({ message: `${w.money(sl.valueMinor)} of ${w.wholeUp(floors.valueMinor)}`, context: "the Store, Crowdpool: a meter's value" })}</span>}
           line={t({ message: "Accept all needs both floors", context: "the Store, Crowdpool: a meter's line" })}
           state="known"
           meter={{ value: sl.valueMinor, max: floors.valueMinor }}
@@ -344,7 +344,7 @@ function Tallies({ board, fig, w, go }: PartProps) {
         <KitTile
           id="crowdpool.cash-floor"
           name={t({ message: "Shortlisted cash against its floor", context: "the Store, Crowdpool: a meter" })}
-          value={<span data-crowdpool-meter="cash">{t({ message: `${w.money(sl.cashMinor)} of ${w.money(floors.cashMinor)}`, context: "the Store, Crowdpool: a meter's value" })}</span>}
+          value={<span data-crowdpool-meter="cash">{t({ message: `${w.money(sl.cashMinor)} of ${w.wholeUp(floors.cashMinor)}`, context: "the Store, Crowdpool: a meter's value" })}</span>}
           line={t({ message: "Cash is part of the value, never added to it", context: "the Store, Crowdpool: a meter's line" })}
           state="known"
           meter={{ value: sl.cashMinor, max: floors.cashMinor }}
@@ -410,7 +410,7 @@ function CashStillNeeded({ board, fig, w }: Pick<PartProps, "board" | "fig" | "w
         {t({ message: "The cash target less the cash pledged at each tier, never the cash that has arrived. Only stewards read it here, whatever the public floor.", context: "the Store, Crowdpool: what cash still needed is (K37 c)" })}
       </p>
       {tiers.map(([key, cash]) => {
-        const needed = w.money(cash.cashStillNeededMinor);
+        const needed = w.wholeUp(cash.cashStillNeededMinor);
         const open = t({ message: plural(cash.openPlaces, { one: "# open place", other: "# open places" }), context: "the Store, Crowdpool: a count of open places (K37 c)" });
         return (
           <div key={key} className="space-y-1" data-crowdpool-cash-needed-tier={key}>
@@ -421,8 +421,8 @@ function CashStillNeeded({ board, fig, w }: Pick<PartProps, "board" | "fig" | "w
               <ul className="space-y-1">
                 {sharesByCategory(cash.perLot, board.settings.categories).map((c) => {
                   const count = t({ message: plural(c.open, { one: "# open lot", other: "# open lots" }), context: "the Store, Crowdpool: a count of open lots (K37 c)" });
-                  const low = w.money(c.lowMinor);
-                  const high = w.money(c.highMinor);
+                  const low = w.wholeUp(c.lowMinor);
+                  const high = w.wholeUp(c.highMinor);
                   return (
                     <li key={c.categoryId} className={HINT} data-crowdpool-cash-share={`${key}:${c.categoryId}`}>
                       {c.lowMinor === c.highMinor
@@ -434,7 +434,7 @@ function CashStillNeeded({ board, fig, w }: Pick<PartProps, "board" | "fig" | "w
               </ul>
             ) : cash.perSeatMinor !== null ? (
               <p className={HINT} data-crowdpool-cash-share={`${key}:seat`}>
-                {t({ message: `${w.money(cash.perSeatMinor)} a place.`, context: "the Store, Crowdpool: each open place's cash share (K37 c)" })}
+                {t({ message: `${w.wholeUp(cash.perSeatMinor)} a place.`, context: "the Store, Crowdpool: each open place's cash share (K37 c)" })}
               </p>
             ) : null}
           </div>

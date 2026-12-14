@@ -96,7 +96,7 @@ export function LotsPart(props: PartProps) {
                 {drafts.map((l) => (
                   <li key={l.lot.id} className="text-sm text-foreground" data-crowdpool-draft-lot={l.lot.id}>
                     {l.lot.label} · {s.categories.find((c) => c.id === l.lot.categoryId)?.label ?? l.lot.categoryId}
-                    {l.minimumMinor !== null ? ` · ${w.money(l.minimumMinor)}` : ""} · {w.source[l.lot.source]}
+                    {l.minimumMinor !== null ? ` · ${w.wholeUp(l.minimumMinor)}` : ""} · {w.source[l.lot.source]}
                   </li>
                 ))}
               </ul>
@@ -119,7 +119,7 @@ export function LotsPart(props: PartProps) {
             s.categories.map((c) => {
               const lots = fig.lots.filter((l) => l.lot.categoryId === c.id && !l.draft);
               // The plural is the count phrase alone; the sentence says each value once, by name (the edit-words shape rule).
-              const minimum = w.money(c.minimumMinor);
+              const minimum = w.wholeUp(c.minimumMinor);
               const lotCount = t({ message: plural(lots.length, { one: "# lot", other: "# lots" }), context: "the Store, Crowdpool: a count of lots" });
               return (
                 <div key={c.id} className={`${CARD} space-y-3`} data-crowdpool-category={c.id}>
@@ -133,7 +133,7 @@ export function LotsPart(props: PartProps) {
                       <li key={l.lot.id} className="store-figure flex flex-wrap items-center justify-between gap-3" data-crowdpool-lot={l.lot.id} data-held={l.held}>
                         <span className="text-sm text-foreground">
                           {l.lot.label}
-                          {l.lot.minimumMinor !== null ? ` · ${t({ message: `priced on its own at ${w.money(l.lot.minimumMinor)}`, context: "the Store, Crowdpool: a lot with its own minimum" })}` : ""}
+                          {l.lot.minimumMinor !== null ? ` · ${t({ message: `priced on its own at ${w.wholeUp(l.lot.minimumMinor)}`, context: "the Store, Crowdpool: a lot with its own minimum" })}` : ""}
                           {l.lot.placeRef ? ` · ${t({ message: "on the map", context: "the Store, Crowdpool: a lot linked to a place" })}` : ""}
                         </span>
                         <span className="flex flex-wrap items-center gap-2">
@@ -240,7 +240,7 @@ function LotImportBox({ token, board, w, reload }: PartProps) {
           <ul className="space-y-1">
             {dry.categories.map((c) => (
               <li key={c.id} className={HINT}>
-                {t({ message: `${c.label}: minimum ${w.money(c.minimumMinor)}, ${dry.lots.filter((l) => l.categoryId === c.id).length} lots`, context: "the Store, Crowdpool: a dry run's category" })}
+                {t({ message: `${c.label}: minimum ${w.wholeUp(c.minimumMinor)}, ${dry.lots.filter((l) => l.categoryId === c.id).length} lots`, context: "the Store, Crowdpool: a dry run's category" })}
                 {c.description ? <span className="block text-foreground" data-crowdpool-dry-description={c.id}>{c.description}</span> : null}
               </li>
             ))}
@@ -250,8 +250,8 @@ function LotImportBox({ token, board, w, reload }: PartProps) {
             // amount, so the room says so before anything is kept. It warns; the steward decides.
             const floor = SANE_MINIMUM_WHOLE * 10 ** minorDigits(currency || undefined);
             const low = [
-              ...dry.categories.filter((c) => c.minimumMinor < floor).map((c) => `${c.label} (${w.money(c.minimumMinor)})`),
-              ...dry.lots.filter((l) => l.minimumMinor !== null && l.minimumMinor < floor).map((l) => `${l.label} (${w.money(l.minimumMinor!)})`),
+              ...dry.categories.filter((c) => c.minimumMinor < floor).map((c) => `${c.label} (${w.wholeUp(c.minimumMinor)})`),
+              ...dry.lots.filter((l) => l.minimumMinor !== null && l.minimumMinor < floor).map((l) => `${l.label} (${w.wholeUp(l.minimumMinor!)})`),
             ];
             return low.length ? (
               <p className="text-sm text-foreground" role="status" data-crowdpool-dry-low={low.length}>

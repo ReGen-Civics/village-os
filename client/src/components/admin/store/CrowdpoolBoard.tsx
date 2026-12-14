@@ -221,8 +221,8 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
       </ul>
 
       <p className="text-sm text-foreground" data-crowdpool-offer-total="">
-        {t({ message: `Value ${w.money(check.valueMinor)}, of it cash ${w.money(check.cashMinor)}, against a minimum of ${w.money(check.needValueMinor)}.`, context: "the Store, Crowdpool: an offer against its minimum" })}{" "}
-        {check.gapMinor > 0 ? t({ message: `${w.money(check.gapMinor)} short.`, context: "the Store, Crowdpool: an offer under its minimum" }) : null}
+        {t({ message: `Value ${w.money(check.valueMinor)}, of it cash ${w.money(check.cashMinor)}, against a minimum of ${w.wholeUp(check.needValueMinor)}.`, context: "the Store, Crowdpool: an offer against its minimum" })}{" "}
+        {check.gapMinor > 0 ? t({ message: `${w.wholeUp(check.gapMinor)} short.`, context: "the Store, Crowdpool: an offer under its minimum" }) : null}
       </p>
       {awaiting.size > 0 && value ? (
         <p className="text-sm text-foreground" data-crowdpool-offer-awaiting={Array.from(awaiting).join(" ")}>
@@ -641,7 +641,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
             {/* W20: "Still to gather: $0 of value and $0 of cash" says nothing, so it shows only while something is still to gather. */}
             {gapValue > 0 || gapCash > 0 ? (
               <p className={HINT} data-crowdpool-accept-gaps="">
-                {t({ message: `Still to gather: ${w.money(gapValue)} of value and ${w.money(gapCash)} of cash.`, context: "the Store, Crowdpool: the gaps to the floors" })}
+                {t({ message: `Still to gather: ${w.wholeUp(gapValue)} of value and ${w.wholeUp(gapCash)} of cash.`, context: "the Store, Crowdpool: the gaps to the floors" })}
               </p>
             ) : null}
           </>
@@ -692,7 +692,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
                     <li key={l.lot.id} className="space-y-1" data-crowdpool-board-lot={l.lot.id}>
                       <p className="text-sm text-foreground">
                         <span className="font-semibold">{l.lot.label}</span>
-                        {l.minimumMinor !== null ? ` · ${w.money(l.minimumMinor)}` : ""}
+                        {l.minimumMinor !== null ? ` · ${w.wholeUp(l.minimumMinor)}` : ""}
                         {" · "}
                         {holder ? t({ message: `held by ${namesOf(board, holder.id, w)} (${w.state[holder.state]})`, context: "the Store, Crowdpool: who holds a lot" }) : t({ message: "open", context: "the Store, Crowdpool: a lot nobody holds" })}
                       </p>
