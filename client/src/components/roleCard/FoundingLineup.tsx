@@ -208,6 +208,7 @@ export default function FoundingLineup({ roles, filled, fill = {}, view, onView,
                   cardSlot={cardSlot}
                   onOpen={() => onOpen(id)}
                   cardId={cardId}
+                  path={r.path}
                   noCeiling={noCeiling.includes(id)}
                   onCeilingSaved={onCeilingSaved}
                 />

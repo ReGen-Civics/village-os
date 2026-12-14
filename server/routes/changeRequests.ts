@@ -56,6 +56,7 @@ import { changeRequestStore, type ChangeRequestRow, type ChangeRequestStore, typ
 import { MODULES } from "../../shared/modules";
 import { REVIEW_DAYS_DEFAULT, REVIEW_DAYS_KEY, notePostProblem, powersTouchedBy, readiness, reviewEndsAt, type NoteKind } from "../../shared/changeRequestReview";
 import type { Capability } from "../../shared/capabilities";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 /** What the shared validator answers: refusals, and each change with the value it starts from. */
 export interface ValidationResult {
@@ -149,9 +150,9 @@ export function register(app: Express, deps: Deps): void {
   }
 
   /** Tells one member about somebody else's act. Never the person who did it. */
-  async function tellUser(userId: string | null, actorId: string, title: string, body: string, crId: string, dedupeKey: string): Promise<void> {
+  async function tellUser(userId: string | null, actorId: string, title: string, body: string, crId: string, dedupeKey: string, words?: NoticeWordsRef | null): Promise<void> {
     if (!userId || userId === actorId || !deps.notify) return;
-    await deps.notify({ userId, type: "change_request", title, body, link: changeRequestHref(crId), dedupeKey } as any).catch(() => undefined);
+    await deps.notify({ userId, type: "change_request", title, body, link: changeRequestHref(crId), dedupeKey, words } as any).catch(() => undefined);
   }
 
   async function signedIn(req: any, res: any): Promise<any | null> {
@@ -626,7 +627,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await store.addNote({ id, changeRequestId: cr.id, revision: cr.revision, kind: "edit", authorUserId: String(user.id), position: at, body, proposedItem }))) {
       return res.status(409).json({ error: "note_refused", message: "This change request is not in review any more." });
     }
-    await tellUser(cr.authorUserId, String(user.id), `A suggested edit on "${cr.title}"`, "Open the change request to take it in or turn it down.", cr.id, `cr-note:${id}`);
+    await tellUser(cr.authorUserId, String(user.id), `A suggested edit on "${cr.title}"`, "Open the change request to take it in or turn it down.", cr.id, `cr-note:${id}`, { key: "change.editSuggested", params: { title: cr.title } });
     res.status(201).json(await served((await store.byId(cr.id))!, String(user.id)));
   });
 
@@ -655,7 +656,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(409).json({ error: "out_of_date", message: "This change request changed since you opened it. Reload it to see what is there now." });
     }
     await store.settleNote(note.id, "taken_in");
-    await tellUser(note.authorUserId, String(user.id), `Your edit to "${cr.title}" was taken in`, "The review starts again with it.", cr.id, `cr-taken:${note.id}`);
+    await tellUser(note.authorUserId, String(user.id), `Your edit to "${cr.title}" was taken in`, "The review starts again with it.", cr.id, `cr-taken:${note.id}`, { key: "change.editTakenIn", params: { title: cr.title } });
     const after = (await store.byId(cr.id))!;
     await askReviewers(after);
     res.json(await served(after, String(user.id)));
@@ -676,7 +677,7 @@ export function register(app: Express, deps: Deps): void {
     }
     await store.addNote({ id: newId(), changeRequestId: cr.id, revision: cr.revision, kind: "answer", authorUserId: String(user.id), body: reason, answersNoteId: note.id });
     await store.settleNote(note.id, "turned_down");
-    await tellUser(note.authorUserId, String(user.id), `Your edit to "${cr.title}" was turned down`, reason, cr.id, `cr-turned:${note.id}`);
+    await tellUser(note.authorUserId, String(user.id), `Your edit to "${cr.title}" was turned down`, reason, cr.id, `cr-turned:${note.id}`, { key: "change.editTurnedDown", params: { title: cr.title } });
     res.json(await served((await store.byId(cr.id))!, String(user.id)));
   });
 
@@ -694,7 +695,7 @@ export function register(app: Express, deps: Deps): void {
     }
     await store.addNote({ id: newId(), changeRequestId: cr.id, revision: cr.revision, kind: "answer", authorUserId: String(user.id), body, answersNoteId: note.id });
     await store.settleNote(note.id, "answered");
-    await tellUser(note.authorUserId, String(user.id), `An answer on "${cr.title}"`, "Open the change request to read it.", cr.id, `cr-answer:${note.id}`);
+    await tellUser(note.authorUserId, String(user.id), `An answer on "${cr.title}"`, "Open the change request to read it.", cr.id, `cr-answer:${note.id}`, { key: "change.answerGiven", params: { title: cr.title } });
     res.json(await served((await store.byId(cr.id))!, String(user.id)));
   });
 }

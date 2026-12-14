@@ -90,6 +90,8 @@ import { withBookingPrefill } from "../../shared/calendarBooking";
 import { ROLE_SHORT_LABELS_VARIABLE, roleShortLabel } from "../../shared/roleShortLabel";
 import { FINAL_CALL_ROLE_VARIABLE, mayBookOf } from "../../shared/applicantOnboarding";
 import { refusalWords } from "./refuse";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
+import { readConversationOrder } from "../../shared/conversationOrder";
 
 /** The people holding the role the village names for the final call (`org.final_call_role`), or none when it names none. */
 export async function finalCallHolders(db: Db): Promise<string[]> {
@@ -712,7 +714,7 @@ export type ConversationListed = { roleId: string; role: string; label: string; 
 
 export type ReviewAnswer =
   | { ok: true; conversations: ConversationListed[] }
-  | { ok: false; status: number; error: string; code: "none" | "done" | "gone" };
+  | { ok: false; status: number; error: string; code: "none" | "done" | "gone" | "order" };
 
 /** The first season that begins after now, by name and first day: when a declined applicant may apply again. */
 function nextSeasonOf(deps: Pick<ReviewDeps, "calendar">, now: Date): { name: string | null; startsOn: string } | null {
@@ -723,6 +725,26 @@ function nextSeasonOf(deps: Pick<ReviewDeps, "calendar">, now: Date): { name: st
     .filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.startsOn) && x.startsOn > today)
     .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0];
   return next ?? null;
+}
+
+/**
+ * WHETHER AN INVITATION NOW WOULD CARRY A WAY TO BOOK WITH THIS ROLE (shared/conversationOrder.ts): the decide panel's
+ * warning when the inviter puts first a role nobody can book with. The same sources as `stepBookingOf` (the role's own
+ * link, else a holder's who has not stepped out and is not the applicant) and its review-window rule, read as if the
+ * invitation had gone: before it, `mayBookOf` keeps every link back, so `stepBookingOf` itself always answers none.
+ */
+export async function bookableOnInvite(db: Db, ref: string, roleIds: readonly string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (!roleIds.length) return out;
+  if (!repo.reviewWindowOpen(await repo.applicationDeadline(db, ref).catch(() => null), new Date())) return out;
+  const recused = new Set(await repo.recusedUsers(db, ref));
+  const applicant = (await confirmedDetail(db, ref))?.applicantUserId ?? null;
+  const urls = await repo.bookingUrlsById(db, [...roleIds]);
+  for (const roleId of roleIds) {
+    const holders = (await repo.liveHoldersOfRole(db, roleId)).filter((u) => !recused.has(u) && u !== applicant);
+    if (roleBookingFor(roleId, await repo.bookingLinksOfMembers(db, holders), urls.get(roleId) ?? null).links.length) out.add(roleId);
+  }
+  return out;
 }
 
 /** The application's conversations in order, by role name and minutes, each with how it is booked (`stepBookingOf`): what the invitation lists. */
@@ -779,15 +801,27 @@ async function answerable(db: Db, ref: string): Promise<Exclude<ReviewAnswer, { 
  * conversations goes straight to the circle's consent. The caller has already
  * checked who may answer; the invitation letter is the caller's to send.
  */
-export async function inviteToConversations(deps: ReviewDeps, ref: string, actorId: string): Promise<ReviewAnswer> {
+export async function inviteToConversations(deps: ReviewDeps, ref: string, actorId: string, opts: { order?: unknown } = {}): Promise<ReviewAnswer> {
   const pool = deps.getPool();
   const at = deps.now();
   const refused = await answerable(pool, ref);
   if (refused) return refused;
+  // THE INVITER'S ORDER (shared/conversationOrder.ts): read before anything is written, so a wrong list answers 400 and
+  // leaves the review unanswered. Read again on the locked rows below.
+  const asked = readConversationOrder(opts.order, await repo.interviewsOf(pool, ref));
+  if (!asked.ok) return { ok: false, status: 400, error: asked.problem, code: "order" };
   let opened: { position: number; roleId: string; minutes: number } | null = null;
   const won = await inTransaction(pool, async (conn) => {
-    if (!(await repo.stampStep(conn, { ref, kind: "review", at, actorUserId: actorId, detail: { answer: "invited" } }))) return false;
+    const rows = [...(await repo.interviewsOf(conn, ref, true))].sort((a, b) => a.position - b.position);
+    const order = readConversationOrder(opts.order, rows);
+    if (!order.ok) return false;
+    if (!(await repo.stampStep(conn, { ref, kind: "review", at, actorUserId: actorId, detail: { answer: "invited", ...(order.order ? { order: order.order } : {}) } }))) return false;
     await repo.stampStep(conn, { ref, kind: "first_reply", at, actorUserId: actorId });
+    if (order.order) {
+      const movable = rows.filter((i) => !i.final);
+      const byRole = new Map(movable.map((i) => [i.roleId, i]));
+      await repo.reorderInterviews(conn, ref, order.order.map((r) => byRole.get(r)!.id), movable.map((i) => i.position));
+    }
     const first = [...(await repo.interviewsOf(conn, ref, true))].sort((a, b) => a.position - b.position).find((i) => i.state === "waiting" && !i.final);
     if (first && (await repo.openInterview(conn, first.id, at))) opened = { position: first.position, roleId: first.roleId, minutes: first.minutes };
     return true;
@@ -1028,13 +1062,13 @@ export async function reviewClockTick(deps: ReviewDeps): Promise<TickSummary> {
   const out: TickSummary = { reminded: 0, due: 0, stale: 0 };
   const roleId = (deps.onboardingRole?.() ?? "").trim();
   const onboarding = roleId ? await repo.liveHoldersOfRole(pool, roleId) : [];
-  const tell = async (kind: "application_first_reply_due" | "application_stale", title: string, key: string, ref: string) => {
+  const tell = async (kind: "application_first_reply_due" | "application_stale", title: string, key: string, ref: string, words?: NoticeWordsRef | null) => {
     // Never the applicant's own account, even when they hold the welcoming role (QA round 5).
     const team: string[] = [];
     for (const userId of onboarding) if (!(await isTheApplicant(deps, ref, userId))) team.push(userId);
     if (team.length) {
       // The type is spelled out in the call, so the notification catalogue's producer scan sees both kinds.
-      for (const userId of team) await deps.notify({ userId, type: kind === "application_stale" ? "application_stale" : "application_first_reply_due", title, link: scorecardHref(ref), actorUserId: null, dedupeKey: `${key}:${userId}` });
+      for (const userId of team) await deps.notify({ userId, type: kind === "application_stale" ? "application_stale" : "application_first_reply_due", title, link: scorecardHref(ref), actorUserId: null, dedupeKey: `${key}:${userId}`, words });
     } else {
       await deps.notifyAdmins("governance", title, key, scorecardHref(ref));
     }
@@ -1047,16 +1081,16 @@ export async function reviewClockTick(deps: ReviewDeps): Promise<TickSummary> {
       // Reviewed first, the first reply IS our review's answer, and the reminder says what to do.
       const reviewed = (await confirmedDetail(pool, r.ref))?.reviewFirst === true;
       if (now >= firstReplyDueAt(r.confirmedAt, tz)) {
-        await tell("application_first_reply_due", reviewed ? REVIEW_WORDS.reviewDue(names) : REVIEW_WORDS.firstReplyDue(names), `app:${r.ref}:reply-due`, r.ref);
+        await tell("application_first_reply_due", reviewed ? REVIEW_WORDS.reviewDue(names) : REVIEW_WORDS.firstReplyDue(names), `app:${r.ref}:reply-due`, r.ref, reviewed ? { key: "application.reviewDue", params: { roles: names } } : { key: "application.firstReplyDue", params: { roles: names } });
         out.due++;
       } else if (now >= firstReplyReminderAt(r.confirmedAt, tz)) {
-        await tell("application_first_reply_due", reviewed ? REVIEW_WORDS.reviewReminder(names) : REVIEW_WORDS.firstReplyReminder(names), `app:${r.ref}:reply-reminder`, r.ref);
+        await tell("application_first_reply_due", reviewed ? REVIEW_WORDS.reviewReminder(names) : REVIEW_WORDS.firstReplyReminder(names), `app:${r.ref}:reply-reminder`, r.ref, reviewed ? { key: "application.reviewReminder", params: { roles: names } } : { key: "application.firstReplyReminder", params: { roles: names } });
         out.reminded++;
       }
     }
     if (isStale(r.lastAt, now)) {
       const bucket = Math.floor((now.getTime() - r.lastAt.getTime()) / (STALE_DAYS * 24 * 60 * 60 * 1000));
-      await tell("application_stale", REVIEW_WORDS.stale(names), `app:${r.ref}:stale:${r.lastAt.getTime()}:${bucket}`, r.ref);
+      await tell("application_stale", REVIEW_WORDS.stale(names), `app:${r.ref}:stale:${r.lastAt.getTime()}:${bucket}`, r.ref, { key: "application.proposalStale", params: { roles: names } });
       out.stale++;
     }
   }

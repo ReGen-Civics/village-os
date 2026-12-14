@@ -10,7 +10,8 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const ROLL_NOTICE_KEYS = {
-  "roll.agreementAdopted": { type: "governance", values: { title: "text" } },
+  "roll.agreementAdopted": { type: "governance", values: { title: "text", reviewAt: "day" } },
+  "roll.agreementAdoptedNoReview": { type: "governance", values: { title: "text" } },
   "roll.calledOff": { type: "ballot_withdrawn", values: { title: "text" } },
   "roll.divergenceMany": { type: "ballot_opened", values: { title: "text", count: "count", hours: "count" } },
   "roll.divergenceOne": { type: "ballot_opened", values: { title: "text", hours: "count" } },
@@ -20,6 +21,11 @@ export const ROLL_NOTICE_KEYS = {
 export const ROLL_NOTICE_MESSAGES = {
   "roll.agreementAdopted": {
     title: { message: "The village adopted an agreement: {title}", context: "notice roll, title" },
+    body: { message: "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member.", context: "notice roll, body" },
+  },
+  "roll.agreementAdoptedNoReview": {
+    title: { message: "The village adopted an agreement: {title}", context: "notice roll, title" },
+    body: { message: "It binds from today, exactly as written. No review date is set.", context: "notice roll, body" },
   },
   "roll.calledOff": {
     title: { message: "Called off: {title}", context: "notice roll, title" },

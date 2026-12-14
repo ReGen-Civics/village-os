@@ -14,6 +14,7 @@ import { CASH_NOTICE_WORDS } from "./cash";
 import { CHANGE_NOTICE_WORDS } from "./change";
 import { COMMS_NOTICE_WORDS } from "./comms";
 import { CONSENT_NOTICE_WORDS } from "./consent";
+import { CONTACT_NOTICE_WORDS } from "./contact";
 import { EMPTYLIST_NOTICE_WORDS } from "./emptylist";
 import { EXCHANGE_NOTICE_WORDS } from "./exchange";
 import { EXIT_NOTICE_WORDS } from "./exit";
@@ -39,6 +40,7 @@ import { THANKS_NOTICE_WORDS } from "./thanks";
 import { VENTURE_NOTICE_WORDS } from "./venture";
 import { VOTE_NOTICE_WORDS } from "./vote";
 import { WAITING_NOTICE_WORDS } from "./waiting";
+import { WALLET_NOTICE_WORDS } from "./wallet";
 import { WORDS_NOTICE_WORDS } from "./words";
 
 export const AREA_NOTICE_WORDS = {
@@ -54,6 +56,7 @@ export const AREA_NOTICE_WORDS = {
   ...CHANGE_NOTICE_WORDS,
   ...COMMS_NOTICE_WORDS,
   ...CONSENT_NOTICE_WORDS,
+  ...CONTACT_NOTICE_WORDS,
   ...EMPTYLIST_NOTICE_WORDS,
   ...EXCHANGE_NOTICE_WORDS,
   ...EXIT_NOTICE_WORDS,
@@ -79,5 +82,6 @@ export const AREA_NOTICE_WORDS = {
   ...VENTURE_NOTICE_WORDS,
   ...VOTE_NOTICE_WORDS,
   ...WAITING_NOTICE_WORDS,
+  ...WALLET_NOTICE_WORDS,
   ...WORDS_NOTICE_WORDS,
 } as const;

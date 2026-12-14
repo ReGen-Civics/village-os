@@ -14,10 +14,15 @@ export const APPLICATION_NOTICE_KEYS = {
   "application.closingWarning": { type: "application_stale", values: { roles: "text", days: "count" } },
   "application.conversationNotes": { type: "application_conversation_notes", values: { roles: "commaList" } },
   "application.conversationNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
+  "application.firstReplyDue": { type: "application_first_reply_due", values: { roles: "commaList" } },
+  "application.firstReplyReminder": { type: "application_first_reply_due", values: { roles: "commaList" } },
   "application.newInvitationAsked": { type: "application_new_invitation_asked", values: { roles: "commaList" } },
+  "application.proposalStale": { type: "application_stale", values: { roles: "commaList" } },
   "application.referenceNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
   "application.referencesAsked": { type: "application_references_asked", values: { roles: "commaList" } },
   "application.referencesIn": { type: "application_references_in", values: { roles: "commaList" } },
+  "application.reviewDue": { type: "application_first_reply_due", values: { roles: "commaList" } },
+  "application.reviewReminder": { type: "application_first_reply_due", values: { roles: "commaList" } },
   "application.turnWaiting": { type: "application_interview_turn", values: { applicant: "text", minutes: "count" } },
   "application.turnWaitingAnon": { type: "application_interview_turn", values: { minutes: "count" } },
 } as const satisfies Record<string, NoticeKeyDef>;
@@ -37,8 +42,17 @@ export const APPLICATION_NOTICE_MESSAGES = {
   "application.conversationNudge": {
     title: { message: "A conversation for {roles} has been open {days} days and is not written up yet", context: "notice application, title" },
   },
+  "application.firstReplyDue": {
+    title: { message: "A first reply is due for a proposal for {roles}", context: "notice application, title" },
+  },
+  "application.firstReplyReminder": {
+    title: { message: "A first reply is due tomorrow for {roles}", context: "notice application, title" },
+  },
   "application.newInvitationAsked": {
     title: { message: "An applicant for {roles} asked for a new invitation. Their first one expired.", context: "notice application, title" },
+  },
+  "application.proposalStale": {
+    title: { message: "A proposal for {roles} has not moved in 10 days", context: "notice application, title" },
   },
   "application.referenceNudge": {
     title: { message: "A reference for {roles} has waited {days} days for its follow-up", context: "notice application, title" },
@@ -49,6 +63,12 @@ export const APPLICATION_NOTICE_MESSAGES = {
   },
   "application.referencesIn": {
     title: { message: "References arrived for an application for {roles}. Claim the ones you will follow up.", context: "notice application, title" },
+  },
+  "application.reviewDue": {
+    title: { message: "An application for {roles} waits for our review: invite them to the conversations, or send the not-invited letter", context: "notice application, title" },
+  },
+  "application.reviewReminder": {
+    title: { message: "Our review is due tomorrow for an application for {roles}", context: "notice application, title" },
   },
   "application.turnWaiting": {
     title: { message: "{applicant} is waiting to talk with you for {minutes} minutes", context: "notice application, title" },

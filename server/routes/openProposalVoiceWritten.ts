@@ -22,12 +22,14 @@
  */
 import type { Pool } from "mysql2/promise";
 import { limitState as dbLimitState } from "../repos/rateHits";
-import { setVoiceWritten, type StoredOpenProposal } from "../repos/openProposals";
+import { setVoiceEnglish, setVoiceWritten, type StoredOpenProposal } from "../repos/openProposals";
 import { readVoiceNote } from "../lib/proposalFiles";
-import { transcribeTake, triedField, type ReadyProvider, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
-import type { VoiceNote, WrittenWords } from "../../shared/voiceNotes";
+import { transcribeTake, triedField, type ReadyProvider, type TranscribeAttempt, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
+import type { EnglishWords, VoiceNote, WrittenWords } from "../../shared/voiceNotes";
 import {
+  STORED_ENGLISH_WORDS,
   STORED_TRANSCRIBE_WORDS,
+  type EnglishRefusal,
   VOICE_TRANSCRIBE_STORED_PER_DAY,
   VOICE_TRANSCRIBE_STORED_PER_HOUR,
   VOICE_TRANSCRIBE_WAITING_MAX,
@@ -43,7 +45,7 @@ export interface StoredTranscribeDeps {
   limitState?: (key: string, max: number, windowMs: number) => Promise<"under" | "over" | "unavailable">;
   /** The providers the admin's choice asks now. */
   providers?: () => Promise<readonly ReadyProvider[]>;
-  /** The provider call; a suite hands in its own. */
+  /** The provider call; a suite hands in its own. An English version is the same call with `english` set. */
   transcribe?: (input: TranscribeInput) => Promise<TranscribeResult>;
   /** Where the run's one line goes. Absent: the server log. */
   log?: (line: string) => void;
@@ -98,9 +100,61 @@ export async function writeDownStored(deps: StoredTranscribeDeps, p: StoredOpenP
   log(`[voice-written] ${door} proposal=${p.id} recording=${note.id} seconds=${Math.round(note.seconds)} by=${got.ok ? got.by : "none"} result=${got.ok ? (got.text ? "written" : "no-words") : got.reason} ms=${ms}${why}`);
   if (!got.ok) return got.reason === "off" ? { status: 409, body: { ...refusalWords("open.writingRecordingsDownIsntSwitchedAdminSw", STORED_TRANSCRIBE_WORDS.off), on: false } } : { status: 503, body: { ...refusalWords("open.couldntWriteRecordingDownJustNowRecordin", STORED_TRANSCRIBE_WORDS.unavailable) } };
   if (!got.text) return { status: 200, body: { written: null, note: STORED_TRANSCRIBE_WORDS.heardNothing } };
-  const written: WrittenWords = { text: got.text, at: (deps.now ?? (() => new Date()))().toISOString(), by: got.by };
+  const written: WrittenWords = { text: got.text, at: (deps.now ?? (() => new Date()))().toISOString(), by: got.by, ...(got.lang ? { lang: got.lang } : {}) };
   if (!(await setVoiceWritten(deps.getPool(), p.id, note.id, written))) return { status: 404, body: { error: "not_found" } };
   return { status: 200, body: { written } };
+}
+
+/* ── "In English" ─────────────────────────────────────────────────────── */
+
+/** Why an English version failed, as the page says it: too long (a time limit), busy (the queue), or unavailable. */
+export function englishRefusalOf(tried: readonly TranscribeAttempt[] | undefined): EnglishRefusal {
+  if (tried?.some((a) => a.kind === "timeout" || a.code === "timeout")) return "tooLong";
+  if (tried?.length && tried.every((a) => a.kind === "busy")) return "busy";
+  return "unavailable";
+}
+
+const englishRefused = (status: number, why: EnglishRefusal): StoredOutcome => ({ status, body: { error: STORED_ENGLISH_WORDS[why], why } });
+
+/**
+ * AN ENGLISH VERSION OF ONE KEPT RECORDING (the lead, 11 Dec 2026: "need to be able to translate the spanish voice
+ * notes for me to be able to read them"; shared/voiceTranscribe.ts STORED_ENGLISH_WORDS). Made from the recording by
+ * the same services, in the same order, as writing it down, in their translate mode; so on this server's own Whisper
+ * the recording never leaves the server. Only for a recording already written down, and kept beside those words.
+ * A failure keeps the recording and the words as they were. The caller has already checked that this person may
+ * write the recording down.
+ */
+export async function englishStored(deps: StoredTranscribeDeps, p: StoredOpenProposal, note: VoiceNote, who: string, door: "admin" | "decider"): Promise<StoredOutcome> {
+  const log = deps.log ?? ((line: string) => console.info(line));
+  const providers = deps.providers ?? (async () => []);
+  const transcribe = deps.transcribe ?? (async (input: TranscribeInput) => transcribeTake(input, { providers: await providers() }));
+  if (!deps.proposalFileDir) return { status: 404, body: { error: "not_found" } };
+  const written = p.body.voice?.written?.[note.id];
+  if (!written?.text.trim()) return englishRefused(409, "notWritten");
+  if (!deps.transcribe && !(await providers()).length) return { status: 409, body: { ...refusalWords("open.writingRecordingsDownIsntSwitchedAdminSw", STORED_TRANSCRIBE_WORDS.off), on: false } };
+  const refused = await capsAllow(deps, who);
+  if (refused) {
+    log(`[voice-english] ${door} proposal=${p.id} recording=${note.id} result=capped`);
+    return refused;
+  }
+  const bytes = await readVoiceNote(deps.proposalFileDir, p.id, note);
+  if (!bytes) return { status: 404, body: { error: "not_found" } };
+  const started = Date.now();
+  const got = await transcribe({ bytes, kind: note.kind, english: true });
+  const ms = Date.now() - started;
+  const why = !got.ok && got.reason !== "off" && got.reason !== "cancelled" ? ` tried=${triedField(got.tried)}` : "";
+  log(`[voice-english] ${door} proposal=${p.id} recording=${note.id} seconds=${Math.round(note.seconds)} by=${got.ok ? got.by : "none"} result=${got.ok ? (got.text ? "english" : "no-words") : got.reason} ms=${ms}${why}`);
+  if (!got.ok) {
+    if (got.reason === "off") return { status: 409, body: { ...refusalWords("open.writingRecordingsDownIsntSwitchedAdminSw", STORED_TRANSCRIBE_WORDS.off), on: false } };
+    return englishRefused(503, englishRefusalOf(got.tried));
+  }
+  if (!got.text) return { status: 200, body: { english: null, note: STORED_TRANSCRIBE_WORDS.heardNothing } };
+  const english: EnglishWords = { text: got.text, at: (deps.now ?? (() => new Date()))().toISOString(), by: got.by };
+  // Kept only beside the very words it was made for: written down again meanwhile, it is not attached to the new ones.
+  const kept = await setVoiceEnglish(deps.getPool(), p.id, note.id, written.at, english);
+  if (kept === "gone") return { status: 404, body: { error: "not_found" } };
+  if (kept === "moved") return englishRefused(409, "unavailable");
+  return { status: 200, body: { english } };
 }
 
 /* ── "Transcribe all waiting" ───────────────────────────────────────────── */

@@ -127,8 +127,8 @@ export function badgeGrantCloser(deps: BadgeGrantCloserDeps): SubjectCloser {
     const out: CloseRouting = { applied: [], held: null, proposerTold: null };
     const pool = deps.getPool();
     const ask = parseBadgeGrantRef(b.subjectRef);
-    const told = (title: string, body: string, key: string) =>
-      deps.notify({ userId: b.openedBy, type: "governance", title, body, link: decisionLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}` });
+    const told = (title: string, body: string, key: string, words?: NoticeWordsRef | null) =>
+      deps.notify({ userId: b.openedBy, type: "governance", title, body, link: decisionLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}`, words });
     if (!ask) {
       out.held = "the ballot does not name a badge and a member this build can read";
       return out;
@@ -141,6 +141,7 @@ export function badgeGrantCloser(deps: BadgeGrantCloserDeps): SubjectCloser {
           ? "Nothing has changed. The ask can go to the village again whenever it is more gathered."
           : `${outcomeNote}\n\nNothing has changed, and the village can ask again.`,
         "badge-not-carried",
+        outcome === "no_quorum" ? { key: "governance.badgeVoteTooFew", params: { title: b.title } } : { key: "governance.badgeVoteNotCarried", params: { title: b.title, outcomeNote } },
       );
       return out;
     }

@@ -13,6 +13,7 @@ import type { GOVERNANCE_NOTICE_KEYS } from "@shared/noticeAreas/governance";
 export const GOVERNANCE_NOTICE_WORDS = {
   "governance.acceptedSuggestedChange": {
     title: msg({ message: "{accepter} accepted your suggested change to {label}", context: "notice governance, title" }),
+    body: msg({ message: "Suggested by {suggester}, accepted by {accepter}.", context: "notice governance, body" }),
   },
   "governance.applicationAdopted": {
     title: msg({ message: "Accepted: your proposal for {roles}", context: "notice governance, title" }),
@@ -48,6 +49,14 @@ export const GOVERNANCE_NOTICE_WORDS = {
     title: msg({ message: "{asker} asked you to co-sign a new village signing key", context: "notice governance, title" }),
     body: msg({ message: "The village has launched, so replacing the key other villages know this one by needs a second admin. Open Admin, Integrations to co-sign or decline it. If you did not expect this, decline it: an admin account may be in the wrong hands.", context: "notice governance, body" }),
   },
+  "governance.badgeVoteNotCarried": {
+    title: msg({ message: "The village did not carry this one: {title}", context: "notice governance, title" }),
+    body: msg({ message: "{outcomeNote}\n\nNothing has changed, and the village can ask again.", context: "notice governance, body" }),
+  },
+  "governance.badgeVoteTooFew": {
+    title: msg({ message: "Too few of the village voted: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Nothing has changed. The ask can go to the village again whenever it is more gathered.", context: "notice governance, body" }),
+  },
   "governance.declinedNewVillageSigning": {
     title: msg({ message: "{name} declined the new village signing key", context: "notice governance, title" }),
     body: msg({ message: "The village keeps its current key. Ask again from Admin, Integrations if it still needs replacing.", context: "notice governance, body" }),
@@ -55,6 +64,18 @@ export const GOVERNANCE_NOTICE_WORDS = {
   "governance.delegateLeft": {
     title: msg({ message: "The member you handed your voice to has left the village", context: "notice governance, title" }),
     body: msg({ message: "Your delegation has ended, so you decide your own votes again. A vote they had cast for you on an open ballot is no longer cast, and you can cast your own before it closes.", context: "notice governance, body" }),
+  },
+  "governance.exportAuthorised": {
+    title: msg({ message: "The village has authorised one copy of its database, for you to download", context: "notice governance, title" }),
+    body: msg({ message: "Download it from the decision page, once, while you hold the steward role. Every member is told when it goes.", context: "notice governance, body" }),
+  },
+  "governance.exportCarried": {
+    title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
+    body: msg({ message: "The steward it names may now download one copy.", context: "notice governance, body" }),
+  },
+  "governance.exportNotAuthorised": {
+    title: msg({ message: "The village did not authorise this export: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Nothing leaves.", context: "notice governance, body" }),
   },
   "governance.grantCarried": {
     title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
@@ -152,6 +173,11 @@ export const GOVERNANCE_NOTICE_WORDS = {
   },
   "governance.villageAdoptedAgreement": {
     title: msg({ message: "The village adopted this agreement: {title}", context: "notice governance, title" }),
+    body: msg({ message: "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member.", context: "notice governance, body" }),
+  },
+  "governance.villageAdoptedAgreementNoReview": {
+    title: msg({ message: "The village adopted this agreement: {title}", context: "notice governance, title" }),
+    body: msg({ message: "It binds from today, exactly as written. No review date is set.", context: "notice governance, body" }),
   },
   "governance.villageCarried": {
     title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
@@ -169,6 +195,10 @@ export const GOVERNANCE_NOTICE_WORDS = {
     title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
     body: msg({ message: "The governing purpose statement reads the new way from today, and every proposal opened after this answers to it.", context: "notice governance, body" }),
   },
+  "governance.villageCarriedNoLongerSits": {
+    title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
+    body: msg({ message: "{name} no longer sits in {who}.", context: "notice governance, body" }),
+  },
   "governance.villageCarriedOneVillage": {
     title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
     body: msg({ message: "{name} is one of this village's roles from today. It carries no powers yet, and the village decides each one it gets.", context: "notice governance, body" }),
@@ -176,6 +206,10 @@ export const GOVERNANCE_NOTICE_WORDS = {
   "governance.villageCarriedSitsToday": {
     title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
     body: msg({ message: "{name} sits in {who} from today until {endsOn}.", context: "notice governance, body" }),
+  },
+  "governance.villageCarriedThatMemberNoLongerSits": {
+    title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
+    body: msg({ message: "That member no longer sits in {who}.", context: "notice governance, body" }),
   },
   "governance.villageDidNotAdopt": {
     title: msg({ message: "The village did not adopt this agreement: {title}", context: "notice governance, title" }),

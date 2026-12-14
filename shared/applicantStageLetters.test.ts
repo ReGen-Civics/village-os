@@ -132,6 +132,11 @@ describe("the letters already on main, in the same shape (the lead, 27 Nov 2026)
     expect(l.text).toContain("Who acts next:\nYou book the time. Then Ops meets with you.");
     expect(l.text).not.toContain("cal.example.test/community");
     expect(l.text).not.toContain("decides by consent");
+    // With no link to book the first one, the letter never says "You book the time" (the rehearsal village, 10 Dec 2026).
+    const noLink = invitedLetter({ firstName: "Rowan", village: "V", roleNames: ["Lead Role"], statusLink: null, lang: "en", conversations: [{ role: "Operations Role", label: "Ops", minutes: 30 }] });
+    expect(noLink.text).toContain("We'll write to you with times for your first conversation, with Ops.");
+    expect(noLink.text).toContain("Who acts next:\nOps. They write to you with times, and then you meet.");
+    expect(noLink.text).not.toContain("You book the time");
   });
 
   it("the adoption letters: the start day, the all-hands with its link, who may start them sooner, who acts next", () => {

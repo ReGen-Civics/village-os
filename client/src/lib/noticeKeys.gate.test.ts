@@ -206,6 +206,10 @@ function problemsOfLeaf(site: NoticeSite, leaf: WordsLeaf, tables: Tables, proof
     out.push(`${at}: the body of "${w.key}": ${bodyAt.problem}`);
   } else if (!["absent", "opaque"].includes(bodyAt.leaf.part.kind)) {
     out.push(`${at}: this producer writes English in its body (${bodyAt.leaf.part.kind === "loose" ? "template" : bodyAt.leaf.part.kind}) and "${w.key}" carries none, so the bell would draw it in English under a translated title`);
+  } else if (site.body.resolved) {
+    // A body that is a NAME for a same-file const of English (`body: binds`) is English the producer writes all the same: a key with no body leaves it to the stored text.
+    const english = (n: PartTree): boolean => (n.kind === "if" ? english(n.yes) || english(n.no) : ["static", "template", "loose"].includes(n.part.kind));
+    if (english(site.body.resolved.tree)) out.push(`${at}: the body of this producer is English held in \`${site.body.src}\` and "${w.key}" carries none, so the bell, the email and the digest would read it in English under a translated title; give the key the body`);
   }
   return out;
 }
@@ -605,6 +609,94 @@ describe("the gate fails by name on a changed word (controls)", () => {
     const no = '{ key: "governance.orgDraftNotCarried", params: { title: b.title } }';
     const swapped = realProblems("server/lib/orgDraftDecide.ts", (t) => t.replace(few, "@@").replace(no, few).replace("@@", no));
     expect(swapped.join("\n")).toMatch(/the producer's title is "Too few of the village voted: \{title\}" but "governance\.orgDraftNotCarried" says "The village did not carry this one: \{title\}"/);
+  });
+
+  // A WRAPPER THAT PICKS THE NOTICE'S TYPE FROM ITS OWN PARAMETERS (`applicationReview.tell(kind, title, key, ref)`) sends the type each CALL names, so a key is held to the type of
+  // the call that carries it, and the helpers a call builds its title with are held by proofs.
+  it("reads the review clock's calls with the type each names, and passes the other four wrappers as written", () => {
+    for (const rel of ["server/lib/applicationReview.ts", "server/lib/badgeGrantCloser.ts", "server/lib/exportVotes.ts", "server/routes/changeRequests.ts"]) expect(realProblems(rel), rel).toEqual([]);
+  });
+
+  it("FAILS a stale-proposal key sent as a first-reply reminder (the type each call names is the key's), and the two reminder keys swapped", () => {
+    const stale = '{ key: "application.proposalStale", params: { roles: names } }';
+    const due = '{ key: "application.reviewDue", params: { roles: names } }';
+    const swapped = realProblems("server/lib/applicationReview.ts", (t) => t.replace(stale, "@@").replace(due, stale).replace("@@", due));
+    expect(swapped.join("\n")).toMatch(/"application\.reviewDue" is a application_first_reply_due notice, but this producer sends type "application_stale"/);
+    const guards = realProblems("server/lib/applicationReview.ts", (t) => t.replace('{ key: "application.reviewReminder", params: { roles: names } } : { key: "application.firstReplyReminder"', '{ key: "application.firstReplyReminder", params: { roles: names } } : { key: "application.reviewReminder"'));
+    expect(guards.join("\n")).toMatch(/"application\.firstReplyReminder" is named under \(reviewed\) but its proof says \(!\(reviewed\)\)/);
+  });
+
+  it("FAILS a changed word in the badge vote's body, in the export vote's title and in a change request's body", () => {
+    expect(realProblems("server/lib/badgeGrantCloser.ts", (t) => t.replace("The ask can go to the village again whenever it is more gathered.", "The ask can go back to the village."))[0]).toMatch(/the producer's body is .* but "governance\.badgeVoteTooFew" says/);
+    expect(realProblems("server/lib/exportVotes.ts", (t) => t.replace("The village did not authorise this export", "The village refused this export"))[0]).toMatch(/the producer's title is "The village refused this export: \{title\}" but "governance\.exportNotAuthorised" says/);
+    expect(realProblems("server/routes/changeRequests.ts", (t) => t.replace("The review starts again with it.", "The review begins again."))[0]).toMatch(/the producer's body is "The review begins again\." but "change\.editTakenIn" says "The review starts again with it\."/);
+  });
+
+  // THE GAP THE CONST LEVER CLOSED: a key that carries no body while its producer's body is a name for a same-file const of English (`body: binds`) left that English to the
+  // stored text, so a Spanish reader read it in English under a translated title. The gate now names such a key, and holds the body to the const's English when the key carries it.
+  it("passes the agreement vote and the suggestion's acceptance with their bodies, and FAILS a key that carries none for a body held in a const", () => {
+    expect(realProblems("server/lib/agreementCloser.ts")).toEqual([]);
+    expect(realProblems("server/routes/adminSuggestions.ts")).toEqual([]);
+    const text = fs.readFileSync(path.join(ROOT, "server/lib/agreementCloser.ts"), "utf8").replace(/\r\n/g, "\n");
+    const bare: Tables = { ...REAL, messages: { ...REAL.messages, "governance.villageAdoptedAgreementNoReview": { title: REAL.messages["governance.villageAdoptedAgreementNoReview"].title } } };
+    const p = problemsFor(text, bare);
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/the body of this producer is English held in `binds` and "governance\.villageAdoptedAgreementNoReview" carries none/);
+  });
+
+  it("FAILS a changed word in a body held in a const, in a ternary of two sentences and in a template", () => {
+    expect(realProblems("server/lib/agreementCloser.ts", (t) => t.replace("No review date is set.", "No date is set for a review."))[0]).toMatch(/the producer's body is "It binds from today, exactly as written\. No date is set for a review\." but "governance\.villageAdoptedAgreementNoReview" says "It binds from today, exactly as written\. No review date is set\."/);
+    expect(realProblems("server/lib/agreementCloser.ts", (t) => t.replace("and on that day the village reminds every present member", "and on that day the village reminds every member"))[0]).toMatch(/the producer's body is "It binds from today, exactly as written\. Its words name \{reviewAt\} as the day/);
+    expect(realProblems("server/routes/adminSuggestions.ts", (t) => t.replace("accepted by ${accepter}.", "approved by ${accepter}."))[0]).toMatch(/the producer's body is "Suggested by \{suggester\}, approved by \{accepter\}\." but "governance\.acceptedSuggestedChange" says "Suggested by \{suggester\}, accepted by \{accepter\}\."/);
+  });
+
+  it("FAILS the key for a review date sent when none is set, and the key for none sent when a date is set (the date's presence is the condition)", () => {
+    const withDate = '{ key: "governance.villageAdoptedAgreement", params: { title: stored.title, reviewAt: stored.reviewAt } }';
+    const without = '{ key: "governance.villageAdoptedAgreementNoReview", params: { title: stored.title } }';
+    const swapped = realProblems("server/lib/agreementCloser.ts", (t) => t.replace(withDate, "@@").replace(without, withDate).replace("@@", without));
+    expect(swapped.length).toBeGreaterThan(0);
+    expect(swapped.join("\n")).toMatch(/the producer's body is "It binds from today, exactly as written\. No review date is set\." but "governance\.villageAdoptedAgreement" says "It binds from today, exactly as written\. Its words name \{reviewAt\}/);
+    // the sentence that names a date, sent under the key that has no date to give it, holds a value no param carries
+    expect(swapped.join("\n")).toMatch(/the body holds an expression no param carries/);
+  });
+
+  // server/index.ts: the producers there carry words beside the English they write (nothing else moved). A clause a template adds when a value is there, and an English
+  // fallback written inside a template (`user.name ?? "Someone"`), are each keyed one whole sentence per case and held by a proof of the exact template text.
+  it("passes server/index.ts as written", () => {
+    expect(realProblems("server/index.ts")).toEqual([]);
+  });
+
+  it("FAILS a changed word in an index.ts notice a proof holds, in one a ternary of keys holds, and in one the gate reads whole", () => {
+    expect(realProblems("server/index.ts", (t) => t.split("wants to connect${role ?").join("wants to link up${role ?"))[0]).toMatch(/the producer's title is written as `.*wants to link up.*` but the proof of "contact\.wantsToConnect(About)?" names/);
+    expect(realProblems("server/index.ts", (t) => t.replace('"Someone thanked you"', '"Somebody thanked you"'))[0]).toMatch(/the producer's title is "Somebody thanked you" but "thanks\.someoneThanked" says "Someone thanked you"/);
+    expect(realProblems("server/index.ts", (t) => t.split("${firstName(user.name)} sent you appreciation").join("${firstName(user.name)} sent you thanks"))[0]).toMatch(/the producer's title is "\{name\} sent you thanks" but "thanks\.sentAppreciation" says "\{name\} sent you appreciation"/);
+  });
+
+  it("FAILS the key for a named sender sent when the sender has no name, and a library digest keyed on the wrong clause", () => {
+    const named = '{ key: "wallet.sentToYou", params: { name: user.name, amount: fromLedgerUnits(slug, n), tokenName: tokenDef(slug)?.name ?? slug } }';
+    const anon = '{ key: "wallet.someoneSentToYou", params: { amount: fromLedgerUnits(slug, n), tokenName: tokenDef(slug)?.name ?? slug } }';
+    const swapped = realProblems("server/index.ts", (t) => t.replace(named, "@@").replace(anon, named).replace("@@", anon));
+    expect(swapped.join("\n")).toMatch(/"wallet\.someoneSentToYou" is named under \(user\.name != null\) but its proof says \(!\(user\.name != null\)\)/);
+    const digest = realProblems("server/index.ts", (t) => t.replace("stalled.length ? { key: \"alert.libraryDigestStalled\"", "overdue.length ? { key: \"alert.libraryDigestStalled\""));
+    expect(digest.join("\n")).toMatch(/"alert\.libraryDigestStalled" is named under \(overdue\.length\) but its proof says \(stalled\.length\)/);
+  });
+
+  // A FORWARDER (`(type, title, key, link, except, about) => notifyAdmins(type, title, key, link, except, about)`) hands every argument it was given straight on, so it writes no notice:
+  // the `words` its callers pass ride in the `about` it forwards, and it is not a producer. A lambda that drops `about`, or hands on some of its arguments, still is.
+  it("does not read a forwarder as a producer, and still reads a lambda that drops the options a caller would carry words in", () => {
+    const forward = "const deps = { notifyAdmins: async (type, title, key, link, except, about) => { await notifyAdmins(type, title, key, link, except, about); } };";
+    expect(scanNoticeSites(forward, "server/x.ts").sites).toHaveLength(0);
+    const drops = "const deps = { notifyAdmins: (title, key) => notifyAdmins(\"governance\", title, key) };";
+    expect((scanNoticeSites(drops, "server/x.ts").sites as NoticeSite[]).map((s) => s.shape)).toEqual(["admins"]);
+    const five = "const deps = { notifyAdmins: (type, title, key, link, except) => notifyAdmins(type, title, key, link, except) };";
+    expect(scanNoticeSites(five, "server/x.ts").sites).toHaveLength(1);
+  });
+
+  it("FAILS a changed word in the reversed-payment alert, and a clause keyed under the wrong nested condition", () => {
+    expect(realProblems("server/index.ts", (t) => t.replace("this period was charged but never delivered`", "this period never delivered anything`"))[0]).toMatch(/the producer's title is written as `.*this period never delivered anything.*` but the proof of "alert\.paymentReversed(NothingToClaw|ClawedBack)?" names/);
+    const claw = '(wasDelivered ? { key: "alert.paymentReversedClawedBack"';
+    const swapped = realProblems("server/index.ts", (t) => t.replace(claw, '(!wasDelivered ? { key: "alert.paymentReversedClawedBack"'));
+    expect(swapped.join("\n")).toMatch(/the producer branches on \(wasDelivered\) but its words branch on \(!wasDelivered\)|"alert\.paymentReversedClawedBack" is named under/);
   });
 
   // A TITLE OR BODY THAT IS A NAME for a same-file const of English (`const title = ...`, `export const TOOK_EFFECT_BODY = "..."`) is read through the const, so the

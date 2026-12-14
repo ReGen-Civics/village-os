@@ -58,7 +58,7 @@ describe("the coming-soon roles", () => {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ben@example.org" } });
     fireEvent.click(screen.getByRole("button", { name: "Notify me" }));
     await waitFor(() => expect(document.querySelector("[data-waitlist-done]")?.textContent).toBe("Thank you. Your details are saved. We will write when the role opens."));
-    expect(JSON.parse(String((fetchMock.mock.calls[0] as any)[1].body))).toEqual({ email: "ben@example.org", whatsapp: "", roleIds: ["garden"], consent: true });
+    expect(JSON.parse(String((fetchMock.mock.calls[0] as any)[1].body))).toEqual({ email: "ben@example.org", whatsapp: "", roleIds: ["garden"], consent: true, locale: "en" });
   });
 
   it("a person who unticks the box still joins, sends consent false, and is told plainly no letter comes", async () => {

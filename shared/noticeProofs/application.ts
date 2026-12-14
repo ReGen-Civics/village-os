@@ -7,6 +7,11 @@
 import type { NoticeProof } from "./noticeProof";
 
 export const APPLICATION_NOTICE_PROOFS = {
+  "application.firstReplyDue": { title: { src: "REVIEW_WORDS.firstReplyDue(names)", guards: ["!(reviewed)"] }, params: { roles: "names" } },
+  "application.firstReplyReminder": { title: { src: "REVIEW_WORDS.firstReplyReminder(names)", guards: ["!(reviewed)"] }, params: { roles: "names" } },
+  "application.proposalStale": { title: { src: "REVIEW_WORDS.stale(names)" }, params: { roles: "names" } },
+  "application.reviewDue": { title: { src: "REVIEW_WORDS.reviewDue(names)", guards: ["reviewed"] }, params: { roles: "names" } },
+  "application.reviewReminder": { title: { src: "REVIEW_WORDS.reviewReminder(names)", guards: ["reviewed"] }, params: { roles: "names" } },
   "application.arrived": {
     title: { src: "REVIEW_WORDS.arrived(names)" },
     body: { src: "REVIEW_WORDS.consentWaitsForInterviews" },

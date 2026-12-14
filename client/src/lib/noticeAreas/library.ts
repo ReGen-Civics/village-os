@@ -14,6 +14,12 @@ export const LIBRARY_NOTICE_WORDS = {
   "library.creditDonation": {
     title: msg({ message: "{award} library credit(s) for your donation, thank you", context: "notice library, title" }),
   },
+  "library.deadlineSettled": {
+    title: msg({ message: "\"{itemName}\" settled at the deadline: {released} credit(s) released", context: "notice library, title" }),
+  },
+  "library.deadlineSettledWear": {
+    title: msg({ message: "\"{itemName}\" settled at the deadline: {released} credit(s) released, {wearFee} wear", context: "notice library, title" }),
+  },
   "library.overdue": {
     title: msg({ message: "\"{itemName}\" was due {daysOver} day(s) ago, bring it home", context: "notice library, title" }),
   },

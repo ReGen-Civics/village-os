@@ -10,7 +10,7 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const GOVERNANCE_NOTICE_KEYS = {
-  "governance.acceptedSuggestedChange": { type: "governance", values: { accepter: "text", label: "text" } },
+  "governance.acceptedSuggestedChange": { type: "governance", values: { accepter: "text", label: "text", suggester: "text" } },
   "governance.applicationAdopted": { type: "governance", values: { roles: "list" } },
   "governance.applicationAdoptedNoRole": { type: "governance", values: {} },
   "governance.applicationHeldFull": { type: "governance", values: { roles: "list" } },
@@ -21,8 +21,13 @@ export const GOVERNANCE_NOTICE_KEYS = {
   "governance.applicationWaitingNoRole": { type: "governance", values: {} },
   "governance.askedCoSignKey": { type: "governance", values: { name: "text", what: "text" } },
   "governance.askedCoSignNew": { type: "governance", values: { asker: "text" } },
+  "governance.badgeVoteNotCarried": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.badgeVoteTooFew": { type: "governance", values: { title: "text" } },
   "governance.declinedNewVillageSigning": { type: "governance", values: { name: "text" } },
   "governance.delegateLeft": { type: "governance", values: {} },
+  "governance.exportAuthorised": { type: "governance", values: {} },
+  "governance.exportCarried": { type: "governance", values: { title: "text" } },
+  "governance.exportNotAuthorised": { type: "governance", values: { title: "text" } },
   "governance.grantCarried": { type: "governance", values: { title: "text" } },
   "governance.grantNotCarried": { type: "governance", values: { title: "text" } },
   "governance.grantTooFew": { type: "governance", values: { title: "text" } },
@@ -48,13 +53,16 @@ export const GOVERNANCE_NOTICE_KEYS = {
   "governance.tooFewVillageVotedNothingAdopted": { type: "governance", values: { title: "text" } },
   "governance.tooFewVillageVotedNothingChanged": { type: "governance", values: { title: "text" } },
   "governance.tooFewVillageVotedReturn": { type: "governance", values: { title: "text" } },
-  "governance.villageAdoptedAgreement": { type: "governance", values: { title: "text" } },
+  "governance.villageAdoptedAgreement": { type: "governance", values: { title: "text", reviewAt: "day" } },
+  "governance.villageAdoptedAgreementNoReview": { type: "governance", values: { title: "text" } },
   "governance.villageCarried": { type: "governance", values: { title: "text", who: "text", what: "text" } },
   "governance.villageCarriedConflictAgreement": { type: "governance", values: { title: "text" } },
   "governance.villageCarriedExitPolicy": { type: "governance", values: { title: "text" } },
   "governance.villageCarriedGoverningPurpose": { type: "governance", values: { title: "text" } },
+  "governance.villageCarriedNoLongerSits": { type: "governance", values: { title: "text", name: "text", who: "text" } },
   "governance.villageCarriedOneVillage": { type: "governance", values: { title: "text", name: "text" } },
   "governance.villageCarriedSitsToday": { type: "governance", values: { title: "text", name: "text", who: "text", endsOn: "day" } },
+  "governance.villageCarriedThatMemberNoLongerSits": { type: "governance", values: { title: "text", who: "text" } },
   "governance.villageDidNotAdopt": { type: "governance", values: { title: "text", outcomeNote: "text" } },
   "governance.villageDidNotCarry": { type: "governance", values: { title: "text", outcomeNote: "text" } },
   "governance.villageDidNotCarryConflictAgreement": { type: "governance", values: { title: "text", outcomeNote: "text" } },
@@ -79,6 +87,7 @@ export const GOVERNANCE_NOTICE_KEYS = {
 export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.acceptedSuggestedChange": {
     title: { message: "{accepter} accepted your suggested change to {label}", context: "notice governance, title" },
+    body: { message: "Suggested by {suggester}, accepted by {accepter}.", context: "notice governance, body" },
   },
   "governance.applicationAdopted": {
     title: { message: "Accepted: your proposal for {roles}", context: "notice governance, title" },
@@ -114,6 +123,14 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
     title: { message: "{asker} asked you to co-sign a new village signing key", context: "notice governance, title" },
     body: { message: "The village has launched, so replacing the key other villages know this one by needs a second admin. Open Admin, Integrations to co-sign or decline it. If you did not expect this, decline it: an admin account may be in the wrong hands.", context: "notice governance, body" },
   },
+  "governance.badgeVoteNotCarried": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nNothing has changed, and the village can ask again.", context: "notice governance, body" },
+  },
+  "governance.badgeVoteTooFew": {
+    title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
+    body: { message: "Nothing has changed. The ask can go to the village again whenever it is more gathered.", context: "notice governance, body" },
+  },
   "governance.declinedNewVillageSigning": {
     title: { message: "{name} declined the new village signing key", context: "notice governance, title" },
     body: { message: "The village keeps its current key. Ask again from Admin, Integrations if it still needs replacing.", context: "notice governance, body" },
@@ -121,6 +138,18 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.delegateLeft": {
     title: { message: "The member you handed your voice to has left the village", context: "notice governance, title" },
     body: { message: "Your delegation has ended, so you decide your own votes again. A vote they had cast for you on an open ballot is no longer cast, and you can cast your own before it closes.", context: "notice governance, body" },
+  },
+  "governance.exportAuthorised": {
+    title: { message: "The village has authorised one copy of its database, for you to download", context: "notice governance, title" },
+    body: { message: "Download it from the decision page, once, while you hold the steward role. Every member is told when it goes.", context: "notice governance, body" },
+  },
+  "governance.exportCarried": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "The steward it names may now download one copy.", context: "notice governance, body" },
+  },
+  "governance.exportNotAuthorised": {
+    title: { message: "The village did not authorise this export: {title}", context: "notice governance, title" },
+    body: { message: "Nothing leaves.", context: "notice governance, body" },
   },
   "governance.grantCarried": {
     title: { message: "The village carried this: {title}", context: "notice governance, title" },
@@ -218,6 +247,11 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   },
   "governance.villageAdoptedAgreement": {
     title: { message: "The village adopted this agreement: {title}", context: "notice governance, title" },
+    body: { message: "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member.", context: "notice governance, body" },
+  },
+  "governance.villageAdoptedAgreementNoReview": {
+    title: { message: "The village adopted this agreement: {title}", context: "notice governance, title" },
+    body: { message: "It binds from today, exactly as written. No review date is set.", context: "notice governance, body" },
   },
   "governance.villageCarried": {
     title: { message: "The village carried this: {title}", context: "notice governance, title" },
@@ -235,6 +269,10 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
     title: { message: "The village carried this: {title}", context: "notice governance, title" },
     body: { message: "The governing purpose statement reads the new way from today, and every proposal opened after this answers to it.", context: "notice governance, body" },
   },
+  "governance.villageCarriedNoLongerSits": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "{name} no longer sits in {who}.", context: "notice governance, body" },
+  },
   "governance.villageCarriedOneVillage": {
     title: { message: "The village carried this: {title}", context: "notice governance, title" },
     body: { message: "{name} is one of this village's roles from today. It carries no powers yet, and the village decides each one it gets.", context: "notice governance, body" },
@@ -242,6 +280,10 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.villageCarriedSitsToday": {
     title: { message: "The village carried this: {title}", context: "notice governance, title" },
     body: { message: "{name} sits in {who} from today until {endsOn}.", context: "notice governance, body" },
+  },
+  "governance.villageCarriedThatMemberNoLongerSits": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "That member no longer sits in {who}.", context: "notice governance, body" },
   },
   "governance.villageDidNotAdopt": {
     title: { message: "The village did not adopt this agreement: {title}", context: "notice governance, title" },
