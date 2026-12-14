@@ -1240,6 +1240,44 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(await declinedMoneyInAmong(pool, [early.id, declined.id])).toEqual([expect.objectContaining({ id: declined.id })]);
     });
 
+    it("records a delivery again after a decline for the wrong amount, and the new record issues as any other (K41 c)", async () => {
+      flags.cashOn = true;
+      const deliveryRef = `dlv-${randomUUID()}`;
+      const facts = { kind: "contribution" as const, form: "goods" as const, channel: "other" as const, earmark: "campaign:c-again", deliveryRef, receiptRef: `crowdpool:delivery:${deliveryRef}` };
+      const wrong = await confirmed({ ...facts, amountMinor: 500_00 });
+      expect((await declineMoneyIn(pool, { id: wrong.id, signerId: SIGNER, signoffHolders: HOLDERS, reason: "the wrong amount" })).ok).toBe(true);
+      const again = await recordMoneyIn(pool, input({ ...facts, userId: wrong.userId, amountMinor: 450_00 }));
+      expect(again).toMatchObject({ ok: true, duplicate: false, record: { status: "awaiting_holder_yes", amountMinor: 450_00 } });
+      if (!again.ok) return;
+      expect(again.record.id).not.toBe(wrong.id);
+      expect(await confirmMoneyIn(pool, { id: again.record.id, userId: wrong.userId, fingerprint: again.record.fingerprint })).toMatchObject({ ok: true });
+      expect(await signOffMoneyIn(pool, { id: again.record.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+      expect(await rowsUnder(again.record.postingKey)).toHaveLength(1);
+      // The declined record stays as it was, history with nothing posted.
+      expect(await moneyInRecord(pool, wrong.id)).toMatchObject({ status: "declined", amountMinor: 500_00 });
+      expect(await rowsUnder(wrong.postingKey)).toEqual([]);
+      await conserves();
+    });
+
+    it("records a delivery again after its person disowned it while held, and the new record issues once cash is on (K41 c)", async () => {
+      const deliveryRef = `dlv-${randomUUID()}`;
+      const facts = { kind: "contribution" as const, earmark: "campaign:c-again", deliveryRef, receiptRef: `crowdpool:delivery:${deliveryRef}` };
+      const first = await confirmed(facts);
+      await signOffMoneyIn(pool, { id: first.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      expect((await moneyInRecord(pool, first.id))?.status).toBe("held");
+      expect((await disownMoneyIn(pool, { id: first.id, userId: first.userId, reason: "it never left my bank" })).ok).toBe(true);
+      flags.cashOn = true;
+      const again = await recordMoneyIn(pool, input({ ...facts, userId: first.userId }));
+      expect(again).toMatchObject({ ok: true, duplicate: false });
+      if (!again.ok) return;
+      expect(await confirmMoneyIn(pool, { id: again.record.id, userId: first.userId, fingerprint: again.record.fingerprint })).toMatchObject({ ok: true });
+      expect(await signOffMoneyIn(pool, { id: again.record.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+      expect(await moneyInRecord(pool, first.id)).toMatchObject({ status: "disowned" });
+      expect(await rowsUnder(first.postingKey)).toEqual([]);
+      expect(await rowsUnder(again.record.postingKey)).toHaveLength(1);
+      await conserves();
+    });
+
     it("is idempotent on its reference and refuses to re-use a released one", async () => {
       const who = await holderOf(100);
       const account = memberAccount(who);

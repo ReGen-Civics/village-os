@@ -9,6 +9,10 @@
  *   POST /api/admin/crowdpool/money-in/:id/decline        {reason}: a sign-off holder's no, before it issues
  *   POST /api/admin/crowdpool/money-in/:id/write-off      {note}: K24, the first or the second steward's press
  *   POST /api/admin/crowdpool/money-in/:id/restate-voice  {basisMinor}: K25, the first or the second steward's press
+ *   POST /api/crowdpool/money-in/not-mine                 {fingerprint, reason?}: K41 d, the person's own "not mine"
+ *
+ * The last is the person's door, not a steward's: signed in, on their own record only, found by the fingerprint they
+ * were shown beside their yes. It asks no capability.
  *
  * WHO. Each route mounts behind `requireModule("crowdpool")` itself and asks the one capability gate for
  * `crowdpool.manage` (`guardCapability`, which answers 401 or 403 itself) before it reads anything. Reverse and
@@ -33,8 +37,10 @@ import { requireModule } from "../lib/modules";
 import {
   cashTokensOn,
   declineMoneyIn,
+  disownMoneyIn,
   heldMoneyInCounts,
   moneyInDebts,
+  moneyInFor,
   moneyInRecord,
   pressMoneyInRestatement,
   pressMoneyInWriteOff,
@@ -56,6 +62,8 @@ export interface MoneyInRouteSeam {
   declineMoneyIn: typeof declineMoneyIn;
   pressMoneyInWriteOff: typeof pressMoneyInWriteOff;
   pressMoneyInRestatement: typeof pressMoneyInRestatement;
+  moneyInFor: typeof moneyInFor;
+  disownMoneyIn: typeof disownMoneyIn;
 }
 
 export const MONEY_IN_SEAM: MoneyInRouteSeam = {
@@ -67,6 +75,8 @@ export const MONEY_IN_SEAM: MoneyInRouteSeam = {
   declineMoneyIn,
   pressMoneyInWriteOff,
   pressMoneyInRestatement,
+  moneyInFor,
+  disownMoneyIn,
 };
 
 export interface CrowdpoolMoneyInRouteDeps {
@@ -217,6 +227,28 @@ export function registerCrowdpoolMoneyInRoutes(app: Express, deps: CrowdpoolMone
       const signoffHolders = await deps.liveHoldersOf(CASH_KEY);
       const r = await seam.declineMoneyIn(deps.getPool(), { id, signerId: me.id, signoffHolders, reason, now: deps.now() });
       return r.ok ? res.json({ ok: true, duplicate: r.duplicate, record: r.record }) : refusal(res, r);
+    }),
+  );
+
+  // ── K41 d: the person's own "not mine", beside their yes ──
+  // E1's twin. The yes is FLOW's delivery door, which sends the fingerprint the person was shown; this sends the same
+  // fingerprint, so the person disowns exactly the record they read, and only their own: the fingerprint is looked for
+  // among the signed-in account's records alone, and no steward power is asked or needed. money_in then lets it end
+  // before their yes, or while a hold keeps it from issuing; once confirmed and moving, only a sign-off holder declines.
+  app.post(
+    "/api/crowdpool/money-in/not-mine",
+    withModule(async (req, res) => {
+      const user = await deps.authedUser(req);
+      if (!user) return res.status(401).json({ error: "auth_required" });
+      const fingerprint = typeof req.body?.fingerprint === "string" ? req.body.fingerprint.trim() : "";
+      if (!fingerprint || fingerprint.length > 128) return res.status(400).json({ error: "fingerprint_required" });
+      const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+      if (reason.length > 2000) return res.status(400).json({ error: "invalid", message: "a reason is up to 2000 characters" });
+      const userId = String(user.id);
+      const mine = (await seam.moneyInFor(deps.getPool(), userId)).find((r) => r.fingerprint === fingerprint);
+      if (!mine) return res.status(404).json({ error: "not_found" });
+      const r = await seam.disownMoneyIn(deps.getPool(), { id: mine.id, userId, ...(reason ? { reason } : {}), now: deps.now() });
+      return r.ok ? res.json({ ok: true, duplicate: r.duplicate, status: r.record.status }) : refusal(res, r);
     }),
   );
 
