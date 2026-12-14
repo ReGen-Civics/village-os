@@ -120,6 +120,12 @@ export function refusalWords(code: RefusalCode, f: RefusalFacts): RefusalWords {
       says: msg({ message: "Someone named on this offer has not confirmed their address yet.", context: "crowdpool offer: refusal, a person named has not confirmed, K16" }),
       next: msg({ message: "We email them as soon as your offer saves. The stewards can shortlist your offer once everyone named has confirmed from that email.", context: "crowdpool offer: next step, a person named has not confirmed, the stewards wait, K16" }),
     },
+    // K33 (v1.2.12): someone named with no account and no address gets no letter and could never confirm, so Send
+    // waits. Said once however many people it names (`shownRefusals` keeps one per code).
+    HOLDER_UNREACHABLE: {
+      says: msg({ message: "Someone named on your offer has no email address yet, so we cannot ask them to confirm.", context: "crowdpool offer: refusal, a named person with no address, K33 b" }),
+      next: msg({ message: "Add an email address for each person you name, or take them off the offer.", context: "crowdpool offer: next step, a named person with no address, K33 b" }),
+    },
     VALUE_BELOW_MINIMUM: {
       says: lots
         ? msg({ message: `Your offer is ${f.gap} short of your lot's minimum of ${f.minimum}.`, context: "crowdpool offer: refusal, under the lot's minimum" })
@@ -447,4 +453,24 @@ export function leaseWords(i18n: I18n, lease: LeaseState, tokens: string): strin
     TOKEN_UNREGISTERED: steward,
   };
   return i18n._(words[lease.code]);
+}
+
+/**
+ * ENGINE's platform words for the gate (`PLATFORM_ACKNOWLEDGEMENT`, shared/crowdpoolRoutes.ts on wt/crowdpool-engine),
+ * in the reader's language. ENGINE serves the words in force and versions them by their English, so the page may only
+ * translate those exact words, never show others: each line here is keyed by ENGINE's English, verbatim. A village's own
+ * words, or a platform text not listed, read as served. The second line is the wording MEMBER proposed to ENGINE for walk
+ * W7 (Rye's X1: part of the mission of making the village succeed, and sharing in the benefits of its success).
+ */
+export const PLATFORM_GATE_TEXTS: Readonly<Record<string, MessageDescriptor>> = {
+  "I am joining as a co-founder of this village. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. This is a way to co-found the village. It is no investment, and it promises no passive return.":
+    msg({ message: "I am joining as a co-founder of this village. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. This is a way to co-found the village. It is no investment, and it promises no passive return.", context: "crowdpool gate: ENGINE's platform words, served verbatim, R32" }),
+  "I am joining as a co-founder of this village. I will be part of the mission of making it succeed, and I will share in the benefits of its success. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. It is no investment, and it promises no passive return.":
+    msg({ message: "I am joining as a co-founder of this village. I will be part of the mission of making it succeed, and I will share in the benefits of its success. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. It is no investment, and it promises no passive return.", context: "crowdpool gate: ENGINE's platform words with Rye's mission line, served verbatim, R32 and walk W7" }),
+};
+
+/** The gate's served words in the reader's language when they are the platform's own, else as served. */
+export function gateTextIn(i18n: I18n, served: string): string {
+  const known = PLATFORM_GATE_TEXTS[served.trim()];
+  return known ? i18n._(known) : served.trim();
 }

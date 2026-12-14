@@ -422,3 +422,71 @@ describe("the name to show follows the contract's name rule (v1.2.5)", () => {
     expect(q("[data-name-shown]")).toBeNull();
   });
 });
+
+describe("everyone named can be reached (K33, the contract's HOLDER_UNREACHABLE since v1.2.12)", () => {
+  const withRole = () => addPart(chooseCategoryOf(emptyDraft(read.settings), CAT_A), newRolePart(FIXTURE_ROLES[0], MAKER_REF, read.settings));
+
+  it("holds Send while a named person has no email address, and says what to do", () => {
+    const start = addHolder(setSeatKind(withRole(), "household"), "Sam");
+    render(<Harness read={read} start={start} />);
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
+    expect(q('[data-refusal="HOLDER_UNREACHABLE"]')?.textContent).toContain("Someone named on your offer has no email address yet, so we cannot ask them to confirm.");
+    expect(q('[data-refusal="HOLDER_UNREACHABLE"]')?.textContent).toContain("Add an email address for each person you name, or take them off the offer.");
+    expect(q("[data-send-locked]")?.textContent).toContain("has no email address yet");
+  });
+
+  it("says it once however many people lack an address", () => {
+    const start = addHolder(addHolder(setSeatKind(withRole(), "household"), "Sam"), "Kit");
+    render(<Harness read={read} start={start} />);
+    expect(document.querySelectorAll('[data-refusal="HOLDER_UNREACHABLE"]')).toHaveLength(1);
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("opens Send once they have an address, or have already confirmed one", () => {
+    render(<Harness read={read} start={addHolder(setSeatKind(withRole(), "household"), "Sam", "sam@example.org")} />);
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
+    expect(q('[data-refusal="HOLDER_UNREACHABLE"]')).toBeNull();
+    cleanup();
+    render(<Harness read={read} start={{ ...addHolder(setSeatKind(withRole(), "household"), "Sam"), holderVerified: { h2: true } }} />);
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("every radio and tick says what it is (walk W4)", () => {
+  it("names each one by its own visible words, and no radio's value is the browser's default", () => {
+    const start = addPart(setSeatKind(emptyDraft(read.settings), "household"), { id: "goods-1", kind: "equipment", mode: "give", quantity: 1, unit: "tractor", statedValueMinor: 100_000, years: 1 });
+    render(<Harness read={read} start={{ ...start, showName: true }} />);
+    const inputs = Array.from(document.querySelectorAll('[data-builder] input[type="radio"], [data-builder] input[type="checkbox"]')) as HTMLInputElement[];
+    expect(inputs.length).toBeGreaterThanOrEqual(8);
+    for (const input of inputs) {
+      const ids = (input.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean);
+      const words = ids.map((id) => document.getElementById(id)?.textContent?.trim() ?? "").join(" ").trim();
+      expect(words, input.outerHTML.slice(0, 80)).not.toBe("");
+      if (input.type === "radio") expect(input.value, input.outerHTML.slice(0, 80)).not.toBe("on");
+    }
+  });
+
+  it("reads a category with its minimum", () => {
+    render(<Harness read={read} />);
+    const radio = q(`[data-category-option="${CAT_A}"] input`) as HTMLInputElement;
+    const words = (radio.getAttribute("aria-labelledby") ?? "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+    expect(words).toContain(read.settings.categories[0].label);
+    expect(words).toContain(moneyMinor(read.settings.categories[0].minimumMinor, "EUR"));
+  });
+});
+
+describe("each category's own line in the choice (K34, contract v1.2.13)", () => {
+  it("shows it under the category's name and describes the radio by it; one the contract refuses shows nothing", () => {
+    const RYE = "Each comes with its condo built. The sooner you reserve, the more say you have in its design.";
+    const [a, b, ...rest] = read.settings.categories;
+    const described = fixtureCampaign({ settings: { maxYears: 7, categories: [{ ...a, description: RYE }, { ...b, description: "Call 0412 345 678 to reserve" }, ...rest] }, withSettings: true });
+    render(<Harness read={described} />);
+    const optA = q(`[data-category-option="${a.id}"]`) as HTMLElement;
+    const aboutA = optA.querySelector("[data-category-description]") as HTMLElement;
+    expect(aboutA.textContent).toBe(RYE);
+    expect(optA.querySelector('input[type="radio"]')?.getAttribute("aria-describedby")).toBe(aboutA.id);
+    const optB = q(`[data-category-option="${b.id}"]`) as HTMLElement;
+    expect(optB.querySelector("[data-category-description]")).toBeNull();
+    expect(optB.querySelector('input[type="radio"]')?.hasAttribute("aria-describedby")).toBe(false);
+  });
+});

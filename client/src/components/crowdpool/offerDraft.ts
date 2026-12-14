@@ -4,7 +4,7 @@
  * (`checkOffer`, `partValue`, `offerValue`) for every number it shows.
  */
 import { PREFERRED_LOTS_MAX, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type Offer, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
-import type { CrowdpoolRole, OfferDraft } from "./api";
+import { sendableEmail, type CrowdpoolRole, type OfferDraft } from "./api";
 
 /** The maker's own holder ref on every offer, as ENGINE reads it (`self`). Household and organisation members get `h2`, `h3`... */
 export const MAKER_REF = "self";
@@ -156,13 +156,23 @@ export const draftPointerKey = (slug: string) => `crowdpool-offer:${slug}`;
  * one a link from the draft, on every save, and refuses Send while anybody named is unconfirmed (49f5b6f9), so the
  * builder's check refuses it too: Send waits with a sentence that says why.
  */
-export function asContractOffer(d: Pick<OfferDraft, "seatKind" | "holders" | "place" | "parts" | "heldUnits" | "holderVerified">): Pick<Offer, "seatKind" | "holders" | "place" | "parts" | "heldUnits"> {
+export function asContractOffer(
+  d: Pick<OfferDraft, "seatKind" | "holders" | "place" | "parts" | "heldUnits" | "holderVerified"> & Partial<Pick<OfferDraft, "holderEmails">>,
+): Pick<Offer, "seatKind" | "holders" | "place" | "parts" | "heldUnits"> {
+  // K33 (v1.2.12): whether an address is on file for each person, from the one the maker typed, never the address
+  // itself; the contract refuses Send (HOLDER_UNREACHABLE) for anyone with no account, no confirmation and no address.
+  // A caller holding no typed addresses (the status page, which only shortlists) says nothing, which refuses nobody.
+  const emails = d.holderEmails;
   return {
     seatKind: d.seatKind,
     place: d.place,
     parts: d.parts,
     heldUnits: d.heldUnits,
-    holders: d.holders.map((h) => (h.ref === MAKER_REF ? { ref: h.ref, accountRef: MAKER_REF } : { ref: h.ref, verifiedEmail: d.holderVerified?.[h.ref] === true })),
+    holders: d.holders.map((h) =>
+      h.ref === MAKER_REF
+        ? { ref: h.ref, accountRef: MAKER_REF }
+        : { ref: h.ref, verifiedEmail: d.holderVerified?.[h.ref] === true, ...(emails === undefined ? {} : { hasAddress: sendableEmail(emails[h.ref]) !== null }) },
+    ),
   };
 }
 

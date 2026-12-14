@@ -19,7 +19,7 @@ import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import { CARD_FEATURED, EYEBROW, NOTE, STATEMENT, TICK } from "@/components/journey/look";
 import { INVESTOR_ROUTE, crowdpoolApi, type GateRead } from "./api";
-import { GATE_WORDS_VERSION, cofounderLine, gateWords, routeCodeOf, routeCodeWords } from "./words";
+import { GATE_WORDS_VERSION, cofounderLine, gateTextIn, gateWords, routeCodeOf, routeCodeWords } from "./words";
 
 /**
  * The two doors' shared size. Both buttons take exactly these classes for their box and type, and differ only in
@@ -160,11 +160,11 @@ export function CofounderGate({ slug, disclaimer, children }: { slug: string; di
         {own.lead}
       </p>
       <p className={`${NOTE} mt-3`} data-gate-text="">
-        {g.text && g.text.trim() ? g.text.trim() : words.text}
+        {g.text && g.text.trim() ? gateTextIn(i18n, g.text) : words.text}
       </p>
       <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3" data-gate-tick="">
-        <input id={`${ids}-tick`} type="checkbox" className={`${TICK} mt-0.5`} checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
-        <span className={NOTE}>{words.tick}</span>
+        <input id={`${ids}-tick`} type="checkbox" className={`${TICK} mt-0.5`} checked={ticked} onChange={(e) => setTicked(e.target.checked)} aria-labelledby={`${ids}-tick-words`} />
+        <span id={`${ids}-tick-words`} className={NOTE}>{words.tick}</span>
       </label>
       <div className="mt-4">
         <DoorPair>

@@ -66,7 +66,11 @@ export interface EngineCampaign {
   targets: { valueMinor: number; cashMinor: number; places: number };
   tally: PublicTally;
   cashPerOpenPlace: ShareDocShared["cashPerOpenPlace"];
-  categories: ShareCategory[];
+  /**
+   * K34 (v1.2.13): the contract's projection leaves a category's description out, so ENGINE may send it beside each
+   * category; the pages read it from the whole settings when those come, and from here when they do not.
+   */
+  categories: Array<ShareCategory & { description?: string | null }>;
   lots: ShareLot[];
   needs: ShareNeed[];
   cofounders: ShareDocShared["cofounders"];
@@ -388,7 +392,8 @@ export function settingsFromRead(r: EngineCampaign): CampaignSettings {
     mode: r.campaign.mode,
     currency: r.campaign.currency,
     valuePerSeatMinor: r.terms.valuePerSeatMinor ?? 0,
-    categories: r.categories.map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor })),
+    // K34: the category's description rides along as sent; the pages show it only through `publishableDescription`.
+    categories: r.categories.map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor, ...(typeof c.description === "string" ? { description: c.description } : {}) })),
     lots: r.lots.map((l) => {
       const cat = r.categories.find((c) => c.id === l.categoryId);
       // The read lists live lots only: a draft lot never appears in public (R23).

@@ -262,8 +262,8 @@ export default function CrowdpoolOfferStatus() {
                   <p className={HINT}>{t({ message: "Your Voice in the village waits until you sign its membership agreement.", context: "crowdpool status: Voice waits for the membership signature, X4" })}</p>
                   {membership !== null && membership.agreement && (
                     <label className="flex min-h-11 cursor-pointer items-start gap-3" data-membership-tick="">
-                      <input type="checkbox" className={`${TICK} mt-0.5`} checked={signToo} onChange={(e) => setSignToo(e.target.checked)} />
-                      <span className={NOTE}>{t({ message: `Sign the membership agreement too, version ${membership.agreement.version}.`, context: "crowdpool status: sign membership with the confirmation, X4" })}</span>
+                      <input type="checkbox" className={`${TICK} mt-0.5`} checked={signToo} onChange={(e) => setSignToo(e.target.checked)} aria-labelledby="cp-status-sign-too" />
+                      <span id="cp-status-sign-too" className={NOTE}>{t({ message: `Sign the membership agreement too, version ${membership.agreement.version}.`, context: "crowdpool status: sign membership with the confirmation, X4" })}</span>
                     </label>
                   )}
                 </div>
@@ -423,11 +423,12 @@ export default function CrowdpoolOfferStatus() {
             <input
               type="checkbox"
               className={`${TICK} mt-0.5`}
+              aria-labelledby="cp-status-show-name"
               checked={read.draft.showName}
               disabled={busy || (!read.draft.showName && publishableName(name ?? read.draft.displayName) === null)}
               onChange={(e) => void act(() => crowdpoolApi.showName(offer.id, e.target.checked, publishableName(name ?? read.draft.displayName) ?? (name ?? read.draft.displayName).trim()))}
             />
-            <span className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
+            <span id="cp-status-show-name" className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
           </label>
           {statusUrl && (
             <p className={`${HINT} mt-4 break-all`} data-status-link="">

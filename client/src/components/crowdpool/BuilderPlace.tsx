@@ -6,7 +6,7 @@
 import { useId, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { PREFERRED_LOTS_MAX, SEAT_KINDS, type OfferCheck } from "@shared/crowdpool";
+import { PREFERRED_LOTS_MAX, SEAT_KINDS, publishableDescription, type OfferCheck } from "@shared/crowdpool";
 import MicInput from "@/components/form/MicInput";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
 import { sendableEmail, type CampaignRead, type OfferDraft } from "./api";
@@ -36,13 +36,32 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
           <legend className={`${LABEL} mb-2`}>{t({ message: "Choose a category", context: "crowdpool builder: the first choice, research REC-15" })}</legend>
           {s.categories.map((c) => {
             const on = place.kind === "lot" && place.categoryId === c.id;
+            // K34: the village's own line under the category, as plain text; one the contract refuses shows nothing.
+            const aboutCategory = publishableDescription(c.description);
             return (
               <label key={c.id} className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-category-option={c.id}>
                 <span className="inline-flex min-w-0 flex-1 items-center gap-3">
-                  <input type="radio" name={`${ids}-category`} className={TICK} checked={on} onChange={() => onChange(chooseCategory(draft, c.id))} />
-                  <span className="font-medium text-foreground">{c.label}</span>
+                  {/* Named by its own words, the category and its minimum (walk W4): no reader falls back to "on". */}
+                  <input
+                    type="radio"
+                    name={`${ids}-category`}
+                    value={c.id}
+                    className={TICK}
+                    checked={on}
+                    onChange={() => onChange(chooseCategory(draft, c.id))}
+                    aria-labelledby={`${ids}-cat-${c.id} ${ids}-min-${c.id}`}
+                    aria-describedby={aboutCategory !== null ? `${ids}-about-${c.id}` : undefined}
+                  />
+                  <span className="min-w-0">
+                    <span id={`${ids}-cat-${c.id}`} className="block font-medium text-foreground">{c.label}</span>
+                    {aboutCategory !== null && (
+                      <span id={`${ids}-about-${c.id}`} className={`block ${HINT}`} data-category-description="">
+                        {aboutCategory}
+                      </span>
+                    )}
+                  </span>
                 </span>
-                <span className="shrink-0 whitespace-nowrap text-right font-display text-lg text-notice" data-category-minimum="">{t({ message: `minimum ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}</span>
+                <span id={`${ids}-min-${c.id}`} className="shrink-0 whitespace-nowrap text-right font-display text-lg text-notice" data-category-minimum="">{t({ message: `minimum ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}</span>
               </label>
             );
           })}
@@ -117,8 +136,8 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
       )}
 
       <label className="mt-6 flex min-h-11 cursor-pointer items-center gap-3" data-partner-toggle="">
-        <input type="checkbox" className={TICK} checked={partner} onChange={(e) => onChange(choosePlaceKind(draft, s, e.target.checked ? "none" : "place"))} />
-        <span className={NOTE}>
+        <input type="checkbox" className={TICK} checked={partner} onChange={(e) => onChange(choosePlaceKind(draft, s, e.target.checked ? "none" : "place"))} aria-labelledby={`${ids}-partner`} />
+        <span id={`${ids}-partner`} className={NOTE}>
           {s.mode === "lots"
             ? t({ message: "I'm a partner bringing things, and I won't take a lot.", context: "crowdpool builder: a partner taking no place, clarify Q15" })
             : t({ message: "I'm a partner bringing things, and I won't take a place.", context: "crowdpool builder: a partner taking no place, by places" })}
@@ -148,10 +167,10 @@ export function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDr
           const on = draft.seatKind === k;
           return (
             <label key={k} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-seat-kind={k}>
-              <input type="radio" name={`${ids}-kind`} className={`${TICK} mt-0.5`} checked={on} onChange={() => onChange(setSeatKind(draft, k))} />
+              <input type="radio" name={`${ids}-kind`} value={k} className={`${TICK} mt-0.5`} checked={on} onChange={() => onChange(setSeatKind(draft, k))} aria-labelledby={`${ids}-kind-${k}`} aria-describedby={`${ids}-kind-${k}-line`} />
               <span>
-                <span className="block font-medium text-foreground">{w.title}</span>
-                <span className={HINT}>{w.line}</span>
+                <span id={`${ids}-kind-${k}`} className="block font-medium text-foreground">{w.title}</span>
+                <span id={`${ids}-kind-${k}-line`} className={HINT}>{w.line}</span>
               </span>
             </label>
           );

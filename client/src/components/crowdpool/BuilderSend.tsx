@@ -255,8 +255,8 @@ export function SendSection({ props, check }: { props: BuilderProps; check: Offe
         {close && <li>{t({ message: `Offers close on ${close}, ${zonePlace(read.campaign.timezone)} time.`, context: "crowdpool campaign: the close date with the village's zone" })}</li>}
       </ul>
       <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3" data-show-name="">
-        <input type="checkbox" className={`${TICK} mt-0.5`} checked={draft.showName} onChange={(e) => onChange({ ...draft, showName: e.target.checked })} />
-        <span className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
+        <input type="checkbox" className={`${TICK} mt-0.5`} checked={draft.showName} onChange={(e) => onChange({ ...draft, showName: e.target.checked })} aria-labelledby={`${lockId}-show`} />
+        <span id={`${lockId}-show`} className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
       </label>
       {draft.showName && <NameField id={`${lockId}-name`} className="mt-2" value={draft.displayName} onChange={(v) => onChange({ ...draft, displayName: v })} />}
 

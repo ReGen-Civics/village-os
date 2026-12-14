@@ -11,6 +11,15 @@
 import { minorDigits } from "@shared/seatSettings";
 import { displayLocale } from "@/lib/displayLocale";
 
+/**
+ * A computed share (a lot's or a place's part of the cash still needed) in whole units of the currency, rounded to the
+ * nearest one: a division's cents are noise to a reader (walk W2, 13 Dec 2026). Stated amounts keep moneyMinor.
+ */
+export function moneyWhole(minor: number, currency: string): string {
+  const unit = 10 ** minorDigits(currency);
+  return moneyMinor(Math.round(minor / unit) * unit, currency);
+}
+
 export function moneyMinor(minor: number, currency: string): string {
   const digits = minorDigits(currency);
   const whole = minor / 10 ** digits;
