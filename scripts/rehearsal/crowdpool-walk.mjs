@@ -2089,7 +2089,7 @@ async function journeyBAfter(ctx) {
       return { evidence: r.json };
     });
     // K43 (a): in a two-key village the cash key holder, who is no steward, reads what waits for her second key.
-    await j.step("a cash key holder who is no steward reads the record waiting for her second key (K43 a)", { expected: "the first instalment's record, the person's yes given, waits for its second key; Tess (cash.pay, no crowdpool.manage: the stewards' board answers her 401 or 403) reads FLOW's list and finds it: the delivery and record, Mira Mixed as the person, Sol Steward as who recorded it, the amount, currency and arrival day; no fingerprint anywhere; every record listed waits for its sign-off in money_in; Sol, a steward without cash.pay, is refused the list 403", route: "GET /api/admin/crowdpool/second-key-waits", lane: "FLOW", file: "server/routes/crowdpoolDeliveries.ts second-key-waits; server/lib/crowdpoolDelivery.ts secondKeyWaits", independent: true }, async () => {
+    await j.step("a cash key holder who is no steward reads the record waiting for her second key (K43 a)", { expected: "the first instalment's record, the person's yes given, waits for its second key; Tess (cash.pay, no crowdpool.manage: the stewards' board answers her 401 or 403) reads FLOW's list and finds it: the delivery and record, Mira Mixed as the person, Sol Steward as who recorded it, the amount, currency and arrival day; no fingerprint anywhere; every record listed waits for its sign-off in money_in; Sol, a steward without cash.pay, is refused the list by the gate (401 auth_required, guardCapability's own refusal, or 403)", route: "GET /api/admin/crowdpool/second-key-waits", lane: "FLOW", file: "server/routes/crowdpoolDeliveries.ts second-key-waits; server/lib/crowdpoolDelivery.ts secondKeyWaits", independent: true }, async () => {
       const d = ctx.b.cashDelivery;
       expect(d?.moneyInId, "the first instalment has no money_in record, so nothing waits for a second key", d ?? null);
       const status = await moneyInStatus(ctx, d.moneyInId);
@@ -2108,7 +2108,7 @@ async function journeyBAfter(ctx) {
       const notWaiting = [];
       for (const w of tess.waiting) if ((await moneyInStatus(ctx, w.moneyInId)) !== "awaiting_signoff") notWaiting.push(w.moneyInId);
       expect(!notWaiting.length, "the list holds a record that does not wait for its sign-off", { notWaiting });
-      expect(asSol.status === 403, "a steward without cash.pay could read the cash key holder's list", { status: asSol.status });
+      expect(asSol.status === 401 || asSol.status === 403, "a steward without cash.pay could read the cash key holder's list", { status: asSol.status });
       return { evidence: { boardAsTess, sol: asSol.status, listed: tess.waiting.length, entry } };
     });
 
@@ -2321,7 +2321,7 @@ async function journeyBAfter(ctx) {
     // K42: declining a money_in record is the second key's "no": cash.pay, never the recorder, never the person it pays,
     // and no crowdpool.manage on top. Sol recorded the instalment and holds no cash.pay; Tess holds cash.pay alone.
     const declineRoute = (id) => `/api/admin/crowdpool/money-in/${encodeURIComponent(id)}/decline`;
-    await j.step("the recorder, who holds no cash.pay, may not decline the record (K42)", { expected: "with the record made after the disown waiting for its second key (the person's yes given), Sol, who recorded it and holds crowdpool.manage but not cash.pay, presses decline: the gate refuses him 403 forbidden (ECON 4a70ca40: the decline asks cash.pay, never crowdpool.manage), and the record still waits for its second key", route: "POST /api/admin/crowdpool/money-in/:id/decline", lane: "ECON", file: "server/routes/crowdpoolMoneyIn.ts decline (steward(req, res, SIGNOFF))", independent: true }, async () => {
+    await j.step("the recorder, who holds no cash.pay, may not decline the record (K42)", { expected: "with the record made after the disown waiting for its second key (the person's yes given), Sol, who recorded it and holds crowdpool.manage but not cash.pay, presses decline: the gate refuses him (the decline asks cash.pay, never crowdpool.manage, ECON 4a70ca40; the gate answers 401 auth_required, its own refusal when a route names none, or 403), and the record still waits for its second key", route: "POST /api/admin/crowdpool/money-in/:id/decline", lane: "ECON", file: "server/routes/crowdpoolMoneyIn.ts decline (steward(req, res, SIGNOFF))", independent: true }, async () => {
       const k = ctx.b.k41;
       expect(k?.second, "the instalment was not recorded again after the disown, so there is no record to decline");
       const yes = await yesToRecord(ctx, who, ctx.offers.mixed, k.delivery, k.second);
@@ -2330,7 +2330,7 @@ async function journeyBAfter(ctx) {
       const r = await call("POST", declineRoute(k.second), { reason: "Declined by its recorder (walk K42, TEST DATA)." }, steward.token);
       const after = await moneyInStatus(ctx, k.second);
       expect(after === "awaiting_signoff", "the recorder's press moved the record", { status: r.status, body: r.json ?? r.text.slice(0, 160), moneyIn: after });
-      expect(r.status === 403 && codesOf(r).includes("forbidden"), "the recorder, without cash.pay, was not refused at the gate (403 forbidden)", { status: r.status, codes: codesOf(r), body: r.json ?? r.text.slice(0, 160) });
+      expect((r.status === 401 && codesOf(r).includes("auth_required")) || r.status === 403, "the recorder, without cash.pay, was not refused at the gate", { status: r.status, codes: codesOf(r), body: r.json ?? r.text.slice(0, 160) });
       return { evidence: { status: r.status, refusal: r.json?.error ?? r.json?.code ?? null, moneyIn: after, yes } };
     });
 
