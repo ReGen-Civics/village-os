@@ -482,7 +482,23 @@ describe("walk 3 W28: ENGINE's platform co-founder line in the reader's language
       expect(disclaimerIn(en, `  ${line}\n`)).toBe(line);
       expect(disclaimerIn(es, line)).toMatch(/^El fondo colectivo es para quienes se unen como cofundadores/);
     }
-    expect(disclaimerIn(es, served[0] as string)).toContain("Usted aporta valor de todo tipo");
+    expect(disclaimerIn(es, served[0] as string)).toContain("Usted aporta todo tipo de valor");
     expect(disclaimerIn(es, "Our village takes co-founders only.")).toBe("Our village takes co-founders only.");
+  });
+});
+
+describe("K37 b: the floor sentence in Spanish", () => {
+  it("reads from the catalog, counted", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    const id = (tier: "confirmed" | "shortlisted") =>
+      generateMessageId(
+        `{floor, plural, one {Until # offer is ${tier}, the shares are worked from the whole cash target, so a share can rise as lots are taken.} other {Until # offers are ${tier}, the shares are worked from the whole cash target, so a share can rise as lots are taken.}}`,
+        `crowdpool cash line: shares worked from the whole target below the public floor, by ${tier} offers, K37 b`,
+      );
+    const es = setupI18n({ locale: "es", messages: { es: Object.fromEntries((["confirmed", "shortlisted"] as const).map((tier) => [id(tier), compileMessage(catalog[id(tier)]?.translation as string)])) } });
+    expect(es._(id("confirmed"), { floor: 3 })).toBe("Hasta que se confirmen 3 ofertas, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.");
+    expect(es._(id("confirmed"), { floor: 1 })).toBe("Hasta que se confirme 1 oferta, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.");
+    expect(es._(id("shortlisted"), { floor: 5 })).toBe("Hasta que se preseleccionen 5 ofertas, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.");
   });
 });

@@ -35,3 +35,14 @@ export const ROUTE_CODES = [
   "NO_ROLE_LIBRARY",
 ] as const;
 export type RouteCode = (typeof ROUTE_CODES)[number];
+
+/**
+ * ENGINE's platform texts (`PLATFORM_DISCLAIMER` and `PLATFORM_ACKNOWLEDGEMENT`, shared/crowdpoolRoutes.ts on
+ * wt/crowdpool-engine 9688a207), served in English whenever a village wrote none of its own. Mirrored here verbatim, like
+ * the codes above, until that file lands on main. The pages translate each by this exact English (words.ts), and a test
+ * holds the mirror to ENGINE's own constants wherever that file is in the tree.
+ */
+export const PLATFORM_DISCLAIMER =
+  "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route."; // i18n-ok: ENGINE's served English, the key the page translates by (words.ts)
+export const PLATFORM_ACKNOWLEDGEMENT =
+  "I am joining as a co-founder of this village. I will be part of the mission of making it succeed, and I will share in the benefits of its success. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. It is no investment, and it promises no passive return."; // i18n-ok: ENGINE's served English, the key the page translates by (words.ts)

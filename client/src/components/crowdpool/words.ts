@@ -12,7 +12,7 @@
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { CeilingPeriod } from "@shared/roleCardSections";
-import { ROUTE_CODES, type RouteCode } from "./routeCodes";
+import { PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, ROUTE_CODES, type RouteCode } from "./routeCodes";
 import type { LeaseNoteCode, LeaseState } from "./api";
 import { MIN_ROLE_COMMITMENT_PCT, liveLots, lotMinimumMinor, type CampaignSettings, type Lot, type LotCategory, type NameRefusal, type CampaignMode, type CampaignStatus, type DeliveryState, type OfferState, type PartKind, type RefusalCode, type SeatKind, type ShortlistVerdict } from "@shared/crowdpool";
 
@@ -581,7 +581,7 @@ export function leaseWords(i18n: I18n, lease: LeaseState, tokens: string): strin
 export const PLATFORM_GATE_TEXTS: Readonly<Record<string, MessageDescriptor>> = {
   "I am joining as a co-founder of this village. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. This is a way to co-found the village. It is no investment, and it promises no passive return.":
     msg({ message: "I am joining as a co-founder of this village. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. This is a way to co-found the village. It is no investment, and it promises no passive return.", context: "crowdpool gate: ENGINE's platform words, served verbatim, R32" }),
-  "I am joining as a co-founder of this village. I will be part of the mission of making it succeed, and I will share in the benefits of its success. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. It is no investment, and it promises no passive return.":
+  [PLATFORM_ACKNOWLEDGEMENT]:
     msg({ message: "I am joining as a co-founder of this village. I will be part of the mission of making it succeed, and I will share in the benefits of its success. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. It is no investment, and it promises no passive return.", context: "crowdpool gate: ENGINE's platform words with Rye's mission line, served verbatim, R32 and walk W7" }),
 };
 
@@ -592,7 +592,7 @@ export const PLATFORM_GATE_TEXTS: Readonly<Record<string, MessageDescriptor>> = 
  * village's own line reads as served.
  */
 export const PLATFORM_DISCLAIMER_TEXTS: Readonly<Record<string, MessageDescriptor>> = {
-  "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.":
+  [PLATFORM_DISCLAIMER]:
     msg({ message: "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.", context: "crowdpool co-founder line: ENGINE's platform words, served verbatim, walk W28" }),
   "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.":
     msg({ message: "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.", context: "crowdpool co-founder line: the platform's default, R16" }),

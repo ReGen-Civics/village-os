@@ -2214,4 +2214,14 @@ msgstr "Cada fecha y cómo va"
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 W28
 msgctxt "crowdpool co-founder line: ENGINE's platform words, served verbatim, walk W28"
 msgid "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route."
-msgstr "El fondo colectivo es para quienes se unen como cofundadores, para ayudar a que la aldea suceda. Usted aporta valor de todo tipo, y cada cofundador da parte de su propio tiempo a través de un rol. Si quiere invertir, use la ruta para inversionistas."
+msgstr "El fondo colectivo es para quienes se unen como cofundadores, para ayudar a que la aldea suceda. Usted aporta todo tipo de valor, y cada cofundador da parte de su propio tiempo a través de un rol. Si quiere invertir, use la ruta para inversionistas."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K37 b
+msgctxt "crowdpool cash line: shares worked from the whole target below the public floor, by confirmed offers, K37 b"
+msgid "{floor, plural, one {Until # offer is confirmed, the shares are worked from the whole cash target, so a share can rise as lots are taken.} other {Until # offers are confirmed, the shares are worked from the whole cash target, so a share can rise as lots are taken.}}"
+msgstr "{floor, plural, one {Hasta que se confirme # oferta, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.} other {Hasta que se confirmen # ofertas, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.}}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K37 b
+msgctxt "crowdpool cash line: shares worked from the whole target below the public floor, by shortlisted offers, K37 b"
+msgid "{floor, plural, one {Until # offer is shortlisted, the shares are worked from the whole cash target, so a share can rise as lots are taken.} other {Until # offers are shortlisted, the shares are worked from the whole cash target, so a share can rise as lots are taken.}}"
+msgstr "{floor, plural, one {Hasta que se preseleccione # oferta, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.} other {Hasta que se preseleccionen # ofertas, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.}}"
