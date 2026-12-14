@@ -74,11 +74,6 @@ msgid "I'm a partner bringing things, and I won't take a lot."
 msgstr "Soy una persona aliada que trae cosas y no tomaré un lote."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
-msgctxt "crowdpool builder: a ranked lot priced above the offer"
-msgid "Your offer does not reach this lot's own minimum yet."
-msgstr "Su oferta todavía no alcanza el mínimo propio de este lote."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: a role nobody can price yet"
 msgid "A steward agrees this role's value with you, because its card lists no pay in this campaign's currency."
 msgstr "Un custodio acuerda con usted el valor de este rol, porque su ficha no indica un pago en la moneda de esta campaña."
@@ -2070,3 +2065,28 @@ msgstr "Un custodio cambió un valor de su oferta desde que se abrió esta pági
 msgctxt "crowdpool status: server answer, a confirm sent without the values' version, K35 a"
 msgid "This page was out of date, so it has read your offer again. Read it below, then confirm."
 msgstr "Esta página estaba desactualizada, así que volvió a leer su oferta. Léala abajo y luego confirme."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 2 W9 and W10
+msgctxt "crowdpool campaign: a category's minimum when a lot in it asks more, walk W9"
+msgid "from {0}"
+msgstr "desde {0}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 2 W9 and W10
+msgctxt "crowdpool builder: a category's minimum when a lot in it asks more, walk W9"
+msgid "from {0}"
+msgstr "desde {0}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 2 W9 and W10, the room's words (crowdpool-room.po)
+msgctxt "crowdpool builder: a lot priced apart from its category, as the room says it, walk W10"
+msgid "priced on its own at {0}"
+msgstr "con precio propio de {0}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 2 W9 and W10
+msgctxt "crowdpool builder: a ranked lot priced on its own above the offer, walk W10"
+msgid "Your offer does not reach this lot's own minimum of {0} yet."
+msgstr "Su oferta todavía no alcanza el mínimo propio de este lote, {0}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 2 W9 and W10
+msgctxt "crowdpool builder: a ranked lot at its category's minimum, above the offer, walk W10"
+msgid "Your offer does not reach this lot's minimum of {0} yet."
+msgstr "Su oferta todavía no alcanza el mínimo de este lote, {0}."

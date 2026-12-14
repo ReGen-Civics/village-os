@@ -14,7 +14,7 @@ import { msg, plural } from "@lingui/core/macro";
 import type { CeilingPeriod } from "@shared/roleCardSections";
 import { ROUTE_CODES, type RouteCode } from "./routeCodes";
 import type { LeaseNoteCode, LeaseState } from "./api";
-import { MIN_ROLE_COMMITMENT_PCT, type NameRefusal, type CampaignMode, type CampaignStatus, type DeliveryState, type OfferState, type PartKind, type RefusalCode, type SeatKind } from "@shared/crowdpool";
+import { MIN_ROLE_COMMITMENT_PCT, liveLots, lotMinimumMinor, type CampaignSettings, type Lot, type LotCategory, type NameRefusal, type CampaignMode, type CampaignStatus, type DeliveryState, type OfferState, type PartKind, type RefusalCode, type SeatKind } from "@shared/crowdpool";
 
 /** The figures a refusal's sentence may name, already formatted for the reader. */
 export interface RefusalFacts {
@@ -409,6 +409,30 @@ export function rankWord(i18n: I18n, rank: number): string {
   ];
   const w = words[rank - 1];
   return w ? i18n._(w) : i18n._(msg({ message: `Choice ${rank}`, context: "crowdpool: a ranked lot past the third" }));
+}
+
+/**
+ * Walk 2, W10: a lot's own minimum when the village priced it apart from its category (R9) at a figure other than
+ * the category's, through the contract's `lotMinimumMinor`. Null when the lot asks its category's minimum, or when
+ * the lot's category is unknown.
+ */
+export function lotOwnMinimumMinor(lot: Lot, categories: readonly LotCategory[]): number | null {
+  const category = categories.find((c) => c.id === lot.categoryId);
+  if (category === undefined) return null;
+  const minimum = lotMinimumMinor(lot, categories);
+  return minimum !== null && minimum !== category.minimumMinor ? minimum : null;
+}
+
+/**
+ * Walk 2, W9: some live lot in the category asks more than the category's minimum, so the pages say "from" before
+ * the category's figure. The category's minimum stays the least an offer there may be (`placeMinimumMinor`).
+ */
+export function categoryAsksMore(category: LotCategory, settings: Pick<CampaignSettings, "categories" | "lots">): boolean {
+  return liveLots(settings).some((l) => {
+    if (l.categoryId !== category.id) return false;
+    const minimum = lotMinimumMinor(l, settings.categories);
+    return minimum !== null && minimum > category.minimumMinor;
+  });
 }
 
 /** A role band's period: "a month", "a moon", "a year". */

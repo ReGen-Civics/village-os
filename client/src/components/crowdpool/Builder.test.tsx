@@ -8,13 +8,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { checkOffer, needsValuation, offerValue, roleValueMinor, shortlistCheck, type OfferCheck, type RolePart } from "@shared/crowdpool";
+import { checkOffer, lotMinimumMinor, needsValuation, offerValue, roleValueMinor, shortlistCheck, type OfferCheck, type RolePart } from "@shared/crowdpool";
 import { fixtureCampaign, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import type { CampaignRead, OfferDraft } from "./api";
 import Builder from "./Builder";
 import { DOOR_SIZE } from "./Cofounder";
 import { moneyMinor } from "./format";
-import { MAKER_REF, addHolder, addPart, asContractOffer, chooseCategory as chooseCategoryOf, emptyDraft, newRolePart, setSeatKind } from "./offerDraft";
+import { MAKER_REF, addHolder, addPart, asContractOffer, chooseCategory as chooseCategoryOf, emptyDraft, newRolePart, rankLot, setSeatKind } from "./offerDraft";
 import { role } from "@shared/crowdpool/__fixtures__/campaign";
 
 vi.mock("@/components/roleCard/ValueCallout", () => ({ default: () => <div data-testid="value-callout" /> }));
@@ -73,6 +73,51 @@ describe("the place comes first (research REC-07, REC-15, REC-16; R27)", () => {
     expect(qa("[data-ranked-lot]").map((e) => e.dataset.rankedLot)).toEqual(["a1", "a2", "a3"]);
     expect((q('[data-pick-lot="a4"] button') as HTMLButtonElement).disabled).toBe(true);
     expect(q("[data-rank-full]")).not.toBeNull();
+  });
+});
+
+describe("each lot's own price in the builder (walk 2, W9 and W10)", () => {
+  const cats = read.settings.categories;
+  const a3 = read.settings.lots.find((l) => l.id === "a3")!;
+  const catA = moneyMinor(cats[0].minimumMinor, "EUR");
+  const ownA3 = moneyMinor(lotMinimumMinor(a3, cats)!, "EUR");
+
+  it("says \"from\" before the minimum of a category whose lots ask more, and \"minimum\" before the rest", () => {
+    render(<Harness read={read} />);
+    expect(lotMinimumMinor(a3, cats)).toBeGreaterThan(cats[0].minimumMinor);
+    expect(q(`[data-category-option="${CAT_A}"] [data-category-minimum]`)?.textContent).toBe(`from ${catA}`);
+    expect(q('[data-category-option="cat-b"] [data-category-minimum]')?.textContent).toBe(`minimum ${moneyMinor(cats[1].minimumMinor, "EUR")}`);
+    // The radio is named by the category and the same words (walk W4).
+    expect(screen.getByRole("radio", { name: `${cats[0].label} from ${catA}` })).toBeTruthy();
+  });
+
+  it("shows a lot's own price beside its name in the picker and in the ranking, and none for a lot at its category's", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    expect(q('[data-pick-lot="a3"] [data-lot-own-minimum]')?.textContent).toBe(`priced on its own at ${ownA3}`);
+    expect(q('[data-pick-lot="a1"] [data-lot-own-minimum]')).toBeNull();
+    fireEvent.click(q('[data-pick-lot="a3"] button') as HTMLElement);
+    fireEvent.click(q('[data-pick-lot="a1"] button') as HTMLElement);
+    expect(q('[data-ranked-lot="a3"] [data-lot-own-minimum]')?.textContent).toBe(`priced on its own at ${ownA3}`);
+    expect(q('[data-ranked-lot="a1"] [data-lot-own-minimum]')).toBeNull();
+  });
+
+  it("names the lot's own minimum when the offer reaches the category's and not that lot's", () => {
+    const between = Math.round((cats[0].minimumMinor + lotMinimumMinor(a3, cats)!) / 2);
+    const start = rankLot(rankLot(addPart(chooseCategoryOf(emptyDraft(read.settings), CAT_A), { id: "cash-1", kind: "cash", amountMinor: between, years: 1, instalments: [{ dueOn: "2027-01-01", amountMinor: between }] }), "a1"), "a3");
+    // The contract decides which lots are out of reach; the page names the figure it measured against.
+    expect(checkOffer(asContractOffer(start), read.settings, read.table, TODAY).preferredLotsOutOfReach).toEqual(["a3"]);
+    render(<Harness read={read} start={start} />);
+    expect(q('[data-ranked-lot="a3"] [data-lot-out-of-reach]')?.textContent).toBe(`Your offer does not reach this lot's own minimum of ${ownA3} yet.`);
+    expect(q('[data-ranked-lot="a1"] [data-lot-out-of-reach]')).toBeNull();
+  });
+
+  it("names the category's minimum for a lot that asks it, when the offer reaches neither", () => {
+    const start = rankLot(rankLot(chooseCategoryOf(emptyDraft(read.settings), CAT_A), "a1"), "a3");
+    expect(checkOffer(asContractOffer(start), read.settings, read.table, TODAY).preferredLotsOutOfReach).toEqual(["a1", "a3"]);
+    render(<Harness read={read} start={start} />);
+    expect(q('[data-ranked-lot="a1"] [data-lot-out-of-reach]')?.textContent).toBe(`Your offer does not reach this lot's minimum of ${catA} yet.`);
+    expect(q('[data-ranked-lot="a3"] [data-lot-out-of-reach]')?.textContent).toBe(`Your offer does not reach this lot's own minimum of ${ownA3} yet.`);
   });
 });
 

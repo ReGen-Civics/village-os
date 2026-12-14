@@ -21,6 +21,7 @@ import { CARD, CARD_FEATURED, EYEBROW, H2, HINT, LINK, NOTE, QUIET, STATEMENT, T
 import type { CampaignRead, CashView, NeedView } from "./api";
 import { DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
 import { moneyMinor, moneyWhole, villageDay, villageMoment, zonePlace } from "./format";
+import { categoryAsksMore } from "./words";
 
 // ── The ask (research REC-04, REC-05, REC-29) ────────────────────────────────
 
@@ -46,7 +47,12 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
           {s.categories.map((c) => (
             <li key={c.id} className="rounded-xl border border-border bg-muted px-3 py-2" data-ask-category={c.id}>
               <span className="block text-sm font-medium text-foreground">{c.label}</span>
-              <span className="block font-display text-lg text-notice">{moneyMinor(c.minimumMinor, cur)}</span>
+              {/* Walk 2, W9: "from" when a lot in the category is priced on its own above the category's minimum. */}
+              <span className="block font-display text-lg text-notice" data-category-figure="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
+                {categoryAsksMore(c, s)
+                  ? t({ message: `from ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool campaign: a category's minimum when a lot in it asks more, walk W9" })
+                  : moneyMinor(c.minimumMinor, cur)}
+              </span>
             </li>
           ))}
         </ul>
@@ -259,7 +265,11 @@ export function LotTable({ read }: { read: CampaignRead }) {
             <li key={c.id} className={TILE} data-lot-category={c.id}>
               <div className="flex items-baseline justify-between gap-3">
                 <p className="font-semibold text-foreground">{c.label}</p>
-                <p className="font-display text-lg text-notice">{moneyMinor(c.minimumMinor, cur)}</p>
+                <p className="shrink-0 whitespace-nowrap font-display text-lg text-notice" data-category-figure="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
+                  {categoryAsksMore(c, s)
+                    ? t({ message: `from ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool campaign: a category's minimum when a lot in it asks more, walk W9" })
+                    : moneyMinor(c.minimumMinor, cur)}
+                </p>
               </div>
               {about !== null && (
                 <p className={`${HINT} mt-1`} data-category-description="">

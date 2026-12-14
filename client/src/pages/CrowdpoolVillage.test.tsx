@@ -156,6 +156,18 @@ describe("the ask (research REC-04, REC-05)", () => {
     expect(q("[data-ask-floors]")?.textContent).toContain("every offer is released");
   });
 
+  it("says \"from\" before a category's minimum when a lot in it asks more, on the ask and on the lot cards (walk 2, W9)", async () => {
+    await open();
+    // The read's lots carry each lot's minimum from the contract's `lotMinimumMinor` (buildShareDoc).
+    const asksMore = (c: (typeof raw.categories)[number]) => raw.lots.some((l) => l.categoryId === c.id && l.minimumMinor > c.minimumMinor);
+    expect(raw.categories.filter(asksMore).map((c) => c.id)).toEqual([CAT_A]);
+    for (const c of raw.categories) {
+      const figure = asksMore(c) ? `from ${moneyMinor(c.minimumMinor, "EUR")}` : moneyMinor(c.minimumMinor, "EUR");
+      expect(q(`[data-ask-category="${c.id}"] [data-category-figure]`)?.textContent).toBe(figure);
+      expect(q(`[data-lot-category="${c.id}"] [data-category-figure]`)?.textContent).toBe(figure);
+    }
+  });
+
   it("reads the village's zone from the season while the campaign read carries none", async () => {
     serve(fixtureEngineCampaign({ noZone: true }));
     await open();

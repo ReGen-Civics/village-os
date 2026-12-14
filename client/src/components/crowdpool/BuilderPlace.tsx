@@ -6,13 +6,13 @@
 import { useId, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { PREFERRED_LOTS_MAX, SEAT_KINDS, publishableDescription, type OfferCheck } from "@shared/crowdpool";
+import { PREFERRED_LOTS_MAX, SEAT_KINDS, lotMinimumMinor, publishableDescription, type OfferCheck } from "@shared/crowdpool";
 import MicInput from "@/components/form/MicInput";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
 import { sendableEmail, type CampaignRead, type OfferDraft } from "./api";
 import { moneyMinor } from "./format";
 import { MAKER_REF, addHolder, setHolderEmail, canRankMore, chooseCategory, choosePlaceKind, moveLot, rankLot, removeHolder, renameHolder, setSeatKind, unrankLot } from "./offerDraft";
-import { lotRuleWords, rankWord, seatKindWord } from "./words";
+import { categoryAsksMore, lotOwnMinimumMinor, lotRuleWords, rankWord, seatKindWord } from "./words";
 
 // ── 1. The place (research REC-07, REC-15, REC-16; R27) ──────────────────────
 
@@ -61,7 +61,12 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                     )}
                   </span>
                 </span>
-                <span id={`${ids}-min-${c.id}`} className="shrink-0 whitespace-nowrap text-right font-display text-lg text-notice" data-category-minimum="">{t({ message: `minimum ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}</span>
+                {/* Walk 2, W9: "from" when a lot in the category is priced on its own above the category's minimum. */}
+                <span id={`${ids}-min-${c.id}`} className="shrink-0 whitespace-nowrap text-right font-display text-lg text-notice" data-category-minimum="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
+                  {categoryAsksMore(c, s)
+                    ? t({ message: `from ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum when a lot in it asks more, walk W9" })
+                    : t({ message: `minimum ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}
+                </span>
               </label>
             );
           })}
@@ -87,12 +92,26 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
               {place.preferredLotIds.map((id, i) => {
                 const lot = s.lots.find((l) => l.id === id);
                 const outOfReach = check.preferredLotsOutOfReach.includes(id);
+                // Walk 2, W10: the lot's own price beside its name, and the figure the check measured it against.
+                const own = lot !== undefined ? lotOwnMinimumMinor(lot, s.categories) : null;
+                const asks = lot !== undefined ? lotMinimumMinor(lot, s.categories) : null;
                 return (
                   <li key={id} className={`${TILE} flex flex-wrap items-center justify-between gap-2`} data-ranked-lot={id}>
                     <span>
                       <span className="block text-xs font-semibold uppercase tracking-widest text-notice">{rankWord(i18n, i + 1)}</span>
                       <span className="font-medium text-foreground">{lot?.label ?? id}</span>
-                      {outOfReach && <span className={`${HINT} block`}>{t({ message: "Your offer does not reach this lot's own minimum yet.", context: "crowdpool builder: a ranked lot priced above the offer" })}</span>}
+                      {own !== null && (
+                        <span className={`${HINT} block`} data-lot-own-minimum="">
+                          {t({ message: `priced on its own at ${moneyMinor(own, cur)}`, context: "crowdpool builder: a lot priced apart from its category, as the room says it, walk W10" })}
+                        </span>
+                      )}
+                      {outOfReach && asks !== null && (
+                        <span className={`${HINT} block`} data-lot-out-of-reach="">
+                          {own !== null
+                            ? t({ message: `Your offer does not reach this lot's own minimum of ${moneyMinor(asks, cur)} yet.`, context: "crowdpool builder: a ranked lot priced on its own above the offer, walk W10" })
+                            : t({ message: `Your offer does not reach this lot's minimum of ${moneyMinor(asks, cur)} yet.`, context: "crowdpool builder: a ranked lot at its category's minimum, above the offer, walk W10" })}
+                        </span>
+                      )}
                     </span>
                     <span className="flex gap-1">
                       <button type="button" className={BTN_SECONDARY} disabled={i === 0} onClick={() => onChange(moveLot(draft, id, -1))} aria-label={t({ message: `Move ${lot?.label ?? id} up`, context: "crowdpool builder: reorder a ranked lot" })}>
@@ -118,11 +137,17 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
               .filter((l) => l.categoryId === place.categoryId && !place.preferredLotIds.includes(l.id))
               .map((l) => {
                 const taken = !openLots.has(l.id);
+                const own = lotOwnMinimumMinor(l, s.categories);
                 return (
                   <li key={l.id} className={`${QUIET} flex flex-wrap items-center justify-between gap-2`} data-pick-lot={l.id}>
                     <span className="font-medium text-foreground">
                       {l.label}
                       {taken && <span className={`${HINT} ml-2`}>{t({ message: "Taken", context: "crowdpool builder: a lot another offer holds" })}</span>}
+                      {own !== null && (
+                        <span className={`${HINT} block font-normal`} data-lot-own-minimum="">
+                          {t({ message: `priced on its own at ${moneyMinor(own, cur)}`, context: "crowdpool builder: a lot priced apart from its category, as the room says it, walk W10" })}
+                        </span>
+                      )}
                     </span>
                     <button type="button" className={BTN_NOTICE} disabled={taken || !canRankMore(place)} onClick={() => onChange(rankLot(draft, l.id))}>
                       <Plus className="size-4" aria-hidden="true" />
