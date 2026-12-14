@@ -148,13 +148,14 @@ export const deliveryStore: DeliveryStore = {
     return Number(r?.affectedRows ?? 0) === 1;
   },
   async recordReversed(conn, deliveryId) {
-    // The row is the caller's, locked (`lockForUpdate`); what money_in's record differed in stays beside the hold.
-    const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ? AND issued_at IS NULL", [deliveryId]);
+    // The row is the caller's, locked (`lockForUpdate`); what money_in's record differed in stays beside the hold. Only
+    // the holds change: an issued delivery keeps its `issued_at` (K38).
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
     const row = rows[0];
     if (!row) return false;
     const { holds, differs } = splitHolds(row.holds_json);
     if (holds.length === 1 && holds[0] === REVERSED_HOLD) return false;
-    const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ? AND issued_at IS NULL", [JSON.stringify(holdsWithDiffers([REVERSED_HOLD], differs)), deliveryId]);
+    const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers([REVERSED_HOLD], differs)), deliveryId]);
     return Number(r?.affectedRows ?? 0) === 1;
   },
   async setPaused(conn, deliveryId, pausedAt) {
@@ -508,6 +509,19 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
       );
       return rows.map((r) => String(r.money_in_id));
     },
+    async moneyInIssuedStillCounted(after?: string | null): Promise<string[]> {
+      // K38: a delivery that issued and is not set aside as reversed. money_in may have reversed its record since (ECON's
+      // reversal of an issuing record); the heal asks money_in's reversed reader about each page and sets those aside.
+      const from = typeof after === "string" && after !== "" ? after : null;
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT DISTINCT money_in_id FROM crowdpool_deliveries WHERE money_in_id IS NOT NULL AND issued_at IS NOT NULL" +
+          " AND NOT JSON_CONTAINS(COALESCE(holds_json, JSON_ARRAY()), JSON_QUOTE(?))" +
+          (from === null ? "" : " AND money_in_id > ?") +
+          " ORDER BY money_in_id LIMIT ?",
+        from === null ? [REVERSED_HOLD, LEASE_SWEEP_MAX] : [REVERSED_HOLD, from, LEASE_SWEEP_MAX],
+      );
+      return rows.map((r) => String(r.money_in_id));
+    },
     async offersAwaitingSchedule(): Promise<string[]> {
       // A confirmed or delivering offer with a counted part (a core part, or an add-on accepted) that has no row yet.
       const [rows] = await pool.query<RowDataPacket[]>(
@@ -565,12 +579,15 @@ export async function insertScheduleRows(pool: Pool, offerId: string, rows: Read
 
 // ── The share publisher (crowdpoolShare.ts) ─────────────────────────────────
 
-/** Delivered value per part, from confirmed deliveries: what the tally's delivered tier reads (L12, never a balance). */
+/**
+ * Delivered value per part, from confirmed deliveries: what the tally's delivered tier reads (L12, never a balance). A
+ * delivery set aside as reversed counts for nothing (K38, ENGINE's `deliveryCounts` rule).
+ */
 async function deliveredByPart(db: Db, campaignId: string): Promise<Map<string, number>> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT d.offer_id, d.part_id, SUM(d.value_minor) AS delivered FROM crowdpool_deliveries d JOIN crowdpool_offers o ON o.id = d.offer_id " +
-      "WHERE o.campaign_id = ? AND d.confirmed_at IS NOT NULL GROUP BY d.offer_id, d.part_id",
-    [campaignId],
+      "WHERE o.campaign_id = ? AND d.confirmed_at IS NOT NULL AND NOT JSON_CONTAINS(COALESCE(d.holds_json, JSON_ARRAY()), JSON_QUOTE(?)) GROUP BY d.offer_id, d.part_id",
+    [campaignId, REVERSED_HOLD],
   );
   return new Map(rows.map((r) => [`${r.offer_id}\u0000${r.part_id}`, Number(r.delivered)]));
 }

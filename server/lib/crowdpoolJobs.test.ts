@@ -76,7 +76,7 @@ describe("when the reminders fall", () => {
 const CAMPAIGN: JobCampaign = { id: "camp-1", slug: "founding", title: "Founding", confirmWindowDays: 14, behindAfterDays: 30, disclaimer: "Co-founders only. Investors use the investor route.", investorUrl: null };
 const PERSON = { email: "p@examples.invalid", name: "Pat Person", userId: null };
 
-function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[]; awaitingLease?: string[]; awaitingSchedule?: string[]; awaitingStamp?: string[]; stampPage?: number } = {}) {
+function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[]; awaitingLease?: string[]; awaitingSchedule?: string[]; awaitingStamp?: string[]; stampPage?: number; issuedCounted?: string[] } = {}) {
   const accepted = new Map((over.accepted ?? []).map((o) => [o.id, o]));
   const lapsed: LapsedOffer[] = [...(over.lapsedEarlier ?? [])];
   const writes: string[] = [];
@@ -107,6 +107,12 @@ function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; de
       async moneyInAwaitingIssueStamp(after) {
         writes.push("read:awaiting-stamp");
         const all = [...(over.awaitingStamp ?? [])].sort();
+        return all.filter((id) => !after || id > after).slice(0, over.stampPage ?? 500);
+      },
+      // K38: issued deliveries not set aside, paged the same way.
+      async moneyInIssuedStillCounted(after) {
+        writes.push("read:issued-counted");
+        const all = [...(over.issuedCounted ?? [])].sort();
         return all.filter((id) => !after || id > after).slice(0, over.stampPage ?? 500);
       },
     },
@@ -457,6 +463,32 @@ describe("the issued heal never starves (ADV round 3, finding 5)", () => {
     delete w.deps.issuedAmong;
     expect(await runIssuedSweep(w.deps)).toBe("1 issued delivery(ies) stamped, 0 skipped, 1 reversed set aside");
     expect(asked).toEqual(["mi-1", "mi-rev"]);
+  });
+
+  it("K38: a record reversed after it issued is found among the issued deliveries, every page, and set aside; one that still counts is never handed over", async () => {
+    // 501 issued deliveries that still count, and one reversed past the first page.
+    const issuedOk = Array.from({ length: 501 }, (_, i) => `mi-i${String(i).padStart(4, "0")}`);
+    const w = world({ awaitingStamp: ["mi-waits"], issuedCounted: [...issuedOk, "mi-z-issued-rev"] });
+    const asked: string[] = [];
+    w.deps.issuedDue = async (id) => (asked.push(id), { stamped: false, reversed: true });
+    w.deps.issuedAmong = async () => [];
+    const pages: number[] = [];
+    w.deps.reversedAmong = async (ids) => (pages.push(ids.length), ids.filter((id) => id.endsWith("-rev")).map((id) => ({ id })));
+    expect(await runIssuedSweep(w.deps)).toBe("0 issued delivery(ies) stamped, 0 skipped, 1 reversed set aside");
+    expect(asked).toEqual(["mi-z-issued-rev"]);
+    // The waiting one's page, then the issued ones' two pages: one question each.
+    expect(pages).toEqual([1, 500, 2]);
+    expect(w.writes.filter((x) => x === "read:issued-counted")).toHaveLength(3);
+  });
+
+  it("K38: without the reversed reader the issued deliveries are never read, so no issued record is read one by one", async () => {
+    const w = world({ issuedCounted: ["mi-i1", "mi-z-rev"] });
+    const asked: string[] = [];
+    w.deps.issuedDue = async (id) => (asked.push(id), { stamped: false, reversed: true });
+    w.deps.issuedAmong = async () => [];
+    expect(await runIssuedSweep(w.deps)).toBe("0 issued delivery(ies) stamped, 0 skipped");
+    expect(asked).toEqual([]);
+    expect(w.writes).not.toContain("read:issued-counted");
   });
 
   it("a race lost every time waits until tomorrow after a bounded number of asks", async () => {
