@@ -141,6 +141,7 @@ const { moveOfferIf, acceptAddOnIf, agreePartValue, agreePartValueIf, secondKeyP
 const { addOnAcceptRefusal, valueChangedEventOf, valueMoveBeforeConfirm, valueRequiredAfterAccept, register: registerAdmin } = await import("./crowdpoolAdmin");
 const { confirmCheckOf, confirmRefusal, register: registerVillage } = await import("./crowdpoolVillage");
 const { onCrowdpoolEvent } = await import("./crowdpoolEvents");
+const { lockCampaignShared } = await import("../repos/crowdpool");
 
 const S = seatSettings();
 const T = valueTable();
@@ -821,7 +822,7 @@ describe("K39 c: the yes takes its campaign row under a shared lock, before the 
   it("the store takes both locks first, campaign then offer, and only then reads either", async () => {
     mem.offers.set(OFFER_ID, recOf(theOffer()));
     const out = await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", () => null, {}, NOW, async () => (mem.sql.push("READ"), recOf(theOffer())), {
-      lock: async (c: any) => void (await c.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", ["camp"])),
+      lock: (c: any) => lockCampaignShared(c, "camp"),
       read: async () => (mem.sql.push("CAMPAIGN"), "the campaign"),
     });
     expect(out).toEqual({ outcome: "moved", held: "the campaign" });
