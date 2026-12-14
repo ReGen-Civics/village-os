@@ -289,8 +289,12 @@ describe("walk 3, fix wave 5: the lot, the offer, the figures and the time, as a
     expect(letter({ part: TRACTOR, fromMinor: 1_800_000, toMinor: 1_500_000 })).toContain("A steward changed a value in your offer to Founding.\n- Your small tractor: $18,000 to $15,000");
     expect(letter({ part: TRACTOR, fromMinor: 1_800_000, toMinor: 1_500_000 }, "es")).toContain("- Su aporte (small tractor): 18.000 US$ a 15.000 US$");
     expect(letter({ part: TRACTOR, toMinor: 1_500_000 })).toContain("- Your small tractor: now $15,000");
-    expect(letter({ part: PARTS[0] as LetterPart, fromMinor: null, toMinor: 30_302_900 })).toContain("- Your role (Permaculture Steward): no agreed value to $303,029");
-    expect(letter({ part: PARTS[1] as LetterPart, fromMinor: 5_000_000, toMinor: null }, "es")).toContain("- Su efectivo: 50.000 US$ a sin valor acordado");
+    // ENGINE's null is no figure: from none to one is valued at; from one to none waits for a steward.
+    expect(letter({ part: PARTS[0] as LetterPart, fromMinor: null, toMinor: 30_302_900 })).toContain("- Your role (Permaculture Steward): valued at $303,029");
+    expect(letter({ part: PARTS[0] as LetterPart, fromMinor: null, toMinor: 30_302_900 }, "es")).toContain("- Su rol (Permaculture Steward): valorado en 303.029 US$");
+    expect(letter({ part: PARTS[0] as LetterPart, fromMinor: 30_302_900, toMinor: null })).toContain("- Your role (Permaculture Steward): $303,029, now waiting for a steward to value it");
+    expect(letter({ part: PARTS[0] as LetterPart, fromMinor: 30_302_900, toMinor: null }, "es")).toContain("- Su rol (Permaculture Steward): 303.029 US$, ahora a la espera de que un custodio lo valore");
+    expect(letter({ part: PARTS[0] as LetterPart, toMinor: null })).toContain("- Your role (Permaculture Steward): now waiting for a steward to value it");
     // No part the offer holds: the letter says a value changed, and names nothing.
     expect(letter(null)).not.toContain("\n- ");
   });
@@ -719,6 +723,9 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     await listen(changed("val-000000000000000000000000000000a4", { partId: "zz" }));
     expect(mine()).toHaveLength(3);
     expect(mine()[2].text).not.toContain("\n- ");
+    // ENGINE's act at 9688a207 names the part itself, so one the offer no longer holds is named from the act, by its card.
+    await listen(changed("val-000000000000000000000000000000a5", { partId: "zz", part: { kind: "role", unit: null, roleId: "role-a" }, fromMinor: null, toMinor: 900_000, currency: "USD" }));
+    expect(mine()[3].text).toContain("- Your role (Permaculture Steward): valued at $9,000");
   });
 
   it("W25: one confirmed letter per offer, the person's record, with the agreement they accepted; none for an offer not confirmed", async () => {

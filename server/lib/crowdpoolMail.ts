@@ -664,13 +664,20 @@ function wordsEs(i: CrowdpoolLetterInput): Words {
   }
 }
 
-/** W21: the part whose value moved and its figures: "Your small tractor: $18,000 to $15,000". */
+/**
+ * W21: the part whose value moved and its figures, "Your small tractor: $18,000 to $15,000". ENGINE's null is a part
+ * with no figure: from none to one is "valued at", from one to none waits for a steward. With no `fromMinor` from the
+ * act, the part's figure now.
+ */
 function changeLine(c: { part: LetterPart; fromMinor?: number | null; toMinor: number | null }, currency: string, lang: MailLanguage): string {
   const es = lang === "es";
-  const fig = (m: number | null) => (m === null ? (es ? "sin valor acordado" : "no agreed value") : letterMoney(m, currency, lang));
+  const money = (m: number) => letterMoney(m, currency, lang);
   const who = partYour(c.part, lang);
-  if (c.fromMinor === undefined) return `${who}: ${es ? "ahora" : "now"} ${fig(c.toMinor)}`;
-  return `${who}: ${fig(c.fromMinor)} ${es ? "a" : "to"} ${fig(c.toMinor)}`;
+  const unvalued = es ? "a la espera de que un custodio lo valore" : "waiting for a steward to value it";
+  if (c.fromMinor === undefined) return `${who}: ${es ? "ahora" : "now"} ${c.toMinor === null ? unvalued : money(c.toMinor)}`;
+  if (c.fromMinor === null) return c.toMinor === null ? `${who}: ${unvalued}` : `${who}: ${es ? "valorado en" : "valued at"} ${money(c.toMinor)}`;
+  if (c.toMinor === null) return `${who}: ${money(c.fromMinor)}, ${es ? "ahora" : "now"} ${unvalued}`;
+  return `${who}: ${money(c.fromMinor)} ${es ? "a" : "to"} ${money(c.toMinor)}`;
 }
 
 /** W25: one part's line of the delivery plan: its first day, how many, its last; or that its dates wait on its value. */
@@ -818,7 +825,19 @@ export type CrowdpoolActEvent =
    * K35 (a): a steward changed a value in an offer its person has not yet confirmed (ENGINE's act at f04d6221). W21: the
    * counted figure before and after (`fromMinor`, `toMinor`, campaign minor units, null for none) once ENGINE sends them.
    */
-  | { kind: "offer-value-changed"; campaignId: string; offerId: string; partId?: string; state?: OfferState; valueVersion?: string; fromMinor?: number | null; toMinor?: number | null }
+  | {
+      kind: "offer-value-changed";
+      campaignId: string;
+      offerId: string;
+      partId?: string;
+      state?: OfferState;
+      valueVersion?: string;
+      /** ENGINE 9688a207 (W21): the part as letters name it, and the figure before and after in `currency`'s minor units. */
+      part?: { kind: string; unit: string | null; roleId: string | null };
+      fromMinor?: number | null;
+      toMinor?: number | null;
+      currency?: string;
+    }
   /** W25: the person confirmed (ENGINE's act on the confirm). */
   | { kind: "offer-confirmed"; campaignId: string; offerId: string }
   | { kind: string; campaignId: string; [k: string]: unknown };
@@ -938,6 +957,17 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
     const lotId = place.kind === "lot" ? place.assignedLotId : null;
     return lotId ? (c.settings.lots.find((l) => l.id === lotId)?.label ?? null) : null;
   };
+  /**
+   * W21: the part as ENGINE's act names it (`part: { kind, unit, roleId }`), for a part the offer read here no longer
+   * holds: its unit word, or its role card's name. Null when the act names none.
+   */
+  const actPart = async (p: unknown, toMinor: number | null | undefined): Promise<LetterPart | null> => {
+    if (!p || typeof p !== "object") return null;
+    const { kind, unit, roleId } = p as { kind?: unknown; unit?: unknown; roleId?: unknown };
+    if (typeof kind !== "string" || kind === "") return null;
+    const named = kind === "role" && typeof roleId === "string" && roleId !== "" ? ((await roleNamesOf(deps.pool, [roleId])).get(roleId) ?? null) : typeof unit === "string" && unit.trim() !== "" ? unit.trim() : null;
+    return { kind, name: named, valueMinor: toMinor ?? null };
+  };
   /** The co-founder agreement the person accepted (its id and hash on the offer), or null when it cannot be read as accepted. */
   const agreementAccepted = async (rec: OfferRecord): Promise<{ version: number; title: string; body: string } | null> => {
     if (!rec.agreementTextId) return null;
@@ -1012,9 +1042,10 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       if (!a || !BEFORE_THE_YES.has(a.rec.offer.state)) return;
       const version = typeof e.valueVersion === "string" && e.valueVersion.trim() !== "" ? e.valueVersion : offerValueVersion(a.rec.offer, a.c.settings, a.c.table);
       const moved = typeof e.partId === "string" ? a.rec.offer.parts.find((p) => p.id === e.partId) : undefined;
-      const part = moved ? letterPartOf(moved, a.c.settings, a.c.table, await roleNamer([moved])) : null;
+      const part = moved ? letterPartOf(moved, a.c.settings, a.c.table, await roleNamer([moved])) : await actPart(e.part, to);
       const change = part ? { part, ...(from !== undefined ? { fromMinor: from } : {}), toMinor: to !== undefined ? to : part.valueMinor } : null;
-      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valueChangeMark(version), change, currency: a.c.settings.currency }, to: a.to, link: offerLink(e.offerId) });
+      const currency = typeof e.currency === "string" && /^[A-Z]{3}$/.test(e.currency) ? e.currency : a.c.settings.currency;
+      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valueChangeMark(version), change, currency }, to: a.to, link: offerLink(e.offerId) });
       return;
     }
     // W25: the person confirmed. Their record: the lot, what they bring, the delivery plan's first dates, and the
