@@ -9,11 +9,18 @@
  *   POST /api/admin/crowdpool/money-in/:id/decline        {reason}: a sign-off holder's no, before it issues
  *   POST /api/admin/crowdpool/money-in/:id/write-off      {note}: K24, the first or the second steward's press
  *   POST /api/admin/crowdpool/money-in/:id/restate-voice  {basisMinor}: K25, the first or the second steward's press
+ *   POST /api/crowdpool/money-in/not-mine                 {fingerprint, reason?}: K41 d, the person's own "not mine"
  *
- * WHO. Each route mounts behind `requireModule("crowdpool")` itself and asks the one capability gate for
- * `crowdpool.manage` (`guardCapability`, which answers 401 or 403 itself) before it reads anything. Reverse and
- * decline move money, so the presser must also hold money_in's sign-off power, `cash.pay`: reverse checks it here,
- * decline through the sign-off holders the record's own rule reads. Nobody acts on their OWN record: not the record's
+ * The last is the person's door, not a steward's: signed in, on their own record only, found by the fingerprint they
+ * were shown beside their yes. It asks no capability.
+ *
+ * WHO. Each route mounts behind `requireModule("crowdpool")` itself and asks the one capability gate
+ * (`guardCapability`, which answers 401 or 403 itself) before it reads anything: `crowdpool.manage` for the stewards'
+ * doors. Reverse moves money, so its presser must also hold money_in's sign-off power, `cash.pay`, checked here.
+ * DECLINE IS THE SECOND KEY'S "NO" (K42, the coordinator, 14 Dec 2026): it asks exactly what the second key asks, the
+ * gate for `cash.pay` and never `crowdpool.manage`, so in a two-key village, where stewards record and cash key holders
+ * sign, the people who sign are the people who can decline. The record's own rule then refuses the person it pays, its
+ * recorder while another holder could act, and anyone the sign-off holders do not name. Nobody acts on their OWN record: not the record's
  * account, and no address of theirs (the one their device proved at the entrance, or their account's) naming the
  * record's person by K26's key (`personKeyOf` from the crowdpool contract). A write-off's or a restatement's second
  * press must come from another person by the same key, and a restatement's at the same value.
@@ -33,8 +40,10 @@ import { requireModule } from "../lib/modules";
 import {
   cashTokensOn,
   declineMoneyIn,
+  disownMoneyIn,
   heldMoneyInCounts,
   moneyInDebts,
+  moneyInFor,
   moneyInRecord,
   pressMoneyInRestatement,
   pressMoneyInWriteOff,
@@ -45,6 +54,8 @@ import {
 export const MANAGE = "crowdpool.manage" as Capability;
 /** money_in's sign-off power (E2), wired in server/index.ts as `liveHoldersOf("cash.pay")`. */
 export const CASH_KEY = "cash.pay";
+/** The same power as the gate asks it: the second key's door, and so the decline's (K42). Never `crowdpool.manage`. */
+export const SIGNOFF = CASH_KEY as Capability;
 
 /** The money_in calls the routes make: the real ones, or a test's stand-ins. */
 export interface MoneyInRouteSeam {
@@ -56,6 +67,8 @@ export interface MoneyInRouteSeam {
   declineMoneyIn: typeof declineMoneyIn;
   pressMoneyInWriteOff: typeof pressMoneyInWriteOff;
   pressMoneyInRestatement: typeof pressMoneyInRestatement;
+  moneyInFor: typeof moneyInFor;
+  disownMoneyIn: typeof disownMoneyIn;
 }
 
 export const MONEY_IN_SEAM: MoneyInRouteSeam = {
@@ -67,6 +80,8 @@ export const MONEY_IN_SEAM: MoneyInRouteSeam = {
   declineMoneyIn,
   pressMoneyInWriteOff,
   pressMoneyInRestatement,
+  moneyInFor,
+  disownMoneyIn,
 };
 
 export interface CrowdpoolMoneyInRouteDeps {
@@ -126,9 +141,9 @@ export function registerCrowdpoolMoneyInRoutes(app: Express, deps: CrowdpoolMone
     return [proved, own].filter((a): a is string => typeof a === "string" && a.trim() !== "");
   };
 
-  /** The steward behind a press, after the gate passed: their account and their K26 person keys. */
-  const steward = async (req: Request, res: Response): Promise<{ id: string; keys: string[] } | null> => {
-    if (!(await deps.guardCapability(req, res, MANAGE))) return null;
+  /** The presser, after the gate for the door's power passed: their account and their K26 person keys. */
+  const steward = async (req: Request, res: Response, power: Capability = MANAGE): Promise<{ id: string; keys: string[] } | null> => {
+    if (!(await deps.guardCapability(req, res, power))) return null;
     const user = await deps.authedUser(req);
     if (!user) {
       res.status(401).json({ error: "auth_required" });
@@ -201,11 +216,11 @@ export function registerCrowdpoolMoneyInRoutes(app: Express, deps: CrowdpoolMone
     }),
   );
 
-  // ── Decline: a sign-off holder's no, before it issues ──
+  // ── Decline: a sign-off holder's no, before it issues: the second key's door, `cash.pay` alone (K42) ──
   app.post(
     "/api/admin/crowdpool/money-in/:id/decline",
     withModule(async (req, res) => {
-      const me = await steward(req, res);
+      const me = await steward(req, res, SIGNOFF);
       if (!me) return;
       const id = String(req.params.id ?? "");
       if (!ID.test(id)) return res.status(404).json({ error: "not_found" });
@@ -217,6 +232,28 @@ export function registerCrowdpoolMoneyInRoutes(app: Express, deps: CrowdpoolMone
       const signoffHolders = await deps.liveHoldersOf(CASH_KEY);
       const r = await seam.declineMoneyIn(deps.getPool(), { id, signerId: me.id, signoffHolders, reason, now: deps.now() });
       return r.ok ? res.json({ ok: true, duplicate: r.duplicate, record: r.record }) : refusal(res, r);
+    }),
+  );
+
+  // ── K41 d: the person's own "not mine", beside their yes ──
+  // E1's twin. The yes is FLOW's delivery door, which sends the fingerprint the person was shown; this sends the same
+  // fingerprint, so the person disowns exactly the record they read, and only their own: the fingerprint is looked for
+  // among the signed-in account's records alone, and no steward power is asked or needed. money_in then lets it end
+  // before their yes, or while a hold keeps it from issuing; once confirmed and moving, only a sign-off holder declines.
+  app.post(
+    "/api/crowdpool/money-in/not-mine",
+    withModule(async (req, res) => {
+      const user = await deps.authedUser(req);
+      if (!user) return res.status(401).json({ error: "auth_required" });
+      const fingerprint = typeof req.body?.fingerprint === "string" ? req.body.fingerprint.trim() : "";
+      if (!fingerprint || fingerprint.length > 128) return res.status(400).json({ error: "fingerprint_required" });
+      const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+      if (reason.length > 2000) return res.status(400).json({ error: "invalid", message: "a reason is up to 2000 characters" });
+      const userId = String(user.id);
+      const mine = (await seam.moneyInFor(deps.getPool(), userId)).find((r) => r.fingerprint === fingerprint);
+      if (!mine) return res.status(404).json({ error: "not_found" });
+      const r = await seam.disownMoneyIn(deps.getPool(), { id: mine.id, userId, ...(reason ? { reason } : {}), now: deps.now() });
+      return r.ok ? res.json({ ok: true, duplicate: r.duplicate, status: r.record.status }) : refusal(res, r);
     }),
   );
 

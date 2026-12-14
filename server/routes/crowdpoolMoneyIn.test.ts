@@ -23,8 +23,13 @@ const USERS: Record<string, User> = {
   "u-stranger": { id: "u-stranger", email: "stranger@example.com" },
   "u-plain": { id: "u-plain", email: "plain@example.com" },
   "u-alias": { id: "u-alias", email: "STEWARD+old@example.com" },
+  // K42: a treasurer who holds the cash key and is no crowdpool steward, and a steward who does not hold it.
+  "u-cashier": { id: "u-cashier", email: "cashier@example.com" },
+  "u-manager": { id: "u-manager", email: "manager@example.com" },
 };
 const MANAGE_HOLDERS = ["u-steward", "u-other"];
+/** K42: passes the stewards' gate, and holds no cash key. */
+const STEWARD_ONLY = "u-manager";
 const CASH_HOLDERS = ["u-steward", "u-other", "u-cashier"];
 
 const calls: Array<{ fn: string; args: unknown }> = [];
@@ -42,6 +47,7 @@ const seam: Partial<MoneyInRouteSeam> = {
   },
   declineMoneyIn: async (_pool, input) => {
     calls.push({ fn: "decline", args: input });
+    if (declineRefuses) return { ok: false, code: declineRefuses, error: "money_in's own sign-off rule" };
     return { ok: true, duplicate: false, record: record(recordPerson) };
   },
   pressMoneyInWriteOff: async (_pool, input) => {
@@ -52,7 +58,24 @@ const seam: Partial<MoneyInRouteSeam> = {
     calls.push({ fn: "restate", args: input });
     return { ok: true, stage: "first", duplicate: false, record: record(recordPerson) };
   },
+  // K41 d: the person's own records, each with the fingerprint they are shown; u-person has two.
+  moneyInFor: async (_pool, userId) => {
+    calls.push({ fn: "mine", args: userId });
+    return (userId === "u-person"
+      ? [
+          { id: "rec-a", userId, status: "awaiting_holder_yes", fingerprint: "fp-a" },
+          { id: "rec-b", userId, status: "awaiting_holder_yes", fingerprint: "fp-b" },
+        ]
+      : [{ id: "rec-z", userId, status: "awaiting_holder_yes", fingerprint: "fp-z" }]) as any;
+  },
+  disownMoneyIn: async (_pool, input) => {
+    calls.push({ fn: "disown", args: input });
+    if (disownRefuses) return { ok: false, code: "wrong_state", error: "money-in record rec-b is awaiting_signoff: once confirmed, only a sign-off holder can decline it" };
+    return { ok: true, duplicate: false, record: { id: input.id, userId: input.userId, status: "disowned" } as any };
+  },
 };
+let disownRefuses = false;
+let declineRefuses: "signoff_recorder" | "signoff_self" | "signoff_not_role" | null = null;
 
 let server: http.Server;
 let base = "";
@@ -69,7 +92,8 @@ beforeAll(async () => {
         res.status(401).json({ error: "auth_required" });
         return false;
       }
-      if (String(cap) === "crowdpool.manage" && MANAGE_HOLDERS.includes(id)) return true;
+      if (String(cap) === "crowdpool.manage" && (MANAGE_HOLDERS.includes(id) || id === STEWARD_ONLY)) return true;
+      if (String(cap) === "cash.pay" && CASH_HOLDERS.includes(id)) return true;
       res.status(403).json({ error: "forbidden" });
       return false;
     },
@@ -93,6 +117,8 @@ afterAll(async () => {
 beforeEach(() => {
   calls.length = 0;
   recordPerson = "u-stranger";
+  disownRefuses = false;
+  declineRefuses = null;
 });
 
 async function send(method: string, path: string, user: string | null, body?: unknown, proved?: string) {
@@ -172,6 +198,33 @@ describe("money in's steward doors", () => {
     expect(calls).toEqual([{ fn: "decline", args: { id: "rec-1", signerId: "u-steward", signoffHolders: CASH_HOLDERS, reason: "not ours", now: new Date("2026-12-13T10:00:00Z") } }]);
   });
 
+  it("lets a cash key holder who is no steward decline, as the second key does, and no steward without the cash key (K42)", async () => {
+    const DECLINE = "/api/admin/crowdpool/money-in/rec-1/decline";
+    // The treasurer holds cash.pay and not crowdpool.manage: the second key's door is theirs, so the decline is too.
+    expect((await send("POST", DECLINE, "u-cashier", { reason: "it bounced" })).status).toBe(200);
+    expect(calls).toEqual([{ fn: "decline", args: { id: "rec-1", signerId: "u-cashier", signoffHolders: CASH_HOLDERS, reason: "it bounced", now: new Date("2026-12-13T10:00:00Z") } }]);
+    // A steward without the cash key is refused at the gate, before anything is read; so is a member with neither.
+    calls.length = 0;
+    expect(await send("POST", DECLINE, STEWARD_ONLY, { reason: "no" })).toMatchObject({ status: 403, body: { error: "forbidden" } });
+    expect((await send("POST", DECLINE, "u-plain", { reason: "no" })).status).toBe(403);
+    expect((await send("POST", DECLINE, null, { reason: "no" })).status).toBe(401);
+    expect(calls).toEqual([]);
+  });
+
+  it("never lets the person paid decline their own record, and answers money_in's refusal of the recorder or the payee by its code (K42)", async () => {
+    const DECLINE = "/api/admin/crowdpool/money-in/rec-1/decline";
+    // The person it pays, by their account: refused before money_in is asked.
+    recordPerson = "u-cashier";
+    expect(await send("POST", DECLINE, "u-cashier", { reason: "no" })).toMatchObject({ status: 403, body: { error: "own_record" } });
+    expect(calls).toEqual([]);
+    // money_in's own rule, the second key's: its recorder while another holder can act, and the person it pays.
+    recordPerson = "u-stranger";
+    for (const code of ["signoff_recorder", "signoff_self", "signoff_not_role"] as const) {
+      declineRefuses = code;
+      expect(await send("POST", DECLINE, "u-cashier", { reason: "no" })).toMatchObject({ status: 403, body: { error: code } });
+    }
+  });
+
   it("hands a write-off press the steward's K26 person keys and the live stewards, never on their own record", async () => {
     recordPerson = "u-person";
     expect(await send("POST", "/api/admin/crowdpool/money-in/rec-1/write-off", "u-steward", { note: "gone" })).toMatchObject({ status: 403, body: { error: "own_record" } });
@@ -231,5 +284,46 @@ describe("money in's steward doors", () => {
     } finally {
       seam.reverseMoneyIn = saved;
     }
+  });
+});
+
+describe("the person's own not mine (K41 d), beside their yes", () => {
+  const NOT_MINE = "/api/crowdpool/money-in/not-mine";
+
+  it("disowns the signed-in person's own record that carries the fingerprint they were shown, with their reason", async () => {
+    const r = await send("POST", NOT_MINE, "u-person", { fingerprint: "fp-b", reason: " it never left my bank " });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true, duplicate: false, status: "disowned" });
+    expect(calls).toEqual([
+      { fn: "mine", args: "u-person" },
+      { fn: "disown", args: { id: "rec-b", userId: "u-person", reason: "it never left my bank", now: new Date("2026-12-13T10:00:00Z") } },
+    ]);
+  });
+
+  it("asks nobody's power, finds the fingerprint among the person's own records only, and disowns nothing else", async () => {
+    // Signed out: nothing is read.
+    expect((await send("POST", NOT_MINE, null, { fingerprint: "fp-b" })).status).toBe(401);
+    expect(calls).toEqual([]);
+    // No fingerprint, or one too long: nothing is read.
+    expect(await send("POST", NOT_MINE, "u-person", {})).toMatchObject({ status: 400, body: { error: "fingerprint_required" } });
+    expect((await send("POST", NOT_MINE, "u-person", { fingerprint: "f".repeat(129) })).status).toBe(400);
+    expect(calls).toEqual([]);
+    // Another person's fingerprint is not found among this person's records, so nothing is disowned.
+    expect(await send("POST", NOT_MINE, "u-plain", { fingerprint: "fp-b" })).toMatchObject({ status: 404, body: { error: "not_found" } });
+    expect(calls).toEqual([{ fn: "mine", args: "u-plain" }]);
+    // A member without any steward power disowns their own (u-plain holds none).
+    calls.length = 0;
+    expect((await send("POST", NOT_MINE, "u-plain", { fingerprint: "fp-z" })).status).toBe(200);
+    expect(calls.at(-1)).toMatchObject({ fn: "disown", args: { id: "rec-z", userId: "u-plain" } });
+    // A reason over 2000 characters is refused before anything is read.
+    calls.length = 0;
+    expect((await send("POST", NOT_MINE, "u-person", { fingerprint: "fp-a", reason: "x".repeat(2001) })).status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+
+  it("answers money_in's refusal with its code: once confirmed, only a sign-off holder declines", async () => {
+    disownRefuses = true;
+    const r = await send("POST", NOT_MINE, "u-person", { fingerprint: "fp-b" });
+    expect(r).toMatchObject({ status: 409, body: { error: "wrong_state" } });
   });
 });
