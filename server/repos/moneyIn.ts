@@ -285,6 +285,21 @@ export async function declinedMoneyInRowsAmong(db: Db, ids: readonly string[]): 
   return rows.map((r) => ({ id: String(r.id), endedAt: date(r.ended_at) }));
 }
 
+/**
+ * Of these record ids, the ones their person disowned, with when they ended: one statement for a batch of ids, the
+ * filter in the database (FLOW's heal, K39 e). A disowned record never issued, so there is no issue time to give.
+ * Ids it does not know, and records in any other status, are simply absent. The caller keeps a batch to a few
+ * hundred ids.
+ */
+export async function disownedMoneyInRowsAmong(db: Db, ids: readonly string[]): Promise<Array<{ id: string; endedAt: Date | null }>> {
+  if (ids.length === 0) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT id, ended_at FROM money_in WHERE status = 'disowned' AND id IN (${ids.map(() => "?").join(",")}) ORDER BY id`,
+    [...ids],
+  );
+  return rows.map((r) => ({ id: String(r.id), endedAt: date(r.ended_at) }));
+}
+
 /** Ids of records in any of `statuses`, oldest first, so a release issues in the order things arrived. */
 export async function moneyInIdsInStatus(db: Db, statuses: readonly string[]): Promise<string[]> {
   if (statuses.length === 0) return [];
