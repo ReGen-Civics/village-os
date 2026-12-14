@@ -55,6 +55,7 @@ import type { Pool } from "mysql2/promise";
 import {
   buildShareDoc,
   canEditCore,
+  commitAfterEdit,
   availableHeldUnits,
   canMove,
   EQUITY_LEDGER_TOKENS,
@@ -71,16 +72,19 @@ import {
   nameVerdict,
   personKeyOf,
   PREFERRED_LOTS_MAX,
+  publishableDescription,
   SEAT_KINDS,
   tallyOf,
   toTallyRow,
   type CampaignNeed,
   type CampaignSettings,
   type HeldTokens,
+  type LotCategory,
   type OfferHolder,
   type OfferPart,
   type OfferPlace,
   type RolePart,
+  type ShareCategory,
   type ShareDocShared,
 } from "../../shared/crowdpool";
 import { emailKeyOf } from "../../shared/comms/address";
@@ -113,6 +117,7 @@ import {
   addOnPart,
   appendOfferEvent,
   confirmHolderByToken,
+  contractHolderOf,
   deliveriesOfOffer,
   holdersToAsk,
   holdingLeasesOfOffer,
@@ -383,6 +388,17 @@ export async function publicCampaignView(pool: Pool, campaign: CampaignRecord, c
 export const PUBLIC_APPROVALS_STAND_IN = { recordedBy: "village", note: "Approvals on record." } as const;
 
 /**
+ * K34: the public read's categories, each with its description beside it when it has one fit to show (the contract's
+ * `publishableDescription`, so the rule runs again on the way out). The share projection itself carries none. Pure.
+ */
+export function describedCategories(shown: readonly ShareCategory[], kept: readonly LotCategory[]): Array<ShareCategory & { description?: string }> {
+  return shown.map((c) => {
+    const description = publishableDescription(kept.find((k) => k.id === c.id)?.description ?? null);
+    return description === null ? { ...c } : { ...c, description };
+  });
+}
+
+/**
  * The settings the member page's builder runs `checkOffer` on (MEMBER's ask): the campaign's own, with what
  * is not the public's taken out. Lots are the confirmed ones only (a draft is the stewards' own, R23), and
  * the approvals record keeps its existence and date while its author and words stay in the room.
@@ -409,7 +425,7 @@ export function holdersAsKept(body: readonly StoredHolder[], stored: readonly St
   return body.map((h) => {
     const was = stored.find((x) => x.ref === h.ref);
     const kept = !!was?.verifiedAt && was.emailKey === h.emailKey;
-    return { ref: h.ref, accountRef: h.userId, verifiedEmail: !!h.verifiedAt || kept };
+    return { ...contractHolderOf(h), verifiedEmail: !!h.verifiedAt || kept };
   });
 }
 
@@ -566,7 +582,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       targets: share.targets,
       tally: share.tally,
       cashPerOpenPlace: share.cashPerOpenPlace,
-      categories: share.categories,
+      categories: describedCategories(share.categories, campaign.settings.categories),
       lots: share.lots,
       needs: share.needs,
       cofounders: share.cofounders,
@@ -701,11 +717,14 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!(await acknowledged(maker, campaign, res))) return;
     const read = await readOfferBody(req.body, maker, deps.roleCards, deps.now());
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
+    let committedAt: string | null | undefined;
     if (rec.offer.state !== "draft") {
       const check = checkOffer({ ...read.body, holders: holdersAsKept(read.body.holders, rec.holders), heldUnits: rec.offer.heldUnits }, campaign.settings, campaign.table, deps.today());
       if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
+      // R42: a move into a dearer category, or back into one, takes a new place in line.
+      committedAt = placeInLineAfterEdit(rec, read.body.place, campaign.settings, !check.refusals.some((r) => r.code === "VALUE_BELOW_MINIMUM"), deps.now().toISOString());
     }
-    if (!(await replaceOfferBody(pool(), rec.offer.id, read.body, deps.now()))) return no(res, 409, "NOT_EDITABLE");
+    if (!(await replaceOfferBody(pool(), rec.offer.id, read.body, deps.now(), { committedAt }))) return no(res, 409, "NOT_EDITABLE");
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, deps.now());
     // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link.
     if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
@@ -958,16 +977,19 @@ export function roleCardsFrom(getPool: () => Pool, markedForCrowdpool?: () => Pr
 }
 
 /**
- * K29: a crowdpool-listed role's band is served to anybody past the crowdpool's gate, whatever the village's site-wide
- * `show_pay_ranges` says: marking a role for the crowdpool is the village publishing that value, and a co-founder
- * cannot meet a place's minimum blind. Each library role the cards know (the same card the server values the role by)
- * carries that card's band, shown; a role the cards do not know is passed through as the library had it. Pure.
+ * K29 and W5: the crowdpool library as the builder reads it. Only a role an offer may name is listed: the cards are
+ * `roleCardsFrom`'s (marked for the crowdpool, listed, not coming soon, not a future venture), the same set Send
+ * accepts, so a role marked "opening soon" never shows. Each one carries its card's band, shown, whatever the
+ * village's site-wide `show_pay_ranges` says: marking a role for the crowdpool publishes that value, and a co-founder
+ * cannot meet a place's minimum blind. Pure.
  */
 export function withCrowdpoolBands<L extends { roleId: string; band?: unknown; bandHidden?: boolean }>(library: readonly L[], cards: ReadonlyMap<string, RoleCardTerms>): L[] {
-  return library.map((role) => {
+  const out: L[] = [];
+  for (const role of library) {
     const card = cards.get(role.roleId);
-    return card ? { ...role, band: card.band, bandHidden: false } : role;
-  });
+    if (card) out.push({ ...role, band: card.band, bandHidden: false });
+  }
+  return out;
 }
 
 /**
@@ -1043,6 +1065,29 @@ export function registerCrowdpoolHolderConfirm(app: Express, deps: HolderConfirm
     await appendOfferEvent(pool(), { offerId: done.offerId, kind: "holder-confirmed", actorRole: "a named holder", note: done.ref }, deps.now());
     res.json({ ok: true });
   });
+}
+
+/**
+ * R42 (X13, Rye: "New place in line"): an edited offer's place in line, by the contract's `commitAfterEdit`. A draft
+ * has no place yet (Send gives it one), so its edit leaves the place alone (undefined). For a sent offer: the same
+ * category, a cheaper one, or leaving every category keeps the place; a dearer category, or entering one again, takes
+ * a new place from now if the edited offer meets that category's minimum, else none until it does. Pure.
+ */
+export function placeInLineAfterEdit(
+  rec: Pick<OfferRecord, "committedAt"> & { offer: Pick<OfferRecord["offer"], "state" | "place"> },
+  after: OfferPlace,
+  settings: Pick<CampaignSettings, "categories">,
+  meetsMinimum: boolean,
+  nowIso: string,
+): string | null | undefined {
+  if (rec.offer.state === "draft") return undefined;
+  const categoryOf = (p: OfferPlace) => (p.kind === "lot" ? p.categoryId : null);
+  return commitAfterEdit(
+    { categoryId: categoryOf(rec.offer.place), committedAt: rec.committedAt },
+    { categoryId: categoryOf(after), meetsMinimum },
+    (id) => settings.categories.find((c) => c.id === id)?.minimumMinor ?? null,
+    nowIso,
+  );
 }
 
 /** The co-founder's routes and the steward's, mounted together behind the module's existing gates. */

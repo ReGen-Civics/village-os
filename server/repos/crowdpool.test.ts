@@ -199,6 +199,11 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(liveLots(back!.settings).map((l) => l.id)).toContain("a9");
     // A hand-typed table rewrite keeps the drafted lot: only hand lots are rewritten.
     await replaceLotTable(pool, id, back!.settings.categories, [{ id: "h1", label: "H1", categoryId: "cat-a", minimumMinor: null, placeRef: null, source: "hand", confirmed: true }], "u-steward");
+    // K34: a description is kept with its category, and a category with none reads with none.
+    await replaceLotTable(pool, id, back!.settings.categories.map((c, i) => (i === 0 ? { ...c, description: "Each comes with its condo built." } : c)), [{ id: "h1", label: "H1", categoryId: "cat-a", minimumMinor: null, placeRef: null, source: "hand", confirmed: true }], "u-steward");
+    const described = (await campaignById(pool, id))!.settings.categories;
+    expect(described[0]).toEqual({ ...back!.settings.categories[0], description: "Each comes with its condo built." });
+    expect(described.slice(1).every((c) => !("description" in c))).toBe(true);
     expect((await campaignById(pool, id))!.settings.lots.map((l) => l.id)).toEqual(expect.arrayContaining(["a9", "h1", "a1"]));
   });
 
@@ -207,7 +212,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     const campaign = (await campaignById(pool, campaignId))!;
     const body: OfferBody = {
       seatKind: "household",
-      holders: [{ ref: "h1", userId: "u-wren", name: "Wren" }, { ref: "h2", userId: null, name: "Ash" }],
+      holders: [{ ref: "h1", userId: "u-wren", name: "Wren" }, { ref: "h2", userId: null, name: "Ash", emailKey: "ash@example.test" }],
       place: { kind: "lot", categoryId: "cat-b", preferredLotIds: ["b2", "b1"], assignedLotId: null },
       parts: [
         role({ id: "r1", holderRef: "h1", commitmentPct: 50, years: 5, commitmentMin: 30, needId: "need-1" }),
@@ -222,15 +227,17 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
       campaignId,
       seatKind: "household",
       // K16: an account is a verified person; a holder with neither an account nor a confirmed address is not.
-      holders: [{ ref: "h1", accountRef: "u-wren", verifiedEmail: false }, { ref: "h2", accountRef: null, verifiedEmail: false }],
+      // K33: whether an address is on file goes to the contract, never the address itself.
+      holders: [{ ref: "h1", accountRef: "u-wren", verifiedEmail: false, hasAddress: false }, { ref: "h2", accountRef: null, verifiedEmail: false, hasAddress: true }],
       place: body.place,
       parts: body.parts.map((p) => ({ ...p, needId: p.needId ?? null, agreedValueMinor: null, agreedBy: null, agreedSecondKeyBy: null, deliveredMinor: 0 })),
       state: "draft",
       committedAt: null,
       heldUnits: [],
     });
-    expect(rec.holders).toEqual(body.holders.map((h) => ({ ...h, emailKey: null, verifiedAt: null })));
-    const direct = checkOffer({ ...body, holders: [{ ref: "h1", accountRef: "u-wren" }, { ref: "h2", accountRef: null }] }, campaign.settings, campaign.table, "2026-12-12");
+    expect(rec.holders).toEqual(body.holders.map((h) => ({ ...h, emailKey: h.emailKey ?? null, verifiedAt: null })));
+    expect(JSON.stringify(rec.offer)).not.toContain("ash@example.test");
+    const direct = checkOffer({ ...body, holders: [{ ref: "h1", accountRef: "u-wren", hasAddress: false }, { ref: "h2", accountRef: null, hasAddress: true }] }, campaign.settings, campaign.table, "2026-12-12");
     // As the server calls it: with the village's today, the anchor instalment dates are read from (v1.2.2).
     const stored = checkOffer(rec.offer, campaign.settings, campaign.table, "2026-12-12");
     expect(stored).toEqual(direct);
@@ -239,6 +246,13 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(stored.ok).toBe(true);
     expect(shortlistCheck(rec.offer, campaign.settings, campaign.table)).toMatchObject({ ok: false, code: "HOLDER_UNVERIFIED", refs: ["h2"] });
     expect((await offersByMaker(pool, { userId: null, emailKey: "wren@example.test" })).map((o) => o.offer.id)).toEqual([id]);
+    // K33: a holder with no account and no address on file reads back as one the link can never reach, and the
+    // stored offer refuses Send for them by ref, as the contract does for the same holders.
+    expect(await replaceOfferBody(pool, id, { ...body, holders: [body.holders[0]!, { ref: "h2", userId: null, name: "Ash" }] }, new Date())).toBe(true);
+    const unreachable = (await offerById(pool, id))!;
+    expect(unreachable.offer.holders[1]).toEqual({ ref: "h2", accountRef: null, verifiedEmail: false, hasAddress: false });
+    const refused = checkOffer(unreachable.offer, campaign.settings, campaign.table, "2026-12-12");
+    expect(refused.refusals.map((r) => [r.code, r.ref])).toEqual([["HOLDER_UNREACHABLE", "h2"]]);
   });
 
   it("an edit lands while the offer may change, and not once a steward has shortlisted it", async () => {
@@ -375,6 +389,72 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(await acknowledgementOf(pool, { userId: "u-wren", emailKey: "wren@example.test" }, ackVersionOf("Words two."))).toBeNull();
     expect(await acknowledgementOf(pool, { userId: "u-ana", emailKey: "ana@example.test" }, v1)).toBeNull();
   });
+
+  /**
+   * K32 under a race, held at both isolation levels a host may run. At REPEATABLE READ the guarded UPDATE's subquery
+   * happens to lock the offer row on its own; at READ COMMITTED it is a plain read and locks nothing, which is the case
+   * the explicit row lock (`underOfferLock`) exists for. The same two orders run on each.
+   */
+  it("K32 under a race: a value move waits on a confirm in flight and finds the deal locked; a confirm waits on a value move", async () => {
+    const readCommitted = testPool(db, { connectionLimit: 4 });
+    readCommitted.on("connection", (c: any) => c.query("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED"));
+    try {
+      for (const [p, level] of [[pool, "repeatable read"], [readCommitted, "read committed"]] as const) {
+        await raceAt(p, level);
+      }
+    } finally {
+      await readCommitted.end();
+    }
+  });
+
+  async function raceAt(p: mysql.Pool, level: string): Promise<void> {
+    const campaignId = await lotCampaign(pool, `race-${level.replace(/\s+/g, "-")}`);
+    const offerOf = async () => {
+      const id = await insertOffer(p, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
+      await p.query("UPDATE `crowdpool_offers` SET `state` = 'accepted' WHERE `id` = ?", [id]); // module-review-ok: fixture SQL, an offer waiting for its yes
+      return id;
+    };
+    const settled = <T,>(p: Promise<T>) => { const box = { done: false, value: undefined as T | undefined }; void p.then((v) => { box.done = true; box.value = v; }); return box; };
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    // The yes lands first and is still open: the agree and a second key on a figure proposed BEFORE the yes both wait, then find no row.
+    const first = await offerOf();
+    expect(await proposePartValue(p, first, "g1", 6_000, "u-steward")).toBe(true);
+    const yes = await p.getConnection();
+    try {
+      await yes.beginTransaction();
+      await yes.query("UPDATE `crowdpool_offers` SET `state` = 'confirmed' WHERE `id` = ? AND `state` = 'accepted'", [first]); // module-review-ok: fixture SQL, the person's confirm held open
+      const agree = settled(agreePartValue(p, first, "g1", 3_000, "u-steward"));
+      const key = settled(secondKeyPartValue(p, first, "g1", 6_000, "u-other"));
+      await pause(400);
+      expect([agree.done, key.done], `${level}: both wait on the offer's lock`).toEqual([false, false]);
+      await yes.commit();
+    } finally {
+      yes.release();
+    }
+    await pause(200);
+    const agreed = (await offerById(p, first))!.offer.parts[0];
+    expect(agreed.agreedValueMinor).toBeNull();
+    expect(await agreePartValue(p, first, "g1", 3_000, "u-steward")).toBe(false);
+
+    // The value move lands first and is still open: the confirm waits for it, so the yes is given on the new value.
+    const second = await offerOf();
+    const steward = await p.getConnection();
+    try {
+      await steward.beginTransaction();
+      expect(await agreePartValue(steward, second, "g1", 4_000, "u-steward")).toBe(true);
+      const confirm = settled(moveOffer(p, second, "accepted", "confirmed", {}));
+      await pause(400);
+      expect(confirm.done, `${level}: the confirm waits on the steward's open update`).toBe(false);
+      await steward.commit();
+      await pause(200);
+      expect(confirm.done && confirm.value).toBe(true);
+    } finally {
+      steward.release();
+    }
+    const after = (await offerById(p, second))!;
+    expect([after.offer.state, after.offer.parts[0].agreedValueMinor]).toEqual(["confirmed", 4_000]);
+  }
 
   it("K10: the store itself refuses the proposer's own second key, and a value changed since", async () => {
     const campaignId = await lotCampaign(pool);

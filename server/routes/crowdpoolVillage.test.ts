@@ -28,7 +28,7 @@ import { acceptAll, carryRateKey, checkOffer, partValue, personKeyOf, type Campa
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { ackVersionOf, addAgreementVersion, campaignById, insertCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
-import { commitmentStillLive, offerById, offersOfCampaign } from "../repos/crowdpoolOffers";
+import { agreePartValue, commitmentStillLive, offerById, offersOfCampaign, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
 import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
 import type { ModuleLifecycle } from "../../shared/modules";
@@ -618,7 +618,8 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(list.body.campaigns[0]).toEqual({ slug: expect.any(String), title: expect.any(String), status: "open" });
     expect((await call("GET", "/api/crowdpool/village/seats/roles")).body).toEqual({ roles: LIBRARY });
     // K29: where the village hides pay ranges site-wide, the library sends the band hidden; the crowdpool shows it.
-    libraryNow = [{ ...LIBRARY[0], band: null, bandHidden: true }];
+    // W5: a role opening soon (no card an offer may name) is never listed, even when the library marks it.
+    libraryNow = [{ ...LIBRARY[0], band: null, bandHidden: true }, { roleId: "role-soon", name: "Advisor", circleId: null, aim: null, band: null, bandHidden: true, commitmentMin: null, comingSoon: true }];
     try {
       expect((await call("GET", "/api/crowdpool/village/seats/roles")).body).toEqual({ roles: LIBRARY });
     } finally {
@@ -732,6 +733,85 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("POST", "/api/admin/crowdpool/lots/confirm", { user: "u-steward", body: { campaignId: ids.lots, lotIds: ["e1"] } })).body.confirmed).toBe(1);
   });
 
+  it("K34: a category's description is kept as the contract returns it, read by stewards and the public, refused by its reason, and brought by a CSV", async () => {
+    const before = (await campaignById(pool, ids.lots))!;
+    const cats = before.settings.categories.map((k) => ({ id: k.id, label: k.label, minimumMinor: k.minimumMinor }));
+    const lots = before.settings.lots.map((l) => ({ id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: l.minimumMinor, placeRef: l.placeRef }));
+    const put = (categories: unknown[]) => call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/lots`, { user: "u-steward", body: { categories, lots } });
+    const [first, ...rest] = cats;
+    // A contact detail is refused by its reason, and nothing is written.
+    const refused = await put([{ ...first, description: "Call 555 123 4567 to reserve." }, ...rest]);
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({ error: "BAD_BODY", field: `categories.${first!.id}.description`, reason: "CONTACT_DETAIL" });
+    expect((await campaignById(pool, ids.lots))!.settings.categories.some((k) => k.description !== undefined)).toBe(false);
+    // Kept as the contract's verdict returns it; a blank one says nothing.
+    const kept = await put([{ ...first, description: "  Each comes with\n  its condo built.  " }, ...rest.map((k) => ({ ...k, description: "" }))]);
+    expect(kept.status, JSON.stringify(kept.body)).toBe(200);
+    expect(kept.body.problems).not.toContain("categories");
+    const CONDO = "Each comes with its condo built.";
+    expect(kept.body.campaign.settings.categories.map((k: any) => k.description ?? null)).toEqual([CONDO, ...rest.map(() => null)]);
+    // The steward's read carries it, and so does the public read: in the settings the builder checks, and beside its
+    // category in the list the page draws.
+    const room = await call("GET", `/api/admin/crowdpool/campaigns/${ids.lots}`, { user: "u-steward" });
+    expect(room.body.campaign.settings.categories[0].description).toBe(CONDO);
+    const read = await call("GET", "/api/crowdpool/village/lots");
+    expect(read.body.categories.map((k: any) => [k.id, k.description ?? null])).toEqual(cats.map((k, i) => [k.id, i === 0 ? CONDO : null]));
+    expect(read.body.settings.categories[0].description).toBe(CONDO);
+    // "Cat A" is the CSV's name for cat-a (its slug), at cat-a's minimum.
+    expect([first!.id, first!.minimumMinor]).toEqual(["cat-a", 5_000_000]);
+    // A CSV: a new category brings its own; one the campaign has must be described as the campaign describes it, or
+    // nothing is written; a blank field keeps the campaign's.
+    const differs = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", body: { csv: "lot,category,category_minimum,category_description\nF1,Cat A,50000,Something else.\n" } });
+    expect(differs.status).toBe(422);
+    expect(differs.body.problems).toEqual([{ line: 0, code: "CATEGORY_DESCRIPTION_DIFFERS", column: "category_description", category: first!.id }]);
+    expect((await campaignById(pool, ids.lots))!.settings.lots.map((l) => l.id)).not.toContain("f1");
+    const badCsv = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", body: { csv: "lot,category,category_minimum,category_description\nG1,Category G,70000,Write to sales@example.test\n" } });
+    expect(badCsv.status).toBe(422);
+    expect(badCsv.body.problems).toEqual([{ line: 2, code: "BAD_DESCRIPTION", column: "category_description", reason: "CONTACT_DETAIL" }]);
+    const csv = "lot,category,category_minimum,category_description\nG1,Category G,70000,A garden plot with water.\nF1,Cat A,50000,\n";
+    const real = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", body: { csv } });
+    expect(real.status, JSON.stringify(real.body)).toBe(200);
+    expect(real.body.categoriesAdded).toEqual(["category-g"]);
+    const after = (await campaignById(pool, ids.lots))!.settings.categories;
+    expect(after.find((k) => k.id === "category-g")?.description).toBe("A garden plot with water.");
+    expect(after.find((k) => k.id === first!.id)?.description).toBe(CONDO);
+  });
+
+  it("K34: one category's description is set, cleared and refused alone, and a lot table that leaves it out keeps it", async () => {
+    const url = (categoryId: string, campaignId = ids.lots) => `/api/admin/crowdpool/campaigns/${campaignId}/categories/${categoryId}/description`;
+    const CONDO = "Each comes with its condo built.";
+    // Only a holder of crowdpool.manage.
+    expect((await call("PUT", url("cat-a"), { user: "u-wren", body: { description: CONDO } })).status).toBe(403);
+    // Kept as the contract's verdict returns it; the answer is the campaign and its problems.
+    const set = await call("PUT", url("cat-a"), { user: "u-steward", body: { description: `  Each comes with\n its condo built. ` } });
+    expect(set.status, JSON.stringify(set.body)).toBe(200);
+    expect(set.body.campaign.settings.categories.find((k: any) => k.id === "cat-a").description).toBe(CONDO);
+    expect(set.body.problems).not.toContain("categories");
+    // A lot another steward typed meanwhile is untouched: the edit writes the one category, nothing else.
+    const lotsBefore = (await campaignById(pool, ids.lots))!.settings.lots;
+    expect(set.body.campaign.settings.lots).toEqual(lotsBefore);
+    // Refused by the contract's reason, and nothing changes.
+    const refused = await call("PUT", url("cat-a"), { user: "u-steward", body: { description: "Call 555 123 4567 to reserve." } });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toEqual({ error: "BAD_DESCRIPTION", reason: "CONTACT_DETAIL" });
+    expect((await call("PUT", url("cat-a"), { user: "u-steward", body: {} })).body).toEqual({ error: "BAD_BODY", field: "description" });
+    expect((await campaignById(pool, ids.lots))!.settings.categories.find((k) => k.id === "cat-a")?.description).toBe(CONDO);
+    // An unknown category, or one of another campaign, is 404.
+    expect((await call("PUT", url("cat-z"), { user: "u-steward", body: { description: CONDO } })).body).toEqual({ error: "NO_CATEGORY" });
+    expect((await call("PUT", url("cat-a", ids.seats), { user: "u-steward", body: { description: CONDO } })).status).toBe(404);
+    // The lot table, written by an editor that knows nothing of descriptions, keeps it.
+    const c = (await campaignById(pool, ids.lots))!;
+    const lots = c.settings.lots.map((l) => ({ id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: l.minimumMinor, placeRef: l.placeRef }));
+    const table = await call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/lots`, { user: "u-steward", body: { categories: c.settings.categories.map((k) => ({ id: k.id, label: k.label, minimumMinor: k.minimumMinor })), lots } });
+    expect(table.status, JSON.stringify(table.body)).toBe(200);
+    expect(table.body.campaign.settings.categories.find((k: any) => k.id === "cat-a").description).toBe(CONDO);
+    // null clears it, and the public read shows the label alone.
+    const cleared = await call("PUT", url("cat-a"), { user: "u-steward", body: { description: null } });
+    expect(cleared.status).toBe(200);
+    expect("description" in cleared.body.campaign.settings.categories.find((k: any) => k.id === "cat-a")).toBe(false);
+    expect((await call("GET", "/api/crowdpool/village/lots")).body.categories.find((k: any) => k.id === "cat-a").description).toBeUndefined();
+  });
+
   it("a role's commitment is live only while its offer is confirmed or delivering and nothing pauses it", async () => {
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
     const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));
@@ -829,6 +909,35 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     for (const leak of ["Wren Halloway", "Partner Typed"]) expect(pub).not.toContain(leak);
   });
 
+  it("K32: once a co-founder confirms, no part's value moves; an add-on is valued on its own", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
+    const agree = (part: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/${part}/agree`, { user: "u-steward", body });
+    expect((await agree("g1", { valueMinor: 8_000_00 })).status).toBe(200);
+    await steward("waitlisted", id, { reason: "waiting" });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
+    // Before the yes, a steward may still revalue, and a figure may wait for a second key.
+    expect((await agree("g1", { valueMinor: 7_000_00 })).status).toBe(200);
+    expect(await proposePartValue(pool, id, "g1", 6_000_00, "u-steward")).toBe(true);
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    expect((await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } })).status).toBe(200);
+    for (const body of [{ valueMinor: 3_000_00 }, { valueMinor: null }]) {
+      const r = await agree("g1", body);
+      expect([r.status, r.body.error], JSON.stringify(body)).toEqual([409, "VALUE_LOCKED_AT_CONFIRM"]);
+    }
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBe(7_000_00);
+    // The store holds the same line for any caller: agree, propose and the second key all find no row. The second key
+    // matches the figure proposed before the yes and comes from another steward, so only K32 can refuse it.
+    expect(await agreePartValue(pool, id, "g1", 1, "u-other")).toBe(false);
+    expect(await proposePartValue(pool, id, "g1", 1, "u-other")).toBe(false);
+    expect(await secondKeyPartValue(pool, id, "g1", 6_000_00, "u-other")).toBe(false);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBe(7_000_00);
+    // A change is an add-on, valued and answered on its own.
+    expect((await call("POST", `/api/crowdpool/offers/${id}/add-ons`, { user: "u-wren", body: { part: goodsIn(2_000_00, { id: "g2" }) } })).status).toBe(201);
+    expect((await agree("g2", { valueMinor: 1_500_00 })).status).toBe(200);
+    expect((await agree("g2", { addOn: "accepted" })).status).toBe(200);
+    expect((await agree("g2", { valueMinor: 1_000_00 })).body.error).toBe("VALUE_LOCKED_AT_CONFIRM");
+  });
+
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([goodsIn(1_000_00)], { place: { kind: "none" } }));
     await steward("waitlisted", id, { reason: "waiting" });
@@ -900,17 +1009,34 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
 
   // ── K16 and the leases ────────────────────────────────────────────────────
 
-  it("K16 timing and K19: an offer naming anybody unconfirmed is sent and its links go out; no steward move until each confirms and every stated part is valued", async () => {
+  it("K16 timing, K33 and K19: Send refuses a holder nobody can reach; an unconfirmed one with an address is sent and asked; no steward move until each confirms and every stated part is valued", async () => {
     const body = (holders: unknown[]) => bodyOf([roleIn(), goodsIn(10_000_00)], { seatKind: "household", holders });
     const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: body([{ ref: "self" }, { ref: "h2", name: "Partner", email: "Partner@Example.test" }, { ref: "h3", name: "No address" }]) });
     expect(made.status).toBe(201);
     const id = made.body.offer.id as string;
-    // A draft asks nobody, and an unconfirmed holder never stops Send.
+    // A draft asks nobody, and an unconfirmed holder never stops Send (K16 timing). The maker reads ahead of Send
+    // that h3, with no account and no address, would stop it (K33).
     expect(events.filter((e) => e.kind === "holder-confirm-requested" && e.offerId === id)).toEqual([]);
-    expect(made.body.check.refusals.map((r: any) => r.code)).not.toContain("HOLDER_UNVERIFIED");
+    expect(made.body.check.refusals.map((r: any) => [r.code, r.ref])).toEqual([["HOLDER_UNREACHABLE", "h3"]]);
+    // K33: Send refuses, naming h3, and nothing moves or goes out.
+    const unreachable = await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" });
+    expect(unreachable.status).toBe(422);
+    expect(unreachable.body).toMatchObject({ error: "OFFER_REFUSED", codes: ["HOLDER_UNREACHABLE"] });
+    expect(unreachable.body.check.refusals.map((r: any) => r.ref)).toEqual(["h3"]);
+    expect(JSON.stringify(unreachable.body)).not.toContain("partner@example.test");
+    expect((await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" })).body.offer.state).toBe("draft");
+    expect(events.filter((e) => e.kind === "holder-confirm-requested" && e.offerId === id)).toEqual([]);
+    // An address on file is enough, confirmed or not: h3 is given one and the offer is sent.
+    const three = [{ ref: "self" }, { ref: "h2", name: "Partner", email: "Partner@Example.test" }, { ref: "h3", name: "Third", email: "Third@Example.test" }];
+    expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: body(three) })).status).toBe(200);
     expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).status).toBe(200);
     const asks = events.filter((e) => e.kind === "holder-confirm-requested" && e.offerId === id);
-    expect(asks.map((e: any) => [e.holderRef, e.email])).toEqual([["h2", "partner@example.test"]]);
+    expect(asks.map((e: any) => [e.holderRef, e.email])).toEqual([["h2", "partner@example.test"], ["h3", "third@example.test"]]);
+    // K33 on an edit: a sent offer keeps passing, so taking h3's address away is refused and nothing is written.
+    const dropped = await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: body([three[0], three[1], { ref: "h3", name: "Third" }]) });
+    expect(dropped.status).toBe(422);
+    expect(dropped.body).toMatchObject({ error: "OFFER_REFUSED", codes: ["HOLDER_UNREACHABLE"] });
+    expect((await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" })).body.holders.find((h: any) => h.ref === "h3").email).toBe("third@example.test");
     // Every steward move refuses while anybody named is unconfirmed.
     const shortlist = await steward("shortlisted", id);
     expect(shortlist.status).toBe(409);
@@ -918,11 +1044,12 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 5_000_00 } })).body.error).toBe("HOLDER_UNVERIFIED");
     const wrongLink = ["never", "sent", "by", "anyone"].join("-") + "-abcdefgh";
     expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: wrongLink } })).status).toBe(404);
-    await confirmHolders(id);
+    // h2 presses their link; h3 does not.
+    expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: (asks[0] as any).token } })).status).toBe(200);
     // The link works once; a second press finds nothing.
     expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: (asks[0] as any).token } })).status).toBe(404);
     expect((await steward("shortlisted", id)).body).toMatchObject({ error: "HOLDER_UNVERIFIED", holders: ["h3"] });
-    // The maker removes the holder with no address; the confirmed one keeps their confirmation through the edit.
+    // The maker removes the unconfirmed holder; the confirmed one keeps their confirmation through the edit.
     expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: body([{ ref: "self" }, { ref: "h2", name: "Partner", email: "partner@example.test" }]) })).status).toBe(200);
     // K19: the tractor is still at its maker's own figure, so a steward values it before shortlisting.
     const unvalued = await steward("shortlisted", id);
@@ -1050,6 +1177,32 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("GET", "/api/crowdpool/village/seats/named", { user: "u-wren" })).body.offers).toEqual([]);
     expect((await call("GET", "/api/crowdpool/village/seats/named", { user: "u-bo" })).body.offers).toEqual([]);
     expect((await call("GET", "/api/crowdpool/village/seats/named")).status).toBe(401);
+  });
+
+  it("R42: a sent offer keeps its place in line within a category, takes a new one in a dearer one, and on entering one again", async () => {
+    const at = (iso: string) => { clock = new Date(iso); };
+    const offerIn = (place: Record<string, unknown>) => bodyOf([roleIn({ years: 5 }), cashIn(40_000_00)], { place });
+    const inCat = (categoryId: string, preferredLotIds: string[] = []) => offerIn({ kind: "lot", categoryId, preferredLotIds });
+    const put = (body: unknown) => call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body });
+    const placeOf = async () => (await offerById(pool, id))!.committedAt;
+    at("2026-12-12T10:00:00.000Z");
+    const id = await sent("lots", { user: "u-wren" }, inCat("cat-a"));
+    expect(await placeOf()).toBe("2026-12-12T10:00:00.000Z");
+    at("2026-12-12T11:00:00.000Z");
+    expect((await put(inCat("cat-a", ["a1"]))).status).toBe(200); // the same category: the place stands
+    expect(await placeOf()).toBe("2026-12-12T10:00:00.000Z");
+    at("2026-12-12T12:00:00.000Z");
+    expect((await put(inCat("cat-b"))).status).toBe(200); // dearer (120,000 against 50,000): a new place, from now
+    expect(await placeOf()).toBe("2026-12-12T12:00:00.000Z");
+    at("2026-12-12T13:00:00.000Z");
+    expect((await put(inCat("cat-a"))).status).toBe(200); // cheaper: the place stands
+    expect(await placeOf()).toBe("2026-12-12T12:00:00.000Z");
+    at("2026-12-12T14:00:00.000Z");
+    expect((await put(offerIn({ kind: "none" }))).status).toBe(200); // leaving every category: the place stands
+    expect(await placeOf()).toBe("2026-12-12T12:00:00.000Z");
+    at("2026-12-12T15:00:00.000Z");
+    expect((await put(inCat("cat-a"))).status).toBe(200); // entering a category again: a new place, from now
+    expect(await placeOf()).toBe("2026-12-12T15:00:00.000Z");
   });
 
   it("an address changed in an edit is asked again: a draft waits for Send, a sent offer is asked at once and waits for the press", async () => {

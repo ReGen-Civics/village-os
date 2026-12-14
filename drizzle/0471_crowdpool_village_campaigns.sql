@@ -116,6 +116,9 @@ CREATE TABLE IF NOT EXISTS `crowdpool_lot_categories` (
   `id` varchar(80) NOT NULL,
   `label` varchar(120) NOT NULL,
   `minimum_minor` bigint NOT NULL,
+  -- K34: what a place in the category buys, as the contract's descriptionVerdict returned it; at most 280
+  -- characters (CATEGORY_DESCRIPTION_MAX, code points). Null: the category shows its label alone.
+  `description` varchar(280) NULL,
   `sort` int NOT NULL DEFAULT 0,
   PRIMARY KEY (`campaign_id`, `id`)
 );

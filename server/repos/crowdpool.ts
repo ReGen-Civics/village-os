@@ -273,7 +273,7 @@ function settingsOf(r: RowDataPacket, categories: LotCategory[], lots: Lot[], ap
 
 async function childRows(db: Db, campaignId: string) {
   const [cats] = await db.query<RowDataPacket[]>(
-    "SELECT `id`, `label`, `minimum_minor` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? ORDER BY `sort`, `id`",
+    "SELECT `id`, `label`, `minimum_minor`, `description` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? ORDER BY `sort`, `id`",
     [campaignId],
   );
   const [lots] = await db.query<RowDataPacket[]>(
@@ -284,7 +284,8 @@ async function childRows(db: Db, campaignId: string) {
     "SELECT `kind`, `unit`, `value_per_unit_minor` FROM `crowdpool_value_guides` WHERE `campaign_id` = ? ORDER BY `kind`",
     [campaignId],
   );
-  const categories: LotCategory[] = cats.map((c) => ({ id: String(c.id), label: String(c.label), minimumMinor: num(c.minimum_minor) ?? 0 }));
+  // K34: a description only where one is stored; the contract reads an absent one as the label alone.
+  const categories: LotCategory[] = cats.map((c) => ({ id: String(c.id), label: String(c.label), minimumMinor: num(c.minimum_minor) ?? 0, ...(c.description == null ? {} : { description: String(c.description) }) }));
   const allLots: Lot[] = lots.map((l) => ({
     id: String(l.id),
     label: String(l.label),
@@ -390,8 +391,8 @@ export async function replaceLotTable(
     let sort = 0;
     for (const c of categories) {
       await conn.query(
-        "INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `sort`) VALUES (?, ?, ?, ?, ?)",
-        [campaignId, c.id, c.label, c.minimumMinor, sort++],
+        "INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `description`, `sort`) VALUES (?, ?, ?, ?, ?, ?)",
+        [campaignId, c.id, c.label, c.minimumMinor, c.description ?? null, sort++],
       );
     }
     sort = 0;
@@ -425,23 +426,40 @@ export async function addDraftLots(db: Db, campaignId: string, lots: readonly Lo
 }
 
 /**
+ * K34: one category's description, set or cleared (null) alone, so the room's editor never resends the lot table.
+ * The caller passes what the contract's `descriptionVerdict` returned. False when the campaign has no such category.
+ */
+export async function setCategoryDescription(pool: Pool, campaignId: string, categoryId: string, description: string | null): Promise<boolean> {
+  return inTransaction(pool, async (conn) => {
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? AND `id` = ? FOR UPDATE", [campaignId, categoryId]);
+    if (rows.length === 0) return false;
+    await conn.query("UPDATE `crowdpool_lot_categories` SET `description` = ? WHERE `campaign_id` = ? AND `id` = ?", [description, campaignId, categoryId]);
+    return true;
+  });
+}
+
+/**
  * Categories an import brings (R23): a new one is added after the campaign's own; one the campaign
  * already has must carry the same minimum, and a differing one is reported and nothing is written.
+ * K34: likewise its description. A file that gives one for a category the campaign has must give the
+ * campaign's own (`describedOtherwise`); a file that gives none says nothing and keeps the campaign's.
  */
-export async function mergeCategories(pool: Pool, campaignId: string, categories: readonly LotCategory[]): Promise<{ added: string[]; differing: string[] }> {
+export async function mergeCategories(pool: Pool, campaignId: string, categories: readonly LotCategory[]): Promise<{ added: string[]; differing: string[]; describedOtherwise: string[] }> {
   return inTransaction(pool, async (conn) => {
-    const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `minimum_minor`, `sort` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? FOR UPDATE", [campaignId]);
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `minimum_minor`, `description`, `sort` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? FOR UPDATE", [campaignId]);
     const have = new Map(rows.map((r) => [String(r.id), num(r.minimum_minor)]));
+    const described = new Map(rows.map((r) => [String(r.id), r.description == null ? null : String(r.description)]));
     const differing = categories.filter((c) => have.has(c.id) && have.get(c.id) !== c.minimumMinor).map((c) => c.id);
-    if (differing.length > 0) return { added: [], differing };
+    const describedOtherwise = categories.filter((c) => have.has(c.id) && c.description !== undefined && described.get(c.id) !== c.description).map((c) => c.id);
+    if (differing.length > 0 || describedOtherwise.length > 0) return { added: [], differing, describedOtherwise };
     let sort = rows.reduce((m, r) => Math.max(m, Number(r.sort) + 1), 0);
     const added: string[] = [];
     for (const c of categories) {
       if (have.has(c.id)) continue;
-      await conn.query("INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `sort`) VALUES (?, ?, ?, ?, ?)", [campaignId, c.id, c.label, c.minimumMinor, sort++]);
+      await conn.query("INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `description`, `sort`) VALUES (?, ?, ?, ?, ?, ?)", [campaignId, c.id, c.label, c.minimumMinor, c.description ?? null, sort++]);
       added.push(c.id);
     }
-    return { added, differing: [] };
+    return { added, differing: [], describedOtherwise: [] };
   });
 }
 

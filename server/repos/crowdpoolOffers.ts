@@ -28,6 +28,7 @@ import {
   GOODS_MODES,
   OFFER_STATES,
   SEAT_KINDS,
+  TIER_STATES,
   type AppraisedKind,
   type CashPart,
   type GoodsMode,
@@ -35,6 +36,7 @@ import {
   type LeaseHolding,
   type GoodsPart,
   type Offer,
+  type OfferHolder,
   type OfferPart,
   type OfferPlace,
   type OfferState,
@@ -53,6 +55,15 @@ export interface StoredHolder {
   emailKey?: string | null;
   /** K16: when this holder's account or address was confirmed; null while unverified. */
   verifiedAt?: string | null;
+}
+
+/**
+ * A kept holder as the contract reads it (K16, K33): verified by an account or a confirmed address, and whether an
+ * address is on file at all, so `checkOffer` refuses Send for a person nobody can write to (HOLDER_UNREACHABLE).
+ * Only that one address exists goes to the contract, never the address itself. Pure.
+ */
+export function contractHolderOf(h: StoredHolder): OfferHolder {
+  return { ref: h.ref, accountRef: h.userId, verifiedEmail: !!h.verifiedAt, hasAddress: typeof h.emailKey === "string" && h.emailKey.trim() !== "" };
 }
 
 /** What an offer is made of: the part of an offer its maker writes. */
@@ -195,13 +206,24 @@ export async function insertOffer(pool: Pool, n: NewOffer, now: Date = new Date(
  * edit racing a steward's shortlist cannot land after it. An assigned lot is a steward's and is
  * never written by an edit. False when the offer moved on.
  */
-export async function replaceOfferBody(pool: Pool, offerId: string, body: OfferBody, now: Date = new Date()): Promise<boolean> {
+export async function replaceOfferBody(
+  pool: Pool,
+  offerId: string,
+  body: OfferBody,
+  now: Date = new Date(),
+  opts: { committedAt?: string | null } = {},
+): Promise<boolean> {
   const place = placeColumns(body.place);
+  // R42: an edit may move the offer's place in line (the contract's `commitAfterEdit`, decided by the route). It is
+  // written in the same update as the edit, so the place and the body never disagree; undefined leaves it as it is.
+  const movesPlace = opts.committedAt !== undefined;
+  const placeAt = movesPlace && opts.committedAt !== null ? new Date(opts.committedAt as string) : null;
   return inTransaction(pool, async (conn) => {
     const [r] = await conn.query<ResultSetHeader>(
-      "UPDATE `crowdpool_offers` SET `seat_kind` = ?, `place_kind` = ?, `category_id` = ?, `preferred_lot_ids` = ?, `updated_at` = ? " +
-        "WHERE `id` = ? AND `state` IN ('draft', 'submitted')",
-      [body.seatKind, place.placeKind, place.categoryId, place.preferred, now, offerId],
+      "UPDATE `crowdpool_offers` SET `seat_kind` = ?, `place_kind` = ?, `category_id` = ?, `preferred_lot_ids` = ?, `updated_at` = ?" +
+        (movesPlace ? ", `committed_at` = ?" : "") +
+        " WHERE `id` = ? AND `state` IN ('draft', 'submitted')",
+      [body.seatKind, place.placeKind, place.categoryId, place.preferred, now, ...(movesPlace ? [placeAt] : []), offerId],
     );
     if (r.affectedRows === 0) return false;
     const [old] = await conn.query<RowDataPacket[]>(
@@ -215,6 +237,16 @@ export async function replaceOfferBody(pool: Pool, offerId: string, body: OfferB
     return true;
   });
 }
+
+/**
+ * K32: a part's value is open to a steward until its offer is confirmed (the contract's confirmed tier); after that
+ * only an add-on still waiting for its own answer is. Appended to every value-setting UPDATE (agree, propose, second
+ * key), so no caller moves the value of a deal a co-founder confirmed: the update finds no row and answers false.
+ */
+export const VALUE_OPEN =
+  "AND (`add_on` = 'pending' OR NOT EXISTS (SELECT 1 FROM `crowdpool_offers` o WHERE o.`id` = `crowdpool_offer_parts`.`offer_id` AND o.`state` IN (" +
+  TIER_STATES.confirmed.map((st) => `'${st}'`).join(", ") +
+  ")))";
 
 /** A part added after acceptance, waiting for a steward's answer (research REC-18). False when its id is taken. */
 export async function addOnPart(db: Db, offerId: string, part: OfferPart, now: Date = new Date()): Promise<boolean> {
@@ -237,32 +269,54 @@ export async function answerAddOn(db: Db, offerId: string, partId: string, answe
   return r.affectedRows > 0;
 }
 
+/**
+ * K32 under a race: every value-setting update first takes the OFFER row's lock, then runs with VALUE_OPEN in its own
+ * WHERE and answers by its affected rows. The person's confirm is a compare-and-set on that same row (`moveOffer`), so
+ * it either lands first, and the update then finds no row, or waits until the update has committed: no value ever
+ * moves after the yes, however the two presses interleave. On a pool this is its own transaction; on a connection it
+ * is the caller's, which must be open for the lock to hold.
+ */
+async function underOfferLock<T>(db: Db, offerId: string, fn: (conn: Db) => Promise<T>): Promise<T> {
+  const run = async (conn: Db): Promise<T> => {
+    await conn.query("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", [offerId]);
+    return fn(conn);
+  };
+  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
+}
+
 /** A steward's agreed value for a part (null clears it). Cash is never agreed: it counts at face. */
 export async function agreePartValue(db: Db, offerId: string, partId: string, valueMinor: number | null, by: string, now: Date = new Date()): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
-    [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
-  );
-  return r.affectedRows > 0;
+  return underOfferLock(db, offerId, async (conn) => {
+    const [r] = await conn.query<ResultSetHeader>(
+      "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " + VALUE_OPEN,
+      [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
+    );
+    return r.affectedRows > 0;
+  });
 }
 
 /** K10: a value above the computed one waits for a second key. Replaces any earlier pending value. */
 export async function proposePartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = ?, `agreed_pending_by` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
-    [valueMinor, by, offerId, partId],
-  );
-  return r.affectedRows > 0;
+  return underOfferLock(db, offerId, async (conn) => {
+    const [r] = await conn.query<ResultSetHeader>(
+      "UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = ?, `agreed_pending_by` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " + VALUE_OPEN,
+      [valueMinor, by, offerId, partId],
+    );
+    return r.affectedRows > 0;
+  });
 }
 
 /** K10: a second holder's key makes the pending value the agreed one, only if it is still the value they saw. */
 export async function secondKeyPartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string, now: Date = new Date()): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = `agreed_pending_by`, `agreed_second_key_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
-      "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ?",
-    [by, now, offerId, partId, valueMinor, by],
-  );
-  return r.affectedRows > 0;
+  // A figure proposed before the yes and keyed after it is refused like any other move (K32).
+  return underOfferLock(db, offerId, async (conn) => {
+    const [r] = await conn.query<ResultSetHeader>(
+      "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = `agreed_pending_by`, `agreed_second_key_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
+        "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ? " + VALUE_OPEN,
+      [by, now, offerId, partId, valueMinor, by],
+    );
+    return r.affectedRows > 0;
+  });
 }
 
 // ── K16: a named holder confirms their address ──────────────────────────────
@@ -537,7 +591,8 @@ async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
         campaignId: String(r.campaign_id),
         seatKind,
         // K16 in the contract's words: an account, or an address confirmed by link (the maker's by the one they wrote with).
-        holders: h.map((x) => ({ ref: x.ref, accountRef: x.userId, verifiedEmail: !!x.verifiedAt })),
+        // K33: and whether an address is on file, so Send refuses a holder the link can never reach.
+        holders: h.map(contractHolderOf),
         place,
         parts: partsOf.get(id) ?? [],
         state,

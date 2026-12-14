@@ -80,13 +80,13 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `GET /api/crowdpool/village/:slug` | past the visitor gate | `buildShareDoc`, the same projection the hub receives (only the public tallies, R29 item 7; confirmed lots; no cash need; names only by their own tick once confirmed), plus the settings and value table the builder runs `checkOffer` on (confirmed lots only; the approvals record without its author or words), the village's zone and the last update |
 | `GET /api/crowdpool/village/:slug/acknowledgement` | past the visitor gate | `needsAcknowledgement` for the words in force (R32) |
 | `POST /api/crowdpool/village/:slug/acknowledgement` | a member or a proved visitor | records the version the press names, once |
-| `GET /api/crowdpool/village/:slug/roles` | past the visitor gate | lane ROLES' library read (503 until wired), each role's band shown from its card whatever `show_pay_ranges` says: marking a role for the crowdpool publishes its value (K29) |
+| `GET /api/crowdpool/village/:slug/roles` | past the visitor gate | lane ROLES' library read (503 until wired), listing only the roles an offer may name (W5: never one opening soon or a future venture, the same cards Send accepts), each with its card's band shown whatever `show_pay_ranges` says: marking a role for the crowdpool publishes its value (K29) |
 | `GET /api/crowdpool/village/:slug/agreement` | past the visitor gate | the agreement version in force |
 | `GET /api/crowdpool/village/:slug/mine` | a member or a proved visitor | their own offers only |
 | `GET /api/crowdpool/village/:slug/named` | a member or a proved visitor | REC-17: the sent offers somebody else made that name them as a holder (by account, or by a confirmed address after `personKeyOf`), each with only their own parts and those parts' deliveries, the money-in fingerprint they say yes to among them; never the maker's other parts, the other holders or an address |
 | `POST /api/crowdpool/village/:slug/interest` | a member or a proved visitor | their own address, once per campaign; bounded |
 | `POST /api/crowdpool/village/:slug/offers` | a member or a proved visitor | a draft; `checkOffer`'s answer comes back; at most five live offers per maker per campaign; bounded |
-| `GET, PUT /api/crowdpool/offers/:id` | its maker | `canEditCore`; once sent, an edit that fails `checkOffer` is refused |
+| `GET, PUT /api/crowdpool/offers/:id` | its maker | `canEditCore`; once sent, an edit that fails `checkOffer` is refused. R42 ("New place in line"): a sent offer's edit takes its place in line from the contract's `commitAfterEdit`, stored in the same update as the edit: the same category, a cheaper one or leaving every category keeps it; a dearer category, or entering one again, takes a new place from now |
 | `POST /api/crowdpool/offers/:id/submit` | its maker | `canMove`, and `checkOffer` must pass on what is stored |
 | `POST /api/crowdpool/offers/:id/withdraw` | its maker | `canMove(..., "person")`: on their own until they confirm |
 | `POST /api/crowdpool/offers/:id/add-ons` | its maker, once accepted | the part waits for its own answer |
@@ -113,7 +113,31 @@ sha256), at most `HOLDER_ASKS_PER_HOUR` links an hour per maker. An unconfirmed 
 Send (K16 timing, contract v1.2.3); every steward move refuses one instead (`HOLDER_UNVERIFIED`:
 shortlisting and accepting through `shortlistCheck`, valuing through `unverifiedHolders`, placing
 through `canPlace`). An edit keeps a confirmation only for the same holder at the same address.
-Before shortlisting, a sent offer may name somebody new, who is sent a link at once.
+Before shortlisting, a sent offer may name somebody new, who is sent a link at once. A holder
+nobody can reach does stop Send (K33, contract v1.2.12): with no account, no confirmed address and
+no address on file, `checkOffer` refuses `HOLDER_UNREACHABLE` by their ref, at Send and on any
+edit of a sent offer. The store tells the contract only that an address is on file
+(`contractHolderOf`, `hasAddress`), never the address itself.
+
+**Lots by category (K33, contract v1.2.12).** An offer that names its category and ranks no lot
+is given the category's first lot still free and within its reach when the village accepts all,
+after every offer that ranked one. Accept all writes the contract's plan, so no route has its own
+rule for this.
+
+**A category says what a place in it buys (K34, contract v1.2.13).** A lot category may carry a
+`description`, one line of plain text (`crowdpool_lot_categories.description`, at most 280
+characters). The room's editor sets or clears one category's description alone (`PUT
+.../categories/:categoryId/description`, ROOM's ask), so it never resends the lot table and a lot
+another steward has just typed is never dropped. The steward's lot table also takes one: it keeps
+what the contract's `descriptionVerdict` returns, or refuses `BAD_BODY` on
+`categories.<id>.description` with the contract's reason; null or blank clears it, and a body that
+leaves it out keeps the category's own. The lots CSV brings it in its `category_description` column. A file that describes a
+category the campaign already has must describe it as the campaign does
+(`CATEGORY_DESCRIPTION_DIFFERS`, nothing written), and a blank field keeps the campaign's. The
+steward reads carry it with the campaign. The public read carries it in the settings the builder
+checks, and beside its category in `categories` (`describedCategories`, which runs
+`publishableDescription` again on the way out). A stored description the rule refuses makes
+`settingsProblems` name "categories", so the campaign takes no offers until a steward mends it.
 
 **A stated value counts for the person, an agreed one for the village (K19).** The person's own
 Send check reads what they stated. Everything the village counts (the floors, accept all, the
@@ -172,6 +196,7 @@ server door builds that notice yet, so nothing moves until one does.)
 |---|---|
 | `GET, POST /api/admin/crowdpool/campaigns`, `GET, PUT /api/admin/crowdpool/campaigns/:id` | `settingsProblems`; once an offer is sent the mode and currency hold |
 | `PUT /api/admin/crowdpool/campaigns/:id/lots` | a lot a shortlisted offer holds cannot be taken out |
+| `PUT /api/admin/crowdpool/campaigns/:id/categories/:categoryId/description` | K34: one category's description alone; `null` clears it; `descriptionVerdict`, else 400 `BAD_DESCRIPTION` with its reason; 404 `NO_CATEGORY` |
 | `PUT /api/admin/crowdpool/campaigns/:id/needs`, `.../guides` | a thing asked for says how many, of what, by when |
 | `POST /api/admin/crowdpool/campaigns/:id/status` | opening needs the approvals on record (R33) and no blank figure |
 | `POST /api/admin/crowdpool/campaigns/:id/approvals` | records that the approvals are in place, with a note; append only |
@@ -181,7 +206,7 @@ server door builds that notice yet, so nothing moves until one does.)
 | `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll`; each offer carries `names` |
 | `POST /api/admin/crowdpool/offers/:id/move` | `canMove(..., "steward", reason)`; never to `accepted` one by one |
 | `POST /api/admin/crowdpool/offers/:id/lot` | a confirmed lot of its category nobody shortlisted holds |
-| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer |
+| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer. K32: once the offer is confirmed, agreeing, re-agreeing, proposing, second-keying or clearing a part's value is refused `VALUE_LOCKED_AT_CONFIRM`, and the store's update finds no row (`VALUE_OPEN`, in the update's own WHERE, after the store takes the offer row's lock, so a value move and the person's confirm never interleave: whichever lands second waits for the first); an add-on still waiting for its answer is valued on its own |
 | `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
 | `POST /api/admin/crowdpool/offers/:id/offer-place` | only the first on the waitlist (`waitlistOrder`), meeting its minimum on that place |
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |

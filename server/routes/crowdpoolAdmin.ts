@@ -8,6 +8,7 @@
  *   GET  /api/admin/crowdpool/campaigns/:id                   one campaign whole, for the room
  *   PUT  /api/admin/crowdpool/campaigns/:id                   its settings, written whole
  *   PUT  /api/admin/crowdpool/campaigns/:id/lots              its categories and hand-typed lots
+ *   PUT  /api/admin/crowdpool/campaigns/:id/categories/:categoryId/description  one category's description (K34)
  *   PUT  /api/admin/crowdpool/campaigns/:id/needs             its needs (REC-11)
  *   PUT  /api/admin/crowdpool/campaigns/:id/guides            per-unit value guides
  *   POST /api/admin/crowdpool/campaigns/:id/status            open it, close it
@@ -50,6 +51,7 @@ import {
   cashPerOpenPlace,
   checkOffer,
   defaultCampaignSettings,
+  descriptionVerdict,
   offersOpen,
   parseLotCsv,
   agreedValueCeiling,
@@ -73,8 +75,10 @@ import {
   toTallyRow,
   waitlistOrder,
   type CampaignSettings,
+  type DescriptionRefusal,
   type Lot,
   type LotCategory,
+  type OfferPart,
   type OfferState,
   type PartKind,
   type ValueTable,
@@ -99,6 +103,7 @@ import {
   interestCount,
   listCampaigns,
   mergeCategories,
+  setCategoryDescription,
   moveCampaignStatus,
   needsOf,
   recordApprovals,
@@ -183,6 +188,30 @@ const words = (v: unknown, max: number): string | null | false => {
   const t = v.trim();
   return t === "" ? null : t.length > max ? false : t;
 };
+/**
+ * K34: a category's description from a steward's body. Absent, null or blank says nothing (as a blank CSV field
+ * does); anything else is what the contract's `descriptionVerdict` returns, or its refusal. Pure.
+ */
+export function categoryDescriptionFrom(raw: unknown): { ok: true; description: string | null } | { ok: false; reason: DescriptionRefusal } {
+  if (raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "")) return { ok: true, description: null };
+  const verdict = descriptionVerdict(raw);
+  return verdict.ok ? { ok: true, description: verdict.description } : { ok: false, reason: verdict.reason };
+}
+
+/**
+ * K34: the body of one category's description edit (ROOM's editor). `{ description: null }` clears it; a string is what
+ * the contract's `descriptionVerdict` returns, or refused by its reason (a blank one is EMPTY). Anything else is no
+ * body at all. Pure.
+ */
+export function descriptionEditOf(body: unknown): { ok: true; description: string | null } | { ok: false; code: "BAD_BODY" } | { ok: false; code: "BAD_DESCRIPTION"; reason: DescriptionRefusal } {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, code: "BAD_BODY" };
+  const raw = (body as Record<string, unknown>).description;
+  if (raw === null) return { ok: true, description: null };
+  if (typeof raw !== "string") return { ok: false, code: "BAD_BODY" };
+  const verdict = descriptionVerdict(raw);
+  return verdict.ok ? { ok: true, description: verdict.description } : { ok: false, code: "BAD_DESCRIPTION", reason: verdict.reason };
+}
+
 /** Absent takes the fallback; null stays null (blank); anything else must pass `ok`. */
 function field<T>(raw: Record<string, any>, key: string, ok: (v: unknown) => boolean, fallback: T | null): T | null | false {
   if (!(key in raw) || raw[key] === undefined) return fallback;
@@ -322,6 +351,16 @@ function campaignSummary(c: CampaignRecord) {
   };
 }
 
+/**
+ * K32: the values a co-founder confirmed against are the deal. Once the offer is in the confirmed tier (confirmed,
+ * delivering, complete), no part's value is agreed, re-agreed, proposed, second-keyed or cleared: a change is a new
+ * agreement (withdraw and offer again) or an add-on, which is valued and accepted on its own, so an add-on still
+ * waiting for its answer stays open. The store holds the same line (`VALUE_OPEN`). Pure.
+ */
+export function valueLockedAtConfirm(state: OfferState, part: Pick<OfferPart, "addOn">): boolean {
+  return inTier(state, "confirmed") && part.addOn !== "pending";
+}
+
 /** The names a steward sees for the people on one offer: admin only, never public (R15 keeps the public's to the tick). */
 export interface StewardNames {
   /** The maker: their account's name, else the name they typed for themselves, else null. */
@@ -371,6 +410,15 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   const pool = () => deps.getPool();
   const no = (res: Response, status: number, code: CrowdpoolAdminCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
   const { guardCapability } = deps;
+  /**
+   * K32: why the store refused a value move. When the person confirmed between this route's read and its write, the
+   * store's own WHERE refused it under the offer's lock; the steward is told the deal is locked, not that nothing changed.
+   */
+  const afterRefusedValue = async (offerId: string, partId: string): Promise<CrowdpoolAdminCode> => {
+    const fresh = await offerById(pool(), offerId);
+    const p = fresh?.offer.parts.find((x) => x.id === partId);
+    return fresh && p && valueLockedAtConfirm(fresh.offer.state, p) ? "VALUE_LOCKED_AT_CONFIRM" : "NOTHING_CHANGED";
+  };
   /** An offer as a steward reads it, with the people's names (admin only, behind `crowdpool.manage`). */
   const stewardView = async (campaign: CampaignRecord, rec: OfferRecord) => {
     const ids = Array.from(new Set([rec.userId, ...rec.holders.map((h) => h.userId)].filter((id): id is string => typeof id === "string" && id !== "")));
@@ -570,7 +618,11 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       const label = words(x?.label, 120);
       const id = typeof x?.id === "string" && REF.test(x.id) ? x.id : label ? slugOf(label) : "";
       if (!label || !id || !isWhole(x?.minimumMinor) || categories.some((k) => k.id === id)) return no(res, 400, "BAD_BODY", { field: "categories" });
-      categories.push({ id, label, minimumMinor: x.minimumMinor });
+      // K34: stored as the contract's verdict returns it, or refused by its reason. A body that leaves the
+      // description out keeps the one the category has, so an editor that knows nothing of it clears nothing.
+      const described = x?.description === undefined ? { ok: true as const, description: c.settings.categories.find((k) => k.id === id)?.description ?? null } : categoryDescriptionFrom(x.description);
+      if (!described.ok) return no(res, 400, "BAD_BODY", { field: `categories.${id}.description`, reason: described.reason });
+      categories.push({ id, label, minimumMinor: x.minimumMinor, ...(described.description === null ? {} : { description: described.description }) });
     }
     const lots: Lot[] = [];
     for (const x of rawLots) {
@@ -588,6 +640,19 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const gone = Array.from(held).filter((id) => !kept.has(id));
     if (gone.length > 0) return no(res, 409, "LOT_HELD", { lots: gone });
     await replaceLotTable(pool(), c.id, categories, lots, await actorId(req), deps.now());
+    const back = (await campaignById(pool(), c.id))!;
+    res.json({ campaign: back, problems: settingsProblems(back.settings) });
+  });
+
+  // K34: one category's description alone, so the room's editor never resends the lot table (ROOM's ask): a lot
+  // another steward has just typed is never dropped by a description edit.
+  app.put("/api/admin/crowdpool/campaigns/:id/categories/:categoryId/description", async (req, res) => {
+    if (!(await guardCapability(req, res, MANAGE))) return;
+    const c = await campaignOf(req, res);
+    if (!c) return;
+    const edit = descriptionEditOf(req.body);
+    if (!edit.ok) return edit.code === "BAD_BODY" ? no(res, 400, "BAD_BODY", { field: "description" }) : no(res, 400, "BAD_DESCRIPTION", { reason: edit.reason });
+    if (!(await setCategoryDescription(pool(), c.id, String(req.params.categoryId ?? ""), edit.description))) return no(res, 404, "NO_CATEGORY");
     const back = (await campaignById(pool(), c.id))!;
     res.json({ campaign: back, problems: settingsProblems(back.settings) });
   });
@@ -807,6 +872,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: `add-on-${req.body.addOn}`, actorRole: "steward" }, deps.now());
       await emitCrowdpoolEvent({ kind: "add-on-answered", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id, answer: req.body.addOn });
     } else {
+      if (valueLockedAtConfirm(rec.offer.state, part)) return no(res, 409, "VALUE_LOCKED_AT_CONFIRM", { state: rec.offer.state, partId: part.id });
       if (part.kind === "cash") return no(res, 409, "CASH_AT_FACE");
       const v = req.body?.valueMinor;
       if (v !== null && !isWhole(v)) return no(res, 400, "BAD_BODY", { field: "valueMinor" });
@@ -817,14 +883,14 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       if (v !== null && req.body?.secondKey === true) {
         if (pending !== v) return no(res, 409, "NOTHING_CHANGED");
         if (rec.partLinks[part.id]?.pendingBy === actor) return no(res, 403, "SECOND_KEY_SAME_PERSON");
-        if (!(await secondKeyPartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
+        if (!(await secondKeyPartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-agreed", actorRole: "second steward", note: String(v) }, deps.now());
       } else if (v !== null && ceiling.needsSecondKey) {
-        if (!(await proposePartValue(pool(), rec.offer.id, part.id, v, actor))) return no(res, 409, "NOTHING_CHANGED");
+        if (!(await proposePartValue(pool(), rec.offer.id, part.id, v, actor))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-proposed", actorRole: "steward", note: String(v) }, deps.now());
         return res.status(202).json({ ...(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!)), secondKeyNeeded: true });
       } else {
-        if (!(await agreePartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
+        if (!(await agreePartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, deps.now());
       }
     }
@@ -930,7 +996,15 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (String(req.query?.dryRun ?? "") === "1") return res.json({ dryRun: true, ...parsed, alreadyHeld: clash });
     if (parsed.problems.length > 0) return no(res, 422, "LOTS_REFUSED", { problems: parsed.problems });
     const merged = await mergeCategories(pool(), c.id, parsed.categories);
-    if (merged.differing.length > 0) return no(res, 422, "LOTS_REFUSED", { problems: merged.differing.map((id) => ({ line: 0, code: "CATEGORY_MINIMUM_DIFFERS", column: "category_minimum", category: id })) });
+    if (merged.differing.length > 0 || merged.describedOtherwise.length > 0) {
+      return no(res, 422, "LOTS_REFUSED", {
+        problems: [
+          ...merged.differing.map((id) => ({ line: 0, code: "CATEGORY_MINIMUM_DIFFERS", column: "category_minimum", category: id })),
+          // K34: a file that describes a category the campaign has describes it as the campaign does.
+          ...merged.describedOtherwise.map((id) => ({ line: 0, code: "CATEGORY_DESCRIPTION_DIFFERS", column: "category_description", category: id })),
+        ],
+      });
+    }
     const added = await addDraftLots(pool(), c.id, parsed.lots, "csv");
     res.json({ dryRun: false, categoriesAdded: merged.added, ...added, campaign: await campaignById(pool(), c.id) });
   });
