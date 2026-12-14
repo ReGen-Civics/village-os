@@ -126,9 +126,12 @@ rule for this.
 
 **A category says what a place in it buys (K34, contract v1.2.13).** A lot category may carry a
 `description`, one line of plain text (`crowdpool_lot_categories.description`, at most 280
-characters). The steward's lot table keeps what the contract's `descriptionVerdict` returns, or
-refuses `BAD_BODY` on `categories.<id>.description` with the contract's reason; a blank one says
-nothing. The lots CSV brings it in its `category_description` column. A file that describes a
+characters). The room's editor sets or clears one category's description alone (`PUT
+.../categories/:categoryId/description`, ROOM's ask), so it never resends the lot table and a lot
+another steward has just typed is never dropped. The steward's lot table also takes one: it keeps
+what the contract's `descriptionVerdict` returns, or refuses `BAD_BODY` on
+`categories.<id>.description` with the contract's reason; null or blank clears it, and a body that
+leaves it out keeps the category's own. The lots CSV brings it in its `category_description` column. A file that describes a
 category the campaign already has must describe it as the campaign does
 (`CATEGORY_DESCRIPTION_DIFFERS`, nothing written), and a blank field keeps the campaign's. The
 steward reads carry it with the campaign. The public read carries it in the settings the builder
@@ -193,6 +196,7 @@ server door builds that notice yet, so nothing moves until one does.)
 |---|---|
 | `GET, POST /api/admin/crowdpool/campaigns`, `GET, PUT /api/admin/crowdpool/campaigns/:id` | `settingsProblems`; once an offer is sent the mode and currency hold |
 | `PUT /api/admin/crowdpool/campaigns/:id/lots` | a lot a shortlisted offer holds cannot be taken out |
+| `PUT /api/admin/crowdpool/campaigns/:id/categories/:categoryId/description` | K34: one category's description alone; `null` clears it; `descriptionVerdict`, else 400 `BAD_DESCRIPTION` with its reason; 404 `NO_CATEGORY` |
 | `PUT /api/admin/crowdpool/campaigns/:id/needs`, `.../guides` | a thing asked for says how many, of what, by when |
 | `POST /api/admin/crowdpool/campaigns/:id/status` | opening needs the approvals on record (R33) and no blank figure |
 | `POST /api/admin/crowdpool/campaigns/:id/approvals` | records that the approvals are in place, with a note; append only |
