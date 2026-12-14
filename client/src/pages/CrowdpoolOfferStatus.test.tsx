@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { confirmBy, deliveryState } from "@shared/crowdpool";
+import { EUR, goods } from "@shared/crowdpool/__fixtures__/campaign";
 import { FIXTURE_AGREEMENT, FIXTURE_ZONE, ROLE_A, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
 import type { EngineOffer } from "@/components/crowdpool/api";
 import { villageMoment, villageToday } from "@/components/crowdpool/format";
@@ -46,12 +47,18 @@ const posted: string[] = [];
 let membership: unknown = null;
 /** What ECON's POST /membership/sign answers (#2500): the signed read, or 409 letter_changed with the letter now. */
 let signAnswer: { status: number; body: unknown } = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
+/** What ENGINE's confirm answers when set (K35 a: 409 `OFFER_CHANGED`); otherwise the offer, as every other press. */
+let confirmAnswer: { status: number; body: unknown } | null = null;
+/** How many times the page read the maker's offer (K35 a: a changed value reads it again). */
+let offerReads = 0;
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
   route = "id";
   signedIn = true;
   posted.length = 0;
   membership = null;
+  confirmAnswer = null;
+  offerReads = 0;
   signAnswer = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
   vi.stubGlobal(
     "fetch",
@@ -62,10 +69,14 @@ beforeEach(() => {
       }
       if ((init?.method ?? "GET") !== "GET") {
         posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
+        if (url.endsWith("/confirm") && confirmAnswer !== null) return new Response(JSON.stringify(confirmAnswer.body), { status: confirmAnswer.status, headers: { "Content-Type": "application/json" } });
         return json(offer);
       }
       if (url === "/api/crowdpool/membership") return membership ? json(membership) : new Response("{}", { status: 404 });
-      if (url === "/api/crowdpool/offers/offer-1") return json(offer);
+      if (url === "/api/crowdpool/offers/offer-1") {
+        offerReads += 1;
+        return json(offer);
+      }
       if (url === `/api/crowdpool/status/${STATUS_LINK_FIXTURE}`) return json(offer);
       if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
       if (url === "/api/crowdpool/village/test-campaign/agreement") return json(FIXTURE_AGREEMENT);
@@ -115,7 +126,65 @@ describe("confirming (R12, Q20; research REC-30)", () => {
     expect(q("[data-confirm-by]")?.textContent).toBe(`Please confirm by ${villageMoment(deadline, FIXTURE_ZONE)}, Lisbon time.`);
     expect(q("[data-agreement-version]")?.textContent).toContain("version 3");
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
-    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/offers/offer-1/confirm {"agreementId":"agr-3","agreementHash":"h-agr-3"}'));
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/offers/offer-1/confirm {"agreementId":"agr-3","agreementHash":"h-agr-3","valueVersion":"val-0123456789abcdef0123456789abcdef"}'));
+  });
+});
+
+describe("the yes confirms what the person saw (K35 a, fix wave 4)", () => {
+  /** An accepted offer with goods a steward valued at `agreedWhole`, served at value version `version`. */
+  const valued = (agreedWhole: number, version: string): Partial<EngineOffer> => {
+    const base = fixtureEngineOffer("accepted");
+    return { offer: { ...base.offer, parts: [...base.offer.parts, goods(10_000, { id: "g1", agreedValueMinor: EUR(agreedWhole), agreedBy: "steward-1" })] }, valueVersion: version };
+  };
+  const goodsValue = () => q('[data-summary-part="g1"] [data-summary-part-value]')?.dataset.summaryPartValue;
+  const confirmBodies = () => posted.filter((p) => p.startsWith("POST /api/crowdpool/offers/offer-1/confirm ")).map((p) => JSON.parse(p.slice("POST /api/crowdpool/offers/offer-1/confirm ".length)) as Record<string, unknown>);
+
+  it("sends back the value version the page was served, beside the agreement's id and hash", async () => {
+    await open("accepted", valued(8_000, "vv-1"));
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(confirmBodies()).toEqual([{ agreementId: "agr-3", agreementHash: "h-agr-3", valueVersion: "vv-1" }]));
+  });
+
+  it("on OFFER_CHANGED reads the offer again, says a steward changed a value, and the next yes carries the new version", async () => {
+    await open("accepted", valued(8_000, "vv-1"));
+    expect(goodsValue()).toBe(String(EUR(8_000)));
+    const readsBefore = offerReads;
+    // A steward agrees the goods at 2,000 between the person's read and their press.
+    offer = { ...offer, ...valued(2_000, "vv-2") };
+    confirmAnswer = { status: 409, body: { error: "OFFER_CHANGED" } };
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(goodsValue()).toBe(String(EUR(2_000))));
+    expect(offerReads).toBeGreaterThan(readsBefore);
+    expect(q('[role="alert"]')?.textContent).toBe("A steward changed a value on your offer since this page opened. Your offer below now shows it. Read it again, then confirm.");
+    expect(confirmBodies().map((b) => b.valueVersion)).toEqual(["vv-1"]);
+    // The person reads it again and confirms: the yes now names the values they were shown.
+    confirmAnswer = null;
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(confirmBodies().map((b) => b.valueVersion)).toEqual(["vv-1", "vv-2"]));
+  });
+
+  it("a page served no version sends none, and ENGINE's BAD_BODY on valueVersion reads the offer again with its own sentence", async () => {
+    await open("accepted", { valueVersion: undefined });
+    const readsBefore = offerReads;
+    confirmAnswer = { status: 400, body: { error: "BAD_BODY", field: "valueVersion" } };
+    offer = { ...offer, valueVersion: "vv-3" };
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(q('[role="alert"]')?.textContent).toBe("This page was out of date, so it has read your offer again. Read it below, then confirm."));
+    await waitFor(() => expect(q("[data-confirm-button]")?.dataset.valueVersion).toBe("vv-3"));
+    expect(offerReads).toBeGreaterThan(readsBefore);
+    expect(confirmBodies()).toEqual([{ agreementId: "agr-3", agreementHash: "h-agr-3" }]);
+    confirmAnswer = null;
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(confirmBodies().map((b) => b.valueVersion)).toEqual([undefined, "vv-3"]));
+  });
+
+  it("another refusal says its own sentence and reads nothing again", async () => {
+    await open("accepted", valued(8_000, "vv-1"));
+    const readsBefore = offerReads;
+    confirmAnswer = { status: 409, body: { error: "AGREEMENT_CHANGED" } };
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(q('[role="alert"]')?.textContent).toContain("The co-founder agreement changed"));
+    expect(offerReads).toBe(readsBefore);
   });
 });
 

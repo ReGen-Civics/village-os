@@ -142,6 +142,8 @@ export function fixtureEngineOffer(state: Offer["state"], over: Partial<EngineOf
     showName: false,
     displayName: null,
     agreement: null,
+    // K35 a: ENGINE serves the version of the values this view shows (f04d6221: "val-" and 32 hex).
+    valueVersion: "val-0123456789abcdef0123456789abcdef",
     ...over,
   };
 }

@@ -106,6 +106,13 @@ export interface EngineOffer {
   showName: boolean;
   displayName: string | null;
   agreement: { id: string; hash: string } | null;
+  /**
+   * K35 a: the offer's value version, a digest of its parts and their counted and stated values, served with the offer.
+   * The confirm sends back the one the page showed; a steward's value change since makes the confirm answer 409
+   * `OFFER_CHANGED`. ENGINE's name and shape at wt/crowdpool-engine f04d6221: top-level, "val-" and 32 hex; a confirm
+   * without it answers 400 `BAD_BODY` on the field `valueVersion`.
+   */
+  valueVersion?: string | null;
   /** Only on the submit answer: the private status link's token, handed back once. */
   statusToken?: string;
   /** Asked of FLOW; used when present. */
@@ -349,6 +356,8 @@ export interface OfferRead {
   acceptedAt: string | null;
   /** The co-founder agreement a confirmation accepts (Q20), by version, id and hash. */
   agreement: { id: string; version: string; hash: string; url: string | null } | null;
+  /** K35 a: the value version of the offer this read shows, sent back with the confirm; null when ENGINE serves none. */
+  valueVersion: string | null;
   waitlistPosition: number | null;
   reason: string | null;
   /** The stewards' one real alternative, with a decline (research REC-27). */
@@ -566,6 +575,7 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
       check: v.check ?? null,
       acceptedAt: v.state.acceptedAt,
       agreement,
+      valueVersion: typeof v.valueVersion === "string" ? v.valueVersion : null,
       waitlistPosition: v.state.waitlistPosition,
       reason: v.state.reason,
       alternative: v.state.alternative,
@@ -611,8 +621,17 @@ export const crowdpoolApi = {
   saveOffer: async (id: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}`, { method: "PUT", body: offerBody(draft) })),
   submitOffer: async (id: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/submit`, { method: "POST", body: {} })),
   withdrawOffer: async (id: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/withdraw`, { method: "POST", body: {} })),
-  confirmOffer: async (id: string, agreement: { id: string; hash: string }) =>
-    offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/confirm`, { method: "POST", body: { agreementId: agreement.id, agreementHash: agreement.hash } })),
+  /**
+   * The person's yes, to the agreement by its id and hash and to the values by the version the page showed (K35 a).
+   * A page that was served no version sends none, and ENGINE decides.
+   */
+  confirmOffer: async (id: string, agreement: { id: string; hash: string }, valueVersion: string | null) =>
+    offerIdOf(
+      await call<EngineOffer>(`/offers/${enc(id)}/confirm`, {
+        method: "POST",
+        body: { agreementId: agreement.id, agreementHash: agreement.hash, ...(valueVersion === null ? {} : { valueVersion }) },
+      }),
+    ),
   showName: async (id: string, show: boolean, displayName: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/show-name`, { method: "PUT", body: { show, displayName } })),
   /** The crowdpool's gate (R32): the words, their version and this person's acknowledgement (asked of ENGINE). */
   gate: async (slug: string): Promise<ApiResult<GateRead>> => {

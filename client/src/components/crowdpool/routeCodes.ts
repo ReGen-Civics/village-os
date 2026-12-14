@@ -22,6 +22,8 @@ export const ROUTE_CODES = [
   "SLOW_DOWN",
   "NO_AGREEMENT",
   "AGREEMENT_CHANGED",
+  // K35 a (fix wave 4, ENGINE f04d6221): a steward changed a value since the person read the offer.
+  "OFFER_CHANGED",
   "WINDOW_PASSED",
   "NAME_NOT_PUBLISHABLE",
   "NO_ROLE_LIBRARY",

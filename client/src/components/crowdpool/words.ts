@@ -356,6 +356,7 @@ export function routeCodeWords(i18n: I18n, code: RouteCode): string {
     SLOW_DOWN: msg({ message: "That was a lot at once. Wait a minute and try again.", context: "crowdpool: server answer, rate limited" }),
     NO_AGREEMENT: msg({ message: "The village has not published its co-founder agreement yet, so confirming waits for it.", context: "crowdpool: server answer, no agreement" }),
     AGREEMENT_CHANGED: msg({ message: "The co-founder agreement changed since this page opened. Reload to read the new version, then confirm.", context: "crowdpool: server answer, the agreement changed" }),
+    OFFER_CHANGED: msg({ message: "A steward changed a value on your offer since this page opened. Your offer below now shows it. Read it again, then confirm.", context: "crowdpool status: server answer, a steward changed a value before the confirm, K35 a" }),
     WINDOW_PASSED: msg({ message: "The time to confirm has passed, so the place goes to the next person on the waitlist.", context: "crowdpool: server answer, confirm window passed" }),
     NAME_NOT_PUBLISHABLE: msg({ message: "That name cannot be shown publicly. Try a shorter name with letters and spaces.", context: "crowdpool: server answer, a name that cannot be published" }),
     NO_ROLE_LIBRARY: msg({ message: "The village's roles are not open here yet, so an offer cannot be built. Come back soon.", context: "crowdpool: server answer, the role library is not served" }),
@@ -368,6 +369,10 @@ export function routeCodeWords(i18n: I18n, code: RouteCode): string {
  * refused as one field (`holders`): an address that is not whole, or the maker's own address given for somebody else.
  */
 export function routeWordsFor(i18n: I18n, code: RouteCode, field?: string | null): string {
+  // K35 a: a confirm from a page that was served no value version (ENGINE f04d6221). The page reads the offer again.
+  if (code === "BAD_BODY" && field === "valueVersion") {
+    return i18n._(msg({ message: "This page was out of date, so it has read your offer again. Read it below, then confirm.", context: "crowdpool status: server answer, a confirm sent without the values' version, K35 a" }));
+  }
   if (code === "BAD_BODY" && field === "holders") {
     return i18n._(msg({ message: "One of the people you named could not be saved. Check each email is whole, and give each person their own address, not yours.", context: "crowdpool: server answer, a named person's address refused, K16" }));
   }
