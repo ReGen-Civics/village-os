@@ -139,7 +139,11 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
       res.status(404).json(NOT_HERE);
       return null;
     }
-    if (form ? form.userId === who.id : await deps.isApplicant(ref, who.id)) {
+    // The applicant is asked by every spelling of the reference that `exists` accepts, so the refusal is one rule.
+    const own = form
+      ? form.userId === who.id
+      : (await deps.isApplicant(ref, who.id)) || (kindOfRef(ref) === "member" && kindOfRef(ref.slice(3)) === "member" && (await deps.isApplicant(ref.slice(3), who.id)));
+    if (own) {
       res.status(403).json({ error: "own", message: GATE_CARD_WORDS.own });
       return null;
     }
