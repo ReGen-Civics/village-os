@@ -95,6 +95,12 @@ export const CASH_VOICE_KEY = "voice.cash_pct";
 export const LOT_CSV_COLUMNS = ["lot", "category", "category_minimum", "lot_minimum", "place_ref"];
 
 /**
+ * The optional column after them: a category's one-line description (K34, contract v1.2.13), on the category's
+ * first row. The v1.2 parser ignores it, so it is sent only when the pack carries one, and is stored once K34 lands.
+ */
+export const LOT_CSV_DESCRIPTION = "category_description";
+
+/**
  * Reads a pack folder. Every problem is a sentence, never a throw, so a stand-up can print them all at once;
  * the caller refuses to go on when `problems` is not empty.
  */
@@ -167,6 +173,7 @@ export function normaliseLots(rows, settings) {
       category_minimum_usd: r.category_minimum,
       lot_minimum_usd: r.lot_minimum ?? "",
       place_ref: r.place_ref ?? "",
+      category_description: r.category_description ?? "",
     };
   });
 }
@@ -204,9 +211,40 @@ export function lotProblems(lots, settings) {
  * section 9).
  */
 export function lotCsv(lots) {
-  const lines = [LOT_CSV_COLUMNS.join(",")];
-  for (const l of lots) lines.push([l.lot_label, l.category_label, l.category_minimum_usd, l.lot_minimum_usd ?? "", l.place_ref ?? ""].map(cell).join(","));
+  const described = lots.some((l) => String(l.category_description ?? "").trim() !== "");
+  const lines = [[...LOT_CSV_COLUMNS, ...(described ? [LOT_CSV_DESCRIPTION] : [])].join(",")];
+  for (const l of lots) {
+    const row = [l.lot_label, l.category_label, l.category_minimum_usd, l.lot_minimum_usd ?? "", l.place_ref ?? ""];
+    if (described) row.push(l.category_description ?? "");
+    lines.push(row.map(cell).join(","));
+  }
   return lines.join("\n") + "\n";
+}
+
+/**
+ * The category the walk's waitlist plays out in (E4, E5 and R42's move). The lapser, the moved offer and the last
+ * offer are a role alone, so a role must reach EVERY lot in it (a lot's own minimum first): `reachMinor` is the
+ * walk's strongest role at 100% over the campaign's years. It is never `exceptId`, the cheap category the other
+ * offers share. Of the reachable ones, the fewest lots (the fewest fillers), then the cheaper; with none reachable,
+ * the fewest lots, and the steps say why they are refused. Lots are the campaign's (`categoryId`, `minimumMinor`).
+ */
+export function pickWaitCategory(cats, lots, { exceptId = null, reachMinor = Infinity } = {}) {
+  const rows = cats
+    .filter((c) => c.id !== exceptId)
+    .map((c) => {
+      const own = lots.filter((l) => (l.categoryId ?? l.category) === c.id);
+      const top = own.reduce((m, l) => Math.max(m, l.minimumMinor ?? c.minimumMinor ?? 0), c.minimumMinor ?? 0);
+      return { c, n: own.length, top };
+    })
+    .filter((r) => r.n > 0);
+  const order = (a, b) => a.n - b.n || (a.c.minimumMinor ?? 0) - (b.c.minimumMinor ?? 0);
+  const reachable = rows.filter((r) => r.top <= reachMinor).sort(order);
+  return (reachable[0] ?? rows.sort(order)[0])?.c ?? null;
+}
+
+/** A lot's minimum: its own when it has one, else its category's. */
+export function lotMinimumMinor(lot, cat) {
+  return lot?.minimumMinor ?? cat?.minimumMinor ?? 0;
 }
 
 /** Lots counted by category, in the pack's category order. */
@@ -288,7 +326,27 @@ export function campaignSettings(pack, opts = {}) {
     cashTokensOn: legalSwitchOn,
     cashVoicePct: dials[CASH_VOICE_KEY] ?? null,
   };
-  return { settings, dials: dialValues, village: pack.settings?.village ?? {}, provisional };
+  return { settings, dials: dialValues, village: pack.settings?.village ?? {}, clock: villageClock(pack), valuationModel: pack.settings?.valuationModel ?? null, provisional };
+}
+
+/**
+ * The village's clock, the season document's zone every crowdpool date reads (`villageTimezone()`): the pack's
+ * `season.timezone`, else its village zone, else null (the platform's UTC stays, and dates read "UTC time").
+ */
+export function villageClock(pack) {
+  const s = pack.settings ?? {};
+  return s["season.timezone"] ?? s.season?.timezone ?? s.village?.timezone ?? null;
+}
+
+/**
+ * The Voice one cash record should earn, in Voice's minor units, worked out from R36's words and nothing of the
+ * app's: the cash in whole units of its currency, times the model's Voice per unit, at the village's percent,
+ * floored at Voice's decimals. The pack's README: $100 at 1 Voice per dollar and 10% is 10 Voice.
+ */
+export function cashVoiceMinorExpected({ amountMinor, cashDigits = 2, voicePerUnit, pct, voiceDecimals }) {
+  if (![amountMinor, voicePerUnit, pct, voiceDecimals].every(Number.isFinite)) return null;
+  const voice = (amountMinor / 10 ** cashDigits) * voicePerUnit * (pct / 100);
+  return Math.floor(voice * 10 ** voiceDecimals + 1e-9);
 }
 
 /**

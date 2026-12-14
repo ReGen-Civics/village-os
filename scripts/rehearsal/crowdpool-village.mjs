@@ -54,8 +54,12 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import mysql from "mysql2/promise";
 import { assertLocalBase, assertScratchDb } from "./guard.mjs";
+import { answersBeyondLoopback } from "./loopback.mjs";
+import { saveModelOnScratch } from "./valuation-model.mjs";
 import { bandedRoles, campaignSettings, CASH_VOICE_KEY, emailOf, lotCounts, lotCsv, PASSWORD, PEOPLE, readPack } from "./crowdpool-pack.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
@@ -239,6 +243,69 @@ export function campaignBody(settings, { slug, title, summary }) {
   };
 }
 
+/**
+ * Which banded roles the steward marks for the crowdpool's library, and which one stays unmarked for the walk's R3
+ * check. Sets `offerable` (not a future venture, not coming soon: the only roles an offer may name) and `marked` on
+ * each banded entry, in place. The unmarked role is a listed, offerable role the pack gives no band, when there is
+ * one; else the offerable banded role with the LOWEST ceiling, kept back only when two others remain, because the walk
+ * offers the two highest (bandedRole 0 and 1). Returns `{ unmarked }`, null when no role can be spared.
+ */
+export function libraryPlan(banded, seededRoles = []) {
+  for (const b of banded) {
+    b.offerable = !b.futureVenture && !b.comingSoon;
+    b.marked = true;
+  }
+  const bandedIds = new Set(banded.map((b) => b.roleId));
+  const spare = seededRoles.find((r) => !bandedIds.has(r.id) && r.listed !== false && r.active !== false && !r.comingSoon && !r.futureVenture && !r.isExample);
+  if (spare) return { unmarked: { roleId: spare.id, name: spare.name } };
+  const offerable = banded.filter((b) => b.offerable).sort((x, y) => x.ceiling.amount - y.ceiling.amount);
+  if (offerable.length < 3) return { unmarked: null };
+  offerable[0].marked = false;
+  return { unmarked: { roleId: offerable[0].roleId, name: offerable[0].name } };
+}
+
+/**
+ * The launch vote's one row (`recordGameStart`'s `app_config` game-start), written straight onto a rehearsal's
+ * scratch schema and read back. The guards have already held the schema to this rehearsal's prefix on this machine.
+ */
+export async function startGameOnScratch(schemaUrl) {
+  const db = await mysql.createConnection(schemaUrl);
+  try {
+    const doc = { startedAt: new Date().toISOString(), ballotId: "rehearsal-scratch", startedBy: "rehearsal", note: "Rehearsal: the Game is started on the scratch schema, as the village it copies has started its own (TEST DATA). No ballot carried." };
+    await db.query("INSERT IGNORE INTO app_config (config_key, value) VALUES (?, ?)", ["game-start", JSON.stringify(doc)]);
+    const [rows] = await db.query("SELECT value FROM app_config WHERE config_key = ?", ["game-start"]);
+    const v = rows[0]?.value;
+    const back = typeof v === "string" ? JSON.parse(v) : v;
+    return { started: !!back?.startedAt, startedAt: back?.startedAt ?? null, ballotId: back?.ballotId ?? null };
+  } finally {
+    await db.end();
+  }
+}
+
+/** A campaign's lots, drafts included: ENGINE's early `allLots`, else `settings.lots` (each with its `confirmed` flag). */
+export function lotsOf(campaign) {
+  if (Array.isArray(campaign?.allLots)) return campaign.allLots;
+  if (Array.isArray(campaign?.settings?.lots)) return campaign.settings.lots;
+  return [];
+}
+
+/** How many lots the campaign holds, or null when its answer carries no lot list at all. */
+export function lotsHeld(campaign) {
+  return Array.isArray(campaign?.allLots) || Array.isArray(campaign?.settings?.lots) ? lotsOf(campaign).length : null;
+}
+
+/**
+ * How many lots a steward has CONFIRMED (R23), or null when that cannot be read. A lot whose answer carries no
+ * `confirmed` flag makes the count unreadable: counting every lot held would report drafts as confirmed.
+ */
+export function lotsConfirmedOf(campaign) {
+  const held = lotsHeld(campaign);
+  if (held === null) return null;
+  const lots = lotsOf(campaign);
+  if (lots.some((l) => typeof l?.confirmed !== "boolean")) return null;
+  return lots.filter((l) => l.confirmed === true).length;
+}
+
 /** The lots as hand lots for `PUT .../lots`, the fallback while the CSV import route is not built. */
 export function handLots(pack) {
   const categories = (pack.settings?.campaign?.categories ?? []).map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor }));
@@ -271,7 +338,7 @@ export async function setUpCampaign({ call, attempt, steward, pack, settings, sl
     out.dryRun = { lots: dry.json?.lots?.length ?? null, categories: dry.json?.categories?.length ?? null, problems: dry.json?.problems ?? null };
     const imported = await attempt("the lot import (R23)", "POST /api/admin/crowdpool/campaigns/:id/lots/import", call("POST", `/api/admin/crowdpool/campaigns/${id}/lots/import`, { csv }, steward.token));
     // Every imported lot is a draft until a steward confirms it (R23): confirm exactly the drafts.
-    const lotIds = (imported.json?.campaign?.allLots ?? []).filter((l) => l.confirmed === false).map((l) => l.id);
+    const lotIds = lotsOf(imported.json?.campaign).filter((l) => l.confirmed === false).map((l) => l.id);
     if (lotIds.length) {
       const confirmed = await attempt("the steward confirms the imported lots", "POST /api/admin/crowdpool/lots/confirm", call("POST", "/api/admin/crowdpool/lots/confirm", { campaignId: out.id, lotIds }, steward.token));
       out.lotsConfirmed = confirmed.json?.confirmed ?? 0;
@@ -322,8 +389,8 @@ export async function readConditions({ call, admin, campaign, dialKeys }) {
           id: campaign.id,
           status: c.status ?? null,
           approvals: c.settings?.approvals ?? c.approvals ?? null,
-          lots: Array.isArray(c.allLots) ? c.allLots.length : Array.isArray(c.settings?.lots) ? c.settings.lots.length : null,
-          lotsConfirmed: Array.isArray(c.allLots) ? c.allLots.filter((l) => l.confirmed).length : Array.isArray(c.settings?.lots) ? c.settings.lots.length : null,
+          lots: lotsHeld(c),
+          lotsConfirmed: lotsConfirmedOf(c),
           publicTalliesOnRecord: c.publicTallies ?? null,
           lotAssignment: c.lotAssignment ?? null,
           maxYears: c.settings?.maxYears ?? null,
@@ -383,7 +450,7 @@ async function main() {
   if (FRONT !== null && !(await portIsFree(FRONT))) throw new Error(`something already listens on 127.0.0.1:${FRONT}; is a walkable village already up? Its village.json names its pids`);
 
   const closesOn = opt("closes-on", new Date(Date.now() + 120 * 86_400_000).toISOString().slice(0, 10));
-  const { settings, dials, village, provisional } = campaignSettings(pack, { closesOn, legalSwitchOn: off ? false : undefined });
+  const { settings, dials, village, clock, valuationModel, provisional } = campaignSettings(pack, { closesOn, legalSwitchOn: off ? false : undefined });
   if (legalArg) provisional.push({ field: "cashTokensOn", value: dials.cashTokensOn, why: `--legal ${legalArg}: this run's own village, not the pack's setting` });
 
   fs.rmSync(OUT, { recursive: true, force: true });
@@ -411,7 +478,9 @@ async function main() {
   const ADMIN_PASSWORD = "rehearsal-admin-not-real"; // module-review-ok: a throwaway password for the rehearsal's own scratch schema, never a real credential
   const env = { ...process.env };
   delete env.DATABASE_URL; // never inherited: the child gets the scratch schema below and nothing else
-  const child = spawn(process.execPath, [dist], {
+  // The app listens on every interface (server/index.ts), and a rehearsal's test accounts share one password and sign
+  // in with one click: the preload keeps the child on 127.0.0.1, and the check after boot proves it held.
+  const child = spawn(process.execPath, ["--import", pathToFileURL(path.join(import.meta.dirname, "loopback-only.mjs")).href, dist], {
     cwd: ROOT,
     stdio: ["ignore", "pipe", "pipe"],
     env: {
@@ -423,6 +492,9 @@ async function main() {
       DATABASE_URL: `${server}/${SCHEMA}`,
       ADMIN_PASSWORD,
       AUTH_TOKEN_SECRET: "rehearsal-token-secret-not-a-real-secret", // module-review-ok: signs tokens for the scratch server only
+      // A fresh key each run, never the caller's: without one the village mints no signing key, and every signed
+      // document (/.well-known/village.json, the crowdpool share document of journey F) answers 503.
+      VILLAGE_SECRETS_KEY: randomBytes(32).toString("hex"),
       FRONTEND_URL: PUBLIC_ORIGIN,
       TRUSTED_PROXY_HOPS: "1",
       RESEND_API_BASE: mail.url,
@@ -457,6 +529,9 @@ async function main() {
   try {
     const health = await waitForHealth(child, BASE);
     log(`server up at ${BASE} (pid ${child.pid}), build ${health?.build ?? health?.marker ?? "?"}`);
+    const reach = await answersBeyondLoopback(PORT);
+    if (reach.answered.length) throw new Error(`refusing: the rehearsal server answers beyond loopback, on ${reach.answered.join(", ")} port ${PORT}`);
+    log(`the server answers on loopback only (tried ${reach.tried.length ? reach.tried.join(", ") : "no other address on this machine"})`);
     const call = caller(BASE);
     const { steps, attempt } = recorder(log);
 
@@ -469,6 +544,14 @@ async function main() {
     // 2. The village's own settings: its token's name, its zone, the visitor gate kept (R29 item 6, R32).
     if (village.tokenName) await attempt(`the equity token renamed ${village.tokenName}`, "PUT /api/admin/tokens/:slug", call("PUT", "/api/admin/tokens/earned-equity", { name: village.tokenName }, admin.token));
     if (village.timezone) await attempt("the village's zone", "PUT /api/admin/variables/org.all_hands_timezone", call("PUT", "/api/admin/variables/org.all_hands_timezone", { value: village.timezone }, admin.token));
+    // The village's clock (the pack's season.timezone): every crowdpool date reads villageTimezone(), the season
+    // document's zone, and the platform's is UTC until a village answers it. "This is right" is confirmTimezone.
+    if (clock) {
+      await attempt(`the village's clock ${clock} (the season document)`, "PUT /api/admin/seasons", call("PUT", "/api/admin/seasons", { cadence: "solstice-equinox", timezone: clock, seasons: [], confirmTimezone: true }, admin.token));
+      const read = await call("GET", "/api/admin/seasons", undefined, admin.token);
+      const ok = read.status === 200 && read.json?.timezone === clock && !!read.json?.timezoneAnswer;
+      steps.push({ what: `the village's clock reads ${clock}, answered`, route: "GET /api/admin/seasons", ok, status: read.status, answer: ok ? undefined : JSON.stringify({ timezone: read.json?.timezone ?? null, timezoneAnswer: read.json?.timezoneAnswer ?? null }).slice(0, 200) });
+    }
     await attempt("the visitor gate on", "PUT /api/admin/variables/entrance.required", call("PUT", "/api/admin/variables/entrance.required", { value: true }, admin.token));
 
     // 3. The recorded pay bands on their roles (the pack's roles.csv); every other role stays unbanded.
@@ -485,7 +568,7 @@ async function main() {
         call("POST", `/api/org/role-edit/${encodeURIComponent(role.id)}`, { sections: { paid: true, payCeiling: b.ceiling }, ...(b.commitmentMin ? { parameters: { commitmentMin: b.commitmentMin } } : {}) }, admin.token),
         { okWhen: (r) => r.status < 300 || /Nothing changed/.test(r.text) },
       );
-      banded.push({ roleId: role.id, name: role.name, ceiling: b.ceiling, commitmentMin: b.commitmentMin, source: b.source });
+      banded.push({ roleId: role.id, name: role.name, ceiling: b.ceiling, commitmentMin: b.commitmentMin, source: b.source, comingSoon: !!role.comingSoon, futureVenture: !!role.futureVenture });
     }
 
     // 4. The module on, and the money dials (R35 the legal switch; R36 cash Voice).
@@ -507,15 +590,44 @@ async function main() {
     const stewardRole = await powerRole({ call, attempt, admin, name: "Crowdpool Stewards", purpose: "Run the village's crowdpool campaign from the Store's Crowdpool room (rehearsal test group).", capability: "crowdpool.manage", holder: people.steward });
     const signerRole = await powerRole({ call, attempt, admin, name: "Cash Key Holders", purpose: "Give the second key on cash the village receives (rehearsal test group).", capability: "cash.pay", holder: people.signer });
 
-    // 5b. The crowdpool's role library (R3, ROLES-3): the steward marks every banded role, the roles the pack offers.
-    // Lane ROLES' mark route; the library is empty without it, and the member pages then offer no role at all.
+    // 5b. The crowdpool's role library (R3, ROLES-3): the steward marks the banded roles, the roles the pack offers,
+    // through lane ROLES' mark route; the library is empty without it, and the member pages then offer no role at all.
+    // One offerable role is left unmarked for the walk's R3 check (libraryPlan); a future venture or a coming-soon role
+    // is marked like the rest but never shown (crowdpoolRoleLibrary), so the walk offers only the `offerable` ones.
+    const { unmarked } = libraryPlan(banded, seeded.roles);
     for (const b of banded) {
+      if (!b.marked) continue;
       await attempt(`${b.name} marked for the crowdpool's role library`, "PUT /api/admin/crowdpool/roles/:roleId", call("PUT", `/api/admin/crowdpool/roles/${encodeURIComponent(b.roleId)}`, { listed: true }, people.steward.token));
     }
-    // One listed role left unmarked, for the walk's R3 check (an offer may name only a role in the library).
-    const bandedIds = new Set(banded.map((b) => b.roleId));
-    const spare = seeded.roles.find((r) => !bandedIds.has(r.id) && r.listed !== false && r.active !== false && !r.comingSoon && !r.futureVenture && !r.isExample);
-    const unmarked = spare ? { roleId: spare.id, name: spare.name } : null;
+
+    // 5b2. The currency the village counts in, as its founder sets it in Make This Yours (the brand document's
+    // project.fiatCurrency): money_in refuses every cash record until a village has said it (K25, `currency_unset`).
+    await attempt(
+      `the village counts in ${settings.currency} (Make This Yours)`,
+      "PUT /api/admin/brand",
+      call("PUT", "/api/admin/brand", { project: { fiatCurrency: settings.currency } }, admin.token),
+    );
+
+    // 5b3. The village's valuation model (the pack's valuationModel), saved before any cash is recorded: cash Voice is
+    // priced at the saved model's Voice per unit and waits at `none` while a village has none (K25). No route saves a
+    // model, so the app's own saveModelVersion writes it on the scratch schema (valuation-model.mjs), and the server
+    // must then read it back as every member does.
+    let valuation = null;
+    if (valuationModel) {
+      const saved = await saveModelOnScratch({ server, schema: SCHEMA, model: valuationModel, actorId: admin.id, note: "rehearsal (TEST DATA voicePerUnit)" }).catch((e) => ({ ok: false, problems: [String(e?.message ?? e)] }));
+      steps.push({ what: `the valuation model saved as version ${valuationModel.version ?? 1}, ${valuationModel.currency} at ${valuationModel.voicePerUnit} Voice per unit`, route: "saveModelVersion (server/lib/valuationStore.ts) on the scratch schema", ok: saved.ok === true && saved.version === (valuationModel.version ?? 1), status: saved.ok ? 200 : 0, answer: saved.ok ? undefined : JSON.stringify(saved.problems ?? saved).slice(0, 300) });
+      const read = await call("GET", "/api/valuation/model", undefined, admin.token);
+      const m = read.json?.model ?? null;
+      const readOk = read.status === 200 && Number(m?.version) === saved.version && m?.voicePerUnit === valuationModel.voicePerUnit && m?.currency === valuationModel.currency;
+      steps.push({ what: "the server prices with the saved model", route: "GET /api/valuation/model", ok: readOk, status: read.status, answer: readOk ? undefined : JSON.stringify({ version: m?.version ?? null, voicePerUnit: m?.voicePerUnit ?? null, currency: m?.currency ?? null }) });
+      valuation = { saved: saved.ok ? saved.stored : null, served: m ? { version: Number(m.version), currency: m.currency ?? null, voicePerUnit: m.voicePerUnit ?? null } : null };
+    }
+
+    // 5c. The village's Game has started, as Amora's has. No token issues before a village's launch vote carries
+    // (server/lib/gameStart.ts, R67), and that vote takes three founders, which a rehearsal does not have. So the one
+    // row the vote would write is written straight onto the scratch schema, named for what it is, and read back.
+    const gameStart = await startGameOnScratch(`${server}/${SCHEMA}`);
+    steps.push({ what: "the village's Game started (written on the scratch schema, not by a ballot)", route: "app_config game-start", ok: gameStart.started === true, status: gameStart.started ? 200 : 0, answer: gameStart.started ? undefined : JSON.stringify(gameStart).slice(0, 200) });
 
     // 6. The village's token already held by the mixed account (R25), so it can count toward their minimum.
     // Under the per-cycle mint cap (10,000 on a fresh village, measured on main 12 Dec), so one press issues it.
@@ -525,6 +637,20 @@ async function main() {
       "POST /api/admin/tokens/earned-equity/mint",
       call("POST", "/api/admin/tokens/earned-equity/mint", { toUserId: people.mixed.id, amount: heldUnits, reason: "Rehearsal: units held before the campaign (TEST DATA)", contribution: "other" }, admin.token),
     );
+    // Over the village's co-sign line (ledger.admin_mint_cosign_over, 100 on a fresh village) a hand mint waits for a
+    // second holder of token.mint. The second key, Tess, holds it by a power group and signs, as a village would;
+    // until she does the units are not held, and journey B's R25 line has nothing to show.
+    let held = mint.json ?? null;
+    if (mint.status < 300 && mint.json?.pending === true && mint.json?.requestId) {
+      await powerRole({ call, attempt, admin, name: "Mint Co-signers", purpose: "Sign a hand mint over the village's co-sign line as the second key (rehearsal test group).", capability: "token.mint", holder: people.signer });
+      const signed = await attempt(
+        `${people.signer.name} co-signs the ${heldUnits} units as the second key`,
+        "POST /api/admin/mint-requests/:id/approve",
+        call("POST", `/api/admin/mint-requests/${encodeURIComponent(mint.json.requestId)}/approve`, {}, people.signer.token),
+        { okWhen: (r) => r.status < 300 && r.json?.success === true },
+      );
+      held = signed.status < 300 ? { requestId: mint.json.requestId, approved: true, toBalance: signed.json?.toBalance ?? null } : null;
+    }
 
     // 7. The campaign, made and opened by the steward.
     const slug = "rehearsal-campaign";
@@ -534,8 +660,22 @@ async function main() {
     // The library as a co-founder reads it, read back: every banded role in it, the unmarked one not.
     const lib = await call("GET", `/api/crowdpool/village/${encodeURIComponent(slug)}/roles`, undefined, people.rolesOnly?.token);
     const libIds = new Set((lib.json?.roles ?? []).map((r) => r.roleId ?? r.id));
-    conditions.roleLibrary = lib.status === 200 ? { size: libIds.size, missingBanded: banded.filter((b) => !libIds.has(b.roleId)).map((b) => b.name), unmarkedListed: unmarked ? libIds.has(unmarked.roleId) : null, bandsHidden: (lib.json?.roles ?? []).filter((r) => r.bandHidden).length } : { status: lib.status, answer: lib.text.slice(0, 200) };
-    if (lib.status !== 200 || conditions.roleLibrary.missingBanded.length) steps.push({ what: "the role library holds every banded role (read back)", route: "GET /api/crowdpool/village/:slug/roles", ok: false, status: lib.status, answer: JSON.stringify(conditions.roleLibrary).slice(0, 400) });
+    const libRoles = new Map((lib.json?.roles ?? []).map((r) => [r.roleId ?? r.id, r]));
+    conditions.serverBind = { loopbackOnly: reach.answered.length === 0, tried: reach.tried };
+    conditions.roleLibrary = lib.status === 200
+      ? {
+          size: libIds.size,
+          missingBanded: banded.filter((b) => b.offerable && b.marked && !libIds.has(b.roleId)).map((b) => b.name),
+          // A future venture never shows; a coming-soon role may show, flagged comingSoon so no offer names it.
+          notOfferableShown: banded.filter((b) => !b.offerable && libIds.has(b.roleId) && (b.futureVenture || libRoles.get(b.roleId)?.comingSoon !== true)).map((b) => b.name),
+          comingSoonShown: banded.filter((b) => b.comingSoon && libRoles.get(b.roleId)?.comingSoon === true).length,
+          notOfferableMarked: banded.filter((b) => !b.offerable && b.marked).length,
+          unmarkedListed: unmarked ? libIds.has(unmarked.roleId) : null,
+          bandsHidden: (lib.json?.roles ?? []).filter((r) => r.bandHidden).length,
+        }
+      : { status: lib.status, answer: lib.text.slice(0, 200) };
+    const libraryWrong = lib.status !== 200 || conditions.roleLibrary.missingBanded.length || conditions.roleLibrary.notOfferableShown.length || conditions.roleLibrary.unmarkedListed === true;
+    if (libraryWrong) steps.push({ what: "the role library holds every offerable marked role, no future venture, and a coming-soon role only flagged (read back)", route: "GET /api/crowdpool/village/:slug/roles", ok: false, status: lib.status, answer: JSON.stringify(conditions.roleLibrary).slice(0, 400) });
     const failed = steps.filter((s) => !s.ok);
     const villageFile = {
       base: BASE,
@@ -554,7 +694,10 @@ async function main() {
       provisional,
       campaign,
       roles: { steward: stewardRole, signer: signerRole },
-      heldBeforeOffer: { key: "mixed", units: heldUnits, minted: mint.status < 300 ? mint.json ?? true : null },
+      heldBeforeOffer: { key: "mixed", units: heldUnits, minted: mint.status < 300 ? held ?? true : null },
+      gameStart,
+      clock,
+      valuation,
       cashVoiceKey,
       conditions,
       people,

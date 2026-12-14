@@ -28,8 +28,15 @@ import {
   PEOPLE,
   readPack,
   roleValueMinorEstimate,
+  villageClock,
+  cashVoiceMinorExpected,
+  pickWaitCategory,
+  lotMinimumMinor,
+  normaliseLots,
+  LOT_CSV_DESCRIPTION,
 } from "./crowdpool-pack.mjs";
-import { assertRehearsalTarget, CROWDPOOL_SCHEMA_PREFIX } from "./crowdpool-village.mjs";
+import { saveModelOnScratch, splitSchemaUrl } from "./valuation-model.mjs";
+import { assertRehearsalTarget, CROWDPOOL_SCHEMA_PREFIX, libraryPlan, lotsConfirmedOf, lotsHeld, lotsOf } from "./crowdpool-village.mjs";
 
 const SETTINGS = {
   village: { timezone: "America/Costa_Rica" },
@@ -187,15 +194,123 @@ test("the real pack, when one is named, reads whole and lands every lot in a kno
   assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), pack.lots.length);
   const csv = csvObjects(lotCsv(pack.lots));
   assert.equal(csv.length, pack.lots.length);
-  const { settings } = campaignSettings(pack, { closesOn: "2027-03-01" });
+  const { settings, clock, valuationModel } = campaignSettings(pack, { closesOn: "2027-03-01" });
   assert.equal(settings.categories.length, Object.keys(counts).length);
   assert.ok(bandedRoles(pack.roles).length >= 1, "at least one role carries a recorded band");
+  // The pack states its own sum of minimums; the lots it carries must add up to it (R47: 122 places, $45.3M).
+  const stated = pack.settings?.derived?.valueTargetIfBlank_usd;
+  if (stated !== undefined) assert.equal(derivedValueTargetMinor(pack), stated * 100, "the lots' minimums do not sum to the pack's stated value target");
+  assert.ok(clock, "the pack names the village's clock");
+  // The walk's two picks on this pack: the cheapest category, and a waitlist category a role alone can fill (R48).
+  const cats = pack.settings.campaign.categories;
+  const lots = pack.lots.map((l) => ({ id: l.lot_id, categoryId: l.category_id, minimumMinor: l.lot_minimum_usd ? Number(l.lot_minimum_usd) * 100 : null }));
+  const reach = Math.max(...bandedRoles(pack.roles).map((b) => roleValueMinorEstimate(b.ceiling.amount, 100, settings.maxYears)));
+  const cheapest = [...cats].sort((a, b) => a.minimumMinor - b.minimumMinor)[0];
+  const wait = pickWaitCategory(cats, lots, { exceptId: cheapest.id, reachMinor: reach });
+  assert.ok(wait && wait.id !== cheapest.id, "no waitlist category apart from the cheapest");
+  const top = Math.max(...lots.filter((l) => l.categoryId === wait.id).map((l) => lotMinimumMinor(l, wait)));
+  assert.ok(top <= reach, `the waitlist category ${wait.id} has a lot at ${top / 100}, past a role's ${reach / 100}`);
+  if (pack.lots.some((l) => l.category_description)) assert.ok(lotCsv(pack.lots).split("\n")[0].endsWith(`,${LOT_CSV_DESCRIPTION}`), "the pack's category descriptions are dropped from the import");
+  if (valuationModel) assert.ok(valuationModel.currency && Number.isFinite(valuationModel.voicePerUnit), "the pack's valuation model has a currency and a Voice per unit");
+});
+
+test("the village's clock is the pack's season zone, else its village zone, else none", () => {
+  assert.equal(villageClock({ settings: { "season.timezone": "America/Costa_Rica", village: { timezone: "Europe/Lisbon" } } }), "America/Costa_Rica");
+  assert.equal(villageClock({ settings: { village: { timezone: "Europe/Lisbon" } } }), "Europe/Lisbon");
+  assert.equal(villageClock({ settings: {} }), null);
+  const { clock, valuationModel } = campaignSettings({ settings: { "season.timezone": "America/Costa_Rica", valuationModel: { version: 1, currency: "USD", voicePerUnit: 1 } }, lots: [], roles: [] });
+  assert.equal(clock, "America/Costa_Rica");
+  assert.deepEqual(valuationModel, { version: 1, currency: "USD", voicePerUnit: 1 });
+  assert.equal(campaignSettings({ settings: {}, lots: [], roles: [] }).valuationModel, null);
+});
+
+test("cash Voice expected from R36's words: $100 at 1 Voice per dollar and 10% is 10 Voice", () => {
+  assert.equal(cashVoiceMinorExpected({ amountMinor: 10_000, voicePerUnit: 1, pct: 10, voiceDecimals: 2 }), 1_000);
+  assert.equal(cashVoiceMinorExpected({ amountMinor: 7_500_000, voicePerUnit: 1, pct: 10, voiceDecimals: 2 }), 750_000, "the walk's first instalment, $75,000, is 7,500 Voice");
+  assert.equal(cashVoiceMinorExpected({ amountMinor: 1, voicePerUnit: 1, pct: 10, voiceDecimals: 2 }), 0, "a cent at 10% floors to nothing");
+  assert.equal(cashVoiceMinorExpected({ amountMinor: 10_000, voicePerUnit: 1, pct: 0, voiceDecimals: 2 }), 0, "a 0 dial earns none");
+  assert.equal(cashVoiceMinorExpected({ amountMinor: 10_000, voicePerUnit: undefined, pct: 10, voiceDecimals: 2 }), null);
+});
+
+test("the waitlist category is another than the cheap one, every lot within a role's reach, the fewest lots (R48)", () => {
+  const cats = [
+    { id: "cheap", minimumMinor: 19_000_000 },
+    { id: "tall", minimumMinor: 241_000_000 },
+    { id: "four", minimumMinor: 57_500_000 },
+    { id: "five", minimumMinor: 49_000_000 },
+    { id: "ridge", minimumMinor: 43_000_000 },
+  ];
+  const lot = (id, categoryId, minimumMinor = null) => ({ id, categoryId, minimumMinor });
+  const lots = [
+    lot("c1", "cheap"),
+    lot("t1", "tall"), lot("t2", "tall"),
+    ...["f1", "f2", "f3", "f4"].map((id) => lot(id, "four")),
+    ...["v1", "v2", "v3", "v4", "v5"].map((id) => lot(id, "five")),
+    lot("r1", "ridge"), lot("r2", "ridge", 92_000_000), lot("r3", "ridge"),
+  ];
+  const reach = 104_159_110; // the strongest recorded band at 100% over 7 years
+  assert.equal(pickWaitCategory(cats, lots, { exceptId: "cheap", reachMinor: reach }).id, "ridge", "three lots, the dearest at its own $920k, still within reach");
+  assert.equal(pickWaitCategory(cats, lots, { exceptId: "cheap", reachMinor: 80_000_000 }).id, "four", "the ridge's own $920k lot is past reach, so the next fewest");
+  assert.equal(pickWaitCategory(cats, lots, { exceptId: "cheap", reachMinor: 1 }).id, "tall", "none reachable: the fewest lots, and the steps say why");
+  assert.equal(pickWaitCategory(cats, lots, { reachMinor: reach }).id, "cheap", "with nothing excepted the cheap one's single lot wins");
+  assert.equal(pickWaitCategory([], [], {}), null);
+  assert.equal(lotMinimumMinor({ minimumMinor: 92_000_000 }, { minimumMinor: 43_000_000 }), 92_000_000);
+  assert.equal(lotMinimumMinor({ minimumMinor: null }, { minimumMinor: 43_000_000 }), 43_000_000);
+});
+
+test("a category's description rides as the CSV's sixth column only when the pack carries one (K34)", () => {
+  const settings = { campaign: { categories: [{ id: "elder-condos", label: "Elder condos", minimumMinor: 30_500_000 }] } };
+  const rows = csvObjects('lot,category,category_minimum,lot_minimum,place_ref,category_description\nElder condo C01,Elder condos,305000,,,"Built, with a say in its design."\nElder condo C02,Elder condos,305000,,,\n');
+  const lots = normaliseLots(rows, settings);
+  assert.equal(lots[0].category_description, "Built, with a say in its design.");
+  const out = csvObjects(lotCsv(lots));
+  assert.deepEqual(Object.keys(out[0]), [...LOT_CSV_COLUMNS, LOT_CSV_DESCRIPTION]);
+  assert.equal(out[0].category_description, "Built, with a say in its design.", "a comma inside the words is quoted, not a new column");
+  assert.equal(out[1].category_description, "");
+  const plain = csvObjects(lotCsv(lots.map((l) => ({ ...l, category_description: "" }))));
+  assert.deepEqual(Object.keys(plain[0]), LOT_CSV_COLUMNS, "no description anywhere: the pinned five columns, as before");
+});
+
+test("the valuation model is saved only on a rehearsal scratch schema on this machine", async () => {
+  assert.deepEqual(splitSchemaUrl("mysql://root:pw@127.0.0.1:3307/village_rehearsal_crowdpool_walk"), { server: "mysql://root:pw@127.0.0.1:3307", schema: "village_rehearsal_crowdpool_walk" });
+  const model = { version: 1, currency: "USD", voicePerUnit: 1 };
+  await assert.rejects(saveModelOnScratch({ server: "mysql://root:pw@db.example.com:3306", schema: "village_rehearsal_x", model, actorId: null }), /this machine/);
+  await assert.rejects(saveModelOnScratch({ server: "mysql://root:pw@127.0.0.1:3307", schema: "railway", model, actorId: null }), /village_rehearsal/);
+});
+
+test("the save child loads the app's saveModelVersion and asks only the database it was handed", async () => {
+  // A loopback port nothing listens on: the child gets past every import and fails at its first query, there.
+  const net = await import("node:net");
+  const port = await new Promise((resolve) => {
+    const s = net.createServer().listen(0, "127.0.0.1", () => {
+      const p = s.address().port;
+      s.close(() => resolve(p));
+    });
+  });
+  // A whole model, so validateModel passes and the save reaches the database (a thin one is refused before it).
+  const model = {
+    version: 1,
+    currency: "USD",
+    tokens: { credits: "credits", equity: "earned-equity", voice: "village-voice" },
+    voicePerUnit: 1,
+    reward: { equityMatchPct: 100, creditsBonusPct: 10, defaultCashPct: 0 },
+    bands: [],
+    complexity: [{ key: "routine", label: "Routine", pct: 0 }],
+    responsibility: [{ key: "none", label: "None", pct: 0 }],
+    benefit: { maxPct: 25 },
+    voiceCapPerMemberPerMoon: null,
+    minQuestMinor: 500,
+    exchange: null,
+  };
+  const r = await saveModelOnScratch({ server: `mysql://root:pw@127.0.0.1:${port}`, schema: "village_rehearsal_probe", model, actorId: null });
+  assert.equal(r.ok, false);
+  assert.match(String(r.problems?.[0]), new RegExp(`ECONNREFUSED 127\\.0\\.0\\.1:${port}`), `the child asked some other database: ${JSON.stringify(r)}`);
 });
 
 // ── The walk's machinery (crowdpool-e2e.mjs) ─────────────────────────────────────────────────────────────────────
 
 import { cellOf, findingsOf, homeLink, laneFor, linksIn, markdownReport, stepRecord } from "./crowdpool-e2e.mjs";
-import { codesOf, offerBody, lotPlace, rolePart, cashPart } from "./crowdpool-walk.mjs";
+import { codesOf, offerBody, lotPlace, offeredRoles, rolePart, cashPart } from "./crowdpool-walk.mjs";
 
 test("a failed step becomes a finding with its repro, its lane and its screenshot; passes, skips and not-runs do not", () => {
   const steps = [
@@ -275,4 +390,33 @@ test("the account's own address confirmation is never read as a crowdpool letter
   assert.equal(isCrowdpoolMail({ subject: "Confirm your email address", text: "Confirm your email address to finish joining.", html: "" }), false);
   assert.equal(isCrowdpoolMail({ subject: "Please confirm your place as a co-founder", text: "Confirm by 26 Dec.", html: "" }), true);
   assert.equal(isCrowdpoolMail({ subject: "Your offer is with the stewards", text: "", html: "<a href='http://127.0.0.1/crowdpool/offer/x'>see</a>" }), true);
+});
+
+test("the read-back counts only the lots a steward confirmed, and says null when it cannot tell", () => {
+  const lot = (id, confirmed) => ({ id, label: id, categoryId: "village", minimumMinor: null, placeRef: null, source: "csv", confirmed });
+  const drafts = { settings: { lots: [lot("a", false), lot("b", false), lot("c", true)] } };
+  assert.equal(lotsHeld(drafts), 3);
+  assert.equal(lotsConfirmedOf(drafts), 1, "two drafts are not confirmed lots");
+  assert.deepEqual(lotsOf(drafts).filter((l) => l.confirmed === false).map((l) => l.id), ["a", "b"]);
+  assert.equal(lotsConfirmedOf({ allLots: [lot("a", true)] }), 1, "ENGINE's early shape still reads");
+  assert.equal(lotsConfirmedOf({ settings: { lots: [{ id: "a" }] } }), null, "a lot with no confirmed flag makes the count unreadable");
+  assert.equal(lotsHeld({ settings: {} }), null);
+  assert.equal(lotsConfirmedOf(null), null);
+});
+
+test("the library plan keeps back one offerable role, never a role the walk offers, and never offers a future venture", () => {
+  const role = (roleId, amount, flags = {}) => ({ roleId, name: roleId, ceiling: { amount, currency: "USD", per: "moon" }, comingSoon: false, futureVenture: false, ...flags });
+  const banded = [role("lead", 900), role("venture", 5000, { futureVenture: true }), role("soon", 4000, { comingSoon: true }), role("second", 700), role("third", 300), role("fourth", 500)];
+  const { unmarked } = libraryPlan(banded, banded.map((b) => ({ id: b.roleId, name: b.name })));
+  assert.equal(unmarked.roleId, "third", "the lowest offerable ceiling is kept back");
+  const ctx = { v: { pack: { banded } } };
+  assert.deepEqual(offeredRoles(ctx).sort((x, y) => y.ceiling.amount - x.ceiling.amount).map((b) => b.roleId), ["lead", "second", "fourth"]);
+  assert.equal(banded.find((b) => b.roleId === "venture").marked, true, "a venture is marked like the rest, only never offered");
+  const spareRoles = [...banded.map((b) => ({ id: b.roleId, name: b.name })), { id: "unbanded", name: "Unbanded" }];
+  const fresh = banded.map((b) => ({ ...b }));
+  assert.equal(libraryPlan(fresh, spareRoles).unmarked.roleId, "unbanded", "an offerable role with no band is the first choice");
+  assert.ok(fresh.every((b) => b.marked));
+  const two = [role("a", 2), role("b", 1)];
+  assert.equal(libraryPlan(two, two.map((b) => ({ id: b.roleId }))).unmarked, null, "with only two offerable roles none is kept back");
+  assert.equal(offeredRoles({ v: { pack: { banded: [{ roleId: "old", ceiling: { amount: 1 } }] } } }).length, 1, "a village.json from before the plan still offers its roles");
 });

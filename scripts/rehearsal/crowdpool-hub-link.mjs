@@ -89,8 +89,10 @@ const request = (url, options, onResponse) => {
   return http.request(local, { ...rest, agent: false }, onResponse);
 };
 
-const address = shareDocUrl ? shareDocUrl(origin, slug) : `${origin}/api/public/crowdpool/${slug}/share.json`;
-const out = { address };
+// The address a hub admin pastes: the campaign's own page (the hub's parseCampaignAddress keeps its origin and slug,
+// and builds the share document's URL itself with shareDocUrl).
+const address = `${origin}/crowdpool/${encodeURIComponent(slug)}`;
+const out = { address, shareDoc: shareDocUrl ? shareDocUrl(origin, slug) : null };
 try {
   const attempt = await linkVillageCampaign(address, 1, { resolve, request });
   out.linked = !!attempt.ok;
