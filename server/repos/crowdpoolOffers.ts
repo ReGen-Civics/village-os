@@ -42,6 +42,9 @@ import {
   type OfferState,
   type RolePart,
   type SeatKind,
+  type ValueSettings,
+  type ValueTable,
+  partValue,
 } from "../../shared/crowdpool";
 import type { PayCeiling } from "../../shared/crowdpool";
 import { inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
@@ -64,6 +67,22 @@ export interface StoredHolder {
  */
 export function contractHolderOf(h: StoredHolder): OfferHolder {
   return { ref: h.ref, accountRef: h.userId, verifiedEmail: !!h.verifiedAt, hasAddress: typeof h.emailKey === "string" && h.emailKey.trim() !== "" };
+}
+
+/**
+ * K35: the version of an offer's values, which the person's yes names. A digest of every part in the offer's order:
+ * its id, its kind and its add-on answer, the person's own figure (the contract's value with no steward's figure in
+ * it), and the value the contract counts now (`partValue`, with whether a steward agreed it). A steward who agrees,
+ * clears or second-keys a figure changes it, and so does an add-on answered; who keyed a figure, and when, do not.
+ * The maker's view serves it and the confirm compares it under the offer's lock (`moveOfferIf`). Pure.
+ */
+export function offerValueVersion(offer: Pick<Offer, "parts">, settings: ValueSettings, table: ValueTable): string {
+  const rows = offer.parts.map((p) => {
+    const now = partValue(p, settings, table);
+    const stated = partValue({ ...p, agreedValueMinor: null, agreedBy: null, agreedSecondKeyBy: null }, settings, table);
+    return [p.id, p.kind, p.addOn ?? null, stated.valueMinor, stated.reason ?? null, now.valueMinor, now.agreed, now.reason ?? null];
+  });
+  return `val-${crypto.createHash("sha256").update(JSON.stringify(rows), "utf8").digest("hex").slice(0, 32)}`;
 }
 
 /** What an offer is made of: the part of an offer its maker writes. */
@@ -270,6 +289,30 @@ export async function answerAddOn(db: Db, offerId: string, partId: string, answe
 }
 
 /**
+ * K35: a steward accepts an add-on under the offer row's lock, and only when `refuse` finds nothing wrong with the
+ * offer as it stands once the lock is held. A value cleared between the steward's read and the press is seen here,
+ * because the value-setting updates take the same lock. `{ ok: false, refusal: null }` when the add-on no longer
+ * waits (or the offer is gone). `read` is the store's own `offerById`; a test hands in its own.
+ */
+export async function acceptAddOnIf<R>(
+  db: Db,
+  offerId: string,
+  partId: string,
+  by: string,
+  refuse: (fresh: OfferRecord) => R | null,
+  now: Date = new Date(),
+  read: (conn: Db, id: string) => Promise<OfferRecord | null> = offerById,
+): Promise<{ ok: true } | { ok: false; refusal: R | null }> {
+  return underOfferLock(db, offerId, async (conn) => {
+    const fresh = await read(conn, offerId);
+    if (!fresh) return { ok: false as const, refusal: null };
+    const refusal = refuse(fresh);
+    if (refusal !== null) return { ok: false as const, refusal };
+    return (await answerAddOn(conn, offerId, partId, "accepted", by, now)) ? { ok: true as const } : { ok: false as const, refusal: null };
+  });
+}
+
+/**
  * K32 under a race: every value-setting update first takes the OFFER row's lock, then runs with VALUE_OPEN in its own
  * WHERE and answers by its affected rows. The person's confirm is a compare-and-set on that same row (`moveOffer`), so
  * it either lands first, and the update then finds no row, or waits until the update has committed: no value ever
@@ -413,6 +456,31 @@ export async function moveOffer(db: Db, offerId: string, from: OfferState, to: O
     [...args, offerId, from],
   );
   return r.affectedRows > 0;
+}
+
+/**
+ * K35: `moveOffer` under the offer row's lock, and only when `allowed` holds for the offer as it stands once the lock
+ * is held. Every value-setting update takes the same lock first (`underOfferLock`), so no figure moves between the
+ * guard's read and the move: a yes lands on exactly the values it was checked against. "moved"; "refused" when the
+ * guard said no and nothing was written; "not-moved" when the offer is gone or no longer in `from`. `read` is the
+ * store's own `offerById`; a test hands in its own.
+ */
+export async function moveOfferIf(
+  db: Db,
+  offerId: string,
+  from: OfferState,
+  to: OfferState,
+  allowed: (fresh: OfferRecord) => boolean,
+  stamps: MoveStamps = {},
+  now: Date = new Date(),
+  read: (conn: Db, id: string) => Promise<OfferRecord | null> = offerById,
+): Promise<"moved" | "refused" | "not-moved"> {
+  return underOfferLock(db, offerId, async (conn) => {
+    const fresh = await read(conn, offerId);
+    if (!fresh || fresh.offer.state !== from) return "not-moved";
+    if (!allowed(fresh)) return "refused";
+    return (await moveOffer(conn, offerId, from, to, stamps, now)) ? "moved" : "not-moved";
+  });
 }
 
 /** A steward assigns (or clears) a lot without moving the offer, only while it is in `state`. */

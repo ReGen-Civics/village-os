@@ -66,6 +66,7 @@ import {
   LOT_ASSIGNMENTS,
   lotConflicts,
   needFill,
+  needsValuation,
   OFFER_STATES,
   offerValue,
   preferenceQueue,
@@ -78,6 +79,7 @@ import {
   type DescriptionRefusal,
   type Lot,
   type LotCategory,
+  type Offer,
   type OfferPart,
   type OfferState,
   type PartKind,
@@ -120,6 +122,7 @@ import {
   type StoredNeed,
 } from "../repos/crowdpool";
 import {
+  acceptAddOnIf,
   agreePartValue,
   answerAddOn,
   proposePartValue,
@@ -131,6 +134,7 @@ import {
   offerById,
   offerEvents,
   offersOfCampaign,
+  offerValueVersion,
   type MoveStamps,
   type OfferRecord,
 } from "../repos/crowdpoolOffers";
@@ -361,6 +365,34 @@ export function valueLockedAtConfirm(state: OfferState, part: Pick<OfferPart, "a
   return inTier(state, "confirmed") && part.addOn !== "pending";
 }
 
+/** Why a steward may not accept an add-on now, as the route answers it; null when they may. */
+export type AddOnRefusal = { status: 409; code: "VALUE_NOT_AGREED"; extra: { offer: string; parts: string[] } } | { status: 422; code: "OFFER_REFUSED"; extra: { codes: string[] } };
+
+/**
+ * K35 and K19 for add-ons: an add-on counts from the moment it is accepted, so the offer must still pass with it
+ * (`checkOffer`; a no-role offer gains no cash, K7), and an add-on the village values (goods, help, a role the contract
+ * cannot price) is accepted only once a steward agreed its value (`needsValuation`, the shortlist's own rule). An
+ * add-on accepted unvalued could never be valued afterwards (K32 locks every answered part of a confirmed offer), nor
+ * scheduled, nor recorded. Pure; the route runs it on the offer as it stands under the offer's lock.
+ */
+export function addOnAcceptRefusal(offer: Offer, partId: string, settings: CampaignSettings, table: ValueTable, asOf: string): AddOnRefusal | null {
+  const withIt: Offer = { ...offer, parts: offer.parts.map((p) => (p.id === partId ? { ...p, addOn: "accepted" as const } : p)) };
+  const check = checkOffer(withIt, settings, table, asOf);
+  if (!check.ok) return { status: 422, code: "OFFER_REFUSED", extra: { codes: check.refusals.map((r) => r.code) } };
+  if (needsValuation(withIt, settings, table).includes(partId)) return { status: 409, code: "VALUE_NOT_AGREED", extra: { offer: offer.id, parts: [partId] } };
+  return null;
+}
+
+/**
+ * K35: whether a steward's write moved a value the person has still to say yes to: the offer is not yet in the
+ * confirmed tier and its value version moved (`offerValueVersion`). The route then tells FLOW
+ * (`offer-value-changed`), so the person hears of it before they confirm. Pure.
+ */
+export function valueMovedBeforeConfirm(before: Pick<Offer, "parts">, after: Pick<Offer, "parts" | "state">, settings: CampaignSettings, table: ValueTable): boolean {
+  if (inTier(after.state, "confirmed")) return false;
+  return offerValueVersion(before, settings, table) !== offerValueVersion(after, settings, table);
+}
+
 /** The names a steward sees for the people on one offer: admin only, never public (R15 keeps the public's to the tick). */
 export interface StewardNames {
   /** The maker: their account's name, else the name they typed for themselves, else null. */
@@ -418,6 +450,22 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const fresh = await offerById(pool(), offerId);
     const p = fresh?.offer.parts.find((x) => x.id === partId);
     return fresh && p && valueLockedAtConfirm(fresh.offer.state, p) ? "VALUE_LOCKED_AT_CONFIRM" : "NOTHING_CHANGED";
+  };
+  /**
+   * K35: after a steward's value write, the offer is read again; a value the person has still to say yes to that moved
+   * is told to FLOW, which writes to the person. The new version travels with it, so a second move is a second letter.
+   */
+  const tellIfValueMoved = async (campaign: CampaignRecord, before: OfferRecord, partId: string): Promise<void> => {
+    const after = await offerById(pool(), before.offer.id);
+    if (!after || !valueMovedBeforeConfirm(before.offer, after.offer, campaign.settings, campaign.table)) return;
+    await emitCrowdpoolEvent({
+      kind: "offer-value-changed",
+      campaignId: campaign.id,
+      offerId: after.offer.id,
+      partId,
+      state: after.offer.state,
+      valueVersion: offerValueVersion(after.offer, campaign.settings, campaign.table),
+    });
   };
   /** An offer as a steward reads it, with the people's names (admin only, behind `crowdpool.manage`). */
   const stewardView = async (campaign: CampaignRecord, rec: OfferRecord) => {
@@ -862,13 +910,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (refuseUnverified(res, rec)) return;
     const actor = o.actor ?? "steward";
     if (req.body?.addOn === "accepted" || req.body?.addOn === "declined") {
-      // An accepted add-on counts from then on, so the offer must still pass with it (a no-role offer gains no cash, K7).
       if (req.body.addOn === "accepted") {
-        const withIt = { ...rec.offer, parts: rec.offer.parts.map((p) => (p.id === part.id ? { ...p, addOn: "accepted" as const } : p)) };
-        const check = checkOffer(withIt, campaign.settings, campaign.table, deps.today());
-        if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code) });
-      }
-      if (!(await answerAddOn(pool(), rec.offer.id, part.id, req.body.addOn, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
+        // K35: judged on the offer as it stands under its lock, so a value cleared meanwhile is seen (`addOnAcceptRefusal`).
+        const today = deps.today();
+        const done = await acceptAddOnIf(pool(), rec.offer.id, part.id, actor, (fresh) => addOnAcceptRefusal(fresh.offer, part.id, campaign.settings, campaign.table, today), deps.now());
+        if (!done.ok) return done.refusal ? no(res, done.refusal.status, done.refusal.code, done.refusal.extra) : no(res, 409, "NOTHING_CHANGED");
+      } else if (!(await answerAddOn(pool(), rec.offer.id, part.id, "declined", actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
       await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: `add-on-${req.body.addOn}`, actorRole: "steward" }, deps.now());
       await emitCrowdpoolEvent({ kind: "add-on-answered", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id, answer: req.body.addOn });
     } else {
@@ -885,6 +932,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
         if (rec.partLinks[part.id]?.pendingBy === actor) return no(res, 403, "SECOND_KEY_SAME_PERSON");
         if (!(await secondKeyPartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-agreed", actorRole: "second steward", note: String(v) }, deps.now());
+        await tellIfValueMoved(campaign, rec, part.id);
       } else if (v !== null && ceiling.needsSecondKey) {
         if (!(await proposePartValue(pool(), rec.offer.id, part.id, v, actor))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-proposed", actorRole: "steward", note: String(v) }, deps.now());
@@ -892,6 +940,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       } else {
         if (!(await agreePartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, deps.now());
+        await tellIfValueMoved(campaign, rec, part.id);
       }
     }
     res.json(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!));

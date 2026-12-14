@@ -125,11 +125,13 @@ import {
   leasesOfUser,
   linkPartApplication,
   moveOffer,
+  moveOfferIf,
   offerById,
   offerByStatusToken,
   offerEvents,
   offersByMaker,
   offersOfCampaign,
+  offerValueVersion,
   replaceOfferBody,
   setHeld,
   setHolderConfirmToken,
@@ -492,6 +494,8 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
     showName: rec.showName,
     displayName: rec.displayName,
     agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
+    // K35: the version of the values shown here; the confirm carries it back and is refused when it moved.
+    valueVersion: offerValueVersion(rec.offer, campaign.settings, campaign.table),
     deliveries: makerDeliveries ? await makerDeliveries(rec.offer.id) : await deliveriesOfOffer(pool, rec.offer.id),
     log: (await offerEvents(pool, rec.offer.id)).map(({ id: _i, offerId: _o, ...e }) => e),
   };
@@ -878,7 +882,10 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
 
   // ENGINE-6b: confirming is accepting the co-founder agreement by version (Q20), inside the window
   // (R12). Each counted role becomes an application tagged crowdpooling, once (R3). A second confirm
-  // moves nothing; it only makes the applications of roles still waiting.
+  // moves nothing; it only makes the applications of roles still waiting. K35: the yes also names the
+  // values the person read (`valueVersion`, from the maker's view). The store compares it under the
+  // offer's lock, which every value write takes too, so a figure a steward moved after the person read
+  // it refuses the yes (OFFER_CHANGED) and nothing is confirmed.
   app.post("/api/crowdpool/offers/:id/confirm", async (req, res) => {
     const own = await ownOffer(req, res);
     if (!own) return;
@@ -897,8 +904,20 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (req.body?.agreementId !== agreement.id || req.body?.agreementHash !== agreement.contentHash) {
       return no(res, 409, "AGREEMENT_CHANGED", { agreement: { id: agreement.id, version: agreement.version, hash: agreement.contentHash } });
     }
-    const moved = await moveOffer(pool(), rec.offer.id, "accepted", "confirmed", { confirmedAt: now, agreementTextId: agreement.id, agreementTextHash: agreement.contentHash }, now);
-    if (!moved) {
+    const shown = req.body?.valueVersion;
+    if (typeof shown !== "string" || shown === "") return no(res, 400, "BAD_BODY", { field: "valueVersion" });
+    const moved = await moveOfferIf(
+      pool(),
+      rec.offer.id,
+      "accepted",
+      "confirmed",
+      (fresh) => offerValueVersion(fresh.offer, campaign.settings, campaign.table) === shown,
+      { confirmedAt: now, agreementTextId: agreement.id, agreementTextHash: agreement.contentHash },
+      now,
+    );
+    // The new figures are read again from the offer, so the page shows what changed before it asks again.
+    if (moved === "refused") return no(res, 409, "OFFER_CHANGED");
+    if (moved !== "moved") {
       const again = await offerById(pool(), rec.offer.id);
       if (again && inTier(again.offer.state, "confirmed")) return res.json({ ...(await makerView(pool(), campaign, again, deps.today())), already: true });
       return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });

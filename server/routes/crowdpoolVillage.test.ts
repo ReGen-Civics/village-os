@@ -28,7 +28,7 @@ import { acceptAll, carryRateKey, checkOffer, partValue, personKeyOf, type Campa
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { ackVersionOf, addAgreementVersion, campaignById, insertCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
-import { agreePartValue, commitmentStillLive, offerById, offersOfCampaign, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
+import { agreePartValue, commitmentStillLive, offerById, offersOfCampaign, offerValueVersion, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
 import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
 import type { ModuleLifecycle } from "../../shared/modules";
@@ -513,6 +513,13 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
 
   // ── ENGINE-6b ─────────────────────────────────────────────────────────────
 
+  /** K35: what a person's yes carries: the agreement by version, and the version of the values they read. */
+  async function yesTo(id: string, v1: { id: string; contentHash: string }) {
+    const rec = (await offerById(pool, id))!;
+    const c = (await campaignById(pool, rec.offer.campaignId))!;
+    return { agreementId: v1.id, agreementHash: v1.contentHash, valueVersion: offerValueVersion(rec.offer, c.settings, c.table) };
+  }
+
   async function acceptedOffer(maker: Call, body: unknown) {
     const id = await sent("seats", maker, body);
     await steward("waitlisted", id, { reason: "waiting" });
@@ -527,7 +534,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const stale = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: "0".repeat(64) } });
     expect(stale.status).toBe(409);
     expect(stale.body.error).toBe("AGREEMENT_CHANGED");
-    const ok = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    const ok = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: await yesTo(id, v1) });
     expect(ok.status).toBe(200);
     const rec = (await offerById(pool, id))!;
     expect(rec.offer.state).toBe("confirmed");
@@ -537,7 +544,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(rec.partLinks.r1.applicationId).toBe("sa-r1");
     expect(rec.partLinks.r2).toMatchObject({ applicationId: null, openProposalId: null });
     expect(ok.body.log.filter((e: any) => e.kind === "role-application-waiting").map((e: any) => e.partId)).toEqual(["r2"]);
-    const again = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    const again = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: await yesTo(id, v1) });
     expect(again.status).toBe(200);
     expect(again.body.already).toBe(true);
     expect(tagged).toHaveLength(1);
@@ -551,7 +558,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const id = await acceptedOffer({ user: "u-bo" }, bodyOf([roleIn({ id: "r1" }), roleIn({ id: "r2", commitmentPct: 30, years: 2 })]));
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
     failTagging.add("r2");
-    const first = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-bo", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    const first = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-bo", body: await yesTo(id, v1) });
     expect(first.status).toBe(200);
     expect(tagged).toEqual([{ offerId: id, partId: "r1" }]);
     expect(first.body.log.map((e: any) => e.kind)).toContain("role-application-waiting");
@@ -566,7 +573,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const id = await acceptedOffer({ user: "u-ana" }, bodyOf([roleIn()]));
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
     clock = new Date(clock.getTime() + 15 * 86_400_000);
-    const late = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-ana", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    const late = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-ana", body: await yesTo(id, v1) });
     expect(late.status).toBe(409);
     expect(late.body.error).toBe("WINDOW_PASSED");
     expect((await offerById(pool, id))!.offer.state).toBe("accepted");
@@ -692,11 +699,11 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
   it("a visitor's role, or one below the member rung, becomes an open role proposal from the proved address", async () => {
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
     const fromVisitor = await acceptedOffer({ visitor: "wren@example.test" }, bodyOf([roleIn()]));
-    await call("POST", `/api/crowdpool/offers/${fromVisitor}/confirm`, { visitor: "wren@example.test", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    await call("POST", `/api/crowdpool/offers/${fromVisitor}/confirm`, { visitor: "wren@example.test", body: await yesTo(fromVisitor, v1) });
     expect(opened).toEqual([{ offerId: fromVisitor, partId: "r1", email: "wren@example.test", proved: true }]);
     expect((await offerById(pool, fromVisitor))!.partLinks.r1.openProposalId).toBe("op-r1");
     const fromGuest = await acceptedOffer({ user: "u-guest" }, bodyOf([roleIn()]));
-    await call("POST", `/api/crowdpool/offers/${fromGuest}/confirm`, { user: "u-guest", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    await call("POST", `/api/crowdpool/offers/${fromGuest}/confirm`, { user: "u-guest", body: await yesTo(fromGuest, v1) });
     expect(opened.map((o) => o.offerId)).toEqual([fromVisitor, fromGuest]);
     expect(tagged).toEqual([]);
   });
@@ -816,7 +823,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
     const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));
     expect(await commitmentStillLive(pool, { offerId: id, partId: "r1" })).toBe(false);
-    await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: await yesTo(id, v1) });
     expect(await commitmentStillLive(pool, { offerId: id, partId: "r1" })).toBe(true);
     await pool.query("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `paused_at`) VALUES ('d-p', ?, 'r1', '2027-01-01', 100, ?)", [id, new Date()]); // module-review-ok: fixture SQL, FLOW pauses
     expect(await commitmentStillLive(pool, { offerId: id, partId: "r1" })).toBe(false);
@@ -919,7 +926,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await agree("g1", { valueMinor: 7_000_00 })).status).toBe(200);
     expect(await proposePartValue(pool, id, "g1", 6_000_00, "u-steward")).toBe(true);
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
-    expect((await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } })).status).toBe(200);
+    expect((await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: await yesTo(id, v1) })).status).toBe(200);
     for (const body of [{ valueMinor: 3_000_00 }, { valueMinor: null }]) {
       const r = await agree("g1", body);
       expect([r.status, r.body.error], JSON.stringify(body)).toEqual([409, "VALUE_LOCKED_AT_CONFIRM"]);
@@ -936,6 +943,57 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await agree("g2", { valueMinor: 1_500_00 })).status).toBe(200);
     expect((await agree("g2", { addOn: "accepted" })).status).toBe(200);
     expect((await agree("g2", { valueMinor: 1_000_00 })).body.error).toBe("VALUE_LOCKED_AT_CONFIRM");
+  });
+
+  it("K35: the yes names the values read: a figure lowered after the read refuses it (OFFER_CHANGED), and FLOW hears of the move", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
+    const agree = (part: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/${part}/agree`, { user: "u-steward", body });
+    const g1 = (body: any) => body.offer.parts.find((p: any) => p.id === "g1").agreedValueMinor;
+    expect((await agree("g1", { valueMinor: 8_000_00 })).status).toBe(200);
+    await steward("waitlisted", id, { reason: "waiting" });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    // The person reads 8,000.00; a steward then lowers it to 2,000.00, and FLOW is told with the new version.
+    const read = await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" });
+    expect(g1(read.body)).toBe(8_000_00);
+    events.length = 0;
+    expect((await agree("g1", { valueMinor: 2_000_00 })).status).toBe(200);
+    const told = events.filter((e) => e.kind === "offer-value-changed");
+    expect(told).toEqual([{ kind: "offer-value-changed", campaignId: ids.seats, offerId: id, partId: "g1", state: "accepted", valueVersion: expect.stringMatching(/^val-[0-9a-f]{32}$/) }]);
+    // The yes against 8,000.00 is refused, and nothing is confirmed.
+    const refused = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash, valueVersion: read.body.valueVersion } });
+    expect([refused.status, refused.body.error]).toEqual([409, "OFFER_CHANGED"]);
+    expect((await offerById(pool, id))!.offer.state).toBe("accepted");
+    expect(events.map((e) => e.kind)).not.toContain("offer-confirmed");
+    // Read again: 2,000.00, under the version FLOW was told, and that yes lands.
+    const again = await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" });
+    expect(g1(again.body)).toBe(2_000_00);
+    expect(again.body.valueVersion).toBe((told[0] as any).valueVersion);
+    const ok = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash, valueVersion: again.body.valueVersion } });
+    expect(ok.status).toBe(200);
+    expect((await offerById(pool, id))!.offer.state).toBe("confirmed");
+    // A yes with no version at all is a bad body.
+    const bare = await acceptedOffer({ user: "u-ana" }, bodyOf([roleIn()]));
+    expect((await call("POST", `/api/crowdpool/offers/${bare}/confirm`, { user: "u-ana", body: { agreementId: v1.id, agreementHash: v1.contentHash } })).body).toEqual({ error: "BAD_BODY", field: "valueVersion" });
+  });
+
+  it("K35: an add-on is accepted only once a steward agreed its value (VALUE_NOT_AGREED), and is then valued, scheduled and counted", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
+    const agree = (part: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/${part}/agree`, { user: "u-steward", body });
+    expect((await agree("g1", { valueMinor: 8_000_00 })).status).toBe(200);
+    await steward("waitlisted", id, { reason: "waiting" });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    expect((await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: await yesTo(id, v1) })).status).toBe(200);
+    expect((await call("POST", `/api/crowdpool/offers/${id}/add-ons`, { user: "u-wren", body: { part: goodsIn(2_000_00, { id: "g2" }) } })).status).toBe(201);
+    // ADV's repro: accepted unvalued, it could never be valued, declined, scheduled or recorded. Now it is refused.
+    const early = await agree("g2", { addOn: "accepted" });
+    expect([early.status, early.body]).toEqual([409, { error: "VALUE_NOT_AGREED", offer: id, parts: ["g2"] }]);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g2")?.addOn).toBe("pending");
+    expect((await agree("g2", { valueMinor: 1_500_00 })).status).toBe(200);
+    expect((await agree("g2", { addOn: "accepted" })).status).toBe(200);
+    const g2 = (await offerById(pool, id))!.offer.parts.find((p) => p.id === "g2");
+    expect([g2?.addOn, g2?.agreedValueMinor]).toEqual(["accepted", 1_500_00]);
   });
 
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
@@ -1269,7 +1327,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
   it("a name shows only with its person's tick, and leaves the public page the moment they untick it", async () => {
     const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
-    expect((await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } })).status).toBe(200);
+    expect((await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: await yesTo(id, v1) })).status).toBe(200);
     expect((await call("PUT", `/api/crowdpool/offers/${id}/show-name`, { user: "u-wren", body: { show: true, displayName: "Wren H." } })).status).toBe(200);
     expect((await call("GET", "/api/crowdpool/village/seats")).body.cofounders.named.map((n: any) => n.displayName)).toEqual(["Wren H."]);
     expect((await call("PUT", `/api/crowdpool/offers/${id}/show-name`, { user: "u-wren", body: { show: false } })).status).toBe(200);

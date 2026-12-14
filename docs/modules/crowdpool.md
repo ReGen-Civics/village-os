@@ -90,10 +90,20 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `POST /api/crowdpool/offers/:id/submit` | its maker | `canMove`, and `checkOffer` must pass on what is stored |
 | `POST /api/crowdpool/offers/:id/withdraw` | its maker | `canMove(..., "person")`: on their own until they confirm |
 | `POST /api/crowdpool/offers/:id/add-ons` | its maker, once accepted | the part waits for its own answer |
-| `POST /api/crowdpool/offers/:id/confirm` | its maker | `canMove`, `lapseDue`, and the agreement's id and hash |
+| `POST /api/crowdpool/offers/:id/confirm` | its maker | `canMove`, `lapseDue`, the agreement's id and hash, and K35's `valueVersion`: 400 `BAD_BODY` without it, 409 `OFFER_CHANGED` when the values moved since the person read them |
 | `PUT /api/crowdpool/offers/:id/show-name` | its maker | the contract's `nameVerdict` (K28): a refused name answers `NAME_NOT_PUBLISHABLE` with its `reason` (`EMPTY`, `HIDDEN_CHARACTER`, `CONTACT_DETAIL`, `MIXED_SCRIPT`) |
 | `POST /api/crowdpool/holders/confirm` | whoever holds a holder's link, signed in or not | K16: the token's sha256 confirms that holder's address, once; bounded by the caller. Mounted BEFORE the module's gate (a holder may have no account), so it reads the lifecycle itself: off and preview answer 404 |
 | `GET /api/crowdpool/status/:token` | whoever holds the private link | the token's sha256; bounded by the CALLER's address, never by the token, so guessing buys nothing |
+
+**The yes names the values read (K35).** The maker's view (`GET /api/crowdpool/offers/:id`, and the
+status link's read) serves `valueVersion`, a digest of every part with the person's own figure and the
+value the contract counts now (`offerValueVersion`, server/repos/crowdpoolOffers.ts). The confirm
+carries it back. The store compares it with the offer as it stands once the offer row's lock is held
+(`moveOfferIf`), the lock every value write takes first, so a figure a steward moved after the person
+read it refuses the yes with `OFFER_CHANGED` and nothing is confirmed; the page reads the offer again and
+asks again. A steward's value move before the yes (agreed, cleared or second-keyed, on an offer not yet
+in the confirmed tier) is told as `offer-value-changed`, with the offer's new version, so the person
+hears of it. Who keyed a figure, and when, move nothing.
 
 Every offer write (start, edit, send, add-on, confirm) also needs the person's acknowledgement of
 the words in force (R32: `ACKNOWLEDGEMENT_NEEDED`, carrying the words and their version), and
@@ -206,7 +216,7 @@ server door builds that notice yet, so nothing moves until one does.)
 | `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll`; each offer carries `names` |
 | `POST /api/admin/crowdpool/offers/:id/move` | `canMove(..., "steward", reason)`; never to `accepted` one by one |
 | `POST /api/admin/crowdpool/offers/:id/lot` | a confirmed lot of its category nobody shortlisted holds |
-| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer. K32: once the offer is confirmed, agreeing, re-agreeing, proposing, second-keying or clearing a part's value is refused `VALUE_LOCKED_AT_CONFIRM`, and the store's update finds no row (`VALUE_OPEN`, in the update's own WHERE, after the store takes the offer row's lock, so a value move and the person's confirm never interleave: whichever lands second waits for the first); an add-on still waiting for its answer is valued on its own |
+| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer. K32: once the offer is confirmed, agreeing, re-agreeing, proposing, second-keying or clearing a part's value is refused `VALUE_LOCKED_AT_CONFIRM`, and the store's update finds no row (`VALUE_OPEN`, in the update's own WHERE, after the store takes the offer row's lock, so a value move and the person's confirm never interleave: whichever lands second waits for the first); an add-on still waiting for its answer is valued on its own. K35: an add-on the village values (goods, help, a role the contract cannot price) is accepted only once its value is agreed (`needsValuation`, the shortlist's rule), else 409 `VALUE_NOT_AGREED` with the part; both that and `checkOffer` with the add-on are judged under the offer row's lock (`acceptAddOnIf`), so a value cleared meanwhile is seen |
 | `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
 | `POST /api/admin/crowdpool/offers/:id/offer-place` | only the first on the waitlist (`waitlistOrder`), meeting its minimum on that place |
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |
@@ -217,7 +227,8 @@ server door builds that notice yet, so nothing moves until one does.)
 `onCrowdpoolEvent` (server/routes/crowdpoolEvents.ts) is told every act after it is written:
 `campaign-opened`, `offer-submitted` (with the private status link's token, the one moment it
 exists), `offer-withdrawn`, `offer-moved`, `offers-accepted`, `place-offered`,
-`offer-confirmed`, `add-on-sent`, `add-on-answered`. The mail and the jobs listen there; a
+`offer-confirmed`, `add-on-sent`, `add-on-answered`, and `offer-value-changed` (K35: the part, the
+offer's state and its new `valueVersion`, never the figures). The mail and the jobs listen there; a
 listener that throws is logged and the act stands.
 
 ### The power and the dial

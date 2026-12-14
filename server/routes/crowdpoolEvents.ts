@@ -26,6 +26,12 @@ export type CrowdpoolEvent =
   | { kind: "add-on-sent"; campaignId: string; offerId: string; partId: string }
   | { kind: "add-on-answered"; campaignId: string; offerId: string; partId: string; answer: "accepted" | "declined" }
   /**
+   * K35: a steward moved a value (agreed, cleared or second-keyed) on an offer not yet confirmed, so the person can hear
+   * of it before their yes. `valueVersion` is the offer's new one (the maker's view serves the same), so each move is
+   * its own event; the figures themselves stay on the offer, which only the maker and the stewards read.
+   */
+  | { kind: "offer-value-changed"; campaignId: string; offerId: string; partId: string; state: OfferState; valueVersion: string }
+  /**
    * K16: a person named on an offer is asked to confirm their address. The link's token travels only here,
    * once; the store keeps its sha256. Lane FLOW's mail sends it through the one mail door.
    */
