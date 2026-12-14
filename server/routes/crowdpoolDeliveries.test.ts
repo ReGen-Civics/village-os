@@ -421,14 +421,15 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
   });
 
   it("ADV round 2, L3: a delivery money_in issued while its listener's call was lost is stamped by the next morning's heal, once", async () => {
+    // K7: cash rides only on an offer that brings a role, or the contract refuses its route and money_in is never asked.
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('heal-person', 'heal-person', 'heal-person@examples.invalid', 'x')");
     const id = await insertOffer(pool, {
       campaignId, userId: "heal-person", emailKey: "heal-person@examples.invalid",
-      body: { seatKind: "person", holders: [{ ref: "h1", userId: "heal-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p-cash", kind: "cash", years: 1, amountMinor: 30_000, instalments: [{ dueOn: "2027-01-15", amountMinor: 30_000 }] }] },
+      body: { seatKind: "person", holders: [{ ref: "h1", userId: "heal-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }, { id: "p-cash", kind: "cash", years: 1, amountMinor: 30_000, instalments: [{ dueOn: "2027-01-15", amountMinor: 30_000 }] }] },
     });
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2026-12-31T15:00:00Z"), id]);
     await crowdpoolScheduleListener({ pool, timeZone: () => "UTC", now: () => new Date("2027-02-10T15:00:00Z") })({ kind: "offer-confirmed", campaignId, offerId: id });
-    const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ?", [id])) as any;
+    const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ? AND `part_id` = 'p-cash'", [id])) as any;
     // The steward's key records the cash in money_in; the sign-off and the issue happen later, and the listener's call is lost.
     const saved = moneyIn;
     moneyIn = { async record() { return { ok: true, moneyInId: "mi-heal" }; }, async personYes() { return { ok: true }; }, async signOff() { return { ok: true, issued: false }; } };
@@ -458,14 +459,15 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
   });
 
   it("E2E phase 2: the second key's door is the sign-off power: a cash.pay holder who is no steward signs, a steward without it never does", async () => {
+    // K7: the offer brings a role, so its cash goes through money_in and reaches the second key.
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('signoff-person', 'signoff-person', 'signoff-person@examples.invalid', 'x'), ('tess', 'Tess', 'tess@examples.invalid', 'x'), ('st-only', 'st-only', 'st-only@examples.invalid', 'x')");
     const id = await insertOffer(pool, {
       campaignId, userId: "signoff-person", emailKey: "signoff-person@examples.invalid",
-      body: { seatKind: "person", holders: [{ ref: "h1", userId: "signoff-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p-cash", kind: "cash", years: 1, amountMinor: 75_000, instalments: [{ dueOn: "2027-01-20", amountMinor: 75_000 }] }] },
+      body: { seatKind: "person", holders: [{ ref: "h1", userId: "signoff-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }, { id: "p-cash", kind: "cash", years: 1, amountMinor: 75_000, instalments: [{ dueOn: "2027-01-20", amountMinor: 75_000 }] }] },
     });
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2026-12-31T15:00:00Z"), id]);
     await crowdpoolScheduleListener({ pool, timeZone: () => "UTC", now: () => new Date("2027-02-10T15:00:00Z") })({ kind: "offer-confirmed", campaignId, offerId: id });
-    const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ?", [id])) as any;
+    const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ? AND `part_id` = 'p-cash'", [id])) as any;
     const signed: string[] = [];
     const saved = moneyIn;
     moneyIn = { async record() { return { ok: true, moneyInId: "mi-signoff" }; }, async personYes() { return { ok: true }; }, async signOff(i) { signed.push(i.signerId); return { ok: true, issued: true }; } };

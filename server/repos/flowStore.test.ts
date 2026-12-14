@@ -158,7 +158,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     expect(view.map((d) => [d.id, d.held, d.fingerprint])).toEqual([["fd-1", false, null], ["fd-1b", false, "fp-held"]]);
     // ECON's own reader, one line: a record it does not hold shows nothing.
     const fromEcon = moneyInOfFrom(pool, async (_p, id) => (id === "mi-held" ? { status: "awaiting_holder_yes", fingerprint: "fp-econ", units: 15, issuedUnits: null } : null));
-    expect(await fromEcon(["mi-held", "mi-gone", "mi-held"])).toEqual(new Map([["mi-held", { status: "awaiting_holder_yes", fingerprint: "fp-econ", units: 15, issuedUnits: null }]]));
+    expect(await fromEcon(["mi-held", "mi-gone", "mi-held"])).toEqual(new Map([["mi-held", { status: "awaiting_holder_yes", fingerprint: "fp-econ", units: 15, issuedUnits: null, issuedAt: null }]]));
     // K23: once money_in has issued, the delivery shows money_in's figure, never FLOW's own beside it.
     record.status = "signed_off";
     Object.assign(record, { units: 1, issuedUnits: 7 });
