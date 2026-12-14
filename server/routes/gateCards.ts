@@ -26,6 +26,7 @@ import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { applicationDeciders, welcomesPeople } from "../lib/onboardingRole";
+import { readsTheGateBySeat } from "../lib/gateSeatReaders";
 import { kindOfRef } from "../../shared/applicationReview";
 import { cleanComment, parseVote, parseVoteRole, ranksOf, roleVoteKey, roleVotesOf, seesVoteTotals, tallyOf, voteChoice, voteValue, wholeVotes, type CardVotes, type GateCardsRead, type GateComment, type RoleVotes } from "../../shared/gateCards";
 import * as repo from "../repos/gateCards";
@@ -80,17 +81,27 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
   const now = () => (deps.now ? deps.now() : new Date());
 
   /** The person who may see the cards, by the desk's rule, or null after answering. */
-  async function reader(req: Request, res: Response): Promise<{ id: string; name: string; welcomer: boolean; admin: boolean } | null> {
+  async function reader(req: Request, res: Response): Promise<{ id: string; name: string; welcomer: boolean; admin: boolean; seatOnly: boolean } | null> {
     const me = await deps.authedUser(req);
     if (me?.id == null) {
       res.status(401).json({ error: "auth_required" });
       return null;
     }
     const welcomer = await welcomesPeople(req, deps.getPool(), me);
-    if (!welcomer && !(await deps.guardCapability(req, res, "intake.moderate", notTheTeam(true)))) return null;
+    // ANYONE SEATED IN A ROLE, with the village's dial on (server/lib/gateSeatReaders.ts): the cards, their votes and
+    // comments, never a form. Asked only of a reader `intake.moderate` does not already let in, so a moderator who also
+    // holds a seat keeps every tab they had.
+    let seatOnly = false;
+    if (!welcomer) {
+      const quiet = { status: () => quiet, json: () => quiet } as unknown as Response;
+      if (!(await deps.guardCapability(req, quiet, "intake.moderate", notTheTeam(true)))) {
+        seatOnly = await readsTheGateBySeat(req, deps);
+        if (!seatOnly && !(await deps.guardCapability(req, res, "intake.moderate", notTheTeam(true)))) return null;
+      }
+    }
     // An admin or a founder, a person (never an agent): the only readers of the Investors tab.
     const admin = (await voiceViewerOf(req, deps.getPool(), me)).admin;
-    return { id: String(me.id), name: String(me.name ?? ""), welcomer, admin };
+    return { id: String(me.id), name: String(me.name ?? ""), welcomer, admin, seatOnly };
   }
 
   /** A form card's row, when the ref names a form a tab holds, or null. */
@@ -103,8 +114,10 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
   }
 
   /** Whether this reader may see this card: any application card; a form card only in a tab they read. */
-  async function sees(who: { admin: boolean }, ref: string): Promise<boolean> {
+  async function sees(who: { admin: boolean; seatOnly: boolean }, ref: string): Promise<boolean> {
     if (kindOfRef(ref)) return true;
+    // A reader in by their seat alone reads applications, never a form (server/lib/gateSeatReaders.ts).
+    if (who.seatOnly) return false;
     const form = await formOf(ref);
     return !!form && (!adminsOnly(form.tab) || who.admin);
   }
@@ -135,11 +148,16 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     }
     const ref = String(req.params.ref ?? "");
     const form = await formOf(ref);
-    if (form ? adminsOnly(form.tab) && !who.admin : !kindOfRef(ref) || !(await exists(ref))) {
+    if (form ? (adminsOnly(form.tab) && !who.admin) || who.seatOnly : !kindOfRef(ref) || !(await exists(ref))) {
       res.status(404).json(NOT_HERE);
       return null;
     }
-    if (form ? form.userId === who.id : await deps.isApplicant(ref, who.id)) {
+    // The applicant, asked by every spelling `exists` accepts: a member's application is found by its ref and by the ref
+    // less its `sa-`, so a hand-made `sa-sa-<id>` names the same application and must be refused to its applicant too.
+    const own = form
+      ? form.userId === who.id
+      : (await deps.isApplicant(ref, who.id)) || (kindOfRef(ref) === "member" && kindOfRef(ref.slice(3)) === "member" && (await deps.isApplicant(ref.slice(3), who.id)));
+    if (own) {
       res.status(403).json({ error: "own", message: GATE_CARD_WORDS.own });
       return null;
     }
@@ -175,7 +193,8 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     // An investor's card is for admins and founders only: nobody else is told it has votes or comments.
     const hidden = who.admin ? new Set<string>() : new Set((await listInbound(pool, INBOUND_TYPES.investors)).map((r) => formRefOf(r.id)));
     for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(rolesOfRef.keys()), ...Array.from(comments.keys())]))) {
-      if (hidden.has(ref)) continue;
+      // A reader in by their seat alone is told nothing of a form's card (server/lib/gateSeatReaders.ts).
+      if (hidden.has(ref) || (who.seatOnly && !kindOfRef(ref))) continue;
       const t = tallies.get(ref);
       const roles: Record<string, RoleVotes> = {};
       for (const roleId of rolesOfRef.get(ref) ?? []) {
@@ -217,7 +236,8 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const pool = deps.getPool();
     const tabs: Partial<Record<InboundTab, InboundCard[]>> = {};
     for (const tab of INBOUND_TABS) {
-      if (adminsOnly(tab) && !who.admin) continue;
+      // A reader in by their seat alone gets no form tab: the Gate's applications are theirs to read, the forms are not.
+      if ((adminsOnly(tab) && !who.admin) || who.seatOnly) continue;
       tabs[tab] = (await listInbound(pool, INBOUND_TYPES[tab])).filter((r) => onBoard(r.status)).map((r) => {
         const next = nextInboundStep(r.type, r.status);
         const named = typeof r.data.name === "string" && r.data.name.trim() ? r.data.name.trim() : r.userName;

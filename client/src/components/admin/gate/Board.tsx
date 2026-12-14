@@ -26,7 +26,7 @@
  * vote on anyone, and no card is marked first, top or best.
  */
 import "./gate.css";
-import { useCallback, useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { TRACK, type PrimaryAction, type TrackStage } from "@shared/applicantOnboarding";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
@@ -164,6 +164,14 @@ export function actRequest(act: GateAct, ref: string): { path: string; body: Rec
 
 /** Whether an act may be a move on the board: only an act that sends a letter. One that lets someone in or cannot be undone stays on the path. */
 export const movableAct = (act: GateAct | null): act is GateAct => !!act && act.kind === "sends";
+
+/**
+ * A READER IN BY THEIR SEAT ALONE (the lead, 14 Dec 2026: "anyone in a role can see the gate and upvote and downvote a
+ * card ... and leave comments. But nothing else for now."; server/lib/gateSeatReaders.ts). The desk says so
+ * (`readsOnly`), and every card drawn under it offers the votes, the comments, the timeline and the door to read the
+ * application, never a move, a drag, a letter or a decision.
+ */
+const ReadsOnly = createContext(false);
 
 export default function Board({
   token,
@@ -568,6 +576,7 @@ export default function Board({
   };
 
   return (
+    <ReadsOnly.Provider value={read.tools.readsOnly === true}>
     <section className="gate-coming" data-gate-view="board" aria-labelledby="gate-board-title">
       <div>
         <h3 id="gate-board-title" className="gate-title">
@@ -593,7 +602,11 @@ export default function Board({
         <details className="gate-explain" open={!explained && !phoneFirst} onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open) markExplained(); }} data-gate-explain="">
           <summary className="gate-open"><Trans context="admin gate board, the folded explanation's summary">How the board works</Trans></summary>
         <p className="gate-lede"><Trans context="admin gate board, the lede: the order is people's votes, and no software scores anyone">Cards are ordered by people's votes: anyone who sees them can vote a card up or down, so the team knows which to look at first. A vote only sorts; it moves nobody and sends nothing. Cards with the same votes stand in the order they arrived. No software scores, ranks or votes on anyone.</Trans></p>
-        <p className="gate-lede"><Trans context="admin gate board, the second lede: how to move a card, with the offline move">The kanban shows every card in the column of its step. Drag a card to the next step, or straight to Agreement when the steps before were done offline, or use its Move to menu. Every move asks once before anything happens, and dragging never changes a card's place in the votes' order.</Trans></p>
+        {read.tools.readsOnly ? (
+          <p className="gate-lede" data-gate-reads-only=""><Trans context="admin gate board, the second lede for a reader who holds a role and no other power here: what they can do">The kanban shows every card in the column of its step. Here you read each application, hear its voice notes, vote and comment. The people who take applications through the steps move the cards.</Trans></p>
+        ) : (
+          <p className="gate-lede"><Trans context="admin gate board, the second lede: how to move a card, with the offline move">The kanban shows every card in the column of its step. Drag a card to the next step, or straight to Agreement when the steps before were done offline, or use its Move to menu. Every move asks once before anything happens, and dragging never changes a card's place in the votes' order.</Trans></p>
+        )}
         </details>
         <ApplicantsDownload token={token} />
       </div>
@@ -645,7 +658,7 @@ export default function Board({
         />
       ) : null}
       {/* The desk's link tools and its one run that writes recordings down (LinksPanel.tsx, CardVoice.tsx). */}
-      {current === "roles" && read.tools.links ? <LinksPanel links={read.tools.links} token={token} onChanged={() => void load()} /> : null}
+      {current === "roles" && read.tools.links && !read.tools.readsOnly ? <LinksPanel links={read.tools.links} token={token} onChanged={() => void load()} /> : null}
       {current === "roles" && waitingVoice > 0 ? <TranscribeWaiting waiting={waitingVoice} token={token} onChanged={() => void load()} /> : null}
       <BoardFilters filters={filters} setFilter={setFilter} clear={() => setFilters(NO_FILTERS)} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={filteredShown} total={total} roles={board.roles} role={role} setRole={setRole} waiting={waiting} setWaiting={setWaiting} />
       {shown !== null ? (
@@ -772,6 +785,7 @@ export default function Board({
       </>
       )}
     </section>
+    </ReadsOnly.Provider>
   );
 }
 
@@ -795,8 +809,15 @@ function RolesLine({ roles, inRole }: { roles: readonly string[]; inRole?: strin
 
 function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false, voice = null, note = null, inRole = null, portrait = null, latest = null, nowMs = Date.now(), offlineTo = null, mayBack = false, onOffline = () => undefined, compact = false, dragOK }: { /** The kanban's compact card (the lead, 11 Dec 2026). */ compact?: boolean; /** Whether this reader may drag it (boardModel.ts `draggableCard`); left out, the one-step move as before. */ dragOK?: boolean; /** The latest step (the status line). */ latest?: LatestStep | null; nowMs?: number; /** Where this reader may move it offline, or null. */ offlineTo?: TrackStage | null; /** Moved offline, and this reader may move it back. */ mayBack?: boolean; onOffline?: (back: boolean) => void; chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean; /** Their voice (CardVoice.tsx), when the desk serves this reader a recording. */ voice?: ReactNode; /** The neutral AI note (CardNote.tsx), where it is on for this reader: drawn inside the comments (CardVotes.tsx). */ note?: ReactNode; /** The role section it stands in, if any. */ inRole?: string | null; /** The big picture inside an opened role (CardPortrait.tsx). */ portrait?: ReactNode }) {
   const { t } = useLingui();
+  const readsOnly = useContext(ReadsOnly);
   const next = nextStage(chip.stage);
-  const movable = next !== null && mayDropOn(chip, next);
+  const movable = !readsOnly && next !== null && mayDropOn(chip, next);
+  // A reader in by their seat alone moves nothing, offline or back.
+  if (readsOnly) {
+    offlineTo = null;
+    mayBack = false;
+    dragOK = false;
+  }
   const first = chip.firstName;
   const when = arrivedOn(chip.arrived);
   // Said whole on the card, so it wraps on a phone; the short form stays for the story's own line.
@@ -806,8 +827,8 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
   const actions = (
     <>
         <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} roles={voteRolesOf(chip, inRole)} note={note} />
-        <WriteLetter cardRef={chip.ref} first={first} />
-        <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
+        {readsOnly ? null : <WriteLetter cardRef={chip.ref} first={first} />}
+        <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={readsOnly ? undefined : decideDoor(door)} />
         {voice}
     </>
   );

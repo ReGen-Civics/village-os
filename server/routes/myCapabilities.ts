@@ -23,6 +23,7 @@ import { boolVar } from "../lib/variables";
 import { mayDoAct, placesFor } from "../../shared/gardenPlacesFor";
 import { ADMIN_ACTS } from "../../shared/adminActs";
 import { PLACE_OPENS_TO } from "../../shared/gardenOpensTo";
+import { readsTheGateBySeat } from "../lib/gateSeatReaders";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { isOnboardingPerson } from "../lib/onboardingRole";
 import { getPool } from "../db/pool";
@@ -66,7 +67,9 @@ export function register(app: Express, deps: Deps): void {
     const id = String(user.id ?? "");
     const agent = await isAgentAccount(getPool(), id).catch(() => true);
     const welcoming = agent ? false : await isOnboardingPerson(getPool(), id).catch(() => false);
-    res.json(gardenFor(user.role, await deps.capabilityCtx(user), readsAsPlainMember(req), boolVar("platform.admin_garden"), { agent, welcoming }));
+    // Anyone seated in a role, with the village's dial on: the one rule every Gate door asks (server/lib/gateSeatReaders.ts).
+    const seated = agent ? false : await readsTheGateBySeat(req, { getPool, authedUser: deps.authedUser }).catch(() => false);
+    res.json(gardenFor(user.role, await deps.capabilityCtx(user), readsAsPlainMember(req), boolVar("platform.admin_garden"), { agent, welcoming, seated }));
   });
 }
 
@@ -96,7 +99,7 @@ export interface GardenAnswer {
  * only where they may do an act whose page they can open without an admin sign-in, and that page is its door. A place
  * whose acts for them live only in Admin's own tabs stays closed, so an open door never leads to a sign-in wall.
  */
-export function gardenFor(role: unknown, ctx: CapabilityCtx, plain: boolean, on: boolean, who: { agent: boolean; welcoming: boolean } = { agent: false, welcoming: false }): GardenAnswer {
+export function gardenFor(role: unknown, ctx: CapabilityCtx, plain: boolean, on: boolean, who: { agent: boolean; welcoming: boolean; seated?: boolean } = { agent: false, welcoming: false }): GardenAnswer {
   // Agents never: an agent account (or the connector reading as one) gets no garden through this.
   if (who.agent) return { on, member: false, places: [], doors: {} };
   const member = ctx.stageIndex >= ctx.stageIndexOf("member");
@@ -117,7 +120,7 @@ export function gardenFor(role: unknown, ctx: CapabilityCtx, plain: boolean, on:
   // A place that names who it opens to (shared/gardenOpensTo.ts) opens to them, its door its own view inside /admin.
   const opened = new Set<AdminPlace>();
   for (const [place, o] of Object.entries(PLACE_OPENS_TO) as [AdminPlace, NonNullable<(typeof PLACE_OPENS_TO)[AdminPlace]>][]) {
-    if (o.everyone || (o.role === "onboarding" && who.welcoming) || o.powers.some((p) => held.has(p))) {
+    if (o.everyone || (o.role === "onboarding" && who.welcoming) || (o.seated && who.seated === true) || o.powers.some((p) => held.has(p))) {
       doors[place] = o.door;
       opened.add(place);
     }
