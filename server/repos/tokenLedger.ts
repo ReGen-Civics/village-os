@@ -156,10 +156,12 @@ export async function postingByKey(pool: Pool, idempotencyKey: string): Promise<
 
 /**
  * The stored keys that collate equal to either of two keys. The caller
- * compares byte for byte, because the index folds case and pads spaces.
+ * compares byte for byte, because the index folds case and pads spaces. Takes
+ * the caller's connection when it holds one: asking the pool for a second while
+ * holding the first is how a busy pool freezes for good.
  */
-export async function keysCollatingWith(pool: Pool, first: string, second: string): Promise<RowDataPacket[]> {
-  const [found] = await pool.query<RowDataPacket[]>(
+export async function keysCollatingWith(db: Pool | PoolConnection, first: string, second: string): Promise<RowDataPacket[]> {
+  const [found] = await db.query<RowDataPacket[]>(
     "SELECT idempotency_key FROM token_ledger WHERE idempotency_key IN (?, ?)",
     [first, second],
   );

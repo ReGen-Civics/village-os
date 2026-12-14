@@ -33,6 +33,8 @@ import {
   trackOf,
   trackStates,
   sentToCircleOf,
+  jumpedToOf,
+  jumpedFromOf,
   mayGoToCircle,
   readyForFinalOf,
   TRACK,
@@ -262,7 +264,7 @@ export async function askForReferences(deps: ReviewDeps, ref: string, viewerId: 
   if (member) {
     // The member hears it on their bell, linked to the form on their own application's page. No name or contact rides on it.
     const names = await roleNamesOfApplication(pool, ref);
-    await deps.notify({ userId: member.candidateUserId, type: "application_references_asked", title: ONBOARDING_NOTICES.memberAskedTitle(names), body: ONBOARDING_NOTICES.memberAskedBody, link: `${applicationHref(ref)}#your-references`, actorUserId: null, dedupeKey: `app:${ref}:refs-asked:${member.candidateUserId}` });
+    await deps.notify({ userId: member.candidateUserId, type: "application_references_asked", title: ONBOARDING_NOTICES.memberAskedTitle(names), body: ONBOARDING_NOTICES.memberAskedBody, link: `${applicationHref(ref)}#your-references`, actorUserId: null, dedupeKey: `app:${ref}:refs-asked:${member.candidateUserId}`, words: names.length ? { key: "application.referencesAsked", params: { roles: names } } : { key: "application.referencesAskedNoRole", params: {} } });
   } else {
     // ONE EMAIL FOR THE MOMENT (QA passes 1 and 3): References and proposal's own letter carries the ask, so it is the
     // one that goes. Only when that stage's letter already went (before the ask) does the references letter go alone.
@@ -333,9 +335,9 @@ async function tellTeamReferencesIn(deps: ReviewDeps, ref: string, ownerRole: st
   for (const userId of people) {
     if (told.has(userId) || recused.has(userId) || (await isApplicant(deps, ref, userId))) continue;
     told.add(userId);
-    await deps.notify({ userId, type: "application_references_in", title: ONBOARDING_NOTICES.referencesIn(names), link: walkthroughHref(ref), actorUserId: null, dedupeKey: `app:${ref}:refs-in:${userId}` });
+    await deps.notify({ userId, type: "application_references_in", title: ONBOARDING_NOTICES.referencesIn(names), link: walkthroughHref(ref), actorUserId: null, dedupeKey: `app:${ref}:refs-in:${userId}`, words: names.length ? { key: "application.referencesIn", params: { roles: names } } : { key: "application.referencesInNoRole", params: {} } });
   }
-  if (!told.size) await deps.notifyAdmins("governance", ONBOARDING_NOTICES.referencesIn(names), `app:${ref}:refs-in`, walkthroughHref(ref));
+  if (!told.size) await deps.notifyAdmins("governance", ONBOARDING_NOTICES.referencesIn(names), `app:${ref}:refs-in`, walkthroughHref(ref), undefined, { words: names.length ? { key: "alert.referencesIn", params: { roles: names } } : { key: "alert.referencesInNoRole", params: {} } });
 }
 
 /** The page the team walks an application through: the application's own page, at the walkthrough. */
@@ -550,7 +552,7 @@ export interface Walkthrough {
   proposalEdits: ProposalEdit[];
   /** The answers changed since this reader last read the application; empty the first time they read it. */
   changedSinceRead: EditKey[];
-  you: { mayFirstReply: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean; /** A shortlist "no" this reader may reopen (`reopenShortlist`). */ mayReopenShortlist: boolean };
+  you: { mayFirstReply: boolean; /** A letter to the applicant from this reader, at any step (the write route's rule). */ mayWrite: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean; /** A shortlist "no" this reader may reopen (`reopenShortlist`). */ mayReopenShortlist: boolean };
 }
 
 /**
@@ -598,7 +600,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       refsGiven: steps.some((x) => x.kind === "refs_given"),
       references: stored.map((r) => ({ followedUp: !!r.followedUpAt })),
       interviews: interviews.map((i) => ({ state: i.state, final: i.final, role: names.get(i.roleId) ?? null, booked: !!i.bookedAt })),
-      sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(),
+      sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(), jumpedTo: jumpedToOf(steps),
     },
     { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing },
   );
@@ -668,6 +670,10 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       // `org.onboarding_role`, or the power to fill roles, and never the applicant. Offered only while it is the act.
       // Never the community role for deciding beside them (Rye, 29 Nov 2026): the first reply stays the welcoming role's.
       mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
+      // A person's own letter to the applicant, at any step: the write route's own rule, mirrored (server/routes/
+      // applicationReview.ts `write`): the welcoming role or the power to fill roles, never the applicant, an open
+      // proposal only. Read by the guide, so a letter she drafts is offered only to a person who may send it (Rye, 11 Dec 2026).
+      mayWrite: !member && kindOfRef(ref) === "open" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
       mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
       // The same people, the same rule as `reopenShortlist`: a "no", nothing decided.
       mayReopenShortlist: !member && open && s.holdsPower && !s.recused && !s.isApplicant && shortlist === "no" && !steps.some((x) => x.kind === "decided"),
@@ -702,15 +708,23 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
  * them (`applicationDeciders`). "Operations or Stewards". Null when no role can be named.
  */
 export async function placingRolesWords(pool: Pool, welcome: string | null): Promise<string | null> {
-  const carrying = rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name.trim());
-  const names = Array.from(new Set([...carrying, welcome?.trim() ?? ""].filter(Boolean)));
+  return placingWords(rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name), welcome);
+}
+
+/**
+ * The "who acts next" line for the roles that place people: the role that welcomes people FIRST, then the groups that
+ * carry the power (rehearsal village, finding 12, 10 Dec 2026). It read "Founders Circle, Steward Circle or Human
+ * Operations & Onboarding Lead Steward", generic circles before the one role that acts.
+ */
+export function placingWords(carrying: readonly string[], welcome: string | null): string | null {
+  const names = Array.from(new Set([welcome?.trim() ?? "", ...carrying.map((n) => n.trim())].filter(Boolean)));
   if (!names.length) return null;
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
 }
 
-export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next">>> {
+export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next" | "primary"> & { jumped: boolean; jumpedFrom: TrackStage | null }>> {
   const pool = deps.getPool();
-  const out = new Map<string, Pick<Track, "now" | "who" | "next">>();
+  const out = new Map<string, Pick<Track, "now" | "who" | "next" | "primary"> & { jumped: boolean; jumpedFrom: TrackStage | null }>();
   const follow = await repo.followUpsOf(pool, refs);
   const followRole = stringVar(FOLLOWUP_ROLE_VARIABLE).trim();
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
@@ -733,11 +747,13 @@ export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly
         refsGiven: steps.some((x) => x.kind === "refs_given"),
         references: follow.get(ref) ?? [],
         interviews: (await review.interviewsOf(pool, ref)).map((i) => ({ state: i.state, final: i.final })),
-        sentToCircle: sentToCircleOf(steps, await review.interviewsOf(pool, ref)), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(),
+        sentToCircle: sentToCircleOf(steps, await review.interviewsOf(pool, ref)), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(), jumpedTo: jumpedToOf(steps),
       },
       roles,
     );
-    out.set(ref, { now: t.now, who: t.who, next: t.next });
+    // `jumped`: moved to Agreement offline and not moved back (the board offers the way back; shared/gateBoard.ts).
+    const jumped = jumpedToOf(steps) !== null && !decidedStep;
+    out.set(ref, { now: t.now, who: t.who, next: t.next, primary: t.primary, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
   }
   return out;
 }
@@ -928,7 +944,7 @@ async function tellNotesAdded(deps: ReviewDeps, ref: string, interview: review.S
   for (const userId of people) {
     if (told.has(userId) || recused.has(userId) || (await isApplicant(deps, ref, userId))) continue;
     told.add(userId);
-    await deps.notify({ userId, type: "application_conversation_notes", title: NOTES_NOTICES.title(names), body: NOTES_NOTICES.body, link: notesHref(ref), actorUserId: authorId, dedupeKey: `app:${ref}:conv-note:${noteId}:${userId}` });
+    await deps.notify({ userId, type: "application_conversation_notes", title: NOTES_NOTICES.title(names), body: NOTES_NOTICES.body, link: notesHref(ref), actorUserId: authorId, dedupeKey: `app:${ref}:conv-note:${noteId}:${userId}`, words: names.length ? { key: "application.conversationNotes", params: { roles: names } } : { key: "application.conversationNotesNoRole", params: {} } });
   }
 }
 
@@ -956,7 +972,7 @@ async function trackFactsOf(deps: Pick<ReviewDeps, "getPool">, ref: string): Pro
       refsGiven: steps.some((x) => x.kind === "refs_given"),
       references: follow.get(ref) ?? [],
       interviews: interviews.map((i) => ({ state: i.state, final: i.final })),
-      sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(),
+      sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(), jumpedTo: jumpedToOf(steps),
     },
     finals: interviews.filter((i) => i.final).map((i) => ({ state: i.state, booked: !!i.bookedAt })),
   };

@@ -112,9 +112,12 @@ export const ASSISTANT_MODES: Record<AssistantMode, ModeSpec> = {
   // panel beside Admin, answering "how do I" and proposing one dial change at
   // a time for the admin to apply. Three reader calls a turn: find the page or
   // setting, then the org chart or the open requests if the question needs
-  // them. It writes nothing; the admin's Apply goes through the dial's own
-  // route.
-  adminHelper: { audience: "admin", dailyBudget: 120, maxTokens: 1500, toolCalls: 3, personPerHour: 60 },
+  // them. She writes nothing herself; the admin's Apply goes through the dial's own
+  // route, and since Rye's word of 11 Dec 2026 an act she prepares on an
+  // application (a letter, a move, a note) runs only on the admin's Approve,
+  // through the Gate route the page uses (shared/guideActs.ts). Room for a few
+  // drafted letters in one answer ("approve all 4").
+  adminHelper: { audience: "admin", dailyBudget: 120, maxTokens: 3000, toolCalls: 3, personPerHour: 60 },
   // "Talk it out" beside a long text box (server/routes/fieldGuide.ts): a
   // member talks a field through with their own guide and gets a draft in
   // their voice. Its own bucket, so drafting a profile never spends the

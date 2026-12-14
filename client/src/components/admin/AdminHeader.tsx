@@ -6,7 +6,8 @@
  * its one-line purpose (the same words as "What is this?", from adminAreas).
  * A page that draws its own filters gets a link that lands in them.
  *
- * Right, together: the Sera board shortcut for a steward, the language
+ * Right, together: the Sera board shortcut for a steward, Edit words for an
+ * admin who may edit words (words/EditWordsHeaderButton.tsx), the language
  * selector at every width (spec i18n US2), and one "you" menu holding the
  * per-device Night look, today's handled count, and sign out (Rye,
  * 2026-11-09: "put these settings neatly in the corner").
@@ -19,6 +20,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, LogOut, MessageCircle } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
+import { EditWordsHeaderButton } from "@/components/words/EditWordsHeaderButton";
 import { HANDLED_EVENT, readHandledCount } from "./handledToday";
 import { whatIsThis } from "./adminWords";
 import { ADMIN_FILTERS_ID, focusAdminFilters, tabHasFilters } from "./adminFilters";
@@ -114,6 +116,7 @@ export default function AdminHeader({
         <div className="flex shrink-0 items-center gap-2">
           {search}
           <div className="hidden sm:contents">{extra}</div>
+          <EditWordsHeaderButton />
           <LanguagePicker tone="onSheet" villageDefault={defaultLocale} />
           <YouMenu userName={userName} night={night} onNight={onNight} onSignOut={onSignOut} onHelper={onHelper} />
         </div>

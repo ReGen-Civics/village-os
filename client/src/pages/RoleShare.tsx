@@ -80,7 +80,7 @@ export default function RoleShare() {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => live && setOrg({ roles: Array.isArray(d?.roles) ? d.roles.filter((r: any) => r && !r.isExample && typeof r.id === "string") : [], circles: Array.isArray(d?.circles) ? d.circles : [], people: d?.people ?? null, allRoles: Array.isArray(d?.roles) ? d.roles : [] }))
       .catch(() => live && setOrg("failed"));
-    void readFoundingTeam().then((a) => live && setFounding(a));
+    void readFoundingTeam(locale).then((a) => live && setFounding(a));
     return () => {
       live = false;
     };

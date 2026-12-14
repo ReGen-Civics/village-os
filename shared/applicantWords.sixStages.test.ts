@@ -42,6 +42,16 @@ describe("the applicant's six stages", () => {
     expect(none.move).toMatch(/reading your proposal/);
   });
 
+  it("invited with no way to book yet: says the role writes with times, never \"If we shortlist it\" (the rehearsal village, 10 Dec 2026)", () => {
+    const waiting = { role: "Operations Role", label: "Operations Role", url: null, links: [] };
+    const v = statusView("en", served({ sixStages: six("review"), bookNow: waiting }));
+    expect(v.move).toBe("We'll write to you with times for your conversation with Operations Role.");
+    expect(v.move).not.toMatch(/shortlist/);
+    expect(statusView("es", served({ sixStages: six("review"), bookNow: waiting })).move).toBe("Le escribiremos con horarios para su conversación con Operations Role.");
+    // CONTROL: a link to book still says book below.
+    expect(statusView("en", served({ sixStages: six("review"), bookNow: { ...waiting, url: "https://cal.example.test/ops", links: [{ who: null, url: "https://cal.example.test/ops" }] } })).move).toBe("Book your first conversation with Operations Role below. It's part of our review.");
+  });
+
   it("speaks the applicant's language", () => {
     const v = statusView("es", served({ sixStages: six("agreement") }));
     expect(v.stepWords).toBe("Acuerdo");
@@ -85,6 +95,14 @@ describe("the applicant's six stages", () => {
     const declined = statusView("en", served({ outcome: "declined", sixStages: six("review") }));
     expect(declined.path.map((p) => p.label)).not.toContain("Our review");
     expect(declined.refine).toBeNull();
+  });
+
+  it("REHEARSAL FINDING 13: after the yes the references line is past and is not said; while waiting it is", () => {
+    const done = KEYS.map((key) => ({ key, state: "done" as const }));
+    expect(statusView("en", served({ outcome: "adopted", referencesGiven: 2, sixStages: { ...six("start")!, stages: done } })).references).toBeNull();
+    expect(statusView("en", served({ outcome: "adopted", referencesGiven: 2 })).references).toBeNull();
+    // CONTROL: the same count before any decision is still said.
+    expect(statusView("en", served({ referencesGiven: 2, sixStages: six("review") })).references).toContain("You gave 2 references");
   });
 
   it("without the six stages (a member's own application), the older path stays", () => {

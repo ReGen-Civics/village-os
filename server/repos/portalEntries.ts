@@ -2,6 +2,7 @@
  * THE SQL FOR THE PORTAL'S ENTRIES (migration 0425; the contract is shared/entrance.ts).
  * Written by the entrance and read only by the admin list and its CSV (server/routes/entrance.ts).
  */
+import { LOOK_FREE_PREFIXES } from "../../shared/entrance";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { isInterest, isUpdatesAnswer, type Interest, type PortalEntry, type PortalView, type UpdatesAnswer, type VisitorJourney } from "../../shared/entrance";
 
@@ -194,15 +195,22 @@ export interface EntryLook {
   codeRequired: boolean;
   verified: boolean;
   createdAt: number;
+  /** The pages that count toward the look: every page but the free ones (`lookFree`, shared/entrance.ts). */
   views: number;
+  /** When the first counted page was opened, ms since the epoch; null while none has been. The look's clock starts here. */
+  lookStartedAt: number | null;
   userId: string | null;
 }
+
+/** The SQL that leaves the free pages out of the look's count, and its arguments (`LOOK_FREE_PREFIXES`). */
+const COUNTED_VIEW = LOOK_FREE_PREFIXES.map(() => "v.path <> ? AND v.path NOT LIKE ?").join(" AND ");
+const COUNTED_ARGS = LOOK_FREE_PREFIXES.flatMap((x) => [x, `${x}/%`]);
 
 /** What the gate and the code routes need to know about one entry, or null when it is gone. */
 export async function entryLook(db: Pool, id: string): Promise<EntryLook | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT email, email_key, name, locale, is_test, code_required, verified_at, created_at, user_id, (SELECT COUNT(*) FROM portal_views v WHERE v.entry_id = e.id) AS views FROM portal_entries e WHERE id = ? LIMIT 1",
-    [id],
+    `SELECT email, email_key, name, locale, is_test, code_required, verified_at, created_at, user_id, (SELECT COUNT(*) FROM portal_views v WHERE v.entry_id = e.id AND ${COUNTED_VIEW}) AS views, (SELECT MIN(v.at) FROM portal_views v WHERE v.entry_id = e.id AND ${COUNTED_VIEW}) AS look_started FROM portal_entries e WHERE id = ? LIMIT 1`,
+    [...COUNTED_ARGS, ...COUNTED_ARGS, id],
   );
   const r = rows[0];
   if (!r) return null;
@@ -216,6 +224,7 @@ export async function entryLook(db: Pool, id: string): Promise<EntryLook | null>
     verified: r.verified_at != null,
     createdAt: new Date(r.created_at).getTime(),
     views: Number(r.views),
+    lookStartedAt: r.look_started == null ? null : new Date(r.look_started).getTime(),
     userId: r.user_id == null ? null : String(r.user_id),
   };
 }

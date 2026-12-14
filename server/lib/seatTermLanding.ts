@@ -49,6 +49,7 @@ import { numberVar, stringVar } from "./variables";
 import { frozenSeatTerm } from "../repos/ballotSeatTerms";
 import { restampOpenTerm } from "../repos/roleHolderTerms";
 import { followingOrgSeatings, restampOrgSeating } from "../repos/orgSeatTerms";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 /**
  * How many days a vote the role ceremonies open stays open: the consent window
@@ -169,6 +170,7 @@ export interface RestampDeps {
     body?: string | null;
     link?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }): Promise<unknown>;
 }
 
@@ -203,13 +205,17 @@ export async function restampSeatsToCalendar(deps: RestampDeps): Promise<{ permi
       const h = byId.get(move.id);
       if (!h) continue;
       await restampOpenTerm(deps.pool, h.roleId, h.userId, move.to);
+      const roleName = deps.roleName(h.roleId);
+      const endsOn = civilDateKey(move.to, tz);
+      const wasOn = civilDateKey(move.from, tz);
       await deps.notify({
         userId: h.userId,
         type: "term_expiring",
-        title: `Your term as ${deps.roleName(h.roleId)} now ends on ${civilDateKey(move.to, tz)}`,
-        body: `This role ends with the season, and the season's end date moved, so the role moved with it. It used to end on ${civilDateKey(move.from, tz)}.`,
+        title: `Your term as ${roleName} now ends on ${endsOn}`,
+        body: `This role ends with the season, and the season's end date moved, so the role moved with it. It used to end on ${wasOn}.`,
         link: "/roles",
         dedupeKey: `seat-restamp:${move.id}:${move.to.toISOString().slice(0, 10)}`,
+        words: { key: "term.movedHolding", params: { roleName, endsOn, wasOn } },
       });
     }
   }
@@ -225,13 +231,16 @@ export async function restampSeatsToCalendar(deps: RestampDeps): Promise<{ permi
     await restampOrgSeating(deps.pool, move.id, move.to);
     const a = seatingById.get(move.id);
     if (!a?.userId || a.holderKind !== "member") continue;
+    const endsOn = civilDateKey(move.to, tz);
+    const wasOn = civilDateKey(move.from, tz);
     await deps.notify({
       userId: a.userId,
       type: "term_expiring",
-      title: `Your term on ${a.roleName} now ends on ${civilDateKey(move.to, tz)}`,
-      body: `This role ends with the season, and the season's end date moved, so the role moved with it. It used to end on ${civilDateKey(move.from, tz)}.`,
+      title: `Your term on ${a.roleName} now ends on ${endsOn}`,
+      body: `This role ends with the season, and the season's end date moved, so the role moved with it. It used to end on ${wasOn}.`,
       link: "/roles",
       dedupeKey: `org-seat-restamp:${move.id}:${move.to.toISOString().slice(0, 10)}`,
+      words: { key: "term.movedRole", params: { roleName: a.roleName, endsOn, wasOn } },
     });
   }
 

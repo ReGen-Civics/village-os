@@ -19,6 +19,7 @@ import { BTN_GOLD } from "@/components/profileDash/dashUi";
 import type { ProfileTab } from "@/components/profileDash/ProfileTabs";
 import type { CompanionsPayload, CompanionView } from "@shared/companionItems";
 import { WELCOME_BEATS, type WelcomePayload, type WelcomeState, type WelcomeStatus } from "@shared/companionPersona";
+import { useMemberReads } from "@/lib/memberReads";
 
 const CompanionWelcome = lazy(() => import("./CompanionWelcome"));
 
@@ -95,7 +96,10 @@ export default function CompanionWelcomeMount({ firstName, onTab }: { firstName:
     returnTo.current = null;
   }, [refocusDue, open]);
 
+  // Members-only (companion.use): not asked of an account the village has not admitted (rehearsal finding 14).
+  const member = useMemberReads();
   useEffect(() => {
+    if (!member) return;
     let alive = true;
     let stopWaiting = () => {};
     void Promise.all([read<WelcomePayload>("/api/me/companion-welcome"), read<CompanionsPayload>("/api/me/companions")]).then(([w, c]) => {
@@ -113,7 +117,7 @@ export default function CompanionWelcomeMount({ firstName, onTab }: { firstName:
       alive = false;
       stopWaiting();
     };
-  }, []);
+  }, [member]);
 
   useEffect(() => {
     const onHash = () => {

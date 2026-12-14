@@ -26,6 +26,7 @@ import * as proposals from "../repos/openProposals";
 import * as review from "../repos/applicationReview";
 import { trustedAccountFor } from "./applicantAccount";
 import { languageOf } from "./applicantLanguage";
+import { applicationRoleNames, roleNamesForLetter } from "./roleWords";
 import { applicantTrackFactsOf } from "./applicantOnboarding";
 import { stepBookingOf } from "./applicationReview";
 import { framedLetter, framedLetterWithButton, statusLinkFor, statusLinkIn, withoutStatusLink, type LetterLink, type TellDeps } from "./applicantUpdates";
@@ -41,11 +42,14 @@ const WENT_NOW: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]
 const isLetterStage = (s: string): s is StageLetterStage => (STAGE_LETTER_STAGES as readonly string[]).includes(s);
 
 /** A role's name as the applicant reads it: its short label, else its full name; null for no role. */
-async function roleWord(deps: Pick<TellDeps, "getPool">, roleId: string): Promise<string | null> {
+async function roleWord(deps: Pick<TellDeps, "getPool">, roleId: string, lang: ApplicantLanguage): Promise<string | null> {
   const id = roleId.trim();
   if (!id) return null;
   const name = (await review.roleNamesById(deps.getPool(), [id])).get(id);
-  return name ? roleShortLabel(id, name, stringVar(ROLE_SHORT_LABELS_VARIABLE)) : null;
+  if (!name) return null;
+  // The accepted name in the applicant's language comes first: the short labels are English only (rehearsal finding 5).
+  const translated = lang !== "en" ? (await roleNamesForLetter(deps.getPool(), [id], lang)).get(id) : undefined;
+  return translated && translated !== name ? translated : roleShortLabel(id, name, stringVar(ROLE_SHORT_LABELS_VARIABLE));
 }
 
 /** How many times a stage letter is tried again after a provider fault, each under its own key. */
@@ -129,8 +133,7 @@ async function send(deps: TellDeps, p: proposals.StoredOpenProposal, kind: Stage
 
 /** The roles the application is for, by name, for "your application to hold ...". */
 async function roleNamesOf(deps: Pick<TellDeps, "getPool">, p: proposals.StoredOpenProposal): Promise<string[]> {
-  const names = await review.roleNamesById(deps.getPool(), p.body.roles.map((r) => r.roleId));
-  return p.body.roles.map((r) => names.get(r.roleId) ?? "").filter(Boolean);
+  return applicationRoleNames(deps.getPool(), p.body.roles.map((r) => r.roleId), languageOf(p));
 }
 
 /**
@@ -163,7 +166,7 @@ export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0):
     }
     // The conversation open NOW at this stage: the final's only at Final conversation, a community one only before.
     const open = (await review.interviewsOf(pool, ref)).find((i) => i.state === "open" && (now === "final_interview" ? i.final : !i.final));
-    const step = open && now !== "agreement" ? await stepBookingOf(pool, ref, open.roleId) : null;
+    const step = open && now !== "agreement" ? await stepBookingOf(pool, ref, open.roleId, languageOf(p)) : null;
     const account = await trustedAccountFor(deps.members, p, pool);
     const origin = deps.siteUrl?.().replace(/\/+$/, "");
     const words = stageLetter({
@@ -171,8 +174,8 @@ export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0):
       firstName: greetingName(p.name),
       roleNames: await roleNamesOf(deps, p),
       booking: step ? { role: step.label, links: step.links.map((l) => l.url) } : null,
-      followupRole: await roleWord(deps, stringVar(FOLLOWUP_ROLE_VARIABLE)),
-      finalCallRole: await roleWord(deps, stringVar(FINAL_CALL_ROLE_VARIABLE)),
+      followupRole: await roleWord(deps, stringVar(FOLLOWUP_ROLE_VARIABLE), languageOf(p)),
+      finalCallRole: await roleWord(deps, stringVar(FINAL_CALL_ROLE_VARIABLE), languageOf(p)),
       anchorCircle: await review.anchorCircleName(pool),
       // The Agreement letter's village and days (the lead, 30 Nov 2026): the brand's name and a dial, never typed here.
       villageName: deps.projectName?.() ?? null,
@@ -281,7 +284,7 @@ export async function retryStageLetters(deps: TellDeps, refs: readonly string[])
 export async function openBookingLinks(pool: Pool, ref: string, lang: ApplicantLanguage): Promise<LetterLink[]> {
   const open = (await review.interviewsOf(pool, ref)).find((i) => i.state === "open" && !i.final);
   if (!open) return [];
-  const step = await stepBookingOf(pool, ref, open.roleId);
+  const step = await stepBookingOf(pool, ref, open.roleId, lang);
   const label = wordsIn(lang).status.booking.bookNow(step.label);
   return step.links.map((l) => ({ url: l.url, label, pill: true }));
 }
@@ -296,12 +299,12 @@ export async function receivedNextLines(pool: Pool, ref: string, lang: Applicant
   const open = (await review.interviewsOf(pool, ref)).find((i) => i.state === "open" && !i.final);
   // Before a person's yes there is nothing to book (the lead, 30 Nov 2026; `mayBookOf`): the letter says our review comes next.
   if (open && mayBookOf(await review.stepsOf(pool, ref))) {
-    const step = await stepBookingOf(pool, ref, open.roleId);
+    const step = await stepBookingOf(pool, ref, open.roleId, lang);
     const links = bookingLinksText(step.links);
     // Nothing to book yet: they write with times, so "you book the time" is not said beside it (QA round 5).
     return [w.shape.next, `- ${links ? w.shape.receivedBook(step.label, links) : w.shape.receivedWrite(step.label)}`, `- ${w.shape.refineAnyTime(await review.anchorCircleName(pool))}`, "", w.shape.who, links ? w.shape.youBook(step.label) : w.shape.receivedWho(step.label)];
   }
-  const welcome = await roleWord({ getPool: () => pool }, stringVar("org.onboarding_role"));
+  const welcome = await roleWord({ getPool: () => pool }, stringVar("org.onboarding_role"), lang);
   return [w.shape.next, `- ${w.shape.receivedReview}`, `- ${w.shape.refineAnyTime(await review.anchorCircleName(pool))}`, "", w.shape.who, w.shape.receivedWho(welcome)];
 }
 
@@ -316,7 +319,7 @@ export async function tellBookingNudge(deps: TellDeps, ref: string, interviewId:
     if (!p || !p.email || p.status !== "confirmed") return false;
     const iv = (await review.interviewsOf(pool, ref)).find((i) => i.id === interviewId);
     if (!iv || iv.state !== "open") return false;
-    const step = await stepBookingOf(pool, ref, iv.roleId);
+    const step = await stepBookingOf(pool, ref, iv.roleId, languageOf(p));
     // No link, no reminder to book: before a shortlist the step has none (`mayBookOf`).
     if (!step.links.length) return false;
     const words = bookingNudgeLetter({ firstName: greetingName(p.name), role: step.label, links: step.links.map((l) => l.url), statusLink: await statusLinkFor(deps, ref), lang: languageOf(p) });

@@ -44,7 +44,7 @@
 import { useEffect, useState } from "react";
 import { History } from "lucide-react";
 import { authToken, gameFetch } from "@/lib/gameApi";
-import { useRoleWord } from "@/lib/gameApi";
+import { ROLE_FALLBACK, useRoleWord } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 /** Exactly what `/api/org/roles/:id/history` answers with, per row. */
@@ -193,8 +193,13 @@ export default function SeatHistory({
     if (signedIn) return null;
     return (
       <p className="text-xs text-muted-foreground">
-        <Trans context="SeatHistory, p">Sign in to see who has held this {roleWord.name.toLowerCase()} before.
-      </Trans></p>
+        {/* The village's own word when it named one; the platform's "role" otherwise, said in the reader's language
+            (Nikita's review, 9 Dec 2026: "quién ha ocupado este role"). */}
+        {roleWord.name === ROLE_FALLBACK ? (
+          <Trans context="SeatHistory, p">Sign in to see who has held this role before.</Trans>
+        ) : (
+          <Trans context="SeatHistory, p">Sign in to see who has held this {roleWord.name.toLowerCase()} before.
+        </Trans>)}</p>
     );
   }
 

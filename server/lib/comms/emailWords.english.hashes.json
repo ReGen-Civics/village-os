@@ -1,0 +1,282 @@
+{
+ "note": "SHA-256 of the English output of every default email through the real render path, recorded before the email-words work changed anything (docs/I18N.md, Email words). A later pull request must reproduce every hash; a hash that moves is English that changed for a reader, and the pull request says why. Written by server/lib/comms/emailWordsProof.ts, read by emailWords.english.test.ts.",
+ "templates": {
+  "gathering.confirm": {
+   "en": "89b4c53056d94fa849e2b8f1f28b959b5161e54bbb1a4b8b974b22d412a434f6",
+   "footer": "37cc552a36066dfe3e1e7740aaeb88afe1c51c08cba86ff322f1f3175945b395",
+   "bare": "a54e8fcaa441bf808b1b7ad8e72490c75e4f15ec97066f103c304e49f4a51a87"
+  },
+  "gathering.guest_confirm": {
+   "en": "ee8f897525fa363ada9b8e8db4268b7381e095301c30173ac0f924494b53a9d7",
+   "footer": "0d94c4c122dbd1ca4fe1cc5599395d737f1445a4d37dfda460dc5e01d3847b28",
+   "bare": "e00115d07e60b6adf6220816efe97e7141ded1592b1de1b64b92763928b5227c"
+  },
+  "gathering.reminder_day": {
+   "en": "b4b1d62fe0e01d28c0c51c1f038e2eee0b7c74fae5ae824abeb92c1c00a1f173",
+   "footer": "37cc552a36066dfe3e1e7740aaeb88afe1c51c08cba86ff322f1f3175945b395",
+   "bare": "04136332bcb92ca19ccab6628e041d7b15b85ce5f5cfb29573898410159180c1"
+  },
+  "gathering.reminder_soon": {
+   "en": "9b55a76d5329fd4ec1ed710982cb85a9f0c2d561a7508128eba4090bf18dffbd",
+   "footer": "37cc552a36066dfe3e1e7740aaeb88afe1c51c08cba86ff322f1f3175945b395",
+   "bare": "143436f440c0cbbf6adf4d4d1caf9b21968a3fb4766580a4f0290f6f915ed8ca"
+  },
+  "gathering.changed": {
+   "en": "3b0db0035ae651f02929adde4087f7db6379a567dbe18e942aa36c402529d76b",
+   "footer": "37cc552a36066dfe3e1e7740aaeb88afe1c51c08cba86ff322f1f3175945b395",
+   "bare": "559c992508c2625df535ca5e0315d8eebd4e4583093e1ff7933bad0ed1626d25"
+  },
+  "gathering.cancelled": {
+   "en": "ccce019a8d25aaf4950b12af1e28fff20cfd08c288395170d623cd16416e3e5b",
+   "footer": "06588063ace086dcfc98dd21aa100b6394d30204ef204a44ac517e3ae760e804",
+   "bare": "af6a46d114a36337a5179d97eb25ea075071a2e9ef9af8d4d7ba7d4e477cd4f7"
+  },
+  "gathering.waitlisted": {
+   "en": "8ce5685f9286ff3329dd241e526c01a1c8ec0793258922b6ead547736f6fddf9",
+   "footer": "06588063ace086dcfc98dd21aa100b6394d30204ef204a44ac517e3ae760e804",
+   "bare": "dfbdd7d61df51a7674feb34f94cf898ea78a2764768a2d9bd4e302515583e51d"
+  },
+  "gathering.promoted": {
+   "en": "7046b95a86c032b7ed137b7e2c990c330c0615afdced8a31184a13cc1dc1134e",
+   "footer": "06588063ace086dcfc98dd21aa100b6394d30204ef204a44ac517e3ae760e804",
+   "bare": "ea6fc6d5fa6848b6eac1b1e23e13852f1fb055da4bbf4347fab8460d8a595615"
+  },
+  "gathering.host_nudge": {
+   "en": "c7ae7328c73cd9a4905ce62c10bf9401b234d21745551b46889c866175237970",
+   "footer": "ecef3fdac5d1f1ebaf071eb38a38e2f8571a3ba77952c66b94c32027a381fb52",
+   "bare": "4ebd0509b82f22688f4f3a8467b6ebb244fdaecfd85d0deeabbea6c8b9b3c466"
+  },
+  "gathering.recap_came": {
+   "en": "ea85854f15879d4f2fc051d4a1920393b48e6dc6f69d84d3fd5cb7254cda8cb4",
+   "footer": "37cc552a36066dfe3e1e7740aaeb88afe1c51c08cba86ff322f1f3175945b395",
+   "bare": "6d0278760b07592557539abc0bb94e2d942cdd41e0291ab1cecb82f54e7f2f65"
+  },
+  "gathering.recap_missed": {
+   "en": "0395c4caf70aa88585f5af077d0ae344953439dd430950fda5b23b9e70a7d7c7",
+   "footer": "37cc552a36066dfe3e1e7740aaeb88afe1c51c08cba86ff322f1f3175945b395",
+   "bare": "817284637f5482d2d07fa1b2038d923b7bd0a24479d5216c01f6885d0f4a0468"
+  },
+  "poll.invite": {
+   "en": "bc36a21bf7abb8194b1d9a47b516fc40ff3f954b793881c23f0a44b31aa6e6b4",
+   "footer": "3d17de3ff24c2cc23be375f5ecaee0c5d8762a7b7cc77eaf939307030fbf02df",
+   "bare": "10ad6d6c9593b8ae3306621ebedff3546a98676a9d4baedf7b20b4d4d7e6f456"
+  },
+  "poll.locked": {
+   "en": "59a6142cc4f6210a16211042d2c2475ae296d51e9e4b59beed29efd75c4c3315",
+   "footer": "3d17de3ff24c2cc23be375f5ecaee0c5d8762a7b7cc77eaf939307030fbf02df",
+   "bare": "51643d6266ef2efbde602affdb17a8f1f0f5af166abf50f5e4ee58903303d429"
+  },
+  "poll.moved": {
+   "en": "c79891829ffcf0f667e7881dc7135f7e575594486e63a6f325b2795775aa463b",
+   "footer": "3d17de3ff24c2cc23be375f5ecaee0c5d8762a7b7cc77eaf939307030fbf02df",
+   "bare": "f395f3b41791432a183912c1aa7a98b0d1b6481ad8f88f1edb5d037fde1253a5"
+  },
+  "path.resident.welcome": {
+   "en": "cb2867dad5bb1b77b6b64ef77a4f31dcc367d9663f860defe9341396e6f12006",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "b5d5d1e64eeba60ff9dbf73395efed40738500c453f37cebd2e6978ef070b8b3"
+  },
+  "path.resident.first_step": {
+   "en": "f52fe0111873c4ddc2bdb08ebe30e63a1f62f56d224a9c22ccc691133da6a1d2",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "bfc342080aad19148e10b7de07f1ce3c20d103f970d0101e070b59e966e2def9"
+  },
+  "path.resident.meet_us": {
+   "en": "87a52fa903e7ca3cad28953e05c2a8303ead50b865242db0f9e4597825ce81e8",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "38c551b87d8a6d11ca5f2625d1e9e71228d4afd2609a406d83260747452e001b"
+  },
+  "path.resident.stories": {
+   "en": "9d1d4605f6adb4678fbb8d2a017fb425ef3f1d575c1eae03238f877bce1e24ea",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "155ed2999f868a6e4f150096f9b9a4cfda30d002aa7700f4a4c096de32ce497d"
+  },
+  "path.resident.check_in": {
+   "en": "b9ca3975df02dae8a65e6abd6f85b1f60eff9902b922b9e2a0877ac492dc3f05",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "bd458d3a29f5d6bc11985e7a93c465157504dc327a89553c6ee92b3badcc88d2"
+  },
+  "path.investor.welcome": {
+   "en": "b4001ee2d40fa8d304f34cdf695dd542c1df79d78d5cc548b892f3c601fc0388",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "281c4f2995095ec80a6122d5dcc0df72fc191c854bae9110517a4093f78c699a"
+  },
+  "path.investor.first_step": {
+   "en": "c63d5ea161b4e54d4505e6fd379ca7f9f7ff96afc1ac1083c803ad8a1d9249e9",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "fd3244e20e49c8fe6c05adddb340912ad74dda16115a850c1337a3135c415dba"
+  },
+  "path.investor.meet_us": {
+   "en": "c3778b80ecead57061403ee4b830a7371ad905c684a9de6d718b860d1021c149",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "d24c0f7943f7eebcc93cbdc2f4ea91bfe831193a6d54c7cc8021a50eab0f9a07"
+  },
+  "path.investor.stories": {
+   "en": "83d235b66f5e79cdffde8fab938753d23caedf67eba711c63b7a4c96d428618f",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "98cd588190ead5fc59dca8876f47283eb1ee1d675a499ea005c9138c2d1dd8a5"
+  },
+  "path.investor.check_in": {
+   "en": "514e2e48986430dc546149b805218ac2e033ff57f30eadede12b61374369b5c9",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "b65f31fac83bfc7bc2e0e3a393369c13a849e5c0a53696f6845b929e6aa7e18f"
+  },
+  "path.steward.welcome": {
+   "en": "1e16a72b43527dba935729da2f8ca9821d80c3552d4601df85940e4712964624",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "d7a1c3a70ebdd27a5e523d0bfbe7a1d08ad03771d9dbafdf06d3abc7433ac6af"
+  },
+  "path.steward.first_step": {
+   "en": "8b3ece6091733c70945151f28e85ad76319451162842083c730f1a3d36361abf",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "82dcd020c24d664d4c40b89568b292f452825b5d9f9b40a0cfb87ccc93994f0d"
+  },
+  "path.steward.meet_us": {
+   "en": "b0b0f90d7fc69fea0ab3833a36d4e201a728d0be28b1fa98799d1b30c4b7f8f9",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "5e210e4f9b15f68370d1064c9218f408f068a6f09a4f3106a2db1826439237cb"
+  },
+  "path.steward.stories": {
+   "en": "e4368d305e605a6f0a51592294f628add51f2a3d8a469ef455483ccd46cc402a",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "a6aa51ce206b3597bb2aeb425a5e7455024ce548931fa15631e8a31fd41e6600"
+  },
+  "path.steward.check_in": {
+   "en": "ddfa942d3316c694d96e704b86173db51bfcd1737d2a8d7b0a6c6e6e0e02165a",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "a2d5f36669eb07fe5203eae9cccaf777e834740726554864dda56471767a0483"
+  },
+  "path.prosperity-creator.welcome": {
+   "en": "277f3b4e52a40c8dedb2811178241dce2e3f0a7eff7994f3e4e1ea2a7c3b19f1",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "852c3645e298f322dcc5351b03fbe54b795d5396df994fceac90e0a41a50e76c"
+  },
+  "path.prosperity-creator.first_step": {
+   "en": "6fc2e8aa07f14a6c87a1304d4d7586368ca50961d64b804494d0c370315cbcf4",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "888bf80c1a6ae7dd782714e14d7cf460c0b483a2e89a07696e02241e71c10830"
+  },
+  "path.prosperity-creator.meet_us": {
+   "en": "73fd5ac286de7512812e4f4a682ab3a5caafb00a601dfe0d1e5e2404ff37c841",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "7252a6ed20a07b9c39507802cca15d71498f3e4d568b46e893ae63b994c42d86"
+  },
+  "path.prosperity-creator.stories": {
+   "en": "4c0037acea35a4d8ce93d76880ae4976016a715fc6a05b3ccd1d08f225e5c92f",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "2cc5ee28ac0e90206193769eea61c10285478772dc20bf7cb04556970e48601d"
+  },
+  "path.prosperity-creator.check_in": {
+   "en": "f5720f1ed0dfeaa6f110c6b31e2750c0fa2cbb628a1f935d7e34e234a5662ffd",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "adca3ce5576ea6138e432e74feb019a7013466dd8c9469356c8e2facb69895c0"
+  },
+  "member.welcome.day0": {
+   "en": "67c841ecba6fa4db4174b3dcae15761864a9ab236cb9c4bcec54c77ddd1fcbf8",
+   "footer": "2244cd4491e4bdcda7503cb2c273aa2d33aa821b8825c4e6a5aa8cb3e7baa1a2",
+   "bare": "54b60a7fc88feeb42d7c85a163c83983da163263c7824b88e9e2064cb8202837"
+  },
+  "member.welcome.first_quest": {
+   "en": "3f6e604f9094dfac1a8a126b9cb2c7e67ce16e215424eaeb170a304add07adc1",
+   "footer": "2244cd4491e4bdcda7503cb2c273aa2d33aa821b8825c4e6a5aa8cb3e7baa1a2",
+   "bare": "49a648e22350c315ff6b9ea5c9f9d07530a36077ffaac9c7248d5eb70702d0aa"
+  },
+  "member.welcome.meet_us": {
+   "en": "709749c14c1aeb970a743874660b7998e87ce279aa72ee0087064da326577cf1",
+   "footer": "2244cd4491e4bdcda7503cb2c273aa2d33aa821b8825c4e6a5aa8cb3e7baa1a2",
+   "bare": "1184e193ec0272631cd82dec542edf1675da6eb5000fa9ccad3c0bc856b16827"
+  },
+  "member.welcome.check_in": {
+   "en": "f0445f2e851ced2f6b4acdb0c8c70f55c7e8b970b6912c9a80d838c87978532e",
+   "footer": "2244cd4491e4bdcda7503cb2c273aa2d33aa821b8825c4e6a5aa8cb3e7baa1a2",
+   "bare": "ab5a725897e19001e47187ba7a70180068eb35badc2c334322029d8e07f2e8cd"
+  },
+  "joining.received": {
+   "en": "6bcbf0ca00f09ced0134ab76f424873b95208f8ccb36003c60dc2646ba69d0c7",
+   "footer": "08c8d489e16da9959c1299a95e1128aee783d6281efab9eb4a3f2495ea754efe",
+   "bare": "5abf4ce4be08c427f114e3b0aaac02023ee992d33638de830a982550bfb3ba5a"
+  },
+  "joining.meet_us": {
+   "en": "d842500bf2573abc64cb46d343d9c5bff2e5feefa4530299f4523044cddf8bb6",
+   "footer": "08c8d489e16da9959c1299a95e1128aee783d6281efab9eb4a3f2495ea754efe",
+   "bare": "675bb2752a83d9e561c6fa116d15c78a2ab8e5033ba6e19d421e8721aa759efe"
+  },
+  "joining.check_in": {
+   "en": "50930cb43625b34775cb3eb559f2ca35e6d2408806933edc763b916e20834970",
+   "footer": "08c8d489e16da9959c1299a95e1128aee783d6281efab9eb4a3f2495ea754efe",
+   "bare": "b814188dea8936e709a3dd1830945a0ab8b1ed9cff5b824279be1387f83acd8b"
+  },
+  "letters.confirm": {
+   "en": "9d036d65994a7309b0d387605b7b9745435741ecee195cb3b0ee3a1d0c024688",
+   "footer": "258855cd87931402edbca615785ef51529fc4ac3c14d12b33d495a28c7f7acaf",
+   "bare": "b118b58e6e6b1e795015963b47f6b6233e6231efb768671f222df7fb85296908"
+  },
+  "letter.layout": {
+   "en": "5d0d901b7caa5cbb5a1d4bc55d4e1e9a39b5a492b1f3cd6ebcea7593526f1ede",
+   "footer": "23af0275622005c511ec385c773b00b87697bed4ae88e78d6d100ec51b06a005",
+   "bare": "8e352506cb2c8efeed299f4be8626fd42640d30a156b448e2fdb45a4bb5f4c18"
+  },
+  "path.rung": {
+   "en": "cb6305f0ce29e481919d543d04a6431257c69d36a06f3ce6855deb8b8b0ab342",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "0d1adcd6f7473fd096c4c79c271ea29196e7f28a786112da3acf95e698e0e777"
+  },
+  "investor.packet": {
+   "en": "405c0c6c6c21cc85df6190059a410ac5b43eee86865969f281280fcc14c94af6",
+   "footer": "e836ccebc6d8998d05b0ae1e5910be24479c898b5225ec43fb07e318d11ed056",
+   "bare": "11f41e88806e511e8bd58b751b17b8038452507c9107658c035b37455f3798c5"
+  },
+  "investor.thanks": {
+   "en": "4307770b84bd2f0e30423ee0c8c2c236c23355268c2974617ce935187e412924",
+   "footer": "e836ccebc6d8998d05b0ae1e5910be24479c898b5225ec43fb07e318d11ed056",
+   "bare": "8521fb7e544c3339fb292d9ed914ffd16e3be8d25e6c7099cdd258417df5a6ab"
+  },
+  "path.beekeeper.welcome": {
+   "en": "815859d60270d49327758c12f98ee62282421afab15c2493e6367abe13eabfa2",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "36ce50a219694eb8bb2a3dbf65765ebfdfca3e3c475841e64db6b20b5d7df38a"
+  },
+  "path.beekeeper.first_step": {
+   "en": "48b2bc3e7cb64efaeca6d49ba71d7d3ee047af8cd958ab0b0dacd1c19c087c62",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "820f88f3c727fe97f60681f60de4f3820998aab2a6349c5cef7f4d0b2abb7549"
+  },
+  "path.beekeeper.meet_us": {
+   "en": "0e67f7aa834317b5ee424b90200f0391b58730fe0e52e9e4f450f05a0881e524",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "e2886ec116ecaa356277d558a0a4467a413e144a8e701757feed82f124407aef"
+  },
+  "path.beekeeper.stories": {
+   "en": "fc9ab74a8eb56a5967baf89c7230f6a7a79b7973f2542447596b05c23c143b9e",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "089a07c937accda4a599d173976b3dfbef79e61c5523643e5ad78179436bef5a"
+  },
+  "path.beekeeper.check_in": {
+   "en": "f13e070576733bae6506386a629ae859503f17e19f4d93cc5e44243c3540732f",
+   "footer": "a0322b7d3103adb753c707803b0a845a2c76ef8365971e8f09af99bf27361a79",
+   "bare": "0f4735f90b2e2d217422406e7a6c3a041dc6ab1f15221f5772b66b98c5b8be34"
+  }
+ },
+ "why": {
+  "lines": "3f1f9e650ff7305aa973c1c494c8780e21788e868f92aaa36e0e04be4d368849",
+  "keyFor": "84514a2ad6d3cc36583a9f4c2072cc344a13136105287a1dab98715d5637bb85"
+ },
+ "villageRows": {
+  "gathering.confirm": {
+   "case": "adopted-unedited",
+   "en": "940ebfc188d077ef78ee894bdc148fe6dd09ceb6aca60a3ee20b2c1ec0a0c8f0"
+  },
+  "gathering.reminder_day": {
+   "case": "edited",
+   "en": "7eb1a35b320013fe048d7c99f35168148e78cd4e1310bb57a46be9d7f01798b9"
+  },
+  "path.resident.welcome": {
+   "case": "edited",
+   "en": "56456b5a56d7079c3565dbf8f5f23a6ab66f0f1d6034fb7fb415423354a79e3e"
+  },
+  "member.welcome.day0": {
+   "case": "adopted-older",
+   "en": "37f804a4af5a34f3eeae677a1f6908c6ad7db09c1dc8294cc4f0a3af2bbc44b0"
+  }
+ }
+}

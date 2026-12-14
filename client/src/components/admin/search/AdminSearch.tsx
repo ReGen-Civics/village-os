@@ -29,6 +29,7 @@ import { adminSearchHref, controlsOn, rankAdminSearch, type AdminSearchEntry } f
 import { API_BASE, authHeaders } from "../adminApi";
 import type { NavGroup } from "../adminNavGroups";
 import { usePlaceEntries } from "./placeIndex";
+import { useCanEditWords } from "@/components/words/wordsSwitch";
 import { goTo, isSearchShortcut, readRecent, rememberPlace, rosterEntries, searchEntries, type RecentPlace } from "./adminSearchModel";
 
 type Row =
@@ -127,7 +128,33 @@ export default function AdminSearch({
   }, [open]);
 
   const people = useMemo(() => rosterEntries(roster ?? [], playersLine), [roster, playersLine]);
-  const all = useMemo(() => searchEntries(groups, [...(served ?? []), ...people], places), [groups, served, people, places]);
+  // Edit words, for an admin who may edit words: an address like every result (searching never acts). It is this page's
+  // own address with `?words=on`, which turns the switch on and is cleaned at once (words/EditWordsRoot.tsx).
+  const canEditWords = useCanEditWords();
+  const wordsEntry = useMemo<AdminSearchEntry | null>(() => {
+    if (!canEditWords) return null;
+    const params = new URLSearchParams(window.location.search);
+    params.set("words", "on");
+    return {
+      id: "edit-words",
+      kind: "outside",
+      title: t({ message: "Edit words", context: "admin search: the result that turns Edit words on" }),
+      help: t({ message: "Turn on Edit words, then tap any text on a page to change it.", context: "admin search: what the Edit words result does" }),
+      synonyms: [
+        t({ message: "change text", context: "admin search: another name people use for Edit words" }),
+        t({ message: "wording", context: "admin search: another name people use for Edit words" }),
+        t({ message: "typo", context: "admin search: another name people use for Edit words" }),
+        t({ message: "translate", context: "admin search: another name people use for Edit words" }),
+      ],
+      path: `${window.location.pathname}?${params.toString()}`,
+    };
+    // The page's address is read when the search opens, so the result lands back on the page the admin is on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEditWords, open, t]);
+  const all = useMemo(
+    () => searchEntries(groups, [...(served ?? []), ...people], wordsEntry ? [...places, wordsEntry] : places),
+    [groups, served, people, places, wordsEntry]
+  );
   const ranked = useMemo(() => (query.trim() ? rankAdminSearch(query, all, 12) : []), [query, all]);
   const best = ranked[0]?.kind === "page" ? ranked[0] : null;
   const jumps = useMemo(() => (best?.tab ? controlsOn(best.tab, all) : []), [best, all]);

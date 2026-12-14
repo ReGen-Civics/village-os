@@ -45,6 +45,7 @@ import { recentPages } from "@/lib/navVisits";
 import { usePathState } from "@/lib/usePath";
 import { sayPath } from "@shared/yourPath";
 import { pageTitleFor } from "@shared/pageTitles";
+import { pageNameIn } from "@/i18n/pageTitleWords";
 import { Firefly, SeasonMark } from "@/components/nav/joyDoors";
 import AccountCount from "@/components/nav/AccountCount";
 import { MenuFirefly } from "@/components/nav/menuFolders";
@@ -143,12 +144,12 @@ function Sheet({ entries, itemsOf, account, onClose, villageDefault, lit = null 
   // and a page shows once in the sheet (the menu's QA, 27 Nov 2026).
   const newcomer = useNewcomer();
   const rest: AccountLink[] = account.filter((a) => !onCards.includes(a.href));
-  // Recent: the last pages opened here, named as the menu names them, else by the page's own title.
+  // Recent: the last pages opened here, named as the menu names them, else by the page's own title in the reader's language.
   const named = new Map<string, string>();
   for (const e of entries) for (const l of isGroup(e) ? itemsOf(e) : [e]) named.set(l.href, l.label);
   for (const a of account) named.set(a.href, a.label);
   const [recent] = useState(() => (user ? recentPages([location.split(/[?#]/)[0] || "/", ...onCards], 4) : []));
-  const recentRows = recent.map((href) => ({ href, label: named.get(href) ?? pageTitleFor(href) })).filter((r) => r.label);
+  const recentRows = recent.map((href) => ({ href, label: named.get(href) ?? pageNameIn(pageTitleFor(href), i18n) })).filter((r) => r.label);
   // The greeting: the member's first name and their one next step (shared/yourPath.ts), as the root strip says it.
   const { path } = usePathState();
   const step = user && path && !path.visitor ? sayPath(path, i18n.locale).step : null;

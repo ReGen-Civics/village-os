@@ -7,6 +7,7 @@
 {"id":"job:redemption-reap","title":"redemption-reap","chain":"expireRedemptions (server/lib/redemptionStore.ts) > settleRedemption (server/lib/redemptionStore.ts) > postBurn (server/lib/redemptionStore.ts) > postTransfer (server/lib/ledger.ts)"},
 {"id":"job:seat-fee-settle","title":"seat-fee-settle","chain":"settleFinishedSeats (server/lib/eventSeats.ts) > postTransfer (server/lib/ledger.ts)"},
 {"id":"job:stay-nightly","title":"stay-nightly","chain":"runNightlyPosting (server/lib/stays.ts) > postNightsForStay (server/lib/stays.ts) > postGraceNightBurn (server/lib/ledger.ts)"},
+{"id":"job:usage-credit-expiry","title":"usage-credit-expiry","chain":"expireUsageCredits (server/lib/usageCredits.ts) > postTransfer (server/lib/ledger.ts)"},
 {"id":"route:DELETE /api/admin/events/:id","title":"Cancel an event","list":"opened-by-ruling","chain":"deleteGathering > removeGatheringRows > refundAllPlaces > refundPlace > postTransfer"},
 {"id":"route:DELETE /api/admin/players/:id","title":"Delete a player","list":"awaiting-instruction-check","chain":"anonymizeMember > runSweep > sweepSteps > releasePlacesOf > refundPlace > postTransfer"},
 {"id":"route:DELETE /api/events/:id/rsvp","title":"route:DELETE /api/events/:id/rsvp","list":"awaiting-instruction-check","chain":"withdrawRsvp > refundPlace > postTransfer"},

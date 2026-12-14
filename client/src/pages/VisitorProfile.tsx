@@ -8,9 +8,11 @@
  * a download of all of it, and delete. And the one way further: request an invitation to full
  * membership, which a steward answers in Admin, Portal visitors.
  */
-import { lazy, Suspense, useCallback, useEffect, useId, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { DoorOpen, Download, Trash2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
+import { getFormattingLocale } from "@/i18n/i18n";
+import { readerLanguage } from "@/lib/readerLanguage";
 import Layout from "@/components/Layout";
 import { useVillageName } from "@/hooks/useVillageName";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, FIELD, H1, H2, HINT, LABEL, LEDE, LINK, WORLD } from "@/components/journey/look";
@@ -24,14 +26,15 @@ import VisitorAboutYou from "@/components/visitor/VisitorAboutYou";
 // Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
 const FacesAsk = lazy(() => import("@/components/openProposal/FacesAsk"));
 
+/** A day in the language the visitor chose, never the browser's (Nikita's review, 9 Dec 2026: "Enviada el Dec 9, 2026"). */
 const when = (iso: string | null): string => {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { dateStyle: "medium" });
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(getFormattingLocale(), { dateStyle: "medium" });
 };
 
 export default function VisitorProfile() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const village = useVillageName();
   const ids = useId();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -49,16 +52,23 @@ export default function VisitorProfile() {
     setDetails({ name: p.name, whatsapp: p.whatsapp ?? "", link: p.link ?? "", interest: (INTERESTS as readonly string[]).includes(p.interest ?? "") ? (p.interest as Interest) : "" });
   }, []);
 
+  // Asked in the reader's language, so each application names its role the way the role pages do (9 Dec 2026).
+  const asked = readerLanguage(i18n.locale).headers as Record<string, string> | undefined;
+  const drawn = useRef(false);
+
   useEffect(() => {
     let live = true;
-    fetch("/api/visitor/me", { credentials: "same-origin" })
+    fetch("/api/visitor/me", { credentials: "same-origin", ...readerLanguage(i18n.locale) })
       .then(async (r) => {
         // The body is read on every answer, a refusal included: one left unread holds the request open.
         const body = (await r.json().catch(() => null)) as { profile?: Profile } | null;
         if (!live) return;
         if (r.status === 401) return setState("signed_out");
         if (body?.profile) {
-          take(body.profile);
+          // A language change reads it again for the role names; details being typed stay as they are.
+          if (drawn.current) setProfile(body.profile);
+          else take(body.profile);
+          drawn.current = true;
           setState("ready");
         } else setState("signed_out");
       })
@@ -66,7 +76,7 @@ export default function VisitorProfile() {
     return () => {
       live = false;
     };
-  }, [take]);
+  }, [take, i18n.locale]);
 
   // A link to a section (/visitor#applications) lands on it once the page is drawn: the page is empty while it loads,
   // so the browser's own jump on arrival finds nothing.
@@ -84,7 +94,7 @@ export default function VisitorProfile() {
     setBusy(true);
     setNote(null);
     try {
-      const res = await fetch(path, { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const res = await fetch(path, { method, credentials: "same-origin", headers: { "Content-Type": "application/json", ...asked }, body: body === undefined ? undefined : JSON.stringify(body) });
       const answer = (await res.json().catch(() => null)) as Record<string, any> | null;
       if (!res.ok) {
         setNote({ tone: "alert", text: answer?.message ?? failed() });
@@ -231,9 +241,9 @@ export default function VisitorProfile() {
                     <p className={HINT}>
                       {statusWords[a.status]} · {t({ message: `Sent ${when(a.sentAt)}`, context: "visitor profile: when an application was sent" })}
                     </p>
-                    {a.status === "confirmed" && a.id.startsWith("op-") && (
+                    {a.status === "confirmed" && a.id.startsWith("op-") && !!a.statusToken && (
                       <Suspense fallback={null}>
-                        <FacesAsk applicationRef={a.id} token="" />
+                        <FacesAsk applicationRef={a.id} token={a.statusToken} />
                       </Suspense>
                     )}
                     {a.status === "confirmed" && (

@@ -163,4 +163,8 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "How long a member has for their season review", context: "game variable season.review_window_days, label" }),
     description: msg({ message: "A member's season review is due in the last this-many days of the season: it opens this many days before the season's last day and is due on that day. 7 is the last week, so a season ending 20 March asks for it from 13 to 20 March (the lead's rule, 8 Dec 2026). The moon popover shows the window.", context: "game variable season.review_window_days, description" }),
   },
+  "gate.ai_note": {
+    label: msg({ message: "A factual AI note on each application, for the people reviewing", context: "game variable gate.ai_note, label" }),
+    description: msg({ message: "On, the people reviewing an application see a short factual note beside it: what the applicant wrote against the role card's requirements, each marked stated, not stated or unclear, what is missing, questions to ask in the conversation, and the same facts for everyone proposing for that role, in the order they arrived. It never votes, scores, ranks or recommends, and it reads only the application's own words, never a photo, a link, a voice or anybody's vote. Applicants never see it. Off, no note is written and none is shown.", context: "game variable gate.ai_note, description" }),
+  },
 };

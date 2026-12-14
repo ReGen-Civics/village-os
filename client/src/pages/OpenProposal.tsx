@@ -32,7 +32,8 @@ import { VoiceHeard, type ServedVoice } from "@/components/voice/VoiceHeard";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { i18n as appI18n } from "@lingui/core";
-import { APPLICANT_NOTE_MAX } from "@shared/applicantWords";
+import { APPLICANT_NOTE_MAX, type ApplicantLanguage } from "@shared/applicantWords";
+import GoodbyeLanguage, { NoteCount } from "@/components/openProposal/GoodbyeLanguage";
 import { CardSideBySide } from "@/components/openProposal/RoleCardBridge";
 import PieceSuggestionsReview from "@/components/roleCard/PieceSuggestionsReview";
 import CommitmentReview, { type CommitmentReviewData } from "@/components/openProposal/CommitmentReview";
@@ -70,12 +71,17 @@ import { DOOR, type DoorReason } from "@shared/openProposalDecide";
 import { type ConsentAnswer } from "@shared/roleProposalConsent";
 import { consentWords } from "@/components/roleProposal/consentWords";
 import { civilDayWords } from "@shared/seasonPlans";
-import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H2, HINT, LABEL, NOTE, QUIET, WORLD } from "@/components/journey/look";
+import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, EYEBROW, H2, HINT, LABEL, NOTE, QUIET, WORLD } from "@/components/journey/look";
 
 import { decideWords, useDecideWords } from "@/components/openProposal/decideWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
+import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/FactualNote";
+import OurReview, { type ServedReview } from "@/components/openProposal/OurReview";
+import { TypedEnglish, TypedEnglishWhere } from "@/components/openProposal/TypedEnglish";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
+import { useDecideHold } from "@/components/openProposal/decideHold";
+import UndoBar from "@/components/UndoBar";
 
 /** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
 const NOTES: TeamNotesClasses = {
@@ -90,6 +96,23 @@ const NOTES: TeamNotesClasses = {
   button: BTN_SECONDARY,
   alert: NOTE,
   live: HINT,
+};
+
+/** The factual note inside the team's notes (the lead, 9 Dec 2026), in the member look: one per role proposed for. */
+const FACTUAL: FactualNoteClasses = {
+  box: "grid gap-2 rounded-lg border border-dashed border-border p-3",
+  head: `flex flex-wrap items-center gap-2 ${LABEL}`,
+  ai: CHIP_SOFT,
+  line: HINT,
+  section: `mt-2 ${LABEL}`,
+  facts: "grid gap-1.5 text-sm",
+  fact: "font-semibold",
+  status: CHIP_SOFT,
+  words: "block break-words text-muted-foreground",
+  list: "grid list-disc gap-1.5 pl-5 text-sm",
+  tableWrap: "max-w-full overflow-x-auto rounded-xl border border-border",
+  table: "w-full min-w-[36rem] border-collapse text-left text-sm [&_td]:border-b [&_td]:border-border [&_td]:px-2 [&_td]:py-1.5 [&_th]:border-b [&_th]:border-border [&_th]:px-2 [&_th]:py-1.5",
+  alert: NOTE,
 };
 
 /** One proposal as the page reads it (`GET /api/governance/open-proposals/:id`). */
@@ -133,6 +156,8 @@ export interface ServedOpenProposal {
   faces?: ServedFaces | null;
   /** Their voice note, kept with their tick, for the people who decide it (shared/voiceNotes.ts). */
   voice?: ServedVoice | null;
+  /** The language they applied in ("es", "en"), for the people deciding only: Spanish answers offer "In English" on this device. */
+  writtenIn?: string | null;
   /** About you: references, facts and the check, for the deciders only. */
   aboutYou?: ServedAboutYou | null;
   /** The founding application's own answers, for the deciders only: the ways they got to know us, and a ramp-up asked for. */
@@ -153,8 +178,10 @@ export interface ServedOpenProposal {
   /** An agent proposed by its keeper (0374): what it is, who keeps it, its reach and how to switch it off. */
   agent?: ServedAgent | null;
   /** Our review (Phase A): where it stands, and the conversations an invitation opens, in order (deciders only). */
-  review?: { stage: "review" | "invited" | "not_invited"; conversations: Array<{ role: string; minutes: number }> } | null;
-  you: { mayEditTerms?: boolean; holdsThePower: boolean; own: boolean; mayAdopt: boolean; mayDecline: boolean; mayReview?: boolean; mayReissue: boolean; formerMember?: boolean };
+  /** The applicant's own language: where the goodbye letter's language choice starts. */
+  letterLanguage?: ApplicantLanguage;
+  review?: ServedReview | null;
+  you: { mayEditTerms?: boolean; holdsThePower: boolean; own: boolean; mayAdopt: boolean; mayDecline: boolean; mayReview?: boolean; mayReissue: boolean; formerMember?: boolean; readsSavedSplit?: boolean; readsTeamNotes?: boolean };
 }
 
 export interface ServedAgent {
@@ -168,6 +195,27 @@ export interface ServedAgent {
 }
 
 /** The page's heading for an agent's proposal: the agent never proposes itself, its keeper does. */
+/**
+ * ONE PART OF THE REVIEWER'S PAGE, folded or open (rehearsal village, finding 11, 10 Dec 2026). The page was 12,484 px
+ * at 1280: questions, every conversation's notes, both cards, the eight settings and the comments on one scroll. Each
+ * long part folds under its own name; the walkthrough's act stays first, and the decision panel beside it. The
+ * browser's own disclosure, so it costs no script and no icon, and a link to a part opens it.
+ */
+function Part({ id, title, open, children }: { id: string; title: string; open: boolean; children: ReactNode }) {
+  return (
+    <details id={id} open={open} className="scroll-mt-24 rounded-2xl border border-border" data-op-part={id}>
+      <summary className="min-h-11 cursor-pointer px-4 py-3 font-display text-lg font-bold text-foreground">{title}</summary>
+      <div className="grid gap-6 border-t border-border p-4">{children}</div>
+    </details>
+  );
+}
+
+/** Opens the part a jump link names, then lets the browser scroll to it. */
+const openPart = (id: string) => {
+  const el = document.getElementById(id);
+  if (el instanceof HTMLDetailsElement) el.open = true;
+};
+
 function AgentHeading({ name, roles }: { name: string; roles: string }) {
   const { t } = useLingui();
   return <>{t({ message: `${name}, an agent, proposed by its keeper for ${roles}`, context: "open proposal: an agent's proposal heading" })}</>;
@@ -287,6 +335,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const [notInviting, setNotInviting] = useState(false);
   // A note for the applicant, sent with an adoption or a decline.
   const [note, setNote] = useState("");
+  /** The goodbye letter's language, when the decider chose one (GoodbyeLanguage); else the applicant's own. */
+  const [goodbyeLang, setGoodbyeLang] = useState<ApplicantLanguage | null>(null);
   // Adopting while a setting is still being talked about asks once more (joining lane PR 4).
   const [knowsOpenTalks, setKnowsOpenTalks] = useState(false);
   // Every seat taken: adopting is for when a seat opens, chosen on purpose (audit B3).
@@ -295,6 +345,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const [anyway, setAnyway] = useState(false);
   // The newcomer's buddy, when the adopter picks one (the lead, 27 Nov 2026); empty is the welcoming role's holder.
   const [buddy, setBuddy] = useState("");
+  // Accept and Decline wait for Undo before anything is sent (components/openProposal/decideHold.ts).
+  const decideHeld = useDecideHold(p);
   const [aboveLimit, setAboveLimit] = useState(false);
 
   const load = useCallback(async () => {
@@ -318,7 +370,9 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const act = async (path: string, body?: Record<string, unknown>, withNote = false) => {
     setBusy(true);
     setSaid(null);
-    const payload = { ...(body ?? {}), ...(withNote && note.trim() ? { note: note.trim() } : {}) };
+    // The two goodbyes (decline, not invited) go in the language chosen beside them (GoodbyeLanguage), else the applicant's.
+    const goodbye = /\/(decline|not-invited)$/.test(path) && goodbyeLang ? { lang: goodbyeLang } : {};
+    const payload = { ...(body ?? {}), ...(withNote && note.trim() ? { note: note.trim() } : {}), ...goodbye };
     const answer = await ask<{ message?: string; invitation?: { link: string } | null; link?: string }>(path, "POST", Object.keys(payload).length ? payload : undefined);
     // What really became of the letter, for the Gate's Next act (QA P4-3).
     if (answer.ok) noteLetterAnswer(id, answer.data);
@@ -382,6 +436,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
 
   return (
     <Frame><div className={bare ? undefined : `${WORLD}`}>
+      {/* The page's own Undo bar; inside the Gate the garden's header draws it (Admin.tsx). */}
+      {bare ? null : <UndoBar world="sheet-night" />}
       <div className={`container max-w-3xl px-4 py-8${side ? " lg:max-w-6xl" : ""}`}>
         {back}
         {state === "loading" && (
@@ -444,6 +500,23 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               decideOnPage={!!side && p.status === "confirmed" && (p.you.mayAdopt || p.you.mayDecline || (!!p.you.mayReview && !!p.review))}
             />
 
+            {/* The page's parts by name, under the act (rehearsal finding 11): one press reaches each. */}
+            {!p.agent && (
+              <nav aria-label={t({ message: "Parts of this proposal", context: "open proposal: the list of the page's parts" })} className="flex flex-wrap gap-x-4 gap-y-2 text-sm" data-op-parts="">
+                {[
+                  { id: "op-part-words", label: t({ message: "Their words", context: "open proposal: a part of the page" }) },
+                  { id: "op-part-terms", label: t({ message: "Cards and terms", context: "open proposal: a part of the page" }) },
+                  ...(p.status === "confirmed" || p.status === "adopted" ? [{ id: "op-round", label: t({ message: "The circle", context: "open proposal: a part of the page" }) }] : []),
+                  ...(p.you.readsTeamNotes ? [{ id: "op-team-notes", label: t({ message: "The team's notes", context: "open proposal: the Gate card's comments on this page" }) }] : []),
+                  ...(side ? [{ id: "op-decide-panel", label: t({ message: "Decide", context: "open proposal: a part of the page" }) }] : []),
+                ].map((part) => (
+                  <a key={part.id} href={`#${part.id}`} onClick={() => openPart(part.id)} className="font-semibold text-foreground underline underline-offset-4" data-op-part-link={part.id}>
+                    {part.label}
+                  </a>
+                ))}
+              </nav>
+            )}
+
             {p.agent && <AgentView agent={p.agent} />}
 
             <section aria-labelledby="op-roles">
@@ -459,12 +532,15 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                       {r.circle && <span className="font-normal text-muted-foreground"> · {r.circle}</span>}
                     </p>
                     {r.note && <p className="mt-1 whitespace-pre-wrap break-words text-foreground">{r.note}</p>}
+                    {r.note && p.writtenIn === "es" && <TypedEnglish text={r.note} />}
                   </li>
                 ))}
               </ul>
             </section>
+            {!p.agent && (
+            <Part id="op-part-terms" title={t({ message: "Cards and terms", context: "open proposal: a part of the page" })} open={!!prefillFromSearch(window.location.search)}>
             {/* The two cards side by side, gaps named (Rye, 9 Nov 2026; components/openProposal/RoleCardBridge.tsx). */}
-            {!p.agent && <section aria-labelledby="op-cards" className="grid gap-3">
+            <section aria-labelledby="op-cards" className="grid gap-3">
               <div>
               <p className={EYEBROW}>{t({ message: "The cards", context: "open proposal: the kicker above the two cards side by side" })}</p>
               <h2 id="op-cards" className={`mt-1 ${H2}`}>
@@ -472,33 +548,39 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               </h2>
               </div>
               <CardSideBySide roles={p.roles} card={p.card ?? null} membershipAligned={!!p.membership?.aligned} />
-            </section>}
+            </section>
             {/* Beside each piece of the role card, what they would change, find missing or deliver (Rye, 14 Nov 2026). */}
-            {!p.agent && <PieceSuggestionsReview suggestions={p.pieceSuggestions} roles={p.roles} />}
-            {!p.agent && <CommitmentReview data={p.commitment} roles={p.roles} />}
+            <PieceSuggestionsReview suggestions={p.pieceSuggestions} roles={p.roles} />
+            <CommitmentReview data={p.commitment} roles={p.roles} />
             {/* One agreement per role when it names several (the lead, 17 Nov 2026): each priced on its own. */}
-            {!p.agent && (p.contractPrices?.length
+            {p.contractPrices?.length
               ? p.contractPrices.map((c) => <ContractPrice key={c.roleId} data={c.price} role={p.roles.find((r) => r.id === c.roleId)?.name ?? c.roleId} />)
-              : <ContractPrice data={p.contractPrice} />)}
+              : <ContractPrice data={p.contractPrice} />}
 
             {/* An agent is offered no pay, allowance or commitment (verify B153, B8): a person's terms never show for one. */}
-            {!p.agent && <HeldByThem applicationRef={p.id} />}
-            {p.offer && !p.agent && <TermsWeOffer offer={p.offer} mayEdit={!!p.you.mayEditTerms} savePath={`${base(p.id)}/terms`} onSaved={() => void load()} prefill={prefillFromSearch(window.location.search)} />}
+            {p.you.readsSavedSplit && <HeldByThem applicationRef={p.id} />}
+            {p.offer && <TermsWeOffer offer={p.offer} mayEdit={!!p.you.mayEditTerms} savePath={`${base(p.id)}/terms`} onSaved={() => void load()} prefill={prefillFromSearch(window.location.search)} />}
+            </Part>
+            )}
 
+            <Part id="op-part-words" title={t({ message: "Their words", context: "open proposal: a part of the page" })} open>
             <section aria-labelledby="op-words">
               <p className={EYEBROW}>{t({ message: "Why they propose", context: "open proposal: the kicker above why and what they would do" })}</p>
               <h2 id="op-words" className={`mt-1 ${H2}`}>
                 {DW.wordsHeading}
               </h2>
+              {p.writtenIn === "es" && <TypedEnglishWhere />}
               <dl className="mt-3 space-y-4">
                 <div>
                   <dt className="text-sm font-semibold text-foreground">{p.agent ? t({ message: "Why this agent, in its keeper's words", context: "open proposal: an agent's proposal" }) : DW.why}</dt>
                   <dd className="mt-1 whitespace-pre-wrap break-words text-foreground">{p.why}</dd>
+                  {p.writtenIn === "es" && <TypedEnglish text={p.why} />}
                 </div>
                 {p.aim && (
                   <div>
                     <dt className="text-sm font-semibold text-foreground">{DW.aim}</dt>
                     <dd className="mt-1 whitespace-pre-wrap break-words text-foreground">{p.aim}</dd>
+                    {p.writtenIn === "es" && <TypedEnglish text={p.aim} />}
                   </div>
                 )}
                 {p.founding && (
@@ -528,10 +610,11 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               </dl>
             </section>
 
-            <VoiceHeard voice={p.voice} />
+            <VoiceHeard voice={p.voice} typedIn={p.writtenIn} />
             <FacesView faces={p.faces} name={p.proposer ?? ""} />
             <AttachedView attached={p.attached} />
-            <AboutYouView about={p.aboutYou} />
+            <AboutYouView about={p.aboutYou} typedIn={p.writtenIn} />
+            </Part>
 
             {/* The circle's answer while it waits and once adopted. A declined one has no adoption to record, and its line says so above. */}
             {/* Decider calm: the one lit door, for a holder the circle asked who has not answered.
@@ -565,13 +648,14 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
 
             {/* The team's notes, the Gate card's comments, at every step (4b, the lead's upgrade of 30 Nov 2026): the same
                 readers as the card, and nothing at all for anyone else. Never sent to the applicant. */}
-            {!p.agent && (
-              <div data-op-team-notes="">
+            {!p.agent && p.you.readsTeamNotes && (
+              <div id="op-team-notes" className="scroll-mt-24" data-op-team-notes="">
                 <TeamNotes
                   cls={NOTES}
                   cardRef={p.id}
                   first={(p.proposer ?? "").trim().split(/\s+/)[0] || t({ message: "The applicant", context: "open proposal: the team's notes, the applicant unnamed" })}
                   quietWhenRefused
+                  lead={p.id.startsWith("op-") ? p.roles.map((r) => <FactualNote key={r.id} cardRef={p.id} roleId={r.id} cls={FACTUAL} />) : null}
                   title={<h2 className={H2}>{t({ message: "The team's notes", context: "open proposal: the Gate card's comments on this page" })}</h2>}
                 />
               </div>
@@ -605,7 +689,9 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                     busy={busy}
                     asking={notInviting}
                     onAsk={setNotInviting}
-                    onInvite={() => void act(`${base(p.id)}/invite`, undefined, true)}
+                    lang={goodbyeLang ?? p.letterLanguage ?? "en"}
+                    onLang={setGoodbyeLang}
+                    onInvite={(order) => void act(`${base(p.id)}/invite`, order ? { order } : undefined, true)}
                     onNotInvite={() => {
                       setNotInviting(false);
                       void act(`${base(p.id)}/not-invited`, undefined, true);
@@ -627,6 +713,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                         aria-describedby="op-note-help"
                         className="w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       />
+                      <NoteCount length={note.length} max={APPLICANT_NOTE_MAX} />
                       <p id="op-note-help" className="mt-1 text-sm text-muted-foreground">
                         {t`Optional. Plain text. They read it on their status page and in our email. It is part of their own proposal, and nobody else sees it.`}
                       </p>
@@ -649,7 +736,10 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                             type="button"
                             disabled={busy || adoptWaits}
                             aria-describedby={p.beforeAdopt && (p.beforeAdopt.conversations.length || p.beforeAdopt.seatsFull.length) ? "op-before-adopt" : undefined}
-                            onClick={() => void act(`${base(p.id)}/adopt`, { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(forASeat ? { whenASeatOpens: true } : {}), ...(anyway ? { confirmSkipped: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) }, true)}
+                            onClick={() => {
+                              const body = { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(forASeat ? { whenASeatOpens: true } : {}), ...(anyway ? { confirmSkipped: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) };
+                              decideHeld("adopt", () => void act(`${base(p.id)}/adopt`, body, true));
+                            }}
                             // One gold act on the page (QA round 2): before Agreement, adopting is not the act, so it stays plain.
                             className={stage === null || stage === "agreement" ? PRIMARY : SECONDARY}
                             data-adopt-gold={stage === null || stage === "agreement" ? "" : undefined}
@@ -679,13 +769,14 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                     ) : (
                       <div role="group" aria-label={DW.decline} className="mt-4 rounded-xl border border-border bg-card p-4">
                         <p className="text-foreground">{DW.declineAsk}</p>
+                        <div className="mt-3"><GoodbyeLanguage name="op-decline-lang" value={goodbyeLang ?? p.letterLanguage ?? "en"} onChange={setGoodbyeLang} /></div>
                         <div className="mt-3 flex flex-wrap gap-2">
                           <button
                             type="button"
                             disabled={busy}
                             onClick={() => {
                               setDeclining(false);
-                              void act(`${base(p.id)}/decline`, undefined, true);
+                              decideHeld("decline", () => void act(`${base(p.id)}/decline`, undefined, true));
                             }}
                             className="inline-flex min-h-[44px] items-center rounded-lg bg-destructive px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                           >
@@ -779,85 +870,6 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
         )}
       </div>
     </div></Frame>
-  );
-}
-
-/**
- * OUR REVIEW (Phase A), in the founding register: quiet, a gold rule, one
- * primary act. A decider invites the applicant to the conversations, which
- * open in the order the role names them, or sends the not-invited letter,
- * which asks once before it goes. The note rides with either answer.
- */
-function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotInvite }: {
-  review: NonNullable<ServedOpenProposal["review"]>;
-  note: string;
-  onNote: (v: string) => void;
-  busy: boolean;
-  asking: boolean;
-  onAsk: (v: boolean) => void;
-  onInvite: () => void;
-  onNotInvite: () => void;
-}) {
-  const DW = useDecideWords();
-  const { t } = useLingui();
-  const total = review.conversations.reduce((n, c) => n + c.minutes, 0);
-  return (
-    <div className="mt-3 space-y-5" data-our-review={review.stage}>
-      <p className="font-display text-xl leading-snug text-foreground">{DW.review.heading}</p>
-      <p className="leading-relaxed text-muted-foreground">{DW.review.line}</p>
-      <div className="border-t border-notice/40 pt-4">
-        <p className="text-sm font-semibold text-foreground">{DW.review.conversations}</p>
-        {review.conversations.length ? (
-          <ol className="mt-2 grid gap-1.5 text-foreground" data-review-conversations="">
-            {review.conversations.map((c, i) => (
-              <li key={i} className="flex items-baseline justify-between gap-3">
-                <span>{i + 1}. {c.role}</span>
-                <span className="shrink-0 text-sm text-muted-foreground">{t({ message: `${c.minutes} minutes`, context: "open proposal: our review, a conversation's length" })}</span>
-              </li>
-            ))}
-            <li className="text-sm text-muted-foreground">{t({ message: `${total} minutes in all`, context: "open proposal: our review, the conversations' total" })}</li>
-          </ol>
-        ) : (
-          <p className="mt-1 text-sm text-muted-foreground">{DW.review.noConversations}</p>
-        )}
-      </div>
-      <div className="border-t border-notice/40 pt-4" data-applicant-note-field="">
-        <label htmlFor="op-review-note" className="mb-2 block text-sm font-semibold text-card-foreground">
-          {t`A note for the applicant (they will see this)`}
-        </label>
-        <GrowingTextField
-          id="op-review-note"
-          rows={3}
-          maxLength={APPLICANT_NOTE_MAX}
-          value={note}
-          onChange={(e) => onNote(e.target.value)}
-          className="w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-      </div>
-      {!asking ? (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={onInvite} className={BTN_PRIMARY} data-review-invite="">
-            <Mail className="h-4 w-4" aria-hidden="true" />
-            {DW.review.invite}
-          </button>
-          <button type="button" disabled={busy} onClick={() => onAsk(true)} className={BTN_SECONDARY} data-review-not-invite="">
-            {DW.review.notInvite}
-          </button>
-        </div>
-      ) : (
-        <div role="group" aria-label={DW.review.notInvite} className="rounded-xl border border-border bg-card p-4">
-          <p className="text-foreground">{DW.review.notInviteAsk}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={onNotInvite} className={PRIMARY} data-review-not-invite-yes="">
-              {DW.review.notInviteYes}
-            </button>
-            <button type="button" onClick={() => onAsk(false)} className={SECONDARY}>
-              {DW.review.notInviteNo}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
 

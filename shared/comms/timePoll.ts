@@ -41,6 +41,7 @@
  * the host's editor read one copy of these rules and cannot drift apart.
  */
 import { civilParts, zonedTimeToUtc } from "../lunar";
+import { clockOfMinuteEs, isSpanishLocale, weeklyEs } from "./frameWords";
 import { gatheringWhen } from "./mergeFields";
 
 // ── The vocabulary ──────────────────────────────────────────────────────────
@@ -483,6 +484,7 @@ const ODD_SPACES = new RegExp(`[${String.fromCharCode(0x202f, 0x00a0)}]`, "g");
 
 /** "6:00 PM" for a minute of the day. */
 export function clockLabel(startMinute: number, locale = "en-US"): string {
+  if (isSpanishLocale(locale)) return clockOfMinuteEs(startMinute);
   const minute = Math.min(24 * 60 - 1, Math.max(0, Math.trunc(startMinute)));
   const at = new Date(Date.UTC(2000, 0, 2, Math.floor(minute / 60), minute % 60));
   return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(at).replace(ODD_SPACES, " ");
@@ -490,6 +492,7 @@ export function clockLabel(startMinute: number, locale = "en-US"): string {
 
 /** "Tuesdays at 6:00 PM". */
 export function weeklyLabel(slot: Pick<WeeklySlot, "weekday" | "startMinute">, locale = "en-US"): string {
+  if (isSpanishLocale(locale)) return weeklyEs(slot.weekday, slot.startMinute);
   const day = WEEKDAYS_PLURAL[((Math.trunc(slot.weekday) % 7) + 7) % 7];
   return `${day} at ${clockLabel(slot.startMinute, locale)}`;
 }

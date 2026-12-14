@@ -310,7 +310,7 @@ describe("admin_request with full access", () => {
     expect(second.result.isError).toBe(false);
     expect(h.order).toEqual(["audit", "dispatch PUT /api/admin/faqs/steward"]);
     // The holder's press is in the record as a fact, beside the agent's statement of the approval.
-    expect(h.audits).toEqual([{ method: "PUT", path: "/api/admin/faqs/steward", summary: args.summary, approvedBy: "The lead", approvalNote: approval.approvalNote, confirmed: { userId: "u-holder", at: "2026-11-30T12:00:00.000Z" } }]);
+    expect(h.audits).toEqual([{ method: "PUT", path: "/api/admin/faqs/steward", summary: args.summary, approvedBy: "The lead", approvalNote: approval.approvalNote, confirmed: { userId: "u-holder", at: "2026-11-30T12:00:00.000Z", id: h.yes.rows[0]!.id } }]);
     // The approval is the record, never the route's input.
     expect(h.calls[0]!.body).toEqual({ faqs: [{ q: "Who decides?", a: "The circle." }] });
   });

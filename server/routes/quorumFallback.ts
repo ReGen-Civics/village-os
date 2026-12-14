@@ -111,6 +111,7 @@ export function quorumFallbackListener(deps: Pick<AppDeps, "getPool" | "notify">
         title: `Open again: ${e.rerun.title}`,
         body: line,
         keySuffix: "rerun-open",
+        words: { key: "roll.openAgain", params: { title: e.rerun.title } },
       });
       return;
     }

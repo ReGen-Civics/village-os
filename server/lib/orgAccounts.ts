@@ -63,7 +63,7 @@ import {
   type OrgServiceLink,
 } from "../../shared/orgAccounts";
 import { balanceOf, balancesFor, postTransfer, refusalForMember, tokenDef, type TransferResult } from "./ledger";
-import { sendRefusal } from "./spending";
+import { providerPayRefusal } from "./spending";
 import { fromLedgerUnits } from "./economy";
 import { boolVar } from "./variables";
 import { accountEntryRows } from "../repos/tokenLedger";
@@ -279,7 +279,7 @@ export async function sendToOrg(
     return { ok: false, status: 403, ...refusalWords("org.payingVentureSAccountNot", "Paying a venture's account is not open in this village yet.") };
   }
   const slug = String(input.tokenType ?? "").trim();
-  const refusal = sendRefusal(slug);
+  const refusal = providerPayRefusal(slug); // usage credits may be spent here although they are never sent between members
   if (refusal) return { ok: false, status: 400, error: refusal };
   const n = Math.trunc(Number(input.amountMinor) || 0);
   if (n <= 0) return { ok: false, status: 400, ...refusalWords("common.howMuchSending", "How much are you sending?") };

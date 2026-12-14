@@ -1,5 +1,5 @@
 /**
- * Pay to be determined in the reader's language (client/src/lib/payTbdWords.ts): the English is the terms' own
+ * Open for negotiation (was "Pay to be determined" until 9 Dec 2026) in the reader's language (client/src/lib/payTbdWords.ts): the English is the terms' own
  * words, and es.po carries the Spanish under the same id.
  */
 import path from "node:path";
@@ -17,19 +17,19 @@ describe("payTbdWords", () => {
   it("says the terms' own English", () => {
     const en = setupI18n({ locale: "en", messages: { en: {} } });
     expect(payTbdLine(en)).toBe(PAY_TBD_WORDS);
-    expect(payHeadlineIn(PAY_TBD_WORDS, PAY_TBD_WORDS, en)).toBe("Pay to be determined");
+    expect(payHeadlineIn(PAY_TBD_WORDS, PAY_TBD_WORDS, en)).toBe("Open for negotiation");
     // Any other headline passes through as written.
     expect(payHeadlineIn("Between $1 and $2", PAY_TBD_WORDS, en)).toBe("Between $1 and $2");
   });
 
-  it("says Pago por definir in Spanish, from es.po", () => {
+  it("says Abierto a negociación in Spanish, from es.po", () => {
     // es.po with the pending es.d fragments folded in, as the build reads it, so a fold on main never changes the answer.
     const po: string = mergedPoText(path.resolve(__dirname, "../locales"), "es");
-    expect(po).toContain(`msgctxt "${CONTEXT}"\nmsgid "Pay to be determined"\nmsgstr "Pago por definir"`);
-    const id = generateMessageId("Pay to be determined", CONTEXT);
+    expect(po).toContain(`msgctxt "${CONTEXT}"\nmsgid "Open for negotiation"\nmsgstr "Abierto a negociación"`);
+    const id = generateMessageId("Open for negotiation", CONTEXT);
     expect((PAY_TBD as { id?: string }).id ?? id).toBe(id);
-    const es = setupI18n({ locale: "es", messages: { es: { [id]: "Pago por definir" } } });
-    expect(payTbdLine(es)).toBe("Pago por definir");
-    expect(payHeadlineIn(PAY_TBD_WORDS, PAY_TBD_WORDS, es)).toBe("Pago por definir");
+    const es = setupI18n({ locale: "es", messages: { es: { [id]: "Abierto a negociación" } } });
+    expect(payTbdLine(es)).toBe("Abierto a negociación");
+    expect(payHeadlineIn(PAY_TBD_WORDS, PAY_TBD_WORDS, es)).toBe("Abierto a negociación");
   });
 });

@@ -21,17 +21,19 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { gameFetch } from "@/lib/gameApi";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, COUNTER, HINT, LABEL, TEXTBOX } from "@/components/sessions/roomUi";
-import { roleTensionsUrl, TENSION_COPY, TENSION_LIMITS, TENSION_REFUSALS } from "@shared/roleTensions";
+import { roleTensionsUrl, TENSION_LIMITS } from "@shared/roleTensions";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { useRaiseTensionWords } from "./raiseTensionWords";
 
 /** The server's own sentence when it sent one, or the plain fallback. */
-const refusalOf = (body: unknown): string => {
+const refusalOf = (body: unknown, fallback: string): string => {
   const said = body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string" ? (body as { error: string }).error.trim() : "";
-  return said && /\s/.test(said) ? said : TENSION_COPY.sendFailed;
+  return said && /\s/.test(said) ? said : fallback;
 };
 
 export default function RaiseTension({ roleId, roleName, mayRaise: known }: { roleId: string; roleName: string; mayRaise?: boolean }) {
   const { user } = useAuth();
+  const W = useRaiseTensionWords();
   const [mayRaise, setMayRaise] = useState(known === true);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -73,7 +75,7 @@ export default function RaiseTension({ roleId, roleName, mayRaise: known }: { ro
   const send = async () => {
     if (busy) return;
     if (!text.trim()) {
-      setError(TENSION_REFUSALS.textEmpty);
+      setError(W.textEmpty);
       return;
     }
     setBusy(true);
@@ -82,12 +84,12 @@ export default function RaiseTension({ roleId, roleName, mayRaise: known }: { ro
       const res = await gameFetch(roleTensionsUrl(roleId), { method: "POST", body: JSON.stringify({ text }) });
       const reply = await res.json().catch(() => ({}));
       if (res.ok) {
-        toast.success(TENSION_COPY.sent);
+        toast.success(W.sent);
         setText("");
         setOpen(false);
-      } else setError(refusalOf(reply));
+      } else setError(refusalOf(reply, W.sendFailed));
     } catch {
-      setError(TENSION_COPY.sendFailed);
+      setError(W.sendFailed);
     } finally {
       setBusy(false);
     }
@@ -96,20 +98,20 @@ export default function RaiseTension({ roleId, roleName, mayRaise: known }: { ro
   return (
     <div className="pt-4 border-t border-border space-y-3" data-raise-tension={roleId}>
       {!open ? (
-        <button type="button" className={BTN_SECONDARY} aria-label={`${TENSION_COPY.raise}: ${roleName}`} onClick={() => setOpen(true)}>
-          {TENSION_COPY.raise}
+        <button type="button" className={BTN_SECONDARY} aria-label={`${W.raise}: ${roleName}`} onClick={() => setOpen(true)}>
+          {W.raise}
         </button>
       ) : (
         <div className="space-y-3">
           <p id={privacyId} className="text-sm font-semibold text-foreground">
-            {TENSION_COPY.privacy}
+            {W.privacy}
           </p>
           <div>
             <label htmlFor={boxId} className={LABEL}>
-              {TENSION_COPY.label}
+              {W.label}
             </label>
             <p id={hintId} className={`${HINT} mt-0.5`}>
-              {TENSION_COPY.hint}
+              {W.hint}
             </p>
             <GrowingTextField
               id={boxId}
@@ -122,7 +124,7 @@ export default function RaiseTension({ roleId, roleName, mayRaise: known }: { ro
               autoFocus
             />
             <p className={`${COUNTER} mt-1`}>
-              {TENSION_COPY.count(left)}
+              {W.count(left)}
             </p>
           </div>
           {error && (
@@ -132,10 +134,10 @@ export default function RaiseTension({ roleId, roleName, mayRaise: known }: { ro
           )}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void send()}>
-              {TENSION_COPY.send}
+              {W.send}
             </button>
             <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setOpen(false)}>
-              {TENSION_COPY.cancel}
+              {W.cancel}
             </button>
           </div>
         </div>

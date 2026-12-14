@@ -21,7 +21,7 @@ import { heldSplitsOf, type HeldSplit } from "../../shared/proposalCompare";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { openBodyOf, OPEN_PROPOSAL_STATUSES, type OpenProposalBody, type OpenProposalStatus } from "../../shared/openProposals";
 import { OPEN_INVITE_PREFIX, type OpenDecision } from "../../shared/openProposalDecide";
-import type { WrittenWords } from "../../shared/voiceNotes";
+import type { EnglishWords, WrittenWords } from "../../shared/voiceNotes";
 import { deleteReferencesOf } from "./applicantOnboarding";
 
 type Db = Pool | PoolConnection;
@@ -416,6 +416,7 @@ export const ANONYMISE_REMOVES = [
   "$.photo",
   "$.socials",
   "$.facesDeclined",
+  "$.aiNotes",
   "$.references",
   "$.backgroundCheck",
   "$.about",
@@ -703,6 +704,41 @@ export async function setVoiceWritten(pool: Pool, id: string, noteId: string, wo
   }
 }
 
+/**
+ * Keep an English version beside one recording's written words (shared/voiceNotes.ts `english`), only while those are
+ * still the words written down at `writtenAt`: "gone" when the proposal, its voice or the recording is not there,
+ * "moved" when the words were written down again or taken away meanwhile.
+ */
+export async function setVoiceEnglish(pool: Pool, id: string, noteId: string, writtenAt: string, english: EnglishWords): Promise<"kept" | "gone" | "moved"> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const p = await readOpenProposal(conn, id, true);
+    const voice = p?.body.voice;
+    if (!voice || ![...voice.notes, ...(voice.clips ?? [])].some((n) => n.id === noteId)) {
+      await conn.rollback();
+      return "gone";
+    }
+    const now = voice.written?.[noteId];
+    if (!now || now.at !== writtenAt) {
+      await conn.rollback();
+      return "moved";
+    }
+    const written = { ...(voice.written ?? {}), [noteId]: { ...now, english } };
+    const [result] = await conn.query<ResultSetHeader>(
+      "UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.voice.written', JSON_EXTRACT(?, '$')) WHERE id = ? AND JSON_EXTRACT(body_json, '$.voice') IS NOT NULL",
+      [JSON.stringify(written), id],
+    );
+    await conn.commit();
+    return Number(result.affectedRows ?? 0) === 1 ? "kept" : "gone";
+  } catch (e) {
+    await conn.rollback().catch(() => undefined);
+    throw e;
+  } finally {
+    conn.release();
+  }
+}
+
 /** Which of these proposals still keep their links and files: rows that exist and are not anonymised (Rye, 10 Nov 2026). */
 export async function proposalsKeepingFiles(db: Db, ids: readonly string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();
@@ -790,9 +826,32 @@ export async function setOpenProposalSocials(db: Db, id: string, socials: readon
 }
 
 /** Keep the photo the applicant sent (its bytes are already in the proposal's folder). True when the proposal took it. */
-export async function setOpenProposalPhoto(db: Db, id: string, photo: { id: string; kind: string; size: number; sha256: string }): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(`UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.photo', JSON_EXTRACT(?, '$')) ${FACES_LIVE}`, [JSON.stringify(photo), id]);
-  return r.affectedRows > 0;
+export async function setOpenProposalPhoto(pool: Pool, id: string, photo: { id: string; kind: string; size: number; sha256: string }): Promise<{ before: { id: string; kind: string } | null } | null> {
+  // One transaction on the row (Technical Operations' privacy review of #2414): the photo it replaces is read under the
+  // row's lock, so two uploads at the same moment queue, and each learns exactly which photo it took the place of.
+  // The caller deletes that one, so no file is left behind that nothing records.
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [rows] = await conn.query<RowDataPacket[]>(`SELECT JSON_EXTRACT(body_json, '$.photo') AS photo FROM open_role_proposals ${FACES_LIVE} FOR UPDATE`, [id]);
+    if (!rows.length) {
+      await conn.rollback();
+      return null;
+    }
+    const raw = rows[0].photo;
+    const was = typeof raw === "string" ? (JSON.parse(raw) as unknown) : raw;
+    const before = was && typeof was === "object" && typeof (was as { id?: unknown }).id === "string" && typeof (was as { kind?: unknown }).kind === "string"
+      ? { id: (was as { id: string }).id, kind: (was as { kind: string }).kind }
+      : null;
+    await conn.query(`UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.photo', JSON_EXTRACT(?, '$')) ${FACES_LIVE}`, [JSON.stringify(photo), id]);
+    await conn.commit();
+    return { before };
+  } catch (e) {
+    await conn.rollback().catch(() => undefined);
+    throw e;
+  } finally {
+    conn.release();
+  }
 }
 
 /** Record that the applicant declined one ask, so the page stops asking. True when the proposal took it. */
@@ -800,6 +859,19 @@ export async function declineOpenProposalFace(db: Db, id: string, which: "social
   const [r] = await db.query<ResultSetHeader>(
     `UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.facesDeclined', JSON_MERGE_PATCH(COALESCE(JSON_EXTRACT(body_json, '$.facesDeclined'), JSON_OBJECT()), JSON_OBJECT(?, ?))) ${FACES_LIVE}`,
     [which, at.toISOString(), id],
+  );
+  return r.affectedRows > 0;
+}
+
+/**
+ * Keep the neutral AI note for one role of a live, unanonymised proposal (shared/applicantNote.ts). The note goes with
+ * the rest when the proposal is anonymised (`$.aiNotes` in ANONYMISE_REMOVES). True when the proposal took it.
+ */
+export async function setOpenProposalAiNote(db: Db, id: string, roleId: string, kept: { note: unknown; version: string; at: string }): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.aiNotes', JSON_MERGE_PATCH(COALESCE(JSON_EXTRACT(body_json, '$.aiNotes'), JSON_OBJECT()), JSON_OBJECT(?, JSON_EXTRACT(?, '$')))) " +
+      "WHERE id = ? AND status IN ('confirmed', 'adopted') AND anonymised_at IS NULL",
+    [roleId, JSON.stringify(kept), id],
   );
   return r.affectedRows > 0;
 }

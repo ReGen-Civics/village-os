@@ -611,6 +611,11 @@ describe.skipIf(!configured)("applying, adopting and seating, on a real schema",
     // The application's term, not the old seating's (red team G1).
     expect(new Date(rows[0].term_ends_at).toISOString()).toBe((await readApplication(pool, a.body.id))!.termEndsAt.toISOString());
     expect(new Date(rows[0].term_ends_at).toISOString()).not.toBe("2029-03-01T00:00:00.000Z");
+    // THE STORED ENGLISH of the notice, word for word (`words` rides beside it and is held by the gate).
+    const told = h.notices.filter((n) => n.dedupeKey === `org-seat:${rows[0].id}`);
+    expect(told).toHaveLength(1);
+    const { words: _words, ...english } = told[0] as any;
+    expect(english).toEqual({ userId: "u-ana", type: "role_appointed", title: "Your role as Already mine was renewed on your new terms", body: null, link: expect.any(String), actorUserId: expect.anything(), dedupeKey: `org-seat:${rows[0].id}` });
   });
 
   it("one application over three seats seats all three on the same term", async () => {
@@ -624,6 +629,8 @@ describe.skipIf(!configured)("applying, adopting and seating, on a real schema",
       expect(rows, s).toHaveLength(1);
       expect(rows[0].application_id).toBe(a.body.id);
       ends.add(new Date(rows[0].term_ends_at).toISOString());
+      const told = h.notices.filter((n) => n.dedupeKey === `org-seat:${rows[0].id}`);
+      expect(told.map((n) => [n.userId, n.type, n.title, n.body])).toEqual([["u-ana", "role_appointed", `You took up the role of ${["Lead steward", "Platform steward", "Design facilitator"][seats.indexOf(s)]}`, null]]);
     }
     expect([...ends]).toEqual(["2029-09-30T00:00:00.000Z"]);
     expect(await seatingsHolding(pool, a.body.id)).toHaveLength(3);

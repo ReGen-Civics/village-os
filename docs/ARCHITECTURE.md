@@ -1751,9 +1751,14 @@ fork, but drop the row deliberately when you do it.
 
 ## 5. The standing invariants
 
-1. **Fiat flows IN only.** Tokens are never sold back for money; there is
-   no path out and adding one is not a setting — this is what keeps closed-
-   loop credits from becoming securities-shaped.
+1. **The exchange never sells a token back for money.** Money leaves only
+   through redemption: a hold, a payment made off the platform by a
+   `redemption.confirm` key holder, a confirmation with its reference, and
+   the tokens retired to `sys:redeemed`. Credit-kind tokens only, under a
+   per-cycle cap that fails closed. Credits cash out this way, backed one
+   for one by the village's reserve (the lead, 8 Dec 2026). This line said
+   "there is no path out" until then, which redemption had already made
+   untrue.
 2. **Hypha-governed tokens never trade and never move here.** The platform
    would otherwise quietly become the cap table's source of truth; refused
    in `validateLeg`, re-proven at every boot.

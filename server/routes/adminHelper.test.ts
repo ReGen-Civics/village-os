@@ -9,7 +9,7 @@
  */
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { register, DENIED_READS, HELPER_TOOLS, helperSystemPrompt, helperToolRunner, queueHeaders } from "./adminHelper";
+import { register, ACT_RULE_LINES, ACTS_ANSWER_SHAPE, DENIED_READS, HELPER_TOOLS, helperSystemPrompt, helperToolRunner, queueHeaders } from "./adminHelper";
 import { wireAssistant, ADMIN_HELPER_MODEL, ASSISTANT_MODES } from "../lib/assistant";
 import { GUIDE_DRAFT_HEADER, GUIDE_FILING_WORDS, isGuideDraft, readGuideTicket, signGuideFiling } from "../lib/guideFiling";
 import { speakingPromptLines, VOICE_LENGTH, VOICE_RULES } from "../lib/guideSpeaking";
@@ -815,16 +815,18 @@ describe("the rules the guide answers under", () => {
       expect(seraHelperQuestion({ ...q, rules: { wide: false, moneyDials: false } })).toBe(seraHelperQuestion(q));
     });
 
-    it("with the dock on swaps the two lines about money and selection for the wide ones, adds advise, and changes nothing else", () => {
+    it("with the dock on swaps the two lines about money and selection for the wide ones, adds advise and the acts on applications, and changes nothing else", () => {
       const off = helperSystemPrompt({ ...base, filing: true }).split("\n");
       const on = helperSystemPrompt({ ...base, filing: true, rules: OPEN }).split("\n");
       const gone = off.filter((line) => !on.includes(line));
       const came = on.filter((line) => !off.includes(line));
-      expect(gone).toHaveLength(3);
+      expect(gone).toHaveLength(4);
       expect(gone[0]).toContain("You cannot help with selection");
       expect(gone[1]).toContain("Money stays in the admin's hands");
-      expect(gone[2]).toContain('{"reply"');
-      expect(came).toHaveLength(7);
+      // Rye, 11 Dec 2026: with the dock on she prepares acts and letters for the person's press instead.
+      expect(gone[2]).toBe("- You cannot send email or messages for anyone. Say where the admin does it.");
+      expect(gone[3]).toContain('{"reply"');
+      expect(came).toHaveLength(11);
       expect(came[0]).toContain("You may explain and suggest on money, pay, votes and signatures");
       expect(came[0]).toContain("A person does every act");
       expect(came[1]).toContain('marked "proposable": true you may prepare with "propose"');
@@ -841,7 +843,8 @@ describe("the rules the guide answers under", () => {
       // A press that is a person's alone: she names it, and the server says what it moves (server/lib/guidePress.ts).
       expect(came[5]).toBe(pressPromptLines().rule);
       expect(came[5]).toContain("Never say yourself what it moves, how much, or where it goes.");
-      expect(came[6]).toBe(gone[2].replace(', "file": null or', `, "advise": null or {"key": "<setting key>", "value": "<the value you suggest, as text, or leave it out>", "why": "<one sentence>"}, ${pressPromptLines().shape}, "file": null or`));
+      expect(came.slice(6, 10)).toEqual(ACT_RULE_LINES);
+      expect(came[10]).toBe(gone[3].replace(', "file": null or', `, "advise": null or {"key": "<setting key>", "value": "<the value you suggest, as text, or leave it out>", "why": "<one sentence>"}, ${pressPromptLines().shape}, ${ACTS_ANSWER_SHAPE}, "file": null or`));
       // The prompt says the rules, and the server holds them: it reads the same whichever way the money dial stands.
       expect(helperSystemPrompt({ ...base, filing: true, rules: ADVISING })).toBe(helperSystemPrompt({ ...base, filing: true, rules: OPEN }));
     });

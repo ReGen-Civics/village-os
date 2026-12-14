@@ -1,0 +1,190 @@
+{
+ "note": "SHA-256 of the platform's Spanish words for each translated default email, and of what a Spanish-language reader gets from it through the real render path (the whole output with times in both languages resolved to Spanish, and the footer alone). One entry per translated template; each part of the email-words work adds its group and never moves an earlier entry (a pull request that changes a Spanish word says which and why). The English a reader gets is emailWords.english.hashes.json, unchanged. Written by server/lib/comms/emailWordsProof.ts, read by emailWords.spanishWords.test.ts. Every Spanish word is needs-native-review.",
+ "templates": {
+  "gathering.cancelled": {
+   "words": "11d591c28f6cd09e2533f087baa5b0be77173282bd859a2e8f86b81e183e2f56",
+   "es": "db6bcc02809ecaf5bf2395ae9371ab8c9e5650a786ca252331dcbaffd1c6b5ce",
+   "footer": "010c0b0b820e43f97a31fc92719d6a1f6bcc4ea72eeb16be7b072c02bb87014d"
+  },
+  "gathering.changed": {
+   "words": "34d70e6f660d53962300be2cef22a2683546f744876faa604a4c584283a9d3d0",
+   "es": "42bb1851d72a9c455e660058304a4b65094be878b3709cdf776a642a49801742",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.confirm": {
+   "words": "34d52fe12da9106b8c30f8673fcbef69911d22bf89ded055485fed0bc364b278",
+   "es": "969567e65db1b89eb2c0d515635c89ba0c98213ef8f723aa11f200b2e7d2d71e",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.guest_confirm": {
+   "words": "fab1c576c2fb2dab8cf50e12c4e6e3a4458aec9bcc356da91fb1b1ed5fa32564",
+   "es": "8b8c779a57f4d9827b292757dbf200671de629b390de2fb4bcc656eaf786b75c",
+   "footer": "a96936c442cfaf1e371120ccf881d63062f516bd38b631c8cd6b3e3238fd6380"
+  },
+  "gathering.host_nudge": {
+   "words": "6c276db7fdb75ecfbb4d75c17f658f0edf67e9b75a82d5932749658e2fdb0a40",
+   "es": "a63d3b43dee6fa0c823c0e90570fa5f771d5824ec02c7f2fca2a4bd33a1e2b5f",
+   "footer": "29b485be5dc7ae767bdf3b14af17d9e9b1ed3c7a8940da14a89c5ee3646f6fed"
+  },
+  "gathering.promoted": {
+   "words": "245763d006e4756c756af21d5cd688ff0ca67dd19ba8efcd1c6a45027ccddb65",
+   "es": "0dc076bc358dee998c2fe42b3c26aebd0932e91fd2d657b6f8e4bf83b202a0e6",
+   "footer": "010c0b0b820e43f97a31fc92719d6a1f6bcc4ea72eeb16be7b072c02bb87014d"
+  },
+  "gathering.recap_came": {
+   "words": "852491afc970c5977f52c77e80f9523b46835fcd2a19481177a6232c2548f33a",
+   "es": "901d2607c7f3fc34cbb1fb2f08cd346d1408d6d2d8774a38e13b047413954de5",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.recap_missed": {
+   "words": "506f17ebafc8ba1dacfbbbb581707579724145cb223a4a94c909c943286cce4f",
+   "es": "1bb7a97961e7b52f09d2d04ea72e3762a9b309fad63e2544ff382207b76146db",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.reminder_day": {
+   "words": "1da2a35c30e522cb3cb3527c171aa6068ae4d9330ed795f3a0d94c01c93fa84e",
+   "es": "bb6b618fbc4056e207529cb2320dd575e18663efa9d39d93068872a39d58397e",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.reminder_soon": {
+   "words": "59d10908e6f1d337e0df11e60dc1a985b86521988e55c1e8fdc0fcdd99d8d4cb",
+   "es": "be4c492853d215148c72474ad899612cac203aad95d85fcf09f66fbeae708081",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.waitlisted": {
+   "words": "82bf2103ff4696c6ef8d1b520a10f5372c2a9a1c6510afa09348ab0d8ebd1e43",
+   "es": "2353d95bbccda5d3ec85d53e44968c572c2bc49d5e0133d1512c90fa86683740",
+   "footer": "010c0b0b820e43f97a31fc92719d6a1f6bcc4ea72eeb16be7b072c02bb87014d"
+  },
+  "joining.check_in": {
+   "words": "8a347142522593761098491dc138951397251073a671fba316e95a00b87ae76a",
+   "es": "8f42df0dcf727e68f259fda2c9e7c520a17d880363e2d10a18f17156cf542a6d",
+   "footer": "a5e19906c62318ab2b0c25949725535900a3e188d81fd0e8c9880383f42bbffc"
+  },
+  "joining.meet_us": {
+   "words": "ba80438ec10644c9dd08d76a586872a4901e3512da1abb82a9cb53d6acf73a5a",
+   "es": "bbd9070f35fdfbe2fefbe56abff8c9e3a120789db4c16e9c57fc98a77e1cd76a",
+   "footer": "a5e19906c62318ab2b0c25949725535900a3e188d81fd0e8c9880383f42bbffc"
+  },
+  "joining.received": {
+   "words": "db3f659ed5bc3882074cc6f77578f84b3643fb9d8e5b20d9afb44e8e0afee782",
+   "es": "aca6d70ad51d76acead1eaf9f760802c9d1423881c6a432152504a2a773d76a9",
+   "footer": "a5e19906c62318ab2b0c25949725535900a3e188d81fd0e8c9880383f42bbffc"
+  },
+  "letters.confirm": {
+   "words": "9a97588e9c47a50e1810a07cd7fb8c4097bfa8b417c48112f7cda606bf199510",
+   "es": "b52fdd3dbed0917d1ef5d63c32b87d4b2e7960d5aae0f2b162c45f12c8d4ccce",
+   "footer": "9936439f338f2efc43904a9376b1bde5b237dbc40ed14957f7bf067716a353cd"
+  },
+  "member.welcome.check_in": {
+   "words": "6aed12261cdcce8a72df3919175970bafed7072533fbdd64906c2d6c90d3e37d",
+   "es": "cddf8e131179fdb60aaf76a2de8dbe1d8a9c00fd48a1985a967dfd174a155275",
+   "footer": "b03131e6da0e7992b45cdc0decaaa1cbd464be3c8e2403d7f24ff91015e397da"
+  },
+  "member.welcome.day0": {
+   "words": "b84d8da9b47098d7538c7c93fb4509039e2c89489f42f1520927fea6760fed8c",
+   "es": "4f08ef765cd375586d73c9814e520ae6b7e61c2ae97607d84a2d30e0866f197d",
+   "footer": "b03131e6da0e7992b45cdc0decaaa1cbd464be3c8e2403d7f24ff91015e397da"
+  },
+  "member.welcome.first_quest": {
+   "words": "5c6164f849c0dfb71067539a6e5c77983915e45dcc238dce688089bb9de954c6",
+   "es": "8ffa52ef98cec86f87687b59967bdc575064370d5baff6b333de9202e2b18b7b",
+   "footer": "b03131e6da0e7992b45cdc0decaaa1cbd464be3c8e2403d7f24ff91015e397da"
+  },
+  "member.welcome.meet_us": {
+   "words": "f05aa1bffc7cce5add262f63b025d8524d7bf6247c56feb1bcbf99a52847bd89",
+   "es": "1c0e28f63dd32a410deac4260ac7058a6c1cdade18f9f725b9ecab092c2879a4",
+   "footer": "b03131e6da0e7992b45cdc0decaaa1cbd464be3c8e2403d7f24ff91015e397da"
+  },
+  "path.prosperity-creator.check_in": {
+   "words": "4280e6962c52c2f6453a2b5566f69f7cf95c78e59994f32d9b821186664c3a1c",
+   "es": "7b8d061df9736b108ec9dc09667786fd492bd83f0c1adf4699f279a3e308e141",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.prosperity-creator.first_step": {
+   "words": "f0cc805b4ccf5a0bef7d851f443cc566fea623e3435bb2ccdc33451d40b65a5c",
+   "es": "6919b22c1893890038503640bddc061eab95b9ebc6418abebcc3dd4c4a61e0ae",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.prosperity-creator.meet_us": {
+   "words": "31e42824300af79e8a2b4ec842d9d7d5aa5f75390287c32480eebdd028a92e99",
+   "es": "0cdf157a79bee4f10d9fd6a4961a022605e69905d429c16f1cfc93aa9770ec9d",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.prosperity-creator.stories": {
+   "words": "498523c6b4304bef1a395a36df4fa6bd82b4bd4297e3bbfa7e713d5a39289be9",
+   "es": "cdc30cde756575c6a35b916e488a6ab9dd1f3f3626ba8d69c97bb7831c5692fd",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.prosperity-creator.welcome": {
+   "words": "c48a073ae5257dbb459f7954ef1f7dcbea78d5f96f1c906973b6694e9f11a67d",
+   "es": "f7655e141f9cafbcd1a0019bbe27bf70f2b10339adbe00672408c75f6d141bfe",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.resident.check_in": {
+   "words": "ff87f90c4b16f13d3a99a9492d66c497d7caafa27ec0477acd31c7c81ecfc8a2",
+   "es": "7c467f73773992f12121fe158b035efb4184d29dd96fbb138eaba6502becda7f",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.resident.first_step": {
+   "words": "49aad08d4788fd128e948eff86f340afaeafa423a766b0f4d7c639771c168d00",
+   "es": "6f5df316c844f0eff0550eedc5f0ad3d1792519496b0d38dd9717e9159b66403",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.resident.meet_us": {
+   "words": "cdc1702b7bf6bf3d5d23c194d6eea464d4b22a6f7e0978d70f41c47da69b6b63",
+   "es": "0f7be5a18c6b043b050adc5a5f54c7319ad8b0266d26858f538591702130385b",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.resident.stories": {
+   "words": "56873dd8c1ab2c297229b1f4fe87ca7fa8e8b96f8c08e159140ff99298756091",
+   "es": "5c865474fff050edb5d0f23801a522575180e849a9e4d764faa397598d5d2629",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.resident.welcome": {
+   "words": "4df885cde4058c3ecfe4199dab57bd950747489450b833c90b0bd68e6b64d147",
+   "es": "cda05fd4108a138b8c32d391c5daac1f197be0e7f92ff85f4e6a6b45eb2f8f69",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.steward.check_in": {
+   "words": "61453b4b8aab0d68801081bbb035b543de9ca6f66a0db77e764c5d57d9ea520b",
+   "es": "3ae1fd54e1a91cadefdf8988ab051ff24fb0e8092b33b105aedd979dc8b4a41b",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.steward.first_step": {
+   "words": "e009f11c9cfd482492c60eb208ec9c703322db2df629808d34d914d88b2fae8b",
+   "es": "e7c22906057ccc2a8ffd4fba2ef826779a1fb425b8c61c09fdaf3f009dc0d0f6",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.steward.meet_us": {
+   "words": "3abd7f489a8207c678c6b4a8b3bd9a0f340b65bc54ec32f727b72f957b7c2ca1",
+   "es": "553a64a5edb2ebbcf168894f936e007a71ec93437675dd314c2d19475884e412",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.steward.stories": {
+   "words": "c94673a49b9de0282b85bd13530442806040e260a8568518a361851b53717c6c",
+   "es": "048a11f6125cc2bc0dcdc9b0c41070fa5edaa810e8f6b99c089a8ce5a66ee174",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "path.steward.welcome": {
+   "words": "0384b3554ed5a7142caf36d4a7e7eeae4569505822817909c9d1b50757cb0da7",
+   "es": "cf57b97bef6f40b7031bd41a6223d9e9ffe1672cf1d2618a2f0fd05bc289f1af",
+   "footer": "531754e5db2f03016a1693d8881c2315de5250cad5cd919b73771b15836940a0"
+  },
+  "poll.invite": {
+   "words": "c4010a61aedc3e87343b1881bc147a0de2166c9029d2a2db0c6bb40740dc4ca7",
+   "es": "503ab69665c6fd70a7c633ddb77e723af9c2ed80b302a1cc14880d6c637072b2",
+   "footer": "7d9bb1ef3546b94dbc2a71d9a63b1ddb27e616266efaed4dfc0ad866b0a982e0"
+  },
+  "poll.locked": {
+   "words": "602ff9db9a2b82360265f85ad97788ad3f0d4722d836551725367fc1fe8dc0d8",
+   "es": "7608db21eb6cafdac8c5eda79861a67a9f3f770ffe63907f8ea7685274f52f8f",
+   "footer": "7d9bb1ef3546b94dbc2a71d9a63b1ddb27e616266efaed4dfc0ad866b0a982e0"
+  },
+  "poll.moved": {
+   "words": "c2df15cb3ed3756da5c64907c214d60716b7a28f5a3beef911c52af9bce7dea4",
+   "es": "2b5100431f733c52623ee885e63dd017af5adc93a51416277475e37ee15f6e21",
+   "footer": "7d9bb1ef3546b94dbc2a71d9a63b1ddb27e616266efaed4dfc0ad866b0a982e0"
+  }
+ }
+}

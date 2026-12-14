@@ -85,13 +85,17 @@ export function registerApplicantFaces(app: Express, deps: ApplicantFacesDeps): 
     return ref;
   }
 
-  /** What to ask now. Live proposals only: a decided or cleared one asks nothing. */
+  /**
+   * What to ask now. Waiting proposals only: a decided one (adopted included) or a cleared one asks nothing. After
+   * the yes the status page still asked "A photo of you, if you like" (rehearsal finding 13); the new member's photo
+   * is their profile's now.
+   */
   const faces = (byToken: boolean) => async (req: Request, res: Response) => {
     const ref = await own(req, res, byToken, "read");
     if (!ref) return;
     const p = await readOpenProposal(pool(), ref);
-    const live = !!p && (p.status === "confirmed" || p.status === "adopted");
-    res.set("Cache-Control", "private, no-store").json({ ask: live && p ? facesAskOf(p.body) : null });
+    const waiting = !!p && p.status === "confirmed";
+    res.set("Cache-Control", "private, no-store").json({ ask: waiting && p ? facesAskOf(p.body) : null });
   };
 
   const socials = (byToken: boolean) => async (req: Request, res: Response) => {
@@ -130,16 +134,18 @@ export function registerApplicantFaces(app: Express, deps: ApplicantFacesDeps): 
         const one = [{ originalname: file.originalname, buffer: file.buffer }];
         const checked = await checkApplicantPhoto(one);
         if (!checked.ok) return void res.status(checked.error === PHOTO_WORDS.photoTooBig ? 413 : 400).json({ error: checked.error, field: "photo" });
-        const before = (await readOpenProposal(pool(), ref))?.body.photo ?? null;
         const kept = await writeApplicantPhoto(dir, ref, one);
         if (!kept) return void res.status(400).json({ error: PHOTO_WORDS.photoUnreadable, field: "photo" });
         const fileOf = (p: { id: string; kind: string }) => path.join(dir, ref, `${p.id}.${p.kind}`);
-        if (!(await setOpenProposalPhoto(pool(), ref, kept))) {
+        const swapped = await setOpenProposalPhoto(pool(), ref, kept);
+        if (!swapped) {
           // The proposal closed meanwhile: keep nothing.
           await fs.promises.rm(fileOf(kept), { force: true });
           return void res.status(404).json(NOT_HERE);
         }
-        // A photo sent again takes the place of the one before, whose bytes go.
+        // A photo sent again takes the place of the one before, whose bytes go. The one before is read under the row's
+        // lock as it is replaced, so two uploads at once each remove exactly the photo they replaced, and none is left.
+        const before = swapped.before;
         if (before && before.id !== kept.id) await fs.promises.rm(fileOf(before), { force: true }).catch(() => undefined);
         res.json({ success: true, photo: true });
       } catch (e) {
