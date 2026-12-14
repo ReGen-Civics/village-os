@@ -52,6 +52,7 @@
  *
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
+import { keepCardUnshown, keepRoleNotes } from "../../shared/editKeepsUnshown";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { refuse, refuseWith } from "../lib/refuse";
@@ -1058,6 +1059,9 @@ export function register(app: Express, deps: Deps): void {
     keepIfNotSent(["socials"], ["socials"]);
     // The goals' words as the village wrote them, as a sent card keeps them.
     if (sent("card") && next.card) next.card = { ...next.card, serves: next.card.serves.map((x) => ({ ...x, goal: goals.get(x.goalId) ?? "" })) };
+    // What today's form never asks stays as it was: a card none of whose shown answers changed is the card it was, and
+    // a changed one carries the parts the form does not show (shared/editKeepsUnshown.ts).
+    if (sent("card") && next.card) next.card = keepCardUnshown(was.card, next.card, new Set(next.roles.map((r) => r.roleId)));
     // The same consent is the same consent: its date stays the day it was given.
     const consentWas = was.backgroundCheck?.consent;
     if (next.backgroundCheck?.consent && consentWas && next.backgroundCheck.consent.version === consentWas.version) next.backgroundCheck = { ...next.backgroundCheck, consent: consentWas };
@@ -1080,11 +1084,15 @@ export function register(app: Express, deps: Deps): void {
       const other = await store.waitingFromAddress(getPool(), emailKeyOf(stored.email ?? ""), added);
       if (other && other.id !== stored.id) return { ok: false, status: 409, error: "role_waiting", message: EDIT_REFUSALS.role_waiting };
     }
-    // A kept card names only the roles applied for now: what it said for a role taken off goes with the role.
+    // A card names only the roles applied for now: what it said for a role taken off goes with the role. This holds for
+    // a kept card and for a sent one stored as it was because nothing the form shows changed (shared/editKeepsUnshown.ts).
     const nowIds = new Set(next.roles.map((r) => r.roleId));
-    if (!sent("card") && next.card && next.card.roles.some((r) => !nowIds.has(r.roleId))) {
+    if (next.card && next.card.roles.some((r) => !nowIds.has(r.roleId))) {
       next.card = { ...next.card, roles: next.card.roles.filter((r) => nowIds.has(r.roleId)), serves: next.card.serves.filter((x) => !x.roleId || nowIds.has(x.roleId)) };
     }
+    // Each role's note, which today's form sends empty: kept as it was for each role still applied for. A role added
+    // has no note to keep, and a role taken off goes with its note (shared/editKeepsUnshown.ts).
+    next.roles = keepRoleNotes(was.roles, next.roles);
     const split = sent("paySplit") ? terms.value.paySplit.paySplit : was.paySplit;
     if (split) next.paySplit = split as OpenProposalBody["paySplit"];
     else delete next.paySplit;
