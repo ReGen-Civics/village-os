@@ -56,7 +56,7 @@ export function DeliveriesPart(props: PartProps) {
   byOffer.forEach((rows) => rows.sort((a, b) => a.row.dueOn.localeCompare(b.row.dueOn)));
   return (
     <section className="space-y-4" aria-labelledby="cp-deliveries-h" data-crowdpool-deliveries="">
-      <h3 id="cp-deliveries-h" className="font-display text-xl text-card-foreground">{t({ message: "Deliveries", context: "the Store, Crowdpool: a section" })}</h3>
+      <h3 id="cp-deliveries-h" tabIndex={-1} className="font-display text-xl text-card-foreground">{t({ message: "Deliveries", context: "the Store, Crowdpool: a section" })}</h3>
       <p className={HINT}>
         {t({ message: "Each part's schedule over the years. The person can say a part is delivered; a steward records it, and cash and goods take a second key from someone else. Only a confirmed delivery counts or earns village equity.", context: "the Store, Crowdpool: under deliveries" })}
       </p>
@@ -392,7 +392,7 @@ export function SharePart({ token, board, w, reload }: PartProps) {
   };
   return (
     <section className="space-y-6" aria-labelledby="cp-share-h" data-crowdpool-share="">
-      <h3 id="cp-share-h" className="font-display text-xl text-card-foreground">{t({ message: "Updates and sharing", context: "the Store, Crowdpool: a section" })}</h3>
+      <h3 id="cp-share-h" tabIndex={-1} className="font-display text-xl text-card-foreground">{t({ message: "Updates and sharing", context: "the Store, Crowdpool: a section" })}</h3>
 
       <div className={`${CARD} space-y-3`} data-crowdpool-updates={updates.length} data-late={late ? "yes" : "no"}>
         <h4 className="font-semibold text-foreground">{t({ message: "Updates to the co-founders", context: "the Store, Crowdpool: a group" })}</h4>

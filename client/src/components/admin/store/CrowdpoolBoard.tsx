@@ -68,7 +68,7 @@ export function OffersPart(props: PartProps) {
   const label = (f: QueueFilter) => (f === "all" ? t({ message: "Every offer", context: "the Store, Crowdpool: the queue's filter" }) : w.state[f]);
   return (
     <section className="space-y-4" aria-labelledby="cp-offers-h" data-crowdpool-offers="">
-      <h3 id="cp-offers-h" className="font-display text-xl text-card-foreground">{t({ message: "The offers", context: "the Store, Crowdpool: a section" })}</h3>
+      <h3 id="cp-offers-h" tabIndex={-1} className="font-display text-xl text-card-foreground">{t({ message: "The offers", context: "the Store, Crowdpool: a section" })}</h3>
       <p className={HINT}>{t({ message: "Oldest sent first. Each card shows the offer, how it stands against its place's minimum, and its log. Every answer carries a reason the person reads.", context: "the Store, Crowdpool: under the offers" })}</p>
       <ul className="flex flex-wrap gap-2">
         {QUEUE_FILTERS.map((f) => {
@@ -514,7 +514,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
   const ia = accept.ifAllConfirm;
   return (
     <section className="space-y-6" aria-labelledby="cp-shortlist-h" data-crowdpool-shortlist="">
-      <h3 id="cp-shortlist-h" className="font-display text-xl text-card-foreground">{t({ message: "The shortlist", context: "the Store, Crowdpool: a section" })}</h3>
+      <h3 id="cp-shortlist-h" tabIndex={-1} className="font-display text-xl text-card-foreground">{t({ message: "The shortlist", context: "the Store, Crowdpool: a section" })}</h3>
 
       <div className={`${CARD} space-y-3`} data-crowdpool-accept={accept.ok ? "open" : "shut"}>
         <h4 className="font-semibold text-foreground">{t({ message: "Accept all shortlisted offers", context: "the Store, Crowdpool: the accept all act" })}</h4>
@@ -737,7 +737,7 @@ export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
   };
   return (
     <section className="space-y-6" aria-labelledby="cp-confirm-h" data-crowdpool-confirm="">
-      <h3 id="cp-confirm-h" className="font-display text-xl text-card-foreground">{t({ message: "Confirmations", context: "the Store, Crowdpool: a section" })}</h3>
+      <h3 id="cp-confirm-h" tabIndex={-1} className="font-display text-xl text-card-foreground">{t({ message: "Confirmations", context: "the Store, Crowdpool: a section" })}</h3>
       <div className={`${CARD} space-y-2`} data-crowdpool-waiting={waiting.length}>
         <h4 className="font-semibold text-foreground">{t({ message: `Waiting on the person: ${waiting.length}`, context: "the Store, Crowdpool: accepted, not yet confirmed" })}</h4>
         {waiting.length === 0 ? (

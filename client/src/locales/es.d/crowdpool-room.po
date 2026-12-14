@@ -1133,6 +1133,12 @@ msgid "The offer does not reach that lot's own minimum, so that lot cannot be he
 msgstr "La oferta no alcanza el mínimo propio de ese lote, así que ese lote no se le puede reservar."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolRoom.tsx
+msgctxt "the Store, Crowdpool: the zone every date is written in, by its place (W11)"
+msgid "Every date and time here is in {place} time, the village's zone."
+msgstr "Cada fecha y hora de aquí está en hora de {place}, la zona horaria de la aldea."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoles.tsx
 msgctxt "the Store, Crowdpool: where a role part stands (S1)"
 msgid "{label}: {0}, term ends {1} (application {2} of the chain)."
@@ -4039,12 +4045,6 @@ msgstr "Espera el propio sí de la persona y la segunda llave"
 msgctxt "the Store, Crowdpool: what writing the agreement does"
 msgid "Keeps these words as a new version of the agreement. Each version is kept for good; people confirming from now on accept this one."
 msgstr "Guarda estas palabras como una versión nueva del acuerdo. Cada versión se guarda para siempre; quienes confirmen desde ahora aceptan esta."
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolRoom.tsx
-msgctxt "the Store, Crowdpool: the zone every date is written in"
-msgid "Every date and time here is in the village's zone, {zone}."
-msgstr "Cada fecha y hora de aquí está en la zona horaria de la aldea, {zone}."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolValue.tsx

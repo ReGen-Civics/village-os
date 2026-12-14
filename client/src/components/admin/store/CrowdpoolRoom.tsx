@@ -47,7 +47,7 @@ import {
   type Got,
 } from "./CrowdpoolApi";
 import { boardFigures, CHASE_KEYS, type BoardFigures, type ChaseKey } from "./CrowdpoolFigures";
-import { useCrowdpoolWords, whenText, type CrowdpoolWords } from "./CrowdpoolWords";
+import { useCrowdpoolWords, whenText, zonePlace, type CrowdpoolWords } from "./CrowdpoolWords";
 import { SettingsPart, StartCampaign } from "./CrowdpoolSetup";
 import { LotsPart } from "./CrowdpoolLots";
 import { ConfirmPart, OffersPart, ShortlistPart } from "./CrowdpoolBoard";
@@ -57,6 +57,8 @@ import "./CrowdpoolRoom.css";
 /** The room's parts, in the order the work goes. */
 export const PARTS = ["settings", "lots", "offers", "shortlist", "confirm", "deliveries", "chase", "share"] as const;
 export type PartKey = (typeof PARTS)[number];
+/** The id of a part's own heading (`cp-<part>-h`), which takes focus when the part is opened (W11). PURE. */
+export const partHeadingId = (part: PartKey): string => `cp-${part}-h`;
 export const partOf = (v: string | undefined): PartKey | null => (PARTS as readonly string[]).includes(v ?? "") ? (v as PartKey) : null;
 
 /** What every part is handed. */
@@ -208,9 +210,11 @@ export function BoardReady({ token, board, reload, firstPart = null }: { token: 
   const w = useCrowdpoolWords(board.settings.currency);
   const { t } = useLingui();
   const [part, setPart] = useState<PartKey>(firstPart ?? (fig.problems.length ? "settings" : "shortlist"));
+  // W11: a part link lands on the part. With no anchor of its own, focus goes to the part's heading, which brings it
+  // into view for a click, a keyboard and a screen reader alike.
   const go = useCallback((next: PartKey, anchor?: string) => {
     setPart(next);
-    if (anchor) setTimeout(() => document.getElementById(anchor)?.focus(), 0);
+    setTimeout(() => document.getElementById(anchor ?? partHeadingId(next))?.focus(), 0);
   }, []);
   const partWords: Record<PartKey, string> = {
     settings: t({ message: "Settings", context: "the Store, Crowdpool: a part of the room" }),
@@ -223,7 +227,7 @@ export function BoardReady({ token, board, reload, firstPart = null }: { token: 
     share: t({ message: "Updates and sharing", context: "the Store, Crowdpool: a part of the room" }),
   };
   const props: PartProps = { token, board, fig, w, reload, go };
-  const zone = board.campaign.timeZone;
+  const place = zonePlace(board.campaign.timeZone);
   return (
     <div className="space-y-6" data-crowdpool-board="">
       <section className="space-y-2" aria-labelledby="cp-campaign-h">
@@ -236,7 +240,7 @@ export function BoardReady({ token, board, reload, firstPart = null }: { token: 
         </div>
         <p className={HINT} data-crowdpool-zone={board.campaign.zoneKnown ? "village" : "utc"}>
           {board.campaign.zoneKnown
-            ? t({ message: `Every date and time here is in the village's zone, ${zone}.`, context: "the Store, Crowdpool: the zone every date is written in" })
+            ? t({ message: `Every date and time here is in ${place} time, the village's zone.`, context: "the Store, Crowdpool: the zone every date is written in, by its place (W11)" })
             : t({ message: "Every date and time here is in UTC: the campaign's read does not name the village's zone yet.", context: "the Store, Crowdpool: the zone is not served yet" })}
         </p>
       </section>
@@ -370,7 +374,7 @@ function ChasePart({ board, fig, w, go }: PartProps) {
   const isOffers = open === "answer" || open === "person";
   return (
     <section className="space-y-4" aria-labelledby="cp-chase-h" data-crowdpool-chase="">
-      <h3 id="cp-chase-h" className="font-display text-xl text-card-foreground">{t({ message: "Chase lists", context: "the Store, Crowdpool: a section" })}</h3>
+      <h3 id="cp-chase-h" tabIndex={-1} className="font-display text-xl text-card-foreground">{t({ message: "Chase lists", context: "the Store, Crowdpool: a section" })}</h3>
       <p className={HINT}>{t({ message: "Saved filters over the same offers and deliveries the rest of the room reads, so each count matches the board.", context: "the Store, Crowdpool: under chase lists" })}</p>
       <ul className="flex flex-wrap gap-2">
         {CHASE_KEYS.map((key) => (

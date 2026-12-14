@@ -52,7 +52,7 @@ export function LotsPart(props: PartProps) {
   };
   return (
     <section className="space-y-6" aria-labelledby="cp-lots-h" data-crowdpool-lots="">
-      <h3 id="cp-lots-h" className="font-display text-xl text-card-foreground">{t({ message: "Lots", context: "the Store, Crowdpool: a section" })}</h3>
+      <h3 id="cp-lots-h" tabIndex={-1} className="font-display text-xl text-card-foreground">{t({ message: "Lots", context: "the Store, Crowdpool: a section" })}</h3>
 
       <div className={`${CARD} space-y-3`} data-crowdpool-masterplan={plan.phase === "ready" ? (plan.body.masterplan ? "kept" : "none") : plan.phase}>
         <h4 className="font-semibold text-foreground">{t({ message: "The masterplan", context: "the Store, Crowdpool: a group" })}</h4>
