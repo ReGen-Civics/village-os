@@ -16,7 +16,7 @@ import type { MoneyInRow } from "./repos/moneyIn";
 import { canonicalJson } from "../shared/canonicalJson";
 import { fingerprintInput } from "../shared/moneyIn";
 import { EARNED_EQUITY, keys, villageId } from "./lib/economy";
-import { ISSUE_ATTEMPTS, ISSUED_READ_BATCH, declinedMoneyInAmong, issuedMoneyInAmong, reversedMoneyInAmong, signOffMoneyIn } from "./lib/moneyIn";
+import { ISSUE_ATTEMPTS, ISSUED_READ_BATCH, declinedMoneyInAmong, disownedMoneyInAmong, issuedMoneyInAmong, reversedMoneyInAmong, signOffMoneyIn } from "./lib/moneyIn";
 
 const h = vi.hoisted(() => {
   type Row = Record<string, any>;
@@ -399,6 +399,29 @@ describe("which of these were declined: the twin reader for FLOW's heal (K39 e),
     expect(out.map((r) => r.id)).toEqual(ids.filter((id) => id.endsWith("5")));
     expect(out[0]).toEqual({ id: "r-5", endedAt: "2026-12-14T07:15:00.000Z" });
     expect(await declinedMoneyInAmong(pool as unknown as Pool, [])).toEqual([]);
+    expect(asked).toHaveLength(3);
+  });
+});
+
+describe("which of these their person disowned: the twin reader for FLOW's heal (K39 e), no database", () => {
+  it("asks in batches with the disowned filter in the database, each id once, and gives when each ended", async () => {
+    const asked: Array<{ sql: string; args: unknown[] }> = [];
+    const ended = new Date("2026-12-14T08:40:00Z");
+    const pool = {
+      async query(sql: string, args: unknown[]) {
+        asked.push({ sql, args });
+        // Every id ending in 9 was disowned.
+        return [args.filter((id) => String(id).endsWith("9")).map((id) => ({ id, ended_at: ended }))];
+      },
+    };
+    const ids = Array.from({ length: 1_003 }, (_, i) => `r-${i}`);
+    const out = await disownedMoneyInAmong(pool as unknown as Pool, [...ids, "r-9", "", "r-19"]);
+    expect(asked.map((q) => q.args.length)).toEqual([ISSUED_READ_BATCH, ISSUED_READ_BATCH, 3]);
+    for (const q of asked) expect(q.sql).toMatch(/WHERE status = 'disowned' AND id IN \(/);
+    expect(asked.flatMap((q) => q.args)).toEqual(ids);
+    expect(out.map((r) => r.id)).toEqual(ids.filter((id) => id.endsWith("9")));
+    expect(out[0]).toEqual({ id: "r-9", endedAt: "2026-12-14T08:40:00.000Z" });
+    expect(await disownedMoneyInAmong(pool as unknown as Pool, [])).toEqual([]);
     expect(asked).toHaveLength(3);
   });
 });
