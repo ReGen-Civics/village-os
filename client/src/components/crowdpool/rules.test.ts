@@ -4,11 +4,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { i18n } from "@lingui/core";
-import { PREFERRED_LOTS_MAX, REFUSALS, type RefusalCode } from "@shared/crowdpool";
+import { PREFERRED_LOTS_MAX, REFUSALS, lotMinimumMinor, type Lot, type RefusalCode } from "@shared/crowdpool";
 import { lotSettings } from "@shared/crowdpool/__fixtures__/campaign";
 import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
 import { crowdpoolIsOn, portalDestination } from "./doors";
-import { refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type RefusalFacts } from "./words";
+import { categoryAsksMore, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, villageToday, zonePlace } from "./format";
 import { FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
@@ -313,5 +313,33 @@ describe("a category's description through the read (K34, contract v1.2.13)", ()
     expect(s.categories[0]?.description).toBe("A line of the village's own.");
     expect(s.categories[1] && "description" in s.categories[1]).toBe(false);
     expect(s.categories[2] && "description" in s.categories[2]).toBe(false);
+  });
+});
+
+describe("a category's minimum and a lot's own (walk 2, W9 and W10)", () => {
+  const category = (id: string) => lots.categories.find((c) => c.id === id)!;
+  const lot = (id: string) => lots.lots.find((l) => l.id === id)!;
+
+  it("a category says \"from\" only when a live lot in it asks more than the category's minimum", () => {
+    // The fixture prices A3 on its own above its category (R9); category B's lots ask the category's.
+    expect(lotMinimumMinor(lot("a3"), lots.categories)).toBeGreaterThan(category(CAT_A).minimumMinor);
+    expect(categoryAsksMore(category(CAT_A), lots)).toBe(true);
+    expect(categoryAsksMore(category("cat-b"), lots)).toBe(false);
+    // A lot priced below its category, or at the category's own figure, asks no more.
+    const b = category("cat-b").minimumMinor;
+    const lower = { ...lots, lots: lots.lots.map((l) => (l.id === "b1" ? { ...l, minimumMinor: b - 100 } : l.id === "b2" ? { ...l, minimumMinor: b } : l)) };
+    expect(categoryAsksMore(category("cat-b"), lower)).toBe(false);
+    // A draft lot never counts: the public never sees it (R23).
+    const draft: Lot = { id: "b9", label: "B9", categoryId: "cat-b", minimumMinor: b * 2, placeRef: null, source: "hand", confirmed: false };
+    expect(categoryAsksMore(category("cat-b"), { ...lots, lots: [...lots.lots, draft] })).toBe(false);
+    expect(categoryAsksMore(category("cat-b"), { ...lots, lots: [...lots.lots, { ...draft, confirmed: true }] })).toBe(true);
+  });
+
+  it("a lot's own minimum is the contract's figure where it differs from its category's, and null where it does not", () => {
+    expect(lotOwnMinimumMinor(lot("a3"), lots.categories)).toBe(lotMinimumMinor(lot("a3"), lots.categories));
+    expect(lotOwnMinimumMinor(lot("a1"), lots.categories)).toBeNull();
+    expect(lotOwnMinimumMinor({ ...lot("a1"), minimumMinor: category(CAT_A).minimumMinor }, lots.categories)).toBeNull();
+    expect(lotOwnMinimumMinor({ ...lot("a1"), minimumMinor: 100 }, lots.categories)).toBe(100);
+    expect(lotOwnMinimumMinor({ ...lot("a1"), categoryId: "no-such-category" }, lots.categories)).toBeNull();
   });
 });
