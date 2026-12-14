@@ -75,6 +75,7 @@ export const CROWDPOOL_LETTERS = [
   "offers-open",
   "holder-confirm",
   "value-changed",
+  "add-on-answered",
 ] as const;
 export type CrowdpoolLetterEvent = (typeof CROWDPOOL_LETTERS)[number];
 
@@ -140,7 +141,12 @@ export type LetterDetails =
    * K35 (a): a steward changed a value in the offer before the person confirmed it. `mark` is the offer's value version
    * (`valueChangeMark`), so a new change is a new letter and the same change told twice is one.
    */
-  | { event: "value-changed"; mark: string };
+  | { event: "value-changed"; mark: string }
+  /**
+   * A steward answered an add-on the person made (ENGINE's `add-on-answered`). The part by its kind and the person's own
+   * unit word, never a figure. `mark` is `addOnAnswerMark`'s: one letter per add-on answer.
+   */
+  | { event: "add-on-answered"; mark: string; answer: "accepted" | "declined"; part: { kind: string; unit: string | null } };
 
 export interface CrowdpoolLetterInput {
   /** The offer the letter is about. For `offers-open`, the campaign id (the interest list holds no offer). */
@@ -300,6 +306,20 @@ function wordsEn(i: CrowdpoolLetterInput): Words {
         body: [`You asked to hear when ${t} opens. It is open now, and you can make your offer:`],
         action: "Make my offer",
       };
+    case "add-on-answered": {
+      const what = addOnName(d.part, "en");
+      return d.answer === "accepted"
+        ? {
+            subject: `Your add-on was accepted: ${t}`,
+            body: [`A steward accepted what you added to your offer to ${t} (${what}). It now counts toward your offer.`, "Your status page shows your offer as it stands now:"],
+            action: "See my offer",
+          }
+        : {
+            subject: `About your add-on: ${t}`,
+            body: [`A steward declined what you added to your offer to ${t} (${what}). It counts toward nothing, and the rest of your offer stays as it is.`, "Your status page shows your offer as it stands now:"],
+            action: "See my offer",
+          };
+    }
     case "value-changed":
       return {
         subject: `A value in your offer changed: ${t}`,
@@ -325,6 +345,16 @@ function partEs(kind: string, unit: string | null): string {
   if (kind === "cash") return "Un pago";
   if (u) return `La entrega (${u})`;
   return `Su entrega de ${KIND_ES[kind] ?? kind}`;
+}
+
+/** What an add-on is called in a letter: the person's own unit word when they gave one, else its kind. Never a figure. */
+const ADD_ON_KIND: Record<MailLanguage, Record<string, string>> = {
+  en: { role: "a role", cash: "a payment", knowledge: "knowledge", connections: "connections", other: "other help", equipment: "equipment", land: "land", materials: "materials" },
+  es: { role: "un rol", cash: "un pago", ...KIND_ES },
+};
+function addOnName(part: { kind: string; unit: string | null }, lang: MailLanguage): string {
+  const u = String(part.unit ?? "").trim();
+  return u || ADD_ON_KIND[lang][part.kind] || part.kind;
 }
 
 /** The same letters in Spanish (usted), in the words the members' crowdpool page uses. */
@@ -426,6 +456,20 @@ function wordsEs(i: CrowdpoolLetterInput): Words {
         body: [`Pidió que le avisáramos cuando abriera ${t}. Ya está abierto y puede hacer su oferta:`],
         action: "Hacer mi oferta",
       };
+    case "add-on-answered": {
+      const what = addOnName(d.part, "es");
+      return d.answer === "accepted"
+        ? {
+            subject: `Su añadido fue aceptado: ${t}`,
+            body: [`Un custodio aceptó lo que usted añadió a su oferta para ${t} (${what}). Ahora cuenta para su oferta.`, "Su página de estado muestra su oferta tal como está ahora:"],
+            action: "Ver mi oferta",
+          }
+        : {
+            subject: `Sobre su añadido: ${t}`,
+            body: [`Un custodio rechazó lo que usted añadió a su oferta para ${t} (${what}). No cuenta para nada, y el resto de su oferta queda como está.`, "Su página de estado muestra su oferta tal como está ahora:"],
+            action: "Ver mi oferta",
+          };
+    }
     case "value-changed":
       return {
         subject: `Cambió un valor en su oferta: ${t}`,
@@ -480,6 +524,7 @@ function markOf(d: LetterDetails): string | null {
   if (d.event === "offers-open") return d.emailKey;
   if (d.event === "holder-confirm") return d.mark;
   if (d.event === "value-changed") return d.mark;
+  if (d.event === "add-on-answered") return d.mark;
   return null;
 }
 
@@ -562,6 +607,8 @@ export type CrowdpoolActEvent =
   | { kind: "offers-accepted"; campaignId: string; offerIds: string[] }
   | { kind: "place-offered"; campaignId: string; offerId: string }
   | { kind: "holder-confirm-requested"; campaignId: string; offerId: string; holderRef: string; email: string; name: string | null; token: string }
+  /** A steward accepted or declined an add-on (ENGINE's act): the person hears of it, in every state. */
+  | { kind: "add-on-answered"; campaignId: string; offerId: string; partId: string; answer: "accepted" | "declined" }
   /** K35 (a): a steward changed a value in an offer its person has not yet confirmed (ENGINE's act at f04d6221). */
   | { kind: "offer-value-changed"; campaignId: string; offerId: string; partId?: string; state?: OfferState; valueVersion?: string }
   | { kind: string; campaignId: string; [k: string]: unknown };
@@ -577,6 +624,12 @@ const BEFORE_THE_YES: ReadonlySet<OfferState> = new Set<OfferState>(["submitted"
 export function valueChangeMark(valueVersion: string): string {
   const v = valueVersion.trim();
   return /^[A-Za-z0-9_.-]{1,64}$/.test(v) ? v : crypto.createHash("sha256").update(v).digest("hex").slice(0, 32);
+}
+
+/** The mark for an add-on's letter: the part and the answer, so each add-on answer is one letter. Hashed when not a plain id. */
+export function addOnAnswerMark(partId: string, answer: "accepted" | "declined"): string {
+  const m = `${partId}.${answer}`;
+  return /^[A-Za-z0-9_.-]{1,64}$/.test(m) ? m : crypto.createHash("sha256").update(`${partId}\u0000${answer}`).digest("hex").slice(0, 32);
 }
 
 export interface LetterListenerDeps extends CrowdpoolMailDeps {
@@ -694,6 +747,20 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       if (!a || !BEFORE_THE_YES.has(a.rec.offer.state)) return;
       const version = typeof e.valueVersion === "string" && e.valueVersion.trim() !== "" ? e.valueVersion : offerValueVersion(a.rec.offer, a.c.settings, a.c.table);
       await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valueChangeMark(version) }, to: a.to, link: offerLink(e.offerId) });
+      return;
+    }
+    // A steward answered an add-on (accepted or declined), in whatever state the offer is in. The letter goes only while
+    // the part still carries the answer the act reported, so a forged or stale act tells nobody anything, and names the
+    // part by its kind and the person's own unit word: no figure, only the link to the offer.
+    if (e.kind === "add-on-answered" && typeof e.offerId === "string" && typeof e.partId === "string" && (e.answer === "accepted" || e.answer === "declined")) {
+      const a = await about(e.offerId, e.campaignId);
+      if (!a) return;
+      const part = a.rec.offer.parts.find((p) => p.id === e.partId);
+      if (!part || part.addOn !== e.answer) return;
+      const unit = "unit" in part && typeof part.unit === "string" ? part.unit : null;
+      await sendCrowdpoolLetter(mail, {
+        ...base(a.c), scope: e.offerId, details: { event: "add-on-answered", mark: addOnAnswerMark(e.partId, e.answer), answer: e.answer, part: { kind: part.kind, unit } }, to: a.to, link: offerLink(e.offerId),
+      });
       return;
     }
     if (e.kind === "campaign-opened") {

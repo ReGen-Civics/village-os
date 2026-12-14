@@ -25,6 +25,7 @@ import {
   crowdpoolMailKey,
   sendCrowdpoolLetter,
   valueChangeMark,
+  addOnAnswerMark,
   villageDay,
   villageMoment,
   type CrowdpoolLetterInput,
@@ -73,6 +74,7 @@ const EVERY: LetterDetails[] = [
   { event: "offers-open", emailKey: "ek-1" },
   { event: "holder-confirm", mark: "a1b2c3" },
   { event: "value-changed", mark: "f00d1234" },
+  { event: "add-on-answered", mark: "g2.accepted", answer: "accepted", part: { kind: "equipment", unit: "tractor" } },
 ];
 
 describe("the letters listener returns at once (ADV at the integration head)", () => {
@@ -148,6 +150,38 @@ describe("a crowdpool letter's key", () => {
     expect(es.subject).toBe("Cambió un valor en su oferta: Founding");
     expect(es.text).toContain("Un custodio cambió un valor en su oferta para Founding.");
     expect(es.idempotencyKey).toBe(en.idempotencyKey);
+  });
+
+  it("an add-on's answer is one letter per add-on and answer: accepted and declined, or two add-ons, never share a key", () => {
+    expect(addOnAnswerMark("g2", "accepted")).toBe("g2.accepted");
+    const key = (partId: string, answer: "accepted" | "declined") => crowdpoolLetter(base({ event: "add-on-answered", mark: addOnAnswerMark(partId, answer), answer, part: { kind: "land", unit: null } })).idempotencyKey;
+    expect(key("g2", "accepted")).toBe("cp:off-1:add-on-answered:g2.accepted");
+    expect(new Set([key("g2", "accepted"), key("g2", "declined"), key("g3", "accepted")]).size).toBe(3);
+    // A part id that is not a plain id still makes a key that cannot forge another.
+    expect(addOnAnswerMark("g:2", "declined")).toMatch(/^[0-9a-f]{32}$/);
+    expect(() => key("g:2", "declined")).not.toThrow();
+  });
+
+  it("an add-on's letter says accepted or declined, names the part in the person's own word, and carries no figure, in English and Spanish", () => {
+    const letter = (answer: "accepted" | "declined", lang?: "es", part = { kind: "equipment", unit: "tractor" as string | null }) =>
+      crowdpoolLetter(base({ event: "add-on-answered", mark: addOnAnswerMark("g2", answer), answer, part }, lang ? { lang } : {}));
+    const yes = letter("accepted");
+    expect(yes.subject).toBe("Your add-on was accepted: Founding");
+    expect(yes.text).toContain("A steward accepted what you added to your offer to Founding (tractor). It now counts toward your offer.");
+    const no = letter("declined");
+    expect(no.subject).toBe("About your add-on: Founding");
+    expect(no.text).toContain("A steward declined what you added to your offer to Founding (tractor). It counts toward nothing, and the rest of your offer stays as it is.");
+    expect(letter("accepted", "es").subject).toBe("Su añadido fue aceptado: Founding");
+    expect(letter("accepted", "es").text).toContain("Un custodio aceptó lo que usted añadió a su oferta para Founding (tractor).");
+    expect(letter("declined", "es").text).toContain("Un custodio rechazó lo que usted añadió a su oferta para Founding (tractor). No cuenta para nada");
+    // With no unit word, the part's kind in the letter's own language.
+    expect(letter("accepted", undefined, { kind: "cash", unit: null }).text).toContain("(a payment)");
+    expect(letter("declined", "es", { kind: "land", unit: null }).text).toContain("(terreno)");
+    // The link to the offer, and no figure anywhere in the words the steward's answer adds.
+    for (const e of [yes, no, letter("accepted", "es"), letter("declined", "es")]) {
+      expect(e.text).toContain("https://village.example/crowdpool/offer/off-1");
+      expect(e.subject + e.text.split("\n\n").slice(0, 3).join(" ")).not.toMatch(/\d/);
+    }
   });
 
   it("tells the three reminders apart", () => {
@@ -495,6 +529,39 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     await q("UPDATE `crowdpool_offers` SET `state` = 'accepted' WHERE `id` = ?", [id]);
     await listen({ ...changed("val-00000000000000000000000000000004"), campaignId: "someone-else" });
     expect(mine()).toHaveLength(3);
+  });
+
+  it("an add-on's answer: one letter per answer, in every state, accepted or declined, and none for an act the part does not bear out", async () => {
+    const id = await insertOffer(pool, {
+      campaignId, userId: "ml-u", emailKey: null,
+      body: { ...body("ml-u"), parts: [...body("ml-u").parts, { id: "g2", kind: "equipment", mode: "give", quantity: 1, unit: "tractor", statedValueMinor: 1_000_000, years: 1 }, { id: "g3", kind: "land", mode: "lend", quantity: 1, unit: "", statedValueMinor: 500_000, years: 1 }] } as OfferBody,
+    });
+    // Confirmed: an add-on is answered on an offer the person already confirmed, and the letter goes whatever the state.
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [id]);
+    await q("UPDATE `crowdpool_offer_parts` SET `add_on` = 'accepted' WHERE `offer_id` = ? AND `id` = 'g2'", [id]);
+    await q("UPDATE `crowdpool_offer_parts` SET `add_on` = 'declined' WHERE `offer_id` = ? AND `id` = 'g3'", [id]);
+    const mine = () => po.sent.filter((e) => e.origin === "crowdpool.add-on-answered" && e.idempotencyKey.startsWith(`cp:${id}:add-on-answered:`));
+    const answered = (partId: string, answer: "accepted" | "declined") => ({ kind: "add-on-answered", campaignId, offerId: id, partId, answer }) as const;
+    await listen(answered("g2", "accepted"));
+    await listen(answered("g2", "accepted"));
+    expect(mine().map((e) => e.idempotencyKey)).toEqual([`cp:${id}:add-on-answered:g2.accepted`]);
+    expect(mine()[0].to.email).toBe("mel@examples.invalid");
+    expect(mine()[0].subject).toBe("Your add-on was accepted: Founding");
+    expect(mine()[0].text).toContain("(tractor)");
+    expect(mine()[0].text).toContain(`https://village.example/crowdpool/offer/${id}`);
+    expect(mine()[0].text).toContain("Co-founders only here.");
+    expect(mine()[0].text).not.toContain("1,000,000");
+    await listen(answered("g3", "declined"));
+    expect(mine()).toHaveLength(2);
+    expect(mine()[1].subject).toBe("About your add-on: Founding");
+    expect(mine()[1].text).toContain("(land)");
+    // An act the part does not bear out (a stale or forged answer, a part that is not there) sends nothing.
+    await listen(answered("g3", "accepted"));
+    await listen(answered("g9", "accepted"));
+    expect(mine()).toHaveLength(2);
+    // An act naming another campaign's offer sends nothing.
+    await listen({ ...answered("g2", "accepted"), campaignId: "someone-else" });
+    expect(mine()).toHaveLength(2);
   });
 
   it("tells the interest list once offers open, and marks each address told", async () => {
