@@ -423,7 +423,7 @@ describe("the name to show follows the contract's name rule (v1.2.5)", () => {
   });
 });
 
-describe("everyone named can be reached (K33 b; v1.2.12's HOLDER_UNREACHABLE, staged)", () => {
+describe("everyone named can be reached (K33, the contract's HOLDER_UNREACHABLE since v1.2.12)", () => {
   const withRole = () => addPart(chooseCategoryOf(emptyDraft(read.settings), CAT_A), newRolePart(FIXTURE_ROLES[0], MAKER_REF, read.settings));
 
   it("holds Send while a named person has no email address, and says what to do", () => {
@@ -433,6 +433,13 @@ describe("everyone named can be reached (K33 b; v1.2.12's HOLDER_UNREACHABLE, st
     expect(q('[data-refusal="HOLDER_UNREACHABLE"]')?.textContent).toContain("Someone named on your offer has no email address yet, so we cannot ask them to confirm.");
     expect(q('[data-refusal="HOLDER_UNREACHABLE"]')?.textContent).toContain("Add an email address for each person you name, or take them off the offer.");
     expect(q("[data-send-locked]")?.textContent).toContain("has no email address yet");
+  });
+
+  it("says it once however many people lack an address", () => {
+    const start = addHolder(addHolder(setSeatKind(withRole(), "household"), "Sam"), "Kit");
+    render(<Harness read={read} start={start} />);
+    expect(document.querySelectorAll('[data-refusal="HOLDER_UNREACHABLE"]')).toHaveLength(1);
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("opens Send once they have an address, or have already confirmed one", () => {

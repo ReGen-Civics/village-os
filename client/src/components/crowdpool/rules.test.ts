@@ -225,7 +225,7 @@ describe("the draft as the contract reads it (K16, v1.2.2)", () => {
     const { asContractOffer } = await import("./offerDraft");
     const { unverifiedHolders } = await import("@shared/crowdpool");
     let d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam", "sam@example.org");
-    expect(asContractOffer(d).holders).toEqual([{ ref: "self", accountRef: "self" }, { ref: "h2", verifiedEmail: false }]);
+    expect(asContractOffer(d).holders).toEqual([{ ref: "self", accountRef: "self" }, { ref: "h2", verifiedEmail: false, hasAddress: true }]);
     expect(unverifiedHolders(asContractOffer(d))).toEqual(["h2"]);
     d = { ...d, holderVerified: { h2: true } };
     expect(unverifiedHolders(asContractOffer(d))).toEqual([]);
@@ -256,14 +256,33 @@ describe("why the name rule refuses a name (nameVerdict's reasons, v1.2.9)", () 
   });
 });
 
-describe("who can never be reached (K33 b)", () => {
-  it("names each person beside the maker with no whole address who has not confirmed one", async () => {
-    const { unreachableHolders } = await import("./offerDraft");
+describe("who can never be reached (K33, contract v1.2.12)", () => {
+  it("says for each person beside the maker whether an address is on file, never the address, and the contract refuses the ones with none", async () => {
+    const { asContractOffer } = await import("./offerDraft");
+    const { checkOffer } = await import("@shared/crowdpool");
+    const { table } = await import("@shared/crowdpool/__fixtures__/campaign");
     let d = addHolder(addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam"), "Kit", "kit@example");
-    expect(unreachableHolders(d)).toEqual(["h2", "h3"]);
+    const holders = () => asContractOffer(d).holders;
+    expect(holders()).toEqual([
+      { ref: MAKER_REF, accountRef: MAKER_REF },
+      { ref: "h2", verifiedEmail: false, hasAddress: false },
+      { ref: "h3", verifiedEmail: false, hasAddress: false },
+    ]);
+    const unreachable = () => checkOffer(asContractOffer(d), lots, table(), "2026-12-13").refusals.filter((r) => r.code === "HOLDER_UNREACHABLE").map((r) => r.ref);
+    expect(unreachable()).toEqual(["h2", "h3"]);
     d = { ...d, holderEmails: { ...d.holderEmails, h3: "kit@example.org" } };
-    expect(unreachableHolders(d)).toEqual(["h2"]);
-    expect(unreachableHolders({ ...d, holderVerified: { h2: true } })).toEqual([]);
+    expect(holders()[2]).toEqual({ ref: "h3", verifiedEmail: false, hasAddress: true });
+    expect(JSON.stringify(holders())).not.toContain("kit@example.org");
+    expect(unreachable()).toEqual(["h2"]);
+    d = { ...d, holderVerified: { h2: true } };
+    expect(unreachable()).toEqual([]);
+  });
+
+  it("says nothing about addresses when the caller holds none, which refuses nobody (the status page only shortlists)", async () => {
+    const { asContractOffer } = await import("./offerDraft");
+    const d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam");
+    const { holderEmails: _dropped, ...withoutEmails } = d;
+    expect(asContractOffer(withoutEmails).holders[1]).toEqual({ ref: "h2", verifiedEmail: false });
   });
 });
 

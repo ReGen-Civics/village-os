@@ -120,6 +120,12 @@ export function refusalWords(code: RefusalCode, f: RefusalFacts): RefusalWords {
       says: msg({ message: "Someone named on this offer has not confirmed their address yet.", context: "crowdpool offer: refusal, a person named has not confirmed, K16" }),
       next: msg({ message: "We email them as soon as your offer saves. The stewards can shortlist your offer once everyone named has confirmed from that email.", context: "crowdpool offer: next step, a person named has not confirmed, the stewards wait, K16" }),
     },
+    // K33 (v1.2.12): someone named with no account and no address gets no letter and could never confirm, so Send
+    // waits. Said once however many people it names (`shownRefusals` keeps one per code).
+    HOLDER_UNREACHABLE: {
+      says: msg({ message: "Someone named on your offer has no email address yet, so we cannot ask them to confirm.", context: "crowdpool offer: refusal, a named person with no address, K33 b" }),
+      next: msg({ message: "Add an email address for each person you name, or take them off the offer.", context: "crowdpool offer: next step, a named person with no address, K33 b" }),
+    },
     VALUE_BELOW_MINIMUM: {
       says: lots
         ? msg({ message: `Your offer is ${f.gap} short of your lot's minimum of ${f.minimum}.`, context: "crowdpool offer: refusal, under the lot's minimum" })
@@ -448,17 +454,6 @@ export function leaseWords(i18n: I18n, lease: LeaseState, tokens: string): strin
   };
   return i18n._(words[lease.code]);
 }
-
-/**
- * K33 b (E2E phase 2, relayed 2026-12-13): a person named on an offer with neither an account nor an address gets no
- * letter and stays unverified for good. Contract v1.2.12 (not published yet) will refuse it as HOLDER_UNREACHABLE; until
- * then the builder holds Send itself (`unreachableHolders` in offerDraft.ts) and says this. When v1.2.12 lands these words
- * move into `refusalWords` under the contract's code.
- */
-export const HOLDER_UNREACHABLE_WORDS: RefusalWords = {
-  says: msg({ message: "Someone named on your offer has no email address yet, so we cannot ask them to confirm.", context: "crowdpool offer: refusal, a named person with no address, K33 b" }),
-  next: msg({ message: "Add an email address for each person you name, or take them off the offer.", context: "crowdpool offer: next step, a named person with no address, K33 b" }),
-};
 
 /**
  * ENGINE's platform words for the gate (`PLATFORM_ACKNOWLEDGEMENT`, shared/crowdpoolRoutes.ts on wt/crowdpool-engine),
