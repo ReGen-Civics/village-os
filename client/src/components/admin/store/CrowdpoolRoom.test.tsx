@@ -534,11 +534,12 @@ describe("ROOM-5: accept all", () => {
   });
 });
 
-// ENGINE's `CROWDPOOL_ADMIN_CODES` and the codes FLOW's delivery and lease routes answer the room's presses, as the
-// integration head `294136d9` holds them. On the composed tree the admin list is read from ENGINE's own file instead,
+// ENGINE's `CROWDPOOL_ADMIN_CODES` as ENGINE's head `2025b33f` holds them (K34's NO_CATEGORY and BAD_DESCRIPTION, K32's
+// VALUE_LOCKED_AT_CONFIRM), and the codes FLOW's delivery and lease routes answer the room's presses, as the integration
+// head `294136d9` holds them. On the composed tree the admin list is read from ENGINE's own file instead,
 // so a code ENGINE adds there fails this test until the room words it. FINGERPRINT_REQUIRED and NOT_YOURS are left out:
 // only the member's own yes route answers them, and the room never calls it.
-const ADMIN_CODES_AT_294136D9 = ["ACCEPT_ALL_SHUT", "ACCEPT_THROUGH_ACCEPT_ALL", "APPROVALS_MISSING", "BAD_BODY", "BAD_PART", "CASH_AT_FACE", "HOLDER_UNVERIFIED", "LOTS_REFUSED", "LOT_HELD", "LOT_OUT_OF_REACH", "LOT_TAKEN", "LOT_UNASSIGNED", "NOTHING_CHANGED", "NOT_A_MOVE", "NOT_NEXT", "NO_CAMPAIGN", "NO_FREE_PLACE", "NO_OFFER", "OFFER_REFUSED", "OWN_OFFER", "OWN_OFFER_NO_OTHER_HOLDER", "PREVIEW_STALE", "SECOND_KEY_SAME_PERSON", "SETTINGS_INCOMPLETE", "SETTINGS_LOCKED", "SLUG_TAKEN", "VALUE_ABOVE_CAP", "VALUE_ABOVE_STATED", "VALUE_BELOW_MINIMUM", "VALUE_NOT_AGREED", "VALUE_OVER_CAP"];
+const ADMIN_CODES_AT_2025B33F = ["ACCEPT_ALL_SHUT", "ACCEPT_THROUGH_ACCEPT_ALL", "APPROVALS_MISSING", "BAD_BODY", "BAD_DESCRIPTION", "BAD_PART", "CASH_AT_FACE", "HOLDER_UNVERIFIED", "LOTS_REFUSED", "LOT_HELD", "LOT_OUT_OF_REACH", "LOT_TAKEN", "LOT_UNASSIGNED", "NOTHING_CHANGED", "NOT_A_MOVE", "NOT_NEXT", "NO_CAMPAIGN", "NO_CATEGORY", "NO_FREE_PLACE", "NO_OFFER", "OFFER_REFUSED", "OWN_OFFER", "OWN_OFFER_NO_OTHER_HOLDER", "PREVIEW_STALE", "SECOND_KEY_SAME_PERSON", "SETTINGS_INCOMPLETE", "SETTINGS_LOCKED", "SLUG_TAKEN", "VALUE_ABOVE_CAP", "VALUE_ABOVE_STATED", "VALUE_BELOW_MINIMUM", "VALUE_LOCKED_AT_CONFIRM", "VALUE_NOT_AGREED", "VALUE_OVER_CAP"];
 const FLOW_PRESS_CODES_AT_294136D9 = ["ALREADY_CONFIRMED", "ALREADY_SIGNED_OFF", "CHANNEL_INVALID", "MONEY_IN_REFUSED", "NOT_CONFIRMED", "NOT_FOUND", "NOT_RECORDED_IN_MONEY_IN", "NOT_THROUGH_MONEY_IN", "NO_ACTOR", "NOTICE_REQUIRED", "OFFER_NOT_CONFIRMED", "OFFER_NOT_FOUND", "OWN_DELIVERY", "PAUSED", "PAUSED_REQUIRED", "RECEIVED_ON_INVALID", "RECEIVED_ON_REQUIRED", "USER_ID_INVALID"];
 const engineRoutes = import.meta.glob("../../../../../shared/crowdpoolRoutes.ts", { eager: true }) as Record<string, { CROWDPOOL_ADMIN_CODES?: readonly string[] }>;
 
@@ -654,7 +655,7 @@ describe("every code a press can meet has words of its own", () => {
   it("ENGINE's admin codes and FLOW's delivery and lease codes each read in words, never the plain fallback", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
     const fallback = w.pressRefused("A_CODE_NO_ROUTE_ANSWERS", null);
-    const admin = Object.values(engineRoutes)[0]?.CROWDPOOL_ADMIN_CODES ?? ADMIN_CODES_AT_294136D9;
+    const admin = Object.values(engineRoutes)[0]?.CROWDPOOL_ADMIN_CODES ?? ADMIN_CODES_AT_2025B33F;
     const unworded = [...admin, ...FLOW_PRESS_CODES_AT_294136D9].filter((code) => w.pressRefused(code, null) === fallback);
     expect(unworded).toEqual([]);
   });

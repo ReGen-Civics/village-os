@@ -1810,6 +1810,12 @@ msgstr "Guardados como borradores. Confírmelos arriba."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused (K34)"
+msgid "That category is not in this campaign any more. Read the lots again."
+msgstr "Esa categoría ya no está en esta campaña. Vuelva a leer los lotes."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: an offer's check (K19)"
 msgid "A part still awaits a steward's valuation."
 msgstr "Una parte todavía espera la valoración de un custodio."
@@ -1995,6 +2001,12 @@ msgstr "Otra campaña tiene esa dirección."
 msgctxt "the Store, Crowdpool: a delivery's state"
 msgid "Due"
 msgstr "Vence"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused (K32)"
+msgid "Its person confirmed against these values, so they hold. A change is a new offer, or an add-on valued on its own."
+msgstr "Su persona confirmó con estos valores, así que se mantienen. Un cambio es una oferta nueva, o un añadido que se valora aparte."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoles.tsx
@@ -4267,6 +4279,12 @@ msgstr "Su valor está por debajo del mínimo de su lugar."
 msgctxt "the Store, Crowdpool: the slip's second confirmation"
 msgid "Give the second key for {0}. It cannot be undone here."
 msgstr "Dar la segunda llave por {0}. No se puede deshacer aquí."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused (K34)"
+msgid "The description was refused as it stands. Read it again, and write prices and dates in words."
+msgstr "La descripción se rechazó tal como está. Vuelva a leerla y escriba los precios y las fechas con palabras."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
