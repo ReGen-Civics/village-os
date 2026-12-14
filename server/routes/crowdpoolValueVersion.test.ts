@@ -144,6 +144,23 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
     agreePartValueIf: (_db: unknown, id: string, partId: string, v: number | null, by: string, refuse: any, now: Date) => thenCommit(m.agreePartValueIf(conn, id, partId, v, by, refuse, now, lockedRead)),
     secondKeyPartValueIf: (_db: unknown, id: string, partId: string, v: number, by: string, refuse: any, now: Date) => thenCommit(m.secondKeyPartValueIf(conn, id, partId, v, by, refuse, now, lockedRead)),
     proposePartValue: (_db: unknown, id: string, partId: string, v: number, by: string) => m.proposePartValue(conn, id, partId, v, by),
+    // K44 a: the person's doors land as the store would, so a control that drops a refusal fails on the door landing.
+    moveOffer: (_db: unknown, ...a: any[]) => m.moveOffer(conn, ...a),
+    setHeld: async () => true,
+    setStatusTokenHash: async () => true,
+    holdersToAsk: async () => [],
+    replaceOfferBody: async (_db: unknown, id: string, body: any) => {
+      const rec = mem.offers.get(id);
+      if (!rec) return false;
+      rec.offer.parts = body.parts;
+      return true;
+    },
+    addOnPart: async (_db: unknown, id: string, part: any) => {
+      const rec = mem.offers.get(id);
+      if (!rec) return false;
+      rec.offer.parts.push({ ...part, addOn: "pending" });
+      return true;
+    },
   };
 });
 
@@ -246,7 +263,7 @@ registerVillage(app, {
   instanceId: () => "inst-test",
   villageName: () => "A test village",
   origin: () => "https://village.example.test",
-  roleCards: async () => new Map(),
+  roleCards: async (ids: readonly string[]) => new Map(ids.filter((id) => id === "role-a").map((id) => [id, { band: { amount: 3000, currency: "EUR", per: "month" }, commitmentMin: null }])),
 });
 registerAdmin(app, {
   ...common,
@@ -960,9 +977,20 @@ describe("K44 a: no cash of 0 is sent, edited into a sent offer, or added", () =
     expect(stateNow()).toBe("draft");
   });
 
+  const roleIn = { id: "r1", kind: "role", roleId: "role-a", holderRef: "self", commitmentPct: 50, years: 5 };
+
+  it("the same three doors land with cash above 0 (so each refusal below is K44 a's alone)", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({ state: "draft" }, [cash(1, { id: "c1" })])));
+    expect((await call("POST", `/api/crowdpool/offers/${OFFER_ID}/submit`, "u-wren")).status).toBe(200);
+    expect(stateNow()).toBe("submitted");
+    expect((await call("PUT", `/api/crowdpool/offers/${OFFER_ID}`, "u-wren", body([roleIn, { id: "c1", kind: "cash", amountMinor: 50000, years: 1 }]))).status).toBe(200);
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    expect((await call("POST", `/api/crowdpool/offers/${OFFER_ID}/add-ons`, "u-wren", { part: { id: "c9", kind: "cash", amountMinor: 50000, years: 1 } })).status).toBe(201);
+  });
+
   it("an edit of a sent offer that brings cash of 0 is refused", async () => {
     mem.offers.set(OFFER_ID, recOf(theOffer({ state: "submitted" })));
-    const r = await call("PUT", `/api/crowdpool/offers/${OFFER_ID}`, "u-wren", body([{ id: "c0", kind: "cash", amountMinor: 0, years: 1 }]));
+    const r = await call("PUT", `/api/crowdpool/offers/${OFFER_ID}`, "u-wren", body([roleIn, { id: "c0", kind: "cash", amountMinor: 0, years: 1 }]));
     expect([r.status, r.body]).toEqual([422, { error: "CASH_AMOUNT_ZERO", parts: ["c0"] }]);
   });
 
