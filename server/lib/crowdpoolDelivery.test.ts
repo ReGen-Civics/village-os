@@ -639,9 +639,9 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
       r.issuedAt = at;
       return true;
     },
+    // No stamp check of its own: the lib's (`moneyInReversed`) is what keeps a stamped delivery from being set aside here.
     async recordReversed(_c, id) {
-      const r = map.get(id)!;
-      if (r.issuedAt !== null || setAside.has(id)) return false;
+      if (setAside.has(id)) return false;
       setAside.add(id);
       return true;
     },
