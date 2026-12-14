@@ -2177,6 +2177,9 @@ async function journeyF(ctx) {
         await h.open();
         await h.step("the hub's page shows the public tallies, the disclaimer and the join link, and no form", { expected: "village-campaign, village-tallies, village-disclaimer-top, village-join-top; no form", surface: "hub page /campaigns/village/:id", shot: true }, async (page) => {
           await h.goto(`/campaigns/village/${ctx.hubLinkId}`);
+          // The hub draws a loading leaf first while its page's chunk compiles (round 6: the read answered 200 in 46 ms and
+          // the page was still the leaf when an instant isVisible looked). Wait for the campaign to draw, up to 20 seconds.
+          await page.getByTestId("village-campaign").waitFor({ state: "visible", timeout: 20_000 }).catch(() => {});
           for (const id of ["village-campaign", "village-tallies", "village-disclaimer-top", "village-join-top"]) expect(await page.getByTestId(id).isVisible(), `${id} is not on the hub's page`);
           // The campaign takes nothing on the hub (HUB-1): no form inside it. The hub's own site footer (its newsletter
           // signup) is the hub's, on every page, and is not the campaign's.
