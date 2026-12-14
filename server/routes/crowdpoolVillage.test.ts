@@ -777,6 +777,41 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(after.find((k) => k.id === first!.id)?.description).toBe(CONDO);
   });
 
+  it("K34: one category's description is set, cleared and refused alone, and a lot table that leaves it out keeps it", async () => {
+    const url = (categoryId: string, campaignId = ids.lots) => `/api/admin/crowdpool/campaigns/${campaignId}/categories/${categoryId}/description`;
+    const CONDO = "Each comes with its condo built.";
+    // Only a holder of crowdpool.manage.
+    expect((await call("PUT", url("cat-a"), { user: "u-wren", body: { description: CONDO } })).status).toBe(403);
+    // Kept as the contract's verdict returns it; the answer is the campaign and its problems.
+    const set = await call("PUT", url("cat-a"), { user: "u-steward", body: { description: `  Each comes with\n its condo built. ` } });
+    expect(set.status, JSON.stringify(set.body)).toBe(200);
+    expect(set.body.campaign.settings.categories.find((k: any) => k.id === "cat-a").description).toBe(CONDO);
+    expect(set.body.problems).not.toContain("categories");
+    // A lot another steward typed meanwhile is untouched: the edit writes the one category, nothing else.
+    const lotsBefore = (await campaignById(pool, ids.lots))!.settings.lots;
+    expect(set.body.campaign.settings.lots).toEqual(lotsBefore);
+    // Refused by the contract's reason, and nothing changes.
+    const refused = await call("PUT", url("cat-a"), { user: "u-steward", body: { description: "Call 555 123 4567 to reserve." } });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toEqual({ error: "BAD_DESCRIPTION", reason: "CONTACT_DETAIL" });
+    expect((await call("PUT", url("cat-a"), { user: "u-steward", body: {} })).body).toEqual({ error: "BAD_BODY", field: "description" });
+    expect((await campaignById(pool, ids.lots))!.settings.categories.find((k) => k.id === "cat-a")?.description).toBe(CONDO);
+    // An unknown category, or one of another campaign, is 404.
+    expect((await call("PUT", url("cat-z"), { user: "u-steward", body: { description: CONDO } })).body).toEqual({ error: "NO_CATEGORY" });
+    expect((await call("PUT", url("cat-a", ids.seats), { user: "u-steward", body: { description: CONDO } })).status).toBe(404);
+    // The lot table, written by an editor that knows nothing of descriptions, keeps it.
+    const c = (await campaignById(pool, ids.lots))!;
+    const lots = c.settings.lots.map((l) => ({ id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: l.minimumMinor, placeRef: l.placeRef }));
+    const table = await call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/lots`, { user: "u-steward", body: { categories: c.settings.categories.map((k) => ({ id: k.id, label: k.label, minimumMinor: k.minimumMinor })), lots } });
+    expect(table.status, JSON.stringify(table.body)).toBe(200);
+    expect(table.body.campaign.settings.categories.find((k: any) => k.id === "cat-a").description).toBe(CONDO);
+    // null clears it, and the public read shows the label alone.
+    const cleared = await call("PUT", url("cat-a"), { user: "u-steward", body: { description: null } });
+    expect(cleared.status).toBe(200);
+    expect("description" in cleared.body.campaign.settings.categories.find((k: any) => k.id === "cat-a")).toBe(false);
+    expect((await call("GET", "/api/crowdpool/village/lots")).body.categories.find((k: any) => k.id === "cat-a").description).toBeUndefined();
+  });
+
   it("a role's commitment is live only while its offer is confirmed or delivering and nothing pauses it", async () => {
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
     const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));

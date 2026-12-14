@@ -158,6 +158,7 @@ const ALLOWED = {
   "POST /api/admin/crowdpool/campaigns": "The crowdpool, start a campaign, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "PUT /api/admin/crowdpool/campaigns/:id": "The crowdpool, its settings, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "PUT /api/admin/crowdpool/campaigns/:id/lots": "The crowdpool, its categories and lots, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "PUT /api/admin/crowdpool/campaigns/:id/categories/:categoryId/description": "The crowdpool, one category's description (K34), server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "PUT /api/admin/crowdpool/campaigns/:id/needs": "The crowdpool, its needs, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "PUT /api/admin/crowdpool/campaigns/:id/guides": "The crowdpool, its value guides, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "POST /api/admin/crowdpool/campaigns/:id/status": "The crowdpool, open or close it, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",

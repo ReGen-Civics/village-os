@@ -8,6 +8,7 @@
  *   GET  /api/admin/crowdpool/campaigns/:id                   one campaign whole, for the room
  *   PUT  /api/admin/crowdpool/campaigns/:id                   its settings, written whole
  *   PUT  /api/admin/crowdpool/campaigns/:id/lots              its categories and hand-typed lots
+ *   PUT  /api/admin/crowdpool/campaigns/:id/categories/:categoryId/description  one category's description (K34)
  *   PUT  /api/admin/crowdpool/campaigns/:id/needs             its needs (REC-11)
  *   PUT  /api/admin/crowdpool/campaigns/:id/guides            per-unit value guides
  *   POST /api/admin/crowdpool/campaigns/:id/status            open it, close it
@@ -102,6 +103,7 @@ import {
   interestCount,
   listCampaigns,
   mergeCategories,
+  setCategoryDescription,
   moveCampaignStatus,
   needsOf,
   recordApprovals,
@@ -194,6 +196,20 @@ export function categoryDescriptionFrom(raw: unknown): { ok: true; description: 
   if (raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "")) return { ok: true, description: null };
   const verdict = descriptionVerdict(raw);
   return verdict.ok ? { ok: true, description: verdict.description } : { ok: false, reason: verdict.reason };
+}
+
+/**
+ * K34: the body of one category's description edit (ROOM's editor). `{ description: null }` clears it; a string is what
+ * the contract's `descriptionVerdict` returns, or refused by its reason (a blank one is EMPTY). Anything else is no
+ * body at all. Pure.
+ */
+export function descriptionEditOf(body: unknown): { ok: true; description: string | null } | { ok: false; code: "BAD_BODY" } | { ok: false; code: "BAD_DESCRIPTION"; reason: DescriptionRefusal } {
+  if (!body || typeof body !== "object" || Array.isArray(body) || !("description" in body)) return { ok: false, code: "BAD_BODY" };
+  const raw = (body as Record<string, unknown>).description;
+  if (raw === null) return { ok: true, description: null };
+  if (typeof raw !== "string") return { ok: false, code: "BAD_BODY" };
+  const verdict = descriptionVerdict(raw);
+  return verdict.ok ? { ok: true, description: verdict.description } : { ok: false, code: "BAD_DESCRIPTION", reason: verdict.reason };
 }
 
 /** Absent takes the fallback; null stays null (blank); anything else must pass `ok`. */
@@ -602,8 +618,9 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       const label = words(x?.label, 120);
       const id = typeof x?.id === "string" && REF.test(x.id) ? x.id : label ? slugOf(label) : "";
       if (!label || !id || !isWhole(x?.minimumMinor) || categories.some((k) => k.id === id)) return no(res, 400, "BAD_BODY", { field: "categories" });
-      // K34: stored as the contract's verdict returns it, or refused by its reason.
-      const described = categoryDescriptionFrom(x?.description);
+      // K34: stored as the contract's verdict returns it, or refused by its reason. A body that leaves the
+      // description out keeps the one the category has, so an editor that knows nothing of it clears nothing.
+      const described = x?.description === undefined ? { ok: true as const, description: c.settings.categories.find((k) => k.id === id)?.description ?? null } : categoryDescriptionFrom(x.description);
       if (!described.ok) return no(res, 400, "BAD_BODY", { field: `categories.${id}.description`, reason: described.reason });
       categories.push({ id, label, minimumMinor: x.minimumMinor, ...(described.description === null ? {} : { description: described.description }) });
     }
@@ -623,6 +640,19 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const gone = Array.from(held).filter((id) => !kept.has(id));
     if (gone.length > 0) return no(res, 409, "LOT_HELD", { lots: gone });
     await replaceLotTable(pool(), c.id, categories, lots, await actorId(req), deps.now());
+    const back = (await campaignById(pool(), c.id))!;
+    res.json({ campaign: back, problems: settingsProblems(back.settings) });
+  });
+
+  // K34: one category's description alone, so the room's editor never resends the lot table (ROOM's ask): a lot
+  // another steward has just typed is never dropped by a description edit.
+  app.put("/api/admin/crowdpool/campaigns/:id/categories/:categoryId/description", async (req, res) => {
+    if (!(await guardCapability(req, res, MANAGE))) return;
+    const c = await campaignOf(req, res);
+    if (!c) return;
+    const edit = descriptionEditOf(req.body);
+    if (!edit.ok) return edit.code === "BAD_BODY" ? no(res, 400, "BAD_BODY", { field: "description" }) : no(res, 400, "BAD_DESCRIPTION", { reason: edit.reason });
+    if (!(await setCategoryDescription(pool(), c.id, String(req.params.categoryId ?? ""), edit.description))) return no(res, 404, "NO_CATEGORY");
     const back = (await campaignById(pool(), c.id))!;
     res.json({ campaign: back, problems: settingsProblems(back.settings) });
   });

@@ -426,6 +426,19 @@ export async function addDraftLots(db: Db, campaignId: string, lots: readonly Lo
 }
 
 /**
+ * K34: one category's description, set or cleared (null) alone, so the room's editor never resends the lot table.
+ * The caller passes what the contract's `descriptionVerdict` returned. False when the campaign has no such category.
+ */
+export async function setCategoryDescription(pool: Pool, campaignId: string, categoryId: string, description: string | null): Promise<boolean> {
+  return inTransaction(pool, async (conn) => {
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? AND `id` = ? FOR UPDATE", [campaignId, categoryId]);
+    if (rows.length === 0) return false;
+    await conn.query("UPDATE `crowdpool_lot_categories` SET `description` = ? WHERE `campaign_id` = ? AND `id` = ?", [description, campaignId, categoryId]);
+    return true;
+  });
+}
+
+/**
  * Categories an import brings (R23): a new one is added after the campaign's own; one the campaign
  * already has must carry the same minimum, and a differing one is reported and nothing is written.
  * K34: likewise its description. A file that gives one for a category the campaign has must give the

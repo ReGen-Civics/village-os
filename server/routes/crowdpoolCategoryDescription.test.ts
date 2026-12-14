@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORY_DESCRIPTION_MAX, descriptionVerdict, settingsProblems, type LotCategory, type ShareCategory } from "../../shared/crowdpool";
 import { lotSettings } from "../../shared/crowdpool/__fixtures__/campaign";
-import { categoryDescriptionFrom } from "./crowdpoolAdmin";
+import { categoryDescriptionFrom, descriptionEditOf } from "./crowdpoolAdmin";
 import { describedCategories } from "./crowdpoolVillage";
 
 const CONDO = "Each comes with its condo built. The sooner you reserve, the more say you have in its design.";
@@ -44,6 +44,25 @@ describe("K34: a steward's description, read by the contract's rule", () => {
     expect(settingsProblems(described)).not.toContain("categories");
     const bad = { ...s, categories: s.categories.map((c, i) => (i === 0 ? { ...c, description: "sales@example.test" } : c)) };
     expect(settingsProblems(bad)).toContain("categories");
+  });
+});
+
+describe("K34: one category's description edit (ROOM's editor)", () => {
+  it("null clears it, and a string is kept as the contract returns it", () => {
+    expect(descriptionEditOf({ description: null })).toEqual({ ok: true, description: null });
+    expect(descriptionEditOf({ description: `  Each comes with\n its condo built. ` })).toEqual({ ok: true, description: "Each comes with its condo built." });
+  });
+
+  it("a string the contract refuses is refused by its reason, a blank one as EMPTY", () => {
+    expect(descriptionEditOf({ description: "Write to sales@example.test" })).toEqual({ ok: false, code: "BAD_DESCRIPTION", reason: "CONTACT_DETAIL" });
+    expect(descriptionEditOf({ description: "   " })).toEqual({ ok: false, code: "BAD_DESCRIPTION", reason: "EMPTY" });
+    expect(descriptionEditOf({ description: "x".repeat(CATEGORY_DESCRIPTION_MAX + 1) })).toEqual({ ok: false, code: "BAD_DESCRIPTION", reason: "TOO_LONG" });
+  });
+
+  it("a body with no description, or one that is not words, is no body", () => {
+    for (const body of [undefined, null, [], {}, { description: undefined }, { description: 42 }, { description: ["a"] }]) {
+      expect(descriptionEditOf(body)).toEqual({ ok: false, code: "BAD_BODY" });
+    }
   });
 });
 
