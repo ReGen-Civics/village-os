@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { acceptAll } from "./tally";
-import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderVerified, needsAcknowledgement, personKeyOf, settingsProblems, shortlistCheck, unverifiedHolders } from "./checks";
+import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderReachable, holderVerified, needsAcknowledgement, personKeyOf, settingsProblems, shortlistCheck, unverifiedHolders } from "./checks";
 import { defaultCampaignSettings, emptyValueTable } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -405,6 +405,40 @@ describe("every person named on an offer is a verified person (K16) [SPEC-C84, C
   it("gives no lot to an offer with an unverified holder", () => {
     const o = lotOffer([role({ commitmentPct: 30 })], "cat-a", null, { holders: [{ ref: "h1" }] });
     expect(canPlace(o, "a1", lotSettings(), table())).toEqual({ ok: false, code: "HOLDER_UNVERIFIED" });
+  });
+});
+
+describe("a person nobody can reach is refused at Send (K33) [SPEC-C192 to C196]", () => {
+  type H = { ref: string; accountRef?: string | null; verifiedEmail?: boolean; hasAddress?: boolean };
+  const hh = (holders: H[]) => ({ seatKind: "household" as const, holders });
+  const parts = () => [role({ holderRef: "a", commitmentPct: 20 }), cash(20_000)];
+
+  it("a holder is reachable by an account, a confirmed address, or an address on file", () => {
+    for (const h of [{ ref: "a", accountRef: "acct-a", hasAddress: false }, { ref: "a", verifiedEmail: true, hasAddress: false }, { ref: "a", hasAddress: true }]) {
+      expect(holderReachable(h)).toBe(true);
+    }
+    for (const h of [{ ref: "a", hasAddress: false }, { ref: "a", accountRef: "", verifiedEmail: false, hasAddress: false }, { ref: "a", accountRef: null, hasAddress: false }]) {
+      expect(holderReachable(h)).toBe(false);
+    }
+  });
+
+  it("a caller that does not say whether there is an address refuses nobody", () => {
+    expect(holderReachable({ ref: "a" })).toBe(true);
+    expect(holderReachable({ ref: "a", accountRef: null, verifiedEmail: false })).toBe(true);
+    const o = offer(parts(), hh([{ ref: "a", accountRef: "acct-a" }, { ref: "b" }, { ref: "c", verifiedEmail: false }]));
+    expect(checkOffer(o, settings(), table()).refusals).toEqual([]);
+  });
+
+  it("refuses Send for each holder with no account, no confirmed address and no address on file, naming them", () => {
+    const o = offer(parts(), hh([{ ref: "a", accountRef: "acct-a", hasAddress: false }, { ref: "b", hasAddress: false }, { ref: "c", hasAddress: true }, { ref: "d", verifiedEmail: true, hasAddress: false }, { ref: "e", hasAddress: false }]));
+    const r = checkOffer(o, settings(), table()).refusals;
+    expect(r.map((x) => [x.code, x.ref])).toEqual([["HOLDER_UNREACHABLE", "b"], ["HOLDER_UNREACHABLE", "e"]]);
+    expect(r[0]!.votePath).toEqual(REFUSALS.HOLDER_UNREACHABLE);
+  });
+
+  it("an address on file still sends before it is confirmed (K16 timing holds)", () => {
+    const o = offer(parts(), hh([{ ref: "a", accountRef: "acct-a", hasAddress: true }, { ref: "b", verifiedEmail: false, hasAddress: true }]));
+    expect(checkOffer(o, settings(), table()).refusals).toEqual([]);
   });
 });
 
