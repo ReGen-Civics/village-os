@@ -907,7 +907,15 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self", name: "Wren" }, { ref: "h2", name: "Partner Typed", email: "partner@example.test" }] }));
     const one = await call("GET", `/api/admin/crowdpool/offers/${id}`, { user: "u-steward" });
     expect(one.status).toBe(200);
-    expect(one.body.names).toEqual({ maker: "Wren Halloway", holders: [{ ref: "self", name: "Wren", accountName: "Wren Halloway" }, { ref: "h2", name: "Partner Typed", accountName: null }] });
+    // W17: and the address a steward reaches each at (the account's, else the one the maker typed).
+    expect(one.body.names).toEqual({
+      maker: "Wren Halloway",
+      makerEmail: "Wren@Example.test",
+      holders: [
+        { ref: "self", name: "Wren", accountName: "Wren Halloway", email: "Wren@Example.test" },
+        { ref: "h2", name: "Partner Typed", accountName: null, email: "partner@example.test" },
+      ],
+    });
     const board = await call("GET", `/api/admin/crowdpool/campaigns/${ids.seats}/board`, { user: "u-steward" });
     expect(board.body.offers.find((o: any) => o.offer.id === id).names.maker).toBe("Wren Halloway");
     // Behind the power: a member without it reads nothing, and the public read carries no name.
@@ -959,7 +967,20 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     events.length = 0;
     expect((await agree("g1", { valueMinor: 2_000_00 })).status).toBe(200);
     const told = events.filter((e) => e.kind === "offer-value-changed");
-    expect(told).toEqual([{ kind: "offer-value-changed", campaignId: ids.seats, offerId: id, partId: "g1", state: "accepted", valueVersion: expect.stringMatching(/^val-[0-9a-f]{32}$/) }]);
+    expect(told).toEqual([
+      {
+        kind: "offer-value-changed",
+        campaignId: ids.seats,
+        offerId: id,
+        partId: "g1",
+        state: "accepted",
+        valueVersion: expect.stringMatching(/^val-[0-9a-f]{32}$/),
+        part: { kind: "equipment", unit: "tractor", roleId: null },
+        fromMinor: 8_000_00,
+        toMinor: 2_000_00,
+        currency: "EUR",
+      },
+    ]);
     // The yes against 8,000.00 is refused, and nothing is confirmed.
     const refused = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash, valueVersion: read.body.valueVersion } });
     expect([refused.status, refused.body.error]).toEqual([409, "OFFER_CHANGED"]);

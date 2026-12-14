@@ -70,6 +70,7 @@ import {
   OFFER_STATES,
   offerValue,
   partCounts,
+  partValue,
   preferenceQueue,
   publicTally,
   settingsProblems,
@@ -395,34 +396,75 @@ export function addOnAcceptRefusal(offer: Offer, partId: string, settings: Campa
   return null;
 }
 
-/**
- * K35: whether a steward's write moved a value the person has still to say yes to: the offer is not yet in the
- * confirmed tier and its value version moved (`offerValueVersion`). The route then tells FLOW
- * (`offer-value-changed`), so the person hears of it before they confirm. Pure.
- */
-export function valueMovedBeforeConfirm(before: Pick<Offer, "parts">, after: Pick<Offer, "parts" | "state">, settings: CampaignSettings, table: ValueTable): boolean {
-  if (inTier(after.state, "confirmed")) return false;
-  return offerValueVersion(before, settings, table) !== offerValueVersion(after, settings, table);
+/** W21: one part's figure as the person reads it, before and after a steward's write, and the part as a letter names it. */
+export interface ValueMove {
+  partId: string;
+  /** The part by its kind, the person's own unit word (goods) and its role (a role), as FLOW's letters name a part. */
+  part: { kind: PartKind; unit: string | null; roleId: string | null };
+  /** The figure the contract counts for the part (`partValue`), in minor units; null where it counts none. */
+  fromMinor: number | null;
+  toMinor: number | null;
 }
 
-/** The names a steward sees for the people on one offer: admin only, never public (R15 keeps the public's to the tick). */
+/**
+ * K35 and W21: whether a steward's write moved the figure the person reads for one part, on an offer not yet in the
+ * confirmed tier (K35: a change before the yes is told). The figure is the contract's `partValue`: a part nobody has
+ * valued yet already counts at the person's own stated figure, so a steward agreeing that very figure moves nothing
+ * the person sees and is no move (walk 3, W21), and neither is who keyed a figure or when. The value version still
+ * moves on such a write (the yes names whether a figure is agreed); only the letter waits for a real change. Pure.
+ */
+export function valueMoveBeforeConfirm(before: Pick<Offer, "parts">, after: Pick<Offer, "parts" | "state">, partId: string, settings: CampaignSettings, table: ValueTable): ValueMove | null {
+  if (inTier(after.state, "confirmed")) return null;
+  const was = before.parts.find((p) => p.id === partId);
+  const now = after.parts.find((p) => p.id === partId);
+  if (!was || !now) return null;
+  const fromMinor = partValue(was, settings, table).valueMinor;
+  const toMinor = partValue(now, settings, table).valueMinor;
+  if (fromMinor === toMinor) return null;
+  const unit = "unit" in now && typeof now.unit === "string" && now.unit.trim() !== "" ? now.unit.trim() : null;
+  return { partId, part: { kind: now.kind, unit, roleId: now.kind === "role" ? now.roleId : null }, fromMinor, toMinor };
+}
+
+/**
+ * The names a steward sees for the people on one offer, and the address they reach each at: admin only, never public.
+ * The person's "show my name" tick (R15) governs the PUBLIC list alone; a steward always knows who is on an offer and
+ * how to reach them (walk 3, W17).
+ */
 export interface StewardNames {
   /** The maker: their account's name, else the name they typed for themselves, else null. */
   maker: string | null;
-  /** Each holder by ref: the name the maker typed, and the account's own name where the holder has one. */
-  holders: Array<{ ref: string; name: string | null; accountName: string | null }>;
+  /** W17: where a steward reaches the maker: their account's address, else the address the offer was made with. */
+  makerEmail: string | null;
+  /**
+   * Each holder by ref: the name the maker typed, the account's own name where the holder has one, and the address a
+   * steward reaches them at (the account's, else the one the maker typed for them).
+   */
+  holders: Array<{ ref: string; name: string | null; accountName: string | null; email: string | null }>;
+}
+
+/** A member's account as the room's names read it: its name and its address, either possibly absent. */
+export interface StewardAccount {
+  name: string | null;
+  email: string | null;
 }
 
 /**
- * The room's names for an offer (the integration gap wave): stewards need people, not account ids. `accountName`
- * answers an account id with that account's name, or null. Pure, so the rule is held without a database.
+ * The room's names for an offer (the integration gap wave, W17): stewards need people and a way to reach them, not
+ * account ids. `account` answers an account id with that account's name and address, or null. Pure, so the rule is
+ * held without a database.
  */
-export function stewardNamesOf(rec: Pick<OfferRecord, "userId" | "holders">, accountName: (userId: string) => string | null): StewardNames {
+export function stewardNamesOf(rec: Pick<OfferRecord, "userId" | "emailKey" | "holders">, account: (userId: string) => StewardAccount | null): StewardNames {
   const named = (v: string | null | undefined) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+  const accountOf = (id: string | null | undefined) => (typeof id === "string" && id !== "" ? account(id) : null);
   const self = rec.holders.find((h) => h.ref === "self");
-  const holders = rec.holders.map((h) => ({ ref: h.ref, name: named(h.name), accountName: h.userId ? named(accountName(h.userId)) : null }));
-  const maker = (rec.userId ? named(accountName(rec.userId)) : null) ?? named(self?.name);
-  return { maker, holders };
+  const holders = rec.holders.map((h) => {
+    const a = accountOf(h.userId);
+    return { ref: h.ref, name: named(h.name), accountName: named(a?.name), email: named(a?.email) ?? named(h.emailKey) };
+  });
+  const makerAccount = accountOf(rec.userId);
+  const maker = named(makerAccount?.name) ?? named(self?.name);
+  const makerEmail = named(makerAccount?.email) ?? named(rec.emailKey) ?? named(self?.emailKey);
+  return { maker, makerEmail, holders };
 }
 
 async function stewardOffer(pool: Pool, campaign: CampaignRecord, rec: OfferRecord, asOf?: string, names?: StewardNames) {
@@ -469,7 +511,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
    */
   const tellIfValueMoved = async (campaign: CampaignRecord, before: OfferRecord, partId: string): Promise<void> => {
     const after = await offerById(pool(), before.offer.id);
-    if (!after || !valueMovedBeforeConfirm(before.offer, after.offer, campaign.settings, campaign.table)) return;
+    const move = after ? valueMoveBeforeConfirm(before.offer, after.offer, partId, campaign.settings, campaign.table) : null;
+    if (!after || !move) return;
     await emitCrowdpoolEvent({
       kind: "offer-value-changed",
       campaignId: campaign.id,
@@ -477,15 +520,19 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       partId,
       state: after.offer.state,
       valueVersion: offerValueVersion(after.offer, campaign.settings, campaign.table),
+      part: move.part,
+      fromMinor: move.fromMinor,
+      toMinor: move.toMinor,
+      currency: campaign.settings.currency,
     });
   };
   /** An offer as a steward reads it, with the people's names (admin only, behind `crowdpool.manage`). */
   const stewardView = async (campaign: CampaignRecord, rec: OfferRecord) => {
     const ids = Array.from(new Set([rec.userId, ...rec.holders.map((h) => h.userId)].filter((id): id is string => typeof id === "string" && id !== "")));
-    const found = new Map<string, string | null>();
+    const found = new Map<string, StewardAccount>();
     for (const id of ids) {
       const u = deps.userById ? await deps.userById(id) : null;
-      found.set(id, u && typeof u.name === "string" ? u.name : null);
+      found.set(id, { name: u && typeof u.name === "string" ? u.name : null, email: u && typeof u.email === "string" ? u.email : null });
     }
     return stewardOffer(pool(), campaign, rec, deps.today(), stewardNamesOf(rec, (id) => found.get(id) ?? null));
   };
@@ -951,6 +998,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
         return res.status(202).json({ ...(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!)), secondKeyNeeded: true });
       } else {
         // K36 b: judged on the offer as it stands under its lock, so a clear meets an acceptance that landed meanwhile.
+        // W21: that same read is the figure before the write, so a letter's "from" is never another steward's stale one.
+        let beforeWrite: OfferRecord = rec;
         const agreed = await agreePartValueIf(
           pool(),
           rec.offer.id,
@@ -958,6 +1007,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
           v,
           actor,
           (fresh) => {
+            beforeWrite = fresh;
             const p = fresh.offer.parts.find((x) => x.id === part.id);
             return p && valueRequiredAfterAccept(fresh.offer.state, p, v) ? ("VALUE_REQUIRED_AFTER_ACCEPT" as const) : null;
           },
@@ -965,7 +1015,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
         );
         if (!agreed.ok) return agreed.refusal ? no(res, 409, agreed.refusal, { state: "accepted", partId: part.id }) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, deps.now());
-        await tellIfValueMoved(campaign, rec, part.id);
+        await tellIfValueMoved(campaign, beforeWrite, part.id);
       }
     }
     res.json(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!));

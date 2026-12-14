@@ -104,7 +104,7 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
 const { offerValueVersion } = await import("../repos/crowdpoolOffers");
 // The store's own locked writes, never the stand-ins the routes are handed above.
 const { moveOfferIf, acceptAddOnIf, agreePartValue, agreePartValueIf, VALUE_CLEARABLE } = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");
-const { addOnAcceptRefusal, valueMovedBeforeConfirm, valueRequiredAfterAccept, register: registerAdmin } = await import("./crowdpoolAdmin");
+const { addOnAcceptRefusal, valueMoveBeforeConfirm, valueRequiredAfterAccept, register: registerAdmin } = await import("./crowdpoolAdmin");
 const { confirmCheckOf, confirmRefusal, register: registerVillage } = await import("./crowdpoolVillage");
 const { onCrowdpoolEvent } = await import("./crowdpoolEvents");
 
@@ -333,13 +333,34 @@ describe("K35: an add-on is accepted only once it is valued", () => {
   });
 });
 
-describe("K35: a moved value before the yes is told", () => {
-  it("is true before the confirmed tier when the version moved, and false otherwise", () => {
+/** The goods part g1 as a letter names it. */
+const G1 = { kind: "equipment", unit: "tractor", roleId: null };
+
+describe("K35 and W21: a moved figure before the yes is told", () => {
+  it("is the part's figure before and after, before the confirmed tier, and nothing otherwise", () => {
     const o = theOffer();
     const lower = withPart(o, "g1", { agreedValueMinor: 200000 });
-    expect(valueMovedBeforeConfirm(o, lower, S, T)).toBe(true);
-    expect(valueMovedBeforeConfirm(o, withPart(o, "g1", { agreedBy: "u-other" }), S, T)).toBe(false);
-    for (const state of ["confirmed", "delivering", "complete"] as const) expect(valueMovedBeforeConfirm(o, { ...lower, state }, S, T), state).toBe(false);
+    expect(valueMoveBeforeConfirm(o, lower, "g1", S, T)).toEqual({ partId: "g1", part: G1, fromMinor: 800000, toMinor: 200000 });
+    expect(valueMoveBeforeConfirm(o, withPart(o, "g1", { agreedBy: "u-other" }), "g1", S, T)).toBeNull();
+    expect(valueMoveBeforeConfirm(o, lower, "r1", S, T)).toBeNull();
+    for (const state of ["confirmed", "delivering", "complete"] as const) expect(valueMoveBeforeConfirm(o, { ...lower, state }, "g1", S, T), state).toBeNull();
+  });
+
+  it("W21: agreeing the person's own stated figure moves nothing they see (the yes still names it)", () => {
+    const unvalued = withPart(theOffer({ state: "waitlisted" }), "g1", { agreedValueMinor: null, agreedBy: null });
+    const atStated = withPart(unvalued, "g1", { agreedValueMinor: 1000000, agreedBy: "u-steward" });
+    expect(partValue(unvalued.parts[1], S, T).valueMinor).toBe(1000000);
+    expect(valueMoveBeforeConfirm(unvalued, atStated, "g1", S, T)).toBeNull();
+    expect(offerValueVersion(atStated, S, T)).not.toBe(offerValueVersion(unvalued, S, T));
+    expect(valueMoveBeforeConfirm(unvalued, withPart(unvalued, "g1", { agreedValueMinor: 900000, agreedBy: "u-steward" }), "g1", S, T)).toEqual({ partId: "g1", part: G1, fromMinor: 1000000, toMinor: 900000 });
+  });
+
+  it("a cleared figure goes back to the person's own, and a role valued from nothing moves from null", () => {
+    const o = theOffer({ state: "waitlisted" });
+    expect(valueMoveBeforeConfirm(o, withPart(o, "g1", { agreedValueMinor: null, agreedBy: null }), "g1", S, T)).toEqual({ partId: "g1", part: G1, fromMinor: 800000, toMinor: 1000000 });
+    const unpriced = theOffer({ state: "waitlisted" }, [role({ id: "r2", roleId: "role-b", holderRef: "self", band: null })]);
+    const keyed = withPart(unpriced, "r2", { agreedValueMinor: 300000, agreedBy: "u-steward", agreedSecondKeyBy: "u-other" });
+    expect(valueMoveBeforeConfirm(unpriced, keyed, "r2", S, T)).toEqual({ partId: "r2", part: { kind: "role", unit: null, roleId: "role-b" }, fromMinor: null, toMinor: 300000 });
   });
 });
 
@@ -409,7 +430,20 @@ describe("K35 through the routes: a steward's value move is told, and an unvalue
     const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 200000 });
     expect(r.status).toBe(200);
     const told = events.filter((e) => e.kind === "offer-value-changed");
-    expect(told).toEqual([{ kind: "offer-value-changed", campaignId: "camp", offerId: OFFER_ID, partId: "g1", state: "accepted", valueVersion: offerValueVersion(withPart(theOffer(), "g1", { agreedValueMinor: 200000 }), S, T) }]);
+    expect(told).toEqual([
+      {
+        kind: "offer-value-changed",
+        campaignId: "camp",
+        offerId: OFFER_ID,
+        partId: "g1",
+        state: "accepted",
+        valueVersion: offerValueVersion(withPart(theOffer(), "g1", { agreedValueMinor: 200000 }), S, T),
+        part: G1,
+        fromMinor: 800000,
+        toMinor: 200000,
+        currency: S.currency,
+      },
+    ]);
   });
 
   it("the same figure agreed again tells nobody", async () => {
@@ -636,5 +670,48 @@ describe("K36 through the routes: ADV's two cases and the threefold minimum", ()
       mem.offers.set(OFFER_ID, recOf(theOffer({ state })));
       expect((await call("GET", READ, "u-wren")).body.confirmCheck, state).toBeNull();
     }
+  });
+});
+
+// ── Walk 3 (fix wave 5): W21, the letter only on a real move; W17, the steward knows who is on an offer ──
+
+describe("W21 through the routes: a value letter only when the figure the person reads moves", () => {
+  const told = () => events.filter((e) => e.kind === "offer-value-changed");
+
+  it("the walk's repro: a steward agrees the tractor at the person's own figure while the offer waits, and nobody is told", async () => {
+    mem.offers.set(OFFER_ID, recOf(withPart(theOffer({ state: "waitlisted" }), "g1", { agreedValueMinor: null, agreedBy: null })));
+    const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 1000000 });
+    expect(r.status).toBe(200);
+    expect(g1Now()).toBe(1000000);
+    expect(told()).toEqual([]);
+    // A figure below theirs is a move, told with the part and both figures.
+    expect((await call("POST", AGREE("g1"), "u-steward", { valueMinor: 900000 })).status).toBe(200);
+    expect(told()).toEqual([expect.objectContaining({ partId: "g1", state: "waitlisted", part: G1, fromMinor: 1000000, toMinor: 900000, currency: S.currency })]);
+  });
+
+  it("the figure before is the one under the offer's lock, never another steward's stale read", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    mem.underLock = () => recOf(withPart(theOffer(), "g1", { agreedValueMinor: 700000 }));
+    expect((await call("POST", AGREE("g1"), "u-steward", { valueMinor: 600000 })).status).toBe(200);
+    expect(told()).toEqual([expect.objectContaining({ fromMinor: 700000, toMinor: 600000 })]);
+  });
+});
+
+describe("W17 through the routes: the steward's read names every person and how to reach them", () => {
+  it("a signed-in maker who typed no name and kept their name off the public list is named, with their address", async () => {
+    // Made signed in, with no address of its own typed on the offer: only the account can say where to reach them.
+    const rec = recOf(theOffer());
+    rec.emailKey = null;
+    rec.holders = [{ ...rec.holders[0], name: null, emailKey: null }];
+    rec.showName = false;
+    mem.offers.set(OFFER_ID, rec);
+    const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 700000 });
+    expect(r.status).toBe(200);
+    expect(r.body.names).toEqual({
+      maker: "Wren Halloway",
+      makerEmail: "wren@example.test",
+      holders: [{ ref: "self", name: null, accountName: "Wren Halloway", email: "wren@example.test" }],
+    });
+    expect(r.body.showName).toBe(false);
   });
 });

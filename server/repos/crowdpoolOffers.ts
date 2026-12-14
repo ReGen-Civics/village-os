@@ -13,7 +13,8 @@
  *
  * ── DELIVERED IS READ, NEVER KEPT ────────────────────────────────────────
  * A part's `deliveredMinor` is the sum of its CONFIRMED delivery rows, read on every load. Nothing
- * here stores a delivered or a held figure (the 0156 doctrine).
+ * here stores a delivered or a held figure (the 0156 doctrine). K38: a confirmed row whose money_in
+ * record was reversed is set aside (`deliveryCounts`) and counts in no delivered figure.
  *
  * ── PRIVATE ──────────────────────────────────────────────────────────────
  * Holder names, the maker's address and the display name are read by the routes that may show
@@ -606,6 +607,30 @@ const OFFER_SELECT =
   "`state_reason`, `state_alternative`, `waitlist_position`, `waitlisted_at`, `submitted_at`, `committed_at`, `completed_at`, `accepted_at`, `confirmed_at`, " +
   "`agreement_text_id`, `agreement_text_hash`, `held_json`, `show_name`, `display_name`, `created_at`, `updated_at` FROM `crowdpool_offers`";
 
+/**
+ * K38 (from K36 c): the hold lane FLOW writes into a delivery's `holds_json` once money_in reversed its record
+ * (`recordReversed`, server/repos/flowStore.ts `REVERSED_HOLD`). The same word, so both lanes read one mark.
+ */
+export const REVERSED_HOLD = "reversed";
+
+/**
+ * K38: whether a confirmed delivery counts as delivered. One whose money_in record was reversed is set aside: it stays
+ * confirmed in the contract's terms, but it counts in no delivered figure, admin or public (the parts' `deliveredMinor`,
+ * so every tally and value built on them), and FLOW keeps it out of the chase. `holds_json` is read as FLOW reads it:
+ * a JSON array of strings, or its text (MariaDB serves JSON as text); anything unreadable holds nothing. Pure.
+ */
+export function deliveryCounts(holdsJson: unknown): boolean {
+  let list: unknown = holdsJson;
+  if (typeof holdsJson === "string") {
+    try {
+      list = JSON.parse(holdsJson);
+    } catch {
+      list = [];
+    }
+  }
+  return !(Array.isArray(list) && list.some((h) => String(h) === REVERSED_HOLD));
+}
+
 function partOf(r: RowDataPacket, delivered: number): OfferPart {
   const base = {
     id: String(r.id),
@@ -656,12 +681,17 @@ async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
     "SELECT * FROM `crowdpool_offer_parts` WHERE `offer_id` IN (?) ORDER BY `offer_id`, `sort`, `id`",
     [ids],
   );
+  // K38: the confirmed rows one by one, so a row set aside as reversed is left out of the sum (`deliveryCounts`).
   const [delivered] = await db.query<RowDataPacket[]>(
-    "SELECT `offer_id`, `part_id`, SUM(`value_minor`) AS v FROM `crowdpool_deliveries` WHERE `offer_id` IN (?) AND `confirmed_at` IS NOT NULL GROUP BY `offer_id`, `part_id`",
+    "SELECT `offer_id`, `part_id`, `value_minor`, `holds_json` FROM `crowdpool_deliveries` WHERE `offer_id` IN (?) AND `confirmed_at` IS NOT NULL",
     [ids],
   );
   const deliveredOf = new Map<string, number>();
-  for (const d of delivered) deliveredOf.set(`${d.offer_id}\u0000${d.part_id}`, num(d.v) ?? 0);
+  for (const d of delivered) {
+    if (!deliveryCounts(d.holds_json)) continue;
+    const key = `${d.offer_id}\u0000${d.part_id}`;
+    deliveredOf.set(key, (deliveredOf.get(key) ?? 0) + (num(d.value_minor) ?? 0));
+  }
   const holdersOf = new Map<string, StoredHolder[]>();
   for (const h of holders) {
     const list = holdersOf.get(String(h.offer_id)) ?? [];

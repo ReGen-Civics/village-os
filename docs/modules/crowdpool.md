@@ -29,7 +29,11 @@ thing is worth) and SCHEDULES (what falls due when), never a balance: what a per
 only in the ledger and in `money_in`. All SQL is in `server/repos/crowdpool.ts` (campaigns,
 lots, needs, interest, agreement versions, updates) and `server/repos/crowdpoolOffers.ts`
 (offers, holders, parts, the log, delivered read from confirmed delivery rows, and
-`forgetCrowdpoolPerson`).
+`forgetCrowdpoolPerson`). K38: a confirmed delivery whose money_in record was reversed counts in no
+delivered figure, admin or public. Lane FLOW marks it by writing the hold `reversed` into its
+`holds_json` (K36 c), and the store leaves a row so marked out of the part's `deliveredMinor`
+(`deliveryCounts`), on which the Delivered tally and every delivered value are built. It stays
+confirmed, and FLOW keeps it out of the chase.
 
 - A campaign reads back as the contract's `CampaignSettings` plus `ValueTable` (contract v1.2),
   so a route runs the contract on exactly what is stored. `settings.lots` holds every lot with
@@ -103,7 +107,10 @@ carries it back. The store compares it with the offer as it stands once the offe
 read it refuses the yes with `OFFER_CHANGED` and nothing is confirmed; the page reads the offer again and
 asks again. A steward's value move before the yes (agreed, cleared or second-keyed, on an offer not yet
 in the confirmed tier) is told as `offer-value-changed`, with the offer's new version, so the person
-hears of it. Who keyed a figure, and when, move nothing.
+hears of it. Who keyed a figure, and when, move nothing. Only a move of the figure the person reads is
+told (walk 3, W21: `valueMoveBeforeConfirm`, the contract's `partValue` before and after the write, the
+"before" read under the offer's lock): a part nobody has valued already counts at the person's own stated
+figure, so a steward agreeing that very figure sends nothing, though the version still moves.
 
 **The yes re-runs the offer's own checks (K36).** The version names values only: a place's minimum
 raised after acceptance leaves it as it was. So under the same lock, once the version matches, the yes
@@ -235,15 +242,16 @@ server door builds that notice yet, so nothing moves until one does.)
 | `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
 | `POST /api/admin/crowdpool/offers/:id/offer-place` | only the first on the waitlist (`waitlistOrder`), meeting its minimum on that place |
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |
-| `GET /api/admin/crowdpool/offers/:id` | one offer with its log and `names`: the maker's and each holder's account name beside the name the maker typed (`stewardNamesOf`). Admin only; the public read names a person only while their tick is on |
+| `GET /api/admin/crowdpool/offers/:id` | one offer with its log and `names`: the maker's and each holder's account name beside the name the maker typed, and the address a steward reaches each at (`makerEmail`, each holder's `email`: the account's, else the one typed on the offer; `stewardNamesOf`, W17). Admin only, and the same on every steward read (the board, each move's answer); the person's "show my name" tick governs the public read alone, which names a person only while it is on |
 
 ### What the rest of the server hears
 
 `onCrowdpoolEvent` (server/routes/crowdpoolEvents.ts) is told every act after it is written:
 `campaign-opened`, `offer-submitted` (with the private status link's token, the one moment it
 exists), `offer-withdrawn`, `offer-moved`, `offers-accepted`, `place-offered`,
-`offer-confirmed`, `add-on-sent`, `add-on-answered`, and `offer-value-changed` (K35: the part, the
-offer's state and its new `valueVersion`, never the figures). The mail and the jobs listen there; a
+`offer-confirmed`, `add-on-sent`, `add-on-answered`, and `offer-value-changed` (K35 and W21: the part
+by id and as a letter names it, `part: { kind, unit, roleId }`, its figure `fromMinor` and `toMinor` in
+the campaign's `currency`, the offer's state and its new `valueVersion`; FLOW writes to the maker alone). The mail and the jobs listen there; a
 listener that throws is logged and the act stands.
 
 ### The power and the dial
