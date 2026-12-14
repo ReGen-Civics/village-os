@@ -15,7 +15,9 @@ import { balanceOf, loadTokenRegistry, memberAccount, tokenDef } from "./ledger"
 import { EARNED_EQUITY, faucetFor, villageId } from "./economy";
 import { seedEconomy } from "./economySeed";
 import {
+  MONEY_IN_BUSY,
   MONEY_IN_KINDS,
+  MONEY_IN_RACE_TRIES,
   ROLE_PERIOD_SOURCE,
   assertPostable,
   confirmStep,
@@ -281,6 +283,7 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
       async recordMoneyIn(_p, input) { seen.push(input); return { ok: true, record: { id: "mi-1" } }; },
       async confirmMoneyIn(_p, input) { seen.push(input); return { ok: true }; },
       async signOffMoneyIn(_p, input) { seen.push(input); return { ok: true, issued: true }; },
+      async issueMoneyIn(_p, id) { seen.push({ issue: id }); return { ok: false, code: "wrong_state", error: "not signed off" }; },
     });
     const input: MoneyInRecordInput = { kind: "contribution", deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 500, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 1, userId: "u-1", recordedBy: "u-a" };
     expect(await seam.record(input)).toEqual({ ok: true, moneyInId: "mi-1" });
@@ -372,9 +375,9 @@ describe("the step after an issue (R19): after the commit, never inside it, and 
     expect(await signOffDelivery(withStep(memoryStore([cash()]), false, step), signer)).toEqual({ ok: true, issued: false });
     // The person has no account: nobody holds the units a lease would lock.
     expect(await signOffDelivery(withStep(memoryStore([cash({ recipientUserId: null })]), true, step), signer)).toEqual({ ok: true, issued: true });
-    // Already signed off: the press rolls back and nothing follows it.
+    // Already signed off and issued: the press rolls back and nothing follows it.
     log.length = 0;
-    expect(await signOffDelivery(withStep(memoryStore([cash({ secondKeyBy: "u-other" })]), true, step), signer)).toEqual({ ok: false, code: "ALREADY_SIGNED_OFF" });
+    expect(await signOffDelivery(withStep(memoryStore([cash({ secondKeyBy: "u-other", issuedAt: at })]), true, step), signer)).toEqual({ ok: false, code: "ALREADY_SIGNED_OFF" });
     expect(log).toEqual(["begin", "rollback"]);
     expect(seen).toEqual([]);
   });
@@ -390,6 +393,180 @@ describe("the step after an issue (R19): after the commit, never inside it, and 
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K35 d), and a sign-off that stood issues on the next press (F3)", () => {
+  const log: string[] = [];
+  const loggingPool = {
+    getConnection: async () => ({ beginTransaction: async () => void log.push("begin"), commit: async () => void log.push("commit"), rollback: async () => void log.push("rollback"), release: () => {} }),
+  } as unknown as mysql.Pool;
+  const at = new Date("2027-02-10T15:00:00Z");
+  /** Earned Equity registered as a fresh village holds it (scale 0), without a database: the pure presses below need its scale. */
+  const registerEarnedEquity = () =>
+    loadTokenRegistry({ query: async () => [[{ slug: EARNED_EQUITY_TOKEN, name: "Earned Equity", description: null, kind: "equity", governance: "platform", transferable: 0, decimals: 0, active: 1, is_example: 0, expiry_policy: null }], []] } as unknown as mysql.Pool);
+  const seamWith = (over: Partial<MoneyInSeam>): MoneyInSeam => ({ ...fakeMoneyIn().seam, ...over });
+  const depsFor = (store: DeliveryStore, moneyIn: MoneyInSeam, tokensPerUnit = 2, step?: (e: IssuedFor) => Promise<unknown>): DeliveryDeps => ({
+    pool: loggingPool, store, context: async () => ({ currency: "USD", tokensPerUnit }), moneyIn, now: () => at, today: () => TODAY, ...(step ? { afterIssue: step } : {}),
+  });
+  // $100.00 of cash: 200 units at the campaign's rate now (2 a dollar), 100 at the rate its first record was made with.
+  const cashDue = (over: Partial<DeliveryFacts> = {}) => facts({ id: "dl-r3", kind: "cash", valueMinor: 10_000, ...over });
+
+  it("finding 4: a repeat ask money_in answers with the first record and `differs`: the record's units stand, and the stewards see what differed", async () => {
+    await registerEarnedEquity();
+    const store = memoryStore([cashDue()]);
+    const asked: MoneyInRecordInput[] = [];
+    const seam = seamWith({ async record(i) { asked.push(i); return { ok: true, moneyInId: "mi-first", units: 100, differs: ["rate"] }; } });
+    const r = await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" });
+    expect(r).toMatchObject({ ok: true, outcome: { moneyInId: "mi-first", tokenUnits: 100, moneyInDiffers: ["rate"], holds: ["awaiting-money-in"] } });
+    // FLOW asked at the rate as it is now, and kept money_in's answer, never its own 200.
+    expect(asked).toHaveLength(1);
+    expect(store.outcomes.get("dl-r3")).toMatchObject({ moneyInId: "mi-first", tokenUnits: 100, moneyInDiffers: ["rate"] });
+  });
+
+  it("finding 4, the control: a fresh record that differs in nothing carries money_in's units and no `differs`", async () => {
+    await registerEarnedEquity();
+    const store = memoryStore([cashDue()]);
+    const seam = seamWith({ async record() { return { ok: true, moneyInId: "mi-fresh", units: 200 }; } });
+    const r = await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" });
+    expect(r).toMatchObject({ ok: true, outcome: { moneyInId: "mi-fresh", tokenUnits: 200 } });
+    expect(store.outcomes.get("dl-r3")!.moneyInDiffers ?? []).toEqual([]);
+  });
+
+  it("K35 d: the adapter carries money_in's units and `differs` (plain words only), the sign-off's status, and the issue door", async () => {
+    const seam = moneyInSeamFrom({} as any, {
+      async recordMoneyIn() { return { ok: true, record: { id: "mi-1", units: 100 }, differs: ["rate", "rate", "amountMinor", "<b>x</b>", 7 as any] }; },
+      async confirmMoneyIn() { return { ok: true }; },
+      async signOffMoneyIn() { return { ok: true, issued: false, record: { status: "signed_off", issuedAt: null } }; },
+      async issueMoneyIn(_p, id) { return id === "mi-1" ? { ok: true, record: { status: "issued", issuedAt: "2027-02-10T16:00:00.000Z", signedBy: "u-first" } } : { ok: false, code: "not_found", error: "no such money-in record" }; },
+    });
+    const input: MoneyInRecordInput = { kind: "contribution", deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 10_000, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 2, userId: "u-1", recordedBy: "u-a" };
+    expect(await seam.record(input)).toEqual({ ok: true, moneyInId: "mi-1", units: 100, differs: ["rate", "amountMinor"] });
+    expect(await seam.signOff({ moneyInId: "mi-1", signerId: "u-b", signoffHolders: ["u-b"] })).toEqual({ ok: true, issued: false, status: "signed_off" });
+    expect(await seam.issue({ moneyInId: "mi-1" })).toEqual({ ok: true, issued: true, issuedAt: "2027-02-10T16:00:00.000Z", signedBy: "u-first" });
+    expect(await seam.issue({ moneyInId: "mi-x" })).toEqual({ ok: false, code: "not_found", error: "no such money-in record" });
+  });
+
+  const recorded = (over: Partial<DeliveryFacts> = {}) => cashDue({ moneyInId: "mi-1", confirmedAt: at, confirmedBy: "u-steward", receivedOn: "2027-02-01", ...over });
+  const signer = { deliveryId: "dl-r3", by: "u-signer", signoffHolders: ["u-signer", "u-other"] };
+
+  it("F3: the sign-off stood and its issue failed: pressed again, money_in is asked to issue, and the units issue now, dated by money_in", async () => {
+    const store = memoryStore([recorded()]);
+    const issues: string[] = [];
+    const steps: IssuedFor[] = [];
+    const seam = seamWith({
+      async signOff() { return { ok: true, issued: false, status: "signed_off" }; }, // money_in's duplicate: signed off, nothing issued
+      async issue({ moneyInId }) { issues.push(moneyInId); return { ok: true, issued: true, issuedAt: "2027-02-10T16:00:00.000Z", signedBy: "u-signer" }; },
+    });
+    expect(await signOffDelivery(depsFor(store, seam, 2, async (e) => void steps.push(e)), signer)).toEqual({ ok: true, issued: true });
+    expect(issues).toEqual(["mi-1"]);
+    expect(store.rows.get("dl-r3")).toMatchObject({ secondKeyBy: "u-signer", issuedAt: new Date("2027-02-10T16:00:00.000Z") });
+    expect(steps).toEqual([{ offerId: "of-1", userId: "u-maker" }]);
+  });
+
+  it("F3, the control: a record money_in lawfully holds (the cash switch, a member notice) is never asked to issue, and the answer stays issued: false", async () => {
+    for (const status of ["held", "in_notice"]) {
+      const store = memoryStore([recorded()]);
+      const issues: string[] = [];
+      const seam = seamWith({ async signOff() { return { ok: true, issued: false, status }; }, async issue({ moneyInId }) { issues.push(moneyInId); return { ok: true, issued: true, issuedAt: null, signedBy: "u-signer" }; } });
+      expect(await signOffDelivery(depsFor(store, seam), signer)).toEqual({ ok: true, issued: false });
+      expect(issues).toEqual([]);
+      expect(store.rows.get("dl-r3")).toMatchObject({ secondKeyBy: "u-signer", issuedAt: null });
+    }
+  });
+
+  it("F3: the delivery's own second key stands and nothing issued: the next press asks money_in to issue and stamps it once", async () => {
+    const store = memoryStore([recorded({ secondKeyBy: "u-signer" })]);
+    const steps: IssuedFor[] = [];
+    let issued = false;
+    const seam = seamWith({
+      async signOff() { throw new Error("a press after the delivery's own second key never signs again"); },
+      async issue() { issued = true; return { ok: true, issued: true, issuedAt: "2027-02-10T16:00:00.000Z", signedBy: "u-signer" }; },
+    });
+    const d = depsFor(store, seam, 2, async (e) => void steps.push(e));
+    expect(await signOffDelivery(d, { ...signer, by: "u-other" })).toEqual({ ok: true, issued: true });
+    expect(issued).toBe(true);
+    expect(store.rows.get("dl-r3")).toMatchObject({ secondKeyBy: "u-signer", issuedAt: new Date("2027-02-10T16:00:00.000Z") });
+    expect(steps).toHaveLength(1);
+    // Issued now: pressed once more, nothing is left to do, and nothing is asked.
+    issued = false;
+    expect(await signOffDelivery(d, signer)).toEqual({ ok: false, code: "ALREADY_SIGNED_OFF" });
+    expect(issued).toBe(false);
+  });
+
+  it("F3: while money_in still holds it, the press after the delivery's own second key answers as before and stamps nothing", async () => {
+    const store = memoryStore([recorded({ secondKeyBy: "u-signer" })]);
+    const seam = seamWith({ async issue() { return { ok: false, code: "held", error: "cash for a campaign waits for the village's legal switch" }; } });
+    expect(await signOffDelivery(depsFor(store, seam), signer)).toEqual({ ok: false, code: "ALREADY_SIGNED_OFF" });
+    expect(store.rows.get("dl-r3")!.issuedAt).toBeNull();
+    // money_in lost every race it allows itself (ECON's `busy`): the steward is told to press again, never "already signed off".
+    const busy = seamWith({ async issue() { return { ok: false, code: MONEY_IN_BUSY, error: "the issue lost a race eight times; press again" }; } });
+    expect(await signOffDelivery(depsFor(store, busy), signer)).toMatchObject({ ok: false, code: "MONEY_IN_REFUSED", moneyInCode: "busy" });
+    expect(store.rows.get("dl-r3")!.issuedAt).toBeNull();
+  });
+
+  it("F3: the sign-off deadlocked after money_in signed it: the same press asks money_in to issue, and the delivery mirrors who signed", async () => {
+    const store = memoryStore([recorded()]);
+    const deadlock = Object.assign(new Error("Deadlock found when trying to get lock"), { code: "ER_LOCK_DEADLOCK" });
+    const seam = seamWith({ async signOff() { throw deadlock; }, async issue() { return { ok: true, issued: true, issuedAt: "2027-02-10T16:00:00.000Z", signedBy: "u-signer" }; } });
+    expect(await signOffDelivery(depsFor(store, seam), signer)).toEqual({ ok: true, issued: true });
+    expect(store.rows.get("dl-r3")).toMatchObject({ secondKeyBy: "u-signer", issuedAt: new Date("2027-02-10T16:00:00.000Z") });
+    // When money_in cannot issue it (the sign-off never committed), the error stands and the delivery says nothing.
+    const none = memoryStore([recorded()]);
+    const unsigned = seamWith({ async signOff() { throw deadlock; }, async issue() { return { ok: false, code: "wrong_state", error: "it issues once it is signed off" }; } });
+    await expect(signOffDelivery(depsFor(none, unsigned), signer)).rejects.toBe(deadlock);
+    expect(none.rows.get("dl-r3")).toMatchObject({ secondKeyBy: null, issuedAt: null });
+  });
+
+  it("F3: a sign-off that loses a race (a deadlock) is asked again, and the press answers as it would have, never an error", async () => {
+    const store = memoryStore([recorded()]);
+    let asks = 0;
+    const seam = seamWith({
+      async signOff() {
+        asks += 1;
+        if (asks === 1) throw Object.assign(new Error("Deadlock found when trying to get lock"), { code: "ER_LOCK_DEADLOCK" });
+        return { ok: true, issued: true, status: "issued" };
+      },
+    });
+    expect(await signOffDelivery(depsFor(store, seam), signer)).toEqual({ ok: true, issued: true });
+    expect(asks).toBe(2);
+    expect(store.rows.get("dl-r3")).toMatchObject({ secondKeyBy: "u-signer" });
+    // A lost race every time is asked a bounded number of times before the press says so.
+    asks = 0;
+    const always = seamWith({ async signOff() { asks += 1; throw Object.assign(new Error("Deadlock found"), { code: "ER_LOCK_DEADLOCK" }); }, async issue() { return { ok: false, code: "wrong_state", error: "it issues once it is signed off" }; } });
+    await expect(signOffDelivery(depsFor(memoryStore([recorded()]), always), signer)).rejects.toMatchObject({ code: "ER_LOCK_DEADLOCK" });
+    expect(asks).toBe(MONEY_IN_RACE_TRIES);
+  });
+
+  it("the step after an issue runs once: when money_in's issued listener stamped the delivery first, the press stamps nothing and asks nothing", async () => {
+    const store = memoryStore([recorded()]);
+    const steps: IssuedFor[] = [];
+    const seam = seamWith({
+      async signOff() {
+        // ECON tells the crowdpool inside its issue, before the sign-off answers: the listener stamps the row and runs the step.
+        store.rows.get("dl-r3")!.issuedAt = new Date("2027-02-10T15:30:00Z");
+        steps.push({ offerId: "listener", userId: "listener" });
+        return { ok: true, issued: true, status: "issued" };
+      },
+    });
+    expect(await signOffDelivery(depsFor(store, seam, 2, async (e) => void steps.push(e)), signer)).toEqual({ ok: true, issued: true });
+    expect(steps).toEqual([{ offerId: "listener", userId: "listener" }]);
+    expect(store.rows.get("dl-r3")).toMatchObject({ secondKeyBy: "u-signer", issuedAt: new Date("2027-02-10T15:30:00Z") });
+  });
+
+  it("F3: another steward pressing after a sign-off that stood (money_in refuses a second signer) gets the issue, with the first signer mirrored", async () => {
+    const store = memoryStore([recorded()]);
+    const seam = seamWith({
+      async signOff() { return { ok: false, code: "wrong_state", error: "money-in record mi-1 is signed_off: a sign-off follows the person's own yes" }; },
+      async issue() { return { ok: true, issued: true, issuedAt: "2027-02-10T16:00:00.000Z", signedBy: "u-first" }; },
+    });
+    expect(await signOffDelivery(depsFor(store, seam), signer)).toEqual({ ok: true, issued: true });
+    expect(store.rows.get("dl-r3")).toMatchObject({ secondKeyBy: "u-first", issuedAt: new Date("2027-02-10T16:00:00.000Z") });
+    // The control: a record still waiting on the person's yes cannot issue, so money_in's refusal stands and nothing is mirrored.
+    const waiting = memoryStore([recorded()]);
+    const early = seamWith({ async signOff() { return { ok: false, code: "wrong_state", error: "a sign-off follows the person's own yes" }; }, async issue() { return { ok: false, code: "wrong_state", error: "it issues once it is signed off" }; } });
+    expect(await signOffDelivery(depsFor(waiting, early), signer)).toMatchObject({ ok: false, code: "MONEY_IN_REFUSED", moneyInCode: "wrong_state" });
+    expect(waiting.rows.get("dl-r3")!.secondKeyBy).toBeNull();
   });
 });
 
@@ -575,7 +752,8 @@ describe("issued by money_in's own job (ADV at the integration head, finding 4)"
 /** money_in as the economics lane builds it, by its two rules: one record per receipt, and who may sign off. */
 function fakeMoneyIn() {
   const records = new Map<string, MoneyInRecordInput & { id: string }>();
-  const calls = { record: 0, signOff: 0 };
+  const signed = new Map<string, string>();
+  const calls = { record: 0, signOff: 0, issue: 0 };
   const seam: MoneyInSeam = {
     async record(i) {
       calls.record += 1;
@@ -591,7 +769,14 @@ function fakeMoneyIn() {
       if (!r) return { ok: false, code: "not_found", error: "no such money-in record" };
       if (signerId === r.userId) return { ok: false, code: "signoff_self", error: "the person a record pays never signs it off" };
       if (signerId === r.recordedBy && signoffHolders.some((h) => h !== signerId && h !== r.userId)) return { ok: false, code: "signoff_recorder", error: "the recorder does not sign it off while another holder can" };
+      signed.set(moneyInId, signerId);
       return { ok: true, issued: true };
+    },
+    async issue({ moneyInId }) {
+      calls.issue += 1;
+      if (!records.has(moneyInId)) return { ok: false, code: "not_found", error: "no such money-in record" };
+      const by = signed.get(moneyInId);
+      return by ? { ok: true, issued: true, issuedAt: null, signedBy: by } : { ok: false, code: "wrong_state", error: "it issues once it is signed off" };
     },
     async personYes({ moneyInId, userId, fingerprint }) {
       const r = records.get(moneyInId);

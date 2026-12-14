@@ -44,6 +44,7 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
     },
     async personYes() { await pool.query("SELECT 1"); return { ok: true }; }, // module-review-ok: a stand-in for an ECON door, taking a connection from the same pool; no table read or written
     async signOff() { await pool.query("SELECT 1"); return { ok: true, issued: true }; }, // module-review-ok: a stand-in for an ECON door, taking a connection from the same pool; no table read or written
+    async issue() { await pool.query("SELECT 1"); return { ok: true, issued: true, issuedAt: null, signedBy: null }; }, // module-review-ok: a stand-in for an ECON door, taking a connection from the same pool; no table read or written
   };
   const deps = (moneyIn: MoneyInSeam | null): DeliveryDeps => ({ pool, store: deliveryStore, context: campaignRate, moneyIn, now, today: () => today });
 

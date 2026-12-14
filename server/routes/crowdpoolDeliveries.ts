@@ -34,6 +34,7 @@ import type { Pool } from "mysql2/promise";
 import type { Capability } from "../../shared/capabilities";
 import { requireModule } from "../lib/modules";
 import {
+  MONEY_IN_BUSY,
   issueConfirmedDelivery,
   personSaysYes,
   pressDeliveryKey,
@@ -114,7 +115,9 @@ const STATUS: Record<string, number> = {
 function refusal(res: Response, r: { code: string; moneyInCode?: string; error?: string }): Response {
   // Somebody else's delivery answers exactly as a missing one, so the route never says whose a delivery is.
   const code = r.code === "NOT_YOURS" ? "NOT_FOUND" : r.code;
-  return res.status(STATUS[code] ?? 409).json({ error: code, ...(r.moneyInCode ? { moneyInCode: r.moneyInCode } : {}) });
+  // money_in lost every race it allows itself (ECON's `busy`): nothing was refused, so the answer is "press again".
+  const status = r.moneyInCode === MONEY_IN_BUSY ? 503 : (STATUS[code] ?? 409);
+  return res.status(status).json({ error: code, ...(r.moneyInCode ? { moneyInCode: r.moneyInCode } : {}) });
 }
 
 export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {

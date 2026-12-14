@@ -14,7 +14,7 @@ import { runLapse, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { shareDocFor } from "../routes/crowdpoolShare";
 import { insertCampaign, setCampaignShared } from "./crowdpool";
 import { insertOffer, moveOffer, setShowName, type OfferBody } from "./crowdpoolOffers";
-import { campaignRate, deliveriesOfOffer, deliveryStore, jobStore, moneyInOfFrom, partLabel, shareSource, shownTokenUnits } from "./flowStore";
+import { DIFFERS_MARK, LEASE_SWEEP_MAX, campaignRate, deliveriesOfCampaign, deliveriesOfOffer, deliveryStore, holdsWithDiffers, jobStore, moneyInOfFrom, partLabel, shareSource, shownTokenUnits, splitHolds } from "./flowStore";
 import { EARNED_EQUITY_TOKEN, EMPTY_CARRY, carryRateKey, deliveryKey, defaultCampaignSettings, readShareDoc, tokensWithCarry, tokenUnitsFor, type CampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 
@@ -86,6 +86,19 @@ describe("the units a cash delivery shows are money_in's, per campaign (K23)", (
     expect(shownTokenUnits(own, { status: "awaiting_holder_yes", fingerprint: "fp", units: 15, issuedUnits: null })).toBe(15);
     expect(shownTokenUnits(own, undefined)).toBe(15);
     expect(shownTokenUnits(own, { status: "signed_off", fingerprint: "fp", units: 0, issuedUnits: 0 })).toBe(0);
+  });
+});
+
+describe("K35 d: what money_in's record differed in rides in holds_json beside the holds, and reads back apart", () => {
+  it("writes each fact once as differs:<fact>, after the holds, and a hold list read back never carries one", () => {
+    expect(holdsWithDiffers(["awaiting-money-in"], ["rate", "rate", "amountMinor"])).toEqual(["awaiting-money-in", `${DIFFERS_MARK}rate`, `${DIFFERS_MARK}amountMinor`]);
+    expect(holdsWithDiffers(["awaiting-money-in"], undefined)).toEqual(["awaiting-money-in"]);
+    expect(splitHolds(JSON.stringify(["awaiting-money-in", "differs:rate"]))).toEqual({ holds: ["awaiting-money-in"], differs: ["rate"] });
+    // mysql2 hands a JSON column back parsed, and an unreadable or empty one is no hold and no fact.
+    expect(splitHolds(["refused", "differs:receivedOn"])).toEqual({ holds: ["refused"], differs: ["receivedOn"] });
+    expect(splitHolds("not json")).toEqual({ holds: [], differs: [] });
+    expect(splitHolds(null)).toEqual({ holds: [], differs: [] });
+    expect(splitHolds(["differs:"])).toEqual({ holds: [], differs: [] });
   });
 });
 
@@ -176,6 +189,51 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       c4.release();
     }
     expect((await deliveriesOfOffer(pool, offerId)).map((d) => [d.id, d.saidDelivered])).toEqual([["fd-1", false], ["fd-1b", true]]);
+  });
+
+  it("K35 d on ENGINE's row: money_in's units and what differed are stored, the stewards' list names each, and the maker's holds stay clean", async () => {
+    const camp = await campaign("fs-differs", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    await delivery("fd-diff", offerId, "p1", "2027-01-31", 10_000);
+    const conn = await pool.getConnection();
+    try {
+      await deliveryStore.recordOutcome(conn, "fd-diff", { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: 100, holds: ["awaiting-money-in"], postingKey: null, moneyInId: "mi-first", issuedAt: null, countsFrom: "2027-02-01", refusal: null, moneyInDiffers: ["rate"] });
+    } finally {
+      conn.release();
+    }
+    const [[row]] = (await q("SELECT `token_units`, `holds_json`, `money_in_id` FROM `crowdpool_deliveries` WHERE `id` = 'fd-diff'")) as any;
+    expect(Number(row.token_units)).toBe(100);
+    expect(splitHolds(row.holds_json)).toEqual({ holds: ["awaiting-money-in"], differs: ["rate"] });
+    expect((await deliveriesOfOffer(pool, offerId)).find((d) => d.id === "fd-diff")).toMatchObject({ tokenUnits: 100, holds: ["awaiting-money-in"] });
+    expect((await deliveriesOfCampaign(pool, camp)).find((d) => d.id === "fd-diff")).toMatchObject({ tokenUnits: 100, holds: ["awaiting-money-in"], moneyInDiffers: ["rate"], moneyInId: "mi-first", moneyInStatus: null });
+    // With money_in's reader, the stewards read its own state: a record reversed after it issued says so beside the units.
+    const reader = async () => new Map([["mi-first", { status: "reversed", fingerprint: "fp", units: 100, issuedUnits: 100 }]]);
+    expect((await deliveriesOfCampaign(pool, camp, { moneyInOf: reader })).find((d) => d.id === "fd-diff")).toMatchObject({ moneyInStatus: "reversed", tokenUnits: 100 });
+  });
+
+  it("ADV round 3, finding 5: the heal's candidates come a page at a time after the last id read, and a stamped delivery is never one", async () => {
+    const camp = await campaign("fs-heal-pages", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    const ids = Array.from({ length: LEASE_SWEEP_MAX + 2 }, (_, i) => `mi-page-${String(i).padStart(4, "0")}`);
+    // One row per part per due day (ENGINE's unique key), so each takes its own day.
+    for (const [i, mi] of ids.entries()) {
+      await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `money_in_id`) VALUES (?,?,?,DATE_ADD('2028-01-01', INTERVAL ? DAY),?,?)", [`fd-pg-${i}`, offerId, "p1", i, 100, mi]);
+    }
+    // One of them already stamped: never a candidate.
+    await q("UPDATE `crowdpool_deliveries` SET `issued_at` = NOW(3) WHERE `money_in_id` = ?", [ids[1]]);
+    const store = jobStore(pool);
+    expect((await store.moneyInAwaitingIssueStamp(null)).length).toBe(LEASE_SWEEP_MAX);
+    const all: string[] = [];
+    // Bounded, so a cursor that never moves fails here instead of reading the first page for ever.
+    for (let after: string | null = null, reads = 0; reads < 10; reads++) {
+      const page = await store.moneyInAwaitingIssueStamp(after);
+      if (page.length === 0) break;
+      all.push(...page);
+      after = page[page.length - 1] as string;
+    }
+    const mine = all.filter((id) => id.startsWith("mi-page-"));
+    expect(mine).toEqual(ids.filter((id) => id !== ids[1]));
+    expect(new Set(all).size).toBe(all.length);
   });
 
   it("the carry on ENGINE's tables: none kept without its table, then 15 and 16 units for two periods of $15.50 once it exists", async () => {
