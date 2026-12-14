@@ -19,7 +19,7 @@ import type { KitSlipProps, SlipRecord } from "@/components/kit/KitSlip";
 import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { OfferState } from "@shared/crowdpool/model";
-import { CROWDPOOL_ROUTES, differsOf, getJson, isDeclined, isDeliveries, isReversed, issueBusy, MONEY_IN_STATES, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryPress, type DeliveryRow, type MoneyInState } from "./CrowdpoolApi";
+import { CROWDPOOL_ROUTES, differsOf, getJson, isDeclined, isDeliveries, isDisowned, isReversed, issueBusy, MONEY_IN_STATES, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryPress, type DeliveryRow, type MoneyInState } from "./CrowdpoolApi";
 import { SECOND_KEY_KINDS, type DeliveryFigure } from "./CrowdpoolFigures";
 import { whenText } from "./CrowdpoolWords";
 import { namesOf } from "./CrowdpoolBoard";
@@ -159,7 +159,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const reversed = isReversed(row);
   // K39 e: a declined record is K38's twin. It never issued and never moves again, so it is read as declined.
   const declined = !reversed && isDeclined(row);
-  const ended = reversed || declined;
+  // K39 e widened (FLOW 6fbae63f): a record the person disowned is declined's twin, read the same way.
+  const disowned = !reversed && !declined && isDisowned(row);
+  const ended = reversed || declined || disowned;
   const waitingSecond = d.waitingSecondKey && !ended;
   // FLOW's second key is money in's sign-off: only once the first key put the delivery in money in (`moneyInId`).
   const canSecond = waitingSecond && !!row.moneyInId;
@@ -256,7 +258,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
             ? t({ message: "Reversed in money in", context: "the Store, Crowdpool: a delivery whose money-in record was reversed (K36 c)" })
             : declined
               ? t({ message: "Declined in money in", context: "the Store, Crowdpool: a delivery whose money-in record was declined (K39 e)" })
-              : waitingSecond
+              : disowned
+                ? t({ message: "Disowned by the person", context: "the Store, Crowdpool: a delivery whose money-in record the person disowned (K39 e)" })
+                : waitingSecond
               ? t({ message: "Waiting for a second key", context: "the Store, Crowdpool: a delivery recorded once" })
               : w.delivery[d.state]}
         </span>
@@ -290,6 +294,10 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
             ? row.receivedOn
               ? t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName}: arrived ${w.day(row.receivedOn)}, then declined in money in`, context: "the Store, Crowdpool: units a delivery earned, declined in money in, with its arrival (K39 e)" })
               : t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName}: declined in money in`, context: "the Store, Crowdpool: units a delivery earned, declined in money in (K39 e)" })
+          : disowned && !row.issuedAt
+            ? row.receivedOn
+              ? t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName}: arrived ${w.day(row.receivedOn)}, then disowned by the person`, context: "the Store, Crowdpool: units a delivery earned, disowned by the person, with its arrival (K39 e)" })
+              : t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName}: disowned by the person`, context: "the Store, Crowdpool: units a delivery earned, disowned by the person (K39 e)" })
           : row.issuedAt
             ? row.receivedOn
               ? t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName}: arrived ${w.day(row.receivedOn)}, issued ${whenText(row.issuedAt, zone, w.locale)}`, context: "the Store, Crowdpool: units a delivery issued, both dates (K8)" })
@@ -377,7 +385,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       ) : null}
       {(open === "confirm" && (!needsSecond || arrivedOk)) || open === "second-key" ? <KitAct kind="moves-value" does={open === "confirm" ? t({ message: "Records that this part arrived as promised.", context: "the Store, Crowdpool: what confirming a delivery does" }) : t({ message: "Confirms someone else's record of this delivery, as the second key.", context: "the Store, Crowdpool: what the second key does" })} slip={slipFor(open)} /> : null}
       {/* K39 e: a declined record ends there (ECON moves it nowhere), so it offers no money-in act. */}
-      {row.moneyInId && !declined ? <MoneyInActs token={token} board={board} w={w} row={row} reload={reload} waitingSecondKey={waitingSecond} /> : null}
+      {row.moneyInId && !declined && !disowned ? <MoneyInActs token={token} board={board} w={w} row={row} reload={reload} waitingSecondKey={waitingSecond} /> : null}
       <SaidLine said={said} />
     </div>
   );

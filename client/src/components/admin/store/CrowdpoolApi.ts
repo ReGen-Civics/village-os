@@ -312,6 +312,16 @@ export const DECLINED_HOLD = "declined";
 export const isDeclined = (row: Pick<DeliveryRow, "holds" | "moneyInStatus">): boolean =>
   (Array.isArray(row.holds) && row.holds.includes(DECLINED_HOLD)) || row.moneyInStatus === "declined";
 
+/** K39 e widened (FLOW 6fbae63f): FLOW's hold for a delivery whose money-in record the person disowned. */
+export const DISOWNED_HOLD = "disowned";
+
+/**
+ * The person disowned this delivery's record ("it is not mine"): FLOW's `disowned` hold, or money in's own state. Like a
+ * declined record it never issued and never moves again (ECON's `MOVES.disowned` is empty). PURE.
+ */
+export const isDisowned = (row: Pick<DeliveryRow, "holds" | "moneyInStatus">): boolean =>
+  (Array.isArray(row.holds) && row.holds.includes(DISOWNED_HOLD)) || row.moneyInStatus === "disowned";
+
 /**
  * The facts money in compares when one delivery is asked for again (`deliveryDiffers` in ECON's `shared/moneyIn.ts`,
  * #2493 `c5775240`): what `differs` can name. "rate" is the token rate itself; a different amount is named once, as

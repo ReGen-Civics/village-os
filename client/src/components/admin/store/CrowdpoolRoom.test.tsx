@@ -28,7 +28,7 @@ import { settingsProblems } from "@shared/crowdpool/checks";
 import { partValueCapMinor, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
 import { cash, goods, role, EUR } from "@shared/crowdpool/__fixtures__/campaign";
 import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureCashTokens, fixtureDebts, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureRoleMarks, fixtureRoleSeats, fixtureVariables } from "./CrowdpoolRoom.fixture";
-import { dayIn, differsOf, isDeclined, isReversed, leaseStateOf, roomReadOf, stewardPeopleOf } from "./CrowdpoolApi";
+import { dayIn, differsOf, isDeclined, isDisowned, isReversed, leaseStateOf, roomReadOf, stewardPeopleOf } from "./CrowdpoolApi";
 import { addOnAwaitsValuation, beforeConfirm } from "./CrowdpoolValue";
 import { roomMoney, useCrowdpoolWords, wholeMinor, wholeUpMinor, whenText, zonePlace } from "./CrowdpoolWords";
 import { leaseOffers } from "./CrowdpoolLease";
@@ -1928,5 +1928,50 @@ describe("walk 3 (W29): whole dollars in the room's figures, still-needed rounde
     const fig = boardFigures(open);
     room(open, "shortlist");
     expect(document.querySelector("[data-crowdpool-if-all-confirm]")!.textContent).toContain(`: ${w.money(wholeMinor(fig.accept.ifAllConfirm.valueMinor, "EUR"))}, of it cash ${w.money(wholeMinor(fig.accept.ifAllConfirm.cashMinor, "EUR"))}.`);
+  });
+});
+
+describe("K39 e widened (FLOW 6fbae63f): a delivery the person disowned reads disowned", () => {
+  const withRow = (id: string, over: Partial<DeliveryRow>, you = "u-other"): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, you: { id: you }, deliveries: b.deliveries!.map((d) => (d.id === id ? { ...d, ...over } : d)) };
+  };
+  const d3 = () => document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
+
+  it("a disowned delivery says the person said it is not theirs, is never owed, and offers no key and no money-in act", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    room(withRow("d3", { holds: ["disowned"], moneyInStatus: "disowned" }), "deliveries");
+    expect(d3().querySelector('[data-crowdpool-hold="disowned"]')!.textContent).toBe("The person said it is not theirs, so nothing issues for it");
+    expect(d3().textContent).not.toContain(w.holdOf("no-such-hold"));
+    const units = d3().querySelector("[data-crowdpool-delivery-tokens]")!.textContent!;
+    expect(units).toBe(`30,000 village equity: arrived ${w.day("2026-11-15")}, then disowned by the person`);
+    expect(units).not.toContain("owed");
+    expect(d3().querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Disowned by the person");
+    expect(d3().querySelector("[data-crowdpool-delivery-money-in-status]")!.textContent).toBe("Money in: disowned: the person said it is not theirs, and nothing issued.");
+    cleanup();
+    room(withRow("d3", { holds: ["disowned"], moneyInStatus: null, receivedOn: null }), "deliveries");
+    expect(d3().querySelector("[data-crowdpool-delivery-tokens]")!.textContent).toBe("30,000 village equity: disowned by the person");
+    cleanup();
+    for (const over of [{ holds: ["disowned"], moneyInStatus: "disowned" }, { holds: ["awaiting-money-in"], moneyInStatus: "disowned" }, { holds: ["disowned"], moneyInStatus: null }] as Array<Partial<DeliveryRow>>) {
+      for (const you of ["u-other", "u-you"]) {
+        room(withRow("d3", over, you), "deliveries");
+        expect(d3().querySelector('[data-crowdpool-delivery-open="second-key"]')).toBeNull();
+        expect(d3().querySelector("[data-crowdpool-second-key-refused]")).toBeNull();
+        expect(d3().querySelector('[data-crowdpool-money-in="mi-3"]')).toBeNull();
+        cleanup();
+      }
+    }
+  });
+
+  it("disowned is FLOW's hold or money in's own state; declined and reversed keep their own words", () => {
+    expect(isDisowned({ holds: [], moneyInStatus: null })).toBe(false);
+    expect(isDisowned({ holds: ["disowned"], moneyInStatus: null })).toBe(true);
+    expect(isDisowned({ holds: [], moneyInStatus: "disowned" })).toBe(true);
+    expect(isDisowned({ holds: ["declined"], moneyInStatus: "declined" })).toBe(false);
+    room(withRow("d3", { holds: ["declined"], moneyInStatus: "declined" }), "deliveries");
+    expect(d3().querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Declined in money in");
+    cleanup();
+    room(withRow("d3", { holds: ["reversed"], moneyInStatus: "reversed" }), "deliveries");
+    expect(d3().querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Reversed in money in");
   });
 });

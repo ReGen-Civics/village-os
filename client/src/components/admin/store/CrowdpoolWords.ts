@@ -233,6 +233,7 @@ export function useCrowdpoolWords(currency: string) {
         ? t({ message: "Money in reversed it after it issued: its units were taken back, or stand as a debt", context: "the Store, Crowdpool: a delivery whose money-in record was reversed after it issued (K36 c)" })
         : t({ message: "Money in reversed it, so nothing issues for it", context: "the Store, Crowdpool: a delivery whose money-in record was reversed before it issued (K36 c)" });
     if (h === "declined") return t({ message: "Money in declined it, so nothing issues for it", context: "the Store, Crowdpool: a delivery whose money-in record was declined (K39 e)" });
+    if (h === "disowned") return t({ message: "The person said it is not theirs, so nothing issues for it", context: "the Store, Crowdpool: a delivery whose money-in record the person disowned (K39 e)" });
     const flow: Record<string, string> = {
       "awaiting-money-in": t({ message: "Waits for the person's own yes and the second key", context: "the Store, Crowdpool: why a delivery's units wait" }),
       "rate-unset": t({ message: "Waits for the village's token rate", context: "the Store, Crowdpool: why a delivery's units wait" }),

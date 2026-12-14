@@ -275,6 +275,12 @@ msgid "Every offer"
 msgstr "Todas las ofertas"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: units a delivery earned, disowned by the person, with its arrival (K39 e)"
+msgid "{0} {tokenName}: arrived {1}, then disowned by the person"
+msgstr "{0} de {tokenName}: llegó el {1}, y luego desconocido por la persona"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: an offer with no refusal"
 msgid "Passes every check."
@@ -1590,6 +1596,12 @@ msgid "an amount cannot be read: whole digits, no thousands separators"
 msgstr "un monto no se puede leer: dígitos enteros, sin separadores de miles"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a delivery whose money-in record the person disowned (K39 e)"
+msgid "Disowned by the person"
+msgstr "Desconocido por la persona"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
 msgctxt "the Store, Crowdpool: the map module is off"
 msgid "The masterplan is kept by the map, and the map is off."
@@ -2235,6 +2247,12 @@ msgstr "Las ofertas"
 msgctxt "the Store, Crowdpool: a press refused"
 msgid "Another campaign has that address."
 msgstr "Otra campaña tiene esa dirección."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a delivery whose money-in record the person disowned (K39 e)"
+msgid "The person said it is not theirs, so nothing issues for it"
+msgstr "La persona dijo que no es suyo, así que no se emite nada por él"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -4831,6 +4849,12 @@ msgstr "Un rechazo lleva una alternativa real."
 msgctxt "the Store, Crowdpool: the legal switch on (R35)"
 msgid "On: cash earns village equity and Voice on the day it arrives."
 msgstr "Encendido: el efectivo gana patrimonio de la aldea y Voz el día que llega."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: units a delivery earned, disowned by the person (K39 e)"
+msgid "{0} {tokenName}: disowned by the person"
+msgstr "{0} de {tokenName}: desconocido por la persona"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
