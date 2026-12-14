@@ -655,6 +655,21 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       expect(state.sent).toHaveLength(0);
     });
 
+    it("REHEARSAL FINDING 7: a reviewer's acts are counted per proposal, so a whole batch is answered at one sitting", async () => {
+      state.counting = true;
+      state.viewer = ADMIN;
+      const ask = (id: string) => call("POST", `/api/governance/open-proposals/${id}/invite`, {});
+      // Fifteen different applications in a row: none is refused for being too many (each is answered, or not found).
+      const batch = [];
+      for (let i = 0; i < 15; i += 1) batch.push((await ask(`op-batch-${i}`)).status);
+      expect(batch.filter((x) => x === 429)).toHaveLength(0);
+      // CONTROL: one application pressed again and again still stops after ten.
+      const same = [];
+      for (let i = 0; i < 11; i += 1) same.push((await ask("op-batch-same")).status);
+      expect(same.filter((x) => x === 429)).toHaveLength(1);
+      expect(same[10]).toBe(429);
+    });
+
     it("a cap per connection and a cap per address", async () => {
       state.limited = ["open-proposal:ip:"];
       const ip = await call("POST", "/api/open-proposals", proposal());

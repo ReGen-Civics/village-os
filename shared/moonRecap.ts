@@ -1779,7 +1779,7 @@ const LISTED_WORDS: Record<Exclude<PayKind, "fixed" | "range">, string> = {
   "in-kind": "In kind, no cash",
   deferred: "Deferred, no cash",
   // Pay to be determined records no amount, so its line carries none until the terms are written with one.
-  tbd: "Pay to be determined, no cash yet",
+  tbd: "Pay open for negotiation, no cash yet",
 };
 
 /** A line that carries money: an amount above zero in a currency. */

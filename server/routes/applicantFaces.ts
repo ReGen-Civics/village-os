@@ -85,13 +85,17 @@ export function registerApplicantFaces(app: Express, deps: ApplicantFacesDeps): 
     return ref;
   }
 
-  /** What to ask now. Live proposals only: a decided or cleared one asks nothing. */
+  /**
+   * What to ask now. Waiting proposals only: a decided one (adopted included) or a cleared one asks nothing. After
+   * the yes the status page still asked "A photo of you, if you like" (rehearsal finding 13); the new member's photo
+   * is their profile's now.
+   */
   const faces = (byToken: boolean) => async (req: Request, res: Response) => {
     const ref = await own(req, res, byToken, "read");
     if (!ref) return;
     const p = await readOpenProposal(pool(), ref);
-    const live = !!p && (p.status === "confirmed" || p.status === "adopted");
-    res.set("Cache-Control", "private, no-store").json({ ask: live && p ? facesAskOf(p.body) : null });
+    const waiting = !!p && p.status === "confirmed";
+    res.set("Cache-Control", "private, no-store").json({ ask: waiting && p ? facesAskOf(p.body) : null });
   };
 
   const socials = (byToken: boolean) => async (req: Request, res: Response) => {

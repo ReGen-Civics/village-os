@@ -4,6 +4,7 @@
  * address bar names.
  */
 import { scrollBehavior } from "@/components/natural/scrollBehavior";
+import { readerLanguage } from "@/lib/readerLanguage";
 
 /** One thing to fix before sending: the field's name, the words, and where to look for it on the page. */
 export interface FormProblem {
@@ -88,6 +89,11 @@ export function Beside({ id, message }: { id: string; message: string | null }) 
 }
 
 /** The role named by the link: the first one the village still offers, the others it names, and whether any it named is gone. */
+/** The form's season, roles and setup, the roles in the reader's language (Nikita's review, 9 Dec 2026). */
+export function readForm(link: string | null | undefined, locale: string): Promise<Response> {
+  return fetch(`/api/open-proposals/form${link ? `?link=${encodeURIComponent(link)}` : ""}`, readerLanguage(locale));
+}
+
 export function roleFromLink(wanted: readonly string[], roles: ReadonlyArray<{ id: string }>, max: number): { id: string | null; gone: boolean; more: string[] } {
   const offered = wanted.filter((id, i) => roles.some((r) => r.id === id) && wanted.indexOf(id) === i);
   // The roles after the first join the same application (the lead, 17 Nov 2026), up to the most one takes.

@@ -70,8 +70,10 @@ export default function FactualNote({ cardRef, roleId, cls }: { cardRef: string;
         if (!live) return;
         if (res.status === 401 || res.status === 403 || res.status === 404) return setState({ phase: "off" });
         if (!res.ok) return setState({ phase: "failed" });
-        const served = (await res.json().catch(() => null)) as Served | null;
+        const served = (await res.json().catch(() => null)) as (Served & { off?: boolean }) | null;
         if (!live) return;
+        // The village keeps the note off: said with a 200 (rehearsal finding 10), drawn as nothing.
+        if (served?.off === true) return setState({ phase: "off" });
         const whole = !!served && typeof served.disclaimer === "string" && !!served.role && Array.isArray(served.table);
         setState(whole ? { phase: "ready", served: served! } : { phase: "failed" });
       } catch {

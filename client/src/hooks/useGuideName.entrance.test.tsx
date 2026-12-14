@@ -24,7 +24,7 @@ import MobileFab from "@/components/mobile/MobileFab";
 import { forgetEntranceStatusRead } from "@/lib/entranceStatus";
 
 const CONFIG = "/api/work-with-us-config";
-let entrance: { required: boolean; entered: boolean } | null;
+let entrance: { required: boolean; entered: boolean; look?: { over: boolean } } | null;
 let asked: string[];
 
 function Name() {
@@ -74,6 +74,14 @@ describe("the guide's name, signed out on a village with an entrance", () => {
     await settle();
     expect(asked).toContain(CONFIG);
     expect(screen.getByText("Juniper")).toBeInTheDocument();
+  });
+
+  it("is not asked once this device's short look is over: the entrance would answer 401 code_required (QA, 9 Dec 2026)", async () => {
+    entrance = { required: true, entered: true, look: { over: true } };
+    render(<Name />);
+    await settle();
+    expect(asked).toEqual(["/api/entrance"]);
+    expect(screen.getByText("the village guide")).toHaveAttribute("data-loaded", "true");
   });
 
   it("is asked where the village keeps no entrance, without asking the entrance anything", async () => {

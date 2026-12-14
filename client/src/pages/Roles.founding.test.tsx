@@ -238,7 +238,7 @@ describe("Join the founding team", () => {
   it("opens a full card with the founding sections, the village's pay shape and no range, and one Apply act", async () => {
     renderRoles();
     const section = await screen.findByRole("region", { name: "Join the founding team" });
-    fireEvent.click(within(section).getByRole("button", { name: /Lead Finance Steward/ }));
+    fireEvent.click(within(section).getByRole("button", { name: /^Read the card.*Lead Finance Steward/ }));
     const card = await waitFor(() => {
       const el = section.querySelector('[data-full-role-card="finance"]') as HTMLElement | null;
       if (!el) throw new Error("no card yet");
@@ -288,7 +288,7 @@ describe("Join the founding team", () => {
     roleCard = (id: string) => ({ roleId: id, sections: SECTIONS, lastEdited: null, showPayRanges: true, villagePay: VILLAGE_PAY, mayEdit: false });
     renderRoles();
     const section = await screen.findByRole("region", { name: "Join the founding team" });
-    fireEvent.click(within(section).getByRole("button", { name: /Lead Finance Steward/ }));
+    fireEvent.click(within(section).getByRole("button", { name: /^Read the card.*Lead Finance Steward/ }));
     // The band, one line under the listed price, with the price and the cap kept as they are.
     const pay = await within(section).findByTestId("pay-shape");
     await within(pay).findByTestId("pay-band");
@@ -314,7 +314,7 @@ describe("Join the founding team", () => {
   it("opening a role moves focus to its card, where the eye goes (a11y sweep P1-3)", async () => {
     renderRoles();
     const section = await screen.findByRole("region", { name: "Join the founding team" });
-    fireEvent.click(within(section).getByRole("button", { name: /Lead Finance Steward/ }));
+    fireEvent.click(within(section).getByRole("button", { name: /^Read the card.*Lead Finance Steward/ }));
     const slot = section.querySelector("[data-founding-card-slot]") as HTMLElement;
     expect(slot.tabIndex).toBe(-1);
     await waitFor(() => expect(document.activeElement).toBe(slot));
@@ -361,7 +361,7 @@ describe("Join the founding team", () => {
     roleCard = (id: string) => ({ roleId: id, sections: { ...SECTIONS, payShape: [{ label: "cash", pct: 70 }, { label: "equity", pct: 30 }], payNote: "This role's own note." }, lastEdited: null, showPayRanges: false, villagePay: VILLAGE_PAY, mayEdit: false });
     renderRoles();
     const section = await screen.findByRole("region", { name: "Join the founding team" });
-    fireEvent.click(within(section).getByRole("button", { name: /Lead Finance Steward/ }));
+    fireEvent.click(within(section).getByRole("button", { name: /^Read the card.*Lead Finance Steward/ }));
     await waitFor(() => expect(within(section).getByTestId("pay-split").textContent).toContain("70% cash, 30% Contribution tokens"));
     expect(within(section).getByTestId("pay-shape").textContent).not.toContain("55%");
     // With a listed price, the card's own note is the footnote's fine print (steelman, 15 Nov 2026).
@@ -374,7 +374,7 @@ describe("QA2-16: each concept once on the founding card", () => {
   const open = async () => {
     renderRoles();
     const section = await screen.findByRole("region", { name: "Join the founding team" });
-    fireEvent.click(within(section).getByRole("button", { name: /Lead Finance Steward/ }));
+    fireEvent.click(within(section).getByRole("button", { name: /^Read the card.*Lead Finance Steward/ }));
     return waitFor(() => {
       const el = section.querySelector('[data-full-role-card="finance"]') as HTMLElement | null;
       if (!el) throw new Error("no card yet");
@@ -404,7 +404,7 @@ describe("the two pay lines on the card", () => {
   const open = async () => {
     renderRoles();
     const section = await screen.findByRole("region", { name: "Join the founding team" });
-    fireEvent.click(within(section).getByRole("button", { name: /Lead Finance Steward/ }));
+    fireEvent.click(within(section).getByRole("button", { name: /^Read the card.*Lead Finance Steward/ }));
     return section;
   };
   it("ceiling unset: only the split line", async () => {
@@ -562,7 +562,7 @@ describe("the founding card, piece by piece (Rye, 14 Nov 2026; replaces the D-03
   const open = async () => {
     renderRoles();
     const section = await screen.findByRole("region", { name: "Join the founding team" });
-    fireEvent.click(within(section).getByRole("button", { name: /Lead Finance Steward/ }));
+    fireEvent.click(within(section).getByRole("button", { name: /^Read the card.*Lead Finance Steward/ }));
     return waitFor(() => {
       const el = section.querySelector('[data-full-role-card="finance"]') as HTMLElement | null;
       if (!el) throw new Error("no card yet");

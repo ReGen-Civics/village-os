@@ -33,6 +33,7 @@ import {
   type StepSubmission,
 } from "../repos/questStepSubmissions";
 import { readStepNeeds } from "../../shared/questStepNeeds";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume, stampedName, writeToVolume } from "../lib/uploads";
 import { EXAMPLE_REFUSAL_BODY, isExampleRow } from "../lib/examples";
 import { recordEvent } from "../lib/events";
@@ -58,7 +59,7 @@ export interface QuestStepDeps {
   questsRepo: QuestsRepo;
   claimsRepo: ClaimsRepo;
   overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
-  notify(n: { userId: string; type: string; title: string; body: string; link: string; dedupeKey: string; actorUserId?: string }): Promise<unknown>;
+  notify(n: { userId: string; type: string; title: string; body: string; link: string; dedupeKey: string; actorUserId?: string; words?: NoticeWordsRef | null }): Promise<unknown>;
   questConsentRecipients(): Promise<string[]>;
   firstName(name: string): string;
   roleIdsFor(userId: string): string[];
@@ -148,6 +149,7 @@ export function register(app: Express, deps: QuestStepDeps): void {
             link: "/review",
             dedupeKey: `quest-pullback:${held.id}:${turnIn}:${recipientId}`,
             actorUserId: user.id,
+            words: { key: "quest.pulledBack", params: { name: firstName(user.name), questTitle: title } },
           });
         } catch (bell) {
           console.error(`[quests] claim ${held.id}: the take-back notice for ${recipientId} did not send`, bell);

@@ -61,6 +61,7 @@ import { splitForPay, splitPeriodsForPay } from "./splitForPay";
 import { accomplishedComparison, adjustsFrom, applyAdjusts, FAR_OFF_KEY, type AccomplishedView, type AdjustProposals } from "../../shared/accomplishedReview";
 import { numberVar } from "./variables";
 import { raiseTension, type TensionDeps } from "./roleTensions";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 const newId = (prefix: string): string => `${prefix}-${crypto.randomBytes(8).toString("hex")}`;
 const dayIn = (iso: string | Date | null, tz: string): string | null => (iso ? civilDateKey(iso instanceof Date ? iso : new Date(iso), tz) : null);
@@ -827,7 +828,7 @@ export interface SendDeps {
   tensionDeps: TensionDeps;
   recordEvent(e: { kind: string; text: string; actorUserId: string; entityType: string; entityRef: string; audience: "admin" }): Promise<void>;
   /** A7: the thanked members are told once each (`thanksDedupeKey`). */
-  notify?(n: { userId: string; type: string; title: string; link?: string | null; actorUserId?: string | null; dedupeKey: string }): Promise<unknown>;
+  notify?(n: { userId: string; type: string; title: string; link?: string | null; actorUserId?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }): Promise<unknown>;
   nameOf?(userId: string): Promise<string>;
 }
 
@@ -869,7 +870,7 @@ export async function sendRecap(pool: Pool, userId: string, moon: Moon, frame: F
     const name = deps.nameOf ? await deps.nameOf(userId) : "A member";
     for (const t of thanks.value) {
       if (!t.userId || t.userId === userId) continue;
-      await deps.notify({ userId: t.userId, type: "moon_review", title: THANKS_WORDS.notice(name), link: null, actorUserId: userId, dedupeKey: thanksDedupeKey(recap.id, t.userId) }).catch(() => undefined);
+      await deps.notify({ userId: t.userId, type: "moon_review", title: THANKS_WORDS.notice(name), link: null, actorUserId: userId, dedupeKey: thanksDedupeKey(recap.id, t.userId), words: { key: "moon.recapThanked", params: { name } } }).catch(() => undefined);
     }
   }
 

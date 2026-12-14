@@ -31,6 +31,8 @@ export interface MoreRolesRole extends TermsRole {
   held?: boolean;
   /** Every place taken, still recruiting: offered, marked "More players welcome". */
   stillRecruiting?: boolean;
+  /** Its holders already give its whole commitment (rehearsal finding 19). */
+  full?: boolean;
   /** Not open yet: its waitlist first, and added only as an early application (the lead, 20 Nov 2026). */
   comingSoon?: boolean;
   /** A future venture asks for a pitch of its own: never added here. */
@@ -86,7 +88,9 @@ export default function MoreRoles({
   const optionName = (r: MoreRolesRole) =>
     r.stillRecruiting
       ? t({ message: `${r.name}: More players welcome`, context: "founding application, a held role that is still recruiting, to add" })
-      : r.name;
+      : r.full
+        ? t({ message: `${r.name}: Every place is taken for now`, context: "founding application, a role whose places are all taken, to add" })
+        : r.name;
   const circles = Array.from(new Set(addable.map((r) => r.circle)));
   const set = (i: number, terms: TermsStepValue) => onChange(extras.map((x, j) => (j === i ? { ...x, terms } : x)));
   const remove = (i: number) => onChange(extras.filter((_, j) => j !== i));

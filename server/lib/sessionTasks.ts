@@ -60,6 +60,7 @@ import { listOrgAssignments, listOrgRoles, type LapseContext, type OrgAssignment
 import { lastTimeIn, standingIn } from "./circleStanding";
 import { villageTimezone } from "./villageReaders";
 import { ensureMemberNo, mapSession, maySee, memberNo, namesFor, rolesIn, type MemberLookup, type Named, type Outcome, type Refusal, type SessionRec, type Viewer } from "./liveSessions";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { civilDateKey } from "../../shared/lunar";
 import { SESSION_COPY, SESSION_REFUSALS, SESSION_SOMEONE } from "../../shared/sessions";
 import { holderFirstName } from "../../shared/roleHolderLabel";
@@ -75,6 +76,7 @@ import {
   applyAnswer,
   canSeeTask,
   compareByDue,
+  cutText,
   eventFor,
   isAccepted,
   isTaskEventKind,
@@ -114,7 +116,7 @@ export interface TaskDeps {
    */
   acceptors?: () => Promise<string[]>;
   /** For the in-app notice a hand-back sends the facilitator. Absent: no notice. */
-  notify?: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string }) => Promise<unknown>;
+  notify?: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }) => Promise<unknown>;
 }
 
 /** Who is asking, before any task is read. */
@@ -560,6 +562,7 @@ export async function answerTask(pool: Pool, who: Asker, entryId: number, raw: u
           title: TASK_NOTICES.back(step.text),
           link: `/sessions/${step.state.sessionId}`,
           dedupeKey: `session-task-back:${entryId}:${step.eventId}`,
+          words: { key: "session.taskBack", params: { text: cutText(step.text, 80) } },
         });
       }
     } catch (e) {

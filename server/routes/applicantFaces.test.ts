@@ -209,6 +209,9 @@ describe.skipIf(!configured)("an applicant adds their links and photo later, on 
     // CONTROL: the right token takes the links.
     expect((await send(`/api/application-status/${id}/socials?token=${token}`, json({ socials: ["https://www.linkedin.com/in/rowan-test"] }))).status).toBe(200);
     expect((await readOpenProposal(pool, id))?.body.socials).toEqual(["https://www.linkedin.com/in/rowan-test"]);
+    // Adopted (rehearsal finding 13): the asking stops after the yes.
+    await q("UPDATE open_role_proposals SET status = 'adopted', decided_at = NOW(3) WHERE id = ?", [id]);
+    expect((await send(`/api/application-status/${id}/faces?token=${token}`)).body).toEqual({ ask: null });
     // Closed: the asking stops and nothing more is taken.
     await q("UPDATE open_role_proposals SET status = 'declined', decided_at = NOW(3) WHERE id = ?", [id]);
     expect((await send(`/api/application-status/${id}/faces?token=${token}`)).body).toEqual({ ask: null });

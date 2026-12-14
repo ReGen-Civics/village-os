@@ -14,6 +14,7 @@ import "./gate.css";
 import { useState, type ReactNode } from "react";
 import { Trans } from "@lingui/react/macro";
 import { OpenProposalBody } from "@/pages/OpenProposal";
+import ProposalSteps, { useNeighbours } from "./ProposalSteps";
 import NextAct from "./NextAct";
 import CardTimeline from "./CardTimeline";
 
@@ -30,8 +31,10 @@ export const opIdOf = (ref: string | undefined): string | null => {
   return ref.startsWith("op-") && ref.length > 3 ? ref : null;
 };
 
-export default function ApplicationPath({ appRef }: { appRef: string | undefined }) {
+export default function ApplicationPath({ appRef, role, onOpenView }: { appRef: string | undefined; role?: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void }) {
   const id = opIdOf(appRef);
+  // Previous, Next and All proposals for the role, in the board's order (ProposalSteps.tsx), above Next act and under the proposal.
+  const steps = useNeighbours(id, role ?? null);
   // After every press the page below reloads itself and says so here, and the panel above reads again.
   const [version, setVersion] = useState(0);
   // A member's application (its own id starts `sa-`; the doubled `sa-sa-` form of the first walk still lands): its own page, opened by a link for now (drawn inside the Gate once the pages beside Admin are on this tree).
@@ -41,10 +44,12 @@ export default function ApplicationPath({ appRef }: { appRef: string | undefined
     <section className="gate-path" data-gate-view="application">
       {id ? (
         <>
+          <ProposalSteps n={steps} at="top" onOpenView={onOpenView} keys />
           <NextAct appId={id} version={version} />
           {/* The applicant's whole story, one press away (the lead, 30 Nov 2026); read again after every press below. */}
           <CardTimeline key={`story-${version}`} cardRef={id} first="" />
           <OpenProposalBody id={id} Frame={NoLayout} back={null} bare onChanged={() => setVersion((v) => v + 1)} />
+          <ProposalSteps n={steps} at="bottom" onOpenView={onOpenView} />
         </>
       ) : memberPage && appRef ? (
         <>

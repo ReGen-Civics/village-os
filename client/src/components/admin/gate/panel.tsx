@@ -9,19 +9,22 @@ import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import ApplicationPath from "./ApplicationPath";
 import Board from "./Board";
 import { GateFrame } from "./frame";
+import { ScrollToCard } from "./cardScroll";
 
 export function View({ view, token, params, onOpenView }: PlaceViewProps) {
   if (view === "board") {
     return (
       <GateFrame>
         <Board token={token} onOpenView={onOpenView} initialType={params.type} initialCircle={params.circle} progressOpen={params.progress === "open"} />
+        {/* Back from a proposal's "All proposals for the role": the board scrolls to the card the reader left (cardScroll.ts). */}
+        {params.card ? <ScrollToCard key={params.card} cardRef={params.card} /> : null}
       </GateFrame>
     );
   }
   if (view === "application") {
     return (
       <GateFrame>
-        <ApplicationPath appRef={params.id} />
+        <ApplicationPath appRef={params.id} role={params.role} onOpenView={onOpenView} />
       </GateFrame>
     );
   }

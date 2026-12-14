@@ -53,6 +53,8 @@ import Leaf from "@/components/journey/Leaf";
 import { useVillageName } from "@/hooks/useVillageName";
 import { gameFetch, useSeason } from "@/lib/gameApi";
 import { readFoundingTeam } from "@/components/roleCard/roleCardApi";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { readerLanguage } from "@/lib/readerLanguage";
 import { useModuleOn } from "@/modules/ModuleProvider";
 import { readStoredJson, writeStoredJson } from "@/lib/safeStorage";
 import { OPEN_PROPOSAL_MAX_ROLES } from "@shared/openProposals";
@@ -227,11 +229,12 @@ export default function RoleDraft() {
   const [burst, setBurst] = useState(0);
   const [applyBurst, setApplyBurst] = useState(0);
   const [, navigate] = useLocation();
+  const { locale } = useLocale(); // the roles' words come in the reader's language (lib/readerLanguage.ts)
 
   useEffect(() => {
     // The founding team is read beside the chart: its roles are applied for from their own card on /roles (QA2-01).
-    const founding = readFoundingTeam().then((a) => (a.on ? a.roleIds : []));
-    gameFetch("/api/org")
+    const founding = readFoundingTeam(locale).then((a) => (a.on ? a.roleIds : []));
+    gameFetch("/api/org", readerLanguage(locale))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then(async (org) => {
         if (!org || !Array.isArray(org.roles)) throw new Error("bad shape");
@@ -242,7 +245,7 @@ export default function RoleDraft() {
         setPicks((p) => p.filter((id) => roles.some((r) => r.id === id)));
       })
       .catch(() => setLoad({ kind: "failed" }));
-  }, []);
+  }, [locale]);
 
   // Written on every change, through the one helper that survives blocked storage.
   useEffect(() => {

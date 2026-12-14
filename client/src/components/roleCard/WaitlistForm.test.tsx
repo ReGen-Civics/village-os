@@ -33,7 +33,8 @@ const roles = [
 const fill = () => {
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana@example.org" } });
   fireEvent.change(screen.getByLabelText("WhatsApp number (optional)"), { target: { value: "‪+506 8888 8888‬" } });
-  fireEvent.click(screen.getByLabelText(/Yes, write to me/));
+  // The consent tick starts ticked (the lead, 10 Dec 2026), so filling the form leaves it alone.
+  expect((screen.getByLabelText(/Yes, write to me/) as HTMLInputElement).checked).toBe(true);
 };
 
 describe("the waitlist form", () => {
@@ -46,7 +47,7 @@ describe("the waitlist form", () => {
     expect((await screen.findByRole("status")).textContent).toMatch(/Your details are saved\. We will write when the role opens\./);
     expect(sent).toHaveLength(1);
     expect(sent[0].url).toBe("/api/roles/waitlist");
-    expect(sent[0].body).toEqual({ email: "ana@example.org", whatsapp: "‪+506 8888 8888‬", roleIds: ["water"], consent: true });
+    expect(sent[0].body).toEqual({ email: "ana@example.org", whatsapp: "‪+506 8888 8888‬", roleIds: ["water"], consent: true, locale: "en" });
   });
 
   it("a refused number is said in the reader's words on its own field, and the form stays to fix it", async () => {

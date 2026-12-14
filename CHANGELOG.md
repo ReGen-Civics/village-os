@@ -43,6 +43,214 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.93 (2026-12-14)
+
+### What changed for your village
+
+- **A newly adopted applicant who is not a member yet opens their profile cleanly.** Their profile, menu and welcome pages no longer ask for members-only things (companions, consent, tensions, what waits on them, the beyond-the-role prompts), so nothing fails and the console stays clear. Nothing is opened up on the server.
+- **The adoption letter names the welcoming role in the newcomer's language,** in its start line and its buddy line.
+- **The ledger can no longer freeze the database under a burst of identical transfers.** A rare case where many identical pairs posted at once could hold every connection waiting for another; each one now finishes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.92 (2026-12-12)
+
+### What changed for your village
+
+- **Scarlet, the admin guide, can read your team's comments on applications and prepare the follow-ups for your press.** With the guide's dock on, she reads the card notes, written conversation notes, reference follow-up notes and the conversation guide's notes on applications the person asking may open, and lists what was promised and who owns it. She can prepare an invitation, a not-invited or declined letter, a shortlist, a request for references, a letter to the applicant in their language, or a note on the card. Nothing happens until that person presses Approve, and each card can be edited or skipped first. A decision she prepares must come from the person's own words or quote a member's comment. She never sees recordings, transcripts, files, scores, votes or pay, and the applicant's story records that the act was approved with her help (Rye, 11 Dec 2026).
+- **A test that never finished is fixed:** the scan that lists which routes move value no longer grows without end.
+
+### What you must do
+
+Nothing. With the guide's dock off, nothing changes.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.91 (2026-12-11)
+
+### What changed for your village
+
+- **The applicant board is easier to run.** Each card shows where the applicant is in the timeline. A decided proposal gets an Accepted, Declined or Withdrawn stamp once its letter is sent and moves to a Decided section, where cards can be removed (archived, and reversible) one at a time or several at once. A card can be moved to any later step, with the skipped steps recorded as done offline and nothing sent, by its Move to menu or by dragging it to a column. The column cards are compact.
+- **Applicant answers in Spanish can be read in English.** A recording's words go into English on the village's own speech server; typed answers, About you included, are translated by the reader's own browser on their device, and nothing is sent or saved.
+- **The person inviting an applicant chooses the order of the conversations** for that applicant; the letter, the status page and the booking link follow it.
+- **The not-invited and declined letters are kinder,** with three ways to stay connected: a gathering and events, the next season's roles, and the ventures. Two new settings name the gathering and where the letters point for events. The letter can be sent in English or Spanish, and the note to the applicant may be up to 2000 characters.
+- **Previous and Next on each proposal,** and a way back to all the proposals for the role.
+- **Each role card on the roles page has a Copy link,** and the address bar shows the role's own address while its card is open.
+- **A link an applicant pasted with an encoded line break at its end now opens.**
+
+### What you must do
+
+Nothing. Set the two new letter settings if you want the letters to name your gathering or your events page.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.90 (2026-12-10)
+
+### What changed for your village
+
+- **The browser tab names each page in the reader's language.**
+- **A visitor's characters page no longer makes a read it cannot use,** so a visitor who has not signed in sees no failed requests there.
+- **More notices read in the member's language** (bell, email and digest): appreciation and thanks, credits sent to you, a seat you were voted into or appointed to, a member who wants to connect, the library's loans, reservations, returns and weekly digest, refunded or disputed stays and exchange orders, a vote that took a role back, an adopted agreement, an accepted suggestion, the review clock's reminders, how a badge or database-export vote ended, a change request's notes, and the alert that a product payment was reversed.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.89 (2026-12-10)
+
+### What changed for your village
+
+- **An applicant can read the roles and apply without being stopped for a code.** The roles page, each role and every step of the application no longer count toward a visitor's look around; once the look has ended on other pages, these ask for the code as before.
+- **Letters in Spanish name roles and interviewers in Spanish,** with the village's approved names, the welcome letter's start and buddy lines included.
+- **Joining a waitlist sends one confirmation,** only to the address that joined, in its language: the roles joined, a letter when it opens only if the box was ticked, and a one-click way off the list.
+- **An early proposal for a role that opens later is confirmed "for when it opens",** not for this moon's dates.
+- **After a yes, the applicant's page stops asking for a photo and links** and drops the references line.
+- **The application's role picker says when every place in a role is taken for now.**
+- **Reviewers can decide a whole batch at one sitting:** the limit counts per proposal, with a wide ceiling per reviewer.
+- **The reviewer's proposal page is shorter and names who acts next first:** the cards and terms fold away, the role that acts comes before the circles, and the page stops making requests the reader cannot make.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.88 (2026-12-10)
+
+### What changed for your village
+
+- **A roles rehearsal village.** A script copies a village's roles into a throwaway local village, captures every email instead of sending it, and previews every letter an applicant can receive, in each language, so the whole hiring journey can be walked without touching the live site.
+- **When a first conversation has no booking link, the applicant's page and invitation say what happens next** instead of promising a booking that cannot be made. The status page no longer shows two different counts of references, and the roles page's four ways speak to Spanish readers as usted throughout.
+- **Notices read in the member's language** across roles, applications, consent asks and terms; payments, exchange, exits and the forum; admin alerts and every roll; badges, role take-ups and delegation; ballots, whose closing day now reads on the village's own clock; and the endings of suggestions, grants and organisation-chart votes (bell, email and digest).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.87 (2026-12-10)
+
+### What changed for your village
+
+- **The waitlist's "write to me when it opens" box starts ticked.** People can still untick it, and if they do, the thank-you now says plainly that no letter will come.
+- **The entrance's keep-in-touch question now asks about email.** It reads "email you updates", and its button reads "Yes, email me", because the profile records the answer as a yes to email.
+- **Visitors whose look around has ended no longer trigger failed reads on public pages.**
+- **More of the roles journey can be translated:** the pay share names and the at-risk sentence, the application's ways to get to know you and its first-cycle lines, season goals on the form, the glossary tooltips, the footer's Love Letter link, and every page's name.
+- **Notifications for the library, badges, moderation, stays, introductions, quests, rites and the hidden map read in the member's language.**
+
+### What you must do
+
+Nothing. A village that wants the newly translatable words in Spanish approves their translations in the admin's translations list.
+
+### Does it touch your data
+
+No migration. Stored answers are left as they are. Going back one release is safe.
+
+---
+
+## 1.4.86 (2026-12-09)
+
+### What changed for your village
+
+- **An agent can write the words of any role card the lead approves.** The connector refused the role editor's save for a role whose id held a word like "steward" or "governance", reading the role's name as a power. It now reads the id as a name on that one route; the role's pay, holders and listing still stay a person's, and every write still waits for the holder's Yes.
+
+- **Edit words is now for admins only and starts off on every visit.** Turn it on from Admin's header, Admin's search, the account menu, or Ctrl Shift E (Cmd Shift E on a Mac).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration, nothing written. Going back one release is safe.
+
+---
+
+## 1.4.85 (2026-12-09)
+
+### What changed for your village
+
+- **The roles journey speaks to a Spanish reader as "usted" throughout.** Thirteen lines on the proposal form, the sign-in link and the visitor profile used "tú"; they now match the rest of the journey.
+- **A visitor's own applications name their roles in the reader's language,** using the village's approved translation of each role's name.
+- **"Raise a tension" on a role page reads in the reader's language.**
+- **The founding team's tally on the roles page reads in Spanish again** ("abiertos ahora", "ocupados").
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration, nothing written. Going back one release is safe.
+
+---
+
+## 1.4.84 (2026-12-09)
+
+### What changed for your village
+
+- **The roles pages read in Spanish.** The roles list, each role's card and the founding team now lay the village's approved Spanish over the English: names, aims, commitments, the card's parameters, its pay note, the conversations, the circle that consents, and the shared lines every card carries. A role keeps its English address, so a shared link opens the same card in either language. New card words can be translated too: selection criteria, village goals, languages, where, onboarding steps and deliverables. Only approved, current translations are shown.
+- **The proposal form's references line says what it means.** "References (optional)" sat over "Give at least two references". It now reads "If you give references, give at least two."
+
+### What you must do
+
+Nothing. A village that wants its new card words in Spanish approves their translations in the admin's translations list.
+
+### Does it touch your data
+
+No migration. Going back one release is safe: the translations stay stored and are simply not laid over the pages.
+
+---
+
+## 1.4.83 (2026-12-09)
+
+### What changed for your village
+
+- **A role that is not open yet never says it is open.** A role kept in the founding lineup while it was still marked coming soon showed "Open role" on its card while its buttons offered the waitlist. The card's ribbon, its pill and its apply-by date now follow the same rule its buttons do: an upcoming role says "Upcoming role", and only an open one says open.
+- **A founding role its holders cover says "Role filled".** A held founding role still read "Open paid role" with a last day to apply, above its own "Covered" meter, and counted as open. It now says "Role filled", gives no last day, and counts as filled. A shared role below its target, or one still asking for more players, stays open.
+- **Pay still to be set now reads "Open for negotiation".** It read "Pay to be determined". The cash and token split around it is unchanged, so a role paid 60% in cash and 40% in tokens still says so.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration, and nothing is written. Going back one release is safe.
+
+---
+
 ## 1.4.82 (2026-12-09)
 
 ### What changed for your village

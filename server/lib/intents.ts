@@ -40,6 +40,7 @@ import { contactCountsToday, insertContactRequest } from "./map";
 import { openDirect } from "./messaging";
 import { recordEvent } from "./events";
 import type { PresenceFacts, PresenceTest } from "./memberPresence";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 // ── Row shapes ───────────────────────────────────────────────────────────────
 
@@ -121,6 +122,7 @@ export interface IntentsDeps {
     body?: string | null;
     link?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }): Promise<void>;
   /** L6's seam: one delivery per surfaced opportunity per side. Every non-ok
    *  reason is tolerated silently — an agentless member loses nothing. */
@@ -1062,6 +1064,7 @@ export async function trySurface(pool: Pool, deps: IntentsDeps, opp: Opportunity
       body: "Someone here may be a good match. Read why, then say yes or not now.",
       link: "/introductions",
       dedupeKey: `intro:${opp.id}:${side}`,
+      words: { key: "introduction.waiting", params: {} },
     });
     const fresh = await opportunityById(pool, opp.id);
     if (fresh && intents) {
@@ -1164,6 +1167,7 @@ export async function acceptOpportunity(
         body: "The thread is open. Say hello in your own words.",
         link: `/messages/${conversation.id}`,
         dedupeKey: `intro-open:${id}:${uid}`,
+        words: { key: "introduction.bothSaidYes", params: {} },
       });
     }
   }
@@ -1526,6 +1530,7 @@ export async function runIntentsSweep(pool: Pool, deps: IntentsDeps): Promise<Sw
         body: "No hurry. It returns to the pool on its own if you let it be.",
         link: "/introductions",
         dedupeKey: `intro-reminder:${row.id}:${uid}`,
+        words: { key: "introduction.stillWaiting", params: {} },
       });
     }
     await pool.query("UPDATE intent_opportunities SET reminded_at = NOW() WHERE id = ?", [row.id]); // module-review-ok: the intents tables' one enumerable home (the messaging.ts pattern; no cache sits above these three tables)
@@ -1545,6 +1550,7 @@ export async function runIntentsSweep(pool: Pool, deps: IntentsDeps): Promise<Sw
       body: "Renew it on the Introductions page, or let it go quietly.",
       link: "/introductions",
       dedupeKey: `intent-reminder:${String(r.id)}`,
+      words: { key: "introduction.intentResting", params: {} },
     });
     await pool.query("UPDATE member_intents SET reminded_at = NOW() WHERE id = ?", [String(r.id)]); // module-review-ok: the intents tables' one enumerable home (the messaging.ts pattern; no cache sits above these three tables)
     summary.intentReminders += 1;

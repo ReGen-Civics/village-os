@@ -122,6 +122,7 @@ export async function askToPlant(pool: Pool, input: AskInput): Promise<Asked> {
         link: "/setup-game",
         actorUserId: input.requestedBy.id,
         dedupeKey: `planting:${id}:${c.id}`,
+        words: { key: "governance.askedCoSignKey", params: { name: input.requestedBy.name, what } },
       });
     }
     return { asked: true, id, mode, message: "Asked for a co-sign. Another admin approves it in the setup game, and then it is saved." };
@@ -136,6 +137,7 @@ export async function askToPlant(pool: Pool, input: AskInput): Promise<Asked> {
       link: "/setup-game",
       actorUserId: input.requestedBy.id,
       dedupeKey: `planting:${id}:${uid}`,
+      words: { key: "governance.keyLandsHoursUnless", params: { coolingHours, what, name: input.requestedBy.name } },
     });
   }
   return {

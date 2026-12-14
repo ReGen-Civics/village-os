@@ -3,6 +3,9 @@
  * the More sheet on a phone. It draws nothing unless the server says this person may edit words. A pencil on lines
  * (EditWordsMark.tsx), drawn inline because a new lucide icon costs every first view. When the village has uploaded the
  * Edit words guide, a small download link stands beside the switch (feedback/GuideDownload.tsx).
+ *
+ * The same switch is one button in Admin's header (EditWordsHeaderButton.tsx), kept in its own file so its words stay
+ * out of the first view.
  */
 import { useLingui } from "@lingui/react/macro";
 import { GuideDownloadLink } from "@/components/feedback/GuideDownload";
@@ -77,3 +80,4 @@ export default function EditWordsRow({
     </div>
   );
 }
+

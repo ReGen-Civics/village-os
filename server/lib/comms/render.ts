@@ -33,8 +33,11 @@ import { GAME_CONFIG } from "../../../shared/gameConfig";
 import { readConfigDocument } from "../../repos/appConfigDocs";
 import { villagePaths } from "../villagePaths";
 import { tokenDef } from "../ledger";
+import type { MailLanguage } from "../../../shared/mailLanguage";
+import type { RecipientLanguages } from "./recipientLanguage";
 import { signLink } from "./links";
 import { readLiveWords, type TemplateWords } from "./templates";
+import { decideWords, type TranslationLookup } from "./translatedWords";
 
 export type { EmailVillage } from "../../../shared/comms/letterHtml";
 
@@ -58,6 +61,25 @@ export interface RenderContext {
   now?: number;
   /** The come-and-play block as an optional footer (`comeAndPlayFor` in server/lib/comms/villageLetter.ts). */
   comeAndPlay?: { html: string; text: string } | null;
+  /**
+   * The recipient's language (`recipientLanguages` in server/lib/comms/recipientLanguage.ts). Absent means English.
+   *
+   * It is the recipient's PREFERENCE, not the email's language. `decideWords` (server/lib/comms/translatedWords.ts) makes the one
+   * decision per render: the email is Spanish only when the words composed are the platform's Spanish translation of this template
+   * (an unedited default that has Spanish words); then the body, the frame (the footer's link, its reason line, the document's
+   * `lang`, shared/comms/frameWords.ts) and every date and clock in a merge field are Spanish together. Otherwise the whole
+   * email is English, a Spanish-preference reader included, so no email is ever half translated. No translation of the words
+   * exists yet, so today every email is English.
+   */
+  lang?: MailLanguage;
+  /**
+   * A reader of recipients' languages for the batch this email belongs to. When `lang` is absent and the context carries a
+   * `contactId`, the recipient's language is read once through it. A caller that cannot know the recipient passes neither and the
+   * email is English, as it always was. A reader that fails answers English.
+   */
+  languages?: RecipientLanguages;
+  /** Where a translation is looked up. The platform's own table by default; a test hands its own. */
+  translations?: TranslationLookup;
 }
 
 export interface RenderedEmail {
@@ -187,6 +209,18 @@ export async function loadEmailVillage(pool: Pool, origin: string): Promise<Emai
   };
 }
 
+/** The language a render is in: the context's own, else the recipient's when the batch can read it, else English. Never throws. */
+async function languageOf(ctx: RenderContext): Promise<MailLanguage | undefined> {
+  if (ctx.lang) return ctx.lang;
+  if (!ctx.languages || !ctx.contactId) return undefined;
+  try {
+    return await ctx.languages.of({ contactId: ctx.contactId });
+  } catch (err) {
+    console.warn("[comms] a recipient's language could not be read; English is used", err);
+    return undefined;
+  }
+}
+
 /**
  * One email from a template: the village's live words for `templateKey` (or
  * the platform's, or `ctx.words` when the editor is previewing a draft), with
@@ -198,8 +232,11 @@ export async function loadEmailVillage(pool: Pool, origin: string): Promise<Emai
  */
 export async function renderTemplate(templateKey: string, vars: MergeValues, ctx: RenderContext): Promise<RenderedEmail> {
   const stored = ctx.words ? null : await readLiveWords(ctx.getPool(), templateKey);
-  const words = ctx.words ?? stored;
-  if (!words) throw new Error(`[comms] there are no words for the template "${templateKey}"`);
+  const english = ctx.words ?? stored;
+  if (!english) throw new Error(`[comms] there are no words for the template "${templateKey}"`);
+  // THE ONE DECISION: the words and the language of this whole email. Nothing below decides a language again.
+  const decided = decideWords({ templateKey, lang: await languageOf(ctx), live: stored, english, ...(ctx.translations ? { lookup: ctx.translations } : {}) });
+  const words = decided.words;
   const kind = ctx.kind ?? kindForTemplate(templateKey);
   const values: MergeValues = { ...derivedValues(templateKey, ctx.village.url), ...vars };
   if (!values["links.preferences"] && ctx.contactId && ctx.village.url) {
@@ -212,6 +249,7 @@ export async function renderTemplate(templateKey: string, vars: MergeValues, ctx
     kind,
     templateKey,
     comeAndPlay: ctx.comeAndPlay ?? null,
+    lang: decided.lang,
   });
   return {
     templateKey,

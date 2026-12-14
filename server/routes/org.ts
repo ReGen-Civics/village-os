@@ -827,7 +827,7 @@ export function register(app: Express, deps: Deps): void {
       `seat-claim:${req.params.id}:${user.id}`,
       "/admin?tab=org-chart",
       [],
-      { actorUserId: user.id },
+      { actorUserId: user.id, words: { key: "alert.askedToBeConfirmed", params: { name: firstName(user.name), seatName } } },
     );
     res.json({
       success: true,
@@ -911,6 +911,7 @@ export function register(app: Express, deps: Deps): void {
       link: "/map/circles",
       actorUserId: actor?.id ?? null,
       dedupeKey: `org-seat:${req.params.id}`,
+      words: { key: "role.tookUpRole", params: { name: seatName } },
     });
     res.json({ success: true });
   });
@@ -1272,6 +1273,7 @@ export function register(app: Express, deps: Deps): void {
         link: "/map/circles",
         actorUserId: actor?.id ?? null,
         dedupeKey: `org-seat:${r.assignmentId}`,
+        words: { key: "role.tookUpRole", params: { name: role.name } },
       });
     }
     res.json({ success: true });

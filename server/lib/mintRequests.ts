@@ -61,6 +61,7 @@ import {
   type MintRequestRow,
 } from "../repos/adminMintRequests";
 import { refusalWords } from "./refuse";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export { MINT_REQUEST };
 export type { MintRequestRow };
@@ -79,6 +80,7 @@ export interface MintRequestDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }): Promise<unknown>;
 }
 
@@ -369,9 +371,9 @@ export async function putMintRequestToVillage(
  * is put back, never thrown.
  */
 export function mintRequestCloser(deps: MintRequestDeps): SubjectCloser {
-  const told = async (b: BallotRow, title: string, body: string, key: string, actorId: string) => {
+  const told = async (b: BallotRow, title: string, body: string, key: string, actorId: string, words?: NoticeWordsRef | null) => {
     try {
-      await deps.notify({ userId: b.openedBy, type: "governance", title, body, link: decisionLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}` });
+      await deps.notify({ userId: b.openedBy, type: "governance", title, body, link: decisionLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}`, words });
     } catch (e) {
       console.error("[mint] could not tell the opener how a grant vote ended:", b.id, e);
     }
@@ -382,7 +384,7 @@ export function mintRequestCloser(deps: MintRequestDeps): SubjectCloser {
       if (outcome === "passed") return out;
       out.proposerTold = b.openedBy;
       if (outcome === "no_quorum") {
-        await told(b, `Too few of the village voted: ${b.title}`, "Nothing was minted and the grant is still waiting.", "mint-request-quiet", actorId);
+        await told(b, `Too few of the village voted: ${b.title}`, "Nothing was minted and the grant is still waiting.", "mint-request-quiet", actorId, { key: "governance.grantTooFew", params: { title: b.title } });
         return out;
       }
       const declined = await declineMintRequest(deps, {
@@ -393,7 +395,7 @@ export function mintRequestCloser(deps: MintRequestDeps): SubjectCloser {
         viaBallotId: b.id,
       });
       if (!declined.ok) out.held = declined.body.error;
-      await told(b, `The village did not carry this one: ${b.title}`, "Nothing was minted. The grant is declined.", "mint-request-declined", actorId);
+      await told(b, `The village did not carry this one: ${b.title}`, "Nothing was minted. The grant is declined.", "mint-request-declined", actorId, { key: "governance.grantNotCarried", params: { title: b.title } });
       return out;
     },
     execute: async (b, actorId) => {
@@ -416,7 +418,7 @@ export function mintRequestCloser(deps: MintRequestDeps): SubjectCloser {
         return out;
       }
       out.applied = [`mint_request:${b.subjectRef}`];
-      await told(b, `The village carried this: ${b.title}`, "The grant is minted.", "mint-request-minted", actorId);
+      await told(b, `The village carried this: ${b.title}`, "The grant is minted.", "mint-request-minted", actorId, { key: "governance.grantCarried", params: { title: b.title } });
       return out;
     },
   };

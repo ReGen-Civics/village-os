@@ -1544,11 +1544,23 @@ Now an agent account never reaches a route that moves value unless that route si
 
 The lists are kept honest by a scan of the handlers, not by hand (`server/testkit/valueRoutes.ts`, held by `server/valueRoutes.test.ts`). It starts from every posting function `server/lib/ledger.ts` exports, follows each handler's calls to a fixed point, and puts every route that can reach a posting on exactly one list. A new one fails the test until a person places it, and a call the scan cannot follow fails it too until a person reads it. The rules compare a route's words without regard to case, as Express matches routes, so `/api/admin/LIBRARY/adjust` is the same closed route as the lowercase path.
 
+The scan keeps each function's argument count once for each name it tracks (11 Dec 2026). A shorthand such as `{ act }`, where `act` is a plain value, used to append the name's whole list to itself, doubling it at every such place, until the scan stopped finishing. A repeated count gives the same answer as a single one, so every list above holds the same routes as before, and nothing this section says has changed.
+
 ### What a refusal carries (7 Dec 2026)
 
 A refusal from the spend side, the exit path or a circle's treasury now carries a `code` beside its English `error` (`refuse` and `refusalWords`, `server/lib/refuse.ts`), so the page can say it in the reader's language. The English, the status and the rule that refuses are unchanged; no posting, amount or gate moved.
 
 The refusals that other libraries hand on to the spend, exit and circle-treasury routes (a library's outcome whose `code` reaches the page through `refuseWith`) are covered the same way: a `code` and `values` are added, and the status, the English and every other field stay as they were (8 Dec 2026).
+
+The notices that tell a member about stay credits, a quest's stay credits or a library deposit now carry `words` beside their English (`words: { key, params }`, `shared/noticeKeys.ts`), so the bell can draw them in the reader's language (9 Dec 2026). The English `title`, the `dedupeKey` and the amount in the notice are the same text as before, and no posting, amount or gate moved; the producers in `server/index.ts`, `server/routes/stays.ts` and `server/routes/questClaims.ts` only gained a property.
+
+The notices that carry an amount, a currency or a receipt number now carry `words` beside their English too (9 Dec 2026): a product or exchange receipt, a swap receipt, "Your stay is active, N token per night", a village-confirmed redemption and a cash payout (`server/index.ts`, `server/routes/stays.ts`, `server/lib/redemptionBallot.ts`, `server/routes/cashOwed.ts`, `server/routes/exits.ts`). Every amount, token name and receipt number is passed through to the bell exactly as the producer writes it into the English (a receipt number and a quantity as the numbers they are, an amount as `fromLedgerUnits` or `humanAmount` returns it), the English `title`, `body` and `dedupeKey` are byte for byte what they were, and no posting, amount, gate or exit step moved: the producers only gained a property. The administrators' alerts about stuck payments carry `words` too, in the trailing options object of `notifyAdmins` (9 Dec 2026): the stuck stay purchases, product purchases and exchange orders (the count and the ids exactly as the English prints them) and a stay past its grace window (the balance as `fromLedgerUnits` returns it), all in `server/index.ts`. `server/lib/orgRedemptions.ts` and `server/lib/cycleSettlement.ts` only gained a type, `server/routes/exits.ts` carries one more alert (an opening after a departure), and no posting, amount, gate or exit step moved. The other payment alerts (a charge not delivered, a payment reversed, a refund or a dispute that never delivered credits) and the sends between members and to a venture are not keyed, because their English is written with a branch or a fallback inside the title; they still read in English.
+
+The notice a member reads when a rule awards a badge or grows its tier at a cycle's close now carries `words` too (9 Dec 2026), the same two keys the badges route uses (`server/lib/cycleSettlement.ts`): the English `title` and the `dedupeKey` are what they were, the producer only gained a property and its deps type an optional `words`, and no posting, share, settlement or badge rule moved.
+
+The notices a grant vote tells its opener (too few voted, not carried, carried and minted) now carry `words` too (`server/lib/mintRequests.ts`, 9 Dec 2026): the local `told` took an optional last parameter and hands it on, and each call passes the key for its own sentence. The English `title` and `body`, the `dedupeKey` and the recipient are what they were, and no mint, cap, claim or ledger posting moved. The notice for a carried grant that could not be minted is not keyed, because its body is the refusal the ledger wrote at run time.
+
+The notice a member reads when another member sends them credits, and the administrators' alerts that a stay order or an exchange order was refunded or disputed without ever delivering, now carry `words` too (10 Dec 2026, `server/index.ts`). The English `title`, the `dedupeKey` and the amount the producer prints (`fromLedgerUnits`) are what they were; a sender with no name and each of the two alerts' cases are their own whole-sentence keys, so no English fallback travels as a value; and no posting, amount, clawback or order status moved: the producers only gained a property. The administrators' alert that a product payment was reversed carries `words` as well (`server/index.ts`, 10 Dec 2026): its three cases (no token granted, a delivered period clawed back, a period that was never delivered) are each a whole-sentence key; the clawback, its idempotency key and the alert's text are what they were.
 
 ## 9. What has actually been proven
 
@@ -2927,6 +2939,18 @@ and later. Those are now retried, but not reordered, and none of them was
 measured here. The other 151 cases in `server/economy.test.ts`, including its
 concurrent mint races, passed on MariaDB 12.3.2. CI pins MySQL 8 and cannot see
 this class at all.
+
+### 10.41 A busy pool could freeze for good on a double-posted swap. Fixed on `wt/ledger-pool-freeze`, measured.
+
+`postTransferPair`'s duplicate-key path read the stored keys through the pool
+while still holding its own connection. When every connection in the pool was
+held that way, each one waited for a second connection nobody could release, and
+the server stopped answering with no timeout. Measured with twenty identical pairs
+on a pool of eight, the shape of a double-clicked swap on a busy village. The path
+now reads the keys on its own connection (`keysCollatingWith(conn, ...)`), and
+nothing a member sees changes: one pair posts and the rest answer as duplicates.
+Proven by `server/ledgerPairPoolFreeze.test.ts`, which goes red with "still
+waiting after 30000 ms: the pool starved" when `pool` is put back.
 
 ## 11. Open decisions
 
