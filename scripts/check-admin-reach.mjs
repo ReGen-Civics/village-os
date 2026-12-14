@@ -113,15 +113,15 @@ const ALLOWED = {
   "POST /api/admin/crowdpool/deliveries/:id/pause": "The crowdpool, pausing a delivery's chase. Its door is the Store's Crowdpool room, which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written at the call.",
   "POST /api/admin/crowdpool/deliveries/:id/issue": "The crowdpool, settling what a confirmed delivery still owes. No control calls it yet: the room's delivery presses are confirm, second key and pause (CrowdpoolApi.ts DeliveryAct), with no press to settle what a confirmed delivery still owes. Delete this line when the room gets one.",
   "POST /api/admin/crowdpool/offers/:id/lease": "The crowdpool, recording an offer's lot lease again when it was not due on the issue. Its door is the Store's Crowdpool room (its Record the lease press, ROOM a6400244), which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written at the call.",
-  // Money in's steward doors (lane ECON, 13 Dec 2026, server/routes/crowdpoolMoneyIn.ts), waiting for ROOM's presses.
+  // Money in's steward doors (lane ECON, server/routes/crowdpoolMoneyIn.ts), pressed by the Store's Crowdpool room (ROOM a0747026).
   "POST /api/admin/crowdpool/money-in/:id/reverse":
-    "The crowdpool, reversing money in that never arrived (K17). Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
+    "The crowdpool, reversing money in that never arrived (K17). Its door is the Store's Crowdpool room (a delivery's money-in record), which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written out.",
   "POST /api/admin/crowdpool/money-in/:id/decline":
-    "The crowdpool, a sign-off holder declining money in before it issues. Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
+    "The crowdpool, a sign-off holder declining money in before it issues. Its door is the Store's Crowdpool room (a delivery's money-in record), which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written out.",
   "POST /api/admin/crowdpool/money-in/:id/restate-voice":
-    "The crowdpool, K25's two-steward restatement of a money-in Voice basis. Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
+    "The crowdpool, K25's two-steward restatement of a money-in Voice basis. Its door is the Store's Crowdpool room (a cash delivery's money-in record), which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written out.",
   "POST /api/admin/crowdpool/money-in/:id/write-off":
-    "The crowdpool, K24's two-steward write-off of a reversed record's debt. Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
+    "The crowdpool, K24's two-steward write-off of a reversed record's debt. Its door is the Store's Crowdpool room (its Debts after a reversal card), which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written out.",
   "POST /api/admin/backup/heartbeat":
     "A backup job's note after each run, authenticated by BACKUP_EXPORT_TOKEN like the uploads export. A machine's door by design: no founder sends it, and the Host stone reads what it stores (server/routes/seedVault.ts).",
   "POST /api/admin/site-pull":
@@ -156,8 +156,8 @@ const ALLOWED = {
   "POST /api/admin/budgets/lock-rates": "The cash budget, lock rates on many lines with a preview, server slice (PR 1a). Delete this line when the PR 1c page lands.",
   "PUT /api/admin/budgets/notes/:period": "The cash budget, a note on how to read a period, server slice (PR 1a). Delete this line when the PR 1c page lands.",
   "POST /api/admin/budgets/sources/:source": "The cash budget, a source's standing switch, server slice (PR 1a); the puller that reads it is PR 2. Delete this line when the PR 1c page lands.",
-  // The crowdpool's role mark (lane ROLES): the Store's Crowdpool room draws the toggle (lane ROOM), composed beside it.
-  "PUT /api/admin/crowdpool/roles/:roleId": "The crowdpool, marking a role for its role library. Its door is the toggle in the Store's Crowdpool room (lane ROOM), which lands in the same composition; it calls through the room's own route table, which this scanner cannot see. Delete this line if the room ever calls it with the path written at the call.",
+  // The crowdpool's role mark (lane ROLES), toggled from the Store's Crowdpool room (ROOM a0747026).
+  "PUT /api/admin/crowdpool/roles/:roleId": "The crowdpool, marking a role for its role library. Its door is the toggle in the Store's Crowdpool room (Settings, Roles in the crowdpool), which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written out.",
   "PUT /api/admin/budgets/envelopes/:circleId/:periodKey": "The cash budget, a circle's envelope, server slice (PR 1a). Delete this line when the PR 1c page lands.",
   "POST /api/admin/seasons/:seasonId/goal-links/remap":
     "A repair, run from the review page: a proposal names it as a setting, a person reads its counts there and accepts it, and the accept calls it as that person. It moves a season's links off a goal id a rewording replaced (server/lib/goalLinkRemap.ts). A button for it in Admin, Season would invite running a repair nobody needs.",
@@ -170,7 +170,7 @@ const ALLOWED = {
   /*
    * THE VILLAGE'S OWN CROWDPOOL (crowdpool program, lane ENGINE). The routes were built server slice first, and
    * the Crowdpool room in the Store (lane ROOM, client/src/components/admin/store/Crowdpool*) landed beside them
-   * at composition (wt/crowdpool-integration). The room calls fourteen of these seventeen, through the path table
+   * at composition (wt/crowdpool-integration). The room calls fifteen of these eighteen, through the path table
    * in CrowdpoolApi.ts, which this scanner cannot read (it reads a call's first argument, and the room's first
    * argument is a call). Removing the lines reports all of them as orphans, so they stay, each saying why.
    */
