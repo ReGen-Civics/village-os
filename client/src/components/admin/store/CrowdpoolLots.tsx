@@ -23,6 +23,7 @@ import { confirmLots, CROWDPOOL_ROUTES, getJson, importLots, isMasterplan, type 
 import { whenText } from "./CrowdpoolWords";
 import { SaidLine, type Said } from "./CrowdpoolSetup";
 import type { PartProps } from "./CrowdpoolRoom";
+import { CategoryDescription } from "./CrowdpoolDescription";
 
 export function LotsPart(props: PartProps) {
   const { token, board, fig, w, reload } = props;
@@ -126,6 +127,7 @@ export function LotsPart(props: PartProps) {
                     <h4 className="font-semibold text-foreground">{c.label}</h4>
                     <span className={HINT}>{t({ message: `Minimum ${minimum} · ${lotCount}`, context: "the Store, Crowdpool: a lot category's line" })}</span>
                   </div>
+                  <CategoryDescription token={token} board={board} w={w} reload={reload} category={c} />
                   <ul className="space-y-2">
                     {lots.map((l) => (
                       <li key={l.lot.id} className="store-figure flex flex-wrap items-center justify-between gap-3" data-crowdpool-lot={l.lot.id} data-held={l.held}>
@@ -239,6 +241,7 @@ function LotImportBox({ token, board, w, reload }: PartProps) {
             {dry.categories.map((c) => (
               <li key={c.id} className={HINT}>
                 {t({ message: `${c.label}: minimum ${w.money(c.minimumMinor)}, ${dry.lots.filter((l) => l.categoryId === c.id).length} lots`, context: "the Store, Crowdpool: a dry run's category" })}
+                {c.description ? <span className="block text-foreground" data-crowdpool-dry-description={c.id}>{c.description}</span> : null}
               </li>
             ))}
           </ul>
@@ -263,6 +266,7 @@ function LotImportBox({ token, board, w, reload }: PartProps) {
                   {p.column
                     ? t({ message: `Line ${p.line}, ${p.column}: ${w.lotProblem[p.code] ?? w.lotProblem.BAD_ROW}`, context: "the Store, Crowdpool: a row the import could not read, by column" })
                     : t({ message: `Line ${p.line}: ${w.lotProblem[p.code] ?? w.lotProblem.BAD_ROW}`, context: "the Store, Crowdpool: a row the import could not read" })}
+                  {p.reason ? <span className="block" data-crowdpool-dry-reason={p.reason}>{w.descriptionRefused[p.reason]}</span> : null}
                 </li>
               ))}
             </ul>

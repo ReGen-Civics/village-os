@@ -24,6 +24,7 @@ import { SECOND_KEY_KINDS, type DeliveryFigure } from "./CrowdpoolFigures";
 import { whenText } from "./CrowdpoolWords";
 import { namesOf } from "./CrowdpoolBoard";
 import { LeasesCard } from "./CrowdpoolLease";
+import { DebtsCard, MoneyInActs } from "./CrowdpoolMoneyIn";
 import type { PartProps } from "./CrowdpoolRoom";
 
 type Said = { text: string; alert?: boolean } | null;
@@ -94,6 +95,7 @@ export function DeliveriesPart(props: PartProps) {
         ))
       )}
       <LeasesCard token={props.token} board={board} w={w} />
+      <DebtsCard token={props.token} board={board} w={w} />
     </section>
   );
 }
@@ -278,6 +280,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
         </label>
       ) : null}
       {(open === "confirm" && (!needsSecond || arrivedOk)) || open === "second-key" ? <KitAct kind="moves-value" does={open === "confirm" ? t({ message: "Records that this part arrived as promised.", context: "the Store, Crowdpool: what confirming a delivery does" }) : t({ message: "Confirms someone else's record of this delivery, as the second key.", context: "the Store, Crowdpool: what the second key does" })} slip={slipFor(open)} /> : null}
+      {row.moneyInId ? <MoneyInActs token={token} board={board} w={w} row={row} reload={reload} waitingSecondKey={d.waitingSecondKey} /> : null}
       <SaidLine said={said} />
     </div>
   );

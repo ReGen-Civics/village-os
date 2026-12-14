@@ -26,6 +26,7 @@ import { needsValuation, partValue, subtotalsByHolder, WHOLE_OFFER } from "@shar
 import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, leaseStateOf, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
 import { ValueAgreement } from "./CrowdpoolValue";
+import { RoleSeats } from "./CrowdpoolRoles";
 import { whenText, type CrowdpoolWords } from "./CrowdpoolWords";
 import type { PartProps } from "./CrowdpoolRoom";
 
@@ -180,6 +181,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
         </p>
       ) : null}
       <HolderFigures board={board} w={w} offer={offer} />
+      <RoleSeats token={token} board={board} w={w} offer={offer} />
       <Acknowledged board={board} w={w} offerId={offer.id} />
       {facts && facts.unverified.length > 0 ? (
         <p className="text-sm text-foreground" data-crowdpool-offer-unverified={facts.unverified.join(" ")}>
@@ -531,7 +533,10 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
                   <li key={id} className="text-sm text-foreground" data-crowdpool-to-accept-offer={id} data-planned-lot={planned?.lotId ?? ""}>
                     {namesOf(board, id, w)}
                     {planned
-                      ? ` · ${t({ message: `${lotLabel(board, planned.lotId)}, their choice ${planned.rank}, by first come`, context: "the Store, Crowdpool: the lot first come gives an offer" })}`
+                      ? // v1.2.12 (K33): rank 0 is an offer that ranked no lot, given its category's first free lot.
+                        planned.rank === 0
+                        ? ` · ${t({ message: `${lotLabel(board, planned.lotId)}, assigned the first free lot (they ranked none)`, context: "the Store, Crowdpool: the lot first come gives an offer that ranked none (K33)" })}`
+                        : ` · ${t({ message: `${lotLabel(board, planned.lotId)}, their choice ${planned.rank}, by first come`, context: "the Store, Crowdpool: the lot first come gives an offer" })}`
                       : o.place.kind === "lot" && o.place.assignedLotId
                         ? ` · ${lotLabel(board, o.place.assignedLotId)}`
                         : ""}
@@ -596,12 +601,15 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
           const shortlisted = sl.placesByCategory[c.id] ?? 0;
           const lotCount = t({ message: plural(fig.lots.filter((l) => l.lot.categoryId === c.id && !l.draft).length, { one: "# lot", other: "# lots" }), context: "the Store, Crowdpool: a count of lots" });
           return (
-          <div key={c.id} className={`${CARD} space-y-3`} data-crowdpool-board-category={c.id}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h4 className="font-semibold text-foreground">{c.label}</h4>
-              <span className={HINT}>{t({ message: `${shortlisted} shortlisted of ${lotCount}`, context: "the Store, Crowdpool: a category's places on the shortlist" })}</span>
-            </div>
-            <ul className="space-y-2">
+          // W8 (the coordinator's walk, 13 Dec 2026): a campaign of 143 lots read one per line. Each category folds, closed
+          // until opened, its name and its count in the line that opens it.
+          <details key={c.id} className={CARD} data-crowdpool-board-category={c.id}>
+            <summary className="min-h-[44px] cursor-pointer py-2 text-foreground" data-crowdpool-board-category-head="">
+              <span className="font-semibold">{c.label}</span>{" "}
+              <span className="text-sm text-muted-foreground" data-crowdpool-board-category-count="">{t({ message: `${shortlisted} shortlisted of ${lotCount}`, context: "the Store, Crowdpool: a category's places on the shortlist" })}</span>
+            </summary>
+            {/* The gap under the head is the list's own, so a closed fold keeps none. */}
+            <ul className="mt-3 space-y-2">
               {fig.lots
                 .filter((l) => l.lot.categoryId === c.id && !l.draft)
                 .map((l) => {
@@ -623,7 +631,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
                   );
                 })}
             </ul>
-          </div>
+          </details>
           );
         })
       ) : (

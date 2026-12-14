@@ -18,14 +18,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { formatMoney } from "@shared/money";
 import { defaultCampaignSettings, type Offer } from "@shared/crowdpool/model";
 import { acceptAll, publicTally, tallyOf, toTallyRow } from "@shared/crowdpool/tally";
 import { settingsProblems } from "@shared/crowdpool/checks";
 import { partValueCapMinor, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
-import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureVariables } from "./CrowdpoolRoom.fixture";
-import { leaseStateOf } from "./CrowdpoolApi";
-import { useCrowdpoolWords } from "./CrowdpoolWords";
+import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureCashTokens, fixtureDebts, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureRoleMarks, fixtureRoleSeats, fixtureVariables } from "./CrowdpoolRoom.fixture";
+import { leaseStateOf, roomReadOf } from "./CrowdpoolApi";
+import { roomMoney, useCrowdpoolWords } from "./CrowdpoolWords";
 import { leaseOffers } from "./CrowdpoolLease";
 import type { BoardRead } from "./CrowdpoolApi";
 
@@ -72,6 +71,11 @@ beforeEach(() => {
       if (one) return json({ ...fixtureEngineBoard().offers.find((s) => s.offer.id === one[1]), log: fixtureOfferLog(one[1]!) });
       if (u.endsWith("/profile")) return json({ id: "u-you" });
       if (u.endsWith("/admin/variables")) return json(fixtureVariables());
+      if (u.endsWith("/admin/crowdpool/roles")) return json({ roles: fixtureRoleMarks() });
+      const seats = /\/admin\/crowdpool\/offers\/(o\d+)\/role-seats$/.exec(u);
+      if (seats) return json({ seats: fixtureRoleSeats(seats[1]!) });
+      if (u.endsWith("/admin/crowdpool/money-in/debts")) return json({ debts: fixtureDebts() });
+      if (u.endsWith("/admin/crowdpool/cash-tokens")) return json(fixtureCashTokens());
       return json({ error: "not_here" }, 404);
     }),
   );
@@ -81,7 +85,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const money = (minor: number) => formatMoney(minor, "EUR", undefined, "en");
+// W3, restated apart from the room's own formatter: a whole amount reads without cents, one with cents keeps them.
+const money = (minor: number) => {
+  const cents = minor % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat("en", { style: "currency", currency: "EUR", minimumFractionDigits: cents, maximumFractionDigits: cents }).format(minor / 100);
+};
 const room = (b: BoardRead, part: PartKey) => render(<BoardReady token="tok" board={b} reload={() => {}} firstPart={part} />);
 const posts = () => calls.filter((c) => c.method !== "GET");
 
@@ -496,6 +504,20 @@ describe("ROOM-5: accept all", () => {
     room(board, "shortlist");
     expect(document.querySelector('[data-crowdpool-to-accept-offer="o3"]')!.getAttribute("data-planned-lot")).toBe(planned.lotId);
   });
+  it("v1.2.12 (K33): an offer that ranked no lot is given its category's first free lot, and the preview says so", () => {
+    const b = fixtureBoardOpen();
+    const offers = b.offers.map((o) => (o.id === "o3" && o.place.kind === "lot" ? { ...o, state: "shortlisted" as const, place: { ...o.place, preferredLotIds: [] } } : o));
+    const board = { ...b, offers };
+    const v = acceptAll(offers, board.settings, board.table);
+    expect(v.ok).toBe(true);
+    const planned = v.plannedLots.find((p) => p.offerId === "o3")!;
+    expect(planned.rank).toBe(0);
+    room(board, "shortlist");
+    const line = document.querySelector('[data-crowdpool-to-accept-offer="o3"]')!;
+    expect(line.getAttribute("data-planned-lot")).toBe(planned.lotId);
+    expect(line.textContent).toContain("assigned the first free lot (they ranked none)");
+    expect(line.textContent).not.toContain("their choice 0");
+  });
   it("the press sends the preview's own list as expect", async () => {
     const b = fixtureBoardOpen();
     const v = acceptAll(b.offers, b.settings, b.table);
@@ -512,21 +534,290 @@ describe("ROOM-5: accept all", () => {
   });
 });
 
-// ENGINE's `CROWDPOOL_ADMIN_CODES` and the codes FLOW's delivery and lease routes answer the room's presses, as the
-// integration head `294136d9` holds them. On the composed tree the admin list is read from ENGINE's own file instead,
+// ENGINE's `CROWDPOOL_ADMIN_CODES` as ENGINE's head `2025b33f` holds them (K34's NO_CATEGORY and BAD_DESCRIPTION, K32's
+// VALUE_LOCKED_AT_CONFIRM), and the codes FLOW's delivery and lease routes answer the room's presses, as the integration
+// head `294136d9` holds them. On the composed tree the admin list is read from ENGINE's own file instead,
 // so a code ENGINE adds there fails this test until the room words it. FINGERPRINT_REQUIRED and NOT_YOURS are left out:
 // only the member's own yes route answers them, and the room never calls it.
-const ADMIN_CODES_AT_294136D9 = ["ACCEPT_ALL_SHUT", "ACCEPT_THROUGH_ACCEPT_ALL", "APPROVALS_MISSING", "BAD_BODY", "BAD_PART", "CASH_AT_FACE", "HOLDER_UNVERIFIED", "LOTS_REFUSED", "LOT_HELD", "LOT_OUT_OF_REACH", "LOT_TAKEN", "LOT_UNASSIGNED", "NOTHING_CHANGED", "NOT_A_MOVE", "NOT_NEXT", "NO_CAMPAIGN", "NO_FREE_PLACE", "NO_OFFER", "OFFER_REFUSED", "OWN_OFFER", "OWN_OFFER_NO_OTHER_HOLDER", "PREVIEW_STALE", "SECOND_KEY_SAME_PERSON", "SETTINGS_INCOMPLETE", "SETTINGS_LOCKED", "SLUG_TAKEN", "VALUE_ABOVE_CAP", "VALUE_ABOVE_STATED", "VALUE_BELOW_MINIMUM", "VALUE_NOT_AGREED", "VALUE_OVER_CAP"];
+const ADMIN_CODES_AT_2025B33F = ["ACCEPT_ALL_SHUT", "ACCEPT_THROUGH_ACCEPT_ALL", "APPROVALS_MISSING", "BAD_BODY", "BAD_DESCRIPTION", "BAD_PART", "CASH_AT_FACE", "HOLDER_UNVERIFIED", "LOTS_REFUSED", "LOT_HELD", "LOT_OUT_OF_REACH", "LOT_TAKEN", "LOT_UNASSIGNED", "NOTHING_CHANGED", "NOT_A_MOVE", "NOT_NEXT", "NO_CAMPAIGN", "NO_CATEGORY", "NO_FREE_PLACE", "NO_OFFER", "OFFER_REFUSED", "OWN_OFFER", "OWN_OFFER_NO_OTHER_HOLDER", "PREVIEW_STALE", "SECOND_KEY_SAME_PERSON", "SETTINGS_INCOMPLETE", "SETTINGS_LOCKED", "SLUG_TAKEN", "VALUE_ABOVE_CAP", "VALUE_ABOVE_STATED", "VALUE_BELOW_MINIMUM", "VALUE_LOCKED_AT_CONFIRM", "VALUE_NOT_AGREED", "VALUE_OVER_CAP"];
 const FLOW_PRESS_CODES_AT_294136D9 = ["ALREADY_CONFIRMED", "ALREADY_SIGNED_OFF", "CHANNEL_INVALID", "MONEY_IN_REFUSED", "NOT_CONFIRMED", "NOT_FOUND", "NOT_RECORDED_IN_MONEY_IN", "NOT_THROUGH_MONEY_IN", "NO_ACTOR", "NOTICE_REQUIRED", "OFFER_NOT_CONFIRMED", "OFFER_NOT_FOUND", "OWN_DELIVERY", "PAUSED", "PAUSED_REQUIRED", "RECEIVED_ON_INVALID", "RECEIVED_ON_REQUIRED", "USER_ID_INVALID"];
 const engineRoutes = import.meta.glob("../../../../../shared/crowdpoolRoutes.ts", { eager: true }) as Record<string, { CROWDPOOL_ADMIN_CODES?: readonly string[] }>;
+
+describe("the coordinator's walk (13 Dec): W3 and W8", () => {
+  it("W3: a whole amount reads without cents, and an amount with cents keeps every digit", () => {
+    expect(roomMoney(48_302_900, "USD", "en")).toBe("$483,029");
+    expect(roomMoney(1_250, "USD", "en")).toBe("$12.50");
+    expect(roomMoney(1_205, "USD", "en")).toBe("$12.05");
+    expect(roomMoney(0, "EUR", "en")).toBe("€0");
+    expect(roomMoney(500, "JPY", "en")).toBe("¥500");
+    room(fixtureBoard(), "shortlist");
+    const tile = document.querySelector('[data-crowdpool-tally-value="offered"]')!.textContent!;
+    expect(tile).toMatch(/^€[\d,]+$/);
+  });
+  it("W8: the shortlist's lots fold by category, each fold closed, its name and its count in the line that opens it", () => {
+    const b = fixtureBoard();
+    room(b, "shortlist");
+    const folds = Array.from(document.querySelectorAll<HTMLDetailsElement>("details[data-crowdpool-board-category]"));
+    expect(folds.map((f) => f.getAttribute("data-crowdpool-board-category"))).toEqual(b.settings.categories.map((c) => c.id));
+    for (const fold of folds) {
+      const category = b.settings.categories.find((c) => c.id === fold.getAttribute("data-crowdpool-board-category"))!;
+      expect(fold.open).toBe(false);
+      const head = fold.querySelector(":scope > summary")!;
+      expect(head.textContent).toContain(category.label);
+      expect(head.querySelector("[data-crowdpool-board-category-count]")!.textContent).toMatch(/^\d+ shortlisted of \d+ lots?$/);
+      // Every confirmed lot of the category is inside its fold, and no other category's.
+      const inside = Array.from(fold.querySelectorAll("[data-crowdpool-board-lot]")).map((el) => el.getAttribute("data-crowdpool-board-lot"));
+      expect(inside).toEqual(b.settings.lots.filter((l) => l.categoryId === category.id && l.confirmed).map((l) => l.id));
+    }
+  });
+});
+
+describe("K34 (v1.2.13): a lot category's description, beside its minimum", () => {
+  const described = (text: string): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, settings: { ...b.settings, categories: b.settings.categories.map((c, i) => (i === 0 ? { ...c, description: text } : c)) } };
+  };
+  const first = () => fixtureBoard().settings.categories[0]!.id;
+  const box = (id: string) => document.querySelector(`[data-crowdpool-description-box="${id}"]`) as HTMLTextAreaElement;
+  const save = (id: string) => document.querySelector(`[data-crowdpool-description-save="${id}"]`) as HTMLButtonElement;
+  it("each category shows its description, or says it has none, in its card under its minimum", () => {
+    room(described("Each comes with its condo built."), "lots");
+    const id = first();
+    const card = document.querySelector(`[data-crowdpool-category="${id}"]`)!;
+    expect(card.textContent).toContain("Minimum");
+    expect(card.querySelector('[data-crowdpool-description-now="set"]')!.textContent).toBe("Each comes with its condo built.");
+    const other = fixtureBoard().settings.categories[1]!.id;
+    expect(document.querySelector(`[data-crowdpool-category="${other}"] [data-crowdpool-description-now="none"]`)!.textContent).toContain("No description yet");
+  });
+  it("the draft is read with descriptionVerdict: a price in figures is a contact detail, a long one is refused whole, and nothing is sent", () => {
+    room(fixtureBoard(), "lots");
+    const id = first();
+    fireEvent.change(box(id), { target: { value: "From $450,000 each" } });
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [data-crowdpool-description-refused]`)!.getAttribute("data-crowdpool-description-refused")).toBe("CONTACT_DETAIL");
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [data-crowdpool-description-refused]`)!.textContent).toContain("Write a price or a date in words");
+    expect(save(id).disabled).toBe(true);
+    fireEvent.change(box(id), { target: { value: "a".repeat(281) } });
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [data-crowdpool-description-refused]`)!.getAttribute("data-crowdpool-description-refused")).toBe("TOO_LONG");
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [data-crowdpool-description-length]`)!.getAttribute("data-crowdpool-description-length")).toBe("281");
+    expect(save(id).disabled).toBe(true);
+    fireEvent.click(save(id));
+    expect(posts()).toEqual([]);
+  });
+  it("the press sends what the verdict returns, one category's own route, and a blank box clears a stored one", async () => {
+    room(fixtureBoard(), "lots");
+    const id = first();
+    fireEvent.change(box(id), { target: { value: "  Each comes   with its\ncondo built.  " } });
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [data-crowdpool-description-kept]`)!.textContent).toContain("Each comes with its condo built.");
+    fireEvent.click(save(id));
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.method).toBe("PUT");
+    expect(posts()[0]!.url).toContain(`/api/admin/crowdpool/campaigns/camp/categories/${id}/description`);
+    expect(posts()[0]!.body).toEqual({ description: "Each comes with its condo built." });
+    cleanup();
+    calls.length = 0;
+    room(described("Each comes with its condo built."), "lots");
+    expect(save(id).disabled).toBe(true);
+    fireEvent.change(box(id), { target: { value: "   " } });
+    expect(save(id).textContent).toBe("Clear the description");
+    fireEvent.click(save(id));
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.body).toEqual({ description: null });
+  });
+  it("a refused press says the contract's reason in the room's words", async () => {
+    answering((u, m) => m === "PUT" && u.endsWith("/description"), 400, { error: "BAD_DESCRIPTION", message: "refused", reason: "HIDDEN_CHARACTER" });
+    room(fixtureBoard(), "lots");
+    const id = first();
+    fireEvent.change(box(id), { target: { value: "Each comes with its condo built." } });
+    fireEvent.click(save(id));
+    await waitFor(() => expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [role="alert"]`)).toBeTruthy());
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [role="alert"]`)!.textContent).toContain("It carries a character nobody can see.");
+  });
+  it("a lot file's category description shows in its dry run; a refused one names the reason, and two that differ are named", async () => {
+    room(fixtureBoard(), "lots");
+    const input = document.querySelector("[data-crowdpool-import-file]") as HTMLInputElement;
+    const good = "lot,category,category_minimum,category_description\nE1,Category E,200000,Each comes with its condo built.\nE2,Category E,200000,\n";
+    fireEvent.change(input, { target: { files: [new File([good], "lots.csv", { type: "text/csv" })] } });
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-dry-run="clean"]')).toBeTruthy());
+    expect(document.querySelector("[data-crowdpool-dry-description]")!.textContent).toBe("Each comes with its condo built.");
+    const bad = "lot,category,category_minimum,category_description\nE1,Category E,200000,Call 555 123 4567\n";
+    fireEvent.change(input, { target: { files: [new File([bad], "lots.csv", { type: "text/csv" })] } });
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-dry-problem="BAD_DESCRIPTION"]')).toBeTruthy());
+    expect(document.querySelector('[data-crowdpool-dry-problem="BAD_DESCRIPTION"]')!.textContent).toContain("the category's description is refused");
+    expect(document.querySelector('[data-crowdpool-dry-reason="CONTACT_DETAIL"]')!.textContent).toContain("reads as an address or a phone number");
+    const differs = "lot,category,category_minimum,category_description\nE1,Category E,200000,Each comes with its condo built.\nE2,Category E,200000,Each has a garden.\n";
+    fireEvent.change(input, { target: { files: [new File([differs], "lots.csv", { type: "text/csv" })] } });
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-dry-problem="CATEGORY_DESCRIPTION_DIFFERS"]')).toBeTruthy());
+    expect((document.querySelector("[data-crowdpool-import-keep]") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
 
 describe("every code a press can meet has words of its own", () => {
   it("ENGINE's admin codes and FLOW's delivery and lease codes each read in words, never the plain fallback", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
     const fallback = w.pressRefused("A_CODE_NO_ROUTE_ANSWERS", null);
-    const admin = Object.values(engineRoutes)[0]?.CROWDPOOL_ADMIN_CODES ?? ADMIN_CODES_AT_294136D9;
+    const admin = Object.values(engineRoutes)[0]?.CROWDPOOL_ADMIN_CODES ?? ADMIN_CODES_AT_2025B33F;
     const unworded = [...admin, ...FLOW_PRESS_CODES_AT_294136D9].filter((code) => w.pressRefused(code, null) === fallback);
     expect(unworded).toEqual([]);
+  });
+});
+
+/** Answer one path's POST or PUT with a body of its own; every other call goes to the stub above. */
+const answering = (match: (u: string, method: string) => boolean, status: number, body: unknown) => {
+  const base = globalThis.fetch;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (match(String(url), init?.method ?? "GET")) {
+      calls.push({ url: String(url), method: init?.method ?? "GET", body: init?.body && typeof init.body === "string" ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify(body), { status });
+    }
+    return base(url, init);
+  }));
+};
+
+describe("ROLES: the crowdpool's role marks and where each role stands (R3, S1)", () => {
+  it("each role shows whether the offer builder offers it, and why not; the press flips the mark", async () => {
+    room(fixtureBoard(), "settings");
+    await waitFor(() => expect(document.querySelectorAll("[data-crowdpool-role]").length).toBe(3));
+    const role = (id: string) => document.querySelector(`[data-crowdpool-role="${id}"]`) as HTMLElement;
+    const a = fixtureRoleMarks()[0]!.roleId;
+    expect(role(a).getAttribute("data-in-library")).toBe("yes");
+    expect(role("role-b").textContent).toContain("its role card is unlisted");
+    expect(role("role-c").textContent).toContain("coming soon");
+    expect(document.querySelector("[data-crowdpool-roles-empty]")).toBeNull();
+    const reads = () => calls.filter((c) => c.method === "GET" && c.url.endsWith("/admin/crowdpool/roles")).length;
+    const before = reads();
+    fireEvent.click(role("role-c").querySelector("[data-crowdpool-role-press]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.method).toBe("PUT");
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/roles/role-c");
+    expect(posts()[0]!.body).toEqual({ listed: true });
+    await waitFor(() => expect(reads()).toBe(before + 1));
+    fireEvent.click(role(a).querySelector("[data-crowdpool-role-press]")!);
+    await waitFor(() => expect(posts().length).toBe(2));
+    expect(posts()[1]!.body).toEqual({ listed: false });
+  });
+  it("with no role in the library, the room says nobody can send an offer, even when a role is marked", async () => {
+    answering((u, m) => m === "GET" && u.endsWith("/admin/crowdpool/roles"), 200, { roles: fixtureRoleMarks().map((r) => ({ ...r, inLibrary: false, listed: r.roleId === "role-b" })) });
+    room(fixtureBoard(), "settings");
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-roles-empty]")).toBeTruthy());
+    expect(document.querySelector("[data-crowdpool-roles-empty]")!.textContent).toContain("nobody can send an offer");
+  });
+  it("a refused mark says ROLES' reason in words", async () => {
+    answering((u, m) => m === "PUT" && u.includes("/admin/crowdpool/roles/"), 404, { error: "no_such_role", message: "There is no role by that id." });
+    room(fixtureBoard(), "settings");
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-role="role-c"] [data-crowdpool-role-press]')).toBeTruthy());
+    fireEvent.click(document.querySelector('[data-crowdpool-role="role-c"] [data-crowdpool-role-press]')!);
+    await waitFor(() => expect(document.querySelector("#cp-roles [role='alert']")).toBeTruthy());
+    expect(document.querySelector("#cp-roles [role='alert']")!.textContent).toContain("That role is not on record any more");
+  });
+  it("a confirmed offer's roles show their chain, a refused renewal names the steward's decision, and a sent offer reads none", async () => {
+    room(fixtureBoard(), "offers");
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-role-seat="o7-role"]')).toBeTruthy());
+    const o7 = document.querySelector('[data-crowdpool-role-seat="o7-role"]') as HTMLElement;
+    expect(o7.getAttribute("data-refused-renewal")).toBe("yes");
+    expect(o7.textContent).toContain("not adopted");
+    expect(o7.textContent).toContain("Decide whether to pause this commitment");
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-role-seat="o9-role"]')).toBeTruthy());
+    expect(document.querySelector('[data-crowdpool-role-seat="o9-role"]')!.textContent).toContain("adopted, term ends");
+    expect(document.querySelector('[data-crowdpool-role-seat="o9-role"] [role="alert"]')).toBeNull();
+    expect(fixtureRoleSeats("o3")).toEqual([]);
+    expect(calls.some((c) => c.url.endsWith("/offers/o3/role-seats"))).toBe(false);
+  });
+});
+
+describe("ECON: money in's steward acts, the debts and the held count", () => {
+  it("before sign-off a record can be declined; once signed off only reversed; both need a reason", async () => {
+    room(fixtureBoard(), "deliveries");
+    const d3 = document.querySelector('[data-crowdpool-money-in="mi-3"]') as HTMLElement;
+    const d8 = document.querySelector('[data-crowdpool-money-in="mi-8"]') as HTMLElement;
+    expect(d3.querySelector("[data-crowdpool-money-in-decline]")).toBeTruthy();
+    expect(d8.querySelector("[data-crowdpool-money-in-decline]")).toBeNull();
+    expect(d8.querySelector("[data-crowdpool-money-in-reverse]")).toBeTruthy();
+    const reverse = d3.querySelector("[data-crowdpool-money-in-reverse]") as HTMLButtonElement;
+    expect(reverse.disabled).toBe(true);
+    fireEvent.change(d3.querySelector("[data-crowdpool-money-in-reason]")!, { target: { value: "The transfer bounced" } });
+    expect(reverse.disabled).toBe(false);
+    fireEvent.click(d3.querySelector("[data-crowdpool-money-in-decline]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/money-in/mi-3/decline");
+    expect(posts()[0]!.body).toEqual({ reason: "The transfer bounced" });
+    fireEvent.click(reverse);
+    await waitFor(() => expect(posts().length).toBe(2));
+    expect(posts()[1]!.url).toContain("/api/admin/crowdpool/money-in/mi-3/reverse");
+  });
+  it("a restatement sends the basis in minor units and shows its first press waiting for a second steward at that value", async () => {
+    answering((u, m) => m === "POST" && u.endsWith("/money-in/mi-3/restate-voice"), 200, { ok: true, stage: "first", duplicate: false, record: { id: "mi-3", voiceCurrency: "EUR", restateFirstBy: "u-you", restateFirstBasisMinor: 30_000, restateFirstAt: "2026-12-13T09:00:00.000Z" } });
+    room(fixtureBoard(), "deliveries");
+    const d3 = document.querySelector('[data-crowdpool-restate="mi-3"]') as HTMLElement;
+    expect(document.querySelector('[data-crowdpool-restate="mi-6"]')).toBeNull();
+    fireEvent.change(d3.querySelector("[data-crowdpool-restate-basis]")!, { target: { value: "300" } });
+    fireEvent.click(d3.querySelector("[data-crowdpool-restate-press]")!);
+    await waitFor(() => expect(d3.querySelector("[data-crowdpool-restate-waiting]")).toBeTruthy());
+    expect(posts()[0]!.body).toEqual({ basisMinor: 30_000 });
+    expect(d3.querySelector("[data-crowdpool-restate-waiting]")!.textContent).toContain(money(30_000));
+  });
+  it("a refused act says ECON's reason in words", async () => {
+    answering((u, m) => m === "POST" && u.endsWith("/money-in/mi-8/reverse"), 403, { error: "not_a_holder", message: "not a holder" });
+    room(fixtureBoard(), "deliveries");
+    const d8 = document.querySelector('[data-crowdpool-money-in="mi-8"]') as HTMLElement;
+    fireEvent.change(d8.querySelector("[data-crowdpool-money-in-reason]")!, { target: { value: "Never arrived" } });
+    fireEvent.click(d8.querySelector("[data-crowdpool-money-in-reverse]")!);
+    await waitFor(() => expect(d8.querySelector('[role="alert"]')).toBeTruthy());
+    expect(d8.querySelector('[role="alert"]')!.textContent).toContain("Only someone who holds the power to pay out cash can reverse money in");
+  });
+  it("each debt names its person; the first write-off press carries its note, a second steward's blank note sends none", async () => {
+    answering((u, m) => m === "POST" && u.endsWith("/money-in/mi-8/write-off"), 200, { ok: true, stage: "first", duplicate: false, record: { id: "mi-8", writeOffFirstBy: "u-you", writeOffFirstAt: "2026-12-13T09:00:00.000Z" } });
+    room(fixtureBoard(), "deliveries");
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-debt="mi-8"]')).toBeTruthy());
+    const debt = document.querySelector('[data-crowdpool-debt="mi-8"]') as HTMLElement;
+    expect(debt.textContent).toContain("Sade Mensah: 4,000 village equity still owed");
+    // The first steward writes the note.
+    fireEvent.change(debt.querySelector("[data-crowdpool-debt-note]")!, { target: { value: "The bank will not return it" } });
+    fireEvent.click(debt.querySelector("[data-crowdpool-debt-press]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/money-in/mi-8/write-off");
+    expect(posts()[0]!.body).toEqual({ note: "The bank will not return it" });
+    await waitFor(() => expect(debt.querySelector("[data-crowdpool-debt-waiting]")).toBeTruthy());
+    // A second steward may leave it blank: no note is sent, and the first note stands.
+    fireEvent.change(debt.querySelector("[data-crowdpool-debt-note]")!, { target: { value: "   " } });
+    fireEvent.click(debt.querySelector("[data-crowdpool-debt-press]")!);
+    await waitFor(() => expect(posts().length).toBe(2));
+    expect(posts()[1]!.body).toEqual({});
+    expect(fixtureDebts()).toHaveLength(1);
+  });
+  it("after a reload, a write-off's first press is read back from the debts list, and says whose it is", async () => {
+    answering((u, m) => m === "GET" && u.endsWith("/money-in/debts"), 200, { debts: fixtureDebts().map((d) => ({ ...d, writeOffFirstBy: "u-other", writeOffFirstAt: "2026-12-13T09:00:00.000Z" })) });
+    room(fixtureBoard(), "deliveries");
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-debt="mi-8"] [data-crowdpool-debt-waiting]')).toBeTruthy());
+    const waiting = document.querySelector('[data-crowdpool-debt="mi-8"] [data-crowdpool-debt-waiting]')!;
+    expect(waiting.getAttribute("data-crowdpool-debt-waiting")).toBe("other");
+    expect(waiting.textContent).toContain("Another steward pressed first");
+  });
+  it("a delivery's money-in record is read when opened, never before, and shows a waiting restatement in its own currency", async () => {
+    answering((u, m) => m === "GET" && u.endsWith("/admin/crowdpool/money-in/mi-3"), 200, { record: { id: "mi-3", voiceCurrency: "USD", restateFirstBy: "u-other", restateFirstBasisMinor: 25_000, restateFirstAt: "2026-12-13T09:00:00.000Z" } });
+    room(fixtureBoard(), "deliveries");
+    const reads = () => calls.filter((c) => c.method === "GET" && c.url.endsWith("/admin/crowdpool/money-in/mi-3")).length;
+    await new Promise((r) => setTimeout(r, 20));
+    expect(reads()).toBe(0);
+    const details = document.querySelector('[data-crowdpool-money-in="mi-3"]') as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    await waitFor(() => expect(details.querySelector("[data-crowdpool-restate-waiting]")).toBeTruthy());
+    expect(reads()).toBe(1);
+    const waiting = details.querySelector("[data-crowdpool-restate-waiting]")!;
+    expect(waiting.getAttribute("data-by")).toBe("other");
+    expect(waiting.textContent).toContain("$250 first");
+    expect(details.textContent).toContain("Its Voice basis, in USD");
+  });
+  it("the held count is ECON's read: units in all, and this campaign's records and units", () => {
+    const read = fixtureCampaignRead();
+    const b = roomReadOf(read, fixtureEngineBoard(read), { deliveries: fixtureDeliveries(), youId: "u-you", variables: fixtureVariables(), cashTokens: fixtureCashTokens(), now: new Date("2026-12-12T12:00:00Z") });
+    expect(b.dials.heldUnits).toBe(14_000);
+    expect(b.dials.campaignHeld).toEqual({ records: 1, units: 10_000 });
+    room(b, "settings");
+    expect(document.querySelector("[data-crowdpool-held-units]")!.getAttribute("data-crowdpool-held-units")).toBe("14000");
+    expect(document.querySelector("[data-crowdpool-held-campaign]")!.textContent).toContain("This campaign: 1 record, 10,000 units");
+    expect(document.querySelector("[data-crowdpool-held-campaign]")!.textContent).toContain("They hold 14,000 units in all");
   });
 });
 
@@ -705,6 +996,15 @@ describe("v1.2.2 on the offers: K16, K10, K18", () => {
     expect(card("o1", plan("2027-03-01")).querySelector('[data-crowdpool-refusal="PART_TOO_LONG"]')).toBeNull();
     cleanup();
     expect(card("o1", plan("2026-11-01")).querySelector('[data-crowdpool-refusal="PART_TOO_LONG"]')).toBeTruthy();
+  });
+  it("K33: a person named with no account and no address is refused in words, since they can never confirm", () => {
+    const unreachable = withOffer(fixtureBoard(), "o10", (o) => ({ ...o, holders: o.holders.map((h) => (h.ref === "h2" ? { ...h, hasAddress: false } : h)) }));
+    const refused = card("o10", unreachable).querySelector('[data-crowdpool-refusal="HOLDER_UNREACHABLE"]');
+    expect(refused!.textContent).toBe("Someone named on it has no account and no address, so nobody can send them the link and they can never confirm.");
+    cleanup();
+    // An address on file, confirmed or not, reaches them: the offer waits on K16 alone.
+    const reachable = withOffer(fixtureBoard(), "o10", (o) => ({ ...o, holders: o.holders.map((h) => (h.ref === "h2" ? { ...h, hasAddress: true } : h)) }));
+    expect(card("o10", reachable).querySelector('[data-crowdpool-refusal="HOLDER_UNREACHABLE"]')).toBeNull();
   });
   it("K16: a holder not yet verified is named, and nobody shortlists the offer", () => {
     const o10 = card("o10");

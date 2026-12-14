@@ -10,14 +10,15 @@
  * `formatMoney` in the campaign's currency.
  */
 import { useLingui } from "@lingui/react/macro";
-import { formatMoney } from "@shared/money";
+import { exponentOf, formatMoney } from "@shared/money";
 import type { CampaignMode, LotAssignment, LotSource, OfferState, PartKind, SeatKind } from "@shared/crowdpool/model";
 import type { PlaceVerdict, RefusalCode, SettingsProblem } from "@shared/crowdpool/checks";
 import type { AcceptAllCode } from "@shared/crowdpool/tally";
 import type { DeliveryState, OpenVerdict } from "@shared/crowdpool/states";
 import type { LotRowProblem } from "@shared/crowdpool/lots";
+import { CATEGORY_DESCRIPTION_MAX, type DescriptionRefusal } from "@shared/crowdpool/plainText";
 import type { Hold } from "@shared/crowdpool/tokens";
-import type { CampaignPhase, LeaseCode } from "./CrowdpoolApi";
+import type { CampaignPhase, LeaseCode, MoneyInCode, RoleMarkCode } from "./CrowdpoolApi";
 import type { ChaseKey, TallyKey } from "./CrowdpoolFigures";
 import { dayText } from "./storeWords";
 
@@ -63,11 +64,25 @@ export const PROBLEM_PART: Record<SettingsProblem, "settings" | "lots"> = {
   closeDate: "settings",
 };
 
+/**
+ * W3 (the coordinator's walk, 13 Dec 2026): a whole amount reads without its cents ("$483,029", never "$483,029.00").
+ * An amount with cents keeps every digit, since each figure the room shows is exact (R45).
+ */
+export function roomMoney(minor: number, currency: string, locale: string): string {
+  const digits = exponentOf(currency);
+  if (digits === 0 || minor % 10 ** digits !== 0) return formatMoney(minor, currency, undefined, locale);
+  try {
+    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(minor / 10 ** digits);
+  } catch {
+    return formatMoney(minor, currency, undefined, locale);
+  }
+}
+
 export function useCrowdpoolWords(currency: string) {
   const { t, i18n } = useLingui();
   const locale = i18n.locale || "en";
   const money = (minor: number) =>
-    currency ? formatMoney(minor, currency, undefined, locale) : t({ message: `${minor} (no currency set yet)`, context: "the Store, Crowdpool: an amount before the campaign has a currency" });
+    currency ? roomMoney(minor, currency, locale) : t({ message: `${minor} (no currency set yet)`, context: "the Store, Crowdpool: an amount before the campaign has a currency" });
   const count = (n: number) => n.toLocaleString(locale);
   /** A calendar day (YYYY-MM-DD, already the village's), written the site's way. */
   const day = (iso: string) => dayText(iso, locale);
@@ -82,6 +97,7 @@ export function useCrowdpoolWords(currency: string) {
     CASH_ONLY: t({ message: "It brings cash and nothing else. Every co-founder brings a role; cash alone goes to the investor route.", context: "the Store, Crowdpool: an offer's check" }),
     CASH_NEEDS_ROLE: t({ message: "It brings cash with no role. Cash comes with a role here; cash alone goes to the investor route.", context: "the Store, Crowdpool: an offer's check" }),
     HOLDER_UNVERIFIED: t({ message: "Someone named on it has not confirmed their address yet, so no steward answers it until they do.", context: "the Store, Crowdpool: an offer's check (K16)" }),
+    HOLDER_UNREACHABLE: t({ message: "Someone named on it has no account and no address, so nobody can send them the link and they can never confirm.", context: "the Store, Crowdpool: an offer's check (K33)" }),
     VALUE_NOT_AGREED: t({ message: "A part still awaits a steward's valuation.", context: "the Store, Crowdpool: an offer's check (K19)" }),
     ROLE_TOO_SMALL: t({ message: "A role here commits at least 10% of the time, and at most all of it.", context: "the Store, Crowdpool: an offer's check (K12)" }),
     VALUE_ABOVE_CAP: t({ message: "A part's value is above the most one part may count for.", context: "the Store, Crowdpool: an offer's check (K10)" }),
@@ -244,6 +260,17 @@ export function useCrowdpoolWords(currency: string) {
     CATEGORY_MINIMUM_DIFFERS: t({ message: "this category's minimum differs from an earlier row's", context: "the Store, Crowdpool: a lot file's problem" }),
     DUPLICATE_LOT: t({ message: "the lot appears twice", context: "the Store, Crowdpool: a lot file's problem" }),
     BAD_ROW: t({ message: "the row cannot be read", context: "the Store, Crowdpool: a lot file's problem" }),
+    BAD_DESCRIPTION: t({ message: "the category's description is refused", context: "the Store, Crowdpool: a lot file's problem (K34)" }),
+    CATEGORY_DESCRIPTION_DIFFERS: t({ message: "this category's description differs from an earlier row's", context: "the Store, Crowdpool: a lot file's problem (K34)" }),
+  };
+
+  // K34: why the contract refuses a category's description, for the editor and the lot file alike.
+  const descriptionMax = count(CATEGORY_DESCRIPTION_MAX);
+  const descriptionRefused: Record<DescriptionRefusal, string> = {
+    EMPTY: t({ message: "It has nothing a person can see. Leave the box empty to show the category's name alone.", context: "the Store, Crowdpool: a category description refused (K34)" }),
+    TOO_LONG: t({ message: `It is longer than ${descriptionMax} characters. It is refused, never cut, since a sentence cut short says something else.`, context: "the Store, Crowdpool: a category description refused (K34)" }),
+    HIDDEN_CHARACTER: t({ message: "It carries a character nobody can see. Type it again, or paste it as plain text.", context: "the Store, Crowdpool: a category description refused (K34)" }),
+    CONTACT_DETAIL: t({ message: "It holds an @ or six or more digits close together, which reads as an address or a phone number. Write a price or a date in words.", context: "the Store, Crowdpool: a category description refused (K34)" }),
   };
 
   /**
@@ -272,6 +299,9 @@ export function useCrowdpoolWords(currency: string) {
       APPROVALS_MISSING: t({ message: "Offers open once the village has recorded that its approvals are in place.", context: "the Store, Crowdpool: why offers cannot open" }),
       BAD_BODY: t({ message: "Something in the form was missing or unreadable. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
       NO_CAMPAIGN: t({ message: "That campaign is not on record any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
+      NO_CATEGORY: t({ message: "That category is not in this campaign any more. Read the lots again.", context: "the Store, Crowdpool: a press refused (K34)" }),
+      BAD_DESCRIPTION: t({ message: "The description was refused as it stands. Read it again, and write prices and dates in words.", context: "the Store, Crowdpool: a press refused (K34)" }),
+      VALUE_LOCKED_AT_CONFIRM: t({ message: "Its person confirmed against these values, so they hold. A change is a new offer, or an add-on valued on its own.", context: "the Store, Crowdpool: a press refused (K32)" }),
       NO_OFFER: t({ message: "That offer is not on record any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       NOT_FOUND: t({ message: "That record is not on file any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       ACCEPT_THROUGH_ACCEPT_ALL: t({ message: "An offer is accepted through accept all, or by offering it a freed place.", context: "the Store, Crowdpool: a press refused" }),
@@ -330,10 +360,41 @@ export function useCrowdpoolWords(currency: string) {
     PLACE_BUSY: t({ message: "Another press holds this lot's place right now. Nothing was written; record it again in a moment.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
   };
 
+  /** ROLES' refusals of a role mark, keyed by their codes. */
+  const roleMark: Record<RoleMarkCode, string> = {
+    module_off: t({ message: "The crowdpool is switched off in this village, so no role can be marked.", context: "the Store, Crowdpool: a role mark refused (ROLES)" }),
+    listed_boolean: t({ message: "The mark was neither on nor off. Nothing changed.", context: "the Store, Crowdpool: a role mark refused (ROLES)" }),
+    no_such_role: t({ message: "That role is not on record any more. Read the room again.", context: "the Store, Crowdpool: a role mark refused (ROLES)" }),
+    bad_id: t({ message: "That role's id could not be read. Nothing changed.", context: "the Store, Crowdpool: a role mark refused (ROLES)" }),
+  };
+
+  /** ECON's refusals of a money-in act (reverse, decline, write-off, restatement), keyed by their codes. */
+  const moneyIn: Record<MoneyInCode, string> = {
+    invalid: t({ message: "Something in the press could not be read: a write-off's first press needs a note, and a restated value must sit within the village's band.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    rate_unset: t({ message: "The village has not set its token rate, so this cannot be worked out.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    too_large: t({ message: "The figure is larger than the ledger can hold.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    duplicate_receipt: t({ message: "That receipt is already on record.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    not_found: t({ message: "That money-in record is not on file any more. Read the room again.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    not_yours: t({ message: "That record is not one this press can reach.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    not_the_record: t({ message: "That press is for a different record.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    wrong_state: t({ message: "The record is not in a state this press can change.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    signoff_self: t({ message: "The person the money came from does not decide on it.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    signoff_not_role: t({ message: "Only someone who holds the power to pay out cash can do this.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    signoff_recorder: t({ message: "You recorded this money, so someone else decides on it.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    held: t({ message: "The record is held, so this waits.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    ledger_refused: t({ message: "The ledger refused it. Nothing moved.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    writeoff_needs_two: t({ message: "A write-off takes two stewards, and you are not one of the village's stewards.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    currency_unset: t({ message: "The village has not set its currency, so this cannot be worked out.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    needs_two_stewards: t({ message: "This takes two different stewards: someone other than the first gives the second press.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    reason_required: t({ message: "Write the reason first. The person reads it.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    not_a_holder: t({ message: "Only someone who holds the power to pay out cash can reverse money in.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+    own_record: t({ message: "This is your own money in, so another steward acts on it.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
+  };
+
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, count, day, noName, nameJoin, place, lease, open, assignment, source, lotProblem, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
+  return { locale, money, count, day, noName, nameJoin, place, lease, roleMark, moneyIn, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;
