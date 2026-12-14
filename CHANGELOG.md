@@ -43,6 +43,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.93 (2026-12-14)
+
+### What changed for your village
+
+- **A newly adopted applicant who is not a member yet opens their profile cleanly.** Their profile, menu and welcome pages no longer ask for members-only things (companions, consent, tensions, what waits on them, the beyond-the-role prompts), so nothing fails and the console stays clear. Nothing is opened up on the server.
+- **The adoption letter names the welcoming role in the newcomer's language,** in its start line and its buddy line.
+- **The ledger can no longer freeze the database under a burst of identical transfers.** A rare case where many identical pairs posted at once could hold every connection waiting for another; each one now finishes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.92 (2026-12-12)
 
 ### What changed for your village
