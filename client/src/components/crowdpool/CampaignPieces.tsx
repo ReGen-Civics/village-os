@@ -16,7 +16,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import { effectiveTargets, lotMinimumMinor, publishableDescription, type CampaignSettings, type PublicBasis, type PublicTally } from "@shared/crowdpool";
+import { effectiveTargets, floorOf, lotMinimumMinor, publishableDescription, type CampaignSettings, type PublicBasis, type PublicTally } from "@shared/crowdpool";
 import { CARD, CARD_FEATURED, EYEBROW, H2, HINT, LINK, NOTE, QUIET, STATEMENT, TILE } from "@/components/journey/look";
 import type { CampaignRead, CashView, NeedView } from "./api";
 import { DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
@@ -348,6 +348,7 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
       </div>
     );
   }
+  const floor = floorOf(s);
   const sorted = [...cash.perLot].sort((a, b) => a.minimumMinor - b.minimumMinor);
   const small = sorted[0] ?? null;
   const large = sorted.length > 1 && sorted[sorted.length - 1].minimumMinor !== small?.minimumMinor ? sorted[sorted.length - 1] : null;
@@ -368,6 +369,15 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
           <p>
             {t({ message: "The cash still needed is shared across the open lots in proportion to their minimums, rounded up to the next whole amount.", context: "crowdpool cash line: the rule" })}
           </p>
+          {/* K37 b: below the public floor the read works the shares from the whole cash target (basis null), so pledged
+              cash stays out of the public figure and nobody's can be worked back out. The floor is the contract's. */}
+          {cash.basis === null && (
+            <p data-cash-below-floor={floor}>
+              {s.publicBasis === "shortlisted"
+                ? t({ message: `${plural(floor, { one: "Until # offer is shortlisted, the shares are worked from the whole cash target, so a share can rise as lots are taken.", other: "Until # offers are shortlisted, the shares are worked from the whole cash target, so a share can rise as lots are taken." })}`, context: "crowdpool cash line: shares worked from the whole target below the public floor, by shortlisted offers, K37 b" })
+                : t({ message: `${plural(floor, { one: "Until # offer is confirmed, the shares are worked from the whole cash target, so a share can rise as lots are taken.", other: "Until # offers are confirmed, the shares are worked from the whole cash target, so a share can rise as lots are taken." })}`, context: "crowdpool cash line: shares worked from the whole target below the public floor, by confirmed offers, K37 b" })}
+            </p>
+          )}
           {small && (
             <p data-cash-example="">
               {large

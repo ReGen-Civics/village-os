@@ -8,14 +8,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { checkOffer, lotMinimumMinor, needsValuation, offerValue, roleValueMinor, shortlistCheck, type OfferCheck, type RolePart } from "@shared/crowdpool";
+import { checkOffer, lotMinimumMinor, needsValuation, offerValue, roleValueMinor, shortlistCheck, type CashPart, type GoodsPart, type OfferCheck, type RolePart } from "@shared/crowdpool";
 import { fixtureCampaign, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import type { CampaignRead, OfferDraft } from "./api";
 import Builder from "./Builder";
 import { DOOR_SIZE } from "./Cofounder";
-import { moneyMinor } from "./format";
+import { moneyMinor, moneyWhole } from "./format";
 import { MAKER_REF, addHolder, addPart, asContractOffer, chooseCategory as chooseCategoryOf, emptyDraft, newRolePart, rankLot, setSeatKind } from "./offerDraft";
-import { role } from "@shared/crowdpool/__fixtures__/campaign";
+import { EUR, role } from "@shared/crowdpool/__fixtures__/campaign";
 
 vi.mock("@/components/roleCard/ValueCallout", () => ({ default: () => <div data-testid="value-callout" /> }));
 vi.mock("wouter", () => ({
@@ -41,6 +41,13 @@ function Harness({ read, start, serverCheck = null }: { read: CampaignRead; star
 const TODAY = "2026-12-12";
 const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
 const qa = (sel: string) => Array.from(document.querySelectorAll(sel)) as HTMLElement[];
+
+/** Walk 3 W12: a new role part starts with no role chosen, so a test adds one and picks the first role, as a person would. */
+function addRole(roleId: string = FIXTURE_ROLES[0].roleId) {
+  fireEvent.click(q("[data-add-role]") as HTMLElement);
+  const picks = Array.from(document.querySelectorAll("[data-role-pick]")) as HTMLSelectElement[];
+  fireEvent.change(picks[picks.length - 1] as HTMLSelectElement, { target: { value: roleId } });
+}
 const read = fixtureCampaign({ settings: { maxYears: 7 } });
 
 function chooseCategory(id: string) {
@@ -125,7 +132,7 @@ describe("the role (R8, R20; research REC-06, REC-14)", () => {
   it("takes a commitment in percent and years from 1 to the most, never hours, and shows the contract's value", () => {
     render(<Harness read={read} />);
     chooseCategory(CAT_A);
-    fireEvent.click(q("[data-add-role]") as HTMLElement);
+    addRole();
     const block = q("[data-role-block]") as HTMLElement;
     const labels = Array.from(block.querySelectorAll("label")).map((l) => l.textContent ?? "");
     expect(labels.some((l) => /hour/i.test(l))).toBe(false);
@@ -140,7 +147,7 @@ describe("the role (R8, R20; research REC-06, REC-14)", () => {
   it("changing the years changes the value to the contract's figure", () => {
     render(<Harness read={read} />);
     chooseCategory(CAT_A);
-    fireEvent.click(q("[data-add-role]") as HTMLElement);
+    addRole();
     fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "2" } });
     const part = last!.parts[0] as RolePart;
     expect(part.years).toBe(2);
@@ -152,7 +159,7 @@ describe("the running total and the rules (research REC-13, REC-20, REC-22)", ()
   it("shows the minimum first, then the total and the gap in money from checkOffer", () => {
     render(<Harness read={read} />);
     chooseCategory("cat-b");
-    fireEvent.click(q("[data-add-role]") as HTMLElement);
+    addRole();
     fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "1" } });
     const c = checkOffer(last!, read.settings, read.table);
     expect(c.gapMinor).toBeGreaterThan(0);
@@ -175,7 +182,7 @@ describe("the running total and the rules (research REC-13, REC-20, REC-22)", ()
   it("opens Send when every rule is met, and says once that an offer over the minimum is welcome", () => {
     render(<Harness read={read} />);
     chooseCategory(CAT_A);
-    fireEvent.click(q("[data-add-role]") as HTMLElement);
+    addRole();
     const c = checkOffer(asContractOffer(last!), read.settings, read.table, TODAY);
     expect(c.ok).toBe(true);
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
@@ -217,7 +224,7 @@ describe("a household (R9, research REC-17)", () => {
     fireEvent.change(q('[data-part-kind="equipment"] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "90000" } });
     expect(q('[data-refusal="NO_ROLE"]')).not.toBeNull();
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(q("[data-add-role]") as HTMLElement);
+    addRole();
     expect(qa("[data-member-subtotal]").map((e) => e.dataset.memberSubtotal)).toEqual(["self", "h2", "together"]);
     expect(q('[data-refusal="NO_ROLE"]')).toBeNull();
   });
@@ -230,7 +237,7 @@ describe("a household's parts under each member (research REC-17, contract v1.2)
     fireEvent.click(q('[data-seat-kind="household"] input') as HTMLElement);
     fireEvent.change(screen.getByLabelText("Add a person"), { target: { value: "Sam" } });
     fireEvent.click(screen.getByText("Add"));
-    fireEvent.click(q("[data-add-role]") as HTMLElement);
+    addRole();
     fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
     fireEvent.change(q('[data-part-kind="cash"] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "20000" } });
     fireEvent.change(q('[data-part-kind="cash"] [data-brought-by] select') as HTMLSelectElement, { target: { value: "h2" } });
@@ -533,5 +540,96 @@ describe("each category's own line in the choice (K34, contract v1.2.13)", () =>
     const optB = q(`[data-category-option="${b.id}"]`) as HTMLElement;
     expect(optB.querySelector("[data-category-description]")).toBeNull();
     expect(optB.querySelector('input[type="radio"]')?.hasAttribute("aria-describedby")).toBe(false);
+  });
+});
+
+describe("walk 3, fix wave 5: the builder (W12, W13, W14, W15)", () => {
+  const sendButton = () => q("[data-send]") as HTMLButtonElement;
+
+  it("W12: Choose a role adds a role with none chosen, and Send waits until the person picks one", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    fireEvent.click(q("[data-add-role]") as HTMLElement);
+    const pick = q("[data-role-pick]") as HTMLSelectElement;
+    expect(pick.value).toBe("");
+    expect(pick.options[0]?.textContent).toBe("Choose a role");
+    expect(pick.options[0]?.disabled).toBe(true);
+    expect((last!.parts[0] as RolePart).roleId).toBe("");
+    expect(q("[data-role-block]")?.dataset.roleChosen).toBe("no");
+    expect(q("[data-commitment-input]")).toBeNull();
+    expect(sendButton().disabled).toBe(true);
+    expect(q("[data-send-locked]")?.textContent).toBe("Send opens once this is done: Choose which role you will take.");
+    // With enough brought besides, the contract finds nothing to refuse (a role part is there, its value not yet
+    // known), so only the wait for the choice holds Send.
+    fireEvent.click(q('[data-add-part="equipment"]') as HTMLElement);
+    fireEvent.change(q('[data-part-kind="equipment"] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "90000" } });
+    expect(checkOffer(asContractOffer(last!), read.settings, read.table, TODAY).ok).toBe(true);
+    expect(sendButton().disabled).toBe(true);
+    expect(q("[data-send-locked]")?.textContent).toBe("Send opens once this is done: Choose which role you will take.");
+    fireEvent.change(pick, { target: { value: FIXTURE_ROLES[0].roleId } });
+    expect((last!.parts[0] as RolePart).roleId).toBe(FIXTURE_ROLES[0].roleId);
+    expect(q("[data-role-block]")?.dataset.roleChosen).toBe("yes");
+    expect(q("[data-commitment-input]")).not.toBeNull();
+    expect(sendButton().disabled).toBe(false);
+  });
+
+  it("W14: a worth that is not a number says so beside the field, counts as nothing, and holds Send until it reads", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    addRole();
+    fireEvent.click(q('[data-add-part="equipment"]') as HTMLElement);
+    const worth = q('[data-part-kind="equipment"] input[inputmode="decimal"]') as HTMLInputElement;
+    const stated = () => (last!.parts.find((p) => p.kind === "equipment") as GoodsPart).statedValueMinor;
+    fireEvent.change(worth, { target: { value: "1" } });
+    expect(stated()).toBe(EUR(1));
+    fireEvent.change(worth, { target: { value: "1small tractor" } });
+    const said = q("[data-amount-unreadable]");
+    expect(said?.textContent).toBe("Write a number, like 18000.");
+    expect(worth.getAttribute("aria-invalid")).toBe("true");
+    expect(worth.getAttribute("aria-describedby")).toBe(said?.id);
+    expect(stated()).toBe(0);
+    expect(sendButton().disabled).toBe(true);
+    expect(q("[data-send-locked]")?.textContent).toBe("Send opens once this is done: Write each amount as a number, like 18000.");
+    fireEvent.change(worth, { target: { value: "18000" } });
+    expect(q("[data-amount-unreadable]")).toBeNull();
+    expect(worth.getAttribute("aria-invalid")).toBeNull();
+    expect(stated()).toBe(EUR(18_000));
+    expect(sendButton().disabled).toBe(false);
+  });
+
+  it("W14: the cash field says the same, and a part taken off with words in it no longer holds Send", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    addRole();
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    fireEvent.change(q('[data-part-kind="cash"] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "50k" } });
+    expect(q('[data-part-kind="cash"] [data-amount-unreadable]')?.textContent).toBe("Write a number, like 18000.");
+    expect((last!.parts.find((p) => p.kind === "cash") as CashPart).amountMinor).toBe(0);
+    expect(sendButton().disabled).toBe(true);
+    fireEvent.click(screen.getByText("Remove cash"));
+    expect(q('[data-part-kind="cash"]')).toBeNull();
+    expect(sendButton().disabled).toBe(false);
+  });
+
+  it("W13: the cash guidance gives the share in whole units, as the campaign page does", () => {
+    const withCents = { ...read, cash: { ...read.cash, perLot: read.cash.perLot.map((l) => ({ ...l, shareMinor: 6_183_498 })) } };
+    render(<Harness read={withCents} />);
+    chooseCategory(CAT_A);
+    fireEvent.click(q('[data-pick-lot="a1"] button') as HTMLElement);
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    expect(q("[data-cash-guidance]")?.textContent).toBe(`This place's share of the cash still needed is ${moneyWhole(6_183_498, "EUR")}. Offers that bring at least that are more likely to be accepted.`);
+    expect(q("[data-cash-guidance]")?.textContent).not.toContain(moneyMinor(6_183_498, "EUR"));
+  });
+
+  it("W15: each lot's button is named with its lot, after the words it shows", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    const names = () => qa("[data-pick-lot] button").map((b) => [b.textContent, b.getAttribute("aria-label")]);
+    expect(names().every(([shown, name]) => name !== null && name.startsWith(`${shown}: `))).toBe(true);
+    const open = () => qa("[data-pick-lot]").filter((li) => !(li.querySelector("button") as HTMLButtonElement).disabled);
+    const [first, second] = open();
+    expect(first?.querySelector("button")?.getAttribute("aria-label")).toBe(`Add as first choice: ${read.settings.lots.find((l) => l.id === first?.dataset.pickLot)?.label}`);
+    fireEvent.click(first?.querySelector("button") as HTMLElement);
+    expect(second?.querySelector("button")?.getAttribute("aria-label")).toBe(`Add as second choice: ${read.settings.lots.find((l) => l.id === second?.dataset.pickLot)?.label}`);
   });
 });

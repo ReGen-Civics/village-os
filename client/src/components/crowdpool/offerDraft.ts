@@ -107,18 +107,25 @@ export function removeHolder(d: OfferDraft, ref: string): OfferDraft {
  * `RolePart`). It starts at the card's least commitment (or half a person when the card sets none) and at the
  * campaign's most years, which a person can lower.
  */
-export function newRolePart(role: CrowdpoolRole, holderRef: string, settings: Pick<CampaignSettings, "maxYears">): RolePart {
-  const min = role.commitmentMin;
+export function newRolePart(role: CrowdpoolRole | null, holderRef: string, settings: Pick<CampaignSettings, "maxYears">): RolePart {
+  // Walk 3 W12: with no role given the part starts with none chosen (`roleId` ""): the person picks one, nothing is
+  // saved for it until they do (`offerBody`), and Send waits for the choice.
+  const min = role === null ? null : role.commitmentMin;
   return {
     id: localId("role"),
     kind: "role",
-    roleId: role.roleId,
+    roleId: role === null ? "" : role.roleId,
     holderRef,
     commitmentPct: min !== null && Number.isFinite(min) ? Math.min(100, Math.max(10, Math.ceil(min / 10) * 10)) : 50,
     years: Math.max(1, Math.floor(settings.maxYears)),
-    band: role.band,
+    band: role === null ? null : role.band,
     commitmentMin: min,
   };
+}
+
+/** Walk 3 W12: a role part whose role is not chosen yet. */
+export function roleUnchosen(part: { kind: string; roleId?: string }): boolean {
+  return part.kind === "role" && part.roleId === "";
 }
 
 /** The same role part moved to another role card: the band and minimum come with the new card. */

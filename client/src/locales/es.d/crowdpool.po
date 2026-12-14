@@ -841,12 +841,12 @@ msgstr "Ocultar cada lote"
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool lot table: lots in a category and open, the confirmed tally private"
 msgid "{0, plural, one {# lot} other {# lots}}: {openHere} open"
-msgstr "{0, plural, one {# lote} other {# lotes}}: {openHere} abiertos"
+msgstr "{0, plural, one {# lote} other {# lotes}}: {openHere, plural, one {# abierto} other {# abiertos}}"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool lot table: lots in a category, open and confirmed"
 msgid "{0, plural, one {# lot} other {# lots}}: {openHere} open, {confirmedHere} confirmed"
-msgstr "{0, plural, one {# lote} other {# lotes}}: {openHere} abiertos, {confirmedHere} confirmados"
+msgstr "{0, plural, one {# lote} other {# lotes}}: {openHere, plural, one {# abierto} other {# abiertos}}, {confirmedHere, plural, one {# confirmado} other {# confirmados}}"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool lot table: one open lot's share of the cash still needed, research REC-10"
@@ -2090,3 +2090,138 @@ msgstr "Su oferta todavía no alcanza el mínimo propio de este lote, {0}."
 msgctxt "crowdpool builder: a ranked lot at its category's minimum, above the offer, walk W10"
 msgid "Your offer does not reach this lot's minimum of {0} yet."
 msgstr "Su oferta todavía no alcanza el mínimo de este lote, {0}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: next step, a part a steward must correct before the confirm, K36 a"
+msgid "A steward needs to correct it first. Confirm opens on this page once they have."
+msgstr "Primero un custodio tiene que corregirlo. Podrá confirmar en esta página cuando lo haya hecho."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits for a valuation, K36 a"
+msgid "A steward still needs to value a part of your offer before you can confirm."
+msgstr "Un custodio todavía tiene que valorar una parte de su oferta antes de que usted pueda confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits for a valuation, counted, K36 a"
+msgid "{count, plural, one {A steward still needs to value one part before you can confirm.} other {A steward still needs to value # parts before you can confirm.}}"
+msgstr "{count, plural, one {Un custodio todavía tiene que valorar una parte antes de que usted pueda confirmar.} other {Un custodio todavía tiene que valorar # partes antes de que usted pueda confirmar.}}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: next step, the confirm waits for a valuation, K36 a"
+msgid "There is nothing for you to do yet. Confirm opens on this page once every part is valued."
+msgstr "Por ahora no tiene que hacer nada. Podrá confirmar en esta página cuando todas las partes estén valoradas."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits, a part above the cap, K36 a"
+msgid "A part of your offer is valued above the most one part can be recorded at, so you cannot confirm yet."
+msgstr "Una parte de su oferta está valorada por encima del máximo que se puede registrar para una sola parte, así que todavía no puede confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits, a malformed amount or date, K36 a"
+msgid "One of the amounts or dates in your offer is not one we can read, so you cannot confirm yet."
+msgstr "Uno de los montos o fechas de su oferta no se puede leer, así que todavía no puede confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits for a person named, K36 a"
+msgid "Someone named on your offer still needs to confirm their address before you can confirm."
+msgstr "Alguien nombrado en su oferta todavía tiene que confirmar su dirección antes de que usted pueda confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits for the people named, counted, K36 a"
+msgid "{count, plural, one {One person named on your offer still needs to confirm their address before you can confirm.} other {# people named on your offer still need to confirm their address before you can confirm.}}"
+msgstr "{count, plural, one {Una persona nombrada en su oferta todavía tiene que confirmar su dirección antes de que usted pueda confirmar.} other {# personas nombradas en su oferta todavía tienen que confirmar su dirección antes de que usted pueda confirmar.}}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: next step, the confirm waits for a person named, K36 a"
+msgid "Ask them to open the email we sent them. The list of the people on this offer, below, shows who is still waiting."
+msgstr "Pídales que abran el correo que les enviamos. La lista de las personas de esta oferta, más abajo, muestra quién falta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits, under the minimum, no figure, K36 a"
+msgid "The values agreed for your offer do not reach your place's minimum, so you cannot confirm yet."
+msgstr "Los valores acordados para su oferta no alcanzan el mínimo de su lugar, así que todavía no puede confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits, under the lot's minimum, K36 a"
+msgid "The values agreed for your offer do not reach your lot's minimum of {minimum}, so you cannot confirm yet."
+msgstr "Los valores acordados para su oferta no alcanzan el mínimo de su lote, {minimum}, así que todavía no puede confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits, under the place's minimum, K36 a"
+msgid "The values agreed for your offer do not reach the minimum of {minimum} for a place, so you cannot confirm yet."
+msgstr "Los valores acordados para su oferta no alcanzan el mínimo de {minimum} para un lugar, así que todavía no puede confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: next step, the confirm waits under the minimum, K36 a"
+msgid "A steward needs to look at it with you first. Confirm opens on this page once your offer reaches it."
+msgstr "Primero un custodio tiene que revisarlo con usted. Podrá confirmar en esta página cuando su oferta lo alcance."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the maker, among the people the confirm waits on, K36 a"
+msgid "You"
+msgstr "Usted"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool builder: a money field that does not read as a number, walk W14"
+msgid "Write a number, like 18000."
+msgstr "Escriba un número, por ejemplo 18000."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool builder: Send waits for a money field that does not read as a number, walk W14"
+msgid "Write each amount as a number, like 18000."
+msgstr "Escriba cada monto como un número, por ejemplo 18000."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool builder: Send waits for a role to be chosen, walk W12"
+msgid "Choose which role you will take."
+msgstr "Elija el rol que asumirá."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: the lot the person was given, and which choice it was, walk W23"
+msgid "Your lot: {0}, your {1}."
+msgstr "Su lote: {0}, su {1}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: the lot the person was given, walk W23"
+msgid "Your lot: {0}."
+msgstr "Su lote: {0}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: the tick that opens Confirm, walk W24"
+msgid "I have read the co-founder agreement, version {0}."
+msgstr "He leído el acuerdo de cofundadores, versión {0}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: a role's deliveries in one line, walk W26"
+msgid "{count, plural, one {# moon} other {# moons}}, from {from} to {to}."
+msgstr "{count, plural, one {# luna} other {# lunas}}, desde el {from} hasta el {to}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: a part's deliveries in one line, walk W26"
+msgid "{count, plural, one {# delivery} other {# deliveries}}, from {from} to {to}."
+msgstr "{count, plural, one {# entrega} other {# entregas}}, desde el {from} hasta el {to}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: a part's next delivery date, walk W26"
+msgid "Next: {next}."
+msgstr "Próxima: el {next}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 fix wave 5
+msgctxt "crowdpool status: open a part's folded deliveries, walk W26"
+msgid "Each date and how it stands"
+msgstr "Cada fecha y cómo va"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 W28
+msgctxt "crowdpool co-founder line: ENGINE's platform words, served verbatim, walk W28"
+msgid "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route."
+msgstr "El fondo colectivo es para quienes se unen como cofundadores, para ayudar a que la aldea suceda. Usted aporta todo tipo de valor, y cada cofundador da parte de su propio tiempo a través de un rol. Si quiere invertir, use la ruta para inversionistas."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K37 b
+msgctxt "crowdpool cash line: shares worked from the whole target below the public floor, by confirmed offers, K37 b"
+msgid "{floor, plural, one {Until # offer is confirmed, the shares are worked from the whole cash target, so a share can rise as lots are taken.} other {Until # offers are confirmed, the shares are worked from the whole cash target, so a share can rise as lots are taken.}}"
+msgstr "{floor, plural, one {Hasta que se confirme # oferta, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.} other {Hasta que se confirmen # ofertas, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.}}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K37 b
+msgctxt "crowdpool cash line: shares worked from the whole target below the public floor, by shortlisted offers, K37 b"
+msgid "{floor, plural, one {Until # offer is shortlisted, the shares are worked from the whole cash target, so a share can rise as lots are taken.} other {Until # offers are shortlisted, the shares are worked from the whole cash target, so a share can rise as lots are taken.}}"
+msgstr "{floor, plural, one {Hasta que se preseleccione # oferta, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.} other {Hasta que se preseleccionen # ofertas, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.}}"

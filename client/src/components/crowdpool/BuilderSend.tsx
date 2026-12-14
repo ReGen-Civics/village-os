@@ -14,7 +14,7 @@ import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
 import { moneyMinor, villageDay, zonePlace } from "./format";
 import OfferSummary, { NameField } from "./OfferSummary";
-import { MAKER_REF, categoryChosen } from "./offerDraft";
+import { MAKER_REF, categoryChosen, roleUnchosen } from "./offerDraft";
 import { refusalWords, routeWordsFor, type RefusalFacts } from "./words";
 import type { BuilderProps } from "./Builder";
 
@@ -226,7 +226,7 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
 
 // ── 5. Check and send (research REC-24, REC-40; R15, R29 item 8) ─────────────
 
-export function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck }) {
+export function SendSection({ props, check, unreadableAmounts = false }: { props: BuilderProps; check: OfferCheck; unreadableAmounts?: boolean }) {
   const { t, i18n } = useLingui();
   const { read, draft, onChange, onSend, sending, serverRefusals, serverRoute, serverField, roles } = props;
   const s = read.settings;
@@ -234,11 +234,18 @@ export function SendSection({ props, check }: { props: BuilderProps; check: Offe
   const roleTitles = useMemo(() => Object.fromEntries(roles.map((r) => [r.roleId, r.name])), [roles]);
   const hiddenRoleIds = useMemo(() => roles.filter((r) => r.bandHidden).map((r) => r.roleId), [roles]);
   const first = check.refusals.find((r) => !(r.code === "UNKNOWN_CATEGORY" && !categoryChosen(draft.place)));
+  // Walk 3 W12 and W14: two holds the contract cannot see, a role not chosen yet and an amount that is not a number.
+  const unchosenRole = draft.parts.some(roleUnchosen);
+  const held = unreadableAmounts || unchosenRole;
   const lockedBy = !categoryChosen(draft.place)
     ? t({ message: "Choose a lot category to begin.", context: "crowdpool builder: no category yet" })
-    : first
-      ? i18n._(refusalWords(first.code, refusalFacts(check, read, null)).says)
-      : null;
+    : unreadableAmounts
+      ? t({ message: "Write each amount as a number, like 18000.", context: "crowdpool builder: Send waits for a money field that does not read as a number, walk W14" })
+      : unchosenRole
+        ? t({ message: "Choose which role you will take.", context: "crowdpool builder: Send waits for a role to be chosen, walk W12" })
+        : first
+          ? i18n._(refusalWords(first.code, refusalFacts(check, read, null)).says)
+          : null;
   const close = villageDay(read.campaign.closesOn);
   return (
     <section className={CARD} aria-labelledby="cp-send-h" data-builder-send="">
@@ -264,12 +271,12 @@ export function SendSection({ props, check }: { props: BuilderProps; check: Offe
       <div className="mt-6 grid gap-3" data-at-send="">
         <CofounderLine text={null} investorUrl={read.campaign.disclaimer.investorUrl} atSend />
         <DoorPair>
-          <button type="button" className={DOOR_FILLED} disabled={!check.ok || sending} aria-describedby={lockedBy ? lockId : undefined} onClick={onSend} data-send="">
+          <button type="button" className={DOOR_FILLED} disabled={!check.ok || sending || held} aria-describedby={lockedBy ? lockId : undefined} onClick={onSend} data-send="">
             {sending ? t({ message: "Sending", context: "crowdpool builder: Send while sending" }) : t({ message: "Send my offer", context: "crowdpool builder: Send" })}
           </button>
           <InvestorDoor url={read.campaign.disclaimer.investorUrl} />
         </DoorPair>
-        {lockedBy && !check.ok && (
+        {lockedBy && (!check.ok || held) && (
           <p id={lockId} className={HINT} data-send-locked="">
             {t({ message: `Send opens once this is done: ${lockedBy}`, context: "crowdpool builder: why Send is locked, research REC-22" })}
           </p>

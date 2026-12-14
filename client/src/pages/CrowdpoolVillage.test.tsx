@@ -10,9 +10,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { effectiveTargets, publishableDescription } from "@shared/crowdpool";
+import { effectiveTargets, floorOf, publishableDescription } from "@shared/crowdpool";
 import { cash, lotOffer, role } from "@shared/crowdpool/__fixtures__/campaign";
-import { CAT_A, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
+import { CAT_A, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings, type FixtureOver } from "@/components/crowdpool/api.fixtures";
 import { toCampaignRead, type CampaignRead, type EngineCampaign, type EngineGate, type EngineOffer } from "@/components/crowdpool/api";
 import { DOOR_SIZE } from "@/components/crowdpool/Cofounder";
 import { GATE_WORDS_VERSION } from "@/components/crowdpool/words";
@@ -239,6 +239,38 @@ describe("the cash line and the lots (R2, C6; research REC-08, REC-09, REC-10)",
     expect(example.textContent).toContain(moneyWhole(shares[0].cashShareMinor as number, "EUR"));
     expect(example.textContent).toContain(moneyWhole(shares[shares.length - 1].cashShareMinor as number, "EUR"));
     expect(example.textContent).not.toMatch(/[.,]\d{2}\b/);
+  });
+
+  it("K37 b: below the public floor, the rule says the shares are worked from the whole cash target until the floor is reached", async () => {
+    const below = (settings: FixtureOver["settings"]) => {
+      const c = fixtureEngineCampaign({ withSettings: true, settings });
+      return { ...c, cashPerOpenPlace: { ...c.cashPerOpenPlace, basis: null } };
+    };
+    serve(below({ publicBasis: "confirmed" }));
+    await open();
+    fireEvent.click(screen.getByText("How this is worked out"));
+    expect(q("[data-cash-below-floor]")?.dataset.cashBelowFloor).toBe(String(floorOf(fixtureSettings().settings)));
+    expect(q("[data-cash-below-floor]")?.textContent).toBe("Until 3 offers are confirmed, the shares are worked from the whole cash target, so a share can rise as lots are taken.");
+    cleanup();
+    serve(below({ publicBasis: "shortlisted", publicFloor: 5 }));
+    await open();
+    fireEvent.click(screen.getByText("How this is worked out"));
+    expect(q("[data-cash-below-floor]")?.textContent).toBe("Until 5 offers are shortlisted, the shares are worked from the whole cash target, so a share can rise as lots are taken.");
+    cleanup();
+    // A village floor under the platform's reads as the platform's: the contract's floorOf, never the raw setting.
+    serve(below({ publicBasis: "confirmed", publicFloor: 1 }));
+    await open();
+    fireEvent.click(screen.getByText("How this is worked out"));
+    expect(q("[data-cash-below-floor]")?.textContent).toContain("Until 3 offers are confirmed");
+  });
+
+  it("K37 b: at or above the floor, the rule says nothing of it", async () => {
+    const c = fixtureEngineCampaign({ withSettings: true });
+    serve({ ...c, cashPerOpenPlace: { ...c.cashPerOpenPlace, basis: "confirmed" } });
+    await open();
+    fireEvent.click(screen.getByText("How this is worked out"));
+    expect(q("[data-cash-how-panel]")).not.toBeNull();
+    expect(q("[data-cash-below-floor]")).toBeNull();
   });
 
   it("counts each category's lots, open lots and confirmed lots from the server's figures", async () => {

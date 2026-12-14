@@ -12,9 +12,9 @@
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { CeilingPeriod } from "@shared/roleCardSections";
-import { ROUTE_CODES, type RouteCode } from "./routeCodes";
+import { PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, ROUTE_CODES, type RouteCode } from "./routeCodes";
 import type { LeaseNoteCode, LeaseState } from "./api";
-import { MIN_ROLE_COMMITMENT_PCT, liveLots, lotMinimumMinor, type CampaignSettings, type Lot, type LotCategory, type NameRefusal, type CampaignMode, type CampaignStatus, type DeliveryState, type OfferState, type PartKind, type RefusalCode, type SeatKind } from "@shared/crowdpool";
+import { MIN_ROLE_COMMITMENT_PCT, liveLots, lotMinimumMinor, type CampaignSettings, type Lot, type LotCategory, type NameRefusal, type CampaignMode, type CampaignStatus, type DeliveryState, type OfferState, type PartKind, type RefusalCode, type SeatKind, type ShortlistVerdict } from "@shared/crowdpool";
 
 /** The figures a refusal's sentence may name, already formatted for the reader. */
 export interface RefusalFacts {
@@ -337,6 +337,18 @@ export function lotRuleWords(i18n: I18n, how: { rule: string; criteria: string |
 }
 
 /** ENGINE's own answers beside the contract's refusal codes, each a sentence with what to do. */
+/**
+ * K36 a: the sentence each of the contract's checks says when the confirm waits on it with nothing listed: the route
+ * code's own words (ENGINE 9546d8fe answers the yes with these codes) and the wait's, one message each.
+ */
+const CONFIRM_WAIT_SAYS = {
+  VALUE_NOT_AGREED: msg({ message: "A steward still needs to value a part of your offer before you can confirm.", context: "crowdpool status: the confirm waits for a valuation, K36 a" }),
+  VALUE_ABOVE_CAP: msg({ message: "A part of your offer is valued above the most one part can be recorded at, so you cannot confirm yet.", context: "crowdpool status: the confirm waits, a part above the cap, K36 a" }),
+  BAD_PART: msg({ message: "One of the amounts or dates in your offer is not one we can read, so you cannot confirm yet.", context: "crowdpool status: the confirm waits, a malformed amount or date, K36 a" }),
+  HOLDER_UNVERIFIED: msg({ message: "Someone named on your offer still needs to confirm their address before you can confirm.", context: "crowdpool status: the confirm waits for a person named, K36 a" }),
+  VALUE_BELOW_MINIMUM: msg({ message: "The values agreed for your offer do not reach your place's minimum, so you cannot confirm yet.", context: "crowdpool status: the confirm waits, under the minimum, no figure, K36 a" }),
+} satisfies Record<ConfirmWaitCode, MessageDescriptor>;
+
 export function routeCodeWords(i18n: I18n, code: RouteCode): string {
   const words: Record<RouteCode, MessageDescriptor> = {
     SIGN_IN_FIRST: msg({ message: "Come in through the Portal or sign in first, so the offer is yours.", context: "crowdpool: server answer, nobody known is asking" }),
@@ -357,6 +369,7 @@ export function routeCodeWords(i18n: I18n, code: RouteCode): string {
     NO_AGREEMENT: msg({ message: "The village has not published its co-founder agreement yet, so confirming waits for it.", context: "crowdpool: server answer, no agreement" }),
     AGREEMENT_CHANGED: msg({ message: "The co-founder agreement changed since this page opened. Reload to read the new version, then confirm.", context: "crowdpool: server answer, the agreement changed" }),
     OFFER_CHANGED: msg({ message: "A steward changed a value on your offer since this page opened. Your offer below now shows it. Read it again, then confirm.", context: "crowdpool status: server answer, a steward changed a value before the confirm, K35 a" }),
+    ...CONFIRM_WAIT_SAYS,
     WINDOW_PASSED: msg({ message: "The time to confirm has passed, so the place goes to the next person on the waitlist.", context: "crowdpool: server answer, confirm window passed" }),
     NAME_NOT_PUBLISHABLE: msg({ message: "That name cannot be shown publicly. Try a shorter name with letters and spaces.", context: "crowdpool: server answer, a name that cannot be published" }),
     NO_ROLE_LIBRARY: msg({ message: "The village's roles are not open here yet, so an offer cannot be built. Come back soon.", context: "crowdpool: server answer, the role library is not served" }),
@@ -382,6 +395,80 @@ export function routeWordsFor(i18n: I18n, code: RouteCode, field?: string | null
 /** The route code in a server answer, when it is one of ENGINE's. */
 export function routeCodeOf(error: unknown): RouteCode | null {
   return typeof error === "string" && (ROUTE_CODES as readonly string[]).includes(error) ? (error as RouteCode) : null;
+}
+
+/**
+ * K36 a: why the person's confirm waits. ENGINE's confirm runs the contract's `shortlistCheck` on the offer as it
+ * stands (every part valued, the place's minimum met, everyone named verified) and refuses with its code, so the codes
+ * are the contract's verdict's own: a code the contract adds fails the compiler where it is worded.
+ */
+export type ConfirmWaitCode = Extract<ShortlistVerdict, { ok: false }>["code"];
+const CONFIRM_WAIT_CODES: Record<ConfirmWaitCode, true> = { HOLDER_UNVERIFIED: true, VALUE_ABOVE_CAP: true, BAD_PART: true, VALUE_NOT_AGREED: true, VALUE_BELOW_MINIMUM: true };
+
+/** The check's code, and the parts or people it names: their ids, and how many (null when the answer listed none). */
+export interface ConfirmWait {
+  code: ConfirmWaitCode;
+  count: number | null;
+  ids: readonly string[];
+}
+
+/** The wait the contract's own check gives, or null when the offer passes it. */
+export function confirmWaitOf(v: ShortlistVerdict): ConfirmWait | null {
+  if (v.ok) return null;
+  if (v.code === "HOLDER_UNVERIFIED") return { code: v.code, count: v.refs.length, ids: v.refs };
+  if (v.code === "VALUE_BELOW_MINIMUM") return { code: v.code, count: null, ids: [] };
+  return { code: v.code, count: v.partIds.length, ids: v.partIds };
+}
+
+/**
+ * The wait a refused confirm names (ENGINE 9546d8fe): a 409 whose `error` is the check's code, with the `holders`
+ * (HOLDER_UNVERIFIED) or `parts` (VALUE_NOT_AGREED, VALUE_ABOVE_CAP, BAD_PART) it lists, as its read's `confirmCheck`.
+ */
+export function confirmWaitOfRefusal(r: { error?: unknown; parts?: unknown; holders?: unknown } | null): ConfirmWait | null {
+  if (r === null) return null;
+  const code = typeof r.error === "string" && Object.keys(CONFIRM_WAIT_CODES).includes(r.error) ? (r.error as ConfirmWaitCode) : null;
+  if (code === null) return null;
+  const listed = code === "HOLDER_UNVERIFIED" ? r.holders : code === "VALUE_BELOW_MINIMUM" ? null : r.parts;
+  const ids = Array.isArray(listed) ? listed.filter((x): x is string => typeof x === "string") : [];
+  return { code, count: ids.length > 0 ? ids.length : null, ids };
+}
+
+/**
+ * What the status page says while the confirm waits (K36 a): what is missing, and what happens next. `minimum` is the
+ * place's minimum from the contract's `placeMinimumMinor`, formatted, or null when it gives none.
+ */
+export function confirmWaitWords(i18n: I18n, wait: ConfirmWait, mode: CampaignMode, minimum: string | null): { says: string; next: string } {
+  const count = wait.count;
+  const fix = msg({ message: "A steward needs to correct it first. Confirm opens on this page once they have.", context: "crowdpool status: next step, a part a steward must correct before the confirm, K36 a" });
+  const table: Record<ConfirmWaitCode, RefusalWords> = {
+    VALUE_NOT_AGREED: {
+      says:
+        count === null
+          ? CONFIRM_WAIT_SAYS.VALUE_NOT_AGREED
+          : msg({ message: `${plural(count, { one: "A steward still needs to value one part before you can confirm.", other: "A steward still needs to value # parts before you can confirm." })}`, context: "crowdpool status: the confirm waits for a valuation, counted, K36 a" }),
+      next: msg({ message: "There is nothing for you to do yet. Confirm opens on this page once every part is valued.", context: "crowdpool status: next step, the confirm waits for a valuation, K36 a" }),
+    },
+    VALUE_ABOVE_CAP: { says: CONFIRM_WAIT_SAYS.VALUE_ABOVE_CAP, next: fix },
+    BAD_PART: { says: CONFIRM_WAIT_SAYS.BAD_PART, next: fix },
+    HOLDER_UNVERIFIED: {
+      says:
+        count === null
+          ? CONFIRM_WAIT_SAYS.HOLDER_UNVERIFIED
+          : msg({ message: `${plural(count, { one: "One person named on your offer still needs to confirm their address before you can confirm.", other: "# people named on your offer still need to confirm their address before you can confirm." })}`, context: "crowdpool status: the confirm waits for the people named, counted, K36 a" }),
+      next: msg({ message: "Ask them to open the email we sent them. The list of the people on this offer, below, shows who is still waiting.", context: "crowdpool status: next step, the confirm waits for a person named, K36 a" }),
+    },
+    VALUE_BELOW_MINIMUM: {
+      says:
+        minimum === null
+          ? CONFIRM_WAIT_SAYS.VALUE_BELOW_MINIMUM
+          : mode === "lots"
+            ? msg({ message: `The values agreed for your offer do not reach your lot's minimum of ${minimum}, so you cannot confirm yet.`, context: "crowdpool status: the confirm waits, under the lot's minimum, K36 a" })
+            : msg({ message: `The values agreed for your offer do not reach the minimum of ${minimum} for a place, so you cannot confirm yet.`, context: "crowdpool status: the confirm waits, under the place's minimum, K36 a" }),
+      next: msg({ message: "A steward needs to look at it with you first. Confirm opens on this page once your offer reaches it.", context: "crowdpool status: next step, the confirm waits under the minimum, K36 a" }),
+    },
+  };
+  const w = table[wait.code];
+  return { says: i18n._(w.says), next: i18n._(w.next) };
 }
 
 /**
@@ -494,9 +581,28 @@ export function leaseWords(i18n: I18n, lease: LeaseState, tokens: string): strin
 export const PLATFORM_GATE_TEXTS: Readonly<Record<string, MessageDescriptor>> = {
   "I am joining as a co-founder of this village. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. This is a way to co-found the village. It is no investment, and it promises no passive return.":
     msg({ message: "I am joining as a co-founder of this village. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. This is a way to co-found the village. It is no investment, and it promises no passive return.", context: "crowdpool gate: ENGINE's platform words, served verbatim, R32" }),
-  "I am joining as a co-founder of this village. I will be part of the mission of making it succeed, and I will share in the benefits of its success. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. It is no investment, and it promises no passive return.":
+  [PLATFORM_ACKNOWLEDGEMENT]:
     msg({ message: "I am joining as a co-founder of this village. I will be part of the mission of making it succeed, and I will share in the benefits of its success. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. It is no investment, and it promises no passive return.", context: "crowdpool gate: ENGINE's platform words with Rye's mission line, served verbatim, R32 and walk W7" }),
 };
+
+/**
+ * Walk 3 W28: ENGINE's platform co-founder line (`PLATFORM_DISCLAIMER`, shared/crowdpoolRoutes.ts), served whenever the
+ * village wrote none, in the reader's language. Keyed by ENGINE's English, verbatim, as the gate's words are: the line
+ * it serves at 9546d8fe, and the shorter one it served before (the page's own default, one message with it). A
+ * village's own line reads as served.
+ */
+export const PLATFORM_DISCLAIMER_TEXTS: Readonly<Record<string, MessageDescriptor>> = {
+  [PLATFORM_DISCLAIMER]:
+    msg({ message: "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.", context: "crowdpool co-founder line: ENGINE's platform words, served verbatim, walk W28" }),
+  "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.":
+    msg({ message: "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.", context: "crowdpool co-founder line: the platform's default, R16" }),
+};
+
+/** The co-founder line served in the reader's language when it is the platform's own, else as served (W28). */
+export function disclaimerIn(i18n: I18n, served: string): string {
+  const known = PLATFORM_DISCLAIMER_TEXTS[served.trim()];
+  return known ? i18n._(known) : served.trim();
+}
 
 /** The gate's served words in the reader's language when they are the platform's own, else as served. */
 export function gateTextIn(i18n: I18n, served: string): string {

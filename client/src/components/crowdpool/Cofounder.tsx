@@ -19,7 +19,7 @@ import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import { CARD_FEATURED, EYEBROW, NOTE, STATEMENT, TICK } from "@/components/journey/look";
 import { INVESTOR_ROUTE, crowdpoolApi, type GateRead } from "./api";
-import { GATE_WORDS_VERSION, cofounderLine, gateTextIn, gateWords, routeCodeOf, routeCodeWords } from "./words";
+import { GATE_WORDS_VERSION, cofounderLine, disclaimerIn, gateTextIn, gateWords, routeCodeOf, routeCodeWords } from "./words";
 
 /**
  * The two doors' shared size. Both buttons take exactly these classes for their box and type, and differ only in
@@ -62,7 +62,8 @@ export function DoorPair({ children }: { children: ReactNode }) {
 export function CofounderLine({ text, investorUrl, atSend = false }: { text: string | null; investorUrl: string | null; atSend?: boolean }) {
   const { i18n } = useLingui();
   const own = cofounderLine(i18n);
-  const body = atSend ? own.atSend : text && text.trim() ? text.trim() : own.body;
+  // Walk 3 W28: the platform's own line, served in English, reads in the reader's language; a village's own as written.
+  const body = atSend ? own.atSend : text !== null && text.trim() !== "" ? disclaimerIn(i18n, text) : own.body;
   return (
     <p className={NOTE} data-cofounder-line={atSend ? "send" : "page"}>
       {body}

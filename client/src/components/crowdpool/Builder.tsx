@@ -12,7 +12,7 @@
  * `rolePeriodValueMinor` (a role's value and its method line), `offerValue` on a subset (subtotals), and the
  * server's `publicCashPerOpenPlace` (the cash guidance beside the cash part, REC-23). Nothing here adds two of them.
  */
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { checkOffer, type OfferCheck, type RefusalCode } from "@shared/crowdpool";
 import { HINT, LINK } from "@/components/journey/look";
@@ -20,7 +20,7 @@ import type { CampaignRead, CrowdpoolRole, OfferDraft, RouteCode } from "./api";
 import { villageToday } from "./format";
 import { MAKER_REF, addPart, asContractOffer, newRolePart } from "./offerDraft";
 import { PlaceSection, WhoSection } from "./BuilderPlace";
-import { PartsSection, RoleSection } from "./BuilderParts";
+import { PartsSection, RoleSection, UnreadableAmounts } from "./BuilderParts";
 import { SendSection, TotalPanel } from "./BuilderSend";
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
@@ -82,11 +82,23 @@ export default function Builder(props: BuilderProps) {
   const asOf = read.campaign.today ?? props.today ?? villageToday(read.campaign.timezone);
   const localCheck = useMemo(() => checkOffer(asContractOffer(draft), read.settings, read.table, asOf), [draft, read.settings, read.table, asOf]);
   const check = hiddenBand && props.serverCheck ? props.serverCheck : localCheck;
+  // Walk 3 W14: the money fields whose text does not read as a number; Send waits while any does.
+  const [unreadable, setUnreadable] = useState<ReadonlySet<string>>(() => new Set());
+  const markUnreadable = useCallback((id: string, bad: boolean) => {
+    setUnreadable((was) => {
+      if (was.has(id) === bad) return was;
+      const next = new Set(was);
+      if (bad) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
   const addRole = () => {
-    if (roles.length > 0) onChange(addPart(draft, newRolePart(roles[0], MAKER_REF, read.settings)));
+    if (roles.length > 0) onChange(addPart(draft, newRolePart(null, MAKER_REF, read.settings)));
     (document.querySelector("[data-builder-roles]") as HTMLElement | null)?.scrollIntoView?.({ block: "start" });
   };
   return (
+    <UnreadableAmounts.Provider value={markUnreadable}>
     <div className="grid gap-6" data-builder="">
       <SaveLine state={saveState} onRetry={onRetrySave} />
       <PlaceSection read={read} draft={draft} onChange={onChange} check={check} />
@@ -94,7 +106,8 @@ export default function Builder(props: BuilderProps) {
       <RoleSection read={read} roles={roles} draft={draft} onChange={onChange} seasons={seasonsAhead} />
       <PartsSection read={read} draft={draft} onChange={onChange} />
       <TotalPanel read={read} draft={draft} check={check} onAddRole={addRole} hideFigures={hiddenBand} />
-      <SendSection props={props} check={check} />
+      <SendSection props={props} check={check} unreadableAmounts={unreadable.size > 0} />
     </div>
+    </UnreadableAmounts.Provider>
   );
 }
