@@ -19,7 +19,7 @@ import type { KitSlipProps, SlipRecord } from "@/components/kit/KitSlip";
 import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { OfferState } from "@shared/crowdpool/model";
-import { CROWDPOOL_ROUTES, differsOf, getJson, isDeliveries, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryPress, type DeliveryRow } from "./CrowdpoolApi";
+import { CROWDPOOL_ROUTES, differsOf, getJson, isDeliveries, issueBusy, MONEY_IN_STATES, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryPress, type DeliveryRow, type MoneyInState } from "./CrowdpoolApi";
 import { SECOND_KEY_KINDS, type DeliveryFigure } from "./CrowdpoolFigures";
 import { whenText } from "./CrowdpoolWords";
 import { namesOf } from "./CrowdpoolBoard";
@@ -107,6 +107,25 @@ const CONFIRMED_STATES: readonly OfferState[] = ["confirmed", "delivering", "com
  * answered with the first record and named what differed; the room says which, and that the first record's figures
  * are the ones this delivery counts and earns by. Nothing to say when nothing differed.
  */
+function MoneyInStatusLine({ row, w }: { row: DeliveryRow; w: PartProps["w"] }) {
+  const { t } = useLingui();
+  const status = row.moneyInStatus;
+  if (typeof status !== "string" || status === "") return null;
+  const word = (MONEY_IN_STATES as readonly string[]).includes(status) ? w.moneyInState[status as MoneyInState] : w.moneyInStateOther(status);
+  return (
+    <p className={HINT} data-crowdpool-delivery-money-in-status={status}>
+      {t({ message: `Money in: ${word}.`, context: "the Store, Crowdpool: money in's state for a delivery's record" })}
+    </p>
+  );
+}
+
+/**
+ * Signed off in money in and free to issue, yet its village equity has not issued: the issue lost a race (ADV round 3,
+ * F3). FLOW's second-key route, pressed again, asks money in to issue what was signed; nothing new is signed. PURE.
+ */
+export const issueWaits = (row: Pick<DeliveryRow, "secondKeyBy" | "issuedAt" | "moneyInId" | "moneyInStatus">): boolean =>
+  !!row.secondKeyBy && !row.issuedAt && !!row.moneyInId && row.moneyInStatus === "signed_off";
+
 function DiffersLine({ row, w }: { row: DeliveryRow; w: PartProps["w"] }) {
   const { t } = useLingui();
   const differs = differsOf(row);
@@ -156,6 +175,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
         ...(again.recordedBy ? [{ label: again.recordedBy === you ? t({ message: "Recorded by you", context: "the Store, Crowdpool: who recorded a delivery" }) : t({ message: "Recorded by another steward", context: "the Store, Crowdpool: who recorded a delivery" }) }] : []),
         ...(again.secondKeyBy ? [{ label: again.secondKeyBy === you ? t({ message: "Second key by you", context: "the Store, Crowdpool: who gave the second key" }) : t({ message: "Second key by another steward", context: "the Store, Crowdpool: who gave the second key" }) }] : []),
         ...(again.receivedOn ? [{ label: t({ message: `Arrived ${w.day(again.receivedOn)}`, context: "the Store, Crowdpool: the day a delivery arrived (K8)" }) }] : []),
+        ...(issueWaits(again) ? [{ label: t({ message: "Its village equity is being issued. If it does not show in a minute, press Issue it now.", context: "the Store, Crowdpool: a read-back, signed off and not issued yet" }) }] : []),
       ],
     };
   };
@@ -187,11 +207,25 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       onAct: async () => {
         const press: DeliveryPress = act === "confirm" ? { act, receivedOn: needsSecond ? arrived : null } : { act };
         const r = await pressDelivery(token, row.id, press);
-        return r.ok ? { ok: true } : { ok: false, said: w.pressRefused(r.code, r.message) };
+        // ECON's busy: the sign-off stands and its issue lost a race, so the read-back says it is issuing. Never a refusal.
+        return r.ok || issueBusy(r) ? { ok: true } : { ok: false, said: w.pressRefused(r.code, r.message) };
       },
       readBack,
       onClose: () => setOpen(null),
     };
+  };
+
+  /** Asks money in again to issue what the second key signed off (FLOW's second-key route, F3). */
+  const issueAgain = async () => {
+    setBusy(true);
+    setSaid(null);
+    const r = await pressDelivery(token, row.id, { act: "second-key" });
+    setBusy(false);
+    if (r.ok) {
+      setSaid({ text: t({ message: "Money in was asked to issue it. Read below for its village equity.", context: "the Store, Crowdpool: an issue asked again" }) });
+      reload();
+    } else if (issueBusy(r)) setSaid({ text: w.issueBusy });
+    else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
   };
 
   const pause = async (paused: boolean) => {
@@ -226,6 +260,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
           ))}
         </ul>
       ) : null}
+      <MoneyInStatusLine row={row} w={w} />
       <DiffersLine row={row} w={w} />
       {row.tokenUnits !== null && row.tokenUnits > 0 ? (
         <p className={HINT} data-crowdpool-delivery-tokens="">
@@ -280,6 +315,23 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
           </KitAct>
         ) : null}
       </div>
+      {issueWaits(row) && !blocked ? (
+        <div className="space-y-2" data-crowdpool-delivery-issue-waits={row.id}>
+          <p className="text-sm text-foreground">
+            {t({ message: "The second key is in, and its village equity has not issued yet. Pressing again asks money in to issue it; nothing new is signed.", context: "the Store, Crowdpool: signed off and not issued yet (F3)" })}
+          </p>
+          <KitAct
+            kind="everyday"
+            does={t({ message: "Asks money in to issue the village equity the second key signed off. Nothing new is signed.", context: "the Store, Crowdpool: what asking to issue again does" })}
+            told={t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" })}
+            line={t({ message: "Asks money in to issue it. Nobody is told.", context: "the Store, Crowdpool: asking to issue again, one line" })}
+          >
+            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void issueAgain()} data-crowdpool-delivery-issue-again={row.id}>
+              {t({ message: "Issue it now", context: "the Store, Crowdpool: a button" })}
+            </button>
+          </KitAct>
+        </div>
+      ) : null}
       {canSecond && isRecorder ? (
         <p className="text-sm text-foreground" data-crowdpool-second-key-refused="">
           {t({ message: "You recorded this, so someone other than you gives the second key. Second key: nobody yet.", context: "the Store, Crowdpool: the recorder cannot give the second key" })}

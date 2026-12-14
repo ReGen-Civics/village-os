@@ -18,7 +18,7 @@ import type { DeliveryState, OpenVerdict } from "@shared/crowdpool/states";
 import type { LotRowProblem } from "@shared/crowdpool/lots";
 import { CATEGORY_DESCRIPTION_MAX, type DescriptionRefusal } from "@shared/crowdpool/plainText";
 import type { Hold } from "@shared/crowdpool/tokens";
-import type { CampaignPhase, LeaseCode, MoneyInCode, MoneyInFact, RoleMarkCode } from "./CrowdpoolApi";
+import type { CampaignPhase, LeaseCode, MoneyInCode, MoneyInFact, MoneyInState, RoleMarkCode } from "./CrowdpoolApi";
 import type { ChaseKey, TallyKey } from "./CrowdpoolFigures";
 import { dayText } from "./storeWords";
 
@@ -405,13 +405,29 @@ export function useCrowdpoolWords(currency: string) {
   };
   /** A name money in sends that the room has no words for yet: said as sent, never dropped. */
   const moneyInFactOther = (name: string): string => t({ message: `a fact named ${name}`, context: "the Store, Crowdpool: a fact money in compares that the room has no words for (K35)" });
+  /** money in's state for a delivery's record, short, in money in's own terms (ECON's comment on `MONEY_IN_STATUSES`). */
+  const moneyInState: Record<MoneyInState, string> = {
+    awaiting_holder_yes: t({ message: "recorded, waiting for the person's yes", context: "the Store, Crowdpool: money in's state for a delivery" }),
+    awaiting_signoff: t({ message: "the person said yes, waiting for the second key", context: "the Store, Crowdpool: money in's state for a delivery" }),
+    in_notice: t({ message: "signed off, in its seven-day member notice, which a village vote can stop", context: "the Store, Crowdpool: money in's state for a delivery" }),
+    held: t({ message: "signed off and held", context: "the Store, Crowdpool: money in's state for a delivery" }),
+    signed_off: t({ message: "signed off, free to issue", context: "the Store, Crowdpool: money in's state for a delivery" }),
+    issued: t({ message: "issued", context: "the Store, Crowdpool: money in's state for a delivery" }),
+    reversed: t({ message: "reversed, its units taken back", context: "the Store, Crowdpool: money in's state for a delivery" }),
+    disowned: t({ message: "disowned: the person said it is not theirs, and nothing issued", context: "the Store, Crowdpool: money in's state for a delivery" }),
+    declined: t({ message: "declined, and nothing issued", context: "the Store, Crowdpool: money in's state for a delivery" }),
+  };
+  /** A state money in sends that the room has no words for yet: said as sent, never dropped. */
+  const moneyInStateOther = (name: string): string => t({ message: `a state named ${name}`, context: "the Store, Crowdpool: money in's state the room has no words for" });
+  /** The second key's `busy`: the sign-off stands and the issue lost a race. Never a refusal. */
+  const issueBusy = t({ message: "Your key is in. The village equity is being issued; press again if it does not show in a minute.", context: "the Store, Crowdpool: the second key stands and its issue lost a race (ECON's busy)" });
   /** A list in the reader's own language ("a, b and c"). PURE. */
   const listOf = (items: readonly string[]): string => new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(items);
 
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
+  return { locale, money, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, moneyInState, moneyInStateOther, issueBusy, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;

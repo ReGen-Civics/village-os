@@ -15,6 +15,7 @@
  *   ROOM-8  each chase list is the board's own
  *   R23     the masterplan is the map's own; drafted lots wait for a steward; the CSV's dry run is the contract's
  *   R35     the legal switch says what off means, and turns on only with a note
+ *   R4      money in's state on each delivery in words; a busy issue reads as a key that is in, with Issue it now
  *   K35     a delivery money in answered with its first record names what differed; OFFER_CHANGED in words, and a
  *           value press before the confirm says the person is emailed; an add-on is accepted only once valued
  */
@@ -30,7 +31,7 @@ import { differsOf, leaseStateOf, roomReadOf } from "./CrowdpoolApi";
 import { addOnAwaitsValuation, beforeConfirm } from "./CrowdpoolValue";
 import { roomMoney, useCrowdpoolWords } from "./CrowdpoolWords";
 import { leaseOffers } from "./CrowdpoolLease";
-import type { BoardRead } from "./CrowdpoolApi";
+import type { BoardRead, DeliveryRow } from "./CrowdpoolApi";
 
 const modules = vi.hoisted(() => ({ state: { modules: [] as Array<{ id: string; lifecycle: string }>, loaded: true, failed: false } }));
 vi.mock("@/modules/ModuleProvider", async (orig) => {
@@ -1316,5 +1317,86 @@ describe("K35 (fix wave 4): what a steward reads when a record or a value moved"
     expect(tells).toContain("The person who made the offer is emailed the answer.");
     expect(tells).not.toContain("is refused");
     expect(lineOf(card.querySelector('[data-crowdpool-part-value="o7-addon"] [data-crowdpool-part-value-press]')!)).toContain("Sets the part's value. Nobody is told.");
+  });
+});
+
+describe("round 4: money in's state on each delivery, and a busy issue (the coordinator, FLOW c641b6ea)", () => {
+  const withRow = (id: string, over: Partial<DeliveryRow>, you = "u-other"): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, you: { id: you }, deliveries: b.deliveries!.map((d) => (d.id === id ? { ...d, ...over } : d)) };
+  };
+  const statusOf = () => document.querySelector('[data-crowdpool-delivery="d3"] [data-crowdpool-delivery-money-in-status]');
+  it("each of money in's states reads in words on its delivery; one with no words is said as sent; none says nothing", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const states = ["awaiting_holder_yes", "awaiting_signoff", "in_notice", "held", "signed_off", "issued", "reversed", "disowned", "declined"] as const;
+    const seen = new Set<string>();
+    for (const state of states) {
+      room(withRow("d3", { moneyInStatus: state }), "deliveries");
+      expect(statusOf()!.getAttribute("data-crowdpool-delivery-money-in-status")).toBe(state);
+      expect(statusOf()!.textContent).toBe(`Money in: ${w.moneyInState[state]}.`);
+      seen.add(statusOf()!.textContent!);
+      cleanup();
+    }
+    expect(seen.size).toBe(states.length);
+    room(withRow("d3", { moneyInStatus: "awaiting_holder_yes" }), "deliveries");
+    expect(statusOf()!.textContent).toBe("Money in: recorded, waiting for the person's yes.");
+    cleanup();
+    room(withRow("d3", { moneyInStatus: "held" }), "deliveries");
+    expect(statusOf()!.textContent).toBe("Money in: signed off and held.");
+    cleanup();
+    room(withRow("d3", { moneyInStatus: "frozen" }), "deliveries");
+    expect(statusOf()!.textContent).toBe("Money in: a state named frozen.");
+    cleanup();
+    for (const none of [null, undefined, ""]) {
+      room(withRow("d3", { moneyInStatus: none }), "deliveries");
+      expect(statusOf()).toBeNull();
+      cleanup();
+    }
+  });
+  it("signed off and not issued: Issue it now asks FLOW's second-key route again, and busy says the key is in, never refused", async () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    for (const [over, shown] of [
+      [{ secondKeyBy: "u-second", moneyInStatus: "held" }, false],
+      [{ secondKeyBy: null, moneyInStatus: "signed_off" }, false],
+      [{ secondKeyBy: "u-second", moneyInStatus: "signed_off", issuedAt: "2026-12-12T15:00:00.000Z" }, false],
+      [{ secondKeyBy: "u-second", moneyInStatus: "signed_off" }, true],
+    ] as Array<[Partial<DeliveryRow>, boolean]>) {
+      room(withRow("d3", over), "deliveries");
+      expect(!!document.querySelector('[data-crowdpool-delivery-issue-again="d3"]')).toBe(shown);
+      cleanup();
+    }
+    answering((u, m) => m === "POST" && u.endsWith("/deliveries/d3/second-key"), 503, { error: "MONEY_IN_REFUSED", moneyInCode: "busy" });
+    room(withRow("d3", { secondKeyBy: "u-second", moneyInStatus: "signed_off" }), "deliveries");
+    fireEvent.click(document.querySelector('[data-crowdpool-delivery-issue-again="d3"]')!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/deliveries/d3/second-key");
+    const d3 = document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
+    await waitFor(() => expect(within(d3).getByText(w.issueBusy)).toBeTruthy());
+    expect(w.issueBusy).toBe("Your key is in. The village equity is being issued; press again if it does not show in a minute.");
+    expect(within(d3).getByText(w.issueBusy).getAttribute("role")).toBe("status");
+    expect(d3.textContent).not.toContain("refused the second key");
+  });
+  it("the second key's slip reads busy as a key that is in: no refusal, and the read-back says it is issuing", async () => {
+    answering((u, m) => m === "POST" && u.endsWith("/deliveries/d3/second-key"), 503, { error: "MONEY_IN_REFUSED", moneyInCode: "busy" });
+    answering((u, m) => m === "GET" && u.endsWith("/campaigns/camp/deliveries"), 200, { deliveries: fixtureDeliveries().map((d) => (d.id === "d3" ? { ...d, secondKeyBy: "u-other", moneyInStatus: "signed_off" } : d)) });
+    room(withRow("d3", {}), "deliveries");
+    const d3 = document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
+    fireEvent.click(d3.querySelector('[data-crowdpool-delivery-open="second-key"]')!);
+    fireEvent.click(d3.querySelector("[data-kit-slip-press]")!);
+    fireEvent.click(d3.querySelector("[data-kit-slip-confirm] button")!);
+    await waitFor(() => expect(d3.querySelector('[data-kit-slip-part="record"]')).toBeTruthy());
+    expect(d3.querySelector("[data-kit-slip-refused]")).toBeNull();
+    expect(d3.querySelector('[data-kit-slip-part="record"]')!.textContent).toContain("Its village equity is being issued. If it does not show in a minute, press Issue it now.");
+  });
+  it("a money in refusal that is not busy still reads as a refusal in the slip", async () => {
+    answering((u, m) => m === "POST" && u.endsWith("/deliveries/d3/second-key"), 409, { error: "MONEY_IN_REFUSED", moneyInCode: "signoff_self" });
+    room(withRow("d3", {}), "deliveries");
+    const d3 = document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
+    fireEvent.click(d3.querySelector('[data-crowdpool-delivery-open="second-key"]')!);
+    fireEvent.click(d3.querySelector("[data-kit-slip-press]")!);
+    fireEvent.click(d3.querySelector("[data-kit-slip-confirm] button")!);
+    await waitFor(() => expect(d3.querySelector("[data-kit-slip-refused]")).toBeTruthy());
+    expect(d3.querySelector("[data-kit-slip-refused]")!.textContent).toBe("Money in refused the second key. Nothing issued.");
+    expect(d3.querySelector('[data-kit-slip-part="record"]')).toBeNull();
   });
 });
