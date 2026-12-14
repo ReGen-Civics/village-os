@@ -248,6 +248,37 @@ export function normalDeliveryRef(raw: string): string {
   return normalText(raw);
 }
 
+/** The facts a second ask for one delivery is compared on: as the record keeps them, and as the ask normalizes them. */
+export type DeliveryFacts = {
+  kind: string;
+  form: string;
+  userId: string;
+  amountMinor: number;
+  currency: string;
+  earmark: string;
+  receivedOn: string;
+  rateSnapshot: string;
+};
+
+/**
+ * What a second ask for a delivery says differently from its first record, in a fixed order. "rate" names the rate
+ * itself: its snapshot, tokens per unit with both digit counts. The units are never compared: they follow from the
+ * amount and the rate, so a different amount is named once, as `amountMinor`, and never also as "rate".
+ */
+export function deliveryDiffers(first: DeliveryFacts, ask: DeliveryFacts): string[] {
+  const same: ReadonlyArray<readonly [string, boolean]> = [
+    ["kind", first.kind === ask.kind],
+    ["form", first.form === ask.form],
+    ["userId", first.userId === ask.userId],
+    ["amountMinor", first.amountMinor === ask.amountMinor],
+    ["currency", first.currency === ask.currency],
+    ["earmark", first.earmark === ask.earmark],
+    ["receivedOn", first.receivedOn === ask.receivedOn],
+    ["rate", first.rateSnapshot === ask.rateSnapshot],
+  ];
+  return same.filter(([, isSame]) => !isSame).map(([name]) => name);
+}
+
 /**
  * The one stored form of a lock reference (`lease:<id>`): NFKC, trimmed,
  * case-folded. Lock and release both store and match this, so a different
