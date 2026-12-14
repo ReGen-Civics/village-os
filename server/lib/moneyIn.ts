@@ -64,6 +64,8 @@ import {
   moneyInDedupeKey,
   X6_BAND_PCT,
   X6_WINDOW_DAYS,
+  moneyInDeliveryKey,
+  normalDeliveryRef,
   asTokenRate,
   frozenVoicePrice,
   x6Verdict,
@@ -160,9 +162,11 @@ export function setMembershipSignedCheck(check: MembershipSignedCheck | null): v
  * commits: the issue press, the second key (`signOffMoneyIn`) and the hourly `issuePendingMoneyIn`, which all
  * issue through `issueMoneyIn`. FLOW registers one at boot to stamp its delivery's `issued_at` and run the lease
  * step. It runs with the issue's connection already released, so it may use the pool freely. It is also called
- * when `issueMoneyIn` finds the record already issued (`duplicate: true`), so pressing issue again heals a
- * delivery an earlier call missed: the listener must be idempotent. Whatever it throws is logged and never undoes
- * the issue, and never turns the issue's answer into a refusal.
+ * when `issueMoneyIn` finds the record already issued (`duplicate: true`), so the listener must be idempotent.
+ * That second call is no healing path: no route issues a record twice to reach it. A delivery an earlier call
+ * missed (a throw, a crash between the commit and the listener) is healed by FLOW's daily sweep, which reads
+ * money_in. Whatever the listener throws is logged and never undoes the issue, and never turns its answer into a
+ * refusal.
  */
 export type MoneyInIssuedListener = (
   pool: Pool,
@@ -420,6 +424,14 @@ export interface RecordMoneyInInput {
   agreementRef?: string | null;
   earmark?: string;
   commitmentId?: string | null;
+  /**
+   * The crowdpool delivery this record stands behind (FLOW passes the delivery's id). When given, ONE DELIVERY BACKS ONE
+   * RECORD on any channel (ADV round 2, A1 and A2): a second ask for it, on any channel or receipt, ALWAYS answers the
+   * first record as a duplicate, never a refusal, naming in `differs` any fact it asked with that the record does not
+   * carry. A refusal would strand a delivery whose first ask committed here and crashed before it kept the record's id.
+   * Held by the table's own UNIQUE dedupe key (`delivery:<id>`), so no schema change. Up to 100 characters.
+   */
+  deliveryRef?: string | null;
   /** YYYY-MM-DD: the day it arrived. Cash is counted from it (R24). */
   receivedOn: string;
   /**
@@ -441,7 +453,15 @@ export interface RecordMoneyInInput {
   now?: Date;
 }
 
-export type RecordOutcome = { ok: true; duplicate: boolean; record: MoneyInRecord } | MoneyInRefusal;
+export type RecordOutcome =
+  | {
+      ok: true;
+      duplicate: boolean;
+      record: MoneyInRecord;
+      /** A delivery asked again with other facts: which ones. The record answered is the first, unchanged. */
+      differs?: string[];
+    }
+  | MoneyInRefusal;
 
 /**
  * Record one contribution. Idempotent on its receipt: recording the same
@@ -477,6 +497,8 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   if (!/^[A-Z]{3}$/.test(currency)) return refuse("invalid", "the currency is a three-letter code");
   if (receiptRef === "" || receiptRef.length > 120) return refuse("invalid", "a money-in record carries its receipt (up to 120 characters)");
   if (earmark.length > 128) return refuse("invalid", "the earmark is up to 128 characters");
+  const deliveryRef = input.deliveryRef == null ? null : normalDeliveryRef(String(input.deliveryRef));
+  if (deliveryRef !== null && (deliveryRef === "" || deliveryRef.length > 100)) return refuse("invalid", "a delivery reference is 1 to 100 characters");
   if (!validDay(String(input.receivedOn ?? ""), now)) return refuse("invalid", "the day it arrived is a real date, YYYY-MM-DD, and not in the future");
 
   const def = tokenDef(MONEY_IN_TOKEN);
@@ -500,7 +522,8 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   // A carry can add at most one unit at issue, and one posting moves at most MAX_POSTABLE_UNITS.
   if (units >= MAX_POSTABLE_UNITS - 1) return refuse("too_large", "one record can issue at most 2,147,483,645 units; record it as more than one receipt");
 
-  const dedupeKey = moneyInDedupeKey(input.channel, receiptRef);
+  // A record that names a delivery is keyed by the delivery alone: one delivery, one record, on any channel.
+  const dedupeKey = deliveryRef !== null ? moneyInDeliveryKey(deliveryRef) : moneyInDedupeKey(input.channel, receiptRef);
   if (dedupeKey.length > MAX_DEDUPE_KEY) return refuse("invalid", "the receipt is too long for this channel");
 
   // K25 and X6: cash freezes the village's Voice currency, its value in it (checked against the day's reference rate
@@ -558,27 +581,53 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   };
   const fingerprint = sha256(fingerprintInput(fields));
 
-  try {
-    await insertMoneyIn(pool, { ...fields, dedupeKey, fingerprint, status: "awaiting_holder_yes", recordedBy, recordedAt: now, postingKey, voicePostingKey, voicePrice, voiceRef });
-  } catch (e: any) {
-    if (e?.code !== "ER_DUP_ENTRY") throw e;
-    const existing = await moneyInRowByDedupeKey(pool, dedupeKey);
-    if (
-      existing &&
-      existing.dedupeKey === dedupeKey &&
-      existing.kind === input.kind &&
-      existing.form === input.form &&
-      existing.userId === userId &&
-      existing.amountMinor === amountMinor &&
-      existing.currency === currency &&
-      existing.earmark === earmark &&
-      existing.receivedOn === input.receivedOn &&
-      existing.rateSnapshot === rateSnapshot &&
-      existing.units === units
-    ) {
-      return { ok: true, duplicate: true, record: toRecord(existing) };
+  // Twice at most: a delivery's record that ended between the clash and the read has freed its key for this one.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await insertMoneyIn(pool, { ...fields, dedupeKey, fingerprint, status: "awaiting_holder_yes", recordedBy, recordedAt: now, postingKey, voicePostingKey, voicePrice, voiceRef });
+      break;
+    } catch (e: any) {
+      if (e?.code !== "ER_DUP_ENTRY") throw e;
+      const existing = await moneyInRowByDedupeKey(pool, dedupeKey);
+      if (deliveryRef !== null) {
+        if (!existing) {
+          if (attempt < 2) continue;
+          return refuse("duplicate_receipt", `delivery ${JSON.stringify(deliveryRef)} is being recorded under another record right now; ask again`);
+        }
+        // One delivery, one record: the first, always, whatever this ask says (ADV: a refusal strands the delivery).
+        const differs = (
+          [
+            ["kind", existing.kind === input.kind],
+            ["form", existing.form === input.form],
+            ["userId", existing.userId === userId],
+            ["amountMinor", existing.amountMinor === amountMinor],
+            ["currency", existing.currency === currency],
+            ["earmark", existing.earmark === earmark],
+            ["receivedOn", existing.receivedOn === input.receivedOn],
+            ["rate", existing.rateSnapshot === rateSnapshot && existing.units === units],
+          ] as const
+        )
+          .filter(([, same]) => !same)
+          .map(([name]) => name);
+        return { ok: true, duplicate: true, record: toRecord(existing), ...(differs.length > 0 ? { differs } : {}) };
+      }
+      if (
+        existing &&
+        existing.dedupeKey === dedupeKey &&
+        existing.kind === input.kind &&
+        existing.form === input.form &&
+        existing.userId === userId &&
+        existing.amountMinor === amountMinor &&
+        existing.currency === currency &&
+        existing.earmark === earmark &&
+        existing.receivedOn === input.receivedOn &&
+        existing.rateSnapshot === rateSnapshot &&
+        existing.units === units
+      ) {
+        return { ok: true, duplicate: true, record: toRecord(existing) };
+      }
+      return refuse("duplicate_receipt", `receipt ${JSON.stringify(receiptRef)} on ${input.channel} already backs another record: one receipt, one record`);
     }
-    return refuse("duplicate_receipt", `receipt ${JSON.stringify(receiptRef)} on ${input.channel} already backs another record: one receipt, one record`);
   }
   const row = await moneyInRowById(pool, id);
   return { ok: true, duplicate: false, record: toRecord(row as MoneyInRow) };
@@ -1514,11 +1563,34 @@ export async function collectMoneyInDebts(pool: Pool, userId?: string): Promise<
 }
 
 /** Every reversed record that still owes units back: what a steward reads (K17). The person reads their own. */
-export async function moneyInDebts(pool: Pool): Promise<Array<{ recordId: string; userId: string; debtUnits: number; tokenSlug: string; receivedOn: string; endReason: string | null }>> {
-  const out = [];
+export interface MoneyInDebt {
+  recordId: string;
+  userId: string;
+  debtUnits: number;
+  tokenSlug: string;
+  receivedOn: string;
+  endReason: string | null;
+  /** A write-off waiting for its second steward (K24): who pressed first, and when; null when none waits. */
+  writeOffFirstBy: string | null;
+  writeOffFirstAt: string | null;
+}
+
+export async function moneyInDebts(pool: Pool): Promise<MoneyInDebt[]> {
+  const out: MoneyInDebt[] = [];
   for (const id of await moneyInIdsWithDebt(pool)) {
     const r = await moneyInRowById(pool, id);
-    if (r && r.debtUnits > 0) out.push({ recordId: r.id, userId: r.userId, debtUnits: r.debtUnits, tokenSlug: r.tokenSlug, receivedOn: r.receivedOn, endReason: r.endReason });
+    if (r && r.debtUnits > 0) {
+      out.push({
+        recordId: r.id,
+        userId: r.userId,
+        debtUnits: r.debtUnits,
+        tokenSlug: r.tokenSlug,
+        receivedOn: r.receivedOn,
+        endReason: r.endReason,
+        writeOffFirstBy: r.writeOffFirstBy,
+        writeOffFirstAt: iso(r.writeOffFirstAt),
+      });
+    }
   }
   return out;
 }

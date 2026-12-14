@@ -235,6 +235,20 @@ export function moneyInDedupeKey(channel: MoneyInChannel, receiptRef: string): s
 }
 
 /**
+ * The dedupe key of a record that names a crowdpool delivery: ONE DELIVERY, ONE RECORD, on any channel (ADV round 2,
+ * A1 and A2). The channel is left out on purpose: a delivery confirmed by bank and pressed again by cash is the same
+ * money, and its second record answers the first. Folded like a receipt.
+ */
+export function moneyInDeliveryKey(deliveryRef: string): string {
+  return `delivery:${normalText(deliveryRef).toLowerCase()}`;
+}
+
+/** A delivery reference as a record keeps it: NFKC, trimmed, inner whitespace collapsed (its case kept). */
+export function normalDeliveryRef(raw: string): string {
+  return normalText(raw);
+}
+
+/**
  * The one stored form of a lock reference (`lease:<id>`): NFKC, trimmed,
  * case-folded. Lock and release both store and match this, so a different
  * spelling of the same lease can never strand its lock.
