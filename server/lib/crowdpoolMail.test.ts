@@ -9,8 +9,8 @@
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
-import { addInterest, insertCampaign } from "../repos/crowdpool";
-import { insertOffer, moveOffer, type OfferBody } from "../repos/crowdpoolOffers";
+import { addInterest, campaignById, insertCampaign } from "../repos/crowdpool";
+import { insertOffer, moveOffer, offerById, offerValueVersion, type OfferBody } from "../repos/crowdpoolOffers";
 import { defaultCampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import {
@@ -24,7 +24,7 @@ import {
   crowdpoolLetter,
   crowdpoolMailKey,
   sendCrowdpoolLetter,
-  valuesMark,
+  valueChangeMark,
   villageDay,
   villageMoment,
   type CrowdpoolLetterInput,
@@ -126,23 +126,17 @@ describe("a crowdpool letter's key", () => {
     expect(new Set(EVERY.map((d) => d.event))).toEqual(new Set(CROWDPOOL_LETTERS));
   });
 
-  it("K35 a: a value change's mark is a digest of the values as they stand, so one change is one letter and another change another", () => {
-    const offer = (parts: Array<Record<string, unknown>>) => ({ offer: { parts } }) as any;
-    const before = offer([{ id: "p1", kind: "role" }, { id: "g1", kind: "equipment", statedValueMinor: 1_000_000, agreedValueMinor: 800_000 }]);
-    const lowered = offer([{ id: "p1", kind: "role" }, { id: "g1", kind: "equipment", statedValueMinor: 1_000_000, agreedValueMinor: 200_000 }]);
-    expect(valuesMark(before)).toBe(valuesMark(offer([{ id: "p1", kind: "role" }, { id: "g1", kind: "equipment", statedValueMinor: 1_000_000, agreedValueMinor: 800_000 }])));
-    expect(valuesMark(before)).not.toBe(valuesMark(lowered));
-    expect(valuesMark(before)).toMatch(/^[0-9a-f]{32}$/);
-    // An add-on answered (accepted or declined) changes what counts with no value moving: another mark.
-    const addOn = (answer: string) => offer([{ id: "p1", kind: "role" }, { id: "g2", kind: "equipment", statedValueMinor: 200_000, addOn: answer }]);
-    expect(new Set([valuesMark(addOn("pending")), valuesMark(addOn("accepted")), valuesMark(addOn("declined"))]).size).toBe(3);
-    // ENGINE's value version, when the act carries it, is the mark's source: it also covers the rate, a guide and a band.
-    expect(valuesMark(before, "v-1")).toBe(valuesMark(lowered, "v-1"));
-    expect(valuesMark(before, "v-1")).not.toBe(valuesMark(before, "v-2"));
-    expect(valuesMark(before, "")).toBe(valuesMark(before));
-    const key = (mark: string) => crowdpoolLetter(base({ event: "value-changed", mark })).idempotencyKey;
-    expect(key(valuesMark(before))).toBe(`cp:off-1:value-changed:${valuesMark(before)}`);
-    expect(key(valuesMark(before))).not.toBe(key(valuesMark(lowered)));
+  it("K35 a: a value change's mark is the offer's value version, so the dedupe is the offer and its version", () => {
+    const v1 = "val-0123456789abcdef0123456789abcdef";
+    const v2 = "val-fedcba9876543210fedcba9876543210";
+    expect(valueChangeMark(v1)).toBe(v1);
+    const key = (version: string) => crowdpoolLetter(base({ event: "value-changed", mark: valueChangeMark(version) })).idempotencyKey;
+    expect(key(v1)).toBe(`cp:off-1:value-changed:${v1}`);
+    expect(key(v1)).toBe(key(` ${v1} `));
+    expect(key(v1)).not.toBe(key(v2));
+    // A version that is not a plain id still makes a key that cannot forge another.
+    expect(valueChangeMark("v:1/2")).toMatch(/^[0-9a-f]{32}$/);
+    expect(() => key("v:1/2")).not.toThrow();
   });
 
   it("K35 a: the value-change letter asks the person to read their offer again before they confirm, in English and in Spanish", () => {
@@ -468,30 +462,39 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     expect(mine).toHaveLength(2);
   });
 
-  it("K35 a: a steward's value change before the yes sends one letter per set of values, and none once the offer is confirmed", async () => {
+  it("K35 a: a steward's value change before the yes sends one letter per value version, and none once the offer is confirmed", async () => {
     const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
     await q("UPDATE `crowdpool_offers` SET `state` = 'accepted', `accepted_at` = ? WHERE `id` = ?", [new Date("2027-03-01T12:00:00Z"), id]);
-    const changed = { kind: "offer-value-changed", campaignId, offerId: id } as const;
+    // ENGINE's act as it emits it (f04d6221).
+    const changed = (valueVersion: string) => ({ kind: "offer-value-changed", campaignId, offerId: id, partId: "p1", state: "accepted", valueVersion }) as const;
     const mine = () => po.sent.filter((e) => e.origin === "crowdpool.value-changed" && e.idempotencyKey.startsWith(`cp:${id}:value-changed:`));
-    await listen(changed);
-    await listen(changed);
+    await listen(changed("val-00000000000000000000000000000001"));
+    await listen(changed("val-00000000000000000000000000000001"));
     expect(mine()).toHaveLength(1);
+    expect(mine()[0].idempotencyKey).toBe(`cp:${id}:value-changed:val-00000000000000000000000000000001`);
     expect(mine()[0].to.email).toBe("mel@examples.invalid");
     expect(mine()[0].text).toContain(`https://village.example/crowdpool/offer/${id}`);
     expect(mine()[0].text).toContain("Co-founders only here.");
-    // Another value: another letter.
-    await q("UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = 50000 WHERE `offer_id` = ? AND `id` = 'p1'", [id]);
-    await listen(changed);
+    // Another version: another letter.
+    await listen(changed("val-00000000000000000000000000000002"));
     expect(mine()).toHaveLength(2);
+    // An act with no version: the offer's own version, read here by ENGINE's function, so it dedupes with ENGINE's act.
+    const rec = await offerById(pool, id);
+    const c = await campaignById(pool, campaignId);
+    const own = offerValueVersion(rec!.offer, c!.settings, c!.table);
+    await listen({ kind: "offer-value-changed", campaignId, offerId: id });
+    expect(mine().map((e) => e.idempotencyKey)).toContain(`cp:${id}:value-changed:${own}`);
+    expect(mine()).toHaveLength(3);
+    await listen(changed(own));
+    expect(mine()).toHaveLength(3);
     // Confirmed: the yes is given, so a change is no longer before it, and nobody is told one.
-    await q("UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = 40000 WHERE `offer_id` = ? AND `id` = 'p1'", [id]);
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [id]);
-    await listen(changed);
-    expect(mine()).toHaveLength(2);
+    await listen(changed("val-00000000000000000000000000000003"));
+    expect(mine()).toHaveLength(3);
     // An act naming another campaign's offer sends nothing.
     await q("UPDATE `crowdpool_offers` SET `state` = 'accepted' WHERE `id` = ?", [id]);
-    await listen({ ...changed, campaignId: "someone-else" });
-    expect(mine()).toHaveLength(2);
+    await listen({ ...changed("val-00000000000000000000000000000004"), campaignId: "someone-else" });
+    expect(mine()).toHaveLength(3);
   });
 
   it("tells the interest list once offers open, and marks each address told", async () => {

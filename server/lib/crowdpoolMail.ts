@@ -44,7 +44,7 @@ import { confirmBy, type OfferState } from "../../shared/crowdpool";
 import type { MailLanguage } from "../../shared/mailLanguage";
 import { contactByEmailKey } from "../repos/commsContacts";
 import { campaignById, interestToTell, markInterestTold, type CampaignRecord } from "../repos/crowdpool";
-import { offerById, type OfferRecord } from "../repos/crowdpoolOffers";
+import { offerById, offerValueVersion, type OfferRecord } from "../repos/crowdpoolOffers";
 import { crowdpoolMakerAccount, partLabel } from "../repos/flowStore";
 import { usersRepo } from "../repos/users";
 import { escapeHtml } from "./comms/mailer";
@@ -137,8 +137,8 @@ export type LetterDetails =
   /** K16: somebody named on an offer (a household member, a partner) is asked to confirm by the link only they hold. */
   | { event: "holder-confirm"; mark: string }
   /**
-   * K35 (a): a steward changed a value in the offer before the person confirmed it. `mark` is `valuesMark`'s, so a new
-   * change is a new letter and the same change told twice is one.
+   * K35 (a): a steward changed a value in the offer before the person confirmed it. `mark` is the offer's value version
+   * (`valueChangeMark`), so a new change is a new letter and the same change told twice is one.
    */
   | { event: "value-changed"; mark: string };
 
@@ -562,27 +562,21 @@ export type CrowdpoolActEvent =
   | { kind: "offers-accepted"; campaignId: string; offerIds: string[] }
   | { kind: "place-offered"; campaignId: string; offerId: string }
   | { kind: "holder-confirm-requested"; campaignId: string; offerId: string; holderRef: string; email: string; name: string | null; token: string }
-  /** K35 (a): a steward changed a value in an offer its person has not yet confirmed. `valueVersion`: the new version, when ENGINE sends it. */
-  | { kind: "offer-value-changed"; campaignId: string; offerId: string; valueVersion?: string }
+  /** K35 (a): a steward changed a value in an offer its person has not yet confirmed (ENGINE's act at f04d6221). */
+  | { kind: "offer-value-changed"; campaignId: string; offerId: string; partId?: string; state?: OfferState; valueVersion?: string }
   | { kind: string; campaignId: string; [k: string]: unknown };
 
 /** The states an offer waits in for its person's yes, where a value a steward changes is one they have not yet agreed to. */
 const BEFORE_THE_YES: ReadonlySet<OfferState> = new Set<OfferState>(["submitted", "shortlisted", "waitlisted", "accepted"]);
 
 /**
- * The mark for a value-change letter. ENGINE's value version when the act carries it (K35 a: the digest the confirm
- * checks, which also covers the rate, a value guide and a role's band), else a digest of the offer's values as they
- * stand: each part's id and kind, its add-on answer, and what was agreed, stated, paid and the band it is priced by. The
- * same values always make the same mark, so one change sends one letter; another change makes another mark.
+ * The mark for a value-change letter: the offer's value version (K35 a, ENGINE's `offerValueVersion`, `val-` and 32 hex),
+ * which is what the person's confirm names. So the dedupe is the offer and its version: one change is one letter, the
+ * same version told twice is one, and another version is another letter. A version that is not a plain id is hashed.
  */
-export function valuesMark(rec: Pick<OfferRecord, "offer">, valueVersion?: unknown): string {
-  const hash = (text: string) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 32);
-  if (typeof valueVersion === "string" && valueVersion.trim() !== "") return hash(`version\u0000${valueVersion.trim()}`);
-  const values = rec.offer.parts.map((p) => {
-    const v = p as { id: string; kind: string; addOn?: string | null; agreedValueMinor?: number | null; statedValueMinor?: number | null; amountMinor?: number | null; band?: unknown };
-    return [v.id, v.kind, v.addOn ?? null, v.agreedValueMinor ?? null, v.statedValueMinor ?? null, v.amountMinor ?? null, v.band ?? null];
-  });
-  return hash(`values\u0000${JSON.stringify(values)}`);
+export function valueChangeMark(valueVersion: string): string {
+  const v = valueVersion.trim();
+  return /^[A-Za-z0-9_.-]{1,64}$/.test(v) ? v : crypto.createHash("sha256").update(v).digest("hex").slice(0, 32);
 }
 
 export interface LetterListenerDeps extends CrowdpoolMailDeps {
@@ -692,13 +686,14 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       });
       return;
     }
-    // K35 (a): a steward changed a value before the person's yes. The person hears once per set of values (the mark is
-    // ENGINE's value version when the act carries one, else a digest of the values read again here), and only while the
-    // offer still waits on their yes.
+    // K35 (a): a steward changed a value before the person's yes. The person hears once per value version (the act's,
+    // else the same function over the offer read here), and only while the offer still waits on their yes. The act
+    // carries no figures, so the letter says a value changed and links to the offer.
     if (e.kind === "offer-value-changed" && typeof e.offerId === "string") {
       const a = await about(e.offerId, e.campaignId);
       if (!a || !BEFORE_THE_YES.has(a.rec.offer.state)) return;
-      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valuesMark(a.rec, e.valueVersion) }, to: a.to, link: offerLink(e.offerId) });
+      const version = typeof e.valueVersion === "string" && e.valueVersion.trim() !== "" ? e.valueVersion : offerValueVersion(a.rec.offer, a.c.settings, a.c.table);
+      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valueChangeMark(version) }, to: a.to, link: offerLink(e.offerId) });
       return;
     }
     if (e.kind === "campaign-opened") {
