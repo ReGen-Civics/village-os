@@ -449,13 +449,13 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       await deliveryStore.recordOutcome(conn, "fd-st-2", { ...waiting, moneyInId: "mi-st-2" });
       // money_in's own issue (the listener, or the heal).
       expect(await deliveryStore.recordIssued(conn, "fd-st-1", new Date("2033-02-01T06:00:00Z"))).toBe(true);
-      expect(await holdsOf("fd-st-1")).toEqual({ holds: [], differs: ["rate"], issued: true });
+      expect(await holdsOf("fd-st-1")).toEqual({ holds: [], differs: ["rate"], earlier: [], issued: true });
       // The second key's sign-off that issued at once.
       await deliveryStore.recordSignOff(conn, "fd-st-2", { secondKeyBy: "u-signer", issuedAt: new Date("2033-03-01T06:00:00Z") });
-      expect(await holdsOf("fd-st-2")).toEqual({ holds: [], differs: ["rate"], issued: true });
+      expect(await holdsOf("fd-st-2")).toEqual({ holds: [], differs: ["rate"], earlier: [], issued: true });
       // An outcome that issued.
       await deliveryStore.recordOutcome(conn, "fd-st-3", { ...waiting, moneyInId: "mi-st-3", issuedAt: new Date("2033-04-01T06:00:00Z") });
-      expect(await holdsOf("fd-st-3")).toEqual({ holds: [], differs: ["rate"], issued: true });
+      expect(await holdsOf("fd-st-3")).toEqual({ holds: [], differs: ["rate"], earlier: [], issued: true });
     } finally {
       conn.release();
     }
