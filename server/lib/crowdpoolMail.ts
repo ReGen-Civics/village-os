@@ -55,10 +55,15 @@ import { emailShell } from "./notify";
 import { languageForAddress } from "./mailLanguage";
 import { deliverySchedule } from "./crowdpoolSchedule";
 
-/** The platform's neutral disclaimer (spec.md section 10, research section 13 neutralised), in each language. A village writes its own. */
+/**
+ * The platform's co-founder line (R16, R28), in each language, when the village wrote none. The English is ENGINE's
+ * served `PLATFORM_DISCLAIMER` (shared/crowdpoolRoutes.ts, Rye's meaning as the coordinator relayed it on 12 Dec 2026),
+ * word for word, so a letter and the page say the same thing (walk 3, W28); the Spanish says the same in Spanish. The
+ * campaign stores none: ENGINE fills its own only when it serves a page, so a letter reads a blank and says this.
+ */
 export const CROWDPOOL_DISCLAIMER_DEFAULT: Record<MailLanguage, string> = {
-  en: "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.",
-  es: "El fondo colectivo es para quienes se unen como cofundadores, para ayudar a que la aldea suceda. Si quiere invertir, use la ruta para inversionistas.",
+  en: "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.",
+  es: "El fondo colectivo es para quienes se unen como cofundadores, para ayudar a que la aldea suceda. Usted aporta todo tipo de valor, y cada cofundador da parte de su propio tiempo a través de un rol. Si quiere invertir, use la ruta para inversionistas.",
 };
 export const DEFAULT_CROWDPOOL_DISCLAIMER = CROWDPOOL_DISCLAIMER_DEFAULT.en;
 

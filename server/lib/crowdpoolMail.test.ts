@@ -6,6 +6,8 @@
  * it already holds answers `duplicate` and sends nothing (server/lib/comms/postOffice.ts, `ledgerKey` and the
  * unique index on `comms_messages`). Everything else about the post office is its own suite's.
  */
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
@@ -343,6 +345,25 @@ describe("walk 3, fix wave 5: the lot, the offer, the figures and the time, as a
       ["cash", null, 5_000_000],
       ["equipment", "small tractor", 1_800_000],
     ]);
+  });
+
+  it("W28: with no line of the village's own, a Spanish letter's co-founder line is Spanish, and the English is the page's line word for word", () => {
+    expect(CROWDPOOL_DISCLAIMER_DEFAULT.en).toBe(
+      "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.",
+    );
+    const es = crowdpoolLetter(base(ACCEPTED, { lang: "es", disclaimer: { text: null, investorUrl: null } })).text;
+    expect(es.endsWith(CROWDPOOL_DISCLAIMER_DEFAULT.es)).toBe(true);
+    expect(es).not.toContain("Crowdpooling is for");
+    expect(CROWDPOOL_DISCLAIMER_DEFAULT.es).toContain("cada cofundador da parte de su propio tiempo a través de un rol");
+  });
+
+  // At composition ENGINE's served line is in the tree: the letters' English must be it, word for word.
+  const routes = fileURLToPath(new URL("../../shared/crowdpoolRoutes.ts", import.meta.url));
+  it.skipIf(!existsSync(routes))("W28: the letters' English co-founder line is ENGINE's served PLATFORM_DISCLAIMER (composed tree only)", () => {
+    // Read as text: the line is one string literal there.
+    const literal = /export const PLATFORM_DISCLAIMER =\s*("(?:[^"\\]|\\.)*")/.exec(readFileSync(routes, "utf8"))?.[1];
+    expect(literal, "ENGINE's PLATFORM_DISCLAIMER is one string literal").toBeTruthy();
+    expect(CROWDPOOL_DISCLAIMER_DEFAULT.en).toBe(JSON.parse(literal as string));
   });
 
   it("W16: a long address breaks inside the card, in every letter", () => {
