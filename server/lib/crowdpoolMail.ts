@@ -154,6 +154,28 @@ export function letterMoney(minor: number, currency: string, lang: MailLanguage 
 }
 
 /**
+ * K41 (b): a figure with its cents when it has them, for the one place whole units would hide a move: a value letter
+ * whose from and to fall in one whole unit (€7,999.99 to €7,999.50 would read "€7,999 to €7,999").
+ */
+export function letterMoneyExact(minor: number, currency: string, lang: MailLanguage = "en"): string {
+  const digits = minorDigits(currency);
+  const scale = 10 ** digits;
+  const cents = Number.isFinite(minor) && minor % scale !== 0 ? digits : 0;
+  try {
+    return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: cents, maximumFractionDigits: cents }).format(minor / scale);
+  } catch {
+    return `${(minor / scale).toFixed(cents)} ${currency}`.trim();
+  }
+}
+
+/** Whether two figures read the same in whole units (rounded down, as `letterMoney` writes them). */
+const sameWholeUnit = (a: number, b: number, currency: string): boolean => {
+  const scale = 10 ** minorDigits(currency);
+  const down = (m: number) => (m - (((m % scale) + scale) % scale)) / scale;
+  return down(a) === down(b);
+};
+
+/**
  * One part of an offer as a letter names it (walk 3, W21, W22, W25): what it is, in the person's own words where they
  * gave some, and the figure it counts at. Built by `letterPartsOf` from the offer as it stands.
  */
@@ -680,7 +702,9 @@ function changeLine(c: { part: LetterPart; fromMinor?: number | null; toMinor: n
   if (c.fromMinor === undefined) return `${who}: ${es ? "ahora" : "now"} ${c.toMinor === null ? unvalued : money(c.toMinor)}`;
   if (c.fromMinor === null) return c.toMinor === null ? `${who}: ${unvalued}` : `${who}: ${es ? "valorado en" : "valued at"} ${money(c.toMinor)}`;
   if (c.toMinor === null) return `${who}: ${money(c.fromMinor)}, ${es ? "ahora" : "now"} ${unvalued}`;
-  return `${who}: ${money(c.fromMinor)} ${es ? "a" : "to"} ${money(c.toMinor)}`;
+  // K41 (b): a move inside one whole unit shows both figures with their cents, never "€7,999 to €7,999".
+  const fig = c.fromMinor !== c.toMinor && sameWholeUnit(c.fromMinor, c.toMinor, currency) ? (m: number) => letterMoneyExact(m, currency, lang) : money;
+  return `${who}: ${fig(c.fromMinor)} ${es ? "a" : "to"} ${fig(c.toMinor)}`;
 }
 
 /** W25: one part's line of the delivery plan: its first day, how many, its last; or that its dates wait on its value. */
