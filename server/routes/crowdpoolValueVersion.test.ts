@@ -253,7 +253,8 @@ describe("K35: the value version", () => {
 });
 
 describe("K35: the store's locked writes", () => {
-  const read = (r: Rec | null) => async () => r;
+  /** The store's read of the offer, recorded in the same log as the SQL, so the order is seen. */
+  const read = (r: Rec | null) => async () => (mem.sql.push("READ"), r);
 
   it("a refused guard writes nothing, after the lock and the read", async () => {
     mem.offers.set(OFFER_ID, recOf(theOffer()));
@@ -261,8 +262,9 @@ describe("K35: the store's locked writes", () => {
     const out = await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", (fresh) => (seen.push(fresh), false), {}, NOW, read(recOf(theOffer())));
     expect(out).toBe("refused");
     expect(seen).toHaveLength(1);
-    expect(mem.sql).toHaveLength(1);
+    expect(mem.sql).toHaveLength(2);
     expect(mem.sql[0]).toMatch(/FOR UPDATE$/);
+    expect(mem.sql[1]).toBe("READ");
     expect(stateNow()).toBe("accepted");
   });
 
@@ -270,7 +272,7 @@ describe("K35: the store's locked writes", () => {
     mem.offers.set(OFFER_ID, recOf(theOffer()));
     const out = await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", () => true, {}, NOW, read(recOf(theOffer())));
     expect(out).toBe("moved");
-    expect(mem.sql.map((s) => s.split(" ")[0])).toEqual(["SELECT", "UPDATE"]);
+    expect(mem.sql.map((s) => s.split(" ")[0])).toEqual(["SELECT", "READ", "UPDATE"]);
     expect(stateNow()).toBe("confirmed");
   });
 
@@ -288,10 +290,12 @@ describe("K35: the store's locked writes", () => {
     mem.offers.set(OFFER_ID, recOf(o));
     const out = await acceptAddOnIf(conn as any, OFFER_ID, "g2", "u-steward", () => "NO", NOW, read(recOf(o)));
     expect(out).toEqual({ ok: false, refusal: "NO" });
-    expect(mem.sql).toHaveLength(1);
+    expect(mem.sql.map((s) => s.split(" ")[0])).toEqual(["SELECT", "READ"]);
+    expect(mem.offers.get(OFFER_ID).offer.parts[2].addOn).toBe("pending");
     const ok = await acceptAddOnIf(conn as any, OFFER_ID, "g2", "u-steward", () => null, NOW, read(recOf(o)));
     expect(ok).toEqual({ ok: true });
-    expect(mem.sql[2]).toMatch(/^UPDATE `crowdpool_offer_parts` SET `add_on`/);
+    expect(mem.sql.map((s) => s.split(" ")[0])).toEqual(["SELECT", "READ", "SELECT", "READ", "UPDATE"]);
+    expect(mem.offers.get(OFFER_ID).offer.parts[2].addOn).toBe("accepted");
   });
 });
 
