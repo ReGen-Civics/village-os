@@ -37,7 +37,7 @@ if (!DB_CONFIGURED) console.warn("[gateSeatReaders.e2e] TEST_DATABASE_URL not se
 
 const DIST = path.resolve(process.cwd(), "dist/index.js");
 // Its window is checked by scripts/check-e2e-ports.mjs, not claimed here.
-const PORT = 7402 + (process.pid % 400);
+const PORT = 20702 + (process.pid % 40);
 const BASE = `http://127.0.0.1:${PORT}`;
 const ADMIN = "gate-seat-readers-e2e-password-0123";
 const PROVIDER_KEY = "re_test_gate_seat_readers";
@@ -234,7 +234,7 @@ describe.skipIf(!DB_CONFIGURED)("anyone seated in a role reads the Gate, votes a
     S.voice = voice.id;
     S.file = file.id;
     await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
-      "UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.photo', CAST(? AS JSON), '$.socials', CAST(? AS JSON), '$.voice', CAST(? AS JSON), '$.files', CAST(? AS JSON)) WHERE id = ?",
+      "UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.photo', JSON_EXTRACT(?, '$'), '$.socials', JSON_EXTRACT(?, '$'), '$.voice', JSON_EXTRACT(?, '$'), '$.files', JSON_EXTRACT(?, '$')) WHERE id = ?",
       [JSON.stringify(photo), JSON.stringify(["https://social.example.test/applicant-1"]), JSON.stringify({ consent: true, notes: [{ ...voice, seconds: 5 }], transcript: "", clips: [] }), JSON.stringify([{ ...file, name: "cv.pdf" }]), op],
     );
 
