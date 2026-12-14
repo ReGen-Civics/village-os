@@ -30,7 +30,7 @@ import { cash, goods, role, EUR } from "@shared/crowdpool/__fixtures__/campaign"
 import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureCashTokens, fixtureDebts, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureRoleMarks, fixtureRoleSeats, fixtureVariables } from "./CrowdpoolRoom.fixture";
 import { dayIn, differsOf, isDeclined, isReversed, leaseStateOf, roomReadOf, stewardPeopleOf } from "./CrowdpoolApi";
 import { addOnAwaitsValuation, beforeConfirm } from "./CrowdpoolValue";
-import { roomMoney, useCrowdpoolWords, whenText, zonePlace } from "./CrowdpoolWords";
+import { roomMoney, useCrowdpoolWords, wholeMinor, wholeUpMinor, whenText, zonePlace } from "./CrowdpoolWords";
 import { leaseOffers } from "./CrowdpoolLease";
 import type { BoardRead, DeliveryRow } from "./CrowdpoolApi";
 
@@ -1741,13 +1741,13 @@ describe("K37 c: cash still needed, and each open place's share, at the confirme
     for (const key of ["confirmed", "shortlisted"] as const) {
       const cash = fig.cashOpen[key];
       const open = cash.openPlaces === 1 ? "1 open place" : `${cash.openPlaces} open places`;
-      expect(document.querySelector(`[data-crowdpool-cash-needed-sum="${key}"]`)!.textContent).toBe(`${w.tier[key].name}: ${w.money(cash.cashStillNeededMinor)} still needed, ${open}.`);
+      expect(document.querySelector(`[data-crowdpool-cash-needed-sum="${key}"]`)!.textContent).toBe(`${w.tier[key].name}: ${w.wholeUp(cash.cashStillNeededMinor)} still needed, ${open}.`);
       const shares = sharesByCategory(cash.perLot, b.settings.categories);
       expect(shares.length).toBeGreaterThan(0);
       for (const c of shares) {
         const line = document.querySelector(`[data-crowdpool-cash-share="${key}:${c.categoryId}"]`)!.textContent!;
         const count = c.open === 1 ? "1 open lot" : `${c.open} open lots`;
-        expect(line).toBe(c.lowMinor === c.highMinor ? `${c.label}: ${w.money(c.lowMinor)} a lot, ${count}` : `${c.label}: ${w.money(c.lowMinor)} to ${w.money(c.highMinor)} a lot, ${count}`);
+        expect(line).toBe(c.lowMinor === c.highMinor ? `${c.label}: ${w.wholeUp(c.lowMinor)} a lot, ${count}` : `${c.label}: ${w.wholeUp(c.lowMinor)} to ${w.wholeUp(c.highMinor)} a lot, ${count}`);
       }
     }
     expect(document.querySelector("[data-crowdpool-cash-needed]")!.textContent).toContain("never the cash that has arrived");
@@ -1780,7 +1780,7 @@ describe("K37 c: cash still needed, and each open place's share, at the confirme
     expect(seat).not.toBeNull();
     expect(seat!).toBeGreaterThan(0);
     room(seats, "shortlist");
-    expect(document.querySelector('[data-crowdpool-cash-share="confirmed:seat"]')!.textContent).toBe(`${w.money(seat!)} a place.`);
+    expect(document.querySelector('[data-crowdpool-cash-share="confirmed:seat"]')!.textContent).toBe(`${w.wholeUp(seat!)} a place.`);
     for (const el of Array.from(document.querySelectorAll('[data-crowdpool-cash-share^="confirmed:"]'))) expect(el.getAttribute("data-crowdpool-cash-share")).toBe("confirmed:seat");
   });
 });
@@ -1867,5 +1867,66 @@ describe("K39 d and e (fix wave 6): 0 after acceptance is a clear, and a decline
     expect(isDeclined({ holds: ["refused"], moneyInStatus: "disowned" })).toBe(false);
     room(withRow("d3", { holds: ["reversed"], moneyInStatus: "reversed" }), "deliveries");
     expect(d3().querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Reversed in money in");
+  });
+});
+
+describe("walk 3 (W29): whole dollars in the room's figures, still-needed rounded up, the data exact", () => {
+  // A confirmed offer whose cash carries cents, as a role's computed value does: every tally and the cash still needed
+  // then carry cents in the data.
+  const withCents = (): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, offers: b.offers.map((o) => (o.id === "o7" ? { ...o, parts: o.parts.map((p) => (p.kind === "cash" ? { ...p, amountMinor: p.amountMinor + 31 } : p)) } : o)) };
+  };
+  it("a summary figure is whole to the nearest; a figure still needed is whole and rounded up", () => {
+    expect(wholeMinor(20_779_131, "USD")).toBe(20_779_100);
+    expect(wholeMinor(20_779_150, "USD")).toBe(20_779_200);
+    expect(wholeMinor(20_779_100, "USD")).toBe(20_779_100);
+    expect(wholeUpMinor(6_183_498, "USD")).toBe(6_183_500);
+    expect(wholeUpMinor(6_183_401, "USD")).toBe(6_183_500);
+    expect(wholeUpMinor(6_183_400, "USD")).toBe(6_183_400);
+    expect(wholeUpMinor(0, "USD")).toBe(0);
+    // A currency with no minor unit is already whole.
+    expect(wholeMinor(1_234, "JPY")).toBe(1_234);
+    expect(wholeUpMinor(1_234, "JPY")).toBe(1_234);
+  });
+  it("the tallies, the meters and the member page's mirror read whole; the cash still needed and each share read whole, rounded up", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const b = withCents();
+    const fig = boardFigures(b);
+    // The data keeps its cents: the confirmed tally and the cash still needed are not whole.
+    expect(fig.tally.confirmed.cashMinor % 100).not.toBe(0);
+    expect(fig.cashOpen.confirmed.cashStillNeededMinor % 100).not.toBe(0);
+    room(b, "shortlist");
+    const tile = document.querySelector('[data-crowdpool-tally-value="confirmed"]')!.textContent!;
+    expect(tile).toBe(w.money(wholeMinor(fig.tally.confirmed.valueMinor, "EUR")));
+    expect(tile).not.toMatch(/[.,]\d{2}$/);
+    expect(document.querySelector('[data-crowdpool-tally-line="confirmed"]')!.textContent).toContain(`${w.money(wholeMinor(fig.tally.confirmed.cashMinor, "EUR"))} of it cash`);
+    const needed = fig.cashOpen.confirmed.cashStillNeededMinor;
+    const sum = document.querySelector('[data-crowdpool-cash-needed-sum="confirmed"]')!.textContent!;
+    expect(sum).toContain(`${w.money(wholeUpMinor(needed, "EUR"))} still needed`);
+    expect(wholeUpMinor(needed, "EUR")).toBeGreaterThan(needed);
+    expect(sum).not.toMatch(/\d[.,]\d{2} still needed/);
+    for (const c of sharesByCategory(fig.cashOpen.confirmed.perLot, b.settings.categories)) {
+      const line = document.querySelector(`[data-crowdpool-cash-share="confirmed:${c.categoryId}"]`)!.textContent!;
+      expect(line.startsWith(`${c.label}: ${w.money(wholeUpMinor(c.lowMinor, "EUR"))}`)).toBe(true);
+    }
+    for (const el of Array.from(document.querySelectorAll("[data-crowdpool-member-tier]"))) expect(el.textContent).not.toMatch(/\d[.,]\d{2}\b/);
+  });
+  it("accept all's preview reads whole, and what it still has to gather reads whole, rounded up", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const b = withCents();
+    // Floors a few cents above what is shortlisted: the gap has cents, and reads as the next whole euro.
+    const fig0 = boardFigures(b);
+    const high = { ...b, settings: { ...b.settings, acceptFloors: { valueMinor: fig0.tally.shortlisted.valueMinor + 9_000_050, cashMinor: fig0.tally.shortlisted.cashMinor + 9_000_050 } } };
+    room(high, "shortlist");
+    const gaps = document.querySelector("[data-crowdpool-accept-gaps]")!.textContent!;
+    expect(gaps).toBe(`Still to gather: ${w.money(9_000_100)} of value and ${w.money(9_000_100)} of cash.`);
+    const why = document.querySelector('[data-crowdpool-accept-code="CASH_FLOOR_NOT_MET"]')!.textContent!;
+    expect(why).toContain(`${w.money(9_000_100)} short of the cash floor`);
+    cleanup();
+    const open = { ...b, settings: { ...b.settings, acceptFloors: { valueMinor: 0, cashMinor: 0 } } };
+    const fig = boardFigures(open);
+    room(open, "shortlist");
+    expect(document.querySelector("[data-crowdpool-if-all-confirm]")!.textContent).toContain(`: ${w.money(wholeMinor(fig.accept.ifAllConfirm.valueMinor, "EUR"))}, of it cash ${w.money(wholeMinor(fig.accept.ifAllConfirm.cashMinor, "EUR"))}.`);
   });
 });

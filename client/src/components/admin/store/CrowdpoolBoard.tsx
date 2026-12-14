@@ -614,7 +614,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
               })}
             </ul>
             <p className="text-sm text-foreground" data-crowdpool-if-all-confirm="">
-              {t({ message: `If everyone confirms, the confirmed tally becomes ${iaOffers} and ${iaPlaces}: ${w.money(ia.valueMinor)}, of it cash ${w.money(ia.cashMinor)}.`, context: "the Store, Crowdpool: accept all's preview totals (W19)" })}
+              {t({ message: `If everyone confirms, the confirmed tally becomes ${iaOffers} and ${iaPlaces}: ${w.whole(ia.valueMinor)}, of it cash ${w.whole(ia.cashMinor)}.`, context: "the Store, Crowdpool: accept all's preview totals (W19)" })}
             </p>
             <KitAct
               kind="sends"
@@ -641,7 +641,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
             {/* W20: "Still to gather: $0 of value and $0 of cash" says nothing, so it shows only while something is still to gather. */}
             {gapValue > 0 || gapCash > 0 ? (
               <p className={HINT} data-crowdpool-accept-gaps="">
-                {t({ message: `Still to gather: ${w.money(gapValue)} of value and ${w.money(gapCash)} of cash.`, context: "the Store, Crowdpool: the gaps to the floors" })}
+                {t({ message: `Still to gather: ${w.wholeUp(gapValue)} of value and ${w.wholeUp(gapCash)} of cash.`, context: "the Store, Crowdpool: the gaps to the floors" })}
               </p>
             ) : null}
           </>

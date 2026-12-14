@@ -87,11 +87,34 @@ export function roomMoney(minor: number, currency: string, locale: string): stri
   }
 }
 
+/**
+ * Walk 3 (W29): a summary figure (a tally, a meter, a total) in whole units of the currency, to the nearest, as MEMBER's
+ * `moneyWhole` writes a computed share. Only the words round: every figure the room computes from keeps its cents. PURE.
+ */
+export function wholeMinor(minor: number, currency: string): number {
+  if (!Number.isFinite(minor)) return minor;
+  const unit = 10 ** exponentOf(currency);
+  return Math.round(minor / unit) * unit;
+}
+
+/**
+ * Walk 3 (W29): a figure still needed (cash still needed, a place's share of it, what accept all still has to gather) in
+ * whole units, rounded UP, so the room never reads less than is still needed. PURE.
+ */
+export function wholeUpMinor(minor: number, currency: string): number {
+  if (!Number.isFinite(minor)) return minor;
+  const unit = 10 ** exponentOf(currency);
+  return Math.ceil(minor / unit) * unit;
+}
+
 export function useCrowdpoolWords(currency: string) {
   const { t, i18n } = useLingui();
   const locale = i18n.locale || "en";
   const money = (minor: number) =>
     currency ? roomMoney(minor, currency, locale) : t({ message: `${minor} (no currency set yet)`, context: "the Store, Crowdpool: an amount before the campaign has a currency" });
+  /** W29: a summary figure in whole units, to the nearest; a figure still needed in whole units, rounded up. */
+  const whole = (minor: number) => (currency ? money(wholeMinor(minor, currency)) : money(minor));
+  const wholeUp = (minor: number) => (currency ? money(wholeUpMinor(minor, currency)) : money(minor));
   const count = (n: number) => n.toLocaleString(locale);
   /** A calendar day (YYYY-MM-DD, already the village's), written the site's way. */
   const day = (iso: string) => dayText(iso, locale);
@@ -126,15 +149,15 @@ export function useCrowdpoolWords(currency: string) {
     const words: Record<AcceptAllCode, () => string> = {
       NOTHING_SHORTLISTED: () => t({ message: "Nothing is shortlisted yet.", context: "the Store, Crowdpool: why accept all is shut" }),
       VALUE_FLOOR_NOT_MET: () => {
-        const have = money(f.valueHave);
-        const floor = money(f.valueFloor);
-        const gap = money(Math.max(0, f.valueFloor - f.valueHave));
+        const have = whole(f.valueHave);
+        const floor = whole(f.valueFloor);
+        const gap = wholeUp(Math.max(0, f.valueFloor - f.valueHave));
         return t({ message: `Shortlisted value is ${have}, ${gap} short of the value floor of ${floor}.`, context: "the Store, Crowdpool: why accept all is shut" });
       },
       CASH_FLOOR_NOT_MET: () => {
-        const have = money(f.cashHave);
-        const floor = money(f.cashFloor);
-        const gap = money(Math.max(0, f.cashFloor - f.cashHave));
+        const have = whole(f.cashHave);
+        const floor = whole(f.cashFloor);
+        const gap = wholeUp(Math.max(0, f.cashFloor - f.cashHave));
         return t({ message: `Shortlisted cash is ${have}, ${gap} short of the cash floor of ${floor}.`, context: "the Store, Crowdpool: why accept all is shut" });
       },
       SHORTLISTED_OFFER_REFUSED: () => t({ message: "A shortlisted offer fails its own checks. Its card says which.", context: "the Store, Crowdpool: why accept all is shut" }),
@@ -445,7 +468,7 @@ export function useCrowdpoolWords(currency: string) {
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, moneyInState, moneyInStateOther, issueBusy, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
+  return { locale, money, whole, wholeUp, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, moneyInState, moneyInStateOther, issueBusy, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;
