@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: how long backups keep an earlier copy, 2026-12-14
+msgctxt "NotifyPrefsPanel, the erasure promise: how long backups keep an earlier copy"
+msgid "Backups keep an earlier copy for up to {BACKUP_COPY_DAYS} days, then that goes too."
+msgstr "Las copias de seguridad guardan una copia anterior hasta {BACKUP_COPY_DAYS} días, y después también se borra."

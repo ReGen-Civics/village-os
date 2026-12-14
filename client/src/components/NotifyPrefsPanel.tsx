@@ -3,6 +3,7 @@
  * event family, the global email switch, and the two Law-8968 surfaces —
  * export everything, or leave and be anonymized.
  */
+import { BACKUP_COPY_DAYS } from "@shared/backupRetention";
 import GuideDataSection from "@/components/guide/GuideDataSection";
 import { useEffect, useRef, useState } from "react";
 import { useLingui, Trans } from "@lingui/react/macro";
@@ -467,6 +468,12 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
               scrubbed everywhere. The village's shared history (settlements, quest
               records) keeps its numbers, without your name on them. This cannot be undone.
             </Trans></p>
+            {/* How long backups keep an earlier copy (the lead, 14 Dec 2026; shared/backupRetention.ts), once that number is set. */}
+            {BACKUP_COPY_DAYS != null && BACKUP_COPY_DAYS > 0 ? (
+              <p className="text-xs text-destructive mb-2" data-backup-days={BACKUP_COPY_DAYS}>
+                {t({ message: `Backups keep an earlier copy for up to ${BACKUP_COPY_DAYS} days, then that goes too.`, context: "NotifyPrefsPanel, the erasure promise: how long backups keep an earlier copy" })}
+              </p>
+            ) : null}
             {holdings && (holdings.held.length > 0 || holdings.cash.length > 0) && (
               <div className="mb-3 rounded-lg border border-destructive/40 bg-card p-3" aria-label={t({ message: "What you still hold here", context: "NotifyPrefsPanel, aria-label" })} role="group">
                 <p className="text-xs font-semibold text-card-foreground mb-1"><Trans context="NotifyPrefsPanel, p">What you still hold here</Trans></p>
