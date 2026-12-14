@@ -69,6 +69,7 @@ import {
   needsValuation,
   OFFER_STATES,
   offerValue,
+  partCounts,
   preferenceQueue,
   publicTally,
   settingsProblems,
@@ -123,7 +124,7 @@ import {
 } from "../repos/crowdpool";
 import {
   acceptAddOnIf,
-  agreePartValue,
+  agreePartValueIf,
   answerAddOn,
   proposePartValue,
   secondKeyPartValue,
@@ -363,6 +364,17 @@ function campaignSummary(c: CampaignRecord) {
  */
 export function valueLockedAtConfirm(state: OfferState, part: Pick<OfferPart, "addOn">): boolean {
   return inTier(state, "confirmed") && part.addOn !== "pending";
+}
+
+/**
+ * K36 b: between acceptance and the person's yes, a part that counts (every core part, and an add-on once accepted:
+ * the contract's `partCounts`) may have its value changed, which moves the value version (K35), but never cleared. A
+ * cleared part would wait for valuation, and the yes would then lock it unvalued for good (ADV round 4). A waiting or
+ * declined add-on counts for nothing yet, so its figure stays the steward's to clear, as K32 leaves it open. Pure; the
+ * route runs it on the offer as it stands under the offer's lock.
+ */
+export function valueRequiredAfterAccept(state: OfferState, part: OfferPart, valueMinor: number | null): boolean {
+  return valueMinor === null && state === "accepted" && partCounts(part);
 }
 
 /** Why a steward may not accept an add-on now, as the route answers it; null when they may. */
@@ -938,7 +950,20 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-proposed", actorRole: "steward", note: String(v) }, deps.now());
         return res.status(202).json({ ...(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!)), secondKeyNeeded: true });
       } else {
-        if (!(await agreePartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
+        // K36 b: judged on the offer as it stands under its lock, so a clear meets an acceptance that landed meanwhile.
+        const agreed = await agreePartValueIf(
+          pool(),
+          rec.offer.id,
+          part.id,
+          v,
+          actor,
+          (fresh) => {
+            const p = fresh.offer.parts.find((x) => x.id === part.id);
+            return p && valueRequiredAfterAccept(fresh.offer.state, p, v) ? ("VALUE_REQUIRED_AFTER_ACCEPT" as const) : null;
+          },
+          deps.now(),
+        );
+        if (!agreed.ok) return agreed.refusal ? no(res, 409, agreed.refusal, { state: "accepted", partId: part.id }) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, deps.now());
         await tellIfValueMoved(campaign, rec, part.id);
       }

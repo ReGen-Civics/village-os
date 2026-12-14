@@ -267,6 +267,14 @@ export const VALUE_OPEN =
   TIER_STATES.confirmed.map((st) => `'${st}'`).join(", ") +
   ")))";
 
+/**
+ * K36 b: on an accepted offer, a part that counts (a core part, or an add-on once accepted: the contract's
+ * `partCounts`) is never cleared; its value may only change. Appended to the agreed-value write when it clears, so
+ * every caller holds the line, as VALUE_OPEN does for K32: the update finds no row and answers false.
+ */
+export const VALUE_CLEARABLE =
+  "AND (`add_on` IN ('pending', 'declined') OR NOT EXISTS (SELECT 1 FROM `crowdpool_offers` o WHERE o.`id` = `crowdpool_offer_parts`.`offer_id` AND o.`state` = 'accepted'))";
+
 /** A part added after acceptance, waiting for a steward's answer (research REC-18). False when its id is taken. */
 export async function addOnPart(db: Db, offerId: string, part: OfferPart, now: Date = new Date()): Promise<boolean> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM `crowdpool_offer_parts` WHERE `offer_id` = ?", [offerId]);
@@ -327,14 +335,44 @@ async function underOfferLock<T>(db: Db, offerId: string, fn: (conn: Db) => Prom
   return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
 }
 
-/** A steward's agreed value for a part (null clears it). Cash is never agreed: it counts at face. */
+/** The agreed-value write itself, on a connection whose caller already holds the offer's lock. */
+async function writeAgreedValue(conn: Db, offerId: string, partId: string, valueMinor: number | null, by: string, now: Date): Promise<boolean> {
+  const [r] = await conn.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " +
+      VALUE_OPEN +
+      (valueMinor === null ? " " + VALUE_CLEARABLE : ""),
+    [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
+  );
+  return r.affectedRows > 0;
+}
+
+/** A steward's agreed value for a part (null clears it, never on an accepted offer's counted part: K36 b). Cash is never agreed: it counts at face. */
 export async function agreePartValue(db: Db, offerId: string, partId: string, valueMinor: number | null, by: string, now: Date = new Date()): Promise<boolean> {
+  return underOfferLock(db, offerId, (conn) => writeAgreedValue(conn, offerId, partId, valueMinor, by, now));
+}
+
+/**
+ * K36 b: `agreePartValue` judged first by `refuse` on the offer as it stands once its lock is held, so an offer that
+ * was accepted after the steward's read is seen (a clear is then refused, and the yes never meets a part a steward
+ * emptied after acceptance). `{ ok: false, refusal: null }` when the write found no row (VALUE_OPEN, cash, no part)
+ * or the offer is gone. `read` is the store's own `offerById`; a test hands in its own.
+ */
+export async function agreePartValueIf<R>(
+  db: Db,
+  offerId: string,
+  partId: string,
+  valueMinor: number | null,
+  by: string,
+  refuse: (fresh: OfferRecord) => R | null,
+  now: Date = new Date(),
+  read: (conn: Db, id: string) => Promise<OfferRecord | null> = offerById,
+): Promise<{ ok: true } | { ok: false; refusal: R | null }> {
   return underOfferLock(db, offerId, async (conn) => {
-    const [r] = await conn.query<ResultSetHeader>(
-      "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " + VALUE_OPEN,
-      [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
-    );
-    return r.affectedRows > 0;
+    const fresh = await read(conn, offerId);
+    if (!fresh) return { ok: false as const, refusal: null };
+    const refusal = refuse(fresh);
+    if (refusal !== null) return { ok: false as const, refusal };
+    return (await writeAgreedValue(conn, offerId, partId, valueMinor, by, now)) ? { ok: true as const } : { ok: false as const, refusal: null };
   });
 }
 
