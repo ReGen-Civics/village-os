@@ -43,6 +43,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.95 (2026-12-14)
+
+### What changed for your village
+
+- **An applicant follows every offer and counter-offer from their profile.** "Offers and replies" opens from their next-step card and from each confirmed application on the visitor page. Newest first, it shows what they proposed, each offer the village made (with what each setting said before it), and each reply they gave. Above the list it says what waits on whom: on them (with a link to answer), on the village, agreed, or decided. No decider's name appears, and amounts reach only the applicant's own doors.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. It reads what the application already holds.
+
+---
+
 ## 1.4.94 (2026-12-14)
 
 ### What changed for your village
