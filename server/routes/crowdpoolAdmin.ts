@@ -204,7 +204,7 @@ export function categoryDescriptionFrom(raw: unknown): { ok: true; description: 
  * body at all. Pure.
  */
 export function descriptionEditOf(body: unknown): { ok: true; description: string | null } | { ok: false; code: "BAD_BODY" } | { ok: false; code: "BAD_DESCRIPTION"; reason: DescriptionRefusal } {
-  if (!body || typeof body !== "object" || Array.isArray(body) || !("description" in body)) return { ok: false, code: "BAD_BODY" };
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, code: "BAD_BODY" };
   const raw = (body as Record<string, unknown>).description;
   if (raw === null) return { ok: true, description: null };
   if (typeof raw !== "string") return { ok: false, code: "BAD_BODY" };
