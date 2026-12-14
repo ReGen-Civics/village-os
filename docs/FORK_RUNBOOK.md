@@ -2225,6 +2225,8 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 
 - Nothing for a village to set: it runs in CI only, against its own scratch database, and the server it boots reads no new variable. Its `REHEARSAL_*` variables (base URL, port, database server, scratch schema, the folder holding Playwright and axe-core) belong to the runner and are listed in `docs/REHEARSAL.md`; its seed (`scripts/rehearsal/seed.mjs`) builds a made-up example village through the founder's own routes and never touches a real one. A fork that keeps the workflow gets it nightly with no setup.
 
+- The roles rehearsal village (2026-12-10, a laptop only, never a deploy): `scripts/rehearsal/roles-village.mjs` reads `REHEARSAL_DB_SERVER`, `REHEARSAL_SCHEMA` (default `village_rehearsal_roles`) and `REHEARSAL_PORT` (default 5872); `scripts/rehearsal/roles-snapshot.mjs` reads `ROLES_SOURCE_PASS` or `ROLES_SOURCE_COOKIE` to read a village's public roles past its entrance, GET only. Nothing for a village to set; `docs/REHEARSAL.md` is the guide.
+
 ## The five archetypes as roots (2026-11-11, no migration)
 
 - Nothing to set. The boot seed (`seedEconomy`) now also moves a class still holding a name the platform retired ("The Catalyst", "The Spaceholder") to the new one, and only when nobody has made that class their own (`customized = 0`); a typed name is never touched. Roots on quests are set in Admin, Quests, "Roots it grows from" (`PUT /api/admin/quests/:id/roots`), one to three per quest; roles keep `archetypes` on `PUT /api/admin/org/roles/:id`, now capped at three. The rules are in `shared/archetypeRoots.ts`.
@@ -2315,3 +2317,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 ## The builders' desk for Fixes & features (2026-12-04)
 
 - No env var. One optional desk key, typed by the founder under Admin, Integrations, **Fixes & features desk key** (sealed slot `fix_desk_token`, no host variable). It is a long phrase the founder makes up, 32 characters or more; a shorter one, or one starting `vat_`, is refused at save. A builder the founder trusts sends it to the `/api/fix-desk` routes, which stay closed while no key is set or the dial `feedback.fix_desk` is off. Three jobs, `fix-desk-claims` (hourly), `fix-desk-live` (due every 15 minutes, and once about 20 seconds after each boot) and `fix-desk-watch` (hourly, section 7c: a live fix whose page's browser errors rose is shown on the Fire's board as needing a person; no env var, nothing to provision). docs/FIX_DESK_SPEC.md section 8.
+
+## Credits that expire each month (migration 0465, 2026-12-08)
+
+- No env var. Migration 0465 adds `tokens.expiry_policy` and the system accounts `sys:usage-mint` and `sys:usage-expired` at boot. One game variable, off (Admin, Game Mechanics, Ledger): `ledger.usage_expiry_on` runs the hourly `usage-credit-expiry` job, which expires at each month's start, in the village's season timezone, what members held of any token marked "Expires each month" (Admin, Tokens, on a credit token before its first movement, with sending closed). Ventures' balances never expire.

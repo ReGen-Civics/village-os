@@ -20,7 +20,8 @@ import type { UploadedFile } from "./proposalFiles";
 import { registerUploadRoot, uploadedFilePath } from "./uploadDisk";
 
 /** Which list of the application a part belongs to, as the multipart route names its fields. */
-export const PART_KINDS = ["files", "voice", "clips"] as const;
+/** `photo` is the applicant's one photo (shared/applicantPhoto.ts, the lead, 8 Dec 2026). */
+export const PART_KINDS = ["files", "voice", "clips", "photo"] as const;
 export type PartKind = (typeof PART_KINDS)[number];
 
 export const isPartKind = (v: unknown): v is PartKind => typeof v === "string" && (PART_KINDS as readonly string[]).includes(v);
@@ -64,7 +65,7 @@ export async function stagePart(incoming: string, file: { path: string; size: nu
 export function partIdsOf(raw: unknown): Record<PartKind, string[]> {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const list = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x)) : []);
-  return { files: list(o.files), voice: list(o.voice), clips: list(o.clips) };
+  return { files: list(o.files), voice: list(o.voice), clips: list(o.clips), photo: list(o.photo) };
 }
 
 /**
@@ -75,7 +76,7 @@ export function partIdsOf(raw: unknown): Record<PartKind, string[]> {
 export async function resolveParts(incoming: string, ids: Record<PartKind, string[]>): Promise<Record<PartKind, UploadedFile[]> | null> {
   const dir = partsDir(incoming);
   const seen = new Set<string>();
-  const out: Record<PartKind, UploadedFile[]> = { files: [], voice: [], clips: [] };
+  const out: Record<PartKind, UploadedFile[]> = { files: [], voice: [], clips: [], photo: [] };
   for (const kind of PART_KINDS) {
     for (const id of ids[kind]) {
       if (!PART_ID.test(id) || seen.has(id)) return null;

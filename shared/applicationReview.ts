@@ -68,7 +68,7 @@ export function kindOfRef(ref: unknown): ApplicationKind | null {
  * yes or no, in the detail), `refs_asked` (references were asked for) and
  * `refs_given` (the applicant gave them). Each fits the column's 16 characters.
  */
-export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "unbooked", "wrote", "reopened", "reissued", "ref_claimed", "to_village"] as const;
+export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "unbooked", "wrote", "reopened", "reissued", "ref_claimed", "to_village", "offline_to", "offline_undo"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
 export const STEP_WORDS: Record<StepKind, string> = {
@@ -106,6 +106,11 @@ export const STEP_WORDS: Record<StepKind, string> = {
   ref_claimed: "Reference claimed",
   // A member's application put to the village's vote (actor: who put it). The ballot itself decides; this says who asked.
   to_village: "Put to the village",
+  // MOVED ON, DONE OFFLINE (the lead, 11 Dec 2026): a decider moved the application straight to Agreement because the
+  // steps before were done offline (subject the round "1", "2"...; detail {from, to, skipped}; actor: who). No letter.
+  offline_to: "Moved on, done offline",
+  // That move undone (subject the round it undoes; actor: who). The steps before read as they really stand again.
+  offline_undo: "Offline move undone",
 };
 
 /** The setting that puts our review before the conversations. Read at confirm and kept on the application. */

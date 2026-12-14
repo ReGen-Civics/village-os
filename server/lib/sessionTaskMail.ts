@@ -306,10 +306,10 @@ export async function sendTaskEmails(
     const title = TASK_NOTICES.unheld(s.title, seatName.get(r.ownerSeatId ?? "") ?? TASK_COPY.seatUnnamed);
     const key = `session-task-unheld:${r.entryId}:${opts.sendNo}`;
     try {
-      await deps.notifyAdmins("session_task_unheld", title, key, link);
+      await deps.notifyAdmins("session_task_unheld", title, key, link, undefined, { words: { key: "session.taskUnheld", params: { sessionTitle: s.title, seatName: seatName.get(r.ownerSeatId ?? "") ?? TASK_COPY.seatUnnamed } } });
       if (facilitator) {
         const userId = String(facilitator.user_id);
-        await deps.notify({ userId, type: "session_task_unheld", title, link, dedupeKey: `${key}:${userId}` });
+        await deps.notify({ userId, type: "session_task_unheld", title, link, dedupeKey: `${key}:${userId}`, words: { key: "session.taskUnheld", params: { sessionTitle: s.title, seatName: seatName.get(r.ownerSeatId ?? "") ?? TASK_COPY.seatUnnamed } } });
       }
     } catch (e) {
       console.error(`[sessions] nobody was told task ${r.entryId} sits with an empty role`, e);

@@ -1,13 +1,14 @@
 /**
- * A notice drawn from its stored words (noticeWords.ts). Every key in shared/noticeKeys.ts has words here, and its
- * English, with sample values, is exactly what its producer writes, so the bell in English and the bell in
- * Spanish say the same thing.
+ * A notice drawn from its stored words (noticeWords.ts). Every key has words here. The four written by hand
+ * (shared/noticeKeys.ts HAND_NOTICE_KEYS) have their English, with sample values, held to what their producer's helper
+ * writes below; every other key is held to its producer's own source by noticeKeys.gate.test.ts. Either way the bell in
+ * English and the bell in Spanish say the same thing.
  */
 import path from "node:path";
 import { setupI18n, type MessageDescriptor } from "@lingui/core";
 import { formatter } from "@lingui/format-po";
 import { describe, expect, it } from "vitest";
-import { NOTICE_KEYS, cleanParams, type NoticeKey, type NoticeParams } from "@shared/noticeKeys";
+import { HAND_NOTICE_KEYS, NOTICE_KEYS, cleanParams, type NoticeKey, type NoticeParams } from "@shared/noticeKeys";
 import { planOpenCopy, planReminderCopy } from "@shared/seasonPlans";
 import { seasonReminderCopy } from "../../../server/lib/seasonReminders";
 // @ts-expect-error - scripts/ is untyped JavaScript, deliberately outside tsconfig
@@ -38,7 +39,10 @@ const SAMPLES: Array<{ key: NoticeKey; params: NoticeParams; english: { title: s
 describe("every notice key has the bell's words for it", () => {
   it("each key in shared/noticeKeys.ts is here, and nothing else", () => {
     expect(Object.keys(NOTICE_KEY_WORDS).sort()).toEqual(Object.keys(NOTICE_KEYS).sort());
-    expect([...new Set(SAMPLES.map((s) => s.key))].sort(), "give every key a sample above").toEqual(Object.keys(NOTICE_KEYS).sort());
+  });
+
+  it("each key written by hand has a sample (every other key is proved from its producer's source, noticeKeys.gate.test.ts)", () => {
+    expect([...new Set(SAMPLES.map((s) => s.key))].sort(), "give every hand key a sample above").toEqual(Object.keys(HAND_NOTICE_KEYS).sort());
   });
 
   it("in English says word for word what the producer writes", () => {

@@ -9,6 +9,7 @@ import {
   safeFileName,
   safeHttpsUrl,
   sniffProposalFile,
+  withoutTrailingEncodedSpace,
 } from "./proposalAttachments";
 
 const bytes = (...b: number[]) => Uint8Array.from(b);
@@ -55,6 +56,28 @@ describe("a proposal's links (Rye, 10 Nov 2026)", () => {
   it("reads stored links back safely, dropping any that would not pass today", () => {
     expect(linksOf([{ label: "ok", url: "https://a.example.org/" }, { label: "bad", url: "javascript:x" }, "junk"])).toEqual([{ label: "ok", url: "https://a.example.org/" }]);
     expect(linksOf("nope")).toEqual([]);
+  });
+});
+
+describe("an encoded line break pasted on a link's end (the lead, 11 Dec 2026: Google answered 400)", () => {
+  const LIVE = "https://drive.google.com/drive/folders/16IhM5hCbqyFYclpz8-Y38fOQJnaGtMIN%0A";
+  const CLEAN = "https://drive.google.com/drive/folders/16IhM5hCbqyFYclpz8-Y38fOQJnaGtMIN";
+
+  it("the exact link from the live page saves clean, and a stored one reads back clean with no data change", () => {
+    expect(parseProposalLinks([{ label: "Portfolio", url: LIVE }])).toEqual({ ok: true, links: [{ label: "Portfolio", url: CLEAN }] });
+    expect(linksOf([{ label: "Portfolio", url: LIVE }])).toEqual([{ label: "Portfolio", url: CLEAN }]);
+  });
+
+  it("any run of encoded whitespace or control characters at the end comes off, in any case", () => {
+    for (const tail of ["%0a", "%0D%0A", "%09", "%20", "%0A%20%0d", "%7F", "%00"]) expect(linksOf([{ label: "x", url: `${CLEAN}${tail}` }])[0]?.url, tail).toBe(CLEAN);
+    expect(withoutTrailingEncodedSpace(`${CLEAN}%0A `)).toBe(CLEAN);
+  });
+
+  it("CONTROL: encoded characters anywhere else stay exactly as they were", () => {
+    const mid = "https://example.org/my%20folder/file%0Aname.pdf?q=a%20b";
+    expect(linksOf([{ label: "x", url: mid }])).toEqual([{ label: "x", url: mid }]);
+    // %2F (an encoded slash) at the end is a real character, not whitespace.
+    expect(linksOf([{ label: "x", url: "https://example.org/a%2F" }])[0].url).toBe("https://example.org/a%2F");
   });
 });
 

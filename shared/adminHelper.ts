@@ -17,8 +17,14 @@
  * number and information so they can tell me if I ask for it and help me
  * process the MANY applications"), the applications the person asking may open,
  * exactly as the Gate shows them to that person, without any voice, score or
- * vote (server/lib/guideApplications.ts). She tells and helps; she never ranks,
- * scores, selects or recommends anyone, and never writes. Never interview
+ * vote (server/lib/guideApplications.ts). Since Rye's word of 11 Dec 2026
+ * ("Also be able to scan mine and other members' comments with Scarlet and help
+ * do the follow-ups that we mention in there"), the members' comments on those
+ * same applications too, as the Gate shows them to that person
+ * (server/lib/guideComments.ts). She tells and helps; she never ranks, scores,
+ * selects or recommends anyone. She writes nothing herself: she PREPARES an act
+ * on an application and the person presses Approve, which runs it as them
+ * through the page's own route (shared/guideActs.ts). Never interview
  * scores, role terms or pay, or any other person's details: the server's tool
  * layer refuses those reads by name (`DENIED_READS`, server/routes/adminHelper.ts),
  * and the dial search below leaves out every money and selection dial.
@@ -55,6 +61,7 @@
  */
 import { VARIABLES_BY_KEY, validateVariable, withheldFromPublic, type VariableDef } from "./gameVariables";
 import { legacyChoice } from "./choiceValue";
+import type { HelperActCard } from "./guideActs";
 
 /** One page of Admin as the panel saw it in the nav. */
 export interface HelperTab {
@@ -186,6 +193,13 @@ export interface HelperAnswer {
   advice?: HelperAdvice | null;
   /** What a press that is a person's alone would do, said before it. Only ever sent while the village's dock is on. */
   press?: HelperPress | null;
+  /**
+   * Acts on applications she prepared, each for the person to Approve, Edit or Skip (Rye, 11 Dec 2026;
+   * shared/guideActs.ts). Only ever sent while the village's dock is on, and never to an agent account or the connector.
+   */
+  acts?: HelperActCard[];
+  /** Why an act she prepared was not drawn as a card, in plain words, one per act. */
+  actsRefused?: string[];
 }
 
 /**

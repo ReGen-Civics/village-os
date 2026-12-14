@@ -276,7 +276,7 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     const cookie = String(res.headers.get("set-cookie")).split(";")[0];
     expect(letters).toHaveLength(1);
     expect(letters[0].html).toMatch(/keep exploring/);
-    expect((await status(cookie)).look).toMatchObject({ needsCode: true, pages: 0, lookPages: 3, lookMs: 3 * 60 * 1000, sentTo: "code@example.org" });
+    expect((await status(cookie)).look).toMatchObject({ needsCode: true, pages: 0, lookPages: 3, lookMs: 3 * 60 * 1000, sentTo: "code@example.org", over: false });
     // Inside the look, the reads are open.
     expect((await call("/api/roles-like", { headers: { Cookie: cookie } })).status).toBe(200);
 
@@ -308,17 +308,37 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     mailOn = true;
     const res = await post("/api/entrance", { name: "Slow Test", email: "slow@example.org", website: "", shownAt: Date.now() - 10_000 });
     const cookie = String(res.headers.get("set-cookie")).split(";")[0];
+    // The clock starts at the first page that counts (rehearsal finding 2).
+    expect((await post("/api/entrance/view", { path: "/about" }, cookie)).status).toBe(204);
     clock = 5 * 60 * 1000;
     // Past the entry checker's short memory of the answer.
     await new Promise((r) => setTimeout(r, 5200));
     const shut = await call("/api/roles-like", { headers: { Cookie: cookie } });
     expect(shut.status).toBe(401);
     expect(((await shut.json()) as { error: string }).error).toBe("code_required");
-    // The way back is still open: the status, and a new code.
-    expect((await status(cookie)).look).toMatchObject({ needsCode: true });
+    // The way back is still open: the status, and a new code. The status says the look is over, so the client asks
+    // nothing the gate would now refuse (lib/entranceStatus.ts pastTheEntrance; QA, 9 Dec 2026).
+    expect(await status(cookie)).toMatchObject({ entered: true, look: { needsCode: true, over: true } });
     expect((await post("/api/entrance/code/resend", {}, cookie)).status).toBe(200);
     clock = 0;
   }, 15_000);
+
+  it("REHEARSAL FINDING 2: the role and apply pages neither count toward the look nor start its clock", async () => {
+    mailOn = true;
+    const res = await post("/api/entrance", { name: "Free Test", email: "free@example.org", website: "", shownAt: Date.now() - 10_000 });
+    const cookie = String(res.headers.get("set-cookie")).split(";")[0];
+    for (const path of ["/roles", "/roles/garden-steward", "/roles/kitchen-steward", "/propose-a-role", "/propose-a-role"]) {
+      expect((await post("/api/entrance/view", { path }, cookie)).status).toBe(204);
+    }
+    expect((await status(cookie)).look).toMatchObject({ pages: 0, over: false });
+    // Time passes on the free pages: the clock has not started.
+    clock = 5 * 60 * 1000;
+    expect((await status(cookie)).look).toMatchObject({ pages: 0, over: false });
+    // CONTROL: the pages that count still close it, one past the three allowed.
+    for (const path of ["/about", "/events", "/stories", "/faq"]) await post("/api/entrance/view", { path }, cookie);
+    expect((await status(cookie)).look).toMatchObject({ pages: 4, over: true });
+    clock = 0;
+  });
 
   it("spends a code after five wrong tries, and asks a moment before sending another", async () => {
     mailOn = true;

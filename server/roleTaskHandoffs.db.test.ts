@@ -158,6 +158,10 @@ describe.skipIf(!configured)("a task handed to a role, on a real schema", () => 
     first = out.body.id;
     expect(notices.map((n) => n.userId).sort()).toEqual(["m-fin1", "m-fin2"]);
     expect(notices.every((n) => n.type === "role_task_handed" && n.title === "For Finance steward: Reconcile the moon's receipts")).toBe(true);
+    // The body and the dedupe key, word for word (`words` rides beside the English and is held by the gate).
+    expect(notices.map((n) => [n.userId, n.body, n.dedupeKey]).sort()).toEqual(
+      ["m-fin1", "m-fin2"].map((u) => [u, "It waits under Waiting on you on your profile. Accept it, suggest a change, or decline it.", `role-task:${first}:handed:${u}`]),
+    );
     const w = await waiting("m-fin1");
     expect(w).toEqual([expect.objectContaining({ id: first, role: "Finance steward", circle: "Operations circle", title: "Reconcile the moon's receipts", note: "The box is in the office.", dueOn: "2099-01-31", from: "Oona", via: "holder", edited: false })]);
     expect(await waiting("m-out")).toEqual([]);
@@ -213,7 +217,7 @@ describe.skipIf(!configured)("a task handed to a role, on a real schema", () => 
     expect(await respond("m-fin1", id, { action: "decline", reason: "That sits with the Land circle." })).toEqual({ status: 200, body: { status: "declined", taskId: null } });
     expect(await respond("m-fin2", id, { action: "accept" })).toEqual({ status: 409, body: { error: HANDOFF_REFUSALS.taken } });
     expect((await sent("m-ops")).find((h) => h.id === id)).toMatchObject({ status: "declined", reason: "That sits with the Land circle." });
-    expect(await bell(handoffDedupeKey(id, "declined"))).toHaveLength(1);
+    expect(await bell(handoffDedupeKey(id, "declined"))).toEqual([{ user_id: "m-ops", type: "role_task_declined", title: "Finance steward declined: Pay the well digger" }]);
   });
 
   it("the sender can take it back while it waits, and nobody is asked any more", async () => {

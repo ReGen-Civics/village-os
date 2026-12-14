@@ -556,6 +556,17 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // 0465, credits lane: usage credits expire at a month's end for the person first given them
+    // (server/lib/usageCredits.ts). Ships off; whether expiry runs by itself is the lead's question 4.
+    key: "ledger.usage_expiry_on",
+    category: "Ledger",
+    label: "Credits marked to expire do expire at month end",
+    description:
+      "When on, at the start of each month in the village's timezone, whatever a member still holds of a token marked \"Expires each month\" in Admin, Tokens moves out of their account and is gone. Only what they held when the month ended is taken. A venture's balance never expires, and a member with a departure open is left for the departure to settle. Off, those credits do not expire. Tokens not marked to expire are never touched.",
+    type: "boolean",
+    default: "false",
+  },
+  {
     key: "ledger.org_service_routing",
     category: "Ledger",
     label: "A venture keeps the seat fees for its own gatherings",
@@ -3070,6 +3081,18 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // The lead, 8 Dec 2026: a neutral, factual note on each application for the people reviewing it, in place of any
+    // AI vote (shared/applicantNote.ts). It ships off; a person turns it on after the privacy review.
+    key: "gate.ai_note",
+    category: "The village's people",
+    label: "A factual AI note on each application, for the people reviewing",
+    criticality: "structural",
+    description:
+      "On, the people reviewing an application see a short factual note beside it: what the applicant wrote against the role card's requirements, each marked stated, not stated or unclear, what is missing, questions to ask in the conversation, and the same facts for everyone proposing for that role, in the order they arrived. It never votes, scores, ranks or recommends, and it reads only the application's own words, never a photo, a link, a voice or anybody's vote. Applicants never see it. Off, no note is written and none is shown.",
+    type: "boolean",
+    default: "false",
+  },
+  {
     // The lead, 1 Dec 2026: the role proposal form's one tick for the village's letters (shared/proposalLettersYes.ts).
     key: "proposals.letters_tick",
     category: "The village's people",
@@ -3378,6 +3401,24 @@ export const VARIABLES: VariableDef[] = [
     label: "Where the way to stay close is",
     description:
       "A page of this site, such as /resident, or an https address. Used only when the way to stay close has a name.",
+    type: "text",
+    default: "",
+  },
+  {
+    key: "org.letter_gathering",
+    category: "The village's people",
+    label: "A gathering to invite people to",
+    description:
+      "The gathering the not-invited and declined letters invite people to, said after \"Join\", such as \"our weekly Wednesday potluck\". Leave it empty and the letters say \"Come to one of our events\".",
+    type: "text",
+    default: "",
+  },
+  {
+    key: "org.letter_events_link",
+    category: "The village's people",
+    label: "Where the letters point for events",
+    description:
+      "An https address the not-invited and declined letters give for events, such as the village's own events page on another site. Leave it empty and they point to this site's events page while it is public.",
     type: "text",
     default: "",
   },

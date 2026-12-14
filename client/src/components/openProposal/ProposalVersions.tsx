@@ -10,17 +10,19 @@ import { EYEBROW, H2, HINT, LABEL } from "@/components/journey/look";
 import type { ProposalVersion } from "@shared/proposalRefine";
 import { useDayWords } from "@/components/openProposal/ConversationNotes";
 
-export default function ProposalVersions({ versions, current }: { versions: ProposalVersion[]; current: { why: string; aim: string } | null }) {
-  const { t, i18n } = useLingui();
+/**
+ * The words for a list of stored times. ONE CLOCK (QA round 3): the notes beside these are dated in UTC (useDayWords), so
+ * the list is grouped and said in UTC too. A stored time is an ISO instant, so its first 10 and 16 characters are its UTC
+ * day and minute. The day; the time as well when another entry shares that day, with seconds when it shares the minute.
+ * Shared by the proposal's earlier versions and the applicant's edits (ProposalEdits.tsx).
+ */
+export function useWhenWords(ats: readonly string[]): (at: string) => string {
+  const { i18n } = useLingui();
   const day = useDayWords();
-  if (!versions.length) return null;
-  // ONE CLOCK (QA round 3): the notes beside these are dated in UTC (useDayWords), so the versions are grouped and
-  // said in UTC too. A stored time is an ISO instant, so its first 10 and 16 characters are its UTC day and minute.
   const twice = (keys: string[]) => new Set(keys.filter((k, i) => keys.indexOf(k) !== i));
-  const sharedDay = twice(versions.map((v) => v.at.slice(0, 10)));
-  const sharedMinute = twice(versions.map((v) => v.at.slice(0, 16)));
-  /** The day; the time as well when another version shares that day, with seconds when it shares the minute. */
-  const when = (at: string): string => {
+  const sharedDay = twice(ats.map((at) => at.slice(0, 10)));
+  const sharedMinute = twice(ats.map((at) => at.slice(0, 16)));
+  return (at: string): string => {
     if (!sharedDay.has(at.slice(0, 10))) return day(at);
     const d = new Date(at);
     if (Number.isNaN(d.getTime())) return day(at);
@@ -35,6 +37,12 @@ export default function ProposalVersions({ versions, current }: { versions: Prop
       timeZoneName: "short",
     });
   };
+}
+
+export default function ProposalVersions({ versions, current }: { versions: ProposalVersion[]; current: { why: string; aim: string } | null }) {
+  const { t } = useLingui();
+  const when = useWhenWords(versions.map((v) => v.at));
+  if (!versions.length) return null;
   return (
     <section className="mt-6 min-w-0" aria-labelledby="proposal-versions-heading" data-walk-proposal-versions="">
       <p className={EYEBROW}>{t({ message: "The proposal", context: "proposal versions: the kicker" })}</p>

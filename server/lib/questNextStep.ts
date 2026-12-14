@@ -21,6 +21,7 @@ import { nextStepFor, type NextStepInput, type ResolvedNextStep } from "../../sh
 import { holderFirstName } from "../../shared/roleHolderLabel";
 import { listOrgAssignments, listOrgRoles, type LapseContext } from "./orgChart";
 import type { CrewWithMembers } from "./crews";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export interface PlaceStewardRead {
   roleId: string | null;
@@ -110,7 +111,7 @@ export function makeQuestNextStep(deps: QuestNextStepDeps) {
  * is opened (III.2), never written into stored text. Both claim doors ring it.
  */
 export async function bellQuestClaimed(
-  notify: (input: { userId: string; type: string; title: string; body: string; link: string; dedupeKey: string }) => Promise<unknown>,
+  notify: (input: { userId: string; type: string; title: string; body: string; link: string; dedupeKey: string; words?: NoticeWordsRef | null }) => Promise<unknown>,
   userId: string,
   claimId: string,
   quest: { id: string; title: string },
@@ -123,6 +124,7 @@ export async function bellQuestClaimed(
       body: "Your next step, who to talk to and your crew link are on the quest.",
       link: `/quests/${encodeURIComponent(quest.id)}`,
       dedupeKey: `quest_claimed:${claimId}`,
+      words: { key: "quest.claimTaken", params: { title: quest.title } },
     });
   } catch (bell) {
     console.error(`[quests] claim ${claimId}: the claim bell did not send`, bell);

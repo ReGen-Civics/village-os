@@ -313,3 +313,34 @@ describe("page wording is not a power (content and FAQ section names)", () => {
     expect(open("/api/admin/content/agent-1")).toMatchObject({ ok: false, code: "always_a_person" });
   });
 });
+
+describe("a role's id is its name, not a power (the role editor's save)", () => {
+  // 9 Dec 2026: the connector refused the Events & Gatherings Steward's card words for the "steward" in its id.
+  const SAVE: AgentAdminPathsDoc = { paths: [{ method: "POST", path: "/api/org/role-edit/:id", confirm: "person", label: "Role editor" }] };
+  const listedAs = (m: string, p: string): AgentAdminPathsDoc => ({ paths: [{ method: m as any, path: p, confirm: "person", label: "x" }] });
+
+  it("opens the save for a role whose id carries a power word", () => {
+    for (const id of ["events-gatherings-steward", "governance-facilitator", "power-holder", "override-keeper", "badge-maker"]) {
+      const p = `/api/org/role-edit/${id}`;
+      expect(alwaysAPerson("POST", p, "agent-1"), p).toBeNull();
+      expect(adminRequestDecision("POST", p, SAVE, "agent-1"), p).toMatchObject({ ok: true, leadApproved: "role_edit" });
+    }
+  });
+
+  it("blanks only that one segment: the editor's other routes and every look-alike keep the whole-path reading", () => {
+    for (const [m, p] of [
+      ["POST", "/api/org/role-edit/events-gatherings-steward/import"],
+      ["POST", "/api/org/role-edit/events-gatherings-steward/history/d-1/revert"],
+      ["POST", "/api/org/role-edit/r-1/steward"],
+      ["POST", "/api/org/role-editsteward/x"],
+      ["POST", "/api/admin/role-edit/events-gatherings-steward"],
+    ])
+      expect(adminRequestDecision(m, p, listedAs(m, p), "agent-1"), `${m} ${p}`).toMatchObject({ ok: false, code: "always_a_person" });
+  });
+
+  it("leaves the other rules reading the whole path on the save", () => {
+    // Money, secrets and the agent's own account are still read off the id.
+    expect(adminRequestDecision("POST", "/api/org/role-edit/treasury-steward", SAVE, "agent-1")).toMatchObject({ ok: false, code: "always_a_person" });
+    expect(adminRequestDecision("POST", "/api/org/role-edit/agent-1", SAVE, "agent-1")).toMatchObject({ ok: false, code: "always_a_person" });
+  });
+});

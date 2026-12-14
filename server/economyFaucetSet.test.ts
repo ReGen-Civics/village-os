@@ -47,6 +47,7 @@ const SEEDED_FAUCETS = [
   "sys:gratitude-pool",
   "sys:library-mint",
   "sys:mint",
+  "sys:usage-mint", // 0465: usage credits
   "sys:voice-mint",
 ];
 

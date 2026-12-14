@@ -48,6 +48,21 @@ describe("the front door's reads", () => {
     expect(asked).toHaveLength(5);
   });
 
+  it("a device that entered but whose short look is over asks nothing past it: each read would be a 401 code_required (QA, 9 Dec 2026)", async () => {
+    document.cookie = "vos_gate=1; path=/";
+    status = { required: true, entered: true, siteKey: null, look: { needsCode: true, startedAt: 0, pages: 4, lookMs: 180000, lookPages: 3, sentTo: "a@example.org", over: true } };
+    const a = await readAreas(ALL_PUBLIC);
+    expect(asked).toEqual(["/api/entrance"]);
+    expect(a).toEqual({ exampleModules: null, places: false, campaigns: false, events: false });
+  });
+
+  it("CONTROL: the same device still inside its look reads as an entered one", async () => {
+    document.cookie = "vos_gate=1; path=/";
+    status = { required: true, entered: true, siteKey: null, look: { needsCode: true, startedAt: 0, pages: 1, lookMs: 180000, lookPages: 3, sentTo: "a@example.org", over: false } };
+    await readAreas(ALL_PUBLIC);
+    expect(asked).toHaveLength(5);
+  });
+
   it("an entrance whose status cannot be read asks nothing past it", async () => {
     document.cookie = "vos_gate=1; path=/";
     status = null;

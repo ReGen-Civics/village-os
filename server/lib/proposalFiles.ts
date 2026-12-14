@@ -30,6 +30,7 @@ import {
   type ProposalFileKind,
 } from "../../shared/proposalAttachments";
 import { VOICE_CLIP_MAX_BYTES, VOICE_NOTES_MAX, VOICE_NOTE_ID, VOICE_NOTE_MAX_BYTES, VOICE_WORDS, voiceNoteKind, type SentClip, type VoiceClip, type VoiceNote, type VoiceNoteKind } from "../../shared/voiceNotes";
+import { APPLICANT_PHOTO_MAX_BYTES, PHOTO_WORDS, sniffApplicantPhoto, type ApplicantPhoto, type ApplicantPhotoKind } from "../../shared/applicantPhoto";
 import { uploadedFilePath } from "./uploadDisk";
 import { refusalWords } from "./refuse";
 
@@ -182,6 +183,37 @@ export async function readProposalFile(root: string, proposalId: string, file: P
   return crypto.createHash("sha256").update(bytes).digest("hex") === file.sha256 ? bytes : null;
 }
 
+/**
+ * THE APPLICANT'S PHOTO (the lead, 8 Dec 2026; shared/applicantPhoto.ts): at most one, a WebP, PNG or JPEG by its own
+ * bytes, kept in the proposal's own folder as `ph-<16 hex>.<kind>`, so it goes with the folder exactly as the files do.
+ */
+export async function checkApplicantPhoto(photos: readonly UploadedFile[]): Promise<{ ok: true; kind: ApplicantPhotoKind | null } | { ok: false; error: string }> {
+  if (!photos.length) return { ok: true, kind: null };
+  if (photos.length > 1) return { ok: false, error: PHOTO_WORDS.photoUnreadable };
+  const size = sizeOf(photos[0]);
+  if (!size) return { ok: false, error: PHOTO_WORDS.photoUnreadable };
+  if (size > APPLICANT_PHOTO_MAX_BYTES) return { ok: false, error: PHOTO_WORDS.photoTooBig };
+  const kind = sniffApplicantPhoto(await headOf(photos[0], 16).catch(() => Buffer.alloc(0)));
+  return kind ? { ok: true, kind } : { ok: false, error: PHOTO_WORDS.photoWrongType };
+}
+
+/** Write the applicant's photo into the proposal's folder. Call `checkApplicantPhoto` first. */
+export async function writeApplicantPhoto(root: string, proposalId: string, photos: readonly UploadedFile[]): Promise<ApplicantPhoto | null> {
+  const checked = await checkApplicantPhoto(photos);
+  if (!checked.ok) throw new Error(checked.error);
+  if (!checked.kind) return null;
+  const dir = folderOf(root, proposalId);
+  await fs.promises.mkdir(dir, { recursive: true });
+  const id = `ph-${crypto.randomBytes(8).toString("hex")}`;
+  const kept = await keepPart(photos[0], path.join(dir, `${id}.${checked.kind}`));
+  return { id, kind: checked.kind, size: kept.size, sha256: kept.sha256 };
+}
+
+/** The photo's bytes, when they are still the bytes that were kept; else null. */
+export async function readApplicantPhoto(root: string, proposalId: string, photo: ApplicantPhoto): Promise<Buffer | null> {
+  return readKeptFile(folderOf(root, proposalId), photo);
+}
+
 /** Remove a proposal's folder and everything in it. A folder already gone is fine. */
 export async function removeProposalFiles(root: string, proposalId: string): Promise<void> {
   if (!PROPOSAL_DIR.test(proposalId)) return;
@@ -274,6 +306,18 @@ export async function removeVoiceNotes(root: string, proposalId: string): Promis
   }
   for (const name of names) {
     if (/^pv-[0-9a-f]{16}\./.test(name)) await fs.promises.rm(path.join(root, proposalId, name), { force: true });
+  }
+}
+
+/**
+ * Remove named files or recordings from a proposal's folder, leaving the rest: what an applicant's edit took off their
+ * application (shared/proposalEdits.ts). Only names this folder could hold are touched. One already gone is fine.
+ */
+export async function removeKeptParts(root: string, proposalId: string, parts: ReadonlyArray<{ id: string; kind: string }>): Promise<void> {
+  if (!PROPOSAL_DIR.test(proposalId)) return;
+  for (const part of parts) {
+    if (!/^(pf|pv)-[0-9a-f]{16}$/.test(part.id) || !/^[a-z0-9]{2,5}$/.test(part.kind)) continue;
+    await fs.promises.rm(path.join(root, proposalId, `${part.id}.${part.kind}`), { force: true });
   }
 }
 

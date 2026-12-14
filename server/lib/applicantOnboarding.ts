@@ -33,6 +33,8 @@ import {
   trackOf,
   trackStates,
   sentToCircleOf,
+  jumpedToOf,
+  jumpedFromOf,
   mayGoToCircle,
   readyForFinalOf,
   TRACK,
@@ -46,6 +48,9 @@ import {
 import { stageAverages } from "../../shared/stageAverages";
 import { REFERENCE_QUESTIONS_VARIABLE } from "../../shared/referenceQuestions";
 import { finalFreezes, mayRefine, PROPOSAL_VERSIONS_MAX, readRefined, readVersions, REFINE_ERRORS, type ProposalVersion, type RefineView } from "../../shared/proposalRefine";
+import { changedKeys, changedSince, editEntry, editLock, EDIT_REFUSALS, keysAcross, readEdits, withEdit, type EditKey, type EditRefusal, type ProposalEdit } from "../../shared/proposalEdits";
+import { counterOfferOf } from "../../shared/counterOffer";
+import { lastReadOf, markRead } from "../repos/applicationReads";
 import { kindOfRef, parseCriteria, reviewStageOf } from "../../shared/applicationReview";
 import * as review from "../repos/applicationReview";
 import { rolesCarryingCapability } from "./roleGrants";
@@ -68,6 +73,7 @@ import * as guideRepo from "../repos/applicationGuide";
 import { guideItems, mayUseGuide, readGuideNote, GUIDE_WORDS, type GuideItem, type GuideView } from "../../shared/conversationGuide";
 import { sectionsForMany } from "./roleCardSections";
 import * as proposals from "../repos/openProposals";
+import type { OpenProposalBody } from "../../shared/openProposals";
 import { asksFor } from "../repos/roleProposals";
 import { inTransaction } from "../repos/liveSessions";
 import { readApplication as readSeatApplication } from "../repos/seatApplications";
@@ -257,7 +263,7 @@ export async function askForReferences(deps: ReviewDeps, ref: string, viewerId: 
   if (member) {
     // The member hears it on their bell, linked to the form on their own application's page. No name or contact rides on it.
     const names = await roleNamesOfApplication(pool, ref);
-    await deps.notify({ userId: member.candidateUserId, type: "application_references_asked", title: ONBOARDING_NOTICES.memberAskedTitle(names), body: ONBOARDING_NOTICES.memberAskedBody, link: `${applicationHref(ref)}#your-references`, actorUserId: null, dedupeKey: `app:${ref}:refs-asked:${member.candidateUserId}` });
+    await deps.notify({ userId: member.candidateUserId, type: "application_references_asked", title: ONBOARDING_NOTICES.memberAskedTitle(names), body: ONBOARDING_NOTICES.memberAskedBody, link: `${applicationHref(ref)}#your-references`, actorUserId: null, dedupeKey: `app:${ref}:refs-asked:${member.candidateUserId}`, words: names.length ? { key: "application.referencesAsked", params: { roles: names } } : { key: "application.referencesAskedNoRole", params: {} } });
   } else {
     // ONE EMAIL FOR THE MOMENT (QA passes 1 and 3): References and proposal's own letter carries the ask, so it is the
     // one that goes. Only when that stage's letter already went (before the ask) does the references letter go alone.
@@ -328,9 +334,9 @@ async function tellTeamReferencesIn(deps: ReviewDeps, ref: string, ownerRole: st
   for (const userId of people) {
     if (told.has(userId) || recused.has(userId) || (await isApplicant(deps, ref, userId))) continue;
     told.add(userId);
-    await deps.notify({ userId, type: "application_references_in", title: ONBOARDING_NOTICES.referencesIn(names), link: walkthroughHref(ref), actorUserId: null, dedupeKey: `app:${ref}:refs-in:${userId}` });
+    await deps.notify({ userId, type: "application_references_in", title: ONBOARDING_NOTICES.referencesIn(names), link: walkthroughHref(ref), actorUserId: null, dedupeKey: `app:${ref}:refs-in:${userId}`, words: names.length ? { key: "application.referencesIn", params: { roles: names } } : { key: "application.referencesInNoRole", params: {} } });
   }
-  if (!told.size) await deps.notifyAdmins("governance", ONBOARDING_NOTICES.referencesIn(names), `app:${ref}:refs-in`, walkthroughHref(ref));
+  if (!told.size) await deps.notifyAdmins("governance", ONBOARDING_NOTICES.referencesIn(names), `app:${ref}:refs-in`, walkthroughHref(ref), undefined, { words: names.length ? { key: "alert.referencesIn", params: { roles: names } } : { key: "alert.referencesInNoRole", params: {} } });
 }
 
 /** The page the team walks an application through: the application's own page, at the walkthrough. */
@@ -541,7 +547,11 @@ export interface Walkthrough {
   proposalVersions: ProposalVersion[];
   /** The proposal's words now, beside the earlier versions; null when there are none. */
   proposalNow: { why: string; aim: string } | null;
-  you: { mayFirstReply: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean; /** A shortlist "no" this reader may reopen (`reopenShortlist`). */ mayReopenShortlist: boolean };
+  /** Every edit the applicant made, oldest first (shared/proposalEdits.ts). For the reviewers and the final call only. */
+  proposalEdits: ProposalEdit[];
+  /** The answers changed since this reader last read the application; empty the first time they read it. */
+  changedSinceRead: EditKey[];
+  you: { mayFirstReply: boolean; /** A letter to the applicant from this reader, at any step (the write route's rule). */ mayWrite: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean; /** A shortlist "no" this reader may reopen (`reopenShortlist`). */ mayReopenShortlist: boolean };
 }
 
 /**
@@ -589,7 +599,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       refsGiven: steps.some((x) => x.kind === "refs_given"),
       references: stored.map((r) => ({ followedUp: !!r.followedUpAt })),
       interviews: interviews.map((i) => ({ state: i.state, final: i.final, role: names.get(i.roleId) ?? null, booked: !!i.bookedAt })),
-      sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(),
+      sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(), jumpedTo: jumpedToOf(steps),
     },
     { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing },
   );
@@ -652,12 +662,17 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     conversations: await conversationNotesFor(deps, ref, s, viewerId, interviews),
     reflections: await reflectionsFor(deps, ref, s, interviews),
     ...(await versionsView(deps, ref, s.isReviewer || s.isFinalCall || s.guide)),
+    ...(await editsView(deps, ref, viewerId, s.isReviewer || s.isFinalCall || s.guide)),
     roleNames: { followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool) },
     you: {
       // D1: the first reply's own gate, mirrored (server/routes/applicationReview.ts `first-reply`): the role named in
       // `org.onboarding_role`, or the power to fill roles, and never the applicant. Offered only while it is the act.
       // Never the community role for deciding beside them (Rye, 29 Nov 2026): the first reply stays the welcoming role's.
       mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
+      // A person's own letter to the applicant, at any step: the write route's own rule, mirrored (server/routes/
+      // applicationReview.ts `write`): the welcoming role or the power to fill roles, never the applicant, an open
+      // proposal only. Read by the guide, so a letter she drafts is offered only to a person who may send it (Rye, 11 Dec 2026).
+      mayWrite: !member && kindOfRef(ref) === "open" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
       mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
       // The same people, the same rule as `reopenShortlist`: a "no", nothing decided.
       mayReopenShortlist: !member && open && s.holdsPower && !s.recused && !s.isApplicant && shortlist === "no" && !steps.some((x) => x.kind === "decided"),
@@ -692,15 +707,23 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
  * them (`applicationDeciders`). "Operations or Stewards". Null when no role can be named.
  */
 export async function placingRolesWords(pool: Pool, welcome: string | null): Promise<string | null> {
-  const carrying = rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name.trim());
-  const names = Array.from(new Set([...carrying, welcome?.trim() ?? ""].filter(Boolean)));
+  return placingWords(rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name), welcome);
+}
+
+/**
+ * The "who acts next" line for the roles that place people: the role that welcomes people FIRST, then the groups that
+ * carry the power (rehearsal village, finding 12, 10 Dec 2026). It read "Founders Circle, Steward Circle or Human
+ * Operations & Onboarding Lead Steward", generic circles before the one role that acts.
+ */
+export function placingWords(carrying: readonly string[], welcome: string | null): string | null {
+  const names = Array.from(new Set([welcome?.trim() ?? "", ...carrying.map((n) => n.trim())].filter(Boolean)));
   if (!names.length) return null;
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
 }
 
-export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next">>> {
+export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next" | "primary"> & { jumped: boolean; jumpedFrom: TrackStage | null }>> {
   const pool = deps.getPool();
-  const out = new Map<string, Pick<Track, "now" | "who" | "next">>();
+  const out = new Map<string, Pick<Track, "now" | "who" | "next" | "primary"> & { jumped: boolean; jumpedFrom: TrackStage | null }>();
   const follow = await repo.followUpsOf(pool, refs);
   const followRole = stringVar(FOLLOWUP_ROLE_VARIABLE).trim();
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
@@ -723,11 +746,13 @@ export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly
         refsGiven: steps.some((x) => x.kind === "refs_given"),
         references: follow.get(ref) ?? [],
         interviews: (await review.interviewsOf(pool, ref)).map((i) => ({ state: i.state, final: i.final })),
-        sentToCircle: sentToCircleOf(steps, await review.interviewsOf(pool, ref)), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(),
+        sentToCircle: sentToCircleOf(steps, await review.interviewsOf(pool, ref)), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(), jumpedTo: jumpedToOf(steps),
       },
       roles,
     );
-    out.set(ref, { now: t.now, who: t.who, next: t.next });
+    // `jumped`: moved to Agreement offline and not moved back (the board offers the way back; shared/gateBoard.ts).
+    const jumped = jumpedToOf(steps) !== null && !decidedStep;
+    out.set(ref, { now: t.now, who: t.who, next: t.next, primary: t.primary, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
   }
   return out;
 }
@@ -918,7 +943,7 @@ async function tellNotesAdded(deps: ReviewDeps, ref: string, interview: review.S
   for (const userId of people) {
     if (told.has(userId) || recused.has(userId) || (await isApplicant(deps, ref, userId))) continue;
     told.add(userId);
-    await deps.notify({ userId, type: "application_conversation_notes", title: NOTES_NOTICES.title(names), body: NOTES_NOTICES.body, link: notesHref(ref), actorUserId: authorId, dedupeKey: `app:${ref}:conv-note:${noteId}:${userId}` });
+    await deps.notify({ userId, type: "application_conversation_notes", title: NOTES_NOTICES.title(names), body: NOTES_NOTICES.body, link: notesHref(ref), actorUserId: authorId, dedupeKey: `app:${ref}:conv-note:${noteId}:${userId}`, words: names.length ? { key: "application.conversationNotes", params: { roles: names } } : { key: "application.conversationNotesNoRole", params: {} } });
   }
 }
 
@@ -946,7 +971,7 @@ async function trackFactsOf(deps: Pick<ReviewDeps, "getPool">, ref: string): Pro
       refsGiven: steps.some((x) => x.kind === "refs_given"),
       references: follow.get(ref) ?? [],
       interviews: interviews.map((i) => ({ state: i.state, final: i.final })),
-      sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(),
+      sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(), jumpedTo: jumpedToOf(steps),
     },
     finals: interviews.filter((i) => i.final).map((i) => ({ state: i.state, booked: !!i.bookedAt })),
   };
@@ -1208,11 +1233,103 @@ export async function refineProposal(deps: ReviewDeps, ref: string, raw: unknown
     if (sentToCircleOf(await review.stepsOf(conn, ref), await review.interviewsOf(conn, ref, true))) return { ok: false, status: 409, error: "closed" } as RefineOutcome;
     if (p.body.why === words.why && p.body.aim === words.aim) return { ok: false, status: 400, error: "unchanged" } as RefineOutcome;
     const versions = [...readVersions(await proposals.proposalVersionsOf(conn, ref)), { at: at.toISOString(), why: p.body.why, aim: p.body.aim }].slice(-PROPOSAL_VERSIONS_MAX);
-    if (!(await proposals.refineOpenProposal(conn, ref, words.why, words.aim, versions))) return { ok: false, status: 409, error: "closed" } as RefineOutcome;
+    // Noted as every edit is (shared/proposalEdits.ts): the same record the whole-application edit keeps.
+    const entry = editEntry({ why: p.body.why, aim: p.body.aim }, { why: words.why, aim: words.aim }, at);
+    const edits = entry ? withEdit(readEdits(await proposals.proposalEditsOf(conn, ref)), entry) : readEdits(await proposals.proposalEditsOf(conn, ref));
+    if (!(await proposals.editOpenProposal(conn, ref, { set: { why: words.why, aim: words.aim }, remove: [], edits, versions }))) return { ok: false, status: 409, error: "closed" } as RefineOutcome;
     return { ok: true, versions: versions.length } as RefineOutcome;
   });
   // The one letter after a refinement: keyed once per application, so a second save sends nothing.
   if (out.ok) await deps.tellApplicant?.refined?.(ref);
+  return out;
+}
+
+/**
+ * WHAT AN EDIT WILL MAKE OF THE APPLICATION (shared/proposalEdits.ts), prepared by the form's own checks
+ * (server/routes/openProposals.ts `prepareEdit`): the whole application as the applicant now has it, the address they
+ * sent, the new files and recordings already written to its folder, and the old ones the edit takes off.
+ */
+export interface EditPlan {
+  name: string;
+  body: OpenProposalBody;
+  sentEmail: string;
+  /** Written for this edit: removed again if it is not saved. */
+  written: Array<{ id: string; kind: string }>;
+  /** Taken off by this edit: removed once it is saved. */
+  dropped: Array<{ id: string; kind: string }>;
+}
+/** A refusal answered in the form's own words; `answer` writes it when the form's check wrote its own. */
+export type EditRefused = { ok: false; status: number; error: string; field?: string; message?: string; answer?: (res: any) => unknown };
+export type EditOutcome = { ok: true; changed: EditKey[]; edits: number } | EditRefused;
+
+const editRefused = (status: number, error: EditRefusal): EditRefused => ({ ok: false, status, error, message: EDIT_REFUSALS[error] });
+
+/**
+ * THE APPLICANT EDITS THEIR WHOLE APPLICATION (the lead, 8 Dec 2026: "they can edit EVERYTHING ... and that any edits
+ * are noted"). Open in the same window as refining (`mayRefine`, ruling 7): until it is sent to the anchor circle,
+ * checked again under the row's lock so an edit and a send never both win. The locks (roles, terms in a counter-offer,
+ * the address) are `editLock`. Only the answers that changed are written, each set or removed in place, with one entry
+ * in the record; the why and aim versions the walkthrough already shows grow too. Files and recordings the edit took
+ * off are deleted once it is saved; new ones written for an edit that is not saved are deleted at once.
+ */
+export async function editProposal(
+  deps: ReviewDeps,
+  ref: string,
+  prepare: (stored: proposals.StoredOpenProposal) => Promise<{ ok: true; plan: EditPlan } | EditRefused>,
+  discard: (parts: ReadonlyArray<{ id: string; kind: string }>) => Promise<void>,
+): Promise<EditOutcome> {
+  if (kindOfRef(ref) !== "open") return { ok: false, status: 404, error: "not_found" };
+  const read = await trackFactsOf(deps, ref);
+  if (!read) return { ok: false, status: 404, error: "not_found" };
+  const { now } = trackStates(read.facts);
+  if (!mayRefine({ stage: now, decided: read.facts.decided !== null, finalFrozen: finalFreezes({ sentToCircle: read.facts.sentToCircle ?? false }) })) return editRefused(409, "closed");
+  const pool = deps.getPool();
+  const stored = await proposals.readOpenProposal(pool, ref);
+  if (!stored || stored.status !== "confirmed") return editRefused(409, "closed");
+  const prepared = await prepare(stored);
+  if (!prepared.ok) return prepared;
+  const { plan } = prepared;
+  const lock = editLock(stored.body, plan.body, plan.sentEmail, stored.email ?? "");
+  if (lock) {
+    await discard(plan.written);
+    return editRefused(409, lock);
+  }
+  const at = deps.now();
+  let out: EditOutcome;
+  try {
+    out = await inTransaction(pool, async (conn) => {
+      const p = await proposals.readOpenProposal(conn, ref, true);
+      if (!p || p.status !== "confirmed") return editRefused(409, "closed");
+      // THE FREEZE, CHECKED AGAIN UNDER THE ROW'S LOCK: a send to the anchor circle since the read above closes it.
+      if (sentToCircleOf(await review.stepsOf(conn, ref), await review.interviewsOf(conn, ref, true))) return editRefused(409, "closed");
+      // Saved from another window since this edit was prepared: nothing is overwritten unseen.
+      if (changedKeys({ ...stored.body, name: stored.name ?? "" } as any, { ...p.body, name: p.name ?? "" } as any).length) return editRefused(409, "changed");
+      const entry = editEntry({ ...p.body, name: p.name ?? "" } as any, { ...plan.body, name: plan.name } as any, at);
+      if (!entry) return editRefused(400, "unchanged");
+      const edits = withEdit(readEdits(await proposals.proposalEditsOf(conn, ref)), entry);
+      const whyOrAim = entry.keys.includes("why") || entry.keys.includes("aim");
+      const versions = whyOrAim ? [...readVersions(await proposals.proposalVersionsOf(conn, ref)), { at: at.toISOString(), why: p.body.why, aim: p.body.aim }].slice(-PROPOSAL_VERSIONS_MAX) : null;
+      const set: Record<string, unknown> = {};
+      const remove: string[] = [];
+      for (const k of entry.keys) {
+        if (k === "name") continue;
+        const v = (plan.body as unknown as Record<string, unknown>)[k];
+        if (v === undefined || v === null) remove.push(k);
+        else set[k] = v;
+      }
+      const named = entry.keys.includes("name") ? { name: plan.name } : {};
+      if (!(await proposals.editOpenProposal(conn, ref, { set, remove, edits, versions, ...named }))) return editRefused(409, "closed");
+      return { ok: true as const, changed: entry.keys, edits: edits.length };
+    });
+  } catch (e) {
+    await discard(plan.written);
+    throw e;
+  }
+  if (!out.ok) {
+    await discard(plan.written);
+    return out;
+  }
+  await discard(plan.dropped);
   return out;
 }
 
@@ -1222,6 +1339,71 @@ async function versionsView(deps: ReviewDeps, ref: string, reads: boolean): Prom
   if (!proposalVersions.length) return { proposalVersions, proposalNow: null };
   const own = await proposals.readOpenProposal(deps.getPool(), ref);
   return { proposalVersions, proposalNow: own ? { why: own.body.why, aim: own.body.aim } : null };
+}
+
+/**
+ * THE APPLICANT'S EDITS, AND WHAT CHANGED SINCE THIS READER LAST READ (the lead, 8 Dec 2026: "any edits are noted").
+ * Only for those who read the application anyway; reading it here is what marks it read, so the next visit marks only
+ * what changed after this one. No AI reads either.
+ */
+async function editsView(deps: ReviewDeps, ref: string, viewerId: string, reads: boolean): Promise<{ proposalEdits: ProposalEdit[]; changedSinceRead: EditKey[] }> {
+  if (!reads || kindOfRef(ref) !== "open") return { proposalEdits: [], changedSinceRead: [] };
+  const pool = deps.getPool();
+  const proposalEdits = readEdits(await proposals.proposalEditsOf(pool, ref));
+  const lastRead = await lastReadOf(pool, ref, viewerId);
+  await markRead(pool, ref, viewerId, deps.now());
+  return { proposalEdits, changedSinceRead: keysAcross(changedSince(proposalEdits, lastRead)) };
+}
+
+/**
+ * WHAT THE APPLICANT'S OWN FORM OPENS ON WHEN THEY CHANGE THEIR APPLICATION (the lead, 8 Dec 2026: "they can edit
+ * EVERYTHING and this is accessible in their profile"). Their own answers as the form sent them, never what the village
+ * keeps on the application (the decider's note, the counter-offer, the membership record, the versions), and their own
+ * record of edits. Files and the voice note come as names and a count: the form keeps or takes them off by id.
+ * `open` is the same window the edit itself asks (`mayRefine`, ruling 7).
+ */
+export interface OwnAnswers {
+  open: boolean;
+  name: string;
+  email: string;
+  answers: Record<string, unknown>;
+  files: Array<{ id: string; name: string; size: number }>;
+  voice: { transcript: string; recordings: number } | null;
+  /** A counter-offer is on the table: the pay and terms change only through it. */
+  termsFixed: boolean;
+  edits: ProposalEdit[];
+}
+
+/** The answers the form sends, by key: everything else on the body is the village's. */
+const OWN_ANSWER_KEYS = ["kind", "why", "aim", "card", "knowUs", "about", "references", "selfKnowledge", "pieceSuggestions", "links", "payAsk", "paySplit", "rampUp"] as const;
+
+export async function ownAnswersOf(deps: ReviewDeps, ref: string): Promise<OwnAnswers | null> {
+  if (kindOfRef(ref) !== "open") return null;
+  const read = await trackFactsOf(deps, ref);
+  if (!read) return null;
+  const pool = deps.getPool();
+  const stored = await proposals.readOpenProposal(pool, ref);
+  if (!stored || stored.status !== "confirmed") return null;
+  const { now } = trackStates(read.facts);
+  const open = mayRefine({ stage: now, decided: read.facts.decided !== null, finalFrozen: finalFreezes({ sentToCircle: read.facts.sentToCircle ?? false }) });
+  const body = stored.body as unknown as Record<string, unknown>;
+  const answers: Record<string, unknown> = {};
+  for (const k of OWN_ANSWER_KEYS) if (body[k] !== undefined) answers[k] = body[k];
+  // The roles as the form names them: the early flag is the server's, kept so the form opens on the same footing.
+  answers.roles = stored.body.roles.map((r) => ({ roleId: r.roleId, ...(r.commitmentPct !== undefined ? { commitmentPct: r.commitmentPct } : {}), ...(r.payAsk ? { payAsk: r.payAsk } : {}), ...(r.paySplit ? { paySplit: r.paySplit } : {}), ...(r.early ? { early: true } : {}) }));
+  // The consent as the form's tick: given or not. Its day and wording version stay with the village.
+  answers.checkConsent = !!stored.body.backgroundCheck?.consent;
+  const voice = stored.body.voice;
+  return {
+    open,
+    name: stored.name ?? "",
+    email: stored.email ?? "",
+    answers,
+    files: (stored.body.files ?? []).map((f) => ({ id: f.id, name: f.name, size: f.size })),
+    voice: voice ? { transcript: voice.transcript ?? "", recordings: (voice.notes?.length ?? 0) + (voice.clips?.length ?? 0) } : null,
+    termsFixed: counterOfferOf(stored.body.counterOffer) !== null,
+    edits: readEdits(await proposals.proposalEditsOf(pool, ref)),
+  };
 }
 
 /** The earlier versions of a proposal, for the team's walkthrough. Never the applicant's read of anybody else's. */

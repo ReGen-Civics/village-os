@@ -46,7 +46,8 @@
  *
  * ── REDACTION ─────────────────────────────────────────────────────────────
  * Every tool result passes through `redactToolResult`, which drops any key
- * matching the moon pack's forbidden list (`PACK_FORBIDDEN_KEY`) or naming a
+ * with a word matching the moon pack's forbidden list (`PACK_FORBIDDEN_KEY`,
+ * read word by word: `NOT_MONEY_WORDS`) or naming a
  * pay route, a legal name or an address, at any depth. It runs for every
  * holder, a `cash.pay` holder included.
  */
@@ -61,6 +62,7 @@ import { isDayKey } from "../../shared/memberTasks";
 import { echoHash, type AgentScope } from "./agentTokens";
 import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, LEAD_APPROVED_NEEDS_PRESS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
 import { boundEcho, personYesFor } from "./agentPersonYes";
+import { adminBatchTool } from "./agentMcpBatch";
 import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
 import { PROPOSAL_TOOLS } from "./agentMcpProposals";
 import { CONSENT_TOOLS } from "./agentMcpConsent";
@@ -84,9 +86,34 @@ export const RPC = {
 /** Keys a connector result never carries, beside the moon pack's own list. */
 export const CONNECTOR_REDACTED_KEY = /route|legal_?name|address|private_?detail/i;
 
+/**
+ * WORDS THAT ONLY LOOK LIKE MONEY (the coordinator, 8 Dec 2026). The money rule used to test the whole key as one
+ * string, so "pay" hid `payload` (an org draft's change, hidden from the person asked to say Yes to it), "fee" hid
+ * `feedback` and "tax" hid `syntax`. The rule now reads a key word by word (camelCase, snake_case and kebab-case
+ * split apart) and drops the key when any word holds a money stem, unless that whole word is on this list. A new
+ * word nobody listed still hides, so the rule fails closed: `paywall` or `payamount` stays out.
+ */
+export const NOT_MONEY_WORDS: ReadonlySet<string> = new Set([
+  "payload", "payloads", "feedback", "feedbacks", "syntax", "coffee",
+  "generate", "generated", "generates", "operate", "operated", "operates", "operator", "operators",
+  "separate", "separated", "separately", "moderate", "moderated", "moderator", "moderators", "accurate",
+  "curate", "curated", "curator", "curators", "celebrate", "celebrated", "decorate", "decorated", "integrate", "integrated",
+]);
+
+/** A key's words, lower-cased: `payloadAmount` is payload and amount, `pay_route` is pay and route. */
+export function keyWords(key: string): string[] {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
 /** True when a key is one no connector result may carry. */
 export function isRedactedKey(key: string): boolean {
-  return PACK_FORBIDDEN_KEY.test(key) || CONNECTOR_REDACTED_KEY.test(key);
+  if (CONNECTOR_REDACTED_KEY.test(key)) return true;
+  return keyWords(key).some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
 }
 
 /** The value with every redacted key removed, at any depth. Arrays keep their order. */
@@ -199,6 +226,8 @@ export interface PersonYes {
 export interface ConfirmedInApp {
   userId: string;
   at: string;
+  /** The card that was pressed: one write's own, or a batch's, shared by every write it covers. */
+  id?: string;
 }
 
 /** One lead-approved write as its record names it (server/lib/agentLeadApproval.ts). */
@@ -1069,7 +1098,11 @@ export const MCP_TOOLS: readonly ToolDef[] = [
           const approval = readLeadApproval(body);
           asked = await ctx.personYes!.ask({
             tool: "admin_request", kind: pressKind, method, path, echoHash: echoHash(echo), summary, platformSays,
-            detail: recipients ? { recipients: { to: recipients.to, count: recipients.count } } : powerDetail ? { power: powerDetail } : null,
+            // The card shows exactly what is sent (8 Dec 2026): a person said Yes to an org draft whose changes it never showed.
+            detail: {
+              ...(recipients ? { recipients: { to: recipients.to, count: recipients.count } } : powerDetail ? { power: powerDetail } : {}),
+              writes: [{ method, path, summary, platformSays, body: withoutApproval(body) ?? null, agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null }],
+            },
             agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null,
           });
         }
@@ -1110,7 +1143,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         await record("refused");
         return { ok: false, ...refusalWords("agent.yesNoLongerWaitingPressed", AGENT_CONFIRM_WORDS.gone), detail: { code: "person_yes_spent" } };
       }
-      const confirmed: ConfirmedInApp | undefined = yes?.decidedBy ? { userId: yes.decidedBy, at: yes.decidedAt ?? new Date().toISOString() } : undefined;
+      const confirmed: ConfirmedInApp | undefined = yes?.decidedBy ? { userId: yes.decidedBy, at: yes.decidedAt ?? new Date().toISOString(), id: yes.id } : undefined;
       // RECORDED BEFORE IT IS WRITTEN (audit, 15 Nov 2026): keyed on the spent confirm token, so one write is one key
       // and a retried record is a no-op. A record that cannot be stored stops the write: nothing is dispatched.
       let approvalRecord: LeadApprovalRecordInput | null = null;
@@ -1176,6 +1209,8 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       return { ok: true, result: { written: true, echo, answer: a.body } };
     },
   },
+  // One yes for several admin writes (the lead, 8 Dec 2026; server/lib/agentMcpBatch.ts): admin_request, gathered.
+  adminBatchTool(() => MCP_TOOLS.find((t) => t.name === "admin_request")!),
   ...TIER_B_TOOLS,
   ...INBOX_TOOLS,
   ...PROPOSAL_TOOLS,

@@ -17,7 +17,8 @@ import { BadgeCheck, CalendarDays, Clock, Compass, DoorOpen, Globe2, Handshake, 
 import { Canopy, MushroomNetwork, SeedPin, SeedPod, SunLeaf } from "@/components/sacred/living";
 import { useLingui } from "@lingui/react/macro";
 import { useCardHeadings } from "@/components/playerCard/cardHeadings";
-import { SECTION_WORDS, type RoleCardSections } from "@shared/roleCardSections";
+import type { RoleCardSections } from "@shared/roleCardSections";
+import { useSectionReaderWords } from "./sectionWords";
 import { roleCardView } from "@shared/roleCardView";
 import { roleArtFor } from "@shared/roleDraft";
 import { useRoleArt } from "@/lib/natureArt";
@@ -32,6 +33,7 @@ import { NO_SHARED, onboardingFor, type RoleCardShared } from "@shared/roleCardS
 import { TipText } from "./CardTips";
 import RoleOneMinute, { type OneMinuteProps } from "./RoleOneMinute";
 import { cardViewWords } from "@/components/power/cardViewWords";
+import { comingSoonSeat } from "./frontWords";
 
 // The timeline loads when a card has dated deliverables, off the first view of /roles (route-first-view.json).
 const DeliverablesGantt = lazy(() => import("./DeliverablesGantt"));
@@ -168,6 +170,7 @@ function useTabs(): PieceTab[] {
 
 export default function FoundingRoleCard(p: FoundingRoleCardProps) {
   const W = useCardHeadings();
+  const SW = useSectionReaderWords(); // the section headings in the reader's language (./sectionWords.ts)
   const { t, i18n } = useLingui();
   const { seat, lifted } = p;
   const tabs = useTabs();
@@ -176,7 +179,8 @@ export default function FoundingRoleCard(p: FoundingRoleCardProps) {
   const roots = Array.isArray(seat.archetypes) ? seat.archetypes.map(String) : [];
   // The role's painted animal or plant (Rye, 20 Nov 2026), else its character art.
   const art = useRoleArt()(seat.id) ?? roleArtFor({ archetypes: roots, raw: seat });
-  const open = seat.state !== "filled";
+  // "Open role" only where the card's act is to apply: a coming-soon role's act is its waitlist (Nikita's QA, 9 Dec 2026).
+  const open = seat.state !== "filled" && !comingSoonSeat(seat);
 
   // The four quick facts, from the same view model every card host reads.
   // Read from the params, which carry the card's own words for where (sections.where) when it has them.
@@ -339,13 +343,13 @@ export default function FoundingRoleCard(p: FoundingRoleCardProps) {
         <div className="grid gap-5 @4xl:grid-cols-2">
           {bg.length > 0 && (
             <div data-testid="ideal-background">
-              <Sub as={SubH}>{SECTION_WORDS.idealBackground}</Sub>
+              <Sub as={SubH}>{SW.idealBackground}</Sub>
               <Tiles lines={bg} icon={BadgeCheck} />
             </div>
           )}
           {qualities.length > 0 && (
             <div data-testid="qualities">
-              <Sub as={SubH}>{SECTION_WORDS.qualities}</Sub>
+              <Sub as={SubH}>{SW.qualities}</Sub>
               <Tiles lines={qualities} icon={Sprout} />
             </div>
           )}
@@ -353,7 +357,7 @@ export default function FoundingRoleCard(p: FoundingRoleCardProps) {
       ),
     });
   }
-  if (p.pay) pieces.push({ key: "rewards", tab: t({ message: "Compensation", context: "founding card piece, short" }), icon: SeedPod, title: SECTION_WORDS.payShape, body: p.pay });
+  if (p.pay) pieces.push({ key: "rewards", tab: t({ message: "Compensation", context: "founding card piece, short" }), icon: SeedPod, title: SW.payShape, body: p.pay });
   // Never an empty panel (screenshot check of 1.3.38): a role with no steps or goals written says so in one line.
   const chosenShown = roleCardParamsShown(chosenSeat);
   pieces.push({

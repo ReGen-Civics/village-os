@@ -506,6 +506,7 @@ export function register(app: Express, deps: Deps): void {
         title: "A photograph on the map was flagged for review",
         link: "/places#reports",
         dedupeKey: `place-photo-report:${photo.id}:${user.id}:${recipient}`,
+        words: { key: "moderation.photoFlagged", params: {} },
       });
     }
     res.json({ success: true, fresh: true, hidden });
@@ -581,6 +582,7 @@ export function register(app: Express, deps: Deps): void {
           title: "Someone asked for a photograph of themselves to come down",
           link: "/places#reports",
           dedupeKey: `place-photo-subject:${photo.id}:${user.id}:${recipient}`,
+          words: { key: "moderation.photoTakeDown", params: {} },
         });
       }
     }

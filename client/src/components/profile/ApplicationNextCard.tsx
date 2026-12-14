@@ -7,14 +7,17 @@
  * It reads `/api/me/application-next`: your newest application still waiting, and only one this account is trusted to
  * be. None waiting, or not signed in: it draws nothing, and the profile reads as before.
  */
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { authToken, gameFetch } from "@/lib/gameApi";
 import { BTN_NOTICE, BTN_PRIMARY, CARD_FEATURED, DOOR, EYEBROW } from "@/components/journey/look";
 import { chooseApplicantLanguage } from "@shared/applicantLanguage";
 import { sayOnProfile, statusView, type StatusServedForView } from "@shared/applicantWords";
+import { editPath } from "@/components/fireflyPath/editDoors";
 import BookedIt from "@/components/openProposal/BookedIt";
+// Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
+const FacesAsk = lazy(() => import("@/components/openProposal/FacesAsk"));
 
 type Next = { ref: string; status: StatusServedForView & { locale?: string } };
 
@@ -90,7 +93,7 @@ export default function ApplicationNextCard() {
                 <span className={`block text-sm ${task.done ? "text-open" : "text-muted-foreground"}`}>{task.state}</span>
               </span>
               {task.action && task.href && (
-                <a href={task.external ? task.href : `${page}${task.href}`} className={BTN_NOTICE} {...(task.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                <a href={task.external ? task.href : task.key === "proposal" ? editPath(next.ref) : `${page}${task.href}`} className={BTN_NOTICE} {...(task.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                   {task.action}
                 </a>
               )}
@@ -98,6 +101,21 @@ export default function ApplicationNextCard() {
             </li>
           ))}
         </ul>
+      )}
+      {/* Asking for social links, then a headshot (the lead, 8 Dec 2026): a tile like the stage's own rows, above the doors. */}
+      {next.ref.startsWith("op-") ? (
+        <div className="mt-4">
+          <Suspense fallback={null}>
+            <FacesAsk applicationRef={next.ref} token="" inCard />
+          </Suspense>
+        </div>
+      ) : null}
+      {/* Anything on it can still change, in place on its own form (the lead, 8 Dec 2026), until it goes to the anchor circle. */}
+      {next.status.sixStages?.refine.open && next.status.outcome == null && !view.tasks?.some((task) => task.key === "proposal" && !!task.action) && (
+        <a href={editPath(next.ref)} className={`mt-4 ${DOOR}`} data-application-next-change="">
+          {t({ message: "Change your application", context: "profile: the applicant's next-step card, change the application in place" })}
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </a>
       )}
       <a href={page} className={`mt-4 ${DOOR}`} data-application-next-open="">
         {t({ message: "Open your proposal", context: "profile: the applicant's next-step card, link to the status page" })}

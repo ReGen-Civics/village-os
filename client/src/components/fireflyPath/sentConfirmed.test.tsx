@@ -13,7 +13,8 @@ vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: Reac
 vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: null }), useAuth: () => ({ user: null, loading: false }) }));
 
 import { SentThreshold, confirmedFrom, type SentNote } from "./Thresholds";
-import { visitorPath, visitorProposals } from "@/lib/usePath";
+import { visitorPath } from "@/lib/usePath";
+import { visitorProposals } from "@/lib/visitorPathRead";
 
 afterEach(() => cleanup());
 

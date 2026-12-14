@@ -66,6 +66,18 @@ describe("the applicant's next step on their profile", () => {
     expect(document.querySelector("[data-application-next-move]")?.textContent).toContain("on your proposal's page");
   });
 
+  it("ONE DOOR TO CHANGE IT (the lead, 9 Dec 2026, Q78): while it may change, the step's own button opens the change form, once, and no \"Refine\" anywhere", async () => {
+    const open = status("review");
+    (open.sixStages as { refine: Record<string, unknown> }).refine = { open: true, frozen: false, why: "a", aim: "b", versions: 0 };
+    served = { next: { ref: "op-1", status: open } };
+    draw();
+    await screen.findByRole("heading", { name: "Our review" });
+    const doors = screen.getAllByRole("link", { name: "Change your application" });
+    expect(doors).toHaveLength(1);
+    expect(doors[0].getAttribute("href")).toBe("/propose-a-role?edit=op-1");
+    expect(document.body.textContent).not.toMatch(/Refine/);
+  });
+
   it("draws nothing when no application of theirs waits", async () => {
     served = { next: null };
     const { container } = draw();

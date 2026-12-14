@@ -85,12 +85,22 @@ import {
   APPLY_EMAIL_WORDS,
   stepsAfterSubmit,
   safeGreeting,
+  type OpenProposalBody,
 } from "../../shared/openProposals";
 import { againLetter } from "../../shared/applicationAgain";
 import type { AppDeps } from "../lib/appDeps";
 import { post } from "../lib/comms/postOffice";
 import { effectiveLifecycle } from "../lib/modules";
 import { listOrgRoles } from "../lib/orgChart";
+import { rolesFullByCommitment } from "../lib/seatApplicationCloser";
+import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
+import { applicationRoleNames, offeredInLanguage, roleNamesInLanguage } from "../lib/roleWords";
+import { foundingSetupIn, inWords, journeyWordsFor, seasonGoalWordsFor } from "../lib/journeyWords";
+import { noteApplicantOf, noteVersion, writeApplicantNote, NOT_READ, type NoteRoleCard } from "../lib/applicantNote";
+import { DEFAULT_ASSISTANT_MODEL, resolveKey } from "../lib/assistant";
+import { guardedFetchJson } from "../lib/toolcheck";
+import { anthropicProvider } from "../lib/assistantProviders";
+import { NOTE_WORDS, inArrivalOrder, type KeptNote } from "../../shared/applicantNote";
 import { sectionsForMany } from "../lib/roleCardSections";
 import { cardPay, readsCeiling, villagePayFrom, type PayReader } from "../../shared/roleCardSections";
 import { offeredSplit, readProposedSplit, splitTotal } from "../../shared/proposalSplit";
@@ -108,7 +118,7 @@ import { currentLetter } from "../lib/membershipLetter";
 import { LETTER_WORDS, type LetterSource } from "../../shared/membershipLetter";
 import { inApplicationTransaction, liveSeatingsOf } from "../repos/seatApplications";
 import { OPEN_INVITE_PREFIX, openInviteId, openProposalHref, replyPromise } from "../../shared/openProposalDecide";
-import { confirmationEmail, keepsWhenUnsent, retryOwedConfirmations, WENT } from "../lib/openProposalKept";
+import { allEarly, confirmationEmail, keepsWhenUnsent, retryOwedConfirmations, WENT } from "../lib/openProposalKept";
 import { plainLetterHtml } from "../lib/letterHtml";
 import { inviteById } from "../repos/memberInvites";
 import { dbDocument } from "../repos/store-db";
@@ -116,12 +126,15 @@ import { registerOpenProposalDecide, type DecideRouteDeps } from "./openProposal
 import { registerProposalCompare } from "./proposalCompare";
 import { registerAgentProposals } from "./agentRoleProposals";
 import { registerApplicationReview } from "./applicationReview";
+import type { EditPlan, EditRefused } from "../lib/applicantOnboarding";
 import { registerGateCards } from "./gateCards";
 import { placeAnswersOf } from "../../shared/proposalPlace";
 import { isApplicant } from "../lib/applicationReview";
+import { registerApplicantFaces } from "./applicantFaces";
 import { clearReviewOf, refsDueForClearing } from "../repos/applicationReview";
 import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/applicantOnboarding";
 import { stagesOf } from "../lib/applicantOnboarding";
+import { waitsOnOf } from "../../shared/gateBoard";
 import { byStageThenDate, inFirstWeek, TRACK_WORDS } from "../../shared/applicantOnboarding";
 import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { LETTERS_TICK_VARIABLE, lettersTickWords, lettersYesFrom } from "../../shared/proposalLettersYes";
@@ -158,13 +171,14 @@ import { ATTACHMENT_WORDS, PROPOSAL_FILES_MAX, PROPOSAL_FILE_MAX_BYTES } from ".
 import { VOICE_CLIPS_CEILING, VOICE_CLIPS_DEFAULT, VOICE_NOTES_MAX, VOICE_NOTE_ID, VOICE_NOTE_MAX_BYTES, VOICE_NOTE_TYPES, VOICE_WORDS, applicationClipLimits, parseSentVoice, servedClips, voiceNoteHref } from "../../shared/voiceNotes";
 import { registerVoiceDraft } from "./openProposalVoiceDraft";
 import { registerVoiceTranscribe, type VoiceTranscribeDeps } from "./openProposalVoiceTranscribe";
-import { startWaitingRun, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
+import { englishStored, startWaitingRun, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
 import { providersNow, readTranscriptionChoice, transcriptionSettings, writeSelfHosted, writeTranscriptionChoice } from "../lib/voiceTranscription";
 import { SELF_HOSTED_WORDS, TRANSCRIPTION_CHOICES, transcriptionChoiceOf } from "../../shared/voiceTranscribe";
 import { countInWindow, limitState } from "../repos/rateHits";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { playableCopy, wantsMp4 } from "../lib/voicePlayback";
-import { checkProposalFiles, checkVoiceClips, checkVoiceNotes, readVoiceNote, removeProposalFiles, removeVoiceNotes, sweepProposalFiles, writeProposalFiles, writeVoiceClips, writeVoiceNotes, type UploadedFile } from "../lib/proposalFiles";
+import { checkApplicantPhoto, checkProposalFiles, checkVoiceClips, checkVoiceNotes, readApplicantPhoto, readVoiceNote, removeKeptParts, removeProposalFiles, removeVoiceNotes, sweepProposalFiles, writeApplicantPhoto, writeProposalFiles, writeVoiceClips, writeVoiceNotes, type UploadedFile } from "../lib/proposalFiles";
+import { APPLICANT_PHOTO_TYPES, PHOTO_WORDS, adminPhotoHref } from "../../shared/applicantPhoto";
 
 type Deps = Pick<
   AppDeps,
@@ -173,6 +187,8 @@ type Deps = Pick<
   Omit<DecideRouteDeps, "postEmail" | "now"> & {
   /** The one mail door. A suite hands in a fake to watch what would go out. */
   postEmail?: (email: OutgoingEmail) => Promise<PostResult>;
+  /** The neutral AI note's one model call (server/lib/applicantNote.ts). Absent: the village's own key. A suite hands in a fake. */
+  noteAsk?: (system: string, message: string) => Promise<string | null>;
   /** The governance module's lifecycle; the roles are its own. */
   governanceLifecycle?: () => string;
   /** The read-side gate (server/index.ts), so Compare can open its quest part alone to a holder of `quest.approve`. */
@@ -299,7 +315,7 @@ export function register(app: Express, deps: Deps): void {
       console.error("[open-proposals] the circle could not all be told about a kept application", e);
     }
     try {
-      await deps.notifyAdmins("governance", OPEN_WORDS.keptAlertTitle, `op:${k.id}:email-failed:admins`, openProposalHref(k.id));
+      await deps.notifyAdmins("governance", OPEN_WORDS.keptAlertTitle, `op:${k.id}:email-failed:admins`, openProposalHref(k.id), undefined, { words: { key: "alert.keptEmailFailed", params: {} } });
     } catch (e) {
       console.error("[open-proposals] the admins could not be told about a kept application", e);
     }
@@ -423,6 +439,8 @@ export function register(app: Express, deps: Deps): void {
     // A link straight to it still takes an application, adopted only for when a place opens (audit B3).
     const taken = new Map<string, number>();
     for (const s of await liveSeatingsOf(pool, roles.map((r) => r.id))) taken.set(s.orgRoleId, (taken.get(s.orgRoleId) ?? 0) + 1);
+    // Full by its commitment (rehearsal finding 19): its holders already give the role's whole limit.
+    const fullByCommitment = await rolesFullByCommitment(pool, roles.map((r) => r.id)).catch(() => new Set<string>());
     return roles
       // A coming-soon role is offered, even while unlisted and before its card is complete, so the form can send its
       // link to the waitlist (the lead, 19 Nov 2026); an application naming it is kept as an early one (`notYetOpen`, 20 Nov 2026).
@@ -457,6 +475,9 @@ export function register(app: Express, deps: Deps): void {
         ...((taken.get(r.id) ?? 0) >= r.seats && r.recruiting !== true ? { held: true } : {}),
         // Every place taken and still recruiting: offered, marked "More players welcome" (production check of 1.3.24).
         ...((taken.get(r.id) ?? 0) >= r.seats && r.recruiting === true ? { stillRecruiting: true } : {}),
+        // Its holders already give its whole commitment (rehearsal finding 19): offered, and marked so the applicant
+        // knows. Adoption keeps its own limit check and its question to the person who adopts.
+        ...(fullByCommitment.has(r.id) && r.recruiting !== true && !((taken.get(r.id) ?? 0) >= r.seats) ? { full: true } : {}),
         payCeiling: ceilings.get(r.id)?.payCeiling ?? null,
         // The split in force (the card's own shares, else the village's), so the form offers it to adjust (the lead, 17 Nov 2026).
         // Shares only, never an amount: every card shows them already.
@@ -518,8 +539,12 @@ export function register(app: Express, deps: Deps): void {
     const readsTerms = !!deps.mayReadPay && (await deps.mayReadPay(req));
     return { villageShows: boolVar("org.show_pay_ranges"), readsTerms, edits: false };
   }
-  async function offeredTo(req: any) {
-    const [roles, reader] = await Promise.all([offered(), payReaderOf(req)]);
+  async function offeredTo(req: any, res: { set: (k: string, v: string) => unknown }) {
+    // In the reader's language (Nikita's review, 9 Dec 2026): role names, aims and circles, never the ids an application names.
+    const locale = readerLocale(req);
+    if (locale) noSharedCache(res);
+    const [english, reader] = await Promise.all([offered(), payReaderOf(req)]);
+    const roles = await offeredInLanguage(getPool(), english, locale);
     return roles.map((r) => {
       const out: Partial<typeof r> = { ...r };
       if (!readsCeiling(r, reader)) delete out.payCeiling;
@@ -542,17 +567,23 @@ export function register(app: Express, deps: Deps): void {
     if (!d.open) return res.json({ open: false, message: OPEN_WORDS.closed });
     const mode = (await settings()).term;
     const t = target(mode);
+    // The village's words in the reader's language where a person translated them (server/lib/journeyWords.ts): the
+    // application's words, and the season goals. Only what is shown: the goals a card names are kept in English below.
+    const locale = readerLocale(req);
+    if (locale) noSharedCache(res);
+    const said = await journeyWordsFor(getPool(), (key) => (VARIABLES_BY_KEY[key] ? rawValue(key) : ""), locale);
+    const goalWords = await seasonGoalWordsFor(getPool(), locale);
     res.json({
       open: true,
       village: projectName(),
       season: t?.season ?? null,
       term: t?.term ?? null,
-      goals: t?.goals ?? [],
+      goals: (t?.goals ?? []).map((g) => ({ ...g, text: inWords(goalWords, g.text) })),
       // The clips beside answers this village takes (Rye, 14 Nov 2026).
       voice: clipLimits(),
       ...(t ? {} : { message: mode === "moon" ? OPEN_WORDS.noCurrentSeason : OPEN_WORDS.noSeason }),
-      roles: t ? await offeredTo(req) : [],
-      founding: { ...founding(), knowUsLinks: await knowUsLinks() },
+      roles: t ? await offeredTo(req, res) : [],
+      founding: { ...foundingSetupIn(founding(), said), knowUsLinks: await knowUsLinks() },
       // The letters tick's words (shared/proposalLettersYes.ts): the village's own, or the platform's.
       lettersTick: lettersTickWords(stringVar(LETTERS_TICK_VARIABLE)),
     });
@@ -672,11 +703,11 @@ export function register(app: Express, deps: Deps): void {
     }).single("part")(req, res, async (err: any) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
       const kind = body.kind;
-      const field = kind === "voice" || kind === "clips" ? "voice" : "files";
+      const field = kind === "voice" || kind === "clips" ? "voice" : kind === "photo" ? "photo" : "files";
       if (err) {
         const code = String(err?.code ?? "");
         const big = code === "LIMIT_FILE_SIZE";
-        const error = field === "voice" ? (big ? VOICE_WORDS.tooBig : VOICE_WORDS.wrongType) : big ? ATTACHMENT_WORDS.fileTooBig : ATTACHMENT_WORDS.fileUnreadable;
+        const error = field === "voice" ? (big ? VOICE_WORDS.tooBig : VOICE_WORDS.wrongType) : field === "photo" ? (big ? PHOTO_WORDS.photoTooBig : PHOTO_WORDS.photoUnreadable) : big ? ATTACHMENT_WORDS.fileTooBig : ATTACHMENT_WORDS.fileUnreadable;
         return void res.status(big ? 413 : 400).json({ error, field });
       }
       try {
@@ -684,8 +715,8 @@ export function register(app: Express, deps: Deps): void {
         const file = (req as Request & { file?: DiskFile }).file;
         if (!isPartKind(kind) || !file) return void (field === "voice" ? refuse(res, 400, "common.couldntReadOneRecordingsRecord", VOICE_WORDS.wrongType, undefined, { field }) : refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field }));
         const one = [{ originalname: file.originalname, path: file.path, size: file.size }];
-        const checked = kind === "files" ? await checkProposalFiles(one) : kind === "voice" ? await checkVoiceNotes(one) : await checkVoiceClips(one);
-        if (!checked.ok) return void refuseWith(res, checked.error === ATTACHMENT_WORDS.fileTooBig || checked.error === VOICE_WORDS.tooBig ? 413 : 400, checked, { field });
+        const checked = kind === "files" ? await checkProposalFiles(one) : kind === "voice" ? await checkVoiceNotes(one) : kind === "photo" ? await checkApplicantPhoto(one) : await checkVoiceClips(one);
+        if (!checked.ok) return void refuseWith(res, checked.error === ATTACHMENT_WORDS.fileTooBig || checked.error === VOICE_WORDS.tooBig || checked.error === PHOTO_WORDS.photoTooBig ? 413 : 400, checked, { field });
         const id = await stagePart(incoming, file, kind);
         res.json({ id, size: file.size });
       } catch (e) {
@@ -744,12 +775,14 @@ export function register(app: Express, deps: Deps): void {
     if (body.hp) return res.json({ sent: true });
     // Parts sent ahead (POST /api/open-proposals/parts), named by id, join whatever came in this post.
     const partIds = partIdsOf(body.parts);
-    const named = partIds.files.length + partIds.voice.length + partIds.clips.length;
-    const staged = named ? await resolveParts(incoming, partIds) : { files: [], voice: [], clips: [] };
+    const named = partIds.files.length + partIds.voice.length + partIds.clips.length + partIds.photo.length;
+    const staged = named ? await resolveParts(incoming, partIds) : { files: [], voice: [], clips: [], photo: [] };
     if (!staged) return refuse(res, 400, "open.somethingAttachedDidNotReach", ATTACHMENT_WORDS.uploadGone, undefined, { field: partIds.files.length ? "files" : "voice" });
     const files = [...sentFiles, ...staged.files];
     const voiceNotes = [...sentVoice, ...staged.voice];
     const clips = [...sentClips, ...staged.clips];
+    // Their photo (the lead, 8 Dec 2026), only ever sent ahead as a part.
+    const photos = staged.photo;
     // Two buckets per connection. This one counts every try, refused or not, and is generous: it only stops a flood.
     // The strict five an hour is counted below, once the proposal has been judged and would be accepted, so a person
     // who meets three honest mistakes is never locked out for them (audit B1).
@@ -780,54 +813,10 @@ export function register(app: Express, deps: Deps): void {
       notYetOpen: (id) => roles.some((r) => r.id === id && r.comingSoon === true),
     });
     if (!parsed.ok) return res.status(400).json({ error: parsed.error, field: parsed.field });
-    // EACH ROLE ON ITS OWN TERMS (the lead, 17 Nov 2026): one proposal may name several roles, each with its own
-    // commitment, price ask and split, so the minimum, the cap and the split are each read against that role.
-    // A commitment below what the role takes from one person is refused, in words (Rye, 14 Nov 2026, ruling 2).
-    // A post with no commitment at all (no card, as only an edited request sends) is below it too (hostile-edges QA, 15 Nov 2026).
-    // A poster who may not read the ceiling meets the role as one with no listed price, so no refusal names the figure.
-    const priceReader = await payReaderOf(req);
-    const picked = parsed.value.body.roles;
-    const several = picked.length > 1;
-    const sentRoles: any[] = Array.isArray(body.roles) ? body.roles : [];
-    type Kept = { commitmentPct: number | null; offered: ReturnType<typeof offeredSplit>; proposed: ReturnType<typeof offeredSplit> };
-    const splits: Array<Kept | null> = [];
-    // "Start a conversation" carries no terms (the lead, 20 Nov 2026): the commitment, price and split come with the full proposal.
-    const talk = parsed.value.body.kind === "conversation";
-    for (let i = 0; i < picked.length && !talk; i++) {
-      const one = picked[i];
-      // The first role's terms are where a one-role proposal sends them; each role after it carries its own.
-      const pct = i === 0 ? parsed.value.body.card?.commitmentPct : one.commitmentPct;
-      const ask = i === 0 ? parsed.value.body.payAsk : one.payAsk;
-      const field = i === 0 ? null : `roles.${i}`;
-      const offeredRole = roles.find((r) => r.id === one.roleId);
-      const min = offeredRole?.commitmentMin;
-      if (typeof min === "number" && (typeof pct !== "number" || pct < min)) return res.status(400).json({ error: belowMinimum(min), field: field ?? "terms" });
-      // A price ask goes up to 120% of the listed price at their commitment, and no higher (Rye, 15 Nov 2026).
-      const ceiling = offeredRole && readsCeiling(offeredRole, priceReader) ? (offeredRole.payCeiling ?? null) : null;
-      // A role with no listed price has no cap to read a figure against: an amount is refused, never kept unchecked.
-      if (!ceiling && ask?.kind === "amount") return refuse(res, 400, "open.roleListsNoPriceYet", RANGE_WORDS.askNoPrice, undefined, { field: field ?? "payAsk" });
-      if (ceiling && ask?.kind === "amount") {
-        if (askPeriod(ask) !== ceiling.per) return res.status(400).json({ error: askPeriodWrong(ceiling.per), field: field ?? "payAsk" });
-        const at = typeof pct === "number" && pct > 0 ? pct : 100;
-        if (askAboveCap(ask, ceiling.amount, at)) return res.status(400).json({ error: aboveCap(moneyWords(capAt(ceiling.amount, at), ceiling.currency), at), field: field ?? "payAsk" });
-      }
-      // The cash, equity and credits split they propose (the lead, 17 Nov 2026, shared/proposalSplit.ts), read against
-      // this role's split in force and the price it describes. What the village offered at their commitment is worked
-      // here, never taken from the form, and kept beside it so the difference is known.
-      const sentSplit = i === 0 ? body.paySplit : sentRoles[i]?.paySplit;
-      let kept: Kept | null = null;
-      if (sentSplit !== undefined && sentSplit !== null) {
-        const shape = offeredRole?.payShape ?? [];
-        const at = typeof pct === "number" ? pct : null;
-        const read = readProposedSplit(sentSplit, shape, splitTotal(ceiling?.amount, at, ask?.kind === "amount" ? ask.monthly : null));
-        if (!read.ok) return res.status(400).json({ error: read.problem, field: field ?? "paySplit" });
-        if (read.value) kept = { commitmentPct: at, offered: offeredSplit(shape, splitTotal(ceiling?.amount, at, null)), proposed: read.value };
-      }
-      splits.push(kept);
-    }
-    // The first role's split where a one-role proposal keeps it; with several roles, each role keeps its own as well.
-    const paySplit = splits[0] ? { paySplit: splits[0] } : {};
-    const rolesKept = several ? picked.map((r, i) => (splits[i] ? { ...r, paySplit: splits[i] as Kept } : r)) : picked;
+    // EACH ROLE ON ITS OWN TERMS: judged by the one rule a sent application and an edited one share (`judgeTerms`).
+    const terms = await judgeTerms(req, parsed.value.body, body, roles);
+    if (!terms.ok) return terms.answer(res);
+    const { rolesKept, paySplit } = terms.value;
     // The files, every one checked before any is kept (Rye, 10 Nov 2026).
     if (files.length && !deps.proposalFileDir) return refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field: "files" });
     const checked = await checkProposalFiles(files);
@@ -841,6 +830,9 @@ export function register(app: Express, deps: Deps): void {
     if (!heardOk.ok) return refuseWith(res, heardOk.error === VOICE_WORDS.tooBig ? 413 : 400, heardOk, { field: "voice" });
     const clipsOk = await checkVoiceClips(clips);
     if (!clipsOk.ok) return refuseWith(res, clipsOk.error === VOICE_WORDS.tooBig ? 413 : 400, clipsOk, { field: "voice" });
+    if (photos.length && !deps.proposalFileDir) return res.status(400).json({ error: PHOTO_WORDS.photoUnreadable, field: "photo" });
+    const photoOk = await checkApplicantPhoto(photos);
+    if (!photoOk.ok) return res.status(photoOk.error === PHOTO_WORDS.photoTooBig ? 413 : 400).json({ error: photoOk.error, field: "photo" });
     const { name, email } = parsed.value;
     // The term is the village's, set here and never taken from the form.
     // The goals' words are kept with the card as they read when it was sent, never taken from the form.
@@ -897,8 +889,9 @@ export function register(app: Express, deps: Deps): void {
       const kept = files.length && fileDir ? await writeProposalFiles(fileDir, id, files) : [];
       const heard = voice.value && voiceNotes.length && fileDir ? await writeVoiceNotes(fileDir, id, voiceNotes, voice.value.seconds) : [];
       const clipped = voice.value?.clips && clips.length && fileDir ? await writeVoiceClips(fileDir, id, clips, voice.value.clips) : [];
+      const pictured = photos.length && fileDir ? await writeApplicantPhoto(fileDir, id, photos) : null;
       const spoken = voice.value ? { voice: { consent: true as const, notes: heard, transcript: voice.value.transcript, ...(clipped.length ? { clips: clipped } : {}) } } : {};
-      await store.insertOpenProposal(pool, { id, name: name.slice(0, OPEN_NAME_MAX), email, emailKey, targetSeasonId: season.id, body: { ...proposal, ...(kept.length ? { files: kept } : {}), ...spoken }, confirmHash: hashOf(token), linkId: d.linkId, now: now() });
+      await store.insertOpenProposal(pool, { id, name: name.slice(0, OPEN_NAME_MAX), email, emailKey, targetSeasonId: season.id, body: { ...proposal, ...(kept.length ? { files: kept } : {}), ...(pictured ? { photo: pictured } : {}), ...spoken }, confirmHash: hashOf(token), linkId: d.linkId, now: now() });
       // Kept in the proposal's own folder now: the parts sent ahead have done their work.
       if (named) await removeParts(incoming, partIds).catch(() => undefined);
     } catch (e) {
@@ -916,12 +909,12 @@ export function register(app: Express, deps: Deps): void {
       if (confirmed) return res.json({ sent: true, confirmed: true, email, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at, { reachedAlready: true })) });
     }
 
-    const byId = new Map(roles.map((r) => [r.id, r.name]));
-    const roleNames = proposal.roles.map((r) => byId.get(r.roleId) ?? "").filter(Boolean);
+    // In the applicant's language (rehearsal finding 5).
+    const roleNames = await applicationRoleNames(pool, proposal.roles.map((r) => r.roleId), locale);
     // A mail door that throws is a send that did not go: the application is kept all the same.
     // The moon cycles the village gives itself to first reply (replyMoonsFor, server/lib/foundingFirst.ts): the letter and the "sent" page both say them.
     const replyMoons = await replyMoonsFor(pool, proposal.roles.map((r) => r.roleId));
-    const sent = await postEmail(confirmationEmail(letters, { id, name, email, roleNames, lang: locale, term: t.term, replyMoons }, token, `open-proposal:${id}:confirm`)).catch((): PostResult => ({ status: "failed", messageId: null }));
+    const sent = await postEmail(confirmationEmail(letters, { id, name, email, roleNames, lang: locale, term: t.term, replyMoons, early: allEarly(proposal.roles) }, token, `open-proposal:${id}:confirm`)).catch((): PostResult => ({ status: "failed", messageId: null }));
     if (!WENT.has(sent.status)) {
       if (keepsWhenUnsent(sent)) return keepUnsent(res, { id, email, token, status: sent.status });
       // The address itself is refused (suppressed, malformed, expired): nobody can confirm it, so nothing is kept.
@@ -935,6 +928,203 @@ export function register(app: Express, deps: Deps): void {
   }
 
   /**
+   * EACH ROLE ON ITS OWN TERMS, judged once for a sent application and for an edited one (the lead, 8 Dec 2026: "they
+   * can edit EVERYTHING"), so an edit meets exactly the minimum, the cap and the split a new application meets. Answers
+   * the roles as they are kept, each with its split, and the first role's split where a one-role proposal keeps it.
+   */
+  type Kept = { commitmentPct: number | null; offered: ReturnType<typeof offeredSplit>; proposed: ReturnType<typeof offeredSplit> };
+  type TermsJudged = { ok: true; value: { rolesKept: OpenProposalBody["roles"]; paySplit: { paySplit?: Kept } } } | { ok: false; answer: (res: Response) => unknown };
+  async function judgeTerms(req: Request, judged: OpenProposalBody, body: Record<string, any>, roles: Awaited<ReturnType<typeof offered>>): Promise<TermsJudged> {
+    const no = (answer: (res: Response) => unknown): TermsJudged => ({ ok: false, answer });
+    // EACH ROLE ON ITS OWN TERMS (the lead, 17 Nov 2026): one proposal may name several roles, each with its own
+    // commitment, price ask and split, so the minimum, the cap and the split are each read against that role.
+    // A commitment below what the role takes from one person is refused, in words (Rye, 14 Nov 2026, ruling 2).
+    // A post with no commitment at all (no card, as only an edited request sends) is below it too (hostile-edges QA, 15 Nov 2026).
+    // A poster who may not read the ceiling meets the role as one with no listed price, so no refusal names the figure.
+    const priceReader = await payReaderOf(req);
+    const picked = judged.roles;
+    const several = picked.length > 1;
+    const sentRoles: any[] = Array.isArray(body.roles) ? body.roles : [];
+    const splits: Array<Kept | null> = [];
+    // "Start a conversation" carries no terms (the lead, 20 Nov 2026): the commitment, price and split come with the full proposal.
+    const talk = judged.kind === "conversation";
+    for (let i = 0; i < picked.length && !talk; i++) {
+      const one = picked[i];
+      // The first role's terms are where a one-role proposal sends them; each role after it carries its own.
+      const pct = i === 0 ? judged.card?.commitmentPct : one.commitmentPct;
+      const ask = i === 0 ? judged.payAsk : one.payAsk;
+      const field = i === 0 ? null : `roles.${i}`;
+      const offeredRole = roles.find((r) => r.id === one.roleId);
+      const min = offeredRole?.commitmentMin;
+      if (typeof min === "number" && (typeof pct !== "number" || pct < min)) return no((res) => res.status(400).json({ error: belowMinimum(min), field: field ?? "terms" }));
+      // A price ask goes up to 120% of the listed price at their commitment, and no higher (Rye, 15 Nov 2026).
+      const ceiling = offeredRole && readsCeiling(offeredRole, priceReader) ? (offeredRole.payCeiling ?? null) : null;
+      // A role with no listed price has no cap to read a figure against: an amount is refused, never kept unchecked.
+      if (!ceiling && ask?.kind === "amount") return no((res) => refuse(res, 400, "open.roleListsNoPriceYet", RANGE_WORDS.askNoPrice, undefined, { field: field ?? "payAsk" }));
+      if (ceiling && ask?.kind === "amount") {
+        if (askPeriod(ask) !== ceiling.per) return no((res) => res.status(400).json({ error: askPeriodWrong(ceiling.per), field: field ?? "payAsk" }));
+        const at = typeof pct === "number" && pct > 0 ? pct : 100;
+        if (askAboveCap(ask, ceiling.amount, at)) return no((res) => res.status(400).json({ error: aboveCap(moneyWords(capAt(ceiling.amount, at), ceiling.currency), at), field: field ?? "payAsk" }));
+      }
+      // The cash, equity and credits split they propose (the lead, 17 Nov 2026, shared/proposalSplit.ts), read against
+      // this role's split in force and the price it describes. What the village offered at their commitment is worked
+      // here, never taken from the form, and kept beside it so the difference is known.
+      const sentSplit = i === 0 ? body.paySplit : sentRoles[i]?.paySplit;
+      let kept: Kept | null = null;
+      if (sentSplit !== undefined && sentSplit !== null) {
+        const shape = offeredRole?.payShape ?? [];
+        const at = typeof pct === "number" ? pct : null;
+        const read = readProposedSplit(sentSplit, shape, splitTotal(ceiling?.amount, at, ask?.kind === "amount" ? ask.monthly : null));
+        if (!read.ok) return no((res) => res.status(400).json({ error: read.problem, field: field ?? "paySplit" }));
+        if (read.value) kept = { commitmentPct: at, offered: offeredSplit(shape, splitTotal(ceiling?.amount, at, null)), proposed: read.value };
+      }
+      splits.push(kept);
+    }
+    // The first role's split where a one-role proposal keeps it; with several roles, each role keeps its own as well.
+    const paySplit = splits[0] ? { paySplit: splits[0] } : {};
+    const rolesKept = several ? picked.map((r, i) => (splits[i] ? { ...r, paySplit: splits[i] as Kept } : r)) : picked;
+    return { ok: true, value: { rolesKept: rolesKept as OpenProposalBody["roles"], paySplit } };
+  }
+
+  /**
+   * AN EDIT, JUDGED AS A NEW APPLICATION IS (the lead, 8 Dec 2026: "they can edit EVERYTHING"; shared/proposalEdits.ts).
+   * The same parse, the same terms (`judgeTerms`), the same file and recording checks. What differs, each because the
+   * application is already in:
+   *  - the address is the one kept: the form's own is compared, never taken (`editLock`).
+   *  - a key the request does not carry keeps its kept answer, so a partial edit never empties the rest.
+   *  - the roles it was sent for, the goals its card named and the ways to know us it ticked are still known, and its
+   *    card's dates are read against the day it was sent, so an answer nobody touched is never refused for time passing.
+   *  - a role keeps the early mark it was sent with.
+   *  - files are kept by id (`keepFiles`; absent, all are kept) and new ones come as parts sent ahead. The voice note is
+   *    kept (`keepVoice`, or nothing about it sent), replaced by new recordings, or taken off.
+   *  - the public form's door, its term and its caps are not asked again.
+   * Nothing is written to the row here: `editProposal` (server/lib/applicantOnboarding.ts) does that under its lock.
+   */
+  async function prepareEdit(req: Request, raw: Record<string, unknown>, stored: store.StoredOpenProposal): Promise<{ ok: true; plan: EditPlan } | EditRefused> {
+    const fail = (answer: (res: Response) => unknown): EditRefused => ({ ok: false, status: 400, error: "invalid", answer });
+    const was = stored.body;
+    const sent = (key: string) => Object.prototype.hasOwnProperty.call(raw, key);
+    const keptForm: Record<string, unknown> = {
+      ...(was.kind === "conversation" ? { kind: "conversation" } : {}),
+      roles: was.roles.map((r) => ({ roleId: r.roleId, note: r.note, ...(r.commitmentPct !== undefined ? { commitmentPct: r.commitmentPct } : {}), ...(r.payAsk ? { payAsk: r.payAsk } : {}) })),
+      why: was.why,
+      aim: was.aim,
+      links: was.links ?? [],
+    };
+    const input: Record<string, any> = { ...keptForm, ...raw, name: typeof raw.name === "string" ? raw.name : (stored.name ?? ""), email: stored.email ?? "" };
+    const roles = await offered();
+    const keptIds = new Set(was.roles.map((r) => r.roleId));
+    const outcomes = new Map(roles.map((r) => [r.id, r.accountabilities]));
+    const alwaysChecked = new Set(roles.filter((r) => r.alwaysChecked).map((r) => r.id));
+    const termsById = new Map(roles.map((r) => [r.id, r.terms]));
+    const t = target((await settings()).term);
+    const goals = new Map((t?.goals ?? []).map((g) => [g.id, g.text]));
+    for (const sv of was.card?.serves ?? []) if (!goals.has(sv.goalId)) goals.set(sv.goalId, sv.goal ?? "");
+    const parsed = parseOpenProposal(input, {
+      writtenTerms: (ids) => writtenKeys(ids.map((id) => termsById.get(id))),
+      roleIds: new Set(roles.map((r) => r.id).concat(Array.from(keptIds))),
+      address: singlePublicAddress,
+      accountabilitiesOf: (id) => outcomes.get(id) ?? [],
+      goalIds: new Set(Array.from(goals.keys())),
+      today: stored.createdAt.toISOString().slice(0, 10),
+      alwaysChecked: (id) => alwaysChecked.has(id),
+      now: now(),
+      knowUs: [...founding().knowUs, ...(was.knowUs ?? [])],
+      notYetOpen: (id) => roles.some((r) => r.id === id && r.comingSoon === true),
+    });
+    if (!parsed.ok) return fail((res) => res.status(400).json({ error: parsed.error, field: parsed.field }));
+    const next = { ...parsed.value.body } as OpenProposalBody & Record<string, unknown>;
+    const keepIfNotSent = (rawKeys: string[], keys: Array<keyof OpenProposalBody>) => {
+      if (rawKeys.some(sent)) return;
+      for (const k of keys) {
+        if (was[k] !== undefined) (next as Record<string, unknown>)[k] = was[k];
+        else delete (next as Record<string, unknown>)[k];
+      }
+    };
+    keepIfNotSent(["card"], ["card"]);
+    keepIfNotSent(["references", "about", "checkConsent"], ["references", "about", "backgroundCheck"]);
+    keepIfNotSent(["knowUs"], ["knowUs"]);
+    keepIfNotSent(["selfKnowledge"], ["selfKnowledge"]);
+    keepIfNotSent(["pieceSuggestions"], ["pieceSuggestions"]);
+    keepIfNotSent(["payAsk"], ["payAsk"]);
+    keepIfNotSent(["rampUp"], ["rampUp"]);
+    // Their social links stay unless the edit sends new ones. Their photo and what they declined are not answers (the
+    // photo comes as a part, added later on their status page), and an edit writes only the answers that changed.
+    keepIfNotSent(["socials"], ["socials"]);
+    // The goals' words as the village wrote them, as a sent card keeps them.
+    if (sent("card") && next.card) next.card = { ...next.card, serves: next.card.serves.map((x) => ({ ...x, goal: goals.get(x.goalId) ?? "" })) };
+    // The same consent is the same consent: its date stays the day it was given.
+    const consentWas = was.backgroundCheck?.consent;
+    if (next.backgroundCheck?.consent && consentWas && next.backgroundCheck.consent.version === consentWas.version) next.backgroundCheck = { ...next.backgroundCheck, consent: consentWas };
+    // The terms, judged as a new application's are; a split the request does not carry keeps the one kept.
+    const terms = await judgeTerms(req, next, input, roles);
+    if (!terms.ok) return { ok: false, status: 400, error: "invalid", answer: terms.answer };
+    const keptRoles = new Map(was.roles.map((r) => [r.roleId, r]));
+    const several = terms.value.rolesKept.length > 1;
+    const sentRoles: any[] = Array.isArray(raw.roles) ? (raw.roles as any[]) : [];
+    next.roles = terms.value.rolesKept.map((r, i) => {
+      const old = keptRoles.get(r.roleId);
+      const { early: _early, paySplit: judgedSplit, ...rest } = r;
+      const split = several ? (sentRoles[i] && typeof sentRoles[i] === "object" && "paySplit" in sentRoles[i] ? judgedSplit : old?.paySplit) : undefined;
+      return { ...rest, ...(split ? { paySplit: split } : {}), ...(old?.early ? { early: true as const } : {}) };
+    });
+    const split = sent("paySplit") ? terms.value.paySplit.paySplit : was.paySplit;
+    if (split) next.paySplit = split as OpenProposalBody["paySplit"];
+    else delete next.paySplit;
+    // Files: the kept ones by id, the new ones from parts sent ahead, every new one checked before any is written.
+    const partIds = partIdsOf(raw.parts);
+    const named = partIds.files.length + partIds.voice.length + partIds.clips.length;
+    const staged = named ? await resolveParts(incoming, partIds) : { files: [], voice: [], clips: [] };
+    if (!staged) return fail((res) => refuse(res, 400, "open.somethingAttachedDidNotReach", ATTACHMENT_WORDS.uploadGone, undefined, { field: partIds.files.length ? "files" : "voice" }));
+    const keepIds = new Set(Array.isArray(raw.keepFiles) ? raw.keepFiles.map((x) => String(x)) : (was.files ?? []).map((f) => f.id));
+    const keptFiles = (was.files ?? []).filter((f) => keepIds.has(f.id));
+    if (keptFiles.length + staged.files.length > PROPOSAL_FILES_MAX) return fail((res) => refuse(res, 400, "proposal.attachUpFiles", ATTACHMENT_WORDS.tooManyFiles, undefined, { field: "files" }));
+    const dir = deps.proposalFileDir;
+    if ((staged.files.length || staged.voice.length || staged.clips.length) && !dir) return fail((res) => refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field: "files" }));
+    const checked = await checkProposalFiles(staged.files);
+    if (!checked.ok) return fail((res) => refuseWith(res, checked.error === ATTACHMENT_WORDS.fileTooBig ? 413 : 400, checked, { field: "files" }));
+    // The voice note: kept, replaced, or taken off.
+    const keepVoice = raw.keepVoice === true || (!sent("voice") && !staged.voice.length && !staged.clips.length);
+    let sentVoice: Extract<ReturnType<typeof parseSentVoice>, { ok: true }>["value"] = null;
+    if (!keepVoice) {
+      const voice = parseSentVoice(raw.voice, staged.voice.length, staged.clips.length, clipLimits());
+      if (!voice.ok) return fail((res) => res.status(400).json({ error: voice.error, field: "voice" }));
+      const heardOk = await checkVoiceNotes(staged.voice);
+      if (!heardOk.ok) return fail((res) => refuseWith(res, heardOk.error === VOICE_WORDS.tooBig ? 413 : 400, heardOk, { field: "voice" }));
+      const clipsOk = await checkVoiceClips(staged.clips);
+      if (!clipsOk.ok) return fail((res) => refuseWith(res, clipsOk.error === VOICE_WORDS.tooBig ? 413 : 400, clipsOk, { field: "voice" }));
+      sentVoice = voice.value;
+    }
+    // Written into the application's own folder now; `editProposal` removes them again if the edit is not saved.
+    const written: Array<{ id: string; kind: string }> = [];
+    let newFiles: Awaited<ReturnType<typeof writeProposalFiles>> = [];
+    let voiceNow = keepVoice ? was.voice : undefined;
+    try {
+      newFiles = staged.files.length && dir ? await writeProposalFiles(dir, stored.id, staged.files) : [];
+      written.push(...newFiles);
+      if (!keepVoice && sentVoice) {
+        const heard = staged.voice.length && dir ? await writeVoiceNotes(dir, stored.id, staged.voice, sentVoice.seconds) : [];
+        written.push(...heard);
+        const clipped = sentVoice.clips && staged.clips.length && dir ? await writeVoiceClips(dir, stored.id, staged.clips, sentVoice.clips) : [];
+        written.push(...clipped);
+        voiceNow = { consent: true as const, notes: heard, transcript: sentVoice.transcript, ...(clipped.length ? { clips: clipped } : {}) };
+      }
+    } catch (e) {
+      if (dir) await removeKeptParts(dir, stored.id, written);
+      throw e;
+    }
+    if (named) await removeParts(incoming, partIds).catch(() => undefined);
+    const files = [...keptFiles, ...newFiles];
+    if (files.length) next.files = files;
+    else delete next.files;
+    if (voiceNow) next.voice = voiceNow;
+    else delete next.voice;
+    const dropped = [...(was.files ?? []).filter((f) => !keepIds.has(f.id)), ...(keepVoice ? [] : [...(was.voice?.notes ?? []), ...(was.voice?.clips ?? [])])];
+    const sentEmail = typeof raw.email === "string" && raw.email.trim() ? raw.email : (stored.email ?? "");
+    return { ok: true, plan: { name: parsed.value.name, body: next, sentEmail, written, dropped } };
+  }
+
+  /**
    * THE SAME APPLICATION SENT AGAIN (hostile-edges QA, 15 Nov 2026). The waiting one stands; one short email goes to
    * the address, at most once a day for that application; the answer has the shape and words of an ordinary send, so
    * the public form tells nobody whether an address has applied.
@@ -943,8 +1133,9 @@ export function register(app: Express, deps: Deps): void {
     res: Response,
     a: { waiting: store.StoredOpenProposal; email: string; name: string; locale: Parameters<typeof againLetter>[0]["lang"]; roles: Array<{ id: string; name: string }> },
   ) {
-    const byId = new Map(a.roles.map((r) => [r.id, r.name]));
-    const words = againLetter({ firstName: safeGreeting(a.name), roleNames: a.waiting.body.roles.map((r) => byId.get(r.roleId) ?? "").filter(Boolean), lang: a.locale });
+    const named = new Map(a.roles.map((r) => [r.id, r.name]));
+    (await roleNamesInLanguage(getPool(), a.roles, a.locale ?? null)).forEach((name, id) => named.set(id, name));
+    const words = againLetter({ firstName: safeGreeting(a.name), roleNames: a.waiting.body.roles.map((r) => named.get(r.roleId) ?? "").filter(Boolean), lang: a.locale });
     const sent = await postEmail({
       idempotencyKey: `open-proposal:${a.waiting.id}:again:${now().toISOString().slice(0, 10)}`,
       kind: "essential",
@@ -1121,6 +1312,9 @@ export function register(app: Express, deps: Deps): void {
     // The recordings reach the person's own agent through the connector as far as the person hears them (the lead, 30 Nov
     // 2026: "Recordings CAN go through the connector"); an agent ACCOUNT is refused before this by the applicant door.
     const hears = hearer.admin || welcomer || guide;
+    // Their photo and social links (the lead, 8 Dec 2026) are for people's eyes alone: never to an agent account and
+    // never through the connector, whoever's agent it is (shared/applicantPhoto.ts).
+    const seesFaces = hears && !hearer.agent && !cameThroughAnAgent(req);
     const [s, links, open, adopted, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), store.listRecentlyAdopted(pool), offered()]);
     // ADOPTED PEOPLE STAY IN START UNTIL THEIR FIRST WEEK IS DONE (the lead, 30 Nov 2026; `inFirstWeek`): counted from
     // the start day their letter gave, or the adoption when that cannot be read.
@@ -1152,7 +1346,9 @@ export function register(app: Express, deps: Deps): void {
         id: p.id,
         // In its first week after adoption (`inFirstWeek` above): shown under Start, never counted as waiting for a decision.
         ...(p.status === "adopted" ? { adopted: true } : {}),
-        stage: stages.get(p.id) ? { key: stages.get(p.id)!.now, label: TRACK_WORDS[stages.get(p.id)!.now], who: stages.get(p.id)!.who, next: stages.get(p.id)!.next } : null,
+        // `primary` and `waits` (the lead, 11 Dec 2026): the board's status line names the next act and colours by who acts
+        // (shared/gateBoard.ts `waitsOnOf`), read from the track's own act, never its words.
+        stage: stages.get(p.id) ? { key: stages.get(p.id)!.now, label: TRACK_WORDS[stages.get(p.id)!.now], who: stages.get(p.id)!.who, next: stages.get(p.id)!.next, primary: stages.get(p.id)!.primary, waits: waitsOnOf(stages.get(p.id)!), ...(stages.get(p.id)!.jumped ? { jumped: true, jumpedFrom: stages.get(p.id)!.jumpedFrom } : {}) } : null,
         name: p.name,
         email: p.email,
         seasonId: p.targetSeasonId,
@@ -1160,6 +1356,8 @@ export function register(app: Express, deps: Deps): void {
         roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, circle: roleCircle.get(r.roleId) ?? null, circleId: roleCircleId.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}), ...(ventures.has(r.roleId) ? { futureVenture: true } : {}) })),
         // For the board's filters, a reviewer's choice and never a default (shared/gateFilters.ts).
         language: languageOf(p),
+        // Whether they gave a photo or social links: a fact for the card's "not given", never a filter or an order.
+        ...(seesFaces ? { photo: p.body.photo ? adminPhotoHref(p.id) : null, socials: p.body.socials ?? [] } : {}),
         hasVoice: !!p.body.voice && ((p.body.voice.notes?.length ?? 0) > 0 || (p.body.voice.clips?.length ?? 0) > 0),
         referencesGiven: deskFacts.get(p.id)?.referencesGiven ?? false,
         booked: deskFacts.get(p.id)?.booked ?? false,
@@ -1189,6 +1387,9 @@ confirmedAt: p.confirmedAt,
       // NO PAY CEILING SET YET (the lead, 1 Dec 2026): the open paid roles whose card sets no ceiling, named as the
       // desk names them, for an ADMIN only, who can set it. The welcoming role's people are never sent the list.
       ...(hearer.admin ? { noCeiling: roles.filter((r) => r.paid && !r.payCeiling && !r.futureVenture).map((r) => ({ roleId: r.id, name: roleName.get(r.id) as string })) } : {}),
+      // The neutral AI note (shared/applicantNote.ts): on only where the village turned it on, and only for a person
+      // reviewing, never through an agent or the connector, so the board draws its box.
+      ...(deps.boolVar?.("gate.ai_note") === true && hears && !hearer.agent && !cameThroughAnAgent(req) ? { aiNote: true } : {}),
       // Whether a recording can be written down now, so the panel draws its buttons (shared/voiceTranscribe.ts).
       transcribeOn: hearer.admin ? (await (deps.storedTranscribe?.providers ?? (() => providersNow(pool)))()).length > 0 : false,
     });
@@ -1234,6 +1435,25 @@ confirmedAt: p.confirmedAt,
     const out = await writeDownStored(storedDeps(), p, note, who, "admin");
     res.status(out.status).json(out.body);
   });
+  /*
+   * AN ENGLISH VERSION OF A WRITTEN-DOWN RECORDING (the lead, 11 Dec 2026: "need to be able to translate the spanish
+   * voice notes for me to be able to read them"). Exactly the people and the applications the door above serves, in
+   * the same order of checks: only who may write a recording down may ask for its English.
+   */
+  app.post("/api/admin/open-proposals/:id/voice/:noteId/english", async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    const who = await adminHearer(req, res);
+    if (!who) return;
+    const id = String(req.params.id ?? "");
+    const noteId = String(req.params.noteId ?? "");
+    const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;
+    const voice = p && p.status === "confirmed" ? p.body.voice : undefined;
+    const note = VOICE_NOTE_ID.test(noteId) ? [...(voice?.notes ?? []), ...(voice?.clips ?? [])].find((n) => n.id === noteId) : undefined;
+    if (!p || !note) return res.status(404).json({ error: "not_found" });
+    const out = await englishStored(storedDeps(), p, note, who, "admin");
+    res.status(out.status).json(out.body);
+  });
 
   /*
    * WHICH SERVICE WRITES RECORDINGS DOWN (the lead, 17 Nov 2026), Admin,
@@ -1266,6 +1486,120 @@ confirmedAt: p.confirmedAt,
       console.info(`[voice-transcription] choice ${before} -> ${String(raw)}`);
     }
     res.json(await transcriptionSettings(getPool()));
+  });
+
+  /*
+   * THE APPLICANT'S PHOTO, for the Gate board (the lead, 8 Dec 2026; shared/applicantPhoto.ts). The same people as the
+   * Listen door below, but never an agent and never through the connector: a photo is for people's eyes alone. A
+   * confirmed application, or one in its first week after adoption, as the board lists. Inline, never cached or
+   * indexed, sandboxed, checked against its fingerprint.
+   */
+  app.get("/api/admin/open-proposals/:id/photo", async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    if (cameThroughAnAgent(req)) return res.status(404).json({ error: "not_found" });
+    const me = await authedUser(req);
+    const viewer = await voiceViewerOf(req, getPool(), me);
+    if (viewer.agent) return res.status(404).json({ error: "not_found" });
+    const sees = (await welcomesPeople(req)) || (await readsApplicants(req, deps));
+    if (!sees && !(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!sees && !viewer.admin) return res.status(404).json({ error: "not_found" });
+    if (await overLimit(`open-proposal-photo:${String(me?.id ?? "")}`, 600, 60 * 60_000)) return res.status(429).json({ error: "too_many_asks" });
+    const id = String(req.params.id ?? "");
+    const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;
+    const photo = p && (p.status === "confirmed" || p.status === "adopted") ? p.body.photo : undefined;
+    const bytes = photo && deps.proposalFileDir ? await readApplicantPhoto(deps.proposalFileDir, id, photo) : null;
+    if (!photo || !bytes) return res.status(404).json({ error: "not_found" });
+    res.setHeader("Content-Type", APPLICANT_PHOTO_TYPES[photo.kind]);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+    res.setHeader("Content-Disposition", "inline");
+    res.send(bytes);
+  });
+
+  /*
+   * THE NEUTRAL AI NOTE ON ONE APPLICATION, FOR ONE ROLE (the lead, 8 Dec 2026; shared/applicantNote.ts). Off unless the
+   * village turns `gate.ai_note` on. The people reviewing alone, as the desk's list reads (the welcoming role's people,
+   * the welcome guide's readers, an admin holding intake.moderate), never an agent and never through the connector:
+   * a note is for people to read. It reads only what server/lib/applicantNote.ts lets it read; never a vote.
+   *
+   * It answers this application's note and the same facts for everyone proposing for that role, in the order they
+   * arrived. A note is written again when what it reads has changed (its version), at most ten in one ask, each through
+   * the village's own key; one not written yet stands in the table as not written.
+   */
+  const NOTE_WRITES_PER_ASK = 10;
+  const noteAsk = deps.noteAsk ?? (async (system: string, message: string): Promise<string | null> => {
+    const key = resolveKey(process.env);
+    if (!key) return null;
+    const req = anthropicProvider.request({ key: key.key, model: DEFAULT_ASSISTANT_MODEL, maxTokens: 1200, system, messages: [{ role: "user", content: message }] });
+    // Through the pinned, range-checked dialer like every outbound call, so it carries a correlation id and lands in the
+    // call record. It throws on a refusal or any answer outside 2xx, which is no note.
+    try {
+      const data = await guardedFetchJson(req.url, 60_000, { method: "POST", body: req.body, headers: req.headers as Record<string, string> });
+      return anthropicProvider.parse(data).text;
+    } catch {
+      return null;
+    }
+  });
+  app.get("/api/admin/open-proposals/:id/ai-note", async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    // Off stays a 404 for every reader, so the permission matrix holds; the page draws a 404 as "off" (FactualNote).
+    if (deps.boolVar?.("gate.ai_note") !== true) return res.status(404).json({ error: "off" });
+    if (cameThroughAnAgent(req)) return res.status(404).json({ error: "not_found" });
+    const me = await authedUser(req);
+    const viewer = await voiceViewerOf(req, getPool(), me);
+    if (viewer.agent) return res.status(404).json({ error: "not_found" });
+    const sees = (await welcomesPeople(req)) || (await readsApplicants(req, deps));
+    if (!sees && !(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!sees && !viewer.admin) return res.status(404).json({ error: "not_found" });
+    if (await overLimit(`open-proposal-ai-note:${String(me?.id ?? "")}`, 60, 60 * 60_000)) return res.status(429).json({ error: "too_many_asks" });
+    const id = String(req.params.id ?? "");
+    const roleId = String(req.query.role ?? "");
+    const pool = getPool();
+    const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(pool, id) : null;
+    if (!p || (p.status !== "confirmed" && p.status !== "adopted") || !p.body.roles.some((r) => r.roleId === roleId)) return res.status(404).json({ error: "not_found" });
+    const role = (await listOrgRoles(pool)).find((r) => r.id === roleId);
+    if (!role) return res.status(404).json({ error: "not_found" });
+    const list = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x ?? "").trim()).filter(Boolean) : []);
+    const card: NoteRoleCard = {
+      name: role.name,
+      aim: role.aim ?? null,
+      criteria: list((role as { selectionCriteria?: unknown }).selectionCriteria),
+      whereWorked: ((role as { whereWorked?: unknown }).whereWorked as string | null | undefined) ?? null,
+      languages: list((role as { languages?: unknown }).languages),
+      commitment: ((role as { timeCommitment?: unknown }).timeCommitment as string | null | undefined) ?? (typeof role.commitmentMin === "number" ? `${role.commitmentMin}% or more of the role` : null),
+      startsOn: p.body.term?.startsOn ?? null,
+    };
+    // Everyone proposing for this role now, this application among them.
+    const all = [...(await store.listOpenProposals(pool, ["confirmed"])), ...(p.status === "adopted" ? [p] : [])].filter((x) => x.body.roles.some((r) => r.roleId === roleId));
+    if (!all.some((x) => x.id === p.id)) all.push(p);
+    let writes = 0;
+    const rows: Array<{ ref: string; name: string; arrivedAt: string | null; kept: KeptNote | null }> = [];
+    // This application first, so its own note is written even when the rest wait.
+    for (const x of [p, ...all.filter((y) => y.id !== p.id)]) {
+      const applicant = noteApplicantOf({ name: x.name, why: x.body.why, aim: x.body.aim, roles: x.body.roles, confirmedAt: x.confirmedAt ? new Date(x.confirmedAt).toISOString() : null }, roleId);
+      const version = noteVersion(applicant, card);
+      let kept = x.body.aiNotes?.[roleId] ?? null;
+      if ((!kept || kept.version !== version) && writes < NOTE_WRITES_PER_ASK) {
+        writes += 1;
+        const out = await writeApplicantNote(applicant, card, noteAsk);
+        if (out.ok) {
+          kept = { note: out.note, version: out.version, at: now().toISOString() };
+          await store.setOpenProposalAiNote(pool, x.id, roleId, kept);
+        } else {
+          kept = null;
+        }
+      }
+      rows.push({ ref: x.id, name: applicant.firstName, arrivedAt: applicant.arrivedAt, kept: kept && kept.version === version ? kept : null });
+    }
+    const mine = rows.find((r) => r.ref === p.id)!;
+    res.json({
+      disclaimer: NOTE_WORDS.disclaimer,
+      notRead: NOT_READ,
+      role: { id: roleId, name: role.name },
+      note: mine.kept,
+      table: inArrivalOrder(rows).map((r) => ({ ref: r.ref, name: r.name, arrivedAt: r.arrivedAt, facts: r.kept?.note.facts ?? null })),
+    });
   });
 
   /*
@@ -1361,7 +1695,9 @@ confirmedAt: p.confirmedAt,
   // Compare proposals side by side (the lead, 20 Nov 2026): the admin desk's readers, read only.
   registerProposalCompare(app, deps);
   // People's votes and comments on the Gate's cards (Rye, 29 Nov 2026): the desk's readers, and nobody on their own application.
-  registerGateCards(app, { getPool, authedUser: deps.authedUser, guardCapability: deps.guardCapability, liveHoldersOf: deps.liveHoldersOf, overLimit: deps.overLimit, now, isApplicant: (ref, userId) => isApplicant(decide, ref, userId), nameOf: async (id) => ((await deps.members.byId(id)) as { name?: string } | null)?.name ?? null });
+  // The applicant adds their social links, then a headshot, later, or declines (the lead, 8 Dec 2026; routes/applicantFaces.ts).
+  registerApplicantFaces(app, { decide, authedUser: deps.authedUser, overLimit: deps.overLimit, clientIp: deps.clientIp, proposalFileDir: deps.proposalFileDir, now });
+  registerGateCards(app, { getPool, authedUser: deps.authedUser, guardCapability: deps.guardCapability, liveHoldersOf: deps.liveHoldersOf, overLimit: deps.overLimit, now, isApplicant: (ref, userId) => isApplicant(decide, ref, userId), nameOf: async (id) => ((await deps.members.byId(id)) as { name?: string } | null)?.name ?? null, roleFacts: async () => (await offered()).map((r) => ({ id: r.id, name: r.name, circle: r.circle, ...(r.futureVenture === true ? { futureVenture: true } : {}) })) });
   // An agent proposed by its keeper (0374): the member door's agent side, the same proposal and the same decision.
   registerAgentProposals(app, deps, { target: async () => target((await settings()).term), offered, decide, now });
   /*
@@ -1383,7 +1719,17 @@ confirmedAt: p.confirmedAt,
   // before a press (QA P4-3). A post office that cannot say (a suite's fake) leaves it unknown.
   const office = deps.commsPostOffice as Partial<typeof deps.commsPostOffice> | undefined;
   const mailReady = typeof office?.hasApiKey === "function" && typeof office?.sender === "function" ? () => !!office.hasApiKey!() && !!office.sender!() : undefined;
-  registerApplicationReview(app, { ...deps, postEmail, now, mailReady });
+  registerApplicationReview(app, {
+    ...deps,
+    postEmail,
+    now,
+    mailReady,
+    // The applicant edits their whole application through the form's own checks (shared/proposalEdits.ts).
+    prepareEdit,
+    discardEditParts: async (ref, parts) => {
+      if (deps.proposalFileDir) await removeKeptParts(deps.proposalFileDir, ref, parts);
+    },
+  });
   // A sign-up through an adopted proposal's invitation finishes the adoption, whichever door it came by.
   whenInvitedArrives(OPEN_INVITE_PREFIX, arrivalFor(decide));
   // The sign-up page names the roles and gives back the name and address sent (role audit, 10 Nov 2026).

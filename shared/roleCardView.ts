@@ -16,8 +16,7 @@ import {
   readTrack,
   WHERE_WORDS,
   beingWrittenLine,
-  interviewLines,
-  interviewTotalWords,
+  conversationMinutes,
   type CardPart,
   type InterviewStepView,
   type RoleTrack,
@@ -84,6 +83,13 @@ export const CARD_VIEW_WORDS = {
   firstConversation: (words: string): string => `First conversation: ${words}`,
   consentedBy: (circle: string): string => `Paid roles are consented by ${circle}`,
   conversationsInAll: (total: string): string => `${total} of conversations in all`,
+  // One conversation, in order, and the total time, in words a translation can carry (Nikita's review, 9 Dec 2026):
+  // shared/interviewerRoles.ts `interviewLines` says the same in English.
+  conversationStep: (place: number, who: string, minutes: number): string => `${place}. ${who}, ${minutes} ${minutes === 1 ? "minute" : "minutes"}`,
+  finalConversationStep: (place: number, who: string, minutes: number): string =>
+    `${place}. ${who}, ${minutes} ${minutes === 1 ? "minute" : "minutes"}, the final conversation`,
+  anInterviewer: "An interviewer",
+  minutesInAll: (minutes: number): string => `${minutes} ${minutes === 1 ? "minute" : "minutes"}`,
   bookingAfterShortlist: "Once you are shortlisted, we send you a link to book each conversation.",
 };
 
@@ -137,8 +143,10 @@ export function roleCardView(seat: unknown, locale = "en-GB", w: CardViewWords =
   const first = typeof card.firstConversation === "string" && card.firstConversation.trim() ? w.firstConversation(card.firstConversation.trim()) : null;
   const consent = typeof card.consentCircle === "string" && card.consentCircle.trim() ? w.consentedBy(card.consentCircle.trim()) : null;
   if (steps.length || first || consent) {
-    const lines = interviewLines(steps);
-    const total = interviewTotalWords(steps);
+    const mins = (n: number) => (Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
+    const lines = steps.map((s, i) => (s.final ? w.finalConversationStep : w.conversationStep)(i + 1, s.roleName ?? w.anInterviewer, mins(s.minutes)));
+    const minutes = conversationMinutes(steps);
+    const total = minutes > 0 ? w.minutesInAll(mins(minutes)) : "";
     const head = first ? [first] : [];
     const tail = consent ? [consent] : [];
     const totalLine = total ? [w.conversationsInAll(total)] : [];
