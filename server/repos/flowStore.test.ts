@@ -412,6 +412,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
     await delivery("fd-ag-1", offerId, "p1", "2034-01-31", 10_000);
     await delivery("fd-ag-2", offerId, "p1", "2034-02-28", 10_000);
+    await delivery("fd-ag-3", offerId, "p1", "2034-03-31", 10_000);
     const at = new Date("2034-03-01T12:00:00Z");
     const conn = await pool.getConnection();
     try {
@@ -457,7 +458,9 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     // The stewards' list serves the earlier records on the row; a delivery never recorded again serves none.
     const list = await deliveriesOfCampaign(pool, camp);
     expect(list.find((d) => d.id === "fd-ag-1")).toMatchObject({ moneyInId: "mi-ag-1b", recordedBy: "u-again", earlierMoneyIn: [{ id: "mi-ag-1", status: "declined", recordedBy: "u-first" }] });
-    expect(list.find((d) => d.id === "fd-ag-2")!.earlierMoneyIn).toEqual([]);
+    // K44 c reopened fd-ag-2 after its reversal, so it names that record; one never recorded again names none.
+    expect(list.find((d) => d.id === "fd-ag-2")!.earlierMoneyIn).toEqual([{ id: "mi-ag-2", status: "reversed", recordedBy: "u-first" }]);
+    expect(list.find((d) => d.id === "fd-ag-3")!.earlierMoneyIn).toEqual([]);
   });
 
   it("K39 f: every write that stamps a delivery issued drops its awaiting-money-in hold, and keeps what differed", async () => {
