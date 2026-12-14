@@ -146,7 +146,7 @@ export function readOutbox(dir) {
     .map((f) => {
       const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
       const b = j.body ?? {};
-      return { file: path.join(dir, f), at: j.at, origin: typeof j.origin === "string" ? j.origin : null, to: [].concat(b.to ?? []), subject: b.subject ?? "", html: b.html ?? "", text: b.text ?? "", idempotencyKey: j.idempotencyKey ?? null };
+      return { file: path.join(dir, f), at: j.at, origin: typeof j.origin === "string" ? j.origin : null, letterKey: typeof j.letterKey === "string" ? j.letterKey : null, to: [].concat(b.to ?? []), subject: b.subject ?? "", html: b.html ?? "", text: b.text ?? "", idempotencyKey: j.idempotencyKey ?? null };
     });
 }
 

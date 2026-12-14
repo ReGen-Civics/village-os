@@ -292,24 +292,86 @@ export function plainOf(m) {
   return `${m?.subject ?? ""}\n${html}`;
 }
 
+/** The digits a currency's minor unit has (USD 2, JPY 0); 2 when Intl does not know it. Pure. */
+function minorDigitsOf(currency) {
+  try {
+    return new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+  } catch {
+    return 2;
+  }
+}
+
 /**
- * W21: a figure the way FLOW's letters write it (`letterMoney`, server/lib/crowdpoolMail.ts): the currency in the
- * letter's language, no cents on a whole amount, else the currency's own digits. Pure.
+ * K40: a figure for people, in whole units of its currency, in a page's or letter's language: rounded DOWN for what a
+ * thing is worth (a part, a total, a tally), UP for what is asked or still needed. Pure.
  */
+export function wholeMoney(minor, currency, lang = "en", round = "down") {
+  const scale = 10 ** minorDigitsOf(currency);
+  const whole = round === "up" ? Math.ceil(minor / scale) : Math.floor(minor / scale);
+  try {
+    return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(whole);
+  } catch {
+    return `${whole} ${currency}`;
+  }
+}
+
+/** K40: the exact figure with its minor digits, the form no page or letter shows any more. Pure. */
+export function exactMoney(minor, currency, lang = "en") {
+  const digits = minorDigitsOf(currency);
+  try {
+    return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(minor / 10 ** digits);
+  } catch {
+    return `${(minor / 10 ** digits).toFixed(digits)} ${currency}`;
+  }
+}
+
+/**
+ * K40: whether `text` shows `minor` as a whole figure (rounded the given way) in either language, and never as the
+ * exact one with its cents. The whole figure must not run on into cents ("$44,625" inside "$44,625.65"). Pure.
+ */
+export function showsWhole(text, minor, currency, round = "down") {
+  const t = squash(text);
+  const esc = (x) => squash(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const whole = ["en", "es"].some((lang) => new RegExp(`${esc(wholeMoney(minor, currency, lang, round))}(?![.,]\\d)`).test(t));
+  const exact = minor % 10 ** minorDigitsOf(currency) !== 0 && ["en", "es"].some((lang) => t.includes(squash(exactMoney(minor, currency, lang))));
+  return whole && !exact;
+}
+
+/** W21: a figure the way FLOW's letters write it (`letterMoney`): whole units, rounded down since K40. Pure. */
 export function letterMoneyLike(minor, currency, lang = "en") {
-  let digits = 2;
-  try {
-    digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
-  } catch {
-    digits = 2;
+  return wholeMoney(minor, currency, lang, "down");
+}
+
+/**
+ * K39 b: the value letters about one offer among `mails`, oldest first, found by their machine label (origin
+ * `crowdpool.value-changed`) and the key the server sent each under, FLOW's `cp:<offer>:value-changed:<mark>`
+ * (crowdpoolMailKey): `mark` is the move's act id since K39 b, the value version before it. Pure.
+ */
+export function valueLettersOf(mails, offerId) {
+  const prefix = `cp:${offerId}:value-changed:`;
+  return lettersOf(mails, "value-changed")
+    .filter((m) => typeof m.letterKey === "string" && m.letterKey.startsWith(prefix))
+    .map((m) => ({ ...m, mark: m.letterKey.slice(prefix.length) }));
+}
+
+/**
+ * K40: the exact worth of an offer's one role part, from the person's own check: the counted total less its cash and
+ * the figure of each other counted part (agreed, else as stated). Pure.
+ */
+export function roleWorthOf(view) {
+  const parts = (view?.offer?.parts ?? []).filter((p) => p.addOn === undefined || p.addOn === null || p.addOn === "accepted");
+  const roles = parts.filter((p) => p.kind === "role");
+  const total = view?.check?.valueMinor;
+  const cash = view?.check?.cashMinor ?? 0;
+  if (roles.length !== 1 || !Number.isSafeInteger(total) || !Number.isSafeInteger(cash)) return null;
+  let others = 0;
+  for (const p of parts) {
+    if (p.kind === "role" || p.kind === "cash") continue;
+    const f = Number.isInteger(p.agreedValueMinor) ? p.agreedValueMinor : p.statedValueMinor;
+    if (!Number.isSafeInteger(f)) return null;
+    others += f;
   }
-  const scale = 10 ** digits;
-  const whole = minor % scale === 0;
-  try {
-    return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: whole ? 0 : digits, maximumFractionDigits: digits }).format(minor / scale);
-  } catch {
-    return `${(minor / scale).toFixed(whole ? 0 : digits)} ${currency}`.trim();
-  }
+  return { partId: roles[0].id, minor: total - cash - others };
 }
 
 /**
@@ -368,6 +430,35 @@ async function yourLotOnPage(j, page, offerId) {
   const main = squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300);
   if (!(await line.count())) return { lotId: null, text: "", main };
   return { lotId: await line.getAttribute("data-your-lot").catch(() => null), text: squash(await line.innerText().catch(() => "")), main };
+}
+
+/**
+ * K36 b and K39 d: a steward's clear (`null`) or 0 for a counted part of the accepted offer `ctx.offers.mixed` is refused
+ * VALUE_REQUIRED_AFTER_ACCEPT, and nothing moves: the part's value, the person's valueVersion, the state, and no value
+ * letter. A clear that landed is undone at once, so the real yes is not refused for it. Returns the evidence.
+ */
+async function refusedClear(ctx, who, call, agreement, valueMinor) {
+  const st = ctx.people.steward;
+  const id = encodeURIComponent(ctx.offers.mixed);
+  const offer = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? null;
+  expect(offer?.state === "accepted", "the offer is not accepted, so a clear after acceptance cannot be shown", { state: offer?.state ?? null });
+  // A core goods part with an agreed figure: it counts (K36 b's subject), unlike a waiting or declined add-on.
+  const part = (offer.parts ?? []).find((p) => p.kind !== "cash" && p.kind !== "role" && (p.addOn == null || p.addOn === "accepted") && Number.isInteger(p.agreedValueMinor));
+  expect(part, "no counted part with an agreed value to clear", { parts: (offer.parts ?? []).map((p) => ({ id: p.id, kind: p.kind, addOn: p.addOn ?? null, agreed: p.agreedValueMinor ?? null })) });
+  const read = await confirmBody(ctx.v, who, ctx.offers.mixed, agreement);
+  const lettersBefore = lettersOf(mailTo(ctx.v.outbox, who.email), "value-changed").length;
+  const r = await call("POST", R.admin.agree(id, encodeURIComponent(part.id)), { valueMinor }, st.token);
+  const now = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? {};
+  const kept = (now.parts ?? []).find((p) => p.id === part.id)?.agreedValueMinor ?? null;
+  const after = await confirmBody(ctx.v, who, ctx.offers.mixed, agreement);
+  const letters = await lettersTo(ctx.v, who.email, "value-changed", { atLeast: lettersBefore + 1, ms: 3000 });
+  // A clear that landed is undone at once, so the real yes is not refused for it.
+  const undone = kept !== part.agreedValueMinor && now.state === "accepted" ? (await call("POST", R.admin.agree(id, encodeURIComponent(part.id)), { valueMinor: part.agreedValueMinor }, st.token)).status : null;
+  expect(r.status === 409 && codesOf(r).includes("VALUE_REQUIRED_AFTER_ACCEPT"), "a steward cleared a counted value on an accepted offer", { status: r.status, codes: codesOf(r), part: part.id, kept, undone });
+  expect(kept === part.agreedValueMinor && now.state === "accepted", "the refused clear changed the part or the offer", { was: part.agreedValueMinor, kept, state: now.state ?? null });
+  expect(after.valueVersion === read.valueVersion, "the refused clear moved the values the person reads", { before: read.valueVersion, after: after.valueVersion });
+  expect(letters.length === lettersBefore, "a value letter went out for a clear that was refused", { before: lettersBefore, after: letters.length });
+  return { part: part.id, sent: valueMinor, status: r.status, codes: codesOf(r), kept, valueVersion: after.valueVersion };
 }
 
 /** The campaign as a signed-in member reads it (the public projection behind the gate). */
@@ -1624,7 +1715,7 @@ async function journeyBAfter(ctx) {
       expect(letters.length > lettersBefore, "the person got no letter that a value in their offer changed", { before: lettersBefore, after: letters.length, origins: mailTo(ctx.v.outbox, who.email).slice(-4).map((m) => m.origin) });
       expect(back && back.status < 300, "the value could not be put back before the real yes", { status: back?.status ?? null, codes: back ? codesOf(back) : null });
       // W21 reads this move's letter: the part's own word, and its figures from and to.
-      ctx.b.k35 = { part: part.id, word: part.unit ?? part.kind, from: was, to: was - 100, lettersBefore };
+      ctx.b.k35 = { part: part.id, word: part.unit ?? part.kind, from: was, to: was - 100, lettersBefore, versions: { at: read.valueVersion, moved: after.valueVersion } };
       return { evidence: { part: part.id, kind: part.kind, versionRead: read.valueVersion, versionAfterMove: after.valueVersion, codes: codesOf(r), letter: letters[letters.length - 1].file } };
     });
 
@@ -1640,30 +1731,49 @@ async function journeyBAfter(ctx) {
       return { evidence: { letter: told[0].file, line: aroundWord(told[0], m.word), putBack: back[0]?.file ?? null } };
     });
 
-    // K36 (b): on an accepted offer a counted value can change and never be emptied; the person's yes needs it valued.
-    await j.step("a counted value cannot be cleared once the offer is accepted (K36 b)", { expected: "the steward's clear of the equipment's agreed value answers 409 VALUE_REQUIRED_AFTER_ACCEPT; the part keeps its value, the person's valueVersion does not move, the offer stays accepted and no value letter goes out", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts valueRequiredAfterAccept (agreePartValueIf)", independent: true }, async () => {
+    // K39 (b): each value move is its own letter, keyed by the move's act id. The step moves the tractor to the figure K35
+    // already told and back: both values versions were told before, so a letter keyed by the version would be dropped.
+    await j.step("a value that moves and moves back is told twice, each letter keyed by its own act (K39 b)", { expected: "the steward moves the tractor to a figure already told and back again; two new crowdpool.value-changed letters reach the person, each sent under cp:<offer>:value-changed:<act id> with two different act ids, never a value version; the first names the move and the second the move back", surface: "mail value-changed", lane: "FLOW", file: "server/lib/crowdpoolMail.ts valueLetterMark (ENGINE's actId from server/routes/crowdpoolAdmin.ts valueChangedEventOf)", independent: true }, async () => {
       const st = ctx.people.steward;
       const id = encodeURIComponent(ctx.offers.mixed);
+      const m = ctx.b.k35;
+      expect(m, "K35's step moved no value, so no figure has been told yet to move back to");
+      const currency = ctx.v.settings?.currency ?? "USD";
       agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
       const offer = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? null;
-      expect(offer?.state === "accepted", "the offer is not accepted, so a clear after acceptance cannot be shown", { state: offer?.state ?? null });
-      // A core goods part with an agreed figure: it counts (K36 b's subject), unlike a waiting or declined add-on.
-      const part = (offer.parts ?? []).find((p) => p.kind !== "cash" && p.kind !== "role" && (p.addOn == null || p.addOn === "accepted") && Number.isInteger(p.agreedValueMinor));
-      expect(part, "no counted part with an agreed value to clear", { parts: (offer.parts ?? []).map((p) => ({ id: p.id, kind: p.kind, addOn: p.addOn ?? null, agreed: p.agreedValueMinor ?? null })) });
-      const read = await confirmBody(ctx.v, who, ctx.offers.mixed, agreement);
-      const lettersBefore = lettersOf(mailTo(ctx.v.outbox, who.email), "value-changed").length;
-      const r = await call("POST", R.admin.agree(id, encodeURIComponent(part.id)), { valueMinor: null }, st.token);
-      const now = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? {};
-      const kept = (now.parts ?? []).find((p) => p.id === part.id)?.agreedValueMinor ?? null;
-      const after = await confirmBody(ctx.v, who, ctx.offers.mixed, agreement);
-      const letters = await lettersTo(ctx.v, who.email, "value-changed", { atLeast: lettersBefore + 1, ms: 3000 });
-      // A clear that landed is undone at once, so the real yes is not refused for it.
-      const undone = kept !== part.agreedValueMinor && now.state === "accepted" ? (await call("POST", R.admin.agree(id, encodeURIComponent(part.id)), { valueMinor: part.agreedValueMinor }, st.token)).status : null;
-      expect(r.status === 409 && codesOf(r).includes("VALUE_REQUIRED_AFTER_ACCEPT"), "a steward cleared a counted value on an accepted offer", { status: r.status, codes: codesOf(r), part: part.id, kept, undone });
-      expect(kept === part.agreedValueMinor && now.state === "accepted", "the refused clear changed the part or the offer", { was: part.agreedValueMinor, kept, state: now.state ?? null });
-      expect(after.valueVersion === read.valueVersion, "the refused clear moved the values the person reads", { before: read.valueVersion, after: after.valueVersion });
-      expect(letters.length === lettersBefore, "a value letter went out for a clear that was refused", { before: lettersBefore, after: letters.length });
-      return { evidence: { part: part.id, status: r.status, codes: codesOf(r), kept, valueVersion: after.valueVersion } };
+      const part = (offer?.parts ?? []).find((p) => p.id === m.part);
+      expect(offer?.state === "accepted" && part?.agreedValueMinor === m.from, "the offer is not accepted with the tractor back at the figure K35 left it at", { state: offer?.state ?? null, agreed: part?.agreedValueMinor ?? null, want: m.from });
+      const known = valueLettersOf(mailTo(ctx.v.outbox, who.email), ctx.offers.mixed);
+      expect(known.length >= 2, "the outbox does not carry the key each value letter was sent under, so no letter can be found by its act", { letters: lettersOf(mailTo(ctx.v.outbox, who.email), "value-changed").map((l) => ({ file: l.file, letterKey: l.letterKey ?? null })) });
+      const all = () => lettersOf(mailTo(ctx.v.outbox, who.email), "value-changed").length;
+      const before = all();
+      const down = await call("POST", R.admin.agree(id, encodeURIComponent(m.part)), { valueMinor: m.to }, st.token);
+      const vDown = (await confirmBody(ctx.v, who, ctx.offers.mixed, agreement)).valueVersion;
+      await lettersTo(ctx.v, who.email, "value-changed", { atLeast: before + 1 });
+      const up = await call("POST", R.admin.agree(id, encodeURIComponent(m.part)), { valueMinor: m.from }, st.token);
+      const vUp = (await confirmBody(ctx.v, who, ctx.offers.mixed, agreement)).valueVersion;
+      await lettersTo(ctx.v, who.email, "value-changed", { atLeast: before + 2 });
+      const fresh = valueLettersOf(mailTo(ctx.v.outbox, who.email), ctx.offers.mixed).filter((l) => !known.some((k) => k.file === l.file));
+      expect(down.status === 200 && up.status === 200, "the steward's move and move back did not both land", { down: down.status, up: up.status, codes: [...codesOf(down), ...codesOf(up)] });
+      expect(fresh.length === 2, "the move and the move back were not told as two letters", { letters: fresh.length, keys: fresh.map((l) => l.letterKey), versions: { down: vDown, up: vUp } });
+      const [first, second] = fresh;
+      const versions = [vDown, vUp, m.versions?.at, m.versions?.moved].filter(Boolean);
+      expect(first.mark !== second.mark && !known.some((k) => k.mark === first.mark || k.mark === second.mark) && ![first.mark, second.mark].some((x) => versions.includes(x) || /^val-/.test(x)), "the two letters are not each keyed by their own act", { first: first.letterKey, second: second.letterKey, versions });
+      expect(namesTheMove(first, m.word, m.from, m.to, currency) && namesTheMove(second, m.word, m.to, m.from, currency), "the letters do not name the move and then the move back", { first: aroundWord(first, m.word), second: aroundWord(second, m.word) });
+      // Both versions had been told by K35's two letters: the drop K39 b ends, shown present (evidence, not a refusal).
+      return { evidence: { first: { file: first.file, act: first.mark, line: aroundWord(first, m.word) }, second: { file: second.file, act: second.mark, line: aroundWord(second, m.word) }, versionsToldBefore: vDown === m.versions?.moved && vUp === m.versions?.at } };
+    });
+
+    // K36 (b): on an accepted offer a counted value can change and never be emptied; the person's yes needs it valued.
+    await j.step("a counted value cannot be cleared once the offer is accepted (K36 b)", { expected: "the steward's clear of the equipment's agreed value answers 409 VALUE_REQUIRED_AFTER_ACCEPT; the part keeps its value, the person's valueVersion does not move, the offer stays accepted and no value letter goes out", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts valueRequiredAfterAccept (agreePartValueIf)", independent: true }, async () => {
+      agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
+      return { evidence: await refusedClear(ctx, who, call, agreement, null) };
+    });
+
+    // K39 (d): after acceptance a 0 on a counted part is a clear too, and refused the same way.
+    await j.step("agreeing 0 on a counted part of the accepted offer is refused as a clear (K39 d)", { expected: "the steward's agreement of 0 for the equipment answers 409 VALUE_REQUIRED_AFTER_ACCEPT; the part keeps its value, the person's valueVersion does not move, the offer stays accepted and no value letter goes out", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts valueRequiredAfterAccept (isClear)", independent: true }, async () => {
+      agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
+      return { evidence: await refusedClear(ctx, who, call, agreement, 0) };
     });
 
     // K36 (a): the yes re-runs the offer's own checks under its lock. A clear cannot reach the yes through the routes
@@ -1772,6 +1882,43 @@ async function journeyBAfter(ctx) {
       expect(has.lot, "the confirmed letter does not name the lot the person was given", { lot: g.label, file: m.file, around: aroundWord(m, "lot") });
       expect(has.brings && has.plan && has.version && has.words, "the confirmed letter lacks part of the person's record", { has, file: m.file });
       return { evidence: { letter: m.file, letters: letters.length, has, lot: aroundWord(m, g.label, 60) } };
+    });
+
+    // K40 (walk 4, W29): money for people is whole units. A part's worth rounds DOWN; the data keeps the exact figure.
+    // The role's own worth carries cents, which the step shows present before it reads either surface.
+    await j.step("a role worth a figure with cents reads in whole units, rounded down, on the status page (K40)", { expected: "the role's exact worth (the person's own check, less the cash and the tractor) has cents; the status page's delivery plan keeps that exact figure in its data and shows it in whole units rounded down ('$44,625' for $44,625.65), the cents nowhere on the page", surface: "page /crowdpool/offer status", lane: "MEMBER", file: "client/src/pages/CrowdpoolOfferStatus.tsx (data-delivery-part-value, moneyMinor)", shot: true, independent: true }, async (page) => {
+      const currency = ctx.v.settings?.currency ?? "USD";
+      const view = (await call("GET", R.offer(encodeURIComponent(ctx.offers.mixed)), undefined, who.token)).json ?? {};
+      const worth = roleWorthOf(view);
+      expect(worth && worth.minor > 0, "the person's read does not give the role's worth", { check: view.check ?? null, parts: (view.offer?.parts ?? []).map((p) => ({ id: p.id, kind: p.kind })) });
+      expect(exactMoney(worth.minor, currency) !== wholeMoney(worth.minor, currency) && worth.minor % 100 !== 0, "the role is worth whole units already, so whole units cannot be shown apart from the exact figure", { worth: worth.minor });
+      ctx.b.roleWorth = worth;
+      await j.goto(PAGES.status(ctx.offers.mixed));
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+      const cell = page.locator(`[data-delivery-part="${worth.partId}"] [data-delivery-part-value]`).first();
+      await cell.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+      const found = (await cell.count()) > 0;
+      const data = found ? Number(await cell.getAttribute("data-delivery-part-value").catch(() => NaN)) : null;
+      const shown = found ? squash(await cell.innerText().catch(() => "")) : "";
+      const main = squash(await page.locator("main").innerText().catch(() => ""));
+      expect(found, "the status page has no line for the role in its delivery plan", main.slice(0, 300));
+      await cell.scrollIntoViewIfNeeded().catch(() => {});
+      expect(data === worth.minor, "the page's figure for the role is not the role's exact worth", { data, worth: worth.minor });
+      expect(showsWhole(shown, worth.minor, currency, "down"), "the role's worth does not read in whole units rounded down", { shown, want: wholeMoney(worth.minor, currency), exact: exactMoney(worth.minor, currency) });
+      expect(!main.includes(squash(exactMoney(worth.minor, currency))), "the role's exact worth, with its cents, still shows on the page", { exact: exactMoney(worth.minor, currency) });
+      return { evidence: { part: worth.partId, exactMinor: worth.minor, shown } };
+    });
+
+    await j.step("the same role's worth reads in whole units, rounded down, in the confirmed letter (K40)", { expected: "the crowdpool.confirmed letter's line for the role ends in the whole figure rounded down ('$44,625'), and the exact figure with its cents is nowhere in it", surface: "mail confirmed", lane: "FLOW", file: "server/lib/crowdpoolMail.ts letterMoney (partLine)", independent: true }, async () => {
+      const currency = ctx.v.settings?.currency ?? "USD";
+      const worth = ctx.b.roleWorth ?? roleWorthOf((await call("GET", R.offer(encodeURIComponent(ctx.offers.mixed)), undefined, who.token)).json ?? {});
+      expect(worth && worth.minor % 100 !== 0, "no role worth with cents to look for", worth ?? null);
+      const letters = await lettersTo(ctx.v, who.email, "confirmed");
+      expect(letters.length, "no crowdpool.confirmed letter reached the person");
+      const m = letters[letters.length - 1];
+      const t = plainOf(m);
+      expect(showsWhole(t, worth.minor, currency, "down"), "the confirmed letter does not give the role's worth in whole units rounded down, or still gives its cents", { want: wholeMoney(worth.minor, currency), exact: exactMoney(worth.minor, currency), around: aroundWord(m, "for 1 year", 120) });
+      return { evidence: { letter: m.file, exactMinor: worth.minor, shows: wholeMoney(worth.minor, currency) } };
     });
 
     await j.step("a confirmed co-founder is named in public only with their own tick, and never beside an amount (R15, REC-40)", { expected: "not named before the tick; named after it, with nothing but the name and the kind of co-founder", route: "PUT /api/crowdpool/offers/:id/show-name; GET /api/crowdpool/village/:slug", independent: true }, async () => {
