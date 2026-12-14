@@ -30,6 +30,10 @@ import {
   roleValueMinorEstimate,
   villageClock,
   cashVoiceMinorExpected,
+  pickWaitCategory,
+  lotMinimumMinor,
+  normaliseLots,
+  LOT_CSV_DESCRIPTION,
 } from "./crowdpool-pack.mjs";
 import { saveModelOnScratch, splitSchemaUrl } from "./valuation-model.mjs";
 import { assertRehearsalTarget, CROWDPOOL_SCHEMA_PREFIX, libraryPlan, lotsConfirmedOf, lotsHeld, lotsOf } from "./crowdpool-village.mjs";
@@ -197,6 +201,16 @@ test("the real pack, when one is named, reads whole and lands every lot in a kno
   const stated = pack.settings?.derived?.valueTargetIfBlank_usd;
   if (stated !== undefined) assert.equal(derivedValueTargetMinor(pack), stated * 100, "the lots' minimums do not sum to the pack's stated value target");
   assert.ok(clock, "the pack names the village's clock");
+  // The walk's two picks on this pack: the cheapest category, and a waitlist category a role alone can fill (R48).
+  const cats = pack.settings.campaign.categories;
+  const lots = pack.lots.map((l) => ({ id: l.lot_id, categoryId: l.category_id, minimumMinor: l.lot_minimum_usd ? Number(l.lot_minimum_usd) * 100 : null }));
+  const reach = Math.max(...bandedRoles(pack.roles).map((b) => roleValueMinorEstimate(b.ceiling.amount, 100, settings.maxYears)));
+  const cheapest = [...cats].sort((a, b) => a.minimumMinor - b.minimumMinor)[0];
+  const wait = pickWaitCategory(cats, lots, { exceptId: cheapest.id, reachMinor: reach });
+  assert.ok(wait && wait.id !== cheapest.id, "no waitlist category apart from the cheapest");
+  const top = Math.max(...lots.filter((l) => l.categoryId === wait.id).map((l) => lotMinimumMinor(l, wait)));
+  assert.ok(top <= reach, `the waitlist category ${wait.id} has a lot at ${top / 100}, past a role's ${reach / 100}`);
+  if (pack.lots.some((l) => l.category_description)) assert.ok(lotCsv(pack.lots).split("\n")[0].endsWith(`,${LOT_CSV_DESCRIPTION}`), "the pack's category descriptions are dropped from the import");
   if (valuationModel) assert.ok(valuationModel.currency && Number.isFinite(valuationModel.voicePerUnit), "the pack's valuation model has a currency and a Voice per unit");
 });
 
@@ -216,6 +230,45 @@ test("cash Voice expected from R36's words: $100 at 1 Voice per dollar and 10% i
   assert.equal(cashVoiceMinorExpected({ amountMinor: 1, voicePerUnit: 1, pct: 10, voiceDecimals: 2 }), 0, "a cent at 10% floors to nothing");
   assert.equal(cashVoiceMinorExpected({ amountMinor: 10_000, voicePerUnit: 1, pct: 0, voiceDecimals: 2 }), 0, "a 0 dial earns none");
   assert.equal(cashVoiceMinorExpected({ amountMinor: 10_000, voicePerUnit: undefined, pct: 10, voiceDecimals: 2 }), null);
+});
+
+test("the waitlist category is another than the cheap one, every lot within a role's reach, the fewest lots (R48)", () => {
+  const cats = [
+    { id: "cheap", minimumMinor: 19_000_000 },
+    { id: "tall", minimumMinor: 241_000_000 },
+    { id: "four", minimumMinor: 57_500_000 },
+    { id: "five", minimumMinor: 49_000_000 },
+    { id: "ridge", minimumMinor: 43_000_000 },
+  ];
+  const lot = (id, categoryId, minimumMinor = null) => ({ id, categoryId, minimumMinor });
+  const lots = [
+    lot("c1", "cheap"),
+    lot("t1", "tall"), lot("t2", "tall"),
+    ...["f1", "f2", "f3", "f4"].map((id) => lot(id, "four")),
+    ...["v1", "v2", "v3", "v4", "v5"].map((id) => lot(id, "five")),
+    lot("r1", "ridge"), lot("r2", "ridge", 92_000_000), lot("r3", "ridge"),
+  ];
+  const reach = 104_159_110; // the strongest recorded band at 100% over 7 years
+  assert.equal(pickWaitCategory(cats, lots, { exceptId: "cheap", reachMinor: reach }).id, "ridge", "three lots, the dearest at its own $920k, still within reach");
+  assert.equal(pickWaitCategory(cats, lots, { exceptId: "cheap", reachMinor: 80_000_000 }).id, "four", "the ridge's own $920k lot is past reach, so the next fewest");
+  assert.equal(pickWaitCategory(cats, lots, { exceptId: "cheap", reachMinor: 1 }).id, "tall", "none reachable: the fewest lots, and the steps say why");
+  assert.equal(pickWaitCategory(cats, lots, { reachMinor: reach }).id, "cheap", "with nothing excepted the cheap one's single lot wins");
+  assert.equal(pickWaitCategory([], [], {}), null);
+  assert.equal(lotMinimumMinor({ minimumMinor: 92_000_000 }, { minimumMinor: 43_000_000 }), 92_000_000);
+  assert.equal(lotMinimumMinor({ minimumMinor: null }, { minimumMinor: 43_000_000 }), 43_000_000);
+});
+
+test("a category's description rides as the CSV's sixth column only when the pack carries one (K34)", () => {
+  const settings = { campaign: { categories: [{ id: "elder-condos", label: "Elder condos", minimumMinor: 30_500_000 }] } };
+  const rows = csvObjects('lot,category,category_minimum,lot_minimum,place_ref,category_description\nElder condo C01,Elder condos,305000,,,"Built, with a say in its design."\nElder condo C02,Elder condos,305000,,,\n');
+  const lots = normaliseLots(rows, settings);
+  assert.equal(lots[0].category_description, "Built, with a say in its design.");
+  const out = csvObjects(lotCsv(lots));
+  assert.deepEqual(Object.keys(out[0]), [...LOT_CSV_COLUMNS, LOT_CSV_DESCRIPTION]);
+  assert.equal(out[0].category_description, "Built, with a say in its design.", "a comma inside the words is quoted, not a new column");
+  assert.equal(out[1].category_description, "");
+  const plain = csvObjects(lotCsv(lots.map((l) => ({ ...l, category_description: "" }))));
+  assert.deepEqual(Object.keys(plain[0]), LOT_CSV_COLUMNS, "no description anywhere: the pinned five columns, as before");
 });
 
 test("the valuation model is saved only on a rehearsal scratch schema on this machine", async () => {

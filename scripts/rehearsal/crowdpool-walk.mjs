@@ -34,7 +34,7 @@ import { spawnSync } from "node:child_process";
 import mysql from "mysql2/promise";
 import { loadBrowserDeps, VIEWPORTS } from "./page.mjs";
 import { assertRehearsalTarget, caller, readVariables } from "./crowdpool-village.mjs";
-import { cashVoiceMinorExpected, commitmentToReach, emailOf, fillerPeople, PASSWORD, roleValueMinorEstimate } from "./crowdpool-pack.mjs";
+import { cashVoiceMinorExpected, commitmentToReach, emailOf, fillerPeople, lotMinimumMinor, PASSWORD, pickWaitCategory, roleValueMinorEstimate } from "./crowdpool-pack.mjs";
 import { VOICE_DECIMALS } from "../../shared/tokenScale.ts";
 import { expect, findingsOf, Journey, linksIn, mailTo, markdownReport, Mismatch, readOutbox, stepRecord } from "./crowdpool-e2e.mjs";
 
@@ -770,19 +770,24 @@ async function journeyEOffers(ctx) {
   const view = await publicRead(ctx, ctx.people.below.token);
   const cats = [...(view.json?.categories ?? [])].sort((a, b) => (a.minimumMinor ?? 0) - (b.minimumMinor ?? 0));
   const village = cats[0];
-  const forest = cats.find((c) => /forest/i.test(c.label ?? c.id)) ?? cats[cats.length - 1];
   const role = bandedRole(ctx, 0);
   const role2 = bandedRole(ctx, 1);
   const maxYears = ctx.v.settings?.maxYears ?? 7;
   const reach = (min) => Math.max(role?.commitmentMin ?? 10, commitmentToReach(role?.ceiling.amount ?? 0, min, maxYears) ?? 100);
   const lots = lotsOf(view, village?.id).map((l) => l.id);
-  // The waitlist edge plays out in one category: the one named by --fill, else the one with the fewest lots. The
-  // lapser holds one of its lots, fillers ask for the rest, and one more offer finds none free (E4); when the lapser
-  // lapses, that lot is offered to the waitlist in order (E5).
-  const byCount = [...cats].sort((a, b) => lotsOf(view, a.id).length - lotsOf(view, b.id).length);
-  const full = cats.find((c) => c.id === ctx.fill) ?? byCount[0];
-  const fullLots = lotsOf(view, full?.id).map((l) => l.id);
-  ctx.e = { village, forest, role, lots, full, fullLots };
+  // The waitlist edge plays out in one category: the one named by --fill, else pickWaitCategory's (another category
+  // than `village`, every lot within a role's reach, the fewest lots). The lapser holds its cheapest lot, fillers ask
+  // for the rest, and one more offer finds none free (E4); when the lapser lapses, that lot is offered to the waitlist
+  // in order (E5). Since R48 the fewest lots can be far past any role (the three-floor homes, $2.41M).
+  const roleReach = roleValueMinorEstimate(role?.ceiling.amount ?? 0, 100, maxYears);
+  const full = cats.find((c) => c.id === ctx.fill) ?? pickWaitCategory(cats, view.json?.lots ?? [], { exceptId: village?.id, reachMinor: roleReach });
+  const fullRows = lotsOf(view, full?.id).sort((a, b) => lotMinimumMinor(a, full) - lotMinimumMinor(b, full));
+  const fullLots = fullRows.map((l) => l.id);
+  const fullMin = lotMinimumMinor(fullRows[0], full);
+  // The organisation's forest lot: a forest category that is neither of the two above, so its offer competes in neither.
+  const others = cats.filter((c) => c.id !== village?.id && c.id !== full?.id);
+  const forest = others.find((c) => /forest/i.test(c.label ?? c.id)) ?? others[0] ?? village;
+  ctx.e = { village, forest, role, lots, full, fullLots, fullMin };
 
   // E1 below the minimum.
   const e1 = journey(ctx, "E", "below");
@@ -920,7 +925,8 @@ async function journeyEOffers(ctx) {
   // E6 withdraw, E7 two offers for one lot (first sends first), E5's lapser (in the full category).
   const lone = (key, extra = {}) => {
     const cat = extra.cat ?? village;
-    return offerBody({ place: lotPlace(cat.id, extra.lots ?? []), parts: [rolePart("r1", (extra.role ?? role).roleId, reach(cat.minimumMinor), maxYears)] });
+    const min = cat.id === full?.id ? fullMin : cat.minimumMinor;
+    return offerBody({ place: lotPlace(cat.id, extra.lots ?? []), parts: [rolePart("r1", (extra.role ?? role).roleId, reach(min), maxYears)] });
   };
   for (const [key, lotsWanted, label, cat] of [
     ["withdrawer", [], "an offer to withdraw", village],
@@ -949,7 +955,7 @@ async function journeyEOffers(ctx) {
     if (ctx.offers.mover && ctx.offers.lapser) {
       await mv2.step("moving an offer to a pricier category gives it a new place in line, behind an earlier offer there (R42)", { expected: "the moved offer is committed after the ridge offer sent before the move, and queues behind it for the same lot", route: "PUT /api/crowdpool/offers/:id; GET /api/admin/crowdpool/campaigns/:id/board", independent: true }, async () => {
         await new Promise((r) => setTimeout(r, 1100)); // a second apart at least, so the order is the clock's
-        const body = offerBody({ place: lotPlace(full.id, [fullLots[0]]), parts: [rolePart("r1", role.roleId, reach(full.minimumMinor), maxYears)] });
+        const body = offerBody({ place: lotPlace(full.id, [fullLots[0]]), parts: [rolePart("r1", role.roleId, reach(fullMin), maxYears)] });
         const put = await caller(ctx.v.base, 224)("PUT", R.offer(encodeURIComponent(ctx.offers.mover)), body, ctx.people.mover.token);
         expect(put.status < 300, "the move to the pricier category was refused", { status: put.status, codes: codesOf(put) });
         const b = (await board(ctx)).json ?? {};
@@ -1009,8 +1015,9 @@ async function fillLots(ctx) {
         const reg = await call("POST", "/api/auth/register", { name: p.name, email, password: PASSWORD, paths: ["resident"], invite });
         const token = reg.json?.token;
         const cat = cats.find((c) => c.id === (lot.categoryId ?? lot.category));
-        const pct = Math.max(role.commitmentMin ?? 10, commitmentToReach(role.ceiling.amount, cat?.minimumMinor ?? 0, maxYears) ?? 100);
-        const cashNeeded = Math.max(0, (cat?.minimumMinor ?? 0) - roleValueMinorEstimate(role.ceiling.amount, pct, maxYears));
+        const min = lotMinimumMinor(lot, cat); // a lot's own minimum first (R48's ridge homes carry their own)
+        const pct = Math.max(role.commitmentMin ?? 10, commitmentToReach(role.ceiling.amount, min, maxYears) ?? 100);
+        const cashNeeded = Math.max(0, min - roleValueMinorEstimate(role.ceiling.amount, pct, maxYears));
         const parts = [rolePart("r1", role.roleId, pct, maxYears), ...(cashNeeded > 0 ? [cashPart("c1", cashNeeded + 100)] : [])];
         const r = await makeOffer(ctx, { token }, offerBody({ place: lotPlace(cat.id, [lot.id]), parts }));
         if (!(r.submit && r.submit.status < 300)) refused++;
@@ -1022,7 +1029,7 @@ async function fillLots(ctx) {
     await j.step("the offer after every lot in the category is asked for is sent (it meets a full category at close)", { expected: "submitted; no lot is free for it", route: "POST /api/crowdpool/offers/:id/submit" }, async () => {
       const lot = { id: ctx.e.fullLots[0], categoryId: full.id };
       const cat = cats.find((c) => c.id === full.id);
-      const pct = Math.max(role.commitmentMin ?? 10, commitmentToReach(role.ceiling.amount, cat.minimumMinor, maxYears) ?? 100);
+      const pct = Math.max(role.commitmentMin ?? 10, commitmentToReach(role.ceiling.amount, ctx.e.fullMin ?? cat.minimumMinor, maxYears) ?? 100);
       const r = await makeOffer(ctx, ctx.people.waitlisted, offerBody({ place: lotPlace(cat.id, [lot.id]), parts: [rolePart("r1", role.roleId, pct, maxYears)] }));
       ctx.offers.waitlisted = r.id;
       expect(r.submit && r.submit.status < 300, "the last offer was refused", { codes: codesOf(r.submit ?? r.create) });
