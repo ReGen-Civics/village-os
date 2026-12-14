@@ -14,10 +14,13 @@
  * The last is the person's door, not a steward's: signed in, on their own record only, found by the fingerprint they
  * were shown beside their yes. It asks no capability.
  *
- * WHO. Each route mounts behind `requireModule("crowdpool")` itself and asks the one capability gate for
- * `crowdpool.manage` (`guardCapability`, which answers 401 or 403 itself) before it reads anything. Reverse and
- * decline move money, so the presser must also hold money_in's sign-off power, `cash.pay`: reverse checks it here,
- * decline through the sign-off holders the record's own rule reads. Nobody acts on their OWN record: not the record's
+ * WHO. Each route mounts behind `requireModule("crowdpool")` itself and asks the one capability gate
+ * (`guardCapability`, which answers 401 or 403 itself) before it reads anything: `crowdpool.manage` for the stewards'
+ * doors. Reverse moves money, so its presser must also hold money_in's sign-off power, `cash.pay`, checked here.
+ * DECLINE IS THE SECOND KEY'S "NO" (K42, the coordinator, 14 Dec 2026): it asks exactly what the second key asks, the
+ * gate for `cash.pay` and never `crowdpool.manage`, so in a two-key village, where stewards record and cash key holders
+ * sign, the people who sign are the people who can decline. The record's own rule then refuses the person it pays, its
+ * recorder while another holder could act, and anyone the sign-off holders do not name. Nobody acts on their OWN record: not the record's
  * account, and no address of theirs (the one their device proved at the entrance, or their account's) naming the
  * record's person by K26's key (`personKeyOf` from the crowdpool contract). A write-off's or a restatement's second
  * press must come from another person by the same key, and a restatement's at the same value.
@@ -51,6 +54,8 @@ import {
 export const MANAGE = "crowdpool.manage" as Capability;
 /** money_in's sign-off power (E2), wired in server/index.ts as `liveHoldersOf("cash.pay")`. */
 export const CASH_KEY = "cash.pay";
+/** The same power as the gate asks it: the second key's door, and so the decline's (K42). Never `crowdpool.manage`. */
+export const SIGNOFF = CASH_KEY as Capability;
 
 /** The money_in calls the routes make: the real ones, or a test's stand-ins. */
 export interface MoneyInRouteSeam {
@@ -136,9 +141,9 @@ export function registerCrowdpoolMoneyInRoutes(app: Express, deps: CrowdpoolMone
     return [proved, own].filter((a): a is string => typeof a === "string" && a.trim() !== "");
   };
 
-  /** The steward behind a press, after the gate passed: their account and their K26 person keys. */
-  const steward = async (req: Request, res: Response): Promise<{ id: string; keys: string[] } | null> => {
-    if (!(await deps.guardCapability(req, res, MANAGE))) return null;
+  /** The presser, after the gate for the door's power passed: their account and their K26 person keys. */
+  const steward = async (req: Request, res: Response, power: Capability = MANAGE): Promise<{ id: string; keys: string[] } | null> => {
+    if (!(await deps.guardCapability(req, res, power))) return null;
     const user = await deps.authedUser(req);
     if (!user) {
       res.status(401).json({ error: "auth_required" });
@@ -211,11 +216,11 @@ export function registerCrowdpoolMoneyInRoutes(app: Express, deps: CrowdpoolMone
     }),
   );
 
-  // ── Decline: a sign-off holder's no, before it issues ──
+  // ── Decline: a sign-off holder's no, before it issues: the second key's door, `cash.pay` alone (K42) ──
   app.post(
     "/api/admin/crowdpool/money-in/:id/decline",
     withModule(async (req, res) => {
-      const me = await steward(req, res);
+      const me = await steward(req, res, SIGNOFF);
       if (!me) return;
       const id = String(req.params.id ?? "");
       if (!ID.test(id)) return res.status(404).json({ error: "not_found" });
