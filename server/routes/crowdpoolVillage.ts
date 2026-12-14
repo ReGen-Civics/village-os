@@ -114,6 +114,7 @@ import {
   addOnPart,
   appendOfferEvent,
   confirmHolderByToken,
+  contractHolderOf,
   deliveriesOfOffer,
   holdersToAsk,
   holdingLeasesOfOffer,
@@ -410,7 +411,7 @@ export function holdersAsKept(body: readonly StoredHolder[], stored: readonly St
   return body.map((h) => {
     const was = stored.find((x) => x.ref === h.ref);
     const kept = !!was?.verifiedAt && was.emailKey === h.emailKey;
-    return { ref: h.ref, accountRef: h.userId, verifiedEmail: !!h.verifiedAt || kept };
+    return { ...contractHolderOf(h), verifiedEmail: !!h.verifiedAt || kept };
   });
 }
 

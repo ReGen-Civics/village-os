@@ -207,7 +207,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     const campaign = (await campaignById(pool, campaignId))!;
     const body: OfferBody = {
       seatKind: "household",
-      holders: [{ ref: "h1", userId: "u-wren", name: "Wren" }, { ref: "h2", userId: null, name: "Ash" }],
+      holders: [{ ref: "h1", userId: "u-wren", name: "Wren" }, { ref: "h2", userId: null, name: "Ash", emailKey: "ash@example.test" }],
       place: { kind: "lot", categoryId: "cat-b", preferredLotIds: ["b2", "b1"], assignedLotId: null },
       parts: [
         role({ id: "r1", holderRef: "h1", commitmentPct: 50, years: 5, commitmentMin: 30, needId: "need-1" }),
@@ -222,15 +222,17 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
       campaignId,
       seatKind: "household",
       // K16: an account is a verified person; a holder with neither an account nor a confirmed address is not.
-      holders: [{ ref: "h1", accountRef: "u-wren", verifiedEmail: false }, { ref: "h2", accountRef: null, verifiedEmail: false }],
+      // K33: whether an address is on file goes to the contract, never the address itself.
+      holders: [{ ref: "h1", accountRef: "u-wren", verifiedEmail: false, hasAddress: false }, { ref: "h2", accountRef: null, verifiedEmail: false, hasAddress: true }],
       place: body.place,
       parts: body.parts.map((p) => ({ ...p, needId: p.needId ?? null, agreedValueMinor: null, agreedBy: null, agreedSecondKeyBy: null, deliveredMinor: 0 })),
       state: "draft",
       committedAt: null,
       heldUnits: [],
     });
-    expect(rec.holders).toEqual(body.holders.map((h) => ({ ...h, emailKey: null, verifiedAt: null })));
-    const direct = checkOffer({ ...body, holders: [{ ref: "h1", accountRef: "u-wren" }, { ref: "h2", accountRef: null }] }, campaign.settings, campaign.table, "2026-12-12");
+    expect(rec.holders).toEqual(body.holders.map((h) => ({ ...h, emailKey: h.emailKey ?? null, verifiedAt: null })));
+    expect(JSON.stringify(rec.offer)).not.toContain("ash@example.test");
+    const direct = checkOffer({ ...body, holders: [{ ref: "h1", accountRef: "u-wren", hasAddress: false }, { ref: "h2", accountRef: null, hasAddress: true }] }, campaign.settings, campaign.table, "2026-12-12");
     // As the server calls it: with the village's today, the anchor instalment dates are read from (v1.2.2).
     const stored = checkOffer(rec.offer, campaign.settings, campaign.table, "2026-12-12");
     expect(stored).toEqual(direct);
@@ -239,6 +241,13 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(stored.ok).toBe(true);
     expect(shortlistCheck(rec.offer, campaign.settings, campaign.table)).toMatchObject({ ok: false, code: "HOLDER_UNVERIFIED", refs: ["h2"] });
     expect((await offersByMaker(pool, { userId: null, emailKey: "wren@example.test" })).map((o) => o.offer.id)).toEqual([id]);
+    // K33: a holder with no account and no address on file reads back as one the link can never reach, and the
+    // stored offer refuses Send for them by ref, as the contract does for the same holders.
+    expect(await replaceOfferBody(pool, id, { ...body, holders: [body.holders[0]!, { ref: "h2", userId: null, name: "Ash" }] }, new Date())).toBe(true);
+    const unreachable = (await offerById(pool, id))!;
+    expect(unreachable.offer.holders[1]).toEqual({ ref: "h2", accountRef: null, verifiedEmail: false, hasAddress: false });
+    const refused = checkOffer(unreachable.offer, campaign.settings, campaign.table, "2026-12-12");
+    expect(refused.refusals.map((r) => [r.code, r.ref])).toEqual([["HOLDER_UNREACHABLE", "h2"]]);
   });
 
   it("an edit lands while the offer may change, and not once a steward has shortlisted it", async () => {

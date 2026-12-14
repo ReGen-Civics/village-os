@@ -930,17 +930,34 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
 
   // ── K16 and the leases ────────────────────────────────────────────────────
 
-  it("K16 timing and K19: an offer naming anybody unconfirmed is sent and its links go out; no steward move until each confirms and every stated part is valued", async () => {
+  it("K16 timing, K33 and K19: Send refuses a holder nobody can reach; an unconfirmed one with an address is sent and asked; no steward move until each confirms and every stated part is valued", async () => {
     const body = (holders: unknown[]) => bodyOf([roleIn(), goodsIn(10_000_00)], { seatKind: "household", holders });
     const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: body([{ ref: "self" }, { ref: "h2", name: "Partner", email: "Partner@Example.test" }, { ref: "h3", name: "No address" }]) });
     expect(made.status).toBe(201);
     const id = made.body.offer.id as string;
-    // A draft asks nobody, and an unconfirmed holder never stops Send.
+    // A draft asks nobody, and an unconfirmed holder never stops Send (K16 timing). The maker reads ahead of Send
+    // that h3, with no account and no address, would stop it (K33).
     expect(events.filter((e) => e.kind === "holder-confirm-requested" && e.offerId === id)).toEqual([]);
-    expect(made.body.check.refusals.map((r: any) => r.code)).not.toContain("HOLDER_UNVERIFIED");
+    expect(made.body.check.refusals.map((r: any) => [r.code, r.ref])).toEqual([["HOLDER_UNREACHABLE", "h3"]]);
+    // K33: Send refuses, naming h3, and nothing moves or goes out.
+    const unreachable = await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" });
+    expect(unreachable.status).toBe(422);
+    expect(unreachable.body).toMatchObject({ error: "OFFER_REFUSED", codes: ["HOLDER_UNREACHABLE"] });
+    expect(unreachable.body.check.refusals.map((r: any) => r.ref)).toEqual(["h3"]);
+    expect(JSON.stringify(unreachable.body)).not.toContain("partner@example.test");
+    expect((await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" })).body.offer.state).toBe("draft");
+    expect(events.filter((e) => e.kind === "holder-confirm-requested" && e.offerId === id)).toEqual([]);
+    // An address on file is enough, confirmed or not: h3 is given one and the offer is sent.
+    const three = [{ ref: "self" }, { ref: "h2", name: "Partner", email: "Partner@Example.test" }, { ref: "h3", name: "Third", email: "Third@Example.test" }];
+    expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: body(three) })).status).toBe(200);
     expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).status).toBe(200);
     const asks = events.filter((e) => e.kind === "holder-confirm-requested" && e.offerId === id);
-    expect(asks.map((e: any) => [e.holderRef, e.email])).toEqual([["h2", "partner@example.test"]]);
+    expect(asks.map((e: any) => [e.holderRef, e.email])).toEqual([["h2", "partner@example.test"], ["h3", "third@example.test"]]);
+    // K33 on an edit: a sent offer keeps passing, so taking h3's address away is refused and nothing is written.
+    const dropped = await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: body([three[0], three[1], { ref: "h3", name: "Third" }]) });
+    expect(dropped.status).toBe(422);
+    expect(dropped.body).toMatchObject({ error: "OFFER_REFUSED", codes: ["HOLDER_UNREACHABLE"] });
+    expect((await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" })).body.holders.find((h: any) => h.ref === "h3").email).toBe("third@example.test");
     // Every steward move refuses while anybody named is unconfirmed.
     const shortlist = await steward("shortlisted", id);
     expect(shortlist.status).toBe(409);
@@ -948,11 +965,12 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 5_000_00 } })).body.error).toBe("HOLDER_UNVERIFIED");
     const wrongLink = ["never", "sent", "by", "anyone"].join("-") + "-abcdefgh";
     expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: wrongLink } })).status).toBe(404);
-    await confirmHolders(id);
+    // h2 presses their link; h3 does not.
+    expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: (asks[0] as any).token } })).status).toBe(200);
     // The link works once; a second press finds nothing.
     expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: (asks[0] as any).token } })).status).toBe(404);
     expect((await steward("shortlisted", id)).body).toMatchObject({ error: "HOLDER_UNVERIFIED", holders: ["h3"] });
-    // The maker removes the holder with no address; the confirmed one keeps their confirmation through the edit.
+    // The maker removes the unconfirmed holder; the confirmed one keeps their confirmation through the edit.
     expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: body([{ ref: "self" }, { ref: "h2", name: "Partner", email: "partner@example.test" }]) })).status).toBe(200);
     // K19: the tractor is still at its maker's own figure, so a steward values it before shortlisting.
     const unvalued = await steward("shortlisted", id);

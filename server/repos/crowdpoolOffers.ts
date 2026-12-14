@@ -36,6 +36,7 @@ import {
   type LeaseHolding,
   type GoodsPart,
   type Offer,
+  type OfferHolder,
   type OfferPart,
   type OfferPlace,
   type OfferState,
@@ -54,6 +55,15 @@ export interface StoredHolder {
   emailKey?: string | null;
   /** K16: when this holder's account or address was confirmed; null while unverified. */
   verifiedAt?: string | null;
+}
+
+/**
+ * A kept holder as the contract reads it (K16, K33): verified by an account or a confirmed address, and whether an
+ * address is on file at all, so `checkOffer` refuses Send for a person nobody can write to (HOLDER_UNREACHABLE).
+ * Only that one address exists goes to the contract, never the address itself. Pure.
+ */
+export function contractHolderOf(h: StoredHolder): OfferHolder {
+  return { ref: h.ref, accountRef: h.userId, verifiedEmail: !!h.verifiedAt, hasAddress: typeof h.emailKey === "string" && h.emailKey.trim() !== "" };
 }
 
 /** What an offer is made of: the part of an offer its maker writes. */
@@ -581,7 +591,8 @@ async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
         campaignId: String(r.campaign_id),
         seatKind,
         // K16 in the contract's words: an account, or an address confirmed by link (the maker's by the one they wrote with).
-        holders: h.map((x) => ({ ref: x.ref, accountRef: x.userId, verifiedEmail: !!x.verifiedAt })),
+        // K33: and whether an address is on file, so Send refuses a holder the link can never reach.
+        holders: h.map(contractHolderOf),
         place,
         parts: partsOf.get(id) ?? [],
         state,
