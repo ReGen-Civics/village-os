@@ -16,6 +16,10 @@
  *                                category gives the same figure
  *   lot_minimum        optional  this lot's own minimum (R9), same format; blank means its category's
  *   place_ref          optional  the place this lot is in the places registry (`structure_key`)
+ *   category_description  optional  what a place in the category buys, in a line (K34, v1.2.13); it passes
+ *                                `descriptionVerdict` (plainText.ts) or the row is refused (`BAD_DESCRIPTION`). A blank
+ *                                field says nothing; the rows of a category that give one give the same text
+ *                                (`CATEGORY_DESCRIPTION_DIFFERS`), so it can be written once, on the category's first row
  * No thousands separators: "200,000" is refused, since a comma ends a field. A field holding a comma or a quote
  * is wrapped in double quotes, with a quote inside written twice. Every row has exactly as many fields as the
  * header, blank ones included; a row with more or fewer is refused (`BAD_ROW`).
@@ -24,8 +28,9 @@
  */
 import { minorDigits } from "./digits";
 import type { Lot, LotCategory, LotSource } from "./model";
+import { descriptionVerdict, type DescriptionRefusal } from "./plainText";
 
-export const LOT_CSV_COLUMNS = ["lot", "category", "category_minimum", "lot_minimum", "place_ref"] as const;
+export const LOT_CSV_COLUMNS = ["lot", "category", "category_minimum", "lot_minimum", "place_ref", "category_description"] as const;
 export const LOT_CSV_REQUIRED = ["lot", "category", "category_minimum"] as const;
 
 /** One lot as the CSV or an agent's draft gives it, before validation. Amounts are the text as written. */
@@ -35,6 +40,8 @@ export interface LotRow {
   categoryMinimum: string;
   lotMinimum?: string | null;
   placeRef?: string | null;
+  /** K34: what a place in the category buys. Blank says nothing. */
+  categoryDescription?: string | null;
 }
 
 export type LotRowProblem =
@@ -45,13 +52,15 @@ export type LotRowProblem =
   | "BAD_AMOUNT"
   | "CATEGORY_MINIMUM_DIFFERS"
   | "DUPLICATE_LOT"
-  | "BAD_ROW";
+  | "BAD_ROW"
+  | "BAD_DESCRIPTION"
+  | "CATEGORY_DESCRIPTION_DIFFERS";
 
 export interface LotImport {
   categories: LotCategory[];
   lots: Lot[];
   /** Line 1 is the header; a problem on a row names its line. A file with any problem imports nothing. */
-  problems: Array<{ line: number; code: LotRowProblem; column?: string }>;
+  problems: Array<{ line: number; code: LotRowProblem; column?: string; reason?: DescriptionRefusal }>;
 }
 
 /** An id from a name: lowercase letters and digits joined by single hyphens. */
@@ -125,13 +134,18 @@ export function validateLotRows(rows: readonly LotRow[], currency: string, sourc
     const lotMinText = String(r.lotMinimum ?? "").trim();
     const lotMin = lotMinText === "" ? null : amountToMinor(lotMinText, currency);
     if (lotMinText !== "" && lotMin === null) return void problems.push({ line, code: "BAD_AMOUNT", column: "lot_minimum" });
+    const descText = String(r.categoryDescription ?? "").trim();
+    const desc = descText === "" ? null : descriptionVerdict(descText);
+    if (desc && !desc.ok) return void problems.push({ line, code: "BAD_DESCRIPTION", column: "category_description", reason: desc.reason });
     const catId = slugOf(catName);
     const lotId = slugOf(lotName);
     if (catId === "" || lotId === "") return void problems.push({ line, code: "BAD_ROW" });
     const known = categories.get(catId);
     if (known && known.minimumMinor !== catMin) return void problems.push({ line, code: "CATEGORY_MINIMUM_DIFFERS", column: "category_minimum" });
+    if (desc?.ok && known?.description !== undefined && known.description !== desc.description) return void problems.push({ line, code: "CATEGORY_DESCRIPTION_DIFFERS", column: "category_description" });
     if (lotIds.has(lotId)) return void problems.push({ line, code: "DUPLICATE_LOT", column: "lot" });
     if (!known) categories.set(catId, { id: catId, label: catName, minimumMinor: catMin });
+    if (desc?.ok) categories.get(catId)!.description = desc.description;
     lotIds.add(lotId);
     const placeRef = String(r.placeRef ?? "").trim();
     lots.push({ id: lotId, label: lotName, categoryId: catId, minimumMinor: lotMin, placeRef: placeRef === "" ? null : placeRef, source, confirmed: false });
@@ -159,6 +173,7 @@ export function parseLotCsv(text: string, currency: string): LotImport {
     categoryMinimum: field(r, "category_minimum"),
     lotMinimum: field(r, "lot_minimum"),
     placeRef: field(r, "place_ref"),
+    categoryDescription: field(r, "category_description"),
   }));
   return validateLotRows(body, currency, "csv", 2);
 }

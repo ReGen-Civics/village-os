@@ -82,6 +82,13 @@ export interface OfferHolder {
   accountRef?: string | null;
   /** True once the holder confirmed their address through the emailed link (ENGINE sends and records it). */
   verifiedEmail?: boolean;
+  /**
+   * K33 (v1.2.12): whether an address is on file for the holder, confirmed or not, so the link can reach them. The
+   * server sets it from the address it keeps; the builder from the one the person typed. Never the address itself.
+   * `false` with no account and no confirmed address is refused at Send (`HOLDER_UNREACHABLE`): a person nobody can
+   * write to can never confirm. Absent means the caller did not say, and refuses nothing.
+   */
+  hasAddress?: boolean;
 }
 
 // ── Lots or seats (R9, R10) ─────────────────────────────────────────────────
@@ -95,6 +102,16 @@ export interface LotCategory {
   label: string;
   /** The least value an offer for a lot in this category brings, minor units. */
   minimumMinor: number;
+  /**
+   * K34 (v1.2.13): what a place in this category buys, in a line of the village's own plain text ("Each comes with
+   * its condo built. The sooner you reserve, the more say you have in its design."), shown under the category on the
+   * campaign page and in the builder. Absent (or null): the category shows its label alone. Present, it passes
+   * `descriptionVerdict` (plainText.ts): something a person can see, at most `CATEGORY_DESCRIPTION_MAX` characters, no
+   * hidden character, no address or long number. A campaign holding one that fails names "categories" among its
+   * settings problems, so it takes no offers until a steward mends it. Store what the verdict returns; show it as
+   * text, never as markup.
+   */
+  description?: string;
 }
 
 export interface Lot {
