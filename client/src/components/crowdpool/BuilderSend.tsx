@@ -234,8 +234,6 @@ export function SendSection({ props, check }: { props: BuilderProps; check: Offe
   const roleTitles = useMemo(() => Object.fromEntries(roles.map((r) => [r.roleId, r.name])), [roles]);
   const hiddenRoleIds = useMemo(() => roles.filter((r) => r.bandHidden).map((r) => r.roleId), [roles]);
   const first = check.refusals.find((r) => !(r.code === "UNKNOWN_CATEGORY" && !categoryChosen(draft.place)));
-  // K33 (v1.2.12): a named person with no address is the contract's HOLDER_UNREACHABLE, so `check.ok` already waits.
-  const sendable = check.ok;
   const lockedBy = !categoryChosen(draft.place)
     ? t({ message: "Choose a lot category to begin.", context: "crowdpool builder: no category yet" })
     : first
@@ -266,12 +264,12 @@ export function SendSection({ props, check }: { props: BuilderProps; check: Offe
       <div className="mt-6 grid gap-3" data-at-send="">
         <CofounderLine text={null} investorUrl={read.campaign.disclaimer.investorUrl} atSend />
         <DoorPair>
-          <button type="button" className={DOOR_FILLED} disabled={!sendable || sending} aria-describedby={lockedBy ? lockId : undefined} onClick={onSend} data-send="">
+          <button type="button" className={DOOR_FILLED} disabled={!check.ok || sending} aria-describedby={lockedBy ? lockId : undefined} onClick={onSend} data-send="">
             {sending ? t({ message: "Sending", context: "crowdpool builder: Send while sending" }) : t({ message: "Send my offer", context: "crowdpool builder: Send" })}
           </button>
           <InvestorDoor url={read.campaign.disclaimer.investorUrl} />
         </DoorPair>
-        {lockedBy && !sendable && (
+        {lockedBy && !check.ok && (
           <p id={lockId} className={HINT} data-send-locked="">
             {t({ message: `Send opens once this is done: ${lockedBy}`, context: "crowdpool builder: why Send is locked, research REC-22" })}
           </p>
