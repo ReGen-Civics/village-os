@@ -18,6 +18,7 @@ import {
   MONEY_IN_BUSY,
   MONEY_IN_KINDS,
   MONEY_IN_RACE_TRIES,
+  MONEY_IN_REVERSED,
   ROLE_PERIOD_SOURCE,
   assertPostable,
   confirmStep,
@@ -25,6 +26,7 @@ import {
   healMoneyInIssued,
   issuePlan,
   moneyInIssued,
+  moneyInReversed,
   moneyInSeamFrom,
   personSaysYes,
   pressDeliveryKey,
@@ -583,13 +585,15 @@ let pool: mysql.Pool;
 let units = (whole: number) => whole;
 
 /** ENGINE's repo, stood in by a map. Ignores the connection: atomicity with the ledger is not what it proves. */
-function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome>; carry: Map<string, CarryState> } {
+function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome>; carry: Map<string, CarryState>; setAside: Set<string> } {
   const map = new Map(rows.map((r) => [r.id, { ...r }]));
   const outcomes = new Map<string, DeliveryOutcome>();
   const carry = new Map<string, CarryState>();
+  const setAside = new Set<string>();
   return {
     rows: map,
     outcomes,
+    setAside,
     carry,
     async lockCarry(_c, campaignId, userId, rateKey) {
       return carry.get(`${campaignId}|${userId}|${rateKey}`) ?? { paidMinor: 0, issuedUnits: 0 };
@@ -633,6 +637,12 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
       const r = map.get(id)!;
       if (r.issuedAt !== null) return false;
       r.issuedAt = at;
+      return true;
+    },
+    async recordReversed(_c, id) {
+      const r = map.get(id)!;
+      if (r.issuedAt !== null || setAside.has(id)) return false;
+      setAside.add(id);
       return true;
     },
   };
@@ -736,6 +746,31 @@ describe("issued by money_in's own job (ADV at the integration head, finding 4)"
     expect(await healMoneyInIssued(d, "mi-nobody")).toEqual({ stamped: false });
     expect(store.rows.get("dl-held2")!.issuedAt).toBeNull();
     expect(seen).toHaveLength(1);
+  });
+
+  it("K36 c (ADV round 4, H2): a record money_in reversed sets its unstamped delivery aside, once; nothing is stamped and no step runs", async () => {
+    log.length = 0;
+    const store = memoryStore([
+      facts({ id: "dl-rev", kind: "cash", moneyInId: "mi-rev", confirmedAt: now, secondKeyBy: "u-signer" }),
+      facts({ id: "dl-held3", kind: "cash", moneyInId: "mi-held3" }),
+      facts({ id: "dl-done", kind: "cash", moneyInId: "mi-done", issuedAt: new Date("2027-02-01T06:00:00Z") }),
+    ]);
+    const seen: IssuedFor[] = [];
+    const states = new Map([["mi-rev", { status: MONEY_IN_REVERSED, issuedAt: null }], ["mi-held3", { status: "held", issuedAt: null }], ["mi-done", { status: MONEY_IN_REVERSED, issuedAt: "2027-02-01T06:00:00.000Z" }]]);
+    const d = { pool: loggingPool, store, now: () => now, afterIssue: async (e: IssuedFor) => void (log.push("step"), seen.push(e)), moneyInOf: async (ids: string[]) => new Map(ids.filter((id) => states.has(id)).map((id) => [id, states.get(id)!])) };
+    expect(await healMoneyInIssued(d, "mi-rev")).toEqual({ stamped: false, reversed: true });
+    expect([...store.setAside]).toEqual(["dl-rev"]);
+    expect(store.rows.get("dl-rev")!.issuedAt).toBeNull();
+    // The next morning (were it still offered): already set aside, so nothing more.
+    expect(await healMoneyInIssued(d, "mi-rev")).toEqual({ stamped: false });
+    // A record that still waits is never set aside; a delivery that issued before its record was reversed keeps its stamp.
+    expect(await healMoneyInIssued(d, "mi-held3")).toEqual({ stamped: false });
+    expect(await healMoneyInIssued(d, "mi-done")).toEqual({ stamped: false });
+    expect(await moneyInReversed(d, { moneyInId: "mi-nobody" })).toEqual({ reversed: false });
+    expect([...store.setAside]).toEqual(["dl-rev"]);
+    expect(store.rows.get("dl-done")!.issuedAt).toEqual(new Date("2027-02-01T06:00:00Z"));
+    expect(seen).toEqual([]);
+    expect(log).not.toContain("step");
   });
 
   it("a record no delivery made changes nothing; a person with no account gets the stamp and no step", async () => {

@@ -339,6 +339,12 @@ export interface DeliveryStore {
   deliveryOfMoneyIn(conn: PoolConnection, moneyInId: string): Promise<string | null>;
   /** Stamps `issued_at` once, on a delivery not yet stamped. True when this call stamped it. */
   recordIssued(conn: PoolConnection, deliveryId: string, issuedAt: Date): Promise<boolean>;
+  /**
+   * K36 (c): money_in reversed the record of a delivery that has not issued, so it never will. Its holds become the
+   * store's `reversed` (what money_in's record differed in stays), and it leaves the issued heal's candidates. Only on
+   * a delivery not yet stamped. True when this call set it aside.
+   */
+  recordReversed(conn: PoolConnection, deliveryId: string): Promise<boolean>;
   /** The day the cash or the thing arrived, written once on a delivery whose row holds none (L5, K8). */
   recordReceivedOn(conn: PoolConnection, deliveryId: string, receivedOn: string): Promise<void>;
   /** The person said they delivered it (L14): stamps `said_at` once, and never on a delivery a steward confirmed. */
@@ -909,15 +915,36 @@ export async function moneyInIssued(
  * The daily heal for a lost call of ECON's issued listener (ADV round 2, L3): money_in says the record issued, the
  * delivery still says it has not. Reads money_in's own record (`moneyInOf`, the views' reader) and, only when it has
  * issued, does what the listener would have: stamps `issued_at` with money_in's own issue time, once, and runs the step
- * after an issue. A record not yet issued, or one money_in does not know, changes nothing.
+ * after an issue. A record money_in reversed sets its unstamped delivery aside (K36 c, `moneyInReversed`), so the heal
+ * never asks about it again. A record not yet issued, or one money_in does not know, changes nothing.
  */
 export async function healMoneyInIssued(
   deps: Pick<DeliveryDeps, "pool" | "store" | "now" | "afterIssue"> & { moneyInOf(ids: string[]): Promise<Map<string, { status: string; issuedAt?: string | null }>> },
   moneyInId: string,
-): Promise<{ stamped: boolean }> {
+): Promise<{ stamped: boolean; reversed?: boolean }> {
   const seen = (await deps.moneyInOf([moneyInId])).get(moneyInId);
+  if (seen && seen.status === MONEY_IN_REVERSED) return (await moneyInReversed(deps, { moneyInId })).reversed ? { stamped: false, reversed: true } : { stamped: false };
   if (!seen || seen.status !== "issued") return { stamped: false };
   return moneyInIssued(deps, { moneyInId, issuedAt: seen.issuedAt ?? null });
+}
+
+/** money_in's own name for a record whose units were taken back, or that ended before it issued (`reverseMoneyIn`). */
+export const MONEY_IN_REVERSED = "reversed";
+
+/**
+ * K36 (c), ADV round 4 (H2): money_in reversed a record before its delivery was stamped as issued. Nothing issues and no
+ * lease is asked; the delivery stops saying it waits for money in, reads `reversed`, and is never again one of the issued
+ * heal's candidates. Only a delivery not yet stamped: one that issued keeps its stamp, and its read says reversed from
+ * money_in's own record. Asked only once money_in's record says reversed.
+ */
+export async function moneyInReversed(deps: Pick<DeliveryDeps, "pool" | "store">, input: { moneyInId: string }): Promise<{ reversed: boolean }> {
+  return inTransaction<{ reversed: boolean }>(deps.pool, async (conn) => {
+    const id = await deps.store.deliveryOfMoneyIn(conn, input.moneyInId);
+    if (id === null) return { reversed: false };
+    const f = await deps.store.lockForUpdate(conn, id);
+    if (!f || f.issuedAt) return { reversed: false };
+    return { reversed: await deps.store.recordReversed(conn, id) };
+  });
 }
 
 export type PauseResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_CONFIRMED" };
