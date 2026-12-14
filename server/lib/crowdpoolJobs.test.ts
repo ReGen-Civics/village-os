@@ -431,6 +431,34 @@ describe("the issued heal never starves (ADV round 3, finding 5)", () => {
     expect(tries.get("mi-broken")).toBe(1);
   });
 
+  it("K36 c (ADV round 4, H2): a record money_in reversed is handed over once, after the issued ones, and set aside; one that only waits never is", async () => {
+    // 501 that wait, the lost stamp, and two reversed before the heal: one on each page.
+    const w = world({ awaitingStamp: [...crowd, lost, "mi-a0100-rev", "mi-z-rev"] });
+    const asked: string[] = [];
+    w.deps.issuedDue = async (id) => (asked.push(id), id === lost ? { stamped: true } : { stamped: false, reversed: true });
+    w.deps.issuedAmong = async (ids) => ids.filter((id) => id === lost).map((id) => ({ id, issuedAt: "2027-03-19T06:00:00.000Z" }));
+    const reversedPages: string[][] = [];
+    w.deps.reversedAmong = async (ids) => (reversedPages.push(ids), ids.filter((id) => id.endsWith("-rev")).map((id) => ({ id })).concat([{ id: "mi-elsewhere-rev" }]));
+    expect(await runIssuedSweep(w.deps)).toBe("1 issued delivery(ies) stamped, 0 skipped, 2 reversed set aside");
+    expect(asked).toEqual([lost, "mi-a0100-rev", "mi-z-rev"]);
+    // Asked once per page, only about the candidates that did not issue.
+    expect(reversedPages.map((p) => p.length)).toEqual([500, 3]);
+    expect(reversedPages.flat()).not.toContain(lost);
+  });
+
+  it("K36 c: without the reversed reader nothing is set aside and the output is as before; without the issued reader, the record's own read sets it aside", async () => {
+    const w = world({ awaitingStamp: ["mi-1", "mi-rev"] });
+    const asked: string[] = [];
+    w.deps.issuedDue = async (id) => (asked.push(id), id === "mi-rev" ? { stamped: false, reversed: true } : { stamped: true });
+    w.deps.issuedAmong = async (ids) => ids.filter((id) => id === "mi-1").map((id) => ({ id, issuedAt: "2027-03-19T06:00:00.000Z" }));
+    expect(await runIssuedSweep(w.deps)).toBe("1 issued delivery(ies) stamped, 0 skipped");
+    expect(asked).toEqual(["mi-1"]);
+    asked.length = 0;
+    delete w.deps.issuedAmong;
+    expect(await runIssuedSweep(w.deps)).toBe("1 issued delivery(ies) stamped, 0 skipped, 1 reversed set aside");
+    expect(asked).toEqual(["mi-1", "mi-rev"]);
+  });
+
   it("a race lost every time waits until tomorrow after a bounded number of asks", async () => {
     const w = world({ awaitingStamp: ["mi-race"] });
     let tries = 0;
