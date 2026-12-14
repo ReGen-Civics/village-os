@@ -403,12 +403,6 @@ export interface MoneyInRecordInput {
   tokensPerUnit: TokenRate;
   userId: string;
   recordedBy: string;
-  /**
-   * K41 (c): the record this one replaces, when the delivery is recorded again after that record was declined or
-   * disowned. money_in keys a record on its delivery, so a new attempt keys on the record it follows (`deliveryRef`
-   * `<delivery>:after:<record>`): deterministic, so two presses after one decline are still one record.
-   */
-  previousMoneyInId?: string | null;
 }
 
 /**
@@ -445,16 +439,6 @@ export interface MoneyInSeam {
 function differsOf(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
   return Array.from(new Set(v.filter((d): d is string => typeof d === "string" && /^[A-Za-z][A-Za-z0-9+_-]{0,39}$/.test(d))));
-}
-
-/**
- * K41 (c): the delivery as money_in keys a record on it. The delivery itself, or, recorded again after record X ended,
- * `<delivery>:after:<X>` (78 characters at most: inside money_in's 100), so each attempt is one record and the old one
- * stays as it ended.
- */
-export function attemptRef(i: Pick<MoneyInRecordInput, "deliveryId" | "previousMoneyInId">): string {
-  const prev = typeof i.previousMoneyInId === "string" ? i.previousMoneyInId.trim() : "";
-  return prev === "" ? i.deliveryId : `${i.deliveryId}:after:${prev}`;
 }
 
 /** A record's `units` as `money_in` answered them: a whole, safe number, else nothing. */
@@ -497,13 +481,15 @@ export function moneyInSeamFrom(
         amountMinor: i.amountMinor,
         currency: i.currency,
         channel: i.channel,
-        receiptRef: `crowdpool:delivery:${attemptRef(i)}`,
+        receiptRef: `crowdpool:delivery:${i.deliveryId}`,
         // ADV round 2, finding 3 (ECON's field): the delivery itself, so money_in holds ONE record per delivery whatever
         // the channel or receipt (a press raced against the first key, or a crash between money_in's commit and the
         // delivery's write). A second ask for it always answers the FIRST record as a duplicate, naming in `differs` any
         // fact it asked with that the record does not carry (a rate changed after a crash, ADV round 3 finding 4). The
-        // first record's figures are then the delivery's truth (K35 d).
-        deliveryRef: attemptRef(i),
+        // first record's figures are then the delivery's truth (K35 d). K41 (c), ECON: every ending (a decline, a disown,
+        // the vote's stop, a reversal) frees the delivery's key at money_in, so asking again for a delivery whose record
+        // ended gives a NEW record, and the ended one stays as it ended. Two presses after one ending are still one.
+        deliveryRef: i.deliveryId,
         earmark: i.earmark,
         receivedOn: i.receivedOn,
         tokensPerUnit: i.tokensPerUnit,
@@ -598,7 +584,7 @@ interface Settled {
   record: PendingRecord | null;
 }
 
-async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFacts, channel: string, previousMoneyInId: string | null = null): Promise<Settled> {
+async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFacts, channel: string): Promise<Settled> {
   if (f.issuedAt || f.moneyInId) return { outcome: null, record: null };
   let record: PendingRecord | null = null;
   const c = await deps.context(conn, f.campaignId);
@@ -634,7 +620,6 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
             deliveryId: f.id, offerId: f.offerId, campaignId: f.campaignId, earmark: plan.earmark, form: plan.form, amountMinor: f.valueMinor,
             currency: c.currency, channel: plan.form === "goods" ? "other" : channel, receivedOn: plan.countsFrom, tokensPerUnit: c.tokensPerUnit as TokenRate,
             userId: f.recipientUserId as string, recordedBy: f.confirmedBy as string,
-            ...(previousMoneyInId ? { previousMoneyInId } : {}),
           },
         };
         outcome = owed(f, plan.units, ["awaiting-money-in"]);
@@ -746,7 +731,7 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
       if (again !== null) await deps.store.reopenDelivery(conn, f.id, { offerId: f.offerId, partId: f.partId, previousMoneyInId: again, ending: f.endedRecord as EndedRecord, at: now });
       await deps.store.recordConfirm(conn, f.id, { confirmedBy: input.by, confirmedAt: now, receivedOn });
       const fresh: DeliveryFacts = { ...f, confirmedBy: input.by, confirmedAt: now, receivedOn, ...(again !== null ? { moneyInId: null, secondKeyBy: null, endedRecord: null } : {}) };
-      const { outcome, record } = await settleOn(conn, deps, fresh, input.channel || "other", again);
+      const { outcome, record } = await settleOn(conn, deps, fresh, input.channel || "other");
       after.issued = issuedFor(f, outcome);
       after.record = record;
       return { ok: true, outcome };

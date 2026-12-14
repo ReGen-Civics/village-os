@@ -23,7 +23,6 @@ import {
   MONEY_IN_REVERSED,
   ROLE_PERIOD_SOURCE,
   assertPostable,
-  attemptRef,
   confirmStep,
   mayRecordAgain,
   issueConfirmedDelivery,
@@ -586,12 +585,9 @@ describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K3
     const f = cashDue({ ...ended, endedRecord: "declined" });
     expect(confirmStep(f, "u-steward", { receivedOn: "2027-02-01", today: TODAY })).toEqual({ ok: true });
     expect(confirmStep({ ...f, endedRecord: null }, "u-steward", { receivedOn: "2027-02-01", today: TODAY })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
-    // Each attempt is its own record at money_in, keyed on the one it replaces.
-    expect(attemptRef({ deliveryId: "dl-9" })).toBe("dl-9");
-    expect(attemptRef({ deliveryId: "dl-9", previousMoneyInId: "mi-0" })).toBe("dl-9:after:mi-0");
   });
 
-  it("K41 c: a declined delivery is recorded again: back to waiting for money, a new record keyed on the one it replaces, the old one in the history", async () => {
+  it("K41 c: a declined delivery is recorded again: back to waiting for money, money_in asked again for the same delivery, the old one in the history", async () => {
     await registerEarnedEquity();
     const store = memoryStore([cashDue({ confirmedAt: at, confirmedBy: "u-first", secondKeyBy: "u-signer", receivedOn: "2027-01-20", moneyInId: "mi-old" })]);
     store.marks.set("dl-r3", "declined"); // as the heal's set-aside leaves it
@@ -600,13 +596,25 @@ describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K3
     const press = () => pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" });
     expect(await press()).toMatchObject({ ok: true, outcome: { moneyInId: "mi-new", holds: ["awaiting-money-in"] } });
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatchObject({ deliveryId: "dl-r3", previousMoneyInId: "mi-old", receivedOn: "2027-02-01" });
+    // The same delivery: money_in freed its key when the old record ended (ECON), so the ask gives a new record.
+    expect(asked[0]).toMatchObject({ deliveryId: "dl-r3", receivedOn: "2027-02-01" });
     expect(store.reopened).toEqual([{ id: "dl-r3", offerId: "of-1", partId: "pt-1", previousMoneyInId: "mi-old", ending: "declined", at }]);
     // The new first key stands, the old second key is gone, and the new record is the delivery's.
     expect(store.rows.get("dl-r3")).toMatchObject({ confirmedBy: "u-steward", secondKeyBy: null, moneyInId: "mi-new", receivedOn: "2027-02-01" });
     // Pressed again: an ordinary confirmed delivery waiting on its new record.
     expect(await press()).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
     expect(asked).toHaveLength(1);
+  });
+
+  it("K41 c: as money_in keys it, an ended record frees its delivery, so asking again gives a new record; a standing one is the duplicate", async () => {
+    const m = fakeMoneyIn();
+    const input: MoneyInRecordInput = { kind: "contribution", deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 10_000, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 2, userId: "u-1", recordedBy: "u-a" };
+    const first = await m.seam.record(input);
+    expect(await m.seam.record(input)).toEqual(first);
+    m.ended.add((first as { moneyInId: string }).moneyInId);
+    const again = await m.seam.record({ ...input, amountMinor: 12_000 });
+    expect(again).toMatchObject({ ok: true });
+    expect((again as { moneyInId: string }).moneyInId).not.toBe((first as { moneyInId: string }).moneyInId);
   });
 
   it("K41 c: a record money_in ended before the heal set the delivery aside: the press asks money_in, sets it aside, records it again; a waiting record stands", async () => {
@@ -618,7 +626,7 @@ describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K3
     expect(await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toMatchObject({ ok: true, outcome: { moneyInId: "mi-again" } });
     expect(store.setAside.has("dl-r3")).toBe(true);
     expect(store.reopened).toMatchObject([{ id: "dl-r3", previousMoneyInId: "mi-own", ending: "disowned" }]);
-    expect(asked[0]).toMatchObject({ previousMoneyInId: "mi-own" });
+    expect(asked[0]).toMatchObject({ deliveryId: "dl-r3" });
     // A record still waiting on its sign-off has not ended: the delivery stays confirmed and nothing is recorded.
     expect(await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-wait", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
     expect(store.setAside.has("dl-wait")).toBe(false);
@@ -633,7 +641,7 @@ describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K3
     expect(await pressDeliveryKey(depsFor(issued, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
   });
 
-  it("K41 c: the adapter keys a new attempt on the record it replaces, and reads a record's status through money_in's own record", async () => {
+  it("K41 c: the adapter asks money_in again for the same delivery, and reads a record's status through money_in's own record", async () => {
     const recorded: any[] = [];
     const seam = moneyInSeamFrom({} as any, {
       async recordMoneyIn(_p, input) { recorded.push(input); return { ok: true, record: { id: "mi-2" } }; },
@@ -644,10 +652,11 @@ describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K3
     });
     const input: MoneyInRecordInput = { kind: "contribution", deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 10_000, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 2, userId: "u-1", recordedBy: "u-a" };
     await seam.record(input);
-    await seam.record({ ...input, previousMoneyInId: "mi-1" });
-    expect(recorded.map((r) => [r.deliveryRef, r.receiptRef])).toEqual([
-      ["dl-9", "crowdpool:delivery:dl-9"],
-      ["dl-9:after:mi-1", "crowdpool:delivery:dl-9:after:mi-1"],
+    await seam.record({ ...input, amountMinor: 12_000 });
+    // Asked again after an ending: the same delivery reference, which money_in has freed (ECON), with the facts as now.
+    expect(recorded.map((r) => [r.deliveryRef, r.receiptRef, r.amountMinor])).toEqual([
+      ["dl-9", "crowdpool:delivery:dl-9", 10_000],
+      ["dl-9", "crowdpool:delivery:dl-9", 12_000],
     ]);
     expect(await seam.status!({ moneyInId: "mi-1" })).toBe("declined");
     expect(await seam.status!({ moneyInId: "mi-x" })).toBeNull();
@@ -908,13 +917,15 @@ describe("issued by money_in's own job (ADV at the integration head, finding 4)"
 /** money_in as the economics lane builds it, by its two rules: one record per receipt, and who may sign off. */
 function fakeMoneyIn() {
   const records = new Map<string, MoneyInRecordInput & { id: string }>();
+  /** Records a steward declined or the person disowned: their delivery's key is free again (ECON's `ended:<id>`). */
+  const ended = new Set<string>();
   const signed = new Map<string, string>();
   const calls = { record: 0, signOff: 0, issue: 0 };
   const seam: MoneyInSeam = {
     async record(i) {
       calls.record += 1;
-      // money_in keys a record on its delivery reference (K41 c: an attempt after an ended record keys on that record).
-      const existing = Array.from(records.values()).find((r) => attemptRef(r) === attemptRef(i));
+      // money_in keys a record on its delivery; an ending frees that key (K41 c, ECON), so the next ask makes a new one.
+      const existing = Array.from(records.values()).find((r) => r.deliveryId === i.deliveryId && !ended.has(r.id));
       if (existing) return { ok: true, moneyInId: existing.id };
       const id = `mi-${records.size + 1}`;
       records.set(id, { ...i, id });
@@ -942,7 +953,7 @@ function fakeMoneyIn() {
       return fingerprint === `fp-${moneyInId}` ? { ok: true } : { ok: false, code: "fingerprint_mismatch", error: "the record changed since it was shown" };
     },
   };
-  return { seam, records, calls };
+  return { seam, records, calls, ended };
 }
 
 let rate: number | null = 1;
