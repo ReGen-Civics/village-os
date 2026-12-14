@@ -60,8 +60,10 @@ export interface PayShare {
 export const PLACEHOLDER_PARTS = ["Cash", "Contribution tokens", "Credits"] as const;
 
 export interface FoundingSetup {
-  /** The ways to get to know the village, each one a tick on step 1. */
+  /** The ways to get to know the village, each one a tick on step 1. Always the village's English: a tick is sent by it. */
   knowUs: string[];
+  /** Each way in the reader's language, in the same order, where the village translated them (server/lib/journeyWords.ts). */
+  knowUsWords?: string[];
   /** The note step 1 shows while a way is not ticked: it encourages, and never locks (build list 1.12). */
   knowUsNote: string;
   /** The village's pay shape (A3's `org.pay_shape`), or none: the page then shows the placeholder with N%. */
@@ -158,6 +160,7 @@ export function foundingSetupOf(raw: unknown): FoundingSetup {
   const shares = Array.isArray(o.shares) ? payShapeOf(o.shares.filter((x: any) => x && typeof x.label === "string" && typeof x.pct === "number").map((x: any) => `${x.label} ${x.pct}`).join(", ")) : [];
   return {
     knowUs: lines(o.knowUs, KNOW_US_MAX, KNOW_US_TEXT_MAX),
+    ...(Array.isArray(o.knowUsWords) ? { knowUsWords: lines(o.knowUsWords, KNOW_US_MAX, KNOW_US_TEXT_MAX) } : {}),
     knowUsNote: words(o.knowUsNote),
     shares,
     atRisk: words(o.atRisk),

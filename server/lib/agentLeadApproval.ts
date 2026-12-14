@@ -17,6 +17,7 @@
  *                        record queued for the organisational memory; or, when the route refused, an event saying so.
  *   `recentApprovedWrites` the events read back with the memory outbox's status, for Admin, Players, Agents.
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type { Pool } from "mysql2/promise";
 import { leadApprovalSubject, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts } from "../../shared/agentAdmin";
 import { APPROVAL_RECORD_KIND, approvalRecordKey, approvalRecordPayload, readApprovalRecordPayload, type ApprovalRecordPayload } from "../../shared/agentApprovalRecord";
@@ -88,7 +89,7 @@ export interface LeadApprovalRecord {
   /** One key per write: derived from the spent confirm token. */
   writeKey: string;
   /** Who pressed Yes in the app, and when, when the write waited for it (shared/agentWriteConfirm.ts). */
-  confirmed?: { userId: string; at: string };
+  confirmed?: { userId: string; at: string; id?: string };
 }
 
 /** The outbox writer, a seam so a test can make the memory side fail. */
@@ -136,7 +137,7 @@ export async function recordLeadApproval(
   // The approval can name people, so the line is admin-audience, and it names the agent as the actor.
   await recordEvent(deps.pool, {
     kind: "audit",
-    text: `connector (${deps.tokenPrefix}...): ${a.confirmed ? AGENT_SAYS.confirmed(`${subject.what}${where}`, a.approvedBy, a.approvalNote.slice(0, 1000), a.confirmed.userId, a.confirmed.at) : AGENT_SAYS.audit(`${subject.what}${where}`, a.approvedBy, a.approvalNote.slice(0, 1000))}${a.summary ? `. Summary given: "${a.summary.slice(0, 400)}"` : ""}`,
+    text: `connector (${deps.tokenPrefix}...): ${a.confirmed ? AGENT_SAYS.confirmed(`${subject.what}${where}`, a.approvedBy, a.approvalNote.slice(0, 1000), a.confirmed.userId, a.confirmed.at) : AGENT_SAYS.audit(`${subject.what}${where}`, a.approvedBy, a.approvalNote.slice(0, 1000))}${a.summary ? `. Summary given: "${a.summary.slice(0, 400)}"` : ""}${a.confirmed?.id ? `. Yes card ${a.confirmed.id.slice(0, 40)}` : ""}`,
     actorUserId: deps.agentUserId,
     actorKind: "agent",
     entityType: APPROVAL_EVENT_ENTITY,
@@ -157,7 +158,7 @@ export async function settleLeadApproval(
     pool: Pool;
     agentUserId: string;
     tokenPrefix: string;
-    notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string) => Promise<void>;
+    notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<void>;
     queue?: QueueRecord;
     now?: () => Date;
   },

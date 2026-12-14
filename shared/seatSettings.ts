@@ -133,7 +133,7 @@ export type PayKind = (typeof PAY_KINDS)[number];
 /** The kinds a paid track may list on offer (`listingProblems`, server/lib/roleEdit.ts): an amount, a range, or to be determined. */
 export const PAY_ON_OFFER_KINDS: readonly PayKind[] = ["fixed", "range", "tbd"];
 /** The pay headline for `tbd`, in English. The client says it in the reader's language (client/src/lib/payTbdWords.ts). */
-export const PAY_TBD_WORDS = "Pay to be determined";
+export const PAY_TBD_WORDS = "Open for negotiation";
 export const MONEY_PER = ["month", "moon"] as const;
 export interface PaySettings {
   kind: PayKind;
@@ -362,7 +362,7 @@ export const SETTINGS_WORDS = {
   quietDayOnce: "Each quiet day once.",
   badTimeZone: "That is not a time zone name.",
   unpaidNoAmount: "An unpaid or honorary role records no amount.",
-  tbdNoAmount: "Pay to be determined records no amount yet. Pick fixed or a range once it is set.",
+  tbdNoAmount: "Open for negotiation records no amount yet. Pick fixed or a range once it is agreed.",
   rangeNeedsBounds: "A range records its lowest and highest amounts.",
   boundsNeedRange: "Lowest and highest amounts belong to a range.",
   highestBelowLowest: "The highest amount is below the lowest.",

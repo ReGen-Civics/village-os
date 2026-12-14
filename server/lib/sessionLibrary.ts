@@ -55,6 +55,7 @@ import { standingIn } from "./circleStanding";
 import { ensureMemberNo, mapSession, memberNo, namesFor, type MemberLookup, type Outcome, type Refusal } from "./liveSessions";
 import { SESSION_SOMEONE, isItemAim, type ItemAim } from "../../shared/sessions";
 import { liveSeatIdsFor } from "../../shared/sessionTasks";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import {
   LIBRARY_LIMITS,
   LIBRARY_MINUTES,
@@ -716,6 +717,10 @@ export async function noticesAfterRoomSettle(
       link: broughtLink(t.libraryId),
       // One notice per settling and person: an item added again and settled again is a new settling, at a new instant.
       dedupeKey: `session-library-settled:${t.libraryId}:${t.at}:${userId}`,
+      words:
+        t.as === "resolved"
+          ? { key: "session.itemResolved", params: { sessionTitle: s.sessionTitle } }
+          : { key: "session.itemDismissed", params: { sessionTitle: s.sessionTitle } },
     });
   } catch (e) {
     console.error("[sessions] the person whose item was settled was not told", e);
@@ -854,7 +859,7 @@ export async function libraryItemIdsFor(q: Pool | PoolConnection, sessionId: num
 // ── Notices ─────────────────────────────────────────────────────────────────
 
 export interface LibraryNoticeDeps {
-  notify(input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string }): Promise<unknown>;
+  notify(input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }): Promise<unknown>;
 }
 
 /**
@@ -882,6 +887,7 @@ export async function noticesAfterTakes(
         body: t.title,
         link: broughtLink(t.libraryId),
         dedupeKey: `session-library:${t.takeId}:${userId}`,
+        words: { key: "session.itemTaken", params: { sessionTitle: s.sessionTitle } },
       });
     }
   } catch (e) {
@@ -913,6 +919,7 @@ export async function noticesAfterSettle(
         body: t.title,
         link: broughtLink(t.libraryId),
         dedupeKey: `session-library-close:${t.takeId}:${userId}`,
+        words: t.outcome === "taken_up" ? { key: "session.itemTakenUp", params: {} } : { key: "session.itemBack", params: {} },
       });
     }
   } catch (e) {

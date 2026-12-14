@@ -177,6 +177,10 @@ describe.skipIf(!configured)("a circle consents between meetings, on a real sche
     expect(asks.map((a: any) => a.user_id)).toEqual([A, B, C]);
     const notices = await q("SELECT user_id, type FROM notifications WHERE dedupe_key LIKE ?", [`cp:${id}:1:ask:%`]);
     expect(notices.map((n: any) => n.type)).toEqual([NOTICE_TYPE, NOTICE_TYPE, NOTICE_TYPE]);
+    // THE STORED ENGLISH, word for word (`words` rides beside it and is held by the gate).
+    const asked = await q("SELECT user_id, type, title, body, link, dedupe_key FROM notifications WHERE dedupe_key LIKE ? ORDER BY user_id", [`cp:${id}:1:ask:%`]);
+    expect(asked.map((n: any) => [n.user_id, n.type, n.title, n.link, n.dedupe_key])).toEqual([A, B, C].map((u) => [u, "consent_ask", "Consent asked: Fence the orchard", `/governance/consent/${id}`, `cp:${id}:1:ask:${u}`]));
+    for (const n of asked) expect(n.body).toMatch(/^Anchor Circle is asked to consent, advise, object or ask for a call by .+\.$/);
     const tasks = await q("SELECT user_id, status FROM member_tasks WHERE source = 'consent' AND external_id = ?", [`${id}:1`]);
     expect(tasks).toHaveLength(3);
     // Nobody is reached until the mail service accepts the email.
@@ -310,6 +314,8 @@ describe.skipIf(!configured)("a circle consents between meetings, on a real sche
     await call("POST", `/api/consent/${id}/answer`, { answer: "consent" });
     as(B);
     await call("POST", `/api/consent/${id}/answer`, { answer: "call", comment: "Can we talk?" });
+    const asked = await q("SELECT user_id, type, title, body, link FROM notifications WHERE dedupe_key LIKE ?", [`cp:${id}:1:call:${B}:%`]);
+    expect(asked).toEqual([{ user_id: PROPOSER, type: "consent_update", title: "A call is asked for: Fence the orchard", body: "Paused for a call. The clock starts again when the call is marked held.", link: `/governance/consent/${id}` }]);
     state.now = new Date(state.now.getTime() + 60 * H);
     await sweepNow();
     expect((await q("SELECT status FROM consent_proposals WHERE id = ?", [id]))[0].status).toBe("open");
@@ -325,6 +331,8 @@ describe.skipIf(!configured)("a circle consents between meetings, on a real sche
     state.now = new Date(state.now.getTime() + 2 * H);
     await sweepNow();
     expect((await q("SELECT status, yes_count, silence_count FROM consent_proposals WHERE id = ?", [id]))[0]).toMatchObject({ status: "consented", yes_count: 1, silence_count: 2 });
+    const outcome = await q("SELECT type, title, link, dedupe_key FROM notifications WHERE dedupe_key LIKE ? AND user_id = ?", [`cp:${id}:1:outcome:%`, PROPOSER]);
+    expect(outcome).toEqual([{ type: "consent_update", title: "Consent outcome: Fence the orchard", link: `/governance/consent/${id}`, dedupe_key: `cp:${id}:1:outcome:${PROPOSER}` }]);
   });
 
   it("lets an objection stand, then an amendment opens round 2 and asks everyone again", async () => {
@@ -333,6 +341,8 @@ describe.skipIf(!configured)("a circle consents between meetings, on a real sche
     expect((await call("POST", `/api/consent/${id}/answer`, { answer: "object" })).body.field).toBe("comment");
     await call("POST", `/api/consent/${id}/answer`, { answer: "object", comment: "Deer jump this height." });
     expect((await q("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND type = 'consent_update'", [PROPOSER]))[0].n).toBeGreaterThan(0);
+    const objection = await q("SELECT user_id, type, title, body, link FROM notifications WHERE dedupe_key LIKE ?", [`cp:${id}:1:object:${A}:%`]);
+    expect(objection).toEqual([{ user_id: PROPOSER, type: "consent_update", title: "An objection to your proposal: Fence the orchard", body: "Read the reason, then amend the proposal or withdraw it.", link: `/governance/consent/${id}` }]);
     state.now = new Date(state.now.getTime() + 49 * H);
     await sweepNow();
     expect((await q("SELECT status, outcome FROM consent_proposals WHERE id = ?", [id]))[0]).toMatchObject({ status: "objected", outcome: "objected" });
@@ -345,6 +355,8 @@ describe.skipIf(!configured)("a circle consents between meetings, on a real sche
     expect(p).toMatchObject({ round: 2, status: "open", title: "Fence the orchard, taller" });
     expect((await q("SELECT COUNT(*) AS n FROM consent_asks WHERE proposal_id = ? AND round = 2 AND answer IS NULL", [id]))[0].n).toBe(3);
     expect((await q("SELECT COUNT(*) AS n FROM notifications WHERE dedupe_key LIKE ?", [`cp:${id}:2:ask:%`]))[0].n).toBe(3);
+    const again = await q("SELECT DISTINCT type, title FROM notifications WHERE dedupe_key LIKE ?", [`cp:${id}:2:ask:%`]);
+    expect(again).toEqual([{ type: "consent_ask", title: "Amended, consent asked again: Fence the orchard, taller" }]);
     // Everyone who was asked reads the timeline, the objection's reason with it.
     as(C);
     const v = await call("GET", `/api/consent/${id}`);
@@ -381,6 +393,19 @@ describe.skipIf(!configured)("a circle consents between meetings, on a real sche
     const who = got.map((r: any) => r.user_id);
     expect(who).toEqual(expect.arrayContaining([B, C]));
     expect(who).not.toContain(A);
+    const one = await q("SELECT type, title, body, link FROM notifications WHERE dedupe_key = ?", [`cp-digest:${day}:${B}`]);
+    expect(one).toEqual([{ type: "consent_update", title: "1 proposal is waiting on your answer", body: expect.stringMatching(/^Fence the orchard \(.+\)$/), link: `/governance/consent/${id}` }]);
+  });
+
+  it("the digest says how many wait when more than one does, and links to the list", async () => {
+    await q("UPDATE consent_proposals SET status = 'withdrawn' WHERE status = 'open'");
+    await sendOne();
+    await sendOne();
+    const at = (iso: string) => ({ ...deps(), now: new Date(iso), timeZone: "UTC", lapse: { currentSeasonId: null, cadence: "never" }, trial: true, windowHours: 48, sessionsOn: true });
+    const day = new Date(state.now.getTime() + 25 * H).toISOString().slice(0, 10);
+    await sendDigest(at(`${day}T09:00:00Z`));
+    const many = await q("SELECT type, title, link FROM notifications WHERE dedupe_key = ?", [`cp-digest:${day}:${B}`]);
+    expect(many).toEqual([{ type: "consent_update", title: "2 proposals are waiting on your answer", link: "/governance/decisions#consent" }]);
   });
 
   it("forgets a member who leaves and keeps the role they answered from", async () => {

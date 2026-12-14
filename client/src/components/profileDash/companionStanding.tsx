@@ -22,6 +22,7 @@ import type { CompanionLook, CompanionView, CompanionsPayload } from "@shared/co
 import CompanionPet from "./CompanionPet";
 import { BreathingLoader } from "@/components/natural";
 import { openGuideFeedback } from "@/lib/guideFeedback";
+import { useMemberReads } from "@/lib/memberReads";
 
 const YourCompanions = lazy(() => import("./YourCompanions"));
 
@@ -104,13 +105,15 @@ export function draftsWaiting(army: readonly CompanionView[]): number {
  */
 export function useCompanions(signedIn: boolean): { army: CompanionView[] | null; reread: () => void } {
   const [army, setArmy] = useState<CompanionView[] | null>(null);
+  // Members-only (companion.use): not asked of an account the village has not admitted (rehearsal finding 14).
+  const member = useMemberReads();
   const reread = useCallback(() => {
-    if (!signedIn) return setArmy(null);
+    if (!signedIn || !member) return setArmy(null);
     gameFetch("/api/me/companions")
       .then((r) => (r.ok ? (r.json() as Promise<CompanionsPayload>) : null))
       .then((d) => setArmy(d?.companions ? d.companions.filter((c) => c.status === "active").sort((a, b) => a.sortOrder - b.sortOrder) : null))
       .catch(() => setArmy(null));
-  }, [signedIn]);
+  }, [signedIn, member]);
   useEffect(reread, [reread]);
   return { army, reread };
 }

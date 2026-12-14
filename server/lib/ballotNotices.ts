@@ -18,6 +18,7 @@
  * unchanged to the line; what changed is which file carries it.
  */
 import type { Pool } from "mysql2/promise";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { electorateOf } from "./ballots";
 
 /**
@@ -52,6 +53,7 @@ export interface RollNoticeDeps {
     body?: string | null;
     link?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
   /** Where a notice about this ballot should land. */
   link: (b: { id: string }) => string;
@@ -62,6 +64,8 @@ export interface RollNotice {
   title: string;
   body?: string | null;
   keySuffix: string;
+  /** The same words as a key and its values (shared/noticeKeys.ts), stored beside the English on every row; nothing about who is told or the key changes with it. */
+  words?: NoticeWordsRef | null;
   /** Already told in their own words, so the roll's line skips them. */
   except?: Array<string | null | undefined>;
   /** An explicit roll, when the caller already has one. */
@@ -82,6 +86,7 @@ export async function notifyRollRows(deps: RollNoticeDeps, b: { id: string }, in
         body: input.body ?? null,
         link: deps.link(b),
         dedupeKey: `bal:${b.id}:${input.keySuffix}:u${userId}`,
+        ...(input.words ? { words: input.words } : {}),
       });
       rung += 1;
     }

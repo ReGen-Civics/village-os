@@ -24,7 +24,7 @@ import { lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { useVillageName } from "@/hooks/useVillageName";
-import { EVENT_PASS_PARAM, KEEP_IN_TOUCH_PARAM, lookOver, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
+import { EVENT_PASS_PARAM, KEEP_IN_TOUCH_PARAM, lookFree, lookOver, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
 import { forgetEntranceStatusRead, gateHinted, readEntranceStatus } from "@/lib/entranceStatus";
 
 const Entrance = lazy(() => import("@/pages/Entrance"));
@@ -90,14 +90,15 @@ export default function EntranceGate({ children, waiting }: { children: ReactNod
   const visitor = !signedIn && !authLoading && !!status?.visitor;
   const look = visitor && behind ? (status?.look ?? null) : null;
   if (look && decided.current?.loc !== location) {
-    decided.current = { loc: location, due: lookOver(look, look.pages + noted.current, Date.now()) };
+    // The role and apply pages are read free (rehearsal finding 2): the code comes there only once the server closed the look.
+    decided.current = { loc: location, due: lookFree(location) ? !!look.over : lookOver(look, look.pages + noted.current, Date.now()) };
   }
   const codeDue = !!look && !!decided.current?.due;
 
   useEffect(() => {
     if (!visitor || codeDue) return;
     notePage(location);
-    noted.current += 1;
+    if (!lookFree(location)) noted.current += 1;
   }, [visitor, codeDue, location]);
 
   if (!behind || signedIn) return <>{children}</>;

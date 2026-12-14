@@ -28,6 +28,7 @@ const FORM = {
     { id: "r-gate", name: "Gate Keeper", circle: "Anchor Circle", aim: "Open the gate at dawn.", comingSoon: true, opensLater: true },
     { id: "r-host", name: "Welcome Host", circle: "Anchor Circle", aim: "Meet every newcomer." },
     { id: "r-full", name: "Full Role", circle: "Anchor Circle", aim: null, held: true },
+    { id: "r-given", name: "Given Role", circle: "Anchor Circle", aim: null, full: true },
   ],
   founding: SETUP,
 };
@@ -164,6 +165,9 @@ describe("start a conversation (idea 14)", () => {
     // The coming-soon role is offered, and said to be not open yet; an open one is not marked (control).
     expect(document.querySelector('[data-talk-role-soon="r-gate"]')?.textContent).toBe("Not open yet. Choosing it makes this an early proposal.");
     expect(document.querySelector('[data-talk-role-soon="r-host"]')).toBeNull();
+    // Rehearsal finding 19: a role whose seats are full is offered and said to be full; an open one is not (control).
+    expect(document.querySelector('[data-role-full="r-given"]')?.textContent).toBe("Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens.");
+    expect(document.querySelector('[data-role-full="r-host"]')).toBeNull();
   });
 
   it("the apply form offers the short way, and the short way leads back to the full form", async () => {

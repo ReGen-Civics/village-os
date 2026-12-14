@@ -3,10 +3,14 @@
  * through the section listing so a village that has written none never asks (hooks/useVillageContent.ts), and
  * cleaned on the way in. Null until it has arrived, and an empty glossary when it cannot be read: a mark appears only
  * once its sentence is here, so nothing flashes in and then away.
+ *
+ * In the reader's language where the village translated a sentence (the village document "glossary",
+ * shared/villageDocTranslation.ts, 10 Dec 2026); every other sentence stays as the village wrote it.
  */
-import { useEffect, useState } from "react";
-import { GLOSSARY_SECTION, glossaryOf, type Glossary } from "@shared/glossary";
+import { useEffect, useMemo, useState } from "react";
+import { GLOSSARY_SECTION, glossaryIn, glossaryOf, type Glossary } from "@shared/glossary";
 import { readVillageSection } from "@/hooks/useVillageContent";
+import { useVillageDocFields } from "@/hooks/useVillageDocTranslation";
 
 let read: Promise<Glossary> | null = null;
 
@@ -22,6 +26,7 @@ export function forgetGlossary(): void {
 
 export function useGlossary(): Glossary | null {
   const [glossary, setGlossary] = useState<Glossary | null>(null);
+  const fields = useVillageDocFields("glossary");
   useEffect(() => {
     let live = true;
     void readGlossary().then((g) => live && setGlossary(g));
@@ -29,5 +34,5 @@ export function useGlossary(): Glossary | null {
       live = false;
     };
   }, []);
-  return glossary;
+  return useMemo(() => (glossary ? glossaryIn(glossary, fields) : null), [glossary, fields]);
 }

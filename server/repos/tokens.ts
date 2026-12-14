@@ -27,3 +27,14 @@ export async function writeTokenActive(pool: Pool, slug: string, active: boolean
 export async function writeTokenTransferable(pool: Pool, slug: string, transferable: boolean): Promise<void> {
   await pool.query("UPDATE `tokens` SET `transferable` = ? WHERE `slug` = ?", [transferable ? 1 : 0, slug]);
 }
+
+/** When a token's balances expire (0465). null is never. The route asks `expiryPolicyRefusal` first. */
+export async function writeTokenExpiryPolicy(pool: Pool, slug: string, policy: string | null): Promise<void> {
+  await pool.query("UPDATE `tokens` SET `expiry_policy` = ? WHERE `slug` = ?", [policy, slug]);
+}
+
+/** Whether a token has ever moved. A token with history keeps the expiry it had. */
+export async function tokenHasLedgerRows(pool: Pool, slug: string): Promise<boolean> {
+  const [rows] = await pool.query("SELECT 1 FROM `token_ledger` WHERE `token_type` = ? LIMIT 1", [slug]);
+  return (rows as unknown[]).length > 0;
+}

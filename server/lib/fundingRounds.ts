@@ -1290,6 +1290,7 @@ export async function askVillageIfHeld(pool: Pool, deps: HarvestDeps, roundId: s
     title: `${r.title}: the two counts disagree, and the village decides`,
     body: `${held.length === 1 ? "One quest is" : `${held.length} quests are`} held back until the vote closes in ${DIVERGENCE_VOTE_HOURS} hours.`,
     keySuffix: "open",
+    words: held.length === 1 ? { key: "roll.divergenceOne", params: { title: r.title, hours: DIVERGENCE_VOTE_HOURS } } : { key: "roll.divergenceMany", params: { title: r.title, count: held.length, hours: DIVERGENCE_VOTE_HOURS } },
     roll: setup.electorate.map((e) => e.userId),
   });
   await recordEvent(pool, {

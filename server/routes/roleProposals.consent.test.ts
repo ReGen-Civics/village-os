@@ -259,6 +259,13 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
     expect(entries[0].text).not.toContain("Member");
     const told = h.notices.find((x) => x.type === "role_proposal_objection");
     expect(told).toMatchObject({ userId: OWNER, body: "It goes to the circle's next meeting." });
+    // THE STORED ENGLISH, word for word (`words` rides beside it and is held by the gate).
+    expect(told).toMatchObject({
+      type: "role_proposal_objection",
+      title: "A member of the circle objected to your role proposal: Path Keeper",
+      link: `/role-applications/${encodeURIComponent(s.applicationId)}`,
+      dedupeKey: `rp:${s.proposalId}:objection:${FOURTH}`,
+    });
     // A consent after an objection does not unblock the circle's path.
     expect((await answer(READER, s.applicationId, { answer: "consent" })).status).toBe(200);
     await closeWindow(s.proposalId);
@@ -280,6 +287,10 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
     const s = await submit(OWNER, [hosts]);
     const objected = await answer(READER, s.applicationId, { answer: "object", reason: "The welcome rota is full." });
     expect(objected.body).toMatchObject({ carried: false, carriedWords: CONSENT_WORDS.notCarried, consent: { state: "objected" } });
+    // Not carried: the same sentence, with no body.
+    const told = h.notices.filter((x) => x.type === "role_proposal_objection" && x.dedupeKey === `rp:${s.proposalId}:objection:${READER}`);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({ userId: OWNER, title: "A member of the circle objected to your role proposal: Host Keeper", body: null, link: `/role-applications/${encodeURIComponent(s.applicationId)}` });
     h.as(OWNER);
     await h.call("POST", `/api/governance/role-applications/${s.applicationId}/withdraw`);
   });

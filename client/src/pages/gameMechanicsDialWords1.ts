@@ -83,6 +83,10 @@ export const DIAL_WORDS_1: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Members can pay a venture's account", context: "game variable ledger.org_accounts_open, label" }),
     description: msg({ message: "When on, a member can send credits to the account of a venture the village has opened one for, and the people seated in that venture's role see what it holds and every payment in and out. Admins can open venture accounts and read them while this is off, so you can set one up before you switch the door on. A member who runs a venture cannot pay that venture with their own credits. Credits in a venture's account never expire.", context: "game variable ledger.org_accounts_open, description" }),
   },
+  "ledger.usage_expiry_on": {
+    label: msg({ message: "Credits marked to expire do expire at month end", context: "game variable ledger.usage_expiry_on, label" }),
+    description: msg({ message: "When on, at the start of each month in the village's timezone, whatever a member still holds of a token marked \"Expires each month\" in Admin, Tokens moves out of their account and is gone. Only what they held when the month ended is taken. A venture's balance never expires, and a member with a departure open is left for the departure to settle. Off, those credits do not expire. Tokens not marked to expire are never touched.", context: "game variable ledger.usage_expiry_on, description" }),
+  },
   "ledger.org_service_routing": {
     label: msg({ message: "A venture keeps the seat fees for its own gatherings", context: "game variable ledger.org_service_routing, label" }),
     description: msg({ message: "When on, the seat fee for a gathering you have marked as run by a venture goes to that venture's account once the gathering is held. Off, or for any gathering no venture runs, the fee goes to the village treasury as it always has. A fee paid by somebody who runs that venture still goes to the treasury.", context: "game variable ledger.org_service_routing, description" }),

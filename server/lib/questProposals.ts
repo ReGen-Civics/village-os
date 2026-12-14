@@ -468,6 +468,7 @@ export async function tellProposer(
       title: "Your quest idea is on the board",
       link: `/quests/${encodeURIComponent(decision.questId)}`,
       dedupeKey: `quest-idea:${row.id}:on_board`,
+      words: { key: "quest.ideaOnBoard", params: {} },
     });
     return;
   }
@@ -478,6 +479,7 @@ export async function tellProposer(
     body: str(decision.reason)?.slice(0, 2000) ?? null,
     link: "/propose-quest",
     dedupeKey: `quest-idea:${row.id}:declined`,
+    words: { key: "quest.ideaDeclined", params: {} },
   });
 }
 

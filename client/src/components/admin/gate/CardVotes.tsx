@@ -19,7 +19,7 @@
  *     the card (role '').
  */
 import "./gate.css";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { votesForRole, type CardVotes as Served, type VoteChoice } from "@shared/gateCards";
@@ -39,7 +39,7 @@ async function send(path: string, method: "POST" | "DELETE", body?: unknown): Pr
 
 const THE_CARD: readonly VoteRole[] = [{ id: "", name: "" }];
 
-export default function CardVotes({ cardRef, first, tag, served, totals, onVoted, roles = THE_CARD }: { cardRef: string; first: string; tag: string; served: Served | undefined; totals: boolean; onVoted: () => void; /** The role applications this card's votes are for, one row each. Left out: the card itself. */ roles?: readonly VoteRole[] }) {
+export default function CardVotes({ cardRef, first, tag, served, totals, onVoted, roles = THE_CARD, note = null }: { cardRef: string; first: string; tag: string; served: Served | undefined; totals: boolean; onVoted: () => void; /** The role applications this card's votes are for, one row each. Left out: the card itself. */ roles?: readonly VoteRole[]; /** The factual note (CardNote.tsx), drawn first inside the comments where it is on for this reader. */ note?: ReactNode }) {
   const { t } = useLingui();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
@@ -109,7 +109,7 @@ export default function CardVotes({ cardRef, first, tag, served, totals, onVoted
           </button>
         </p>
       ) : null}
-      <CardComments cardRef={cardRef} first={first} count={served?.comments ?? 0} onChanged={onVoted} />
+      <CardComments cardRef={cardRef} first={first} count={served?.comments ?? 0} onChanged={onVoted} lead={note} />
       <p className="gate-live" role="status" aria-live="polite">{said}</p>
     </div>
   );

@@ -322,7 +322,7 @@ export const MAX_KEY = 191;
 /** `source_ref` is varchar(120). Prefix, so a LIKE on a key prefix still matches. */
 export const MAX_SOURCE_REF = 120;
 
-function keyTooLong(key: string): string | null {
+export function keyTooLong(key: string): string | null {
   return key.length > MAX_KEY
     ? `occurrence key is ${key.length} characters and the ledger allows ${MAX_KEY}: ${key.slice(0, 60)}...`
     : null;
@@ -410,6 +410,9 @@ export const keys = {
    */
   voiceDecay: (v: string, cycleKey: string, userId: string, tokenSlug: string) =>
     `voice.decay:${esc(v)}:${esc(cycleKey)}:${esc(userId)}:${esc(tokenSlug)}`,
+  /** Usage credits expiring at a month's end (credits lane, prototype): one posting per member per month per token. */
+  usageExpiry: (v: string, monthKey: string, userId: string, tokenSlug: string) =>
+    `usage.expiry:${esc(v)}:${esc(monthKey)}:${esc(userId)}:${esc(tokenSlug)}`,
   transfer: (v: string, transferRowId: string) => `transfer:${esc(v)}:${esc(transferRowId)}`,
   /**
    * `eventKey` IS NOT ESCAPED, and that is deliberate. It is a whole

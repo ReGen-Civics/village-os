@@ -243,6 +243,7 @@ export function register(app: Express, deps: Deps): void {
       body: `Voting is open until ${deadlineInVillage(result.ballot.closesAt)}. If it carries, it binds exactly as written.`,
       keySuffix: "open",
       except: [String(user.id)],
+      words: { key: "vote.agreementDeciding", params: { title: a.title, closes: result.ballot.closesAt } },
     });
 
     res.status(201).json({

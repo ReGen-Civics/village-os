@@ -132,15 +132,18 @@ describe("the letter frame", () => {
 });
 
 describe("the letters that carry it", () => {
-  it("leave their own ways in out when the block carries them, and keep them otherwise", () => {
-    const base = { firstName: "Sam", village: "Test Village", roleNames: ["Gardener"], site: SITE, lang: "en" as const };
-    expect(declinedLetter(base).text).toContain(`${SITE}/quests`);
-    const inBlock = declinedLetter({ ...base, doorsInBlock: true }).text;
-    expect(inBlock).not.toContain(`${SITE}/quests`);
-    expect(inBlock).toContain("propose again next season");
-    const stay = { program: null, quests: true, events: true };
-    expect(notInvitedLetter({ ...base, stayClose: stay }).text).toContain(`${SITE}/quests`);
-    expect(notInvitedLetter({ ...base, stayClose: stay, doorsInBlock: true }).text).not.toContain(`${SITE}/quests`);
+  // Since 11 Dec 2026 the two goodbyes name their own ways (events, roles, ventures) in their words, and the block under
+  // them leaves those doors out (LETTER_NAMES_DOORS in server/routes/openProposalDecide.ts).
+  it("name their own ways to stay connected in their words, which the block then leaves out", () => {
+    const base = { firstName: "Sam", village: "Test Village", roleNames: ["Gardener"], site: SITE, lang: "en" as const, connect: { gathering: null, eventsUrl: `${SITE}/events`, venturesUrl: `${SITE}/roles#open-ventures` } };
+    for (const l of [declinedLetter(base), notInvitedLetter(base)]) {
+      expect(l.text).toContain(`${SITE}/events`);
+      expect(l.text).toContain(`${SITE}/roles`);
+      expect(l.text).toContain(`${SITE}/roles#open-ventures`);
+    }
+    // A village's own extra lines come after the three ways, never in their place (the lead, 11 Dec 2026).
+    const own = declinedLetter({ ...base, extraLines: ["- Our own step: https://x.test"] }).text;
+    expect(own.indexOf("Our own step")).toBeGreaterThan(own.indexOf("Explore our ventures"));
   });
 
   it("is an optional footer on a member email, between the words and the footer", () => {

@@ -53,10 +53,12 @@ export interface TeamNotesProps {
   quietWhenRefused?: boolean;
   /** Drawn above the box, only when the box itself is: the page's heading, which a refused reader never sees. */
   title?: ReactNode;
+  /** Drawn first inside the opened box, above the comments: the factual note (FactualNote.tsx), where it is on. */
+  lead?: ReactNode;
   cls: TeamNotesClasses;
 }
 
-export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenRefused = false, title, cls }: TeamNotesProps) {
+export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenRefused = false, title, lead, cls }: TeamNotesProps) {
   const { t } = useLingui();
   const stageWords = useTrackStageWords();
   const [busy, setBusy] = useState(false);
@@ -124,6 +126,7 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
         </summary>
         {open ? (
           <div className={cls.body}>
+            {lead}
             {comments === "failed" || comments === "refused" ? (
               <p className={cls.alert} role="alert"><Trans context="admin gate card, the comments did not load">The comments did not load.</Trans></p>
             ) : comments === null ? null : comments.length ? (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DECLINE_STEPS_DEFAULTS, DECLINE_STEPS_KEYS, declineNextStepsLines } from "./declineNextSteps";
+import { DECLINE_STEPS_DEFAULTS, DECLINE_STEPS_KEYS, declineExtraLines, declineNextStepsLines } from "./declineNextSteps";
 import { OTHER_WAYS_DEFAULTS } from "./otherWays";
 import { VARIABLES_BY_KEY } from "./gameVariables";
 
@@ -57,5 +57,20 @@ describe("a kind no's next steps", () => {
   it("is empty when the village turned it off (control: on)", () => {
     expect(declineNextStepsLines(none, { site: SITE, on: false })).toEqual([]);
     expect(declineNextStepsLines(none, { site: SITE, on: true }).length).toBeGreaterThan(0);
+  });
+});
+
+// THE THREE LINES WIN (the lead, 11 Dec 2026): only the doors the declined letter's three lines do not name. Control:
+// return the whole block from declineExtraLines, and the waitlist line below shows.
+describe("the extra lines after the three ways to stay connected", () => {
+  const get = () => "";
+  it("are the quests and the seeder path, never the intro or the waitlist (the roles line already says it)", () => {
+    const lines = declineExtraLines(get, { site: "https://v.test", on: true, lang: "en" });
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("https://v.test/quests");
+    expect(lines[1]).toContain("Founding Seeder");
+    expect(lines.join("\n")).not.toContain("/roles");
+    expect(lines.join("\n")).not.toContain(DECLINE_STEPS_DEFAULTS.intro);
+    expect(declineExtraLines(get, { site: "https://v.test", on: false })).toEqual([]);
   });
 });

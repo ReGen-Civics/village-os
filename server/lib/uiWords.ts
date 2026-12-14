@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import type { Pool } from "mysql2/promise";
 import { civilParts, zonedTimeToUtc } from "../../shared/lunar";
 import { cleanContextPath } from "../../shared/fixDeskContext";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { editable, plainText, sameShape, sameWords, WORDS_MAX, type Compiled, type WordsProblem } from "../../shared/uiWords";
 import { isProtectedMessage, protectingScreen } from "../../shared/uiWordsProtected";
 import { recordEvent } from "./events";
@@ -93,7 +94,7 @@ const entryOf = (id: string): WordsEntry | null => {
 
 export interface UiWordsDeps {
   pool: Pool;
-  notify?: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string }) => Promise<unknown>;
+  notify?: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }) => Promise<unknown>;
   now?: () => Date;
   timezone: () => string;
   /** The dial `words.publish_hour`. */
@@ -591,6 +592,7 @@ async function publish(deps: UiWordsDeps, opts: { madeBeforeTs?: number; by: str
           body: null,
           link: "/?words=list",
           dedupeKey: `words-live:${runId}:${userId}`,
+          words: n === 1 ? { key: "words.liveOne", params: { count: n } } : { key: "words.liveMany", params: { count: n } },
         });
       } catch (e) {
         console.error("[ui-words] could not tell", userId, e);

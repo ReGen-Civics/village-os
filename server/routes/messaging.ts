@@ -713,6 +713,7 @@ export function register(app: Express, deps: Deps): void {
         "A reported message is waiting for review",
         `message-report:${String(req.params.messageId)}:${user.id}`,
         "/admin?tab=message-reports",
+        undefined, { words: { key: "alert.messageReported", params: {} } },
       );
     }
     res.json({ success: true, fresh: outcome.fresh });

@@ -57,7 +57,7 @@ export const SETTINGS_MIRROR = mirrorOf(() => SETTINGS_WORDS, {
   quietDayOnce: msg({ message: "Each quiet day once.", context: "role terms: a settings check" }),
   badTimeZone: msg({ message: "That is not a time zone name.", context: "role terms: a settings check" }),
   unpaidNoAmount: msg({ message: "An unpaid or honorary role records no amount.", context: "role terms: a settings check" }),
-  tbdNoAmount: msg({ message: "Pay to be determined records no amount yet. Pick fixed or a range once it is set.", context: "role terms: a settings check" }),
+  tbdNoAmount: msg({ message: "Open for negotiation records no amount yet. Pick fixed or a range once it is agreed.", context: "role terms: a settings check" }),
   rangeNeedsBounds: msg({ message: "A range records its lowest and highest amounts.", context: "role terms: a settings check" }),
   boundsNeedRange: msg({ message: "Lowest and highest amounts belong to a range.", context: "role terms: a settings check" }),
   highestBelowLowest: msg({ message: "The highest amount is below the lowest.", context: "role terms: a settings check" }),

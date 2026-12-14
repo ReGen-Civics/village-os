@@ -158,6 +158,19 @@ export async function insertInterviewAt(db: Db, ref: string, iv: { position: num
   return Number(r.affectedRows ?? 0) === 1;
 }
 
+/**
+ * PUT ONE APPLICATION'S CONVERSATIONS IN THE INVITER'S ORDER (shared/conversationOrder.ts), inside the invitation's
+ * transaction: the given rows take the positions they already hold between them, in the order given. Two steps, so
+ * the unique (ref, position) key never sees two rows on one place: first out of the way, then into place.
+ */
+export async function reorderInterviews(db: Db, ref: string, idsInOrder: readonly number[], positions: readonly number[]): Promise<void> {
+  if (!idsInOrder.length || idsInOrder.length !== positions.length) return;
+  await db.query("UPDATE application_interviews SET position = position + 1000 WHERE application_ref = ? AND id IN (?)", [ref, [...idsInOrder]]);
+  for (let i = 0; i < idsInOrder.length; i++) {
+    await db.query("UPDATE application_interviews SET position = ? WHERE application_ref = ? AND id = ?", [positions[i], ref, idsInOrder[i]]);
+  }
+}
+
 export async function interviewsOf(db: Db, ref: string, lock = false): Promise<StoredInterview[]> {
   const [rows] = await db.query<RowDataPacket[]>(`SELECT ${IV_COLUMNS} FROM application_interviews WHERE application_ref = ? ORDER BY position${lock ? " FOR UPDATE" : ""}`, [ref]);
   return rows.map(ivOf);

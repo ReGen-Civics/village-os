@@ -55,7 +55,7 @@ export function register(app: Express, deps: Deps): void {
   /** "Lines found" the moment it is earned, with the notice cycle close would have sent. True when it was. */
   const earn = async (uid: string, visibility: "show" | "hide"): Promise<boolean> => {
     if (!(await earnLinesFound(getPool(), uid, visibility))) return false;
-    await notify({ userId: uid, type: "badge", title: BADGE_TITLE, link: "/badges", dedupeKey: `rule:${LINES_FOUND_BADGE}:${uid}:tier-1` }).catch(() => {});
+    await notify({ userId: uid, type: "badge", title: BADGE_TITLE, link: "/badges", dedupeKey: `rule:${LINES_FOUND_BADGE}:${uid}:tier-1`, words: { key: "badge.linesFoundEarned", params: {} } }).catch(() => {});
     return true;
   };
   let places: string | null = null;
