@@ -243,6 +243,18 @@ export async function ledgerAccountRows(conn: Pool | PoolConnection, id: string)
   return rows;
 }
 
+/**
+ * A member's account row (`mem:<user>`), made when absent: `INSERT IGNORE`, so a second maker finds the first one's
+ * row. The same statement `postTransferOn` (server/lib/ledger.ts) runs on its own connection; `ensureMemberAccount`
+ * runs it on the pool, before a transaction locks the account (ADV round 3, F3).
+ */
+export async function insertMemberLedgerAccount(db: Pool | PoolConnection, acct: string): Promise<void> {
+  await db.query(
+    "INSERT IGNORE INTO ledger_accounts (id, kind, user_id, label, faucet) VALUES (?,?,?,?,0)",
+    [acct, "member", acct.slice(4), acct.slice(4)],
+  );
+}
+
 /** Funded and returned per source_ref since an instant, for refs matching `refPattern`. */
 export async function circleFundingRows(conn: Pool | PoolConnection, faucet: string, tokenSlug: string, since: Date, refPattern: string): Promise<RowDataPacket[]> {
   const [rows] = await conn.query<RowDataPacket[]>(

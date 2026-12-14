@@ -64,6 +64,7 @@ import {
   equityProvenance,
   issueMoneyIn,
   issuePendingMoneyIn,
+  issuedMoneyInAmong,
   moneyInDebts,
   moneyInFor,
   moneyInRecord,
@@ -1116,6 +1117,55 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       }
       await conserves();
     }, 60_000);
+
+    it("issues twelve first-time people's second keys at once on a pool of eight, losing no race at the account lock (ADV round 3, F3)", async () => {
+      // Twelve people with no ledger account yet: the shape whose gap lock deadlocked the issue.
+      const recs = await Promise.all(Array.from({ length: 12 }, () => confirmed({ amountMinor: 5_00 })));
+      const [before] = await pool.query<any[]>( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+        `SELECT id FROM ledger_accounts WHERE id IN (${recs.map(() => "?").join(",")})`,
+        recs.map((r) => memberAccount(r.userId)),
+      );
+      expect(before).toEqual([]);
+      const warn = vi.spyOn(console, "warn");
+      const small = testPool(db, { connectionLimit: 8 });
+      try {
+        const all = await within(30_000, Promise.all(recs.map((r) => signOffMoneyIn(small, { id: r.id, signerId: SIGNER, signoffHolders: HOLDERS }))));
+        expect(all.every((r) => r.ok && r.issued)).toBe(true);
+        expect(warn.mock.calls.map((c) => String(c[0])).filter((m) => m.includes("lost a race at the account locks"))).toEqual([]);
+      } finally {
+        warn.mockRestore();
+        await within(10_000, small.end()).catch(() => undefined);
+      }
+      for (const r of recs) expect(await rowsUnder(r.postingKey)).toHaveLength(1);
+      await conserves();
+    }, 60_000);
+
+    it("issues on a press again a record its issue left signed off, once, for its signer or another holder (ADV round 3, F3)", async () => {
+      const mine = await confirmed({ form: "goods", channel: "other" });
+      const theirs = await confirmed({ form: "goods", channel: "other" });
+      for (const r of [mine, theirs]) {
+        // Signed off and never issued, as an issue that lost every race leaves it.
+        await pool.query("UPDATE money_in SET status = 'signed_off', signed_by = ?, signed_at = NOW() WHERE id = ?", [SIGNER, r.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      }
+      expect(await signOffMoneyIn(pool, { id: mine.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, duplicate: true, issued: true, record: { status: "issued" } });
+      expect(await signOffMoneyIn(pool, { id: mine.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, duplicate: true, issued: true });
+      expect(await rowsUnder(mine.postingKey)).toHaveLength(1);
+      const other = "u-steward-3";
+      expect(await signOffMoneyIn(pool, { id: theirs.id, signerId: other, signoffHolders: [...HOLDERS, other] })).toMatchObject({ ok: true, duplicate: true, issued: true, record: { signedBy: SIGNER } });
+      expect(await rowsUnder(theirs.postingKey)).toHaveLength(1);
+      await conserves();
+    });
+
+    it("names, of the ids it is given, only the records that issued, with money_in's own issue time (FLOW's heal)", async () => {
+      const issued = await confirmed({ form: "goods", channel: "other" });
+      expect(await signOffMoneyIn(pool, { id: issued.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+      const waiting = await confirmed();
+      const declined = await confirmed();
+      expect((await declineMoneyIn(pool, { id: declined.id, signerId: SIGNER, signoffHolders: HOLDERS, reason: "bounced" })).ok).toBe(true);
+      const read = await issuedMoneyInAmong(pool, [waiting.id, issued.id, declined.id, `nobody-${randomUUID()}`, issued.id]);
+      const now = await moneyInRecord(pool, issued.id);
+      expect(read).toEqual([{ id: issued.id, issuedAt: now?.issuedAt, issuedUnits: now?.issuedUnits }]);
+    });
 
     it("is idempotent on its reference and refuses to re-use a released one", async () => {
       const who = await holderOf(100);
