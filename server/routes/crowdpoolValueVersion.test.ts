@@ -699,8 +699,10 @@ describe("W21 through the routes: a value letter only when the figure the person
 
 describe("W17 through the routes: the steward's read names every person and how to reach them", () => {
   it("a signed-in maker who typed no name and kept their name off the public list is named, with their address", async () => {
+    // Made signed in, with no address of its own typed on the offer: only the account can say where to reach them.
     const rec = recOf(theOffer());
-    rec.holders = [{ ...rec.holders[0], name: null }];
+    rec.emailKey = null;
+    rec.holders = [{ ...rec.holders[0], name: null, emailKey: null }];
     rec.showName = false;
     mem.offers.set(OFFER_ID, rec);
     const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 700000 });
