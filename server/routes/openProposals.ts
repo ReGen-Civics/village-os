@@ -52,6 +52,7 @@
  *
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
+import { keepCardUnshown, keepRoleNotes } from "../../shared/editKeepsUnshown";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { refuse, refuseWith } from "../lib/refuse";
@@ -97,7 +98,7 @@ import { rolesFullByCommitment } from "../lib/seatApplicationCloser";
 import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
 import { applicationRoleNames, offeredInLanguage, roleNamesInLanguage } from "../lib/roleWords";
 import { foundingSetupIn, inWords, journeyWordsFor, seasonGoalWordsFor } from "../lib/journeyWords";
-import { noteApplicantOf, noteVersion, writeApplicantNote, NOT_READ, type NoteRoleCard } from "../lib/applicantNote";
+import { noteApplicantOf, noteVersion, villageOnlyKey, writeApplicantNote, NOT_READ, type NoteRoleCard } from "../lib/applicantNote";
 import { DEFAULT_ASSISTANT_MODEL, resolveKey } from "../lib/assistant";
 import { guardedFetchJson } from "../lib/toolcheck";
 import { anthropicProvider } from "../lib/assistantProviders";
@@ -190,6 +191,8 @@ type Deps = Pick<
   postEmail?: (email: OutgoingEmail) => Promise<PostResult>;
   /** The neutral AI note's one model call (server/lib/applicantNote.ts). Absent: the village's own key. A suite hands in a fake. */
   noteAsk?: (system: string, message: string) => Promise<string | null>;
+  /** Whether the village's own AI key is set, for the factual note (tests); absent, the village's key is read. */
+  noteKeyReady?: () => boolean;
   /** The governance module's lifecycle; the roles are its own. */
   governanceLifecycle?: () => string;
   /** The read-side gate (server/index.ts), so Compare can open its quest part alone to a holder of `quest.approve`. */
@@ -1056,6 +1059,9 @@ export function register(app: Express, deps: Deps): void {
     keepIfNotSent(["socials"], ["socials"]);
     // The goals' words as the village wrote them, as a sent card keeps them.
     if (sent("card") && next.card) next.card = { ...next.card, serves: next.card.serves.map((x) => ({ ...x, goal: goals.get(x.goalId) ?? "" })) };
+    // What today's form never asks stays as it was: a card none of whose shown answers changed is the card it was, and
+    // a changed one carries the parts the form does not show (shared/editKeepsUnshown.ts).
+    if (sent("card") && next.card) next.card = keepCardUnshown(was.card, next.card, new Set(next.roles.map((r) => r.roleId)));
     // The same consent is the same consent: its date stays the day it was given.
     const consentWas = was.backgroundCheck?.consent;
     if (next.backgroundCheck?.consent && consentWas && next.backgroundCheck.consent.version === consentWas.version) next.backgroundCheck = { ...next.backgroundCheck, consent: consentWas };
@@ -1078,11 +1084,15 @@ export function register(app: Express, deps: Deps): void {
       const other = await store.waitingFromAddress(getPool(), emailKeyOf(stored.email ?? ""), added);
       if (other && other.id !== stored.id) return { ok: false, status: 409, error: "role_waiting", message: EDIT_REFUSALS.role_waiting };
     }
-    // A kept card names only the roles applied for now: what it said for a role taken off goes with the role.
+    // A card names only the roles applied for now: what it said for a role taken off goes with the role. This holds for
+    // a kept card and for a sent one stored as it was because nothing the form shows changed (shared/editKeepsUnshown.ts).
     const nowIds = new Set(next.roles.map((r) => r.roleId));
-    if (!sent("card") && next.card && next.card.roles.some((r) => !nowIds.has(r.roleId))) {
+    if (next.card && next.card.roles.some((r) => !nowIds.has(r.roleId))) {
       next.card = { ...next.card, roles: next.card.roles.filter((r) => nowIds.has(r.roleId)), serves: next.card.serves.filter((x) => !x.roleId || nowIds.has(x.roleId)) };
     }
+    // Each role's note, which today's form sends empty: kept as it was for each role still applied for. A role added
+    // has no note to keep, and a role taken off goes with its note (shared/editKeepsUnshown.ts).
+    next.roles = keepRoleNotes(was.roles, next.roles);
     const split = sent("paySplit") ? terms.value.paySplit.paySplit : was.paySplit;
     if (split) next.paySplit = split as OpenProposalBody["paySplit"];
     else delete next.paySplit;
@@ -1558,14 +1568,19 @@ confirmedAt: p.confirmedAt,
    * a note is for people to read. It reads only what server/lib/applicantNote.ts lets it read; never a vote.
    *
    * It answers this application's note and the same facts for everyone proposing for that role, in the order they
-   * arrived. A note is written again when what it reads has changed (its version), at most ten in one ask, each through
-   * the village's own key; one not written yet stands in the table as not written.
+   * arrived. A note is written ONLY for the application a person opened (the lead, 14 Dec 2026, Technical Operations'
+   * note 107): opening one card never sends another applicant's words anywhere. Every other row reads the note already
+   * kept for it, at the version its words have now, and stands as "not written yet" until someone opens that applicant.
+   *
+   * THE VILLAGE'S OWN KEY ONLY (the lead, 14 Dec 2026, note 106): never the platform's key (`PLATFORM_ASSISTANT_KEY`)
+   * and never a member's. With no village key set, no note is written and the answer says the note is not available.
    */
-  const NOTE_WRITES_PER_ASK = 10;
+  const villageNoteKey = (): string | null => villageOnlyKey(resolveKey(process.env));
+  const noteKeyReady = (): boolean => (deps.noteKeyReady ? deps.noteKeyReady() : !!villageNoteKey());
   const noteAsk = deps.noteAsk ?? (async (system: string, message: string): Promise<string | null> => {
-    const key = resolveKey(process.env);
+    const key = villageNoteKey();
     if (!key) return null;
-    const req = anthropicProvider.request({ key: key.key, model: DEFAULT_ASSISTANT_MODEL, maxTokens: 1200, system, messages: [{ role: "user", content: message }] });
+    const req = anthropicProvider.request({ key, model: DEFAULT_ASSISTANT_MODEL, maxTokens: 1200, system, messages: [{ role: "user", content: message }] });
     // Through the pinned, range-checked dialer like every outbound call, so it carries a correlation id and lands in the
     // call record. It throws on a refusal or any answer outside 2xx, which is no note.
     try {
@@ -1607,15 +1622,14 @@ confirmedAt: p.confirmedAt,
     // Everyone proposing for this role now, this application among them.
     const all = [...(await store.listOpenProposals(pool, ["confirmed"])), ...(p.status === "adopted" ? [p] : [])].filter((x) => x.body.roles.some((r) => r.roleId === roleId));
     if (!all.some((x) => x.id === p.id)) all.push(p);
-    let writes = 0;
+    const available = noteKeyReady();
     const rows: Array<{ ref: string; name: string; arrivedAt: string | null; kept: KeptNote | null }> = [];
-    // This application first, so its own note is written even when the rest wait.
     for (const x of [p, ...all.filter((y) => y.id !== p.id)]) {
       const applicant = noteApplicantOf({ name: x.name, why: x.body.why, aim: x.body.aim, roles: x.body.roles, confirmedAt: x.confirmedAt ? new Date(x.confirmedAt).toISOString() : null }, roleId);
       const version = noteVersion(applicant, card);
       let kept = x.body.aiNotes?.[roleId] ?? null;
-      if ((!kept || kept.version !== version) && writes < NOTE_WRITES_PER_ASK) {
-        writes += 1;
+      // Written for the opened application alone, and only through the village's own key.
+      if (x.id === p.id && available && (!kept || kept.version !== version)) {
         const out = await writeApplicantNote(applicant, card, noteAsk);
         if (out.ok) {
           kept = { note: out.note, version: out.version, at: now().toISOString() };
@@ -1632,6 +1646,8 @@ confirmedAt: p.confirmedAt,
       notRead: NOT_READ,
       role: { id: roleId, name: role.name },
       note: mine.kept,
+      // False when the village has no AI key of its own: nothing was written, and the card says the note is not available.
+      available,
       table: inArrivalOrder(rows).map((r) => ({ ref: r.ref, name: r.name, arrivedAt: r.arrivedAt, facts: r.kept?.note.facts ?? null })),
     });
   });

@@ -43,6 +43,41 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.95 (2026-12-14)
+
+### What changed for your village
+
+- **An applicant follows every offer and counter-offer from their profile.** "Offers and replies" opens from their next-step card and from each confirmed application on the visitor page. Newest first, it shows what they proposed, each offer the village made (with what each setting said before it), and each reply they gave. Above the list it says what waits on whom: on them (with a link to answer), on the village, agreed, or decided. No decider's name appears, and amounts reach only the applicant's own doors.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. It reads what the application already holds.
+
+---
+
+## 1.4.94 (2026-12-14)
+
+### What changed for your village
+
+- **On a phone, an applicant's card comes before the profile's plate,** so their application is the first thing they see. On a wide screen it stays beside the plate.
+- **The factual note on an applicant uses only the village's own AI key.** It never falls back to the platform's key or a member's. With no village key set, no note is written and the card says it is not available.
+- **A factual note is written only for the applicant someone opens.** Opening one card no longer writes notes for others; the comparison reads the notes already written and shows "not written yet" for the rest. `gate.ai_note` still ships off.
+- **A correction to 1.4.81's entry:** 1.4.81 also carried the credits that expire each month, switched off (migration 0465), described under Unreleased above.
+
+### What you must do
+
+Nothing. If you turn on `gate.ai_note`, set your village's own AI key first.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.93 (2026-12-14)
 
 ### What changed for your village
