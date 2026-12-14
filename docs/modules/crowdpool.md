@@ -124,6 +124,18 @@ is given the category's first lot still free and within its reach when the villa
 after every offer that ranked one. Accept all writes the contract's plan, so no route has its own
 rule for this.
 
+**A category says what a place in it buys (K34, contract v1.2.13).** A lot category may carry a
+`description`, one line of plain text (`crowdpool_lot_categories.description`, at most 280
+characters). The steward's lot table keeps what the contract's `descriptionVerdict` returns, or
+refuses `BAD_BODY` on `categories.<id>.description` with the contract's reason; a blank one says
+nothing. The lots CSV brings it in its `category_description` column. A file that describes a
+category the campaign already has must describe it as the campaign does
+(`CATEGORY_DESCRIPTION_DIFFERS`, nothing written), and a blank field keeps the campaign's. The
+steward reads carry it with the campaign. The public read carries it in the settings the builder
+checks, and beside its category in `categories` (`describedCategories`, which runs
+`publishableDescription` again on the way out). A stored description the rule refuses makes
+`settingsProblems` name "categories", so the campaign takes no offers until a steward mends it.
+
 **A stated value counts for the person, an agreed one for the village (K19).** The person's own
 Send check reads what they stated. Everything the village counts (the floors, accept all, the
 tallies, the public figures, `canPlace`) reads only agreed values for goods and help: cash at
