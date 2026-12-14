@@ -13,7 +13,7 @@
  * The private status link's token travels only in `offer-submitted`, and a holder's confirmation token
  * only in `holder-confirm-requested`, each the one moment it exists: the store keeps hashes and nothing else.
  */
-import type { OfferState } from "../../shared/crowdpool";
+import type { OfferState, PartKind } from "../../shared/crowdpool";
 
 export type CrowdpoolEvent =
   | { kind: "campaign-opened"; campaignId: string }
@@ -26,11 +26,25 @@ export type CrowdpoolEvent =
   | { kind: "add-on-sent"; campaignId: string; offerId: string; partId: string }
   | { kind: "add-on-answered"; campaignId: string; offerId: string; partId: string; answer: "accepted" | "declined" }
   /**
-   * K35: a steward moved a value (agreed, cleared or second-keyed) on an offer not yet confirmed, so the person can hear
-   * of it before their yes. `valueVersion` is the offer's new one (the maker's view serves the same), so each move is
-   * its own event; the figures themselves stay on the offer, which only the maker and the stewards read.
+   * K35 and W21: a steward's write (an agreement, a clear or a second key) moved the figure the person reads for one part,
+   * on an offer not yet confirmed, so the person hears of it before their yes. Only a real move is told: agreeing the
+   * person's own stated figure moves nothing they see. `valueVersion` is the offer's new one (the maker's view serves
+   * the same), so each move is its own event. `part` names the part as FLOW's letters do (kind, the person's own unit
+   * word, the role), and `fromMinor` / `toMinor` are the figures the contract counts for it, in `currency`'s minor
+   * units, null where it counts none. The letter goes to the maker alone, who reads these figures on their offer anyway.
    */
-  | { kind: "offer-value-changed"; campaignId: string; offerId: string; partId: string; state: OfferState; valueVersion: string }
+  | {
+      kind: "offer-value-changed";
+      campaignId: string;
+      offerId: string;
+      partId: string;
+      state: OfferState;
+      valueVersion: string;
+      part: { kind: PartKind; unit: string | null; roleId: string | null };
+      fromMinor: number | null;
+      toMinor: number | null;
+      currency: string;
+    }
   /**
    * K16: a person named on an offer is asked to confirm their address. The link's token travels only here,
    * once; the store keeps its sha256. Lane FLOW's mail sends it through the one mail door.
