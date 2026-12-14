@@ -186,6 +186,14 @@ describe("send (research REC-24, REC-25; R15)", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it("ENGINE's CASH_AMOUNT_ZERO (K44 a, 077ca67c) says why nothing was sent and what to do", async () => {
+    submitAnswer = { status: 422, body: { error: "CASH_AMOUNT_ZERO", parts: ["c1"] } };
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q('[data-server-route="CASH_AMOUNT_ZERO"]')?.textContent).toBe("Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash."));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("any other answer from the server is a sentence too", async () => {
     submitAnswer = { status: 409, body: { error: "NOT_TAKING_OFFERS" } };
     await build("5");

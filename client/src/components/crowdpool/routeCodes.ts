@@ -30,6 +30,8 @@ export const ROUTE_CODES = [
   "BAD_PART",
   "VALUE_NOT_AGREED",
   "VALUE_BELOW_MINIMUM",
+  // K44 a (ENGINE 077ca67c): cash of 0, refused at Send, at an edit of a sent offer and as an add-on, with the parts.
+  "CASH_AMOUNT_ZERO",
   "WINDOW_PASSED",
   "NAME_NOT_PUBLISHABLE",
   "NO_ROLE_LIBRARY",

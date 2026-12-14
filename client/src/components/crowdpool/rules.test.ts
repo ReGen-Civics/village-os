@@ -16,7 +16,7 @@ import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, rol
 import { crowdpoolIsOn, portalDestination } from "./doors";
 import { ROUTE_CODES } from "./routeCodes";
 import { confirmCheckFromEngine, offerBody } from "./api";
-import { PLATFORM_DISCLAIMER_TEXTS, disclaimerIn, categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
+import { PLATFORM_DISCLAIMER_TEXTS, disclaimerIn, categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeOf, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, moneyNeeded, moneyRate, villageToday, zonePlace } from "./format";
 import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
@@ -410,7 +410,8 @@ describe("why the confirm waits (K36 a)", () => {
 
   it("the five codes sit in ENGINE's place in the route codes (9546d8fe), each with the wait's own sentence", () => {
     const at = ROUTE_CODES.indexOf("OFFER_CHANGED");
-    expect(ROUTE_CODES.slice(at, at + 7)).toEqual(["OFFER_CHANGED", "HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM", "WINDOW_PASSED"]);
+    // K44 a (ENGINE 077ca67c) puts CASH_AMOUNT_ZERO between the five and WINDOW_PASSED.
+    expect(ROUTE_CODES.slice(at, at + 8)).toEqual(["OFFER_CHANGED", "HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM", "CASH_AMOUNT_ZERO", "WINDOW_PASSED"]);
     const en = setupI18n({ locale: "en", messages: { en: {} } });
     for (const code of ["HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM"] as const) {
       expect(routeCodeWords(en, code), code).toBe(confirmWaitWords(en, { code, count: null, ids: [] }, "lots", null).says);
@@ -587,5 +588,21 @@ describe("K44 b: nothing that counts reads 0", () => {
     const dir = path.resolve(__dirname, "../../locales");
     const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
     expect(catalog[generateMessageId("Write an amount above 0, or remove cash.", "crowdpool builder: Send waits while cash is 0, K44 a")]?.translation).toBe("Escriba un monto mayor que 0, o quite el efectivo.");
+  });
+});
+
+describe("K44 a: ENGINE's CASH_AMOUNT_ZERO (077ca67c)", () => {
+  it("is one of ENGINE's codes, said with the builder's own next step", () => {
+    const en = setupI18n({ locale: "en", messages: { en: {} } });
+    en.activate("en");
+    expect(routeCodeOf("CASH_AMOUNT_ZERO")).toBe("CASH_AMOUNT_ZERO");
+    expect(routeWordsFor(en, "CASH_AMOUNT_ZERO")).toBe("Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash.");
+  });
+  it("reads in Spanish from the catalog fragment", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    expect(catalog[generateMessageId("Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash.", "crowdpool: server answer, cash of 0, K44 a")]?.translation).toBe(
+      "El efectivo de 0 no se puede enviar, así que nada cambió. Escriba un monto mayor que 0, o quite el efectivo.",
+    );
   });
 });

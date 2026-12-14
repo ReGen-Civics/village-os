@@ -16,7 +16,7 @@ import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { mergedPoText } from "../../../../scripts/lib/poFragments.mjs";
 import { CofounderLine } from "./Cofounder";
 import { ENGINE_DISCLAIMER } from "./api.fixtures";
-import { PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER } from "./routeCodes";
+import { PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, ROUTE_CODES } from "./routeCodes";
 import { PLATFORM_DISCLAIMER_TEXTS, PLATFORM_GATE_TEXTS, gateTextIn } from "./words";
 
 /** ENGINE's `PLATFORM_DISCLAIMER` as it serves it at 9546d8fe (shared/crowdpoolRoutes.ts), written out here, never read off the table under test. */
@@ -95,6 +95,14 @@ describe("ENGINE's platform texts are pinned to the words the page translates (w
     };
     expect(constant("PLATFORM_DISCLAIMER")).toBe(PLATFORM_DISCLAIMER);
     expect(constant("PLATFORM_ACKNOWLEDGEMENT")).toBe(PLATFORM_ACKNOWLEDGEMENT);
+  });
+
+  it.runIf(fs.existsSync(ENGINE_ROUTES))("the route codes are ENGINE's, in ENGINE's order, wherever ENGINE's file is in the tree (K44 a)", () => {
+    const source = fs.readFileSync(ENGINE_ROUTES, "utf8");
+    const list = /export const CROWDPOOL_ROUTE_CODES = \[([\s\S]*?)\] as const;/.exec(source);
+    expect(list, "CROWDPOOL_ROUTE_CODES").not.toBeNull();
+    const codes = Array.from(((list as RegExpExecArray)[1] as string).matchAll(/^\s*"([A-Z_]+)",?\s*$/gm), (m) => m[1]);
+    expect(codes).toEqual([...ROUTE_CODES]);
   });
 
   it("the gate's platform words read in Spanish too", async () => {

@@ -2295,3 +2295,8 @@ msgstr "Usted dijo a los custodios que este registro de pago no es suyo, así qu
 msgctxt "crowdpool builder: Send waits while cash is 0, K44 a"
 msgid "Write an amount above 0, or remove cash."
 msgstr "Escriba un monto mayor que 0, o quite el efectivo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K44 a
+msgctxt "crowdpool: server answer, cash of 0, K44 a"
+msgid "Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash."
+msgstr "El efectivo de 0 no se puede enviar, así que nada cambió. Escriba un monto mayor que 0, o quite el efectivo."
