@@ -326,7 +326,7 @@ describe.skipIf(!DB_CONFIGURED)("anyone seated in a role reads the Gate, votes a
     expect(S.memberApp.startsWith("sa-")).toBe(true);
     expect((await call("POST", `/api/admin/gate-cards/${S.memberApp}/vote`, { vote: "up", role: S.gateRole }, P.seatedApplicant.token)).status).toBe(403);
     expect((await call("POST", `/api/admin/gate-cards/${S.memberApp}/comments`, { body: "TEST" }, P.seatedApplicant.token)).status).toBe(403);
-    // The same application by a hand-made spelling the card door also accepts: still their own.
+    // The same application by the other spelling of its reference: still their own.
     expect((await call("POST", `/api/admin/gate-cards/sa-${S.memberApp}/vote`, { vote: "up", role: S.gateRole }, P.seatedApplicant.token)).status).toBe(403);
     // CONTROL: the seat reader, not its applicant, votes on it.
     await ok("a vote on another member's application", call("POST", `/api/admin/gate-cards/${S.memberApp}/vote`, { vote: "up", role: S.gateRole }, T));

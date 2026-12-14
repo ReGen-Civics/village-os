@@ -152,8 +152,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
       res.status(404).json(NOT_HERE);
       return null;
     }
-    // The applicant, asked by every spelling `exists` accepts: a member's application is found by its ref and by the ref
-    // less its `sa-`, so a hand-made `sa-sa-<id>` names the same application and must be refused to its applicant too.
+    // The applicant is asked by every spelling of the reference that `exists` accepts, so the refusal is one rule.
     const own = form
       ? form.userId === who.id
       : (await deps.isApplicant(ref, who.id)) || (kindOfRef(ref) === "member" && kindOfRef(ref.slice(3)) === "member" && (await deps.isApplicant(ref.slice(3), who.id)));
