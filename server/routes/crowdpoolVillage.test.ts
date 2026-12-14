@@ -1072,6 +1072,63 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await offerById(pool, id))!.offer.state).toBe("confirmed");
   });
 
+  it("K39 c: the yes waits for a settings save in flight and judges the campaign it commits (ADV round 6, Q5)", async () => {
+    const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    const body = await yesTo(id, v1);
+    const c = (await campaignById(pool, ids.seats))!;
+    const keep = { status: c.status, title: c.title };
+    // A steward's save raises the seat's value x3 and has not committed: it holds the campaign row.
+    const save = await pool.getConnection();
+    try {
+      await save.beginTransaction();
+      await updateCampaign(save, c.id, writeOf({ ...c.settings, valuePerSeatMinor: c.settings.valuePerSeatMinor * 3 }, "seats", keep));
+      let answered = false;
+      const yes = call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body }).then((r) => ((answered = true), r));
+      await new Promise((r) => setTimeout(r, 400));
+      // The yes waits on its shared lock on the campaign row; it neither lands on the old seat nor answers yet.
+      expect(answered).toBe(false);
+      await save.commit();
+      const r = await yes;
+      expect([r.status, r.body]).toEqual([409, { error: "VALUE_BELOW_MINIMUM" }]);
+    } finally {
+      save.release();
+    }
+    expect((await offerById(pool, id))!.offer.state).toBe("accepted");
+    // The seat put back, the same yes lands.
+    await updateCampaign(pool, c.id, writeOf(c.settings, "seats", keep));
+    expect((await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body })).status).toBe(200);
+  });
+
+  it("K39 c: the yes, a settings save and accept all raced: none waits on another in a ring", async () => {
+    const c = (await campaignById(pool, ids.seats))!;
+    const keep = { status: c.status, title: c.title };
+    const floors = { ...c.settings, acceptFloors: { valueMinor: 1, cashMinor: 0 } };
+    await updateCampaign(pool, c.id, writeOf(floors, "seats", keep));
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    const makers = ["u-wren", "u-ana", "u-bo"];
+    for (let round = 0; round < 6; round++) {
+      const yesOffer = await acceptedOffer({ user: makers[round % 3] }, bodyOf([roleIn()]));
+      const next = await sent("seats", { user: makers[(round + 1) % 3] }, bodyOf([roleIn()]));
+      await steward("shortlisted", next);
+      const body = await yesTo(yesOffer, v1);
+      const now = (await campaignById(pool, ids.seats))!;
+      const seat = round % 2 === 0 ? c.settings.valuePerSeatMinor * 3 : c.settings.valuePerSeatMinor;
+      const [yes, , all] = await Promise.all([
+        call("POST", `/api/crowdpool/offers/${yesOffer}/confirm`, { user: makers[round % 3], body }),
+        updateCampaign(pool, c.id, writeOf({ ...floors, valuePerSeatMinor: seat }, "seats", { status: now.status, title: now.title })),
+        call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: [next] } }),
+      ]);
+      // Every press answers (none died on a deadlock or a lock wait): the yes lands or is refused by the contract.
+      expect([200, 409], JSON.stringify(yes.body)).toContain(yes.status);
+      if (yes.status === 409) expect(yes.body.error).toBe("VALUE_BELOW_MINIMUM");
+      expect([200, 409], JSON.stringify(all.body)).toContain(all.status);
+      // Put the seat back for the next round's acceptance.
+      const after = (await campaignById(pool, ids.seats))!;
+      await updateCampaign(pool, c.id, writeOf({ ...floors, valuePerSeatMinor: c.settings.valuePerSeatMinor }, "seats", { status: after.status, title: after.title }));
+    }
+  });
+
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([goodsIn(1_000_00)], { place: { kind: "none" } }));
     await steward("waitlisted", id, { reason: "waiting" });
