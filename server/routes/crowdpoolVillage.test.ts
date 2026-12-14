@@ -733,6 +733,50 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("POST", "/api/admin/crowdpool/lots/confirm", { user: "u-steward", body: { campaignId: ids.lots, lotIds: ["e1"] } })).body.confirmed).toBe(1);
   });
 
+  it("K34: a category's description is kept as the contract returns it, read by stewards and the public, refused by its reason, and brought by a CSV", async () => {
+    const before = (await campaignById(pool, ids.lots))!;
+    const cats = before.settings.categories.map((k) => ({ id: k.id, label: k.label, minimumMinor: k.minimumMinor }));
+    const lots = before.settings.lots.map((l) => ({ id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: l.minimumMinor, placeRef: l.placeRef }));
+    const put = (categories: unknown[]) => call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/lots`, { user: "u-steward", body: { categories, lots } });
+    const [first, ...rest] = cats;
+    // A contact detail is refused by its reason, and nothing is written.
+    const refused = await put([{ ...first, description: "Call 555 123 4567 to reserve." }, ...rest]);
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({ error: "BAD_BODY", field: `categories.${first!.id}.description`, reason: "CONTACT_DETAIL" });
+    expect((await campaignById(pool, ids.lots))!.settings.categories.some((k) => k.description !== undefined)).toBe(false);
+    // Kept as the contract's verdict returns it; a blank one says nothing.
+    const kept = await put([{ ...first, description: "  Each comes with\n  its condo built.  " }, ...rest.map((k) => ({ ...k, description: "" }))]);
+    expect(kept.status, JSON.stringify(kept.body)).toBe(200);
+    expect(kept.body.problems).not.toContain("categories");
+    const CONDO = "Each comes with its condo built.";
+    expect(kept.body.campaign.settings.categories.map((k: any) => k.description ?? null)).toEqual([CONDO, ...rest.map(() => null)]);
+    // The steward's read carries it, and so does the public read: in the settings the builder checks, and beside its
+    // category in the list the page draws.
+    const room = await call("GET", `/api/admin/crowdpool/campaigns/${ids.lots}`, { user: "u-steward" });
+    expect(room.body.campaign.settings.categories[0].description).toBe(CONDO);
+    const read = await call("GET", "/api/crowdpool/village/lots");
+    expect(read.body.categories.map((k: any) => [k.id, k.description ?? null])).toEqual(cats.map((k, i) => [k.id, i === 0 ? CONDO : null]));
+    expect(read.body.settings.categories[0].description).toBe(CONDO);
+    // "Cat A" is the CSV's name for cat-a (its slug), at cat-a's minimum.
+    expect([first!.id, first!.minimumMinor]).toEqual(["cat-a", 5_000_000]);
+    // A CSV: a new category brings its own; one the campaign has must be described as the campaign describes it, or
+    // nothing is written; a blank field keeps the campaign's.
+    const differs = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", body: { csv: "lot,category,category_minimum,category_description\nF1,Cat A,50000,Something else.\n" } });
+    expect(differs.status).toBe(422);
+    expect(differs.body.problems).toEqual([{ line: 0, code: "CATEGORY_DESCRIPTION_DIFFERS", column: "category_description", category: first!.id }]);
+    expect((await campaignById(pool, ids.lots))!.settings.lots.map((l) => l.id)).not.toContain("f1");
+    const badCsv = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", body: { csv: "lot,category,category_minimum,category_description\nG1,Category G,70000,Write to sales@example.test\n" } });
+    expect(badCsv.status).toBe(422);
+    expect(badCsv.body.problems).toEqual([{ line: 2, code: "BAD_DESCRIPTION", column: "category_description", reason: "CONTACT_DETAIL" }]);
+    const csv = "lot,category,category_minimum,category_description\nG1,Category G,70000,A garden plot with water.\nF1,Cat A,50000,\n";
+    const real = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", body: { csv } });
+    expect(real.status, JSON.stringify(real.body)).toBe(200);
+    expect(real.body.categoriesAdded).toEqual(["category-g"]);
+    const after = (await campaignById(pool, ids.lots))!.settings.categories;
+    expect(after.find((k) => k.id === "category-g")?.description).toBe("A garden plot with water.");
+    expect(after.find((k) => k.id === first!.id)?.description).toBe(CONDO);
+  });
+
   it("a role's commitment is live only while its offer is confirmed or delivering and nothing pauses it", async () => {
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
     const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));

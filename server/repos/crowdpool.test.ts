@@ -199,6 +199,11 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(liveLots(back!.settings).map((l) => l.id)).toContain("a9");
     // A hand-typed table rewrite keeps the drafted lot: only hand lots are rewritten.
     await replaceLotTable(pool, id, back!.settings.categories, [{ id: "h1", label: "H1", categoryId: "cat-a", minimumMinor: null, placeRef: null, source: "hand", confirmed: true }], "u-steward");
+    // K34: a description is kept with its category, and a category with none reads with none.
+    await replaceLotTable(pool, id, back!.settings.categories.map((c, i) => (i === 0 ? { ...c, description: "Each comes with its condo built." } : c)), [{ id: "h1", label: "H1", categoryId: "cat-a", minimumMinor: null, placeRef: null, source: "hand", confirmed: true }], "u-steward");
+    const described = (await campaignById(pool, id))!.settings.categories;
+    expect(described[0]).toEqual({ ...back!.settings.categories[0], description: "Each comes with its condo built." });
+    expect(described.slice(1).every((c) => !("description" in c))).toBe(true);
     expect((await campaignById(pool, id))!.settings.lots.map((l) => l.id)).toEqual(expect.arrayContaining(["a9", "h1", "a1"]));
   });
 

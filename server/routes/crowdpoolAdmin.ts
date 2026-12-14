@@ -50,6 +50,7 @@ import {
   cashPerOpenPlace,
   checkOffer,
   defaultCampaignSettings,
+  descriptionVerdict,
   offersOpen,
   parseLotCsv,
   agreedValueCeiling,
@@ -73,6 +74,7 @@ import {
   toTallyRow,
   waitlistOrder,
   type CampaignSettings,
+  type DescriptionRefusal,
   type Lot,
   type LotCategory,
   type OfferPart,
@@ -184,6 +186,16 @@ const words = (v: unknown, max: number): string | null | false => {
   const t = v.trim();
   return t === "" ? null : t.length > max ? false : t;
 };
+/**
+ * K34: a category's description from a steward's body. Absent, null or blank says nothing (as a blank CSV field
+ * does); anything else is what the contract's `descriptionVerdict` returns, or its refusal. Pure.
+ */
+export function categoryDescriptionFrom(raw: unknown): { ok: true; description: string | null } | { ok: false; reason: DescriptionRefusal } {
+  if (raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "")) return { ok: true, description: null };
+  const verdict = descriptionVerdict(raw);
+  return verdict.ok ? { ok: true, description: verdict.description } : { ok: false, reason: verdict.reason };
+}
+
 /** Absent takes the fallback; null stays null (blank); anything else must pass `ok`. */
 function field<T>(raw: Record<string, any>, key: string, ok: (v: unknown) => boolean, fallback: T | null): T | null | false {
   if (!(key in raw) || raw[key] === undefined) return fallback;
@@ -590,7 +602,10 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       const label = words(x?.label, 120);
       const id = typeof x?.id === "string" && REF.test(x.id) ? x.id : label ? slugOf(label) : "";
       if (!label || !id || !isWhole(x?.minimumMinor) || categories.some((k) => k.id === id)) return no(res, 400, "BAD_BODY", { field: "categories" });
-      categories.push({ id, label, minimumMinor: x.minimumMinor });
+      // K34: stored as the contract's verdict returns it, or refused by its reason.
+      const described = categoryDescriptionFrom(x?.description);
+      if (!described.ok) return no(res, 400, "BAD_BODY", { field: `categories.${id}.description`, reason: described.reason });
+      categories.push({ id, label, minimumMinor: x.minimumMinor, ...(described.description === null ? {} : { description: described.description }) });
     }
     const lots: Lot[] = [];
     for (const x of rawLots) {
@@ -951,7 +966,15 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (String(req.query?.dryRun ?? "") === "1") return res.json({ dryRun: true, ...parsed, alreadyHeld: clash });
     if (parsed.problems.length > 0) return no(res, 422, "LOTS_REFUSED", { problems: parsed.problems });
     const merged = await mergeCategories(pool(), c.id, parsed.categories);
-    if (merged.differing.length > 0) return no(res, 422, "LOTS_REFUSED", { problems: merged.differing.map((id) => ({ line: 0, code: "CATEGORY_MINIMUM_DIFFERS", column: "category_minimum", category: id })) });
+    if (merged.differing.length > 0 || merged.describedOtherwise.length > 0) {
+      return no(res, 422, "LOTS_REFUSED", {
+        problems: [
+          ...merged.differing.map((id) => ({ line: 0, code: "CATEGORY_MINIMUM_DIFFERS", column: "category_minimum", category: id })),
+          // K34: a file that describes a category the campaign has describes it as the campaign does.
+          ...merged.describedOtherwise.map((id) => ({ line: 0, code: "CATEGORY_DESCRIPTION_DIFFERS", column: "category_description", category: id })),
+        ],
+      });
+    }
     const added = await addDraftLots(pool(), c.id, parsed.lots, "csv");
     res.json({ dryRun: false, categoriesAdded: merged.added, ...added, campaign: await campaignById(pool(), c.id) });
   });

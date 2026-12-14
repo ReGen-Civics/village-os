@@ -72,16 +72,19 @@ import {
   nameVerdict,
   personKeyOf,
   PREFERRED_LOTS_MAX,
+  publishableDescription,
   SEAT_KINDS,
   tallyOf,
   toTallyRow,
   type CampaignNeed,
   type CampaignSettings,
   type HeldTokens,
+  type LotCategory,
   type OfferHolder,
   type OfferPart,
   type OfferPlace,
   type RolePart,
+  type ShareCategory,
   type ShareDocShared,
 } from "../../shared/crowdpool";
 import { emailKeyOf } from "../../shared/comms/address";
@@ -385,6 +388,17 @@ export async function publicCampaignView(pool: Pool, campaign: CampaignRecord, c
 export const PUBLIC_APPROVALS_STAND_IN = { recordedBy: "village", note: "Approvals on record." } as const;
 
 /**
+ * K34: the public read's categories, each with its description beside it when it has one fit to show (the contract's
+ * `publishableDescription`, so the rule runs again on the way out). The share projection itself carries none. Pure.
+ */
+export function describedCategories(shown: readonly ShareCategory[], kept: readonly LotCategory[]): Array<ShareCategory & { description?: string }> {
+  return shown.map((c) => {
+    const description = publishableDescription(kept.find((k) => k.id === c.id)?.description ?? null);
+    return description === null ? { ...c } : { ...c, description };
+  });
+}
+
+/**
  * The settings the member page's builder runs `checkOffer` on (MEMBER's ask): the campaign's own, with what
  * is not the public's taken out. Lots are the confirmed ones only (a draft is the stewards' own, R23), and
  * the approvals record keeps its existence and date while its author and words stay in the room.
@@ -568,7 +582,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       targets: share.targets,
       tally: share.tally,
       cashPerOpenPlace: share.cashPerOpenPlace,
-      categories: share.categories,
+      categories: describedCategories(share.categories, campaign.settings.categories),
       lots: share.lots,
       needs: share.needs,
       cofounders: share.cofounders,
