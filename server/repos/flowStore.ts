@@ -395,6 +395,22 @@ export async function crowdpoolMakerAccount(db: Db, userId: string): Promise<{ e
   return r && r.email ? { email: String(r.email), name: r.name == null ? null : String(r.name) } : null;
 }
 
+/**
+ * The role cards' names (`org_roles.name`, the one role system) for the letters, which name a role by its card (walk 3,
+ * W22, W25). A card with a blank name, or none, is left out, and the letter says "your role".
+ */
+export async function roleNamesOf(db: Db, roleIds: readonly string[]): Promise<Map<string, string>> {
+  const ids = Array.from(new Set(roleIds.map(String).filter((v) => v !== "")));
+  const out = new Map<string, string>();
+  if (ids.length === 0) return out;
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `id`, `name` FROM `org_roles` WHERE `id` IN (?)", [ids]);
+  for (const r of rows) {
+    const name = String(r.name ?? "").trim();
+    if (name) out.set(String(r.id), name);
+  }
+  return out;
+}
+
 // ── The jobs (crowdpoolJobs.ts) ─────────────────────────────────────────────
 
 /** A person's address: their account's, else the address their offer was made with. */
