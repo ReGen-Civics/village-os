@@ -82,6 +82,13 @@ export interface OfferHolder {
   accountRef?: string | null;
   /** True once the holder confirmed their address through the emailed link (ENGINE sends and records it). */
   verifiedEmail?: boolean;
+  /**
+   * K33 (v1.2.12): whether an address is on file for the holder, confirmed or not, so the link can reach them. The
+   * server sets it from the address it keeps; the builder from the one the person typed. Never the address itself.
+   * `false` with no account and no confirmed address is refused at Send (`HOLDER_UNREACHABLE`): a person nobody can
+   * write to can never confirm. Absent means the caller did not say, and refuses nothing.
+   */
+  hasAddress?: boolean;
 }
 
 // ── Lots or seats (R9, R10) ─────────────────────────────────────────────────
