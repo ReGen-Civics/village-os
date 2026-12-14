@@ -136,17 +136,20 @@ export function villageMoment(at: Date, timeZone: string, lang: MailLanguage = "
 }
 
 /**
- * A figure in a letter, in the campaign's currency: whole when it has no cents ("$18,000", "18.000 US$"), its cents when
- * it has them. The person's record, so it is the figure itself, never rounded.
+ * A figure in a letter, in the campaign's currency, in whole units (walk 4, W29: a role's value read "$207,791.31").
+ * MEMBER's rule, shared with the room and the pages so all three say the same figure (client/src/components/crowdpool/
+ * format.ts on MEMBER's branch): what a part is worth, what a person brings, a value before and after, rounds DOWN, so a
+ * letter never shows more than counts. A letter names nothing asked or still needed (that would round up) and no price
+ * per unit (that keeps its cents). Integer arithmetic, so a figure is never off by a float's last digit; the exact
+ * minor units stay in the data.
  */
 export function letterMoney(minor: number, currency: string, lang: MailLanguage = "en"): string {
-  const digits = minorDigits(currency);
-  const scale = 10 ** digits;
-  const whole = minor % scale === 0;
+  const scale = 10 ** minorDigits(currency);
+  const whole = Number.isFinite(minor) ? (minor - (((minor % scale) + scale) % scale)) / scale : minor;
   try {
-    return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: whole ? 0 : digits, maximumFractionDigits: digits }).format(minor / scale);
+    return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(whole);
   } catch {
-    return `${(minor / scale).toFixed(whole ? 0 : digits)} ${currency}`.trim();
+    return `${whole} ${currency}`.trim();
   }
 }
 

@@ -278,17 +278,23 @@ describe("walk 3, fix wave 5: the lot, the offer, the figures and the time, as a
     expect(villageMoment(CONFIRM_BY, "America/Costa_Rica", "es")).toMatch(/14:00 \(hora de Costa Rica\)$/);
   });
 
-  it("a figure is whole when it has no cents and keeps its cents when it has them, in the campaign's currency", () => {
+  it("W29: every figure is in whole units rounded down, MEMBER's rule, in the campaign's currency", () => {
     expect(letterMoney(1_800_000, "USD")).toBe("$18,000");
-    expect(letterMoney(6_183_498, "USD")).toBe("$61,834.98");
+    // Walk 4's role: $207,791.31 reads $207,791, never more than counts; 99 cents never round a figure up.
+    expect(letterMoney(20_779_131, "USD")).toBe("$207,791");
+    expect(letterMoney(6_183_499, "USD")).toBe("$61,834");
+    expect(letterMoney(99, "USD")).toBe("$0");
     expect(letterMoney(1_800_000, "USD", "es")).toMatch(/^18\.000\sUS\$$/);
     expect(letterMoney(1_800_000, "JPY")).toBe("¥1,800,000");
+    expect(letterMoney(20_779_131, "USD", "es")).toMatch(/^207\.791\sUS\$$/);
   });
 
   it("W22: the accepted letter names the lot and the offer, each part with its figure, beside the deadline in Costa Rica time", () => {
     const en = crowdpoolLetter(base(ACCEPTED)).text;
     expect(en).toContain("Your offer to Founding has been accepted. Your lot: Studio home S03.");
     expect(en).toContain("Your offer:\n- Permaculture Steward, 50% for 7 years: $303,029\n- Cash: $50,000\n- 1 small tractor, given: $18,000");
+    // W29: a role's value worked out to the cent reads in whole dollars.
+    expect(crowdpoolLetter(base({ ...ACCEPTED, parts: [{ kind: "role", name: "Local Liaison", commitmentPct: 60, years: 7, valueMinor: 20_779_131 }] })).text).toContain("- Local Liaison, 60% for 7 years: $207,791");
     expect(en).toContain("(Costa Rica time). Confirming means accepting the co-founder agreement shown there.");
     const es = flat(crowdpoolLetter(base(ACCEPTED, { lang: "es" })).text);
     expect(es).toContain("Su oferta para Founding fue aceptada. Su lote: Studio home S03.");
