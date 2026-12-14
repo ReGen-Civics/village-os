@@ -100,6 +100,11 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `POST /api/crowdpool/holders/confirm` | whoever holds a holder's link, signed in or not | K16: the token's sha256 confirms that holder's address, once; bounded by the caller. Mounted BEFORE the module's gate (a holder may have no account), so it reads the lifecycle itself: off and preview answer 404 |
 | `GET /api/crowdpool/status/:token` | whoever holds the private link | the token's sha256; bounded by the CALLER's address, never by the token, so guessing buys nothing |
 
+**No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
+carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,
+server/routes/crowdpoolVillage.ts). Confirmed, it would count 0 with nothing to schedule. A draft may hold one while it
+is written; the builder holds Send.
+
 **The yes names the values read (K35).** The maker's view (`GET /api/crowdpool/offers/:id`, and the
 status link's read) serves `valueVersion`, a digest of every part with the person's own figure and the
 value the contract counts now (`offerValueVersion`, server/repos/crowdpoolOffers.ts). The confirm
