@@ -146,6 +146,7 @@
     "POST /api/admin/crowdpool/campaigns/:id/agreement": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/campaigns/:id/approvals": [401, 401, 401, 401, 404, 404],
     "GET /api/admin/crowdpool/campaigns/:id/board": [401, 401, 401, 401, 404, 404],
+    "PUT /api/admin/crowdpool/campaigns/:id/categories/:categoryId/description": [401, 401, 401, 401, 404, 404],
     "GET /api/admin/crowdpool/campaigns/:id/deliveries": [401, 401, 401, 401, 200, 200],
     "PUT /api/admin/crowdpool/campaigns/:id/guides": [401, 401, 401, 401, 404, 404],
     "PUT /api/admin/crowdpool/campaigns/:id/lots": [401, 401, 401, 401, 404, 404],
