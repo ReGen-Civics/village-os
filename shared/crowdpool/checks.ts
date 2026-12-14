@@ -17,12 +17,14 @@
  *   household meets one place's minimum as a whole and needs one role in total (R9, clarify Q14).
  *   It takes no place (clarify Q15): no minimum and no role required, and still never cash alone.
  *   Every part delivers within the most years (default 7, R20).
+ *   Every person it names can be reached: an account, or an address the confirmation link can go to (K33).
  *
  * Pure: no clock, no database.
  */
 import { CAMPAIGN_MODES, MIN_ROLE_COMMITMENT_PCT, MIN_ROLE_YEARS, PART_KINDS, PREFERRED_LOTS_MAX, SEAT_KINDS, type CampaignSettings, type CofounderAcknowledgement, type Offer, type OfferHolder, type RolePart, type ValueTable } from "./model";
 import { approvalsValid, daysBetween, isCalendarDay, visibleText } from "./states";
 import { liveLots, lotMinimumMinor, needsValuation, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
+import { descriptionVerdict } from "./plainText";
 
 export interface VotePath {
   /** `highest`: the village's highest-tier vote. `village`: an ordinary village vote. */
@@ -39,6 +41,8 @@ const LOTS = "Admin, Store, Crowdpool room, Lots";
 export const REFUSALS = {
   /** A person named on the offer is neither an account nor a confirmed address yet (K16): no steward move until they are. */
   HOLDER_UNVERIFIED: { tier: "highest", subject: "every person named on an offer is verified (K16)", where: "the offer" },
+  /** A person named on the offer with no account and no address at all (K33): nobody can send them the link, so they can never confirm. */
+  HOLDER_UNREACHABLE: { tier: "highest", subject: "every person named on an offer can be reached, by an account or an address (K33)", where: "the offer" },
   /** A part still at the person's own stated figure, or a role the contract cannot price, before shortlisting (K19). */
   VALUE_NOT_AGREED: { tier: "village", subject: "a steward's valuation of the part (K19)", where: "Admin, Store, Crowdpool room, the offer" },
   /** A campaign with no approvals recorded takes no offers (R33). A steward records them. */
@@ -137,7 +141,9 @@ export function settingsProblems(s: CampaignSettings): SettingsProblem[] {
   }
   if (s.mode === "lots") {
     const ids = new Set(s.categories.map((c) => c.id));
-    if (s.categories.length === 0 || ids.size !== s.categories.length || s.categories.some((c) => !wholePositive(c.minimumMinor))) out.push("categories");
+    // K34: a description is optional; one that is there passes the plain-text rule, or the campaign is not whole.
+    const describedBadly = (c: CampaignSettings["categories"][number]) => c.description != null && !descriptionVerdict(c.description).ok;
+    if (s.categories.length === 0 || ids.size !== s.categories.length || s.categories.some((c) => !wholePositive(c.minimumMinor) || describedBadly(c))) out.push("categories");
     const lotIds = new Set(s.lots.map((l) => l.id));
     const lotBroken = (l: CampaignSettings["lots"][number]) =>
       !ids.has(l.categoryId) || (l.minimumMinor !== null && !wholePositive(l.minimumMinor)) || !wholePositive(lotMinimumMinor(l, s.categories));
@@ -231,6 +237,10 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
   if (takesPlace && holderRefs.size === 0) refusals.push(refusal("NO_HOLDERS"));
   // K16 timing: an unverified holder never stops Send, since the confirmation link is mailed at Send. Every steward
   // move refuses it instead (`shortlistCheck`, `canPlace`, `unverifiedHolders`).
+  // K33: a holder the link cannot reach (no account, no confirmed address, and no address on file) does stop Send.
+  for (const h of offer.holders) {
+    if (!holderReachable(h)) refusals.push(refusal("HOLDER_UNREACHABLE", { ref: typeof h?.ref === "string" ? h.ref : "" }));
+  }
   // A non-role part named under a member must name one on the offer (research REC-17).
   for (const part of offer.parts) {
     if (part.kind === "role") continue;
@@ -300,6 +310,14 @@ export const CASH_REFUSAL_WORDS: Record<"CASH_ONLY" | "CASH_NEEDS_ROLE", string>
 /** Whether a holder is a verified person (K16): an account, or an address they confirmed through the emailed link. */
 export function holderVerified(h: OfferHolder): boolean {
   return (typeof h?.accountRef === "string" && visibleText(h.accountRef) !== "") || h?.verifiedEmail === true;
+}
+
+/**
+ * Whether the confirmation link can reach a holder (K33): verified already, or an address on file to send it to.
+ * Only an explicit `hasAddress: false` says there is none; a caller that does not say refuses nobody.
+ */
+export function holderReachable(h: OfferHolder): boolean {
+  return holderVerified(h) || h?.hasAddress !== false;
 }
 
 /**
