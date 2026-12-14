@@ -208,6 +208,21 @@ export async function issuedMoneyInRowsAmong(db: Db, ids: readonly string[]): Pr
   return rows.map((r) => ({ id: String(r.id), issuedAt: date(r.issued_at), issuedUnits: r.issued_units == null ? null : Number(r.issued_units) }));
 }
 
+/**
+ * Of these record ids, the ones that were reversed, with when they ended and when they had issued (null for a record
+ * reversed before it issued): one statement for a batch of ids, the filter in the database (FLOW's heal, K36 c; ADV
+ * round 4, H2). Ids it does not know, and records in any other status, are simply absent. The caller keeps a batch
+ * to a few hundred ids.
+ */
+export async function reversedMoneyInRowsAmong(db: Db, ids: readonly string[]): Promise<Array<{ id: string; endedAt: Date | null; issuedAt: Date | null }>> {
+  if (ids.length === 0) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT id, ended_at, issued_at FROM money_in WHERE status = 'reversed' AND id IN (${ids.map(() => "?").join(",")}) ORDER BY id`,
+    [...ids],
+  );
+  return rows.map((r) => ({ id: String(r.id), endedAt: date(r.ended_at), issuedAt: date(r.issued_at) }));
+}
+
 /** Ids of records in any of `statuses`, oldest first, so a release issues in the order things arrived. */
 export async function moneyInIdsInStatus(db: Db, statuses: readonly string[]): Promise<string[]> {
   if (statuses.length === 0) return [];

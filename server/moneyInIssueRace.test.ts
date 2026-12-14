@@ -16,7 +16,7 @@ import type { MoneyInRow } from "./repos/moneyIn";
 import { canonicalJson } from "../shared/canonicalJson";
 import { fingerprintInput } from "../shared/moneyIn";
 import { EARNED_EQUITY, keys, villageId } from "./lib/economy";
-import { ISSUE_ATTEMPTS, ISSUED_READ_BATCH, issuedMoneyInAmong, signOffMoneyIn } from "./lib/moneyIn";
+import { ISSUE_ATTEMPTS, ISSUED_READ_BATCH, issuedMoneyInAmong, reversedMoneyInAmong, signOffMoneyIn } from "./lib/moneyIn";
 
 const h = vi.hoisted(() => {
   type Row = Record<string, any>;
@@ -352,5 +352,30 @@ describe("which of these issued: the reader for FLOW's issued heal (ADV round 3)
     expect(out.length).toBe(ids.filter((id) => id.endsWith("7")).length);
     expect(out[0]).toEqual({ id: "r-7", issuedAt: "2026-12-13T09:30:00.000Z", issuedUnits: 70 });
     expect(await issuedMoneyInAmong(pool as unknown as Pool, [])).toEqual([]);
+  });
+});
+
+describe("which of these were reversed: the twin reader for FLOW's heal (K36 c; ADV round 4, H2), no database", () => {
+  it("asks in batches with the reversed filter in the database, each id once, and tells a record reversed before it issued", async () => {
+    const asked: Array<{ sql: string; args: unknown[] }> = [];
+    const ended = new Date("2026-12-13T10:00:00Z");
+    const issuedBefore = new Date("2026-12-12T08:00:00Z");
+    const pool = {
+      async query(sql: string, args: unknown[]) {
+        asked.push({ sql, args });
+        // Every id ending in 3 was reversed; of those, the ones ending in 13 had issued first.
+        return [args.filter((id) => String(id).endsWith("3")).map((id) => ({ id, ended_at: ended, issued_at: String(id).endsWith("13") ? issuedBefore : null }))];
+      },
+    };
+    const ids = Array.from({ length: 1_001 }, (_, i) => `r-${i}`);
+    const out = await reversedMoneyInAmong(pool as unknown as Pool, [...ids, "r-3", "", "r-13"]);
+    expect(asked.map((q) => q.args.length)).toEqual([ISSUED_READ_BATCH, ISSUED_READ_BATCH, 1]);
+    for (const q of asked) expect(q.sql).toMatch(/WHERE status = 'reversed' AND id IN \(/);
+    expect(asked.flatMap((q) => q.args)).toEqual(ids);
+    expect(out.map((r) => r.id)).toEqual(ids.filter((id) => id.endsWith("3")));
+    expect(out.find((r) => r.id === "r-3")).toEqual({ id: "r-3", endedAt: "2026-12-13T10:00:00.000Z", issuedAt: null });
+    expect(out.find((r) => r.id === "r-13")).toEqual({ id: "r-13", endedAt: "2026-12-13T10:00:00.000Z", issuedAt: "2026-12-12T08:00:00.000Z" });
+    expect(await reversedMoneyInAmong(pool as unknown as Pool, [])).toEqual([]);
+    expect(asked).toHaveLength(3);
   });
 });

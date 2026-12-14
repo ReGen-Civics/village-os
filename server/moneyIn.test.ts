@@ -69,6 +69,7 @@ import {
   moneyInRecord,
   recordMoneyIn,
   reverseMoneyIn,
+  reversedMoneyInAmong,
   signOffMoneyIn,
   type MoneyInRecord,
   type RecordMoneyInInput,
@@ -1160,6 +1161,34 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       const read = await issuedMoneyInAmong(pool, [waiting.id, issued.id, declined.id, `nobody-${randomUUID()}`, issued.id]);
       const now = await moneyInRecord(pool, issued.id);
       expect(read).toEqual([{ id: issued.id, issuedAt: now?.issuedAt, issuedUnits: now?.issuedUnits }]);
+    });
+
+    it("names, of the ids it is given, only the records that were reversed, before or after they issued (FLOW's heal, K36 c)", async () => {
+      // Reversed before it issued: signed off and never posted, as a record held while cash was off ends.
+      const early = await confirmed({ form: "goods", channel: "other" });
+      await pool.query("UPDATE money_in SET status = 'signed_off', signed_by = ?, signed_at = NOW() WHERE id = ?", [SIGNER, early.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      expect(await reverseMoneyIn(pool, { id: early.id, by: SIGNER, reason: "bounced" })).toMatchObject({ ok: true, duplicate: false });
+      // Reversed after it issued.
+      const late = await confirmed({ form: "goods", channel: "other" });
+      expect(await signOffMoneyIn(pool, { id: late.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+      expect((await reverseMoneyIn(pool, { id: late.id, by: SIGNER, reason: "bank returned it" })).ok).toBe(true);
+      const issued = await confirmed({ form: "goods", channel: "other" });
+      expect(await signOffMoneyIn(pool, { id: issued.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+      const waiting = await confirmed();
+      const declined = await confirmed();
+      expect((await declineMoneyIn(pool, { id: declined.id, signerId: SIGNER, signoffHolders: HOLDERS, reason: "bounced" })).ok).toBe(true);
+      const read = await reversedMoneyInAmong(pool, [waiting.id, late.id, issued.id, early.id, declined.id, `nobody-${randomUUID()}`, early.id]);
+      const [e, l] = [await moneyInRecord(pool, early.id), await moneyInRecord(pool, late.id)];
+      expect(e?.issuedAt).toBeNull();
+      expect(l?.issuedAt).not.toBeNull();
+      expect(read).toEqual(
+        [
+          { id: early.id, endedAt: e?.endedAt, issuedAt: null },
+          { id: late.id, endedAt: l?.endedAt, issuedAt: l?.issuedAt },
+        ].sort((a, b) => (a.id < b.id ? -1 : 1)),
+      );
+      // The issued reader does not see a record reversed after it issued: its status is reversed now.
+      expect(await issuedMoneyInAmong(pool, [late.id, issued.id])).toEqual([expect.objectContaining({ id: issued.id })]);
     });
 
     it("is idempotent on its reference and refuses to re-use a released one", async () => {
