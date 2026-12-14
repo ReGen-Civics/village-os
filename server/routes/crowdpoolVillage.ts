@@ -250,6 +250,15 @@ const whole = (v: unknown): number | null => (typeof v === "number" && Number.is
 export type BodyResult = { ok: true; body: OfferBody } | { ok: false; code: "BAD_BODY" | "UNKNOWN_ROLE"; field: string };
 
 /**
+ * K44 a: the cash parts of 0 an offer carries. A person cannot send cash of 0: confirmed, it would count 0 with nothing to
+ * schedule (ADV round 8). Refused at send, at an edit of a sent offer and at the add-on door (`CASH_AMOUNT_ZERO`, with
+ * the parts); a draft may hold one while it is written, and the builder holds Send. Pure.
+ */
+export function cashAtZero(parts: readonly OfferPart[]): string[] {
+  return parts.filter((p) => p.kind === "cash" && p.amountMinor === 0).map((p) => p.id);
+}
+
+/**
  * Turns a request body into an offer the store can hold, or refuses it by the field that is wrong.
  * Shape only: whether the offer MEETS the rules is `checkOffer`'s answer, read on what is stored. A
  * role's band and minimum are copied off its card; a value only a steward or the server writes is
@@ -768,6 +777,9 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     let committedAt: string | null | undefined;
     if (rec.offer.state !== "draft") {
+      // K44 a: a sent offer never takes cash of 0.
+      const zero = cashAtZero(read.body.parts);
+      if (zero.length > 0) return no(res, 422, "CASH_AMOUNT_ZERO", { parts: zero });
       const check = checkOffer({ ...read.body, holders: holdersAsKept(read.body.holders, rec.holders), heldUnits: rec.offer.heldUnits }, campaign.settings, campaign.table, deps.today());
       if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
       // R42: a move into a dearer category, or back into one, takes a new place in line.
@@ -791,6 +803,9 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const closed = openRefusal(campaign);
     if (closed) return no(res, 409, closed);
     if (!(await acknowledged(maker, campaign, res))) return;
+    // K44 a: no offer is sent with cash of 0.
+    const zero = cashAtZero(rec.offer.parts);
+    if (zero.length > 0) return no(res, 422, "CASH_AMOUNT_ZERO", { parts: zero });
     // R25: village equity the holders already have counts toward the minimum, snapshot as it is sent.
     const heldUnits = await heldSnapshot(rec);
     const offer = { ...rec.offer, heldUnits };
@@ -834,6 +849,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     const part = read.body.parts[0];
     if (part.kind === "role" && !rec.holders.some((h) => h.ref === part.holderRef)) return no(res, 400, "BAD_BODY", { field: `parts.${part.id}.holderRef` });
+    // K44 a: an add-on of cash 0 is never sent (accepted at 0 it would count nothing, K41 a).
+    if (cashAtZero([part]).length > 0) return no(res, 422, "CASH_AMOUNT_ZERO", { parts: [part.id] });
     if (!(await addOnPart(pool(), rec.offer.id, part, deps.now()))) return no(res, 400, "BAD_BODY", { field: "part.id" });
     await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "add-on", actorRole: "the person" }, deps.now());
     await emitCrowdpoolEvent({ kind: "add-on-sent", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id });

@@ -1154,6 +1154,25 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await agree("g2", { addOn: "declined" })).status).toBe(200);
   });
 
+  it("K44 a: a draft may hold cash of 0 while it is written, but it is never sent, edited into a sent offer or added", async () => {
+    const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: bodyOf([roleIn(), cashIn(0)]) });
+    expect(made.status).toBe(201);
+    const id = made.body.offer.id as string;
+    const send = await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" });
+    expect([send.status, send.body]).toEqual([422, { error: "CASH_AMOUNT_ZERO", parts: ["c1"] }]);
+    expect((await offerById(pool, id))!.offer.state).toBe("draft");
+    // The person writes an amount, and the offer is sent; an edit back to 0 is then refused.
+    expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn(), cashIn(5_000_00)]) })).status).toBe(200);
+    expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).status).toBe(200);
+    const back = await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn(), cashIn(0)]) });
+    expect([back.status, back.body]).toEqual([422, { error: "CASH_AMOUNT_ZERO", parts: ["c1"] }]);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "c1")).toMatchObject({ amountMinor: 5_000_00 });
+    // An add-on of cash 0, on an accepted offer, is refused at its door.
+    const accepted = await acceptedOffer({ user: "u-ana" }, bodyOf([roleIn()]));
+    const addOn = await call("POST", `/api/crowdpool/offers/${accepted}/add-ons`, { user: "u-ana", body: { part: cashIn(0, { id: "c9" }) } });
+    expect([addOn.status, addOn.body]).toEqual([422, { error: "CASH_AMOUNT_ZERO", parts: ["c9"] }]);
+  });
+
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([goodsIn(1_000_00)], { place: { kind: "none" } }));
     await steward("waitlisted", id, { reason: "waiting" });

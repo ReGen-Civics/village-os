@@ -36,6 +36,8 @@ export const CROWDPOOL_ROUTE_CODES = [
   "BAD_PART",
   "VALUE_NOT_AGREED",
   "VALUE_BELOW_MINIMUM",
+  // K44 a: a person cannot send cash of 0 (at send, at an edit of a sent offer, as an add-on).
+  "CASH_AMOUNT_ZERO",
   "WINDOW_PASSED",
   "NAME_NOT_PUBLISHABLE",
   "NO_ROLE_LIBRARY",

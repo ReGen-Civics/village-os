@@ -151,7 +151,7 @@ const { offerValueVersion } = await import("../repos/crowdpoolOffers");
 // The store's own locked writes, never the stand-ins the routes are handed above.
 const { moveOfferIf, acceptAddOnIf, agreePartValue, agreePartValueIf, secondKeyPartValue, secondKeyPartValueIf, VALUE_CLEARABLE, VALUE_NONZERO_CORE } = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");
 const { addOnAcceptRefusal, valueChangedEventOf, valueMoveBeforeConfirm, valueRequiredAfterAccept, valueWriteRefusal, register: registerAdmin } = await import("./crowdpoolAdmin");
-const { confirmCheckOf, confirmRefusal, register: registerVillage } = await import("./crowdpoolVillage");
+const { cashAtZero, confirmCheckOf, confirmRefusal, register: registerVillage } = await import("./crowdpoolVillage");
 const { onCrowdpoolEvent } = await import("./crowdpoolEvents");
 const { lockCampaignShared } = await import("../repos/crowdpool");
 
@@ -939,5 +939,36 @@ describe("K41 a: a core part is never agreed at 0, and an add-on is never accept
     }
     expect(addOnAcceptRefusal(theOffer({}, [g2({ agreedValueMinor: 0, agreedBy: "u-steward" })]), "g2", S, T, "2026-12-12")?.code).toBe("VALUE_ZERO_ADD_ON");
     expect(addOnAcceptRefusal(theOffer({}, [g2({ agreedValueMinor: 1, agreedBy: "u-steward" })]), "g2", S, T, "2026-12-12")).toBeNull();
+  });
+});
+
+// ── K44 a (ADV round 8): a person cannot send cash of 0 ──
+
+describe("K44 a: no cash of 0 is sent, edited into a sent offer, or added", () => {
+  const zero = cash(0, { id: "c0" });
+  const body = (parts: unknown[]) => ({ seatKind: "person", holders: [{ ref: "self" }], place: { kind: "seat" }, parts });
+
+  it("cashAtZero names the cash parts of 0, and only those", () => {
+    expect(cashAtZero([zero, cash(1, { id: "c1" }), goods(0, { id: "g0" }), role()])).toEqual(["c0"]);
+    expect(cashAtZero([cash(500)])).toEqual([]);
+  });
+
+  it("sending an offer that carries cash of 0 is refused (CASH_AMOUNT_ZERO), and nothing moves", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({ state: "draft" }, [zero])));
+    const r = await call("POST", `/api/crowdpool/offers/${OFFER_ID}/submit`, "u-wren");
+    expect([r.status, r.body]).toEqual([422, { error: "CASH_AMOUNT_ZERO", parts: ["c0"] }]);
+    expect(stateNow()).toBe("draft");
+  });
+
+  it("an edit of a sent offer that brings cash of 0 is refused", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({ state: "submitted" })));
+    const r = await call("PUT", `/api/crowdpool/offers/${OFFER_ID}`, "u-wren", body([{ id: "c0", kind: "cash", amountMinor: 0, years: 1 }]));
+    expect([r.status, r.body]).toEqual([422, { error: "CASH_AMOUNT_ZERO", parts: ["c0"] }]);
+  });
+
+  it("an add-on of cash 0 is refused at its door", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    const r = await call("POST", `/api/crowdpool/offers/${OFFER_ID}/add-ons`, "u-wren", { part: { id: "c9", kind: "cash", amountMinor: 0, years: 1 } });
+    expect([r.status, r.body]).toEqual([422, { error: "CASH_AMOUNT_ZERO", parts: ["c9"] }]);
   });
 });
