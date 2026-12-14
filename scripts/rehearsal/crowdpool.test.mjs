@@ -34,6 +34,9 @@ import {
   lotMinimumMinor,
   normaliseLots,
   LOT_CSV_DESCRIPTION,
+  categoryDescriptions,
+  describedAsPack,
+  lotMinimumsAsPack,
 } from "./crowdpool-pack.mjs";
 import { saveModelOnScratch, splitSchemaUrl } from "./valuation-model.mjs";
 import { assertRehearsalTarget, CROWDPOOL_SCHEMA_PREFIX, libraryPlan, lotsConfirmedOf, lotsHeld, lotsOf } from "./crowdpool-village.mjs";
@@ -212,6 +215,14 @@ test("the real pack, when one is named, reads whole and lands every lot in a kno
   assert.ok(top <= reach, `the waitlist category ${wait.id} has a lot at ${top / 100}, past a role's ${reach / 100}`);
   if (pack.lots.some((l) => l.category_description)) assert.ok(lotCsv(pack.lots).split("\n")[0].endsWith(`,${LOT_CSV_DESCRIPTION}`), "the pack's category descriptions are dropped from the import");
   if (valuationModel) assert.ok(valuationModel.currency && Number.isFinite(valuationModel.voicePerUnit), "the pack's valuation model has a currency and a Voice per unit");
+  // K34 and R9 as the stand-up reads them back: the pack's words for every category it describes, and each lot's own
+  // minimum, held against lots shaped as the server keeps them (label, minimumMinor).
+  const words = categoryDescriptions(pack);
+  if (pack.lots.some((l) => l.category_description)) assert.equal(words.size, cats.length, "a category the pack describes in lots.csv has no words");
+  const served = pack.lots.map((l) => ({ label: l.lot_label, minimumMinor: l.lot_minimum_usd ? Number(l.lot_minimum_usd) * 100 : null }));
+  const mins = lotMinimumsAsPack(served, pack);
+  assert.ok(mins.ok, JSON.stringify(mins.wrong.slice(0, 3)));
+  assert.equal(mins.own, pack.lots.filter((l) => l.lot_minimum_usd).length);
 });
 
 test("the village's clock is the pack's season zone, else its village zone, else none", () => {
@@ -269,6 +280,37 @@ test("a category's description rides as the CSV's sixth column only when the pac
   assert.equal(out[1].category_description, "");
   const plain = csvObjects(lotCsv(lots.map((l) => ({ ...l, category_description: "" }))));
   assert.deepEqual(Object.keys(plain[0]), LOT_CSV_COLUMNS, "no description anywhere: the pinned five columns, as before");
+});
+
+test("the read-back holds each category to the pack's own words, settings.json first, lots.csv after (K34)", () => {
+  const pack = {
+    settings: { campaign: { categories: [{ id: "a", description: "From settings." }, { id: "b", description: "  " }, { id: "c" }] } },
+    lots: [
+      { category_id: "a", category_description: "From the CSV, not used." },
+      { category_id: "b", category_description: "" },
+      { category_id: "b", category_description: "B from the CSV." },
+      { category_id: "c", category_description: "" },
+    ],
+  };
+  const words = categoryDescriptions(pack);
+  assert.deepEqual([...words], [["a", "From settings."], ["b", "B from the CSV."]], "settings first; a blank there falls to the CSV; none anywhere is left out");
+  assert.deepEqual(describedAsPack([{ id: "a", description: "From settings." }, { id: "b", description: "B from the CSV." }, { id: "c" }], words), { ok: true, matched: 2, missing: [], differing: [] });
+  const off = describedAsPack([{ id: "a", description: "From settings" }, { id: "c" }], words);
+  assert.equal(off.ok, false);
+  assert.deepEqual(off.missing, ["b"]);
+  assert.deepEqual(off.differing, [{ id: "a", want: "From settings.", got: "From settings" }], "a dropped full stop is a difference");
+  assert.equal(describedAsPack(undefined, words).ok, false, "no categories read is no pass");
+  assert.equal(describedAsPack([], new Map()).ok, false, "a pack with no words proves nothing");
+});
+
+test("the read-back keeps each lot's own minimum where the pack gave one, and none where it gave none (R9, R48)", () => {
+  const pack = { lots: [{ lot_label: "Ridge R01", lot_minimum_usd: "" }, { lot_label: "Ridge R04", lot_minimum_usd: "490000" }] };
+  const good = [{ label: "Ridge R01", minimumMinor: null }, { label: "Ridge R04", minimumMinor: 49_000_000 }];
+  assert.deepEqual(lotMinimumsAsPack(good, pack), { ok: true, own: 1, wrong: [] });
+  assert.deepEqual(lotMinimumsAsPack([good[0], { label: "Ridge R04", minimumMinor: null }], pack).wrong, [{ lot: "Ridge R04", want: 49_000_000, got: null }], "an own minimum dropped to the category's");
+  assert.deepEqual(lotMinimumsAsPack([{ label: "Ridge R01", minimumMinor: 43_000_000 }, good[1]], pack).wrong, [{ lot: "Ridge R01", want: null, got: 43_000_000 }], "an own minimum the pack never gave");
+  assert.deepEqual(lotMinimumsAsPack([good[1]], pack).wrong, [{ lot: "Ridge R01", want: null, got: "absent" }], "a lot the import lost");
+  assert.equal(lotMinimumsAsPack([], { lots: [] }).ok, false, "no lots is no pass");
 });
 
 test("the valuation model is saved only on a rehearsal scratch schema on this machine", async () => {

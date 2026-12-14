@@ -34,7 +34,7 @@ import { spawnSync } from "node:child_process";
 import mysql from "mysql2/promise";
 import { loadBrowserDeps, VIEWPORTS } from "./page.mjs";
 import { assertRehearsalTarget, caller, readVariables } from "./crowdpool-village.mjs";
-import { cashVoiceMinorExpected, commitmentToReach, emailOf, fillerPeople, lotMinimumMinor, PASSWORD, pickWaitCategory, roleValueMinorEstimate } from "./crowdpool-pack.mjs";
+import { cashVoiceMinorExpected, commitmentToReach, describedAsPack, emailOf, fillerPeople, lotMinimumMinor, PASSWORD, pickWaitCategory, roleValueMinorEstimate } from "./crowdpool-pack.mjs";
 import { VOICE_DECIMALS } from "../../shared/tokenScale.ts";
 import { expect, findingsOf, Journey, linksIn, mailTo, markdownReport, Mismatch, readOutbox, stepRecord } from "./crowdpool-e2e.mjs";
 
@@ -517,6 +517,47 @@ async function journeyA(ctx) {
       return { evidence: text.slice(0, 300) };
     });
 
+    // K34 (v1.2.13): what a place in each category buys, as the village wrote it. The words are the ones the stand-up read
+    // from the pack's own files (village.json pack.descriptions), never a copy kept here.
+    const words = new Map(Object.entries(ctx.v.pack?.descriptions ?? {}));
+    const same = (a, b) => String(a ?? "").replace(/\s+/g, " ").trim() === String(b ?? "").replace(/\s+/g, " ").trim();
+    await j.step("the public read carries each category's description as the village wrote it (K34)", { expected: `each of the ${words.size} categories the pack describes carries its words, word for word`, route: "GET /api/crowdpool/village/:slug", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts describedCategories; server/repos/crowdpool.ts childRows", independent: true }, async () => {
+      expect(words.size > 0, "the village file names no category descriptions (a stand-up before K34, or a pack without them)", { pack: ctx.v.pack?.dir ?? null });
+      const r = await publicRead(ctx, who.token);
+      const d = describedAsPack(r.json?.categories, words);
+      expect(r.status === 200 && d.ok, "a category's description is missing or differs on the public read", { status: r.status, missing: d.missing, differing: d.differing.slice(0, 3) });
+      return { evidence: { matched: d.matched } };
+    });
+
+    await j.step("the campaign page shows what a place in each category buys, under the category (K34)", { expected: `each of the ${words.size} described categories shows its words beneath it in the lot table, as text`, surface: "page /crowdpool", lane: "MEMBER", file: "client/src/components/crowdpool/CampaignPieces.tsx (data-lot-category, data-category-description)", shot: true, independent: true }, async (page) => {
+      expect(words.size > 0, "the village file names no category descriptions", { pack: ctx.v.pack?.dir ?? null });
+      await j.goto(PAGES.campaign(ctx.slug));
+      await page.locator("[data-lot-category]").first().waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+      const wrong = [];
+      for (const [id, want] of words) {
+        const el = page.locator(`[data-lot-category="${id}"] [data-category-description]`).first();
+        const shown = await el.isVisible().catch(() => false);
+        const got = shown ? await el.innerText().catch(() => "") : null;
+        if (!shown || !same(got, want)) wrong.push({ id, shown, got: got === null ? null : got.slice(0, 120) });
+      }
+      expect(!wrong.length, "a category's description is missing or differs on the campaign page", { wrong: wrong.slice(0, 4), of: words.size });
+      return { evidence: { shown: words.size } };
+    });
+
+    await j.step("the builder's category choice shows each category's description beside its name (K34)", { expected: `each of the ${words.size} described categories carries its words in the builder's category choice`, surface: "page /crowdpool/offer builder", lane: "MEMBER", file: "client/src/components/crowdpool/BuilderPlace.tsx (data-category-option, data-category-description)", shot: true, independent: true }, async (page) => {
+      expect(words.size > 0, "the village file names no category descriptions", { pack: ctx.v.pack?.dir ?? null });
+      await j.goto(PAGES.builder(ctx.slug));
+      await page.locator("[data-category-option]").first().waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+      const wrong = [];
+      for (const [id, want] of words) {
+        const el = page.locator(`[data-category-option="${id}"] [data-category-description]`).first();
+        const got = (await el.count()) ? await el.innerText().catch(() => "") : null;
+        if (got === null || !same(got, want)) wrong.push({ id, got: got === null ? null : got.slice(0, 120) });
+      }
+      expect(!wrong.length, "a category's description is missing or differs in the builder", { wrong: wrong.slice(0, 4), of: words.size });
+      return { evidence: { shown: words.size } };
+    });
+
     await j.step("the builder refuses cash alone and shows two doors of the same size, no error colour (R5, REC-21)", { expected: "Send locked with the cash-only sentence; 'Add a role' and 'Go to the investor route' the same size", surface: "page /crowdpool/offer builder", shot: true , independent: true}, async (page) => {
       await j.goto(PAGES.builder(ctx.slug));
       const cat = page.locator("[data-category-option]").first();
@@ -596,15 +637,14 @@ async function journeyC(ctx) {
       const r = await caller(ctx.v.base, 223)("GET", R.roles(ctx.slug), undefined, who.token);
       return { r, lib: r.json?.roles ?? [] };
     };
-    await j.step("the role library lists every role the village marked (ROLES-3)", { expected: "every offerable banded role the steward marked is in the library; no future venture; a coming-soon role only flagged comingSoon", route: "GET /api/crowdpool/village/:slug/roles", lane: "ROLES", file: "server/lib/crowdpoolRoles.ts crowdpoolRoleLibrary, and the mark route PUT /api/admin/crowdpool/roles/:roleId", independent: true }, async () => {
+    await j.step("the role library lists every role the village marked, and only roles an offer may name (ROLES-3, W5)", { expected: "every offerable banded role the steward marked is in the library; no future venture and no coming-soon role (W5: the library is the set Send accepts)", route: "GET /api/crowdpool/village/:slug/roles", lane: "ROLES", file: "server/lib/crowdpoolRoles.ts crowdpoolRoleLibrary; server/routes/crowdpoolVillage.ts withCrowdpoolBands (W5); the mark route PUT /api/admin/crowdpool/roles/:roleId", independent: true }, async () => {
       const { r, lib } = await library();
       const ids = new Set(lib.map((x) => x.roleId ?? x.id));
       const missing = offeredRoles(ctx).filter((b) => !ids.has(b.roleId)).map((b) => b.name);
-      const byId = new Map(lib.map((x) => [x.roleId ?? x.id, x]));
-      const notOfferable = (ctx.v.pack?.banded ?? []).filter((b) => b.offerable === false && ids.has(b.roleId) && (b.futureVenture || byId.get(b.roleId)?.comingSoon !== true)).map((b) => b.name);
+      const notOfferable = (ctx.v.pack?.banded ?? []).filter((b) => b.offerable === false && ids.has(b.roleId)).map((b) => ({ name: b.name, comingSoon: !!b.comingSoon, futureVenture: !!b.futureVenture }));
       expect(r.status === 200 && lib.length && !missing.length, "the role library is missing banded roles", { status: r.status, size: lib.length, missing: missing.slice(0, 5) });
-      expect(!notOfferable.length, "the role library shows a future venture, or a coming-soon role without its comingSoon flag", { shown: notOfferable.slice(0, 5) });
-      return { evidence: { roles: lib.length, offerableMarked: offeredRoles(ctx).length } };
+      expect(!notOfferable.length, "the role library shows a role no offer may name (a future venture or a coming-soon role)", { shown: notOfferable.slice(0, 5) });
+      return { evidence: { roles: lib.length, offerableMarked: offeredRoles(ctx).length, notOfferableInPack: (ctx.v.pack?.banded ?? []).filter((b) => b.offerable === false).length } };
     });
 
     // K29: the library shows every crowdpool-listed role's band to anyone past the gate, whatever org.show_pay_ranges says.
@@ -1360,6 +1400,21 @@ async function journeyBAfter(ctx) {
       expect(r.status < 300 && (r.json?.already === true || r.json?.offer?.already === true), "a second confirm did not answer as a no-op", { status: r.status, already: r.json?.already });
       expect(before === after, "a second confirm wrote an event", { before, after });
       return { evidence: { before, after } };
+    });
+
+    await j.step("once confirmed, the values are the deal: a steward's new value for a part is refused (K32)", { expected: "409 VALUE_LOCKED_AT_CONFIRM; the part keeps the value the person confirmed against", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts valueLockedAtConfirm; server/repos/crowdpoolOffers.ts VALUE_OPEN", independent: true }, async () => {
+      const st = ctx.people.steward;
+      const read = async () => (await call("GET", R.admin.offer(encodeURIComponent(ctx.offers.mixed)), undefined, st.token)).json?.offer ?? null;
+      const offer = await read();
+      expect(offer?.state === "confirmed", "the offer is not confirmed, so the lock cannot be shown", { state: offer?.state ?? null });
+      const part = (offer?.parts ?? []).find((p) => p.kind !== "cash" && p.addOn !== "pending" && Number.isInteger(p.agreedValueMinor));
+      expect(part, "no agreed non-cash part to try a new value on", { parts: (offer?.parts ?? []).map((p) => ({ id: p.id, kind: p.kind, agreed: p.agreedValueMinor ?? null })) });
+      const was = part.agreedValueMinor;
+      const r = await call("POST", R.admin.agree(encodeURIComponent(ctx.offers.mixed), encodeURIComponent(part.id)), { valueMinor: was + 100 }, st.token);
+      const now = (await read())?.parts?.find((p) => p.id === part.id)?.agreedValueMinor ?? null;
+      if (now !== was) await call("POST", R.admin.agree(encodeURIComponent(ctx.offers.mixed), encodeURIComponent(part.id)), { valueMinor: was }, st.token);
+      expect(r.status === 409 && codesOf(r).includes("VALUE_LOCKED_AT_CONFIRM") && now === was, "a steward moved a confirmed part's value", { status: r.status, codes: codesOf(r), part: part.id, kind: part.kind, was, now });
+      return { evidence: { part: part.id, kind: part.kind, status: r.status, codes: codesOf(r) } };
     });
 
     // Deliveries through FLOW's doors (K15): the steward's first key with the day it arrived, the person's yes to the

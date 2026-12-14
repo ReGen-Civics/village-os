@@ -60,7 +60,7 @@ import mysql from "mysql2/promise";
 import { assertLocalBase, assertScratchDb } from "./guard.mjs";
 import { answersBeyondLoopback } from "./loopback.mjs";
 import { saveModelOnScratch } from "./valuation-model.mjs";
-import { bandedRoles, campaignSettings, CASH_VOICE_KEY, emailOf, lotCounts, lotCsv, PASSWORD, PEOPLE, readPack } from "./crowdpool-pack.mjs";
+import { bandedRoles, campaignSettings, CASH_VOICE_KEY, categoryDescriptions, describedAsPack, emailOf, lotCounts, lotCsv, lotMinimumsAsPack, PASSWORD, PEOPLE, readPack } from "./crowdpool-pack.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
@@ -308,7 +308,8 @@ export function lotsConfirmedOf(campaign) {
 
 /** The lots as hand lots for `PUT .../lots`, the fallback while the CSV import route is not built. */
 export function handLots(pack) {
-  const categories = (pack.settings?.campaign?.categories ?? []).map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor }));
+  const described = categoryDescriptions(pack);
+  const categories = (pack.settings?.campaign?.categories ?? []).map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor, ...(described.has(c.id) ? { description: described.get(c.id) } : {}) }));
   const lots = pack.lots.map((l) => ({ id: l.lot_id, label: l.lot_label, categoryId: l.category_id, minimumMinor: l.lot_minimum_usd ? Number(l.lot_minimum_usd) * 100 : null, placeRef: l.place_ref || null }));
   return { categories, lots };
 }
@@ -350,6 +351,22 @@ export async function setUpCampaign({ call, attempt, steward, pack, settings, sl
     out.lotsBy = hand.status < 300 ? "hand (fallback)" : null;
     out.lotsConfirmed = (hand.json?.campaign?.settings?.lots ?? []).length;
   }
+
+  // Read back what the import kept, so a pass is about the pack the walk was given: each category's description word for
+  // word (K34, v1.2.13; the import refuses a row whose words fail the contract's rule, so a refusal shows here), and each
+  // lot's own minimum where the pack gave one (R9; the ridge's sizes, R48).
+  const wantWords = categoryDescriptions(pack);
+  const read = await call("GET", `/api/admin/crowdpool/campaigns/${id}`, undefined, steward.token).catch((e) => ({ status: 0, json: null, text: String(e?.message ?? e) }));
+  const kept = read.json?.campaign ?? read.json ?? null;
+  out.descriptions = wantWords.size ? describedAsPack(kept?.settings?.categories, wantWords) : null;
+  const mins = lotMinimumsAsPack(lotsOf(kept), pack);
+  out.lotMinimums = { ok: mins.ok, own: mins.own, wrong: mins.wrong.slice(0, 5) };
+  await attempt(
+    wantWords.size ? `every category keeps the pack's own description, word for word (K34, ${wantWords.size} categories), and every lot its own minimum (R9, ${mins.own} lots with their own)` : `every lot keeps the pack's own minimum (R9, ${mins.own} lots with their own)`,
+    "GET /api/admin/crowdpool/campaigns/:id",
+    Promise.resolve({ status: read.status, json: null, text: read.status === 200 ? JSON.stringify({ descriptions: out.descriptions, lotMinimums: out.lotMinimums }) : String(read.text ?? "") }),
+    { okWhen: (r) => r.status === 200 && (out.descriptions?.ok ?? true) && mins.ok },
+  );
 
   // R33: no offers until the approvals are recorded. Recorded by the steward, with a note.
   const appr = await attempt(
@@ -660,22 +677,22 @@ async function main() {
     // The library as a co-founder reads it, read back: every banded role in it, the unmarked one not.
     const lib = await call("GET", `/api/crowdpool/village/${encodeURIComponent(slug)}/roles`, undefined, people.rolesOnly?.token);
     const libIds = new Set((lib.json?.roles ?? []).map((r) => r.roleId ?? r.id));
-    const libRoles = new Map((lib.json?.roles ?? []).map((r) => [r.roleId ?? r.id, r]));
     conditions.serverBind = { loopbackOnly: reach.answered.length === 0, tried: reach.tried };
     conditions.roleLibrary = lib.status === 200
       ? {
           size: libIds.size,
           missingBanded: banded.filter((b) => b.offerable && b.marked && !libIds.has(b.roleId)).map((b) => b.name),
-          // A future venture never shows; a coming-soon role may show, flagged comingSoon so no offer names it.
-          notOfferableShown: banded.filter((b) => !b.offerable && libIds.has(b.roleId) && (b.futureVenture || libRoles.get(b.roleId)?.comingSoon !== true)).map((b) => b.name),
-          comingSoonShown: banded.filter((b) => b.comingSoon && libRoles.get(b.roleId)?.comingSoon === true).length,
+          // W5 (round 3, withCrowdpoolBands): only a role an offer may name is listed, so neither a future venture nor a
+          // coming-soon role shows at all. Before W5 a coming-soon role showed flagged; now any showing is wrong.
+          notOfferableShown: banded.filter((b) => !b.offerable && libIds.has(b.roleId)).map((b) => b.name),
+          comingSoonShown: banded.filter((b) => b.comingSoon && libIds.has(b.roleId)).length,
           notOfferableMarked: banded.filter((b) => !b.offerable && b.marked).length,
           unmarkedListed: unmarked ? libIds.has(unmarked.roleId) : null,
           bandsHidden: (lib.json?.roles ?? []).filter((r) => r.bandHidden).length,
         }
       : { status: lib.status, answer: lib.text.slice(0, 200) };
     const libraryWrong = lib.status !== 200 || conditions.roleLibrary.missingBanded.length || conditions.roleLibrary.notOfferableShown.length || conditions.roleLibrary.unmarkedListed === true;
-    if (libraryWrong) steps.push({ what: "the role library holds every offerable marked role, no future venture, and a coming-soon role only flagged (read back)", route: "GET /api/crowdpool/village/:slug/roles", ok: false, status: lib.status, answer: JSON.stringify(conditions.roleLibrary).slice(0, 400) });
+    if (libraryWrong) steps.push({ what: "the role library holds every offerable marked role, and no future venture or coming-soon role (W5, read back)", route: "GET /api/crowdpool/village/:slug/roles", ok: false, status: lib.status, answer: JSON.stringify(conditions.roleLibrary).slice(0, 400) });
     const failed = steps.filter((s) => !s.ok);
     const villageFile = {
       base: BASE,
@@ -689,7 +706,8 @@ async function main() {
       build: health?.build ?? health?.marker ?? null,
       legal: dials.cashTokensOn ? "on" : "off",
       scheduler: opt("scheduler") === "on" ? "on" : "off",
-      pack: { dir: path.resolve(packDir), lots: pack.lots.length, lotsByCategory: lotCounts(pack), banded, unmarked, tokenName: village.tokenName ?? null },
+      // descriptions: the words the stand-up read from the pack's own files (K34), so the walk holds the pages to them.
+      pack: { dir: path.resolve(packDir), lots: pack.lots.length, lotsByCategory: lotCounts(pack), descriptions: Object.fromEntries(categoryDescriptions(pack)), banded, unmarked, tokenName: village.tokenName ?? null },
       settings,
       provisional,
       campaign,
