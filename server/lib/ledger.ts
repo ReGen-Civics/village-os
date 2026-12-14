@@ -46,7 +46,9 @@ import { contributionSources } from "./contributionPay";
 import { issuanceRefusal } from "./gameStart";
 import {
   keyClashRows,
+  insertMemberLedgerAccount,
   keyRowsWithSource,
+  ledgerAccountRows,
   lockedLedgerAccountRows,
   lockedReversalMirrorRows,
   postingRowForKey,
@@ -1612,6 +1614,30 @@ export async function lockLedgerAccounts(
   const [first, second] = [a, b].sort();
   const rows = await lockedLedgerAccountRows(conn, first, second);
   return new Map(rows.map((r) => [String(r.id), { faucet: !!r.faucet }]));
+}
+
+/**
+ * MAKE A MEMBER'S ACCOUNT BEFORE A TRANSACTION LOCKS IT (ADV round 3, F3).
+ *
+ * `lockLedgerAccounts` on an account that does not exist yet locks its GAP, and
+ * the transaction then creates the account inside `postTransferOn`: two
+ * first-time recipients queued beside one faucet deadlock (measured, see
+ * `lockLedgerAccounts` above). money_in's issue takes that lock first, and it is
+ * the likely deadlock behind F3: twelve second keys at once, 1 to 3 issues
+ * deadlocking in 4 of 8 bursts (the burst did not catch the statement).
+ * A caller that posts to a person under its own early lock makes the row here
+ * first, on the pool and outside any transaction: its lock then takes two rows
+ * that exist and waits in line on the faucet, which is a queue and never a
+ * cycle.
+ *
+ * A plain read first, because `INSERT IGNORE` on a row that exists takes a
+ * shared lock and the row almost always exists. Only `mem:` accounts are made;
+ * a system id must exist already, as `postTransferOn` says.
+ */
+export async function ensureMemberAccount(pool: Pool, accountId: string): Promise<void> {
+  if (!accountId.startsWith("mem:")) return;
+  if ((await ledgerAccountRows(pool, accountId)).length > 0) return;
+  await insertMemberLedgerAccount(pool, accountId);
 }
 
 // ── The pair: two legs, one transaction (S57) ────────────────────────────────

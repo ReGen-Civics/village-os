@@ -98,6 +98,7 @@ const STATUS: Record<MoneyInRefusalCode, number> = {
   held: 409,
   ledger_refused: 409,
   writeoff_needs_two: 403,
+  busy: 503,
 };
 
 function refusal(res: Response, r: { code: MoneyInRefusalCode; error: string }): Response {

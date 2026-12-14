@@ -84,6 +84,7 @@ import { lostConcurrencyRace } from "../db/concurrency";
 import {
   heldMoneyInByEarmark,
   insertMoneyIn,
+  issuedMoneyInRowsAmong,
   lockedCarry,
   lockedMoneyInRowById,
   moneyInIdsInStatus,
@@ -103,7 +104,7 @@ import { lockedUnitsBackedBy, lockedUnitsNow, locksReleasedBy, releaseActiveLock
 import { clawbacksToFaucet, mintedBySource, sourcesOfKeys } from "../repos/voiceLedger";
 import { cashTokensOn } from "./cashSwitch";
 import { EARNED_EQUITY, EQUITY_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
-import { balanceOf, lockLedgerAccounts, memberAccount, originalKeyOf, postTransferOn, tokenDef } from "./ledger";
+import { balanceOf, ensureMemberAccount, lockLedgerAccounts, memberAccount, originalKeyOf, postTransferOn, tokenDef } from "./ledger";
 import { MONEY_IN_REPAY_SOURCE } from "../../shared/moneyIn";
 
 export { CASH_TOKENS_DIAL, cashTokensOn } from "./cashSwitch";
@@ -170,7 +171,9 @@ export type MoneyInRefusalCode =
   | "signoff_recorder"
   | "held"
   | "ledger_refused"
-  | "writeoff_needs_two";
+  | "writeoff_needs_two"
+  /** The issue lost more database races than it retries (ADV round 3, F3). Nothing issued; press again. */
+  | "busy";
 
 export type MoneyInRefusal = { ok: false; code: MoneyInRefusalCode; error: string };
 
@@ -614,7 +617,15 @@ export async function signOffMoneyIn(pool: Pool, input: SignOffInput): Promise<S
   const broken = intact(row);
   if (broken) return broken;
   if (row.status !== "awaiting_signoff") {
-    if (row.signedBy === signerId && ["in_notice", "held", "signed_off", "issued"].includes(row.status)) {
+    // PRESSING AGAIN ISSUES what a sign-off left unissued (ADV round 3, F3): its issue lost every race it retried, or
+    // the ledger refused it then. The issue is keyed and idempotent, the sign-off stays the first signer's, and any
+    // holder the checks above let sign may press it, as the hourly issue needs nobody's press at all.
+    if (row.status === "signed_off") {
+      const issue = await issueMoneyIn(pool, row.id, input.now);
+      const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
+      return { ok: true, duplicate: true, record: toRecord(after), holds: [], issued: issue.ok, ...(issue.ok ? {} : { issueError: issue.error }) };
+    }
+    if (row.signedBy === signerId && ["in_notice", "held", "issued"].includes(row.status)) {
       return { ok: true, duplicate: true, record: toRecord(row), holds: [], issued: row.status === "issued", ...(row.status === "in_notice" ? { notice: true as const } : {}) };
     }
     return refuse("wrong_state", `money-in record ${row.id} is ${row.status}: a sign-off follows the person's own yes`);
@@ -750,6 +761,19 @@ export async function stopMoneyInByVote(pool: Pool, input: { id: string; ballotI
 export type IssueOutcome = { ok: true; duplicate: boolean; record: MoneyInRecord } | MoneyInRefusal;
 
 /**
+ * How many times one issue runs its transaction when the database rolls it back as a lost race (ADV round 3, F3:
+ * three was not enough for twelve second keys at once). Bounded: past it the issue answers `busy` and the record
+ * stays signed off for a press again or the hourly issue.
+ */
+export const ISSUE_ATTEMPTS = 8;
+
+/** The wait before attempt n + 1: doubling from 20 ms to at most 320 ms, plus up to as much again at random, so a burst spreads out. */
+function issueBackoffMs(attempt: number): number {
+  const base = Math.min(20 * 2 ** (attempt - 1), 320);
+  return base + Math.floor(Math.random() * base);
+}
+
+/**
  * Post a signed-off record's units, once, under its own posting key, and mark
  * it issued in the same transaction. Both or neither.
  *
@@ -764,6 +788,18 @@ export type IssueOutcome = { ok: true; duplicate: boolean; record: MoneyInRecord
  * Written to the record as `issued_units` before it posts, which is the one
  * amount the ledger accepts. A record worth less than a unit may issue 0 and post
  * nothing; its value waits in the carry for the next one at the same rate.
+ *
+ * A LOST RACE IS RETRIED, BOUNDED (ADV round 3, F3). In 4 of 8 bursts of twelve
+ * second keys at once, 1 to 3 issues threw ER_LOCK_DEADLOCK after three tries:
+ * the steward saw a 500 over a sign-off that stood, and nothing issued until the
+ * hourly job. The burst did not catch the statement. The likely one is the
+ * account lock on a person with no account yet, which locks a gap the posting
+ * then inserts into: that pair deadlocked when measured alone (see
+ * `lockLedgerAccounts`), and `ensureMemberAccount` now makes the account before
+ * the transaction. Any race still lost is retried
+ * up to ISSUE_ATTEMPTS times, waiting with no connection held, each logged with
+ * the statement it lost at; past that the issue answers `busy`, never throws,
+ * and a press again issues the record (`signOffMoneyIn`).
  */
 export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<IssueOutcome> {
   const first = await moneyInRowById(pool, id);
@@ -780,16 +816,26 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
     return refuse("invalid", `money-in record ${id} names ${first.tokenSlug}, and money in issues only the village's equity token`);
   }
   const to = memberAccount(first.userId);
+  // The person's account is made BEFORE the transaction locks it (ADV round 3, F3): a lock on an account not made yet
+  // takes its gap, and creating it inside the posting deadlocked with other first-time recipients queued on the faucet.
+  await ensureMemberAccount(pool, to);
 
   // Set inside the loop and acted on after it, once `finally` has released the connection (ADV: never hold one
   // while the pool is asked for another, and the listener uses the pool).
   let issuedDuplicate = false;
   for (let attempt = 1; ; attempt++) {
+    // The wait before a retry runs here, with no connection held (ADV round 3, F3: a burst waits in line, never on a
+    // connection it is not using).
+    if (attempt > 1) await new Promise((r) => setTimeout(r, issueBackoffMs(attempt - 1)));
+    // Which statement this attempt is on, so a lost race names it.
+    let stage = "the transaction's start";
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
       // The account locks FIRST, as the ledger takes them, then the record: one lock order for every issue.
+      stage = "the account locks";
       await lockLedgerAccounts(conn, faucet, to);
+      stage = "the record lock";
       const row = await lockedMoneyInRowById(conn, id);
       if (!row) {
         await conn.rollback();
@@ -816,6 +862,7 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
         return refuse("not_the_record", `money-in record ${id} carries a posting key that is not its own`);
       }
       if (holdsFor({ kind: row.kind as MoneyInKind, form: row.form as MoneyInForm, earmark: row.earmark }, { cashTokensOn: cashTokensOn() }).length > 0) {
+        stage = "the move back to held";
         await moveMoneyIn(conn, id, "signed_off", "held");
         await conn.commit();
         return refuse("held", `money-in record ${id} is campaign cash and the village's legal switch for cash tokens is off, so it waits held`);
@@ -825,6 +872,7 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
         await conn.rollback();
         return refuse("invalid", `money-in record ${id} carries a rate that cannot be read back, so nothing issues`);
       }
+      stage = "the carry lock";
       const step = tokensWithCarry(row.amountMinor, await lockedCarry(conn, where.key), where.rate.currencyDigits, where.rate.tokensPerUnit, where.rate.tokenDecimals);
       // The contract refuses past a safe integer with `refused` and the carry unchanged (v1.2.5): nothing posts.
       if (!step || step.refused) {
@@ -833,9 +881,11 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
         return refuse("too_large", `money-in record ${id} cannot issue (${reason}): it stays signed off and owed, and nothing posts`);
       }
       const issued = step.units;
+      stage = "the issued units";
       await moveMoneyIn(conn, id, "signed_off", "signed_off", { issuedUnits: issued });
       let duplicate = false;
       if (issued > 0) {
+        stage = "the posting";
         const posted = await postTransferOn(conn, {
           from: faucet,
           to,
@@ -852,15 +902,27 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
         }
         duplicate = posted.duplicate;
       }
+      stage = "the carry write";
       await setCarry(conn, where.key, step.carry);
+      stage = "the issued mark";
       await moveMoneyIn(conn, id, "signed_off", "issued", { issuedAt: at ?? new Date() });
+      stage = "the commit";
       await conn.commit();
       issuedDuplicate = duplicate;
       break;
     } catch (e) {
       try { await conn.rollback(); } catch { /* already rolled back */ }
-      if (!lostConcurrencyRace(e) || attempt >= 3) throw e;
-      await new Promise((r) => setTimeout(r, 25 * attempt + Math.floor(Math.random() * 25)));
+      if (!lostConcurrencyRace(e)) throw e;
+      const code = String((e as { code?: unknown }).code);
+      console.warn(`[money-in] the issue of ${id} lost a race at ${stage} (${code}), attempt ${attempt} of ${ISSUE_ATTEMPTS}`);
+      // Past the bound the sign-off still stands and the record stays signed off: say so, never a 500 (ADV round 3, F3).
+      if (attempt >= ISSUE_ATTEMPTS) {
+        return refuse(
+          "busy",
+          `money-in record ${id} lost ${ISSUE_ATTEMPTS} database races at ${stage} (${code}) and nothing issued; its sign-off stands, ` +
+            `and pressing again issues it, as the hourly issue does`,
+        );
+      }
     } finally {
       conn.release();
     }
@@ -1342,6 +1404,27 @@ export async function heldMoneyInCounts(
 export async function moneyInRecord(pool: Pool, id: string): Promise<MoneyInRecord | null> {
   const row = await moneyInRowById(pool, id);
   return row ? toRecord(row) : null;
+}
+
+/** How many ids one issued read asks the database about at a time. */
+export const ISSUED_READ_BATCH = 500;
+
+/**
+ * WHICH OF THESE ISSUED, IN ONE QUESTION PER BATCH: the reader for FLOW's issued heal (ADV round 3). The heal asked
+ * money_in about each candidate in turn and starved behind records that never issue (findings 5 and LH2). Of the ids
+ * given, the records that issued, each with its issue time as money_in keeps it (the ISO string `moneyInRecord`
+ * gives) and its issued units. Any number of ids, each asked once, ISSUED_READ_BATCH at a time, the filter in the
+ * database. A record that waits, ended, or that money_in does not know is absent.
+ */
+export async function issuedMoneyInAmong(pool: Pool, ids: readonly string[]): Promise<Array<{ id: string; issuedAt: string | null; issuedUnits: number | null }>> {
+  const unique = Array.from(new Set(ids.map(String).filter((v) => v !== "")));
+  const out: Array<{ id: string; issuedAt: string | null; issuedUnits: number | null }> = [];
+  for (let i = 0; i < unique.length; i += ISSUED_READ_BATCH) {
+    for (const r of await issuedMoneyInRowsAmong(pool, unique.slice(i, i + ISSUED_READ_BATCH))) {
+      out.push({ id: r.id, issuedAt: iso(r.issuedAt), issuedUnits: r.issuedUnits });
+    }
+  }
+  return out;
 }
 
 /** One person's records, newest first. Theirs to read; a members-wide surface shows none of it (E6). */
