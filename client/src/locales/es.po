@@ -16395,6 +16395,12 @@ msgctxt "the reason for a suggestion"
 msgid "Why"
 msgstr "Por qué"
 
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "They changed the roles on their application. Its conversations and the circle's asks now follow the roles it names."
+msgstr "Cambió los roles de su solicitud. Sus conversaciones y las consultas al círculo ahora siguen los roles que nombra."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable stay.guest_booking_enabled, label"
@@ -26665,6 +26671,12 @@ msgstr "Aceptada antes de {0}."
 msgctxt "player card, signed off"
 msgid "Last moon's work signed off and its bonus set"
 msgstr "Trabajo de la luna pasada aprobado y su bono definido"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You can change it until it goes to the anchor circle, the roles you applied for too. Your email address stays as it is."
+msgstr "Puede cambiarla hasta que pase al círculo ancla, también los roles a los que se postuló. Su correo electrónico se mantiene como está."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/places/PlaceGallery.tsx
@@ -43739,6 +43751,12 @@ msgctxt "moon garden, the chapter kicker above a chapter's name"
 msgid "Chapter four"
 msgstr "Capítulo cuatro"
 
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/components/fireflyPath/MoreRoles.tsx
+msgctxt "founding application, changing a sent application's main role"
+msgid "Your answers for that role's own outcomes and commitment start again. The people who review it change with the role."
+msgstr "Sus respuestas sobre los resultados y el compromiso propios de ese rol empiezan de nuevo. Las personas que la revisan cambian con el rol."
+
 # needs-native-review: hard-coded English made translatable (a04), 7 Dec 2026
 #: client/src/components/admin/VotingWeightsPanel.tsx
 msgctxt "voting weights, the name of the way weight is assigned: from a token balance"
@@ -56655,6 +56673,13 @@ msgstr "Las insignias se ganan con contribución liquidada, nunca con aplausos"
 msgctxt "the Store, a page: who holds a key to the investor page, and what an investor may see"
 msgid "Investors"
 msgstr "Inversionistas"
+
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#. placeholder {0}: first.name
+#: client/src/components/fireflyPath/MoreRoles.tsx
+msgctxt "founding application, changing a sent application's main role"
+msgid "Apply for another role in place of {0}"
+msgstr "Postularse a otro rol en lugar de {0}"
 
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/NotifyPrefsPanel.tsx
@@ -72032,9 +72057,9 @@ msgstr "Rol nuevo"
 
 # needs-native-review: changing a sent application on its own form, 8 Dec 2026
 #: client/src/components/fireflyPath/EditBits.tsx
-msgctxt "application edit: the note at the top"
-msgid "You can change it until it goes to the anchor circle. The roles and your email address stay as they are."
-msgstr "Puede cambiarla hasta que pase al círculo ancla. Los roles y su correo electrónico se mantienen como están."
+#~ msgctxt "application edit: the note at the top"
+#~ msgid "You can change it until it goes to the anchor circle. The roles and your email address stay as they are."
+#~ msgstr "Puede cambiarla hasta que pase al círculo ancla. Los roles y su correo electrónico se mantienen como están."
 
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/seasonPlans/SeasonGoalsFields.tsx
@@ -94508,6 +94533,12 @@ msgctxt "sera bridge board, state of a card"
 msgid "Complete"
 msgstr "Completa"
 
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "The roles applied for"
+msgstr "Los roles a los que se postuló"
+
 #: client/src/components/companionWelcome/LensSheet.tsx
 msgctxt "companion lens sheet"
 msgid "Tick the box to say yes first."
@@ -95749,6 +95780,12 @@ msgstr "Cierra todas las sesiones y los tokens de agente. Su contraseña sigue f
 msgctxt "game variable governance.window_role_declare, label"
 msgid "When declaring a role can go to the vote"
 msgstr "Cuándo puede ir a votación declarar un rol"
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An applicant now applies for {roles}"
+msgstr "Una persona solicitante ahora se postula a {roles}"
 
 # needs-native-review: visitor pages, 26 Nov 2026
 #: client/src/pages/WorkWithUs.tsx
@@ -110489,6 +110526,12 @@ msgctxt "admin gate, the board of everyone applying"
 msgid "The board"
 msgstr "El tablero"
 
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step: the applicant changed the roles they apply for"
+msgid "Roles changed"
+msgstr "Roles cambiados"
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, this week with comms off"
@@ -118640,6 +118683,12 @@ msgctxt "proposed changes: kind of change"
 msgid "Onboarding path"
 msgstr "Camino de bienvenida"
 
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: why a notice of this kind matters, kind application_roles_changed"
+msgid "An applicant changed the roles their application is for. Its review now reaches your role, or no longer needs it."
+msgstr "Una persona solicitante cambió los roles de su solicitud. Su revisión ahora llega a su rol, o ya no lo necesita."
+
 #. placeholder {0}: files.length
 #: client/src/components/openProposal/ProposalAttachments.tsx
 msgctxt "open proposal attachments"
@@ -123766,6 +123815,12 @@ msgstr "Las lecturas están cerradas otra vez."
 msgctxt "ModuleGate, Link"
 msgid "Back to the village"
 msgstr "Volver a la aldea"
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An applicant no longer applies for {roles}"
+msgstr "Una persona solicitante ya no se postula a {roles}"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -139740,6 +139795,12 @@ msgstr "Participación valorada, en palabras"
 #~ msgid "Read from the keys themselves."
 #~ msgstr "Leído de las llaves mismas."
 
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "They changed the roles on their application. A conversation already booked or held stays on the record; an open ask for your circle is closed."
+msgstr "Cambió los roles de su solicitud. Una conversación ya agendada o realizada queda en el registro; una consulta abierta a su círculo se cierra."
+
 # needs-native-review: the one Gate board, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
 #: client/src/components/admin/gate/RoleCards.tsx
@@ -141997,6 +142058,12 @@ msgstr "Nadie respondió. Revise su conexión e inténtelo de nuevo"
 msgctxt "handover, toast when a handover threw"
 msgid "The handover did not go through"
 msgstr "El traspaso no se concretó"
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "{applicant} no longer applies for {roles}"
+msgstr "{applicant} ya no se postula a {roles}"
 
 # needs-native-review: new words, 15 Nov 2026
 #: client/src/components/myMoon/PayBoard.tsx
@@ -155986,6 +156053,12 @@ msgctxt "edit words: the box for a small count"
 msgid "When there are a few"
 msgstr "Cuando hay unos pocos"
 
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: several notices of one kind batched into a line, kind application_roles_changed"
+msgid "{n} applications changed the roles they are for."
+msgstr "{n} solicitudes cambiaron los roles a los que se postulan."
+
 # needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
 #: client/src/components/profileDash/YourCompanions.tsx
 msgctxt "companions, a draft's kicker when it has no kind"
@@ -166541,6 +166614,12 @@ msgstr "Ahora nada transcribe las grabaciones: el paso de voz funciona como siem
 msgctxt "server message: launch"
 msgid "unknown requirement \"{reqId}\""
 msgstr "requisito desconocido \"{reqId}\""
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "{applicant} now applies for {roles}"
+msgstr "{applicant} ahora se postula a {roles}"
 
 # needs-native-review: the village's speech server, usted, 2026-11-30
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx

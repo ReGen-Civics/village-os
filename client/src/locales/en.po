@@ -13823,6 +13823,11 @@ msgctxt "the reason for a suggestion"
 msgid "Why"
 msgstr "Why"
 
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "They changed the roles on their application. Its conversations and the circle's asks now follow the roles it names."
+msgstr "They changed the roles on their application. Its conversations and the circle's asks now follow the roles it names."
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable stay.guest_booking_enabled, label"
 msgid "Guests can request stays"
@@ -22516,6 +22521,11 @@ msgstr "Accepted before {0}."
 msgctxt "player card, signed off"
 msgid "Last moon's work signed off and its bonus set"
 msgstr "Last moon's work signed off and its bonus set"
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You can change it until it goes to the anchor circle, the roles you applied for too. Your email address stays as it is."
+msgstr "You can change it until it goes to the anchor circle, the roles you applied for too. Your email address stays as it is."
 
 #: client/src/components/places/PlaceGallery.tsx
 #~ msgctxt "PlaceGallery, p"
@@ -36918,6 +36928,11 @@ msgctxt "moon garden, the chapter kicker above a chapter's name"
 msgid "Chapter four"
 msgstr "Chapter four"
 
+#: client/src/components/fireflyPath/MoreRoles.tsx
+msgctxt "founding application, changing a sent application's main role"
+msgid "Your answers for that role's own outcomes and commitment start again. The people who review it change with the role."
+msgstr "Your answers for that role's own outcomes and commitment start again. The people who review it change with the role."
+
 #: client/src/components/admin/VotingWeightsPanel.tsx
 msgctxt "voting weights, the name of the way weight is assigned: from a token balance"
 msgid "Token balance"
@@ -47812,6 +47827,12 @@ msgstr "Badges earn from settled contribution, never from applause"
 msgctxt "the Store, a page: who holds a key to the investor page, and what an investor may see"
 msgid "Investors"
 msgstr "Investors"
+
+#. placeholder {0}: first.name
+#: client/src/components/fireflyPath/MoreRoles.tsx
+msgctxt "founding application, changing a sent application's main role"
+msgid "Apply for another role in place of {0}"
+msgstr "Apply for another role in place of {0}"
 
 #: client/src/components/NotifyPrefsPanel.tsx
 msgctxt "notification settings, after deletion, when a connected service has not confirmed"
@@ -60766,9 +60787,9 @@ msgid "New role"
 msgstr "New role"
 
 #: client/src/components/fireflyPath/EditBits.tsx
-msgctxt "application edit: the note at the top"
-msgid "You can change it until it goes to the anchor circle. The roles and your email address stay as they are."
-msgstr "You can change it until it goes to the anchor circle. The roles and your email address stay as they are."
+#~ msgctxt "application edit: the note at the top"
+#~ msgid "You can change it until it goes to the anchor circle. The roles and your email address stay as they are."
+#~ msgstr "You can change it until it goes to the anchor circle. The roles and your email address stay as they are."
 
 #: client/src/components/seasonPlans/SeasonGoalsFields.tsx
 msgctxt "season plan form, season goals: seasonal heading"
@@ -79740,6 +79761,11 @@ msgctxt "sera bridge board, state of a card"
 msgid "Complete"
 msgstr "Complete"
 
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "The roles applied for"
+msgstr "The roles applied for"
+
 #: client/src/components/companionWelcome/LensSheet.tsx
 msgctxt "companion lens sheet"
 msgid "Tick the box to say yes first."
@@ -80785,6 +80811,11 @@ msgstr "Ends every session and agent token. Their password keeps working."
 msgctxt "game variable governance.window_role_declare, label"
 msgid "When declaring a role can go to the vote"
 msgstr "When declaring a role can go to the vote"
+
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An applicant now applies for {roles}"
+msgstr "An applicant now applies for {roles}"
 
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "work with us: an error"
@@ -93223,6 +93254,11 @@ msgctxt "admin gate, the board of everyone applying"
 msgid "The board"
 msgstr "The board"
 
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step: the applicant changed the roles they apply for"
+msgid "Roles changed"
+msgstr "Roles changed"
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, this week with comms off"
 msgid "Letters and queued emails show here when Village Comms is on."
@@ -100093,6 +100129,11 @@ msgctxt "proposed changes: kind of change"
 msgid "Onboarding path"
 msgstr "Onboarding path"
 
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: why a notice of this kind matters, kind application_roles_changed"
+msgid "An applicant changed the roles their application is for. Its review now reaches your role, or no longer needs it."
+msgstr "An applicant changed the roles their application is for. Its review now reaches your role, or no longer needs it."
+
 #. placeholder {0}: files.length
 #: client/src/components/openProposal/ProposalAttachments.tsx
 msgctxt "open proposal attachments"
@@ -104398,6 +104439,11 @@ msgstr "Reads are closed again."
 msgctxt "ModuleGate, Link"
 msgid "Back to the village"
 msgstr "Back to the village"
+
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An applicant no longer applies for {roles}"
+msgstr "An applicant no longer applies for {roles}"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable map.contact_daily_cap, description"
@@ -117877,6 +117923,11 @@ msgstr "Rated equity, in words"
 #~ msgid "Read from the keys themselves."
 #~ msgstr "Read from the keys themselves."
 
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "They changed the roles on their application. A conversation already booked or held stays on the record; an open ask for your circle is closed."
+msgstr "They changed the roles on their application. A conversation already booked or held stays on the record; an open ask for your circle is closed."
+
 #: client/src/components/admin/gate/Board.tsx
 #: client/src/components/admin/gate/RoleCards.tsx
 msgctxt "admin gate board, the section of proposals that name no role"
@@ -119776,6 +119827,11 @@ msgstr "Nothing answered. Check your connection and try again"
 msgctxt "handover, toast when a handover threw"
 msgid "The handover did not go through"
 msgstr "The handover did not go through"
+
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "{applicant} no longer applies for {roles}"
+msgstr "{applicant} no longer applies for {roles}"
 
 #: client/src/components/myMoon/PayBoard.tsx
 msgctxt "pay board"
@@ -131573,6 +131629,11 @@ msgctxt "edit words: the box for a small count"
 msgid "When there are a few"
 msgstr "When there are a few"
 
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: several notices of one kind batched into a line, kind application_roles_changed"
+msgid "{n} applications changed the roles they are for."
+msgstr "{n} applications changed the roles they are for."
+
 #: client/src/components/profileDash/YourCompanions.tsx
 msgctxt "companions, a draft's kicker when it has no kind"
 msgid "Draft"
@@ -140486,6 +140547,11 @@ msgstr "Nothing writes recordings down now: the voice step works as it always di
 msgctxt "server message: launch"
 msgid "unknown requirement \"{reqId}\""
 msgstr "unknown requirement \"{reqId}\""
+
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "{applicant} now applies for {roles}"
+msgstr "{applicant} now applies for {roles}"
 
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx
 msgctxt "voice transcription, self-hosted"
