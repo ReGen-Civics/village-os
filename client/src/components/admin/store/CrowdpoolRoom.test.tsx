@@ -15,6 +15,7 @@
  *   ROOM-8  each chase list is the board's own
  *   R23     the masterplan is the map's own; drafted lots wait for a steward; the CSV's dry run is the contract's
  *   R35     the legal switch says what off means, and turns on only with a note
+ *   W11     the village's zone by its place ("Lisbon time"); a part link focuses the part's heading
  *   R4      money in's state on each delivery in words; a busy issue reads as a key that is in, with Issue it now
  *   K35     a delivery money in answered with its first record names what differed; OFFER_CHANGED in words, and a
  *           value press before the confirm says the person is emailed; an add-on is accepted only once valued
@@ -29,7 +30,7 @@ import { cash, goods, role, EUR } from "@shared/crowdpool/__fixtures__/campaign"
 import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureCashTokens, fixtureDebts, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureRoleMarks, fixtureRoleSeats, fixtureVariables } from "./CrowdpoolRoom.fixture";
 import { differsOf, leaseStateOf, roomReadOf } from "./CrowdpoolApi";
 import { addOnAwaitsValuation, beforeConfirm } from "./CrowdpoolValue";
-import { roomMoney, useCrowdpoolWords } from "./CrowdpoolWords";
+import { roomMoney, useCrowdpoolWords, whenText, zonePlace } from "./CrowdpoolWords";
 import { leaseOffers } from "./CrowdpoolLease";
 import type { BoardRead, DeliveryRow } from "./CrowdpoolApi";
 
@@ -1398,5 +1399,40 @@ describe("round 4: money in's state on each delivery, and a busy issue (the coor
     await waitFor(() => expect(d3.querySelector("[data-kit-slip-refused]")).toBeTruthy());
     expect(d3.querySelector("[data-kit-slip-refused]")!.textContent).toBe("Money in refused the second key. Nothing issued.");
     expect(d3.querySelector('[data-kit-slip-part="record"]')).toBeNull();
+  });
+});
+
+describe("the coordinator's walk 2 (W11): the zone by its place, and a part link lands on the part", () => {
+  it("the village's zone is named by its place, never its database name, in the room's line and in every moment", () => {
+    expect(zonePlace("America/Costa_Rica")).toBe("Costa Rica");
+    expect(zonePlace("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
+    expect(zonePlace("UTC")).toBe("UTC");
+    const at = whenText("2026-12-12T15:00:00.000Z", "America/Costa_Rica");
+    expect(at.endsWith("(Costa Rica)")).toBe(true);
+    expect(at).not.toContain("America/");
+    room(fixtureBoard(), "shortlist");
+    const line = document.querySelector('[data-crowdpool-zone="village"]')!;
+    expect(line.textContent).toBe("Every date and time here is in Lisbon time, the village's zone.");
+    expect(document.querySelector("[data-crowdpool-board]")!.textContent).not.toContain("Europe/Lisbon");
+  });
+  it("a part link, and a tally that opens a part, focus that part's heading; an anchor of its own still wins", async () => {
+    room(fixtureBoard(), "shortlist");
+    const link = (part: string) => document.querySelector(`[data-kit-rooms] a[href$="part=${part}"]`) as HTMLElement;
+    fireEvent.click(link("deliveries"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("cp-deliveries-h"));
+    fireEvent.click(link("lots"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("cp-lots-h"));
+    fireEvent.click(link("settings"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("cp-settings-h"));
+    // A tally opens the shortlist, and lands on its heading.
+    fireEvent.click(document.querySelector('[data-crowdpool-tally-line="shortlisted"]')!.closest(".kit-tile-door")!);
+    await waitFor(() => expect(document.activeElement?.id).toBe("cp-shortlist-h"));
+    // The currency's door names its own field, which takes focus instead of the heading.
+    cleanup();
+    const b = fixtureBoard();
+    room({ ...b, settings: { ...b.settings, currency: "" } }, "shortlist");
+    const door = within(document.querySelector("[data-crowdpool-no-currency]") as HTMLElement).getByRole("button");
+    fireEvent.click(door);
+    await waitFor(() => expect(document.activeElement?.id).toBe("cp-field-currency"));
   });
 });

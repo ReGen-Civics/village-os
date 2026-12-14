@@ -23,14 +23,23 @@ import type { ChaseKey, TallyKey } from "./CrowdpoolFigures";
 import { dayText } from "./storeWords";
 
 /**
- * A moment written in the village's zone, with the zone named (research REC-41: read from anywhere, a date reads the
- * same and names the village's zone). PURE.
+ * The place a zone is named for, as a person says it: "Costa Rica" from "America/Costa_Rica" (the coordinator's walk 2,
+ * W11: the member pages' own rule, MEMBER's `zonePlace`, so both sides name the village's zone the same way). PURE.
+ */
+export function zonePlace(zone: string): string {
+  const last = (zone || "UTC").split("/").pop() || "UTC";
+  return last.replace(/_/g, " ");
+}
+
+/**
+ * A moment written in the village's zone, with the zone named by its place (research REC-41: read from anywhere, a
+ * date reads the same and names the village's zone; W11: "Costa Rica", never the database name). PURE.
  */
 export function whenText(iso: string, timeZone: string, locale = "en"): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   try {
-    return `${d.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone })} (${timeZone})`;
+    return `${d.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone })} (${zonePlace(timeZone)})`;
   } catch {
     return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
   }

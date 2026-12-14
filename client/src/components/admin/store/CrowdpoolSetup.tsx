@@ -336,7 +336,7 @@ export function SettingsPart(props: PartProps) {
   };
   return (
     <section className="space-y-6" aria-labelledby="cp-settings-h" data-crowdpool-settings="">
-      <h3 id="cp-settings-h" className="font-display text-xl text-card-foreground">{t({ message: "Settings and targets", context: "the Store, Crowdpool: a section" })}</h3>
+      <h3 id="cp-settings-h" tabIndex={-1} className="font-display text-xl text-card-foreground">{t({ message: "Settings and targets", context: "the Store, Crowdpool: a section" })}</h3>
 
       <LaunchChecklist {...props} />
 
