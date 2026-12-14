@@ -284,8 +284,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
       const kept = (own?.extras ?? []).filter((x) => x.roleId !== roleId && form.roles.some((r) => r.id === x.roleId)).map((x) => ({ roleId: x.roleId, terms: { answers: {}, commitmentPct: x.terms.commitmentPct, payAsk: x.terms.payAsk, paySplit: splitOfDraft(x.terms.paySplit) } }));
       if (kept.length) setExtras((now) => [...kept, ...now.filter((x) => !kept.some((k) => k.roleId === x.roleId))].slice(0, OPEN_APPLY_ROLES - 1));
       setRampUp(d.rampUp); setPieceSuggestions(d.pieceSuggestions);
-      // A sent application being changed keeps its own time zone, blank when it never had one: the browser's guess would be a change they never made.
-      setPractical((p) => ({ timeZone: editing ? d.practical.timeZone : d.practical.timeZone || p.timeZone, windows: d.practical.windows, earliestStart: d.practical.earliestStart }));
+      setPractical((p) => ({ timeZone: editing ? d.practical.timeZone : d.practical.timeZone || p.timeZone, windows: d.practical.windows, earliestStart: d.practical.earliestStart })); // an edit keeps its own zone, blank when it had none (14 Dec 2026)
       setStone(d.step);
       setReached(d.reached);
       setRestored(server ? "server" : own ? "draft" : "carry");
