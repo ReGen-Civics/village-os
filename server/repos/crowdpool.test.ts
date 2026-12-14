@@ -287,16 +287,21 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(rec.committedAt).toBe(first.toISOString());
   });
 
-  it("delivered is the sum of confirmed delivery rows only", async () => {
+  it("delivered is the sum of confirmed delivery rows only, and a reversed one counts for nothing (K38)", async () => {
     const campaignId = await lotCampaign(pool);
     const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" }), cash(5, { id: "c1" })] } });
     const ins = "INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `confirmed_at`) VALUES (?, ?, ?, ?, ?, ?)";
     await pool.query(ins, ["d1", id, "g1", "2027-01-01", 400, new Date()]); // module-review-ok: fixture SQL, FLOW writes deliveries
     await pool.query(ins, ["d2", id, "g1", "2027-02-01", 300, new Date()]); // module-review-ok: fixture SQL
     await pool.query(ins, ["d3", id, "g1", "2027-03-01", 999, null]); // module-review-ok: fixture SQL, said but not confirmed
+    // K38: a confirmed row FLOW set aside as reversed (its money_in record reversed) counts for nothing, read off the
+    // real JSON column; a hold that is not `reversed` leaves the row counted.
+    const held = "INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `confirmed_at`, `holds_json`) VALUES (?, ?, ?, ?, ?, ?, ?)";
+    await pool.query(held, ["d4", id, "g1", "2027-04-01", 5000, new Date(), JSON.stringify(["reversed", "differs:rate"])]); // module-review-ok: fixture SQL, FLOW's recordReversed mark
+    await pool.query(held, ["d5", id, "c1", "2027-04-01", 200, new Date(), JSON.stringify(["legal-ruling"])]); // module-review-ok: fixture SQL, a hold that still counts
     const rec = (await offerById(pool, id))!;
     expect(rec.offer.parts.find((p) => p.id === "g1")?.deliveredMinor).toBe(700);
-    expect(rec.offer.parts.find((p) => p.id === "c1")?.deliveredMinor).toBe(0);
+    expect(rec.offer.parts.find((p) => p.id === "c1")?.deliveredMinor).toBe(200);
   });
 
   it("one interest row per address per campaign", async () => {

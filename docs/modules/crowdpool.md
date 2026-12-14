@@ -29,7 +29,11 @@ thing is worth) and SCHEDULES (what falls due when), never a balance: what a per
 only in the ledger and in `money_in`. All SQL is in `server/repos/crowdpool.ts` (campaigns,
 lots, needs, interest, agreement versions, updates) and `server/repos/crowdpoolOffers.ts`
 (offers, holders, parts, the log, delivered read from confirmed delivery rows, and
-`forgetCrowdpoolPerson`).
+`forgetCrowdpoolPerson`). K38: a confirmed delivery whose money_in record was reversed counts in no
+delivered figure, admin or public. Lane FLOW marks it by writing the hold `reversed` into its
+`holds_json` (K36 c), and the store leaves a row so marked out of the part's `deliveredMinor`
+(`deliveryCounts`), on which the Delivered tally and every delivered value are built. It stays
+confirmed, and FLOW keeps it out of the chase.
 
 - A campaign reads back as the contract's `CampaignSettings` plus `ValueTable` (contract v1.2),
   so a route runs the contract on exactly what is stored. `settings.lots` holds every lot with
