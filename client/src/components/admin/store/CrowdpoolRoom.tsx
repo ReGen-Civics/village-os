@@ -31,6 +31,7 @@ import { BTN_SECONDARY, CARD, CHIP_SOFT, H2, HINT, LABEL, LEDE, LINK_DOOR } from
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { ModuleOff } from "./ModuleOffNote";
 import { openAddress } from "./openAddress";
+import { heldCapabilities } from "@/lib/myCapabilities";
 import {
   CROWDPOOL_ROUTES,
   getJson,
@@ -53,6 +54,7 @@ import { SettingsPart, StartCampaign } from "./CrowdpoolSetup";
 import { LotsPart } from "./CrowdpoolLots";
 import { ConfirmPart, OffersPart, ShortlistPart } from "./CrowdpoolBoard";
 import { DeliveriesPart, SharePart } from "./CrowdpoolDelivery";
+import { SecondKeyDoor } from "./CrowdpoolSecondKey";
 import type { OpenPlaceCash } from "@shared/crowdpool/tally";
 import "./CrowdpoolRoom.css";
 
@@ -158,6 +160,8 @@ function Campaigns({ token, params }: { token: string; params: Readonly<Record<s
   const { t } = useLingui();
   const [list, again] = useGot(CROWDPOOL_ROUTES.campaigns, token, isCampaignList);
   const [chosen, setChosen] = useState<string | null>(params.id ?? null);
+  // K43: a reader the room refuses may still hold the second key's power; FLOW's read says whether anything waits for them.
+  if (list.phase === "refused") return <SecondKeyDoor token={token} refused={<NotReady got={list} what={t({ message: "The campaigns", context: "the Store, Crowdpool: what is being read" })} again={again} />} />;
   if (list.phase !== "ready") return <NotReady got={list} what={t({ message: "The campaigns", context: "the Store, Crowdpool: what is being read" })} again={again} />;
   const campaigns = list.body.campaigns;
   if (campaigns.length === 0) return <StartCampaign token={token} onStarted={again} />;
@@ -192,6 +196,17 @@ function Board({ token, campaignId, firstPart }: { token: string; campaignId: st
   const [variables, again4] = useGot(CROWDPOOL_ROUTES.variables, token, isVariables);
   const [cash, again5] = useGot(CROWDPOOL_ROUTES.cashTokens, token, isCashTokens);
   const [roles] = useGot(CROWDPOOL_ROUTES.roles, token, isRoleMarks);
+  // K42: the viewer's own keys, read once a session (`heldCapabilities`); null when they could not be read.
+  const [held, setHeld] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    let live = true;
+    void heldCapabilities().then((h) => {
+      if (live) setHeld(h);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const reload = useCallback(() => {
     again1();
     again2();
@@ -208,8 +223,9 @@ function Board({ token, campaignId, firstPart }: { token: string; campaignId: st
       cashTokens: cash.phase === "ready" ? cash.body : null,
       now: new Date(),
       roles: roles.phase === "ready" ? roles.body.roles : null,
+      held,
     });
-  }, [read, board, deliveries, profile, variables, cash, roles]);
+  }, [read, board, deliveries, profile, variables, cash, roles, held]);
   if (read.phase !== "ready") return <NotReady got={read} what={t({ message: "The campaign", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
   if (board.phase !== "ready") return <NotReady got={board} what={t({ message: "The offers", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
   if (!room) return null;

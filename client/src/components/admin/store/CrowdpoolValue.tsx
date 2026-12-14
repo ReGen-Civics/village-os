@@ -21,7 +21,7 @@ import { BTN_SECONDARY, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { Offer, OfferPart, OfferState, ValueTable } from "@shared/crowdpool/model";
 import type { RefusalCode } from "@shared/crowdpool/checks";
 import { inTier } from "@shared/crowdpool/states";
-import { agreedValueCeiling, needsValuation, partCounts } from "@shared/crowdpool/value";
+import { agreedValueCeiling, needsValuation, partCounts, partValue } from "@shared/crowdpool/value";
 import { agreePart, type BoardRead, type Pressed } from "./CrowdpoolApi";
 import { toMinor } from "./CrowdpoolSetup";
 import type { CrowdpoolWords } from "./CrowdpoolWords";
@@ -103,6 +103,8 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
   const facts = board.facts.find((f) => f.offerId === offer.id);
   const unverified = (facts?.unverified.length ?? 0) > 0;
   const awaits = addOnAwaitsValuation(offer, part.id, board.settings, board.table);
+  // K41 a: an add-on may be valued 0 while it waits, and is never accepted at 0: Accept waits for a figure above 0.
+  const valuedZero = !awaits && partValue(part, board.settings, board.table).valueMinor === 0;
   const kindWord = w.part[part.kind];
   // K35: an answer moves the offer's value version, so before the confirm a yes on the offer as read before is refused.
   // It emits ENGINE's `add-on-answered` (never `offer-value-changed`), and FLOW emails the person the answer in every
@@ -142,6 +144,11 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
       <p className="text-sm text-foreground">
         {t({ message: `${kindWord}: an add-on, waiting for a steward's answer. It counts toward the offer once accepted, and toward nothing if declined.`, context: "the Store, Crowdpool: a pending add-on (REC-18)" })}
       </p>
+      {valuedZero ? (
+        <p className={HINT} data-crowdpool-addon-zero={part.id}>
+          {t({ message: "Its value is 0, so it is not accepted. Agree a figure above 0 first, or decline it.", context: "the Store, Crowdpool: an add-on valued 0 is never accepted (K41 a)" })}
+        </p>
+      ) : null}
       {awaits ? (
         <p className={HINT} data-crowdpool-addon-awaits={part.id}>
           {t({ message: "Agree its value first. An add-on is accepted only once its value is agreed.", context: "the Store, Crowdpool: an add-on awaiting valuation (K35)" })}
@@ -159,7 +166,7 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
             told={told}
             line={t({ message: "Accepts the add-on. The person is emailed.", context: "the Store, Crowdpool: accepting an add-on, one line (K35)" })}
           >
-            <button type="button" className={BTN_SECONDARY} disabled={busy || awaits} onClick={() => void answer("accepted")} data-crowdpool-addon-press="accepted">
+            <button type="button" className={BTN_SECONDARY} disabled={busy || awaits || valuedZero} onClick={() => void answer("accepted")} data-crowdpool-addon-press="accepted">
               {t({ message: "Accept the add-on", context: "the Store, Crowdpool: a button (REC-18)" })}
             </button>
           </KitAct>
@@ -198,9 +205,10 @@ function PartValueBox({ token, board, w, reload, offer, part }: { token: string;
   const you = board.you.id;
   const max = ceiling.ceilingMinor!;
   const minor = toMinor(text, board.settings.currency);
-  // K39 d (the coordinator, 14 Dec 2026): once the offer is accepted, 0 on a part that counts is a clear, which ENGINE
-  // refuses (`VALUE_REQUIRED_AFTER_ACCEPT`), so the box holds it back before the press.
-  const zeroRefused = offer.state === "accepted" && partCounts(part) && minor === 0;
+  // K41 a (the coordinator, 14 Dec 2026; K39 d before it): nothing that counts is worth 0, in any state. A part that
+  // counts (a core part, or an accepted add-on) is never agreed at 0, so the box holds 0 back before the press; a waiting
+  // add-on may still be valued 0, and a part worth nothing is declined or taken out instead.
+  const zeroRefused = partCounts(part) && minor === 0;
   const fits = minor !== null && Number.isFinite(minor) && minor >= 0 && minor <= max && !zeroRefused;
   const kindWord = w.part[part.kind];
   // K35 a: before the confirm, a value that changes (agreed, or a second key landing a proposed one) emails the person.
@@ -280,7 +288,7 @@ function PartValueBox({ token, board, w, reload, offer, part }: { token: string;
           </KitAct>
           {zeroRefused ? (
             <p className="w-full text-sm text-destructive" role="alert" data-crowdpool-part-value-zero={part.id}>
-              {t({ message: "Above 0: this offer is accepted, and the person's yes needs every part it counts valued.", context: "the Store, Crowdpool: 0 on a counted part after acceptance (K39 d)" })}
+              {t({ message: "Above 0: a part that counts is never valued at 0. If it is worth nothing, the person takes it out of the offer.", context: "the Store, Crowdpool: 0 on a part that counts, in any state (K41 a)" })}
             </p>
           ) : text.trim() !== "" && !fits ? (
             <p className="w-full text-sm text-destructive" role="alert" data-crowdpool-part-value-over={part.id}>

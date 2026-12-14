@@ -49,6 +49,8 @@ export const CROWDPOOL_ROUTES = {
   roleSeats: (offerId: string) => `/admin/crowdpool/offers/${c(offerId)}/role-seats`,
   /** ECON's money_in steward doors (`server/routes/crowdpoolMoneyIn.ts`). */
   moneyInDebts: "/admin/crowdpool/money-in/debts",
+  /** K43 a (FLOW): the money records waiting for the viewer's second key, behind `cash.pay` alone. */
+  secondKeyWaits: "/admin/crowdpool/second-key-waits",
   /** One record as its stewards see it, a waiting first press included (ECON `8fe41d58`). */
   moneyInOne: (recordId: string) => `/admin/crowdpool/money-in/${c(recordId)}`,
   moneyIn: (recordId: string, act: MoneyInAct) => `/admin/crowdpool/money-in/${c(recordId)}/${act}`,
@@ -263,6 +265,11 @@ export interface DeliveryRow {
   /** The day it arrived (K8, `received_on`), and the moment its units issued. */
   receivedOn: string | null;
   issuedAt: string | null;
+  /**
+   * K41 c: the money-in records this delivery had before, ended declined or disowned, oldest first, so a delivery recorded
+   * again keeps its earlier record in view. As the room asked FLOW for it; absent until FLOW serves it.
+   */
+  earlierMoneyIn?: Array<{ id: string; status: string; recordedBy?: string | null }> | null;
   /**
    * K35 d, as FLOW serves it: when money in answered this delivery's ask with its FIRST record as a duplicate, the
    * facts it named in `differs` (money in's own names, `MONEY_IN_FACTS`). The first record's figures are the
@@ -547,7 +554,12 @@ export interface BoardRead {
   today: string;
   /** ENGINE's board asks `acceptAll` with no comment window; the room asks it the same way. */
   commentWindowOpen: boolean;
-  you: { id: string | null };
+  /**
+   * Who is reading. K42: `cashPay` says whether they hold `cash.pay`, the second key's power, read from their own keys
+   * (`/api/me/capabilities`); null or absent when those could not be read, and then nothing is hidden: every route still
+   * guards itself.
+   */
+  you: { id: string | null; cashPay?: boolean | null };
   dials: { cashTokensOn: boolean | null; cashVoicePct: number | null; heldRecords: number | null; heldUnits: number | null; campaignHeld: { records: number; units: number } | null };
   /** Walk 3 (W18): each role's name by its id, from ROLES' list; absent or null until it is read. */
   roleNames?: Record<string, string> | null;
@@ -583,7 +595,7 @@ export function dialFrom(body: unknown, key: string): unknown {
 export function roomReadOf(
   read: CampaignRead,
   board: EngineBoard,
-  extra: { deliveries: DeliveryRow[] | null; youId: string | null; variables: unknown; cashTokens: CashTokens | null; now: Date; roles?: RoleMarkRow[] | null },
+  extra: { deliveries: DeliveryRow[] | null; youId: string | null; variables: unknown; cashTokens: CashTokens | null; now: Date; roles?: RoleMarkRow[] | null; held?: ReadonlySet<string> | null },
 ): BoardRead {
   const rec = read.campaign;
   const zone = read.timeZone && read.timeZone.trim() ? read.timeZone : null;
@@ -643,7 +655,8 @@ export function roomReadOf(
     updates: read.updates,
     today: read.today ?? dayIn(zone ?? "UTC", extra.now),
     commentWindowOpen: false,
-    you: { id: extra.youId },
+    // K42: whether the viewer holds `cash.pay`, the second key's power, from their own keys; null when they could not be read.
+    you: { id: extra.youId, cashPay: extra.held ? extra.held.has("cash.pay") : null },
     dials: {
       cashTokensOn: extra.cashTokens ? extra.cashTokens.on : cashOn === undefined ? null : cashOn === true || String(cashOn) === "true",
       cashVoicePct: voice === undefined || voice === null || !Number.isFinite(Number(voice)) ? null : Number(voice),
@@ -714,6 +727,31 @@ export const isCampaignRead = (b: unknown): b is CampaignRead => isObj(b) && isO
 export const isEngineBoard = (b: unknown): b is EngineBoard => isObj(b) && Array.isArray(b.offers);
 export const isOfferWithLog = (b: unknown): b is StewardOffer & { log: OfferEvent[] } => isObj(b) && isObj(b.offer) && Array.isArray(b.log);
 export const isDeliveries = (b: unknown): b is { deliveries: DeliveryRow[] } => isObj(b) && Array.isArray(b.deliveries);
+
+/**
+ * K43 a: one money record waiting for a second key, as FLOW's `cash.pay`-gated read serves it (FLOW, 14 Dec 2026): only
+ * what the signer needs, and only records whose person has said yes (money in's `awaiting_signoff`). FLOW leaves out the
+ * caller's own (recorded by them, paying them, or naming them). No fingerprint: that is the person's own confirmation,
+ * which money in keeps from every steward read and neither press takes.
+ */
+export interface SecondKeyWait {
+  deliveryId: string;
+  moneyInId: string;
+  campaignId: string;
+  campaignTitle: string;
+  /** The person it pays, by the name a steward reads; null when none is on record. */
+  person: string | null;
+  /** The part's kind (the contract's `PartKind`), and the person's own word for goods ("tractor"). */
+  kind: string;
+  unit?: string | null;
+  amountMinor: number;
+  currency: string;
+  /** The day it arrived, YYYY-MM-DD. */
+  receivedOn: string | null;
+  /** Who gave the first key. */
+  recordedByName: string | null;
+}
+export const isSecondKeyWaits = (b: unknown): b is { waiting: SecondKeyWait[] } => isObj(b) && Array.isArray(b.waiting);
 export const isProfile = (b: unknown): b is { id: string | number } => isObj(b) && (typeof b.id === "string" || typeof b.id === "number");
 export const isVariables = (b: unknown): b is { categories: unknown[] } => isObj(b) && Array.isArray(b.categories);
 export const isCashTokens = (b: unknown): b is CashTokens => isObj(b) && typeof b.on === "boolean" && typeof b.heldRecords === "number";

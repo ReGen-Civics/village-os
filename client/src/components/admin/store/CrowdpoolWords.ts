@@ -347,6 +347,8 @@ export function useCrowdpoolWords(currency: string) {
       NO_CATEGORY: t({ message: "That category is not in this campaign any more. Read the lots again.", context: "the Store, Crowdpool: a press refused (K34)" }),
       BAD_DESCRIPTION: t({ message: "The description was refused as it stands. Read it again, and write prices and dates in words.", context: "the Store, Crowdpool: a press refused (K34)" }),
       VALUE_LOCKED_AT_CONFIRM: t({ message: "Its person confirmed against these values, so they hold. A change is a new offer, or an add-on valued on its own.", context: "the Store, Crowdpool: a press refused (K32)" }),
+      VALUE_ZERO_CORE_PART: t({ message: "A part that counts is never valued at 0, so nothing changed. If it is worth nothing, the person takes it out of the offer.", context: "the Store, Crowdpool: a press refused, 0 on a core part (K41 a)" }),
+      VALUE_ZERO_ADD_ON: t({ message: "The add-on was not accepted: its value is 0. An add-on worth nothing is declined, never accepted.", context: "the Store, Crowdpool: a press refused, an add-on accepted at 0 (K41 a)" }),
       VALUE_REQUIRED_AFTER_ACCEPT: t({ message: "This offer is accepted, so a value it counts can be changed to another figure above 0, and never emptied or set to 0: the person's yes needs every part valued. Nothing changed.", context: "the Store, Crowdpool: a press refused, a value cleared after acceptance (K36 b)" }),
       NO_OFFER: t({ message: "That offer is not on record any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       NOT_FOUND: t({ message: "That record is not on file any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
