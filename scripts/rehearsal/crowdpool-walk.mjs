@@ -337,8 +337,13 @@ export function showsWhole(text, minor, currency, round = "down") {
   return whole && !exact;
 }
 
-/** W21: a figure the way FLOW's letters write it (`letterMoney`): whole units, rounded down since K40. Pure. */
+/**
+ * W21: a figure the way FLOW's letters write it (`letterMoney`): whole units, rounded down since K40; a figure above 0
+ * and under one whole unit with its cents, so nothing that counts reads "0" (K44 b). Pure.
+ */
 export function letterMoneyLike(minor, currency, lang = "en") {
+  const scale = 10 ** minorDigitsOf(currency);
+  if (Number.isFinite(minor) && minor > 0 && minor < scale) return exactMoney(minor, currency, lang);
   return wholeMoney(minor, currency, lang, "down");
 }
 
@@ -382,8 +387,12 @@ export function roleWorthOf(view) {
 export function namesTheMove(m, word, fromMinor, toMinor, currency) {
   const words = squash(plainOf(m));
   if (!words.toLowerCase().includes(String(word).toLowerCase())) return false;
-  const en = squash(`${letterMoneyLike(fromMinor, currency, "en")} to ${letterMoneyLike(toMinor, currency, "en")}`);
-  const es = squash(`${letterMoneyLike(fromMinor, currency, "es")} a ${letterMoneyLike(toMinor, currency, "es")}`);
+  // K41 b: a move inside one whole unit is written with both figures' cents, or it would read as no move at all.
+  const scale = 10 ** minorDigitsOf(currency);
+  const oneUnit = Math.floor(fromMinor / scale) === Math.floor(toMinor / scale);
+  const fig = (m, lang) => (oneUnit ? exactMoney(m, currency, lang) : letterMoneyLike(m, currency, lang));
+  const en = squash(`${fig(fromMinor, "en")} to ${fig(toMinor, "en")}`);
+  const es = squash(`${fig(fromMinor, "es")} a ${fig(toMinor, "es")}`);
   return words.includes(en) || words.includes(es);
 }
 
@@ -518,6 +527,16 @@ export function sameDay(value, day) {
 async function secondKeyWaitsAs(ctx, who, v = ctx.v) {
   const r = await caller(v.base, 232)("GET", "/api/admin/crowdpool/second-key-waits", undefined, who.token);
   return { status: r.status, waiting: Array.isArray(r.json?.waiting) ? r.json.waiting : null, text: r.text };
+}
+
+/**
+ * K44 c: money_in's reverse still asks crowdpool.manage (the route's gate) and cash.pay (its own check), as decline did
+ * before K42. The rehearsal's cast splits the two (Sol records, Tess signs off), so the admin seats Tess in the
+ * stewards' role for that one press and takes her out again. Returns the role route's status.
+ */
+async function seatSigner(ctx, action, v = ctx.v) {
+  if (!v.roles?.steward) return null;
+  return (await caller(v.base, 233)("POST", `/api/admin/roles/${encodeURIComponent(v.roles.steward)}/holders`, { userId: v.people.signer.id, action }, v.people.admin.token)).status;
 }
 
 /** The campaign as a signed-in member reads it (the public projection behind the gate). */
@@ -872,6 +891,23 @@ async function journeyA(ctx) {
       expect(state === null || state === "draft", "the refused offer left draft", state);
       expect(offeredBefore === offeredAfter, "the offered tally moved", { offeredBefore, offeredAfter });
       return { evidence: { state, offeredBefore, offeredAfter } };
+    });
+
+    // K44 (a): a draft may hold cash of 0 while the person writes it; it is never sent so.
+    await j.step("a draft may hold cash of 0, and sending it is refused CASH_AMOUNT_ZERO (K44 a)", { expected: "a draft with a role and cash of 0 is kept (201, a draft); sending it answers 422 CASH_AMOUNT_ZERO naming the cash part, and it stays a draft", route: "POST /api/crowdpool/village/:slug/offers; POST /api/crowdpool/offers/:id/submit", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts submit (cashAtZero)", independent: true }, async () => {
+      const cats = (await publicRead(ctx, who.token)).json?.categories ?? [];
+      const cat = cats[0]?.id ?? cats[0]?.categoryId;
+      const role = bandedRole(ctx, 0);
+      expect(cat && role, "no category or role to write a draft with", { cat: cat ?? null, role: role?.roleId ?? null });
+      const r = await makeOffer(ctx, who, offerBody({ place: lotPlace(cat), parts: [rolePart("r1", role.roleId, role.commitmentMin ?? 30, Math.max(1, ctx.v.settings?.minRoleYears ?? 1)), cashPart("c0", 0)] }), { submit: false });
+      const drafted = r.create.status === 201 && r.id ? await stateOf(ctx, who, r.id) : null;
+      expect(drafted === "draft", "a draft holding cash of 0 was not kept", { status: r.create.status, codes: codesOf(r.create) });
+      const sent = await caller(ctx.v.base, 234)("POST", R.submit(encodeURIComponent(r.id)), {}, who.token);
+      const state = await stateOf(ctx, who, r.id);
+      expect(sent.status === 422 && codesOf(sent).includes("CASH_AMOUNT_ZERO") && (sent.json?.parts ?? []).includes("c0") && state === "draft", "an offer with cash of 0 was sent, or refused for another reason", { status: sent.status, codes: codesOf(sent), parts: sent.json?.parts ?? null, state });
+      // The draft is taken away again, so it never stands among this person's offers.
+      const gone = (await caller(ctx.v.base, 234)("POST", R.withdraw(encodeURIComponent(r.id)), {}, who.token)).status;
+      return { evidence: { draft: r.id, status: sent.status, codes: codesOf(sent), parts: sent.json?.parts ?? null, withdrawn: gone } };
     });
   } finally {
     await j.close();
@@ -1897,6 +1933,30 @@ async function journeyBAfter(ctx) {
       return { evidence: { lot: lot.id, category: cat.id, minimum: cat.minimumMinor, raisedTo: raised, read: view.confirmCheck, codes: codesOf(r), state, restored: restored.status, after: again.confirmCheck } };
     });
 
+    // K44 (b): a figure above 0 and under one whole unit is written with its cents; nothing that counts reads "0".
+    await j.step("a value under one whole unit reads with its cents in its letter, never $0 (K44 b)", { expected: "the steward moves the tractor to $0.50 on the accepted offer; the person's value letter names it 'Your tractor: $20,000 to $0.50' and never '$0'; the value is put back", surface: "mail value-changed", lane: "FLOW", file: "server/lib/crowdpoolMail.ts letterMoney (K44 b)", independent: true }, async () => {
+      const st = ctx.people.steward;
+      const id = encodeURIComponent(ctx.offers.mixed);
+      const m = ctx.b.k35;
+      expect(m, "K35's step moved no value, so no part's figure is known to move");
+      const currency = ctx.v.settings?.currency ?? "USD";
+      const offer = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? null;
+      const part = (offer?.parts ?? []).find((p) => p.id === m.part);
+      expect(offer?.state === "accepted" && part?.agreedValueMinor === m.from, "the offer is not accepted with the tractor at its figure", { state: offer?.state ?? null, agreed: part?.agreedValueMinor ?? null, want: m.from });
+      const under = 50;
+      const before = lettersOf(mailTo(ctx.v.outbox, who.email), "value-changed").length;
+      const down = await call("POST", R.admin.agree(id, encodeURIComponent(m.part)), { valueMinor: under }, st.token);
+      const letters = await lettersTo(ctx.v, who.email, "value-changed", { atLeast: before + 1 });
+      const back = await call("POST", R.admin.agree(id, encodeURIComponent(m.part)), { valueMinor: m.from }, st.token);
+      await lettersTo(ctx.v, who.email, "value-changed", { atLeast: before + 2 });
+      const told = letters.slice(before).find((l) => namesTheMove(l, m.word, m.from, under, currency)) ?? null;
+      expect(down.status === 200, "the steward could not move the tractor to a figure under one unit", { status: down.status, codes: codesOf(down) });
+      expect(told, "no letter names the move to a figure under one unit with its cents", { want: `${letterMoneyLike(m.from, currency)} to ${letterMoneyLike(under, currency)}`, lines: letters.slice(before).map((l) => aroundWord(l, m.word)) });
+      expect(!/\$0(?![.,]\d)/.test(squash(plainOf(told))), "the letter reads $0 for a part that counts", { line: aroundWord(told, m.word) });
+      expect(back.status === 200, "the tractor's value could not be put back before the yes", { status: back.status, codes: codesOf(back) });
+      return { evidence: { letter: told.file, line: aroundWord(told, m.word) } };
+    });
+
     const publicBefore = (await publicRead(ctx, ctx.people.rolesOnly.token)).json?.tally?.confirmed ?? null;
     await j.step("confirming records the agreement by id and hash (Q20)", { expected: "confirmed, with the agreement's id and hash recorded", route: "POST /api/crowdpool/offers/:id/confirm", file: "server/routes/crowdpoolVillage.ts confirm; server/index.ts mount (createTaggedApplication); ROLES' server/lib/crowdpoolRoles.ts signature" }, async () => {
       agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
@@ -2380,6 +2440,50 @@ async function journeyBAfter(ctx) {
       expect(Number(issued) - Number(unitsBefore) === want && Number(after) === Number(issued), "the record made after the decline did not issue exactly once", { before: unitsBefore, afterKey: issued, afterSecondIssuePress: after, want, pressedIssue, extraPress: extra.status });
       expect(historyHolds(last?.earlierMoneyIn, [[k.first, "disowned"], [k.second, "declined"]]), "the delivery's history does not keep both ended records, in order", { earlierMoneyIn: last?.earlierMoneyIn ?? null });
       return { evidence: { records: [k.first, k.second, k.third], third: await moneyInStatus(ctx, k.third), units: { before: unitsBefore, after }, earlierMoneyIn: last.earlierMoneyIn } };
+    });
+
+    // K44 (c): K41 c covers a REVERSED record too. The first instalment's issued record is reversed (the money never
+    // arrived), the steward records it again, and the new record issues in full, once; the reversal's debt stays old.
+    await j.step("a reversed record's delivery is recorded again, and the new record issues once (K44 c)", { expected: "a cash key holder reverses the first instalment's issued record with a reason (Tess, seated as a steward for that press: reverse still asks crowdpool.manage and cash.pay); the steward records the instalment again; the person says yes and the second key lands; the units rise by exactly the instalment, once, a second issue press adding nothing; the history holds the reversed record", route: "POST /api/admin/crowdpool/money-in/:id/reverse; POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key,issue}; POST /api/crowdpool/deliveries/:id/yes", lane: "FLOW", file: "server/lib/crowdpoolDelivery.ts mayRecordAgain (reversed); ECON server/lib/moneyIn.ts reverseMoneyIn", independent: true }, async () => {
+      const d = ctx.b.cashDelivery;
+      const old = d?.moneyInId ?? null;
+      const was = old ? await moneyInStatus(ctx, old) : null;
+      expect(old && was === "issued", "the first instalment's record has not issued, so a reversal cannot be shown", { record: old, status: was });
+      const unitsIssued = await unitsOf();
+      const seated = await seatSigner(ctx, "add");
+      let rev = null;
+      let unseated = null;
+      try {
+        rev = await call("POST", `/api/admin/crowdpool/money-in/${encodeURIComponent(old)}/reverse`, { reason: "The money never arrived (walk K44 c, TEST DATA)." }, ctx.people.signer.token);
+      } finally {
+        unseated = await seatSigner(ctx, "remove");
+      }
+      const reversed = await moneyInStatus(ctx, old, "reversed");
+      expect(rev.status < 300 && reversed === "reversed", "the first instalment's record could not be reversed", { status: rev.status, body: rev.json ?? rev.text.slice(0, 160), moneyIn: reversed, seated, unseated });
+      const unitsBefore = await unitsOf();
+      const id = encodeURIComponent(d.id);
+      const again = await call("POST", R.admin.delivery(id, "confirm"), { receivedOn: civil(Date.now() - DAY), channel: "bank" }, steward.token);
+      const row = await deliveryRow(ctx, ctx.offers.mixed, d.id);
+      const fresh = row?.moneyInId && row.moneyInId !== old ? row.moneyInId : null;
+      expect(again.status < 300 && fresh, "the delivery could not be recorded again after its record was reversed", { status: again.status, codes: codesOf(again), moneyInId: row?.moneyInId ?? null });
+      const yes = await yesToRecord(ctx, who, ctx.offers.mixed, d.id, fresh);
+      expect(yes.status === "awaiting_signoff", "the person's yes to the record made after the reversal did not bring it to its second key", yes);
+      const key = await secondKeyAs(ctx, d.id);
+      expect(key.r.status < 300, "the second key on the record made after the reversal was refused", { status: key.r.status, codes: codesOf(key.r), honest: key.honest, fallback: key.fallback });
+      const want = (ctx.b.cashMinor / 2 / 100) * (ctx.v.settings?.tokensPerUnit ?? 1);
+      let issued = await unitsOf();
+      let pressedIssue = false;
+      if (Number(issued) - Number(unitsBefore) !== want) {
+        await call("POST", R.admin.delivery(id, "issue"), {}, steward.token);
+        pressedIssue = true;
+        issued = await unitsOf();
+      }
+      const extra = await call("POST", R.admin.delivery(id, "issue"), {}, steward.token);
+      const after = await unitsOf();
+      const last = await deliveryRow(ctx, ctx.offers.mixed, d.id);
+      expect(Number(issued) - Number(unitsBefore) === want && Number(after) === Number(issued), "the record made after the reversal did not issue exactly once", { beforeRecord: unitsBefore, afterKey: issued, afterSecondIssuePress: after, want, pressedIssue, extraPress: extra.status });
+      expect(historyHolds(last?.earlierMoneyIn, [[old, "reversed"]]), "the delivery's history does not keep the reversed record", { earlierMoneyIn: last?.earlierMoneyIn ?? null });
+      return { evidence: { reversed: old, fresh, freshStatus: await moneyInStatus(ctx, fresh), units: { issued: unitsIssued, afterReverse: unitsBefore, after }, earlierMoneyIn: last.earlierMoneyIn, seated, unseated } };
     });
 
     // K35 (b) and FLOW's add-on letter (5eae769b): last in B, so the added part never changes the deliveries B counted.
