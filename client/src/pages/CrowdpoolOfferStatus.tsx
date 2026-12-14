@@ -27,7 +27,7 @@ import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/c
 import OfferSummary, { NameField, partTitle } from "@/components/crowdpool/OfferSummary";
 import { moneyMinor, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
-import { deliveryStateWord, leaseWords, offerStateWords, rankWord, refusalWords, routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
+import { deliveryStateWord, leaseWords, offerStateWords, rankWord, refusalWords, routeCodeOf, routeWordsFor } from "@/components/crowdpool/words";
 
 /** The private link's token the submit handed back, kept for this tab (CrowdpoolOffer.tsx). */
 function sessionToken(id: string): string | null {
@@ -139,10 +139,12 @@ export default function CrowdpoolOfferStatus() {
       if (r.ok) setAttempt((n) => n + 1);
       else {
         const code = routeCodeOf(r.refusal?.error);
-        setActError(code ? routeCodeWords(i18n, code) : t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
-        // K35 a: a steward changed a value since this page read the offer. Read it again, so the person sees the new
-        // values and the next confirm carries their new version; the sentence stays until the next press.
-        if (code === "OFFER_CHANGED") setAttempt((n) => n + 1);
+        const field = r.refusal?.field ?? null;
+        setActError(code ? routeWordsFor(i18n, code, field) : t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
+        // K35 a: a steward changed a value since this page read the offer, or the read carried no version. Read it
+        // again, so the person sees the values as they stand and the next confirm carries their version; the sentence
+        // stays until the next press.
+        if (code === "OFFER_CHANGED" || (code === "BAD_BODY" && field === "valueVersion")) setAttempt((n) => n + 1);
       }
     } finally {
       setBusy(false);
@@ -285,6 +287,7 @@ export default function CrowdpoolOfferStatus() {
                     })
                   }
                   data-confirm-button=""
+                  data-value-version={read.valueVersion ?? ""}
                 >
                   {t({ message: "Confirm my place", context: "crowdpool status: confirm, research section 13" })}
                 </button>

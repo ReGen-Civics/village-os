@@ -2065,3 +2065,8 @@ msgstr "Me uno a esta aldea como parte de quienes la cofundan. Seré parte de la
 msgctxt "crowdpool status: server answer, a steward changed a value before the confirm, K35 a"
 msgid "A steward changed a value on your offer since this page opened. Your offer below now shows it. Read it again, then confirm."
 msgstr "Un custodio cambió un valor de su oferta desde que se abrió esta página. Su oferta, más abajo, ya lo muestra. Léala de nuevo y luego confirme."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, K35 a (ENGINE f04d6221)
+msgctxt "crowdpool status: server answer, a confirm sent without the values' version, K35 a"
+msgid "This page was out of date, so it has read your offer again. Read it below, then confirm."
+msgstr "Esta página estaba desactualizada, así que volvió a leer su oferta. Léala abajo y luego confirme."

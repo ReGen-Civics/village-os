@@ -369,6 +369,10 @@ export function routeCodeWords(i18n: I18n, code: RouteCode): string {
  * refused as one field (`holders`): an address that is not whole, or the maker's own address given for somebody else.
  */
 export function routeWordsFor(i18n: I18n, code: RouteCode, field?: string | null): string {
+  // K35 a: a confirm from a page that was served no value version (ENGINE f04d6221). The page reads the offer again.
+  if (code === "BAD_BODY" && field === "valueVersion") {
+    return i18n._(msg({ message: "This page was out of date, so it has read your offer again. Read it below, then confirm.", context: "crowdpool status: server answer, a confirm sent without the values' version, K35 a" }));
+  }
   if (code === "BAD_BODY" && field === "holders") {
     return i18n._(msg({ message: "One of the people you named could not be saved. Check each email is whole, and give each person their own address, not yours.", context: "crowdpool: server answer, a named person's address refused, K16" }));
   }

@@ -126,7 +126,7 @@ describe("confirming (R12, Q20; research REC-30)", () => {
     expect(q("[data-confirm-by]")?.textContent).toBe(`Please confirm by ${villageMoment(deadline, FIXTURE_ZONE)}, Lisbon time.`);
     expect(q("[data-agreement-version]")?.textContent).toContain("version 3");
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
-    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/offers/offer-1/confirm {"agreementId":"agr-3","agreementHash":"h-agr-3"}'));
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/offers/offer-1/confirm {"agreementId":"agr-3","agreementHash":"h-agr-3","valueVersion":"val-0123456789abcdef0123456789abcdef"}'));
   });
 });
 
@@ -161,6 +161,21 @@ describe("the yes confirms what the person saw (K35 a, fix wave 4)", () => {
     confirmAnswer = null;
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
     await waitFor(() => expect(confirmBodies().map((b) => b.valueVersion)).toEqual(["vv-1", "vv-2"]));
+  });
+
+  it("a page served no version sends none, and ENGINE's BAD_BODY on valueVersion reads the offer again with its own sentence", async () => {
+    await open("accepted", { valueVersion: undefined });
+    const readsBefore = offerReads;
+    confirmAnswer = { status: 400, body: { error: "BAD_BODY", field: "valueVersion" } };
+    offer = { ...offer, valueVersion: "vv-3" };
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(q('[role="alert"]')?.textContent).toBe("This page was out of date, so it has read your offer again. Read it below, then confirm."));
+    await waitFor(() => expect(q("[data-confirm-button]")?.dataset.valueVersion).toBe("vv-3"));
+    expect(offerReads).toBeGreaterThan(readsBefore);
+    expect(confirmBodies()).toEqual([{ agreementId: "agr-3", agreementHash: "h-agr-3" }]);
+    confirmAnswer = null;
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(confirmBodies().map((b) => b.valueVersion)).toEqual([undefined, "vv-3"]));
   });
 
   it("another refusal says its own sentence and reads nothing again", async () => {

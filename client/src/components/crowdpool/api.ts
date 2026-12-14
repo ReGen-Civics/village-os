@@ -109,7 +109,8 @@ export interface EngineOffer {
   /**
    * K35 a: the offer's value version, a digest of its parts and their counted and stated values, served with the offer.
    * The confirm sends back the one the page showed; a steward's value change since makes the confirm answer 409
-   * `OFFER_CHANGED`. The field's name is MEMBER's until ENGINE names its own (fix wave 4).
+   * `OFFER_CHANGED`. ENGINE's name and shape at wt/crowdpool-engine f04d6221: top-level, "val-" and 32 hex; a confirm
+   * without it answers 400 `BAD_BODY` on the field `valueVersion`.
    */
   valueVersion?: string | null;
   /** Only on the submit answer: the private status link's token, handed back once. */
