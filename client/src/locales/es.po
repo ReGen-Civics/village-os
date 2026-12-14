@@ -12389,6 +12389,12 @@ msgctxt "admin gate story, opens the same person's other application"
 msgid "Open it"
 msgstr "Abrirla"
 
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the applicant's proposal"
+msgid "You proposed"
+msgstr "Usted propuso"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/TakeCurrentPrice.tsx
 msgid "Take the new price"
@@ -17194,6 +17200,12 @@ msgstr "Cómo se compone la compensación"
 msgctxt "BadgeMultipliersEditor, aria-label"
 msgid "Multiplier on {name}"
 msgstr "Multiplicador de {name}"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: a choice on one setting"
+msgid "Let's talk"
+msgstr "Hablemos"
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/review/OwedPostings.tsx
@@ -22426,6 +22438,12 @@ msgctxt "priority board, an item's place in the order"
 msgid "Number {0}"
 msgstr "Número {0}"
 
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: a choice on one setting"
+msgid "I accept"
+msgstr "Acepto"
+
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: doneWhen"
@@ -25919,6 +25937,12 @@ msgstr "Conservar las palabras que ve ahora"
 msgctxt "Admin, seasons, cadence choice"
 msgid "Lunar (~29.5 days)"
 msgstr "Lunar (~29.5 días)"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the applicant's reply"
+msgid "You answered"
+msgstr "Usted respondió"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/NeedsPanel.tsx
@@ -80371,6 +80395,12 @@ msgctxt "task board: statusLabels.done"
 msgid "Done"
 msgstr "Hecho"
 
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: a changed setting returned to the role's suggestion"
+msgid "back to the role's own wording"
+msgstr "vuelve a la redacción del propio rol"
+
 # needs-native-review: the circle card, 26 Nov 2026
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card heading, review"
@@ -82902,6 +82932,12 @@ msgstr "Todas las solicitudes de cambio"
 msgctxt "PurposeStatementPanel, h4"
 msgid "What this village is for, in one statement"
 msgstr "Para qué es esta aldea, en una sola frase"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the heading"
+msgid "Offers and replies"
+msgstr "Ofertas y respuestas"
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/CloseBeat.tsx
@@ -87551,6 +87587,12 @@ msgctxt "map masterplan card, upload button while busy"
 msgid "Working..."
 msgstr "Trabajando..."
 
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the applicant's proposal after they changed its terms"
+msgid "You proposed, as your terms stand now"
+msgstr "Usted propuso, con sus condiciones como están ahora"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/JourneyWalk.tsx
 msgctxt "JourneyWalk, placeholder"
@@ -91135,6 +91177,13 @@ msgstr "{n, plural, one {# cosa aquí detiene la votación.} other {# cosas aqu�
 #~ msgctxt "roles page archetypes"
 #~ msgid "Choose the root you grow from"
 #~ msgstr "Elige la raíz de la que creces"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#. placeholder {0}: l.from
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: what a changed setting said before"
+msgid "Before: {0}"
+msgstr "Antes: {0}"
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/setupGame/SpringPackets.tsx
@@ -129388,6 +129437,13 @@ msgctxt "game variable unit"
 msgid "cycles"
 msgstr "ciclos"
 
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#. placeholder {0}: trail.onUs.join(", ")
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the settings the applicant asked to talk about"
+msgid "Waiting on us: you asked to talk about {0}."
+msgstr "Esperando por nosotros: pidió hablar de {0}."
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/session.ts
 msgctxt "server message: session tasks"
@@ -137528,6 +137584,13 @@ msgctxt "proposal wizard"
 msgid "The case"
 msgstr "Los motivos"
 
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#. placeholder {0}: trail.onYou.join(", ")
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the changed settings the applicant has not answered"
+msgid "Waiting on you: {0}."
+msgstr "Esperando su respuesta: {0}."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/FieldNotes.tsx
 msgctxt "FieldNotes, th"
@@ -141597,6 +141660,12 @@ msgstr "Configura las que faltan en el servicio de alojamiento de una sola vez y
 msgctxt "invoice desk, a Sera record that names no invoice reference"
 msgid "No reference"
 msgstr "Sin referencia"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: where the applicant answers, from the visitor profile"
+msgid "You answer on your application's page, linked in the email we sent you."
+msgstr "Responde en la página de su solicitud, enlazada en el correo que le enviamos."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/PlayerCard.tsx
@@ -169061,6 +169130,12 @@ msgctxt "SeasonSummarySection, legend"
 msgid "In the picture"
 msgstr "En la imagen"
 
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the application is decided"
+msgid "This is decided, so its terms are closed."
+msgstr "Esto ya está decidido, así que sus condiciones están cerradas."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.quorum_fallback, choice on, label"
@@ -170129,6 +170204,12 @@ msgstr "Usted tiene 20 invitaciones que nadie ha usado todavía. Retire una que 
 msgctxt "Bootstrap, p"
 msgid "It expires in an hour and works once. If it expires, come back to this page and run it again."
 msgstr "Vence en una hora y funciona una sola vez. Si vence, vuelva a esta página y ejecútelo otra vez."
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: link to the page where the applicant answers"
+msgid "Answer on your application's page"
+msgstr "Responder en la página de su solicitud"
 
 # needs-native-review: the Store's vitals on the Sun Watchtower, 2026-11-30
 #: client/src/components/admin/watchtower/VitalsView.tsx
@@ -177177,6 +177258,12 @@ msgctxt "the Tower, the record, an email whose words were not kept"
 msgid "Its words were not kept: essential mail is never kept, and other mail only for as long as the village's record setting says."
 msgstr "Sus palabras no se guardaron: el correo esencial nunca se guarda, y el resto solo el tiempo que indica el ajuste de registro de la aldea."
 
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the village's counter-offer"
+msgid "We offered"
+msgstr "Ofrecimos"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/PinPanel.tsx
 msgctxt "hidden map, one place's details"
@@ -178121,6 +178208,12 @@ msgstr "Otra persona también reportó esto."
 msgctxt "server message: several places"
 msgid "That picture could not be read. Try another."
 msgstr "Esa imagen no se pudo leer. Pruebe con otra."
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: no counter-offer yet"
+msgid "We have not offered different terms. Your proposal stands as you sent it."
+msgstr "No hemos ofrecido condiciones distintas. Su propuesta sigue como la envió."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: dayWords(place.expectWeek)
@@ -180572,6 +180665,12 @@ msgstr "Agregar a la agenda"
 msgctxt "game variable org.role_proposal_consent_roles, description"
 msgid "The roles whose holders are asked to consent or object when a member submits a role proposal for next season. Paste role ids from the org chart, separated by commas, or write anchor for every role seated in the anchor circle. A person holding several of them is asked once, and the member who proposes is never asked about their own proposal. Leave it empty and the holders of the circles the proposed roles sit in are asked. A holder of the power to place people in roles still records the adoption."
 msgstr "Los roles cuyas personas titulares reciben la pregunta de consentir u objetar cuando una persona envía una propuesta de rol para la próxima temporada. Pega los id de rol del organigrama, separados por comas, o escribe anchor para todos los roles del círculo ancla. A quien tiene varios de ellos se le pregunta una sola vez, y a quien propone nunca se le pregunta por su propia propuesta. Déjalo vacío y se pregunta a quienes tienen roles en los círculos de los roles propuestos. Quien tiene el poder de asignar personas a roles sigue registrando la adopción."
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: every changed setting accepted"
+msgid "Everything we changed is agreed."
+msgstr "Todo lo que cambiamos está acordado."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/ProfileJourney.tsx
@@ -183900,6 +183999,12 @@ msgctxt "server message: governance"
 msgid "The village is already deciding where this power lives. Let that one finish first."
 msgstr "La aldea ya está decidiendo dónde vive este poder. Deje que esa votación termine primero."
 
+# needs-native-review: the factual note uses only the village's own AI key, 2026-12-14
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: the village has no AI key of its own, so no note is written"
+msgid "The factual note is not available: it uses only the village's own AI key, and none is set."
+msgstr "La nota factual no está disponible: usa solo la clave de IA propia de la aldea, y no hay ninguna configurada."
+
 # needs-native-review: goals and terms checks, usted, 2026-11-27
 #: client/src/components/governance/parsedChecks.ts
 msgctxt "role terms: a setting a check names"
@@ -186292,6 +186397,13 @@ msgstr "Dejar esta ronda a un lado"
 msgctxt "game variable progression.unlock.stay.member_rate, choice none, label"
 msgid "Never by stage (role or badge only)"
 msgstr "Nunca por etapa (solo por rol o insignia)"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#. placeholder {0}: trail.onYou.length
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: how many changed settings wait for the applicant's answer"
+msgid "{0} waiting on you"
+msgstr "{0} esperando su respuesta"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/AdminQueueState.tsx
