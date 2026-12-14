@@ -251,8 +251,8 @@ export type LetterDetails =
   /** K16: somebody named on an offer (a household member, a partner) is asked to confirm by the link only they hold. */
   | { event: "holder-confirm"; mark: string }
   /**
-   * K35 (a): a steward changed a value in the offer before the person confirmed it. `mark` is the offer's value version
-   * (`valueChangeMark`), so a new change is a new letter and the same change told twice is one.
+   * K35 (a): a steward changed a value in the offer before the person confirmed it. `mark` is the move's act id (K39 b,
+   * `valueLetterMark`), else the offer's value version, so each move is one letter and the same move told twice is one.
    */
   | {
       event: "value-changed";
@@ -834,6 +834,8 @@ export type CrowdpoolActEvent =
       valueVersion?: string;
       /** ENGINE 9688a207 (W21): the part as letters name it, and the figure before and after in `currency`'s minor units. */
       part?: { kind: string; unit: string | null; roleId: string | null };
+      /** K39 (b): the move's own id, unique per move (ENGINE), which keys the letter. */
+      actId?: string;
       fromMinor?: number | null;
       toMinor?: number | null;
       currency?: string;
@@ -884,6 +886,15 @@ export function deliveryPlanLines(
 function actFigure(v: unknown): number | null | undefined {
   if (v === null) return null;
   return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
+}
+
+/**
+ * K39 (b), ADV round 6: the mark a value letter is keyed by. The move's own act id when ENGINE's act carries one, so a
+ * figure that moves back to one the offer stood at before (€8,000 to €6,000 to €8,000) is still told: its value version
+ * is an earlier letter's, and the post office would drop it as a duplicate. An act with no id falls back to the version.
+ */
+export function valueLetterMark(actId: unknown, valueVersion: string): string {
+  return typeof actId === "string" && actId.trim() !== "" ? valueChangeMark(actId) : valueChangeMark(valueVersion);
 }
 
 /** The mark for an add-on's letter: the part and the answer, so each add-on answer is one letter. Hashed when not a plain id. */
@@ -1030,8 +1041,9 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       });
       return;
     }
-    // K35 (a): a steward changed a value before the person's yes. The person hears once per value version (the act's,
-    // else the same function over the offer read here), and only while the offer still waits on their yes. W21: the
+    // K35 (a): a steward changed a value before the person's yes. The person hears once per move: the act's id (K39 b),
+    // else its value version, else the same function over the offer read here; and only while the offer still waits on
+    // their yes. W21: the
     // letter names the part and its figures, from and to (ENGINE's `fromMinor`, `toMinor`); a figure that did not move
     // (an agreement at what the person stated) sends nothing. An act with no figures names the part as it stands now.
     if (e.kind === "offer-value-changed" && typeof e.offerId === "string") {
@@ -1045,7 +1057,7 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       const part = moved ? letterPartOf(moved, a.c.settings, a.c.table, await roleNamer([moved])) : await actPart(e.part, to);
       const change = part ? { part, ...(from !== undefined ? { fromMinor: from } : {}), toMinor: to !== undefined ? to : part.valueMinor } : null;
       const currency = typeof e.currency === "string" && /^[A-Z]{3}$/.test(e.currency) ? e.currency : a.c.settings.currency;
-      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valueChangeMark(version), change, currency }, to: a.to, link: offerLink(e.offerId) });
+      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valueLetterMark(e.actId, version), change, currency }, to: a.to, link: offerLink(e.offerId) });
       return;
     }
     // W25: the person confirmed. Their record: the lot, what they bring, the delivery plan's first dates, and the

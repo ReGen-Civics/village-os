@@ -28,6 +28,7 @@ import {
   crowdpoolMailKey,
   sendCrowdpoolLetter,
   valueChangeMark,
+  valueLetterMark,
   addOnAnswerMark,
   WRAP_LONG_WORDS,
   deliveryPlanLines,
@@ -182,6 +183,23 @@ describe("a crowdpool letter's key", () => {
     expect(es.subject).toBe("Cambió un valor en su oferta: Founding");
     expect(es.text).toContain("Un custodio cambió un valor en su oferta para Founding.");
     expect(es.idempotencyKey).toBe(en.idempotencyKey);
+  });
+
+  it("K39 b: a value letter is keyed by the move's act id, so a figure that moves back to an earlier one is still told", () => {
+    const v8 = "val-00000000000000000000000000000008";
+    const v6 = "val-00000000000000000000000000000006";
+    const key = (actId: unknown, version: string) => crowdpoolLetter(base({ event: "value-changed", mark: valueLetterMark(actId, version), change: null, currency: "EUR" })).idempotencyKey;
+    // ADV's W21a: 8,000, then 6,000, then 8,000 again. The versions repeat; the moves do not, so three letters.
+    const keys = [key("act-1", v8), key("act-2", v6), key("act-3", v8)];
+    expect(new Set(keys).size).toBe(3);
+    expect(keys[0]).toBe("cp:off-1:value-changed:act-1");
+    // The same move told twice is one letter.
+    expect(key("act-3", v8)).toBe(keys[2]);
+    // No act id (an older act): the version, as before.
+    expect(key(undefined, v8)).toBe(`cp:off-1:value-changed:${v8}`);
+    expect(key("  ", v8)).toBe(`cp:off-1:value-changed:${v8}`);
+    // An act id that is not a plain id still makes a key that cannot forge another.
+    expect(valueLetterMark("act:1/2", v8)).toMatch(/^[0-9a-f]{32}$/);
   });
 
   it("an add-on's answer is one letter per add-on and answer: accepted and declined, or two add-ons, never share a key", () => {
@@ -719,13 +737,22 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     // ENGINE's act with no figures (its shape at f04d6221): the part and its value now.
     await listen(changed("val-000000000000000000000000000000a3"));
     expect(mine()[1].text).toContain("- Your role (Permaculture Steward): now $12,000");
+    // K39 b: a figure that moves back to an earlier one, each move with its own act id: every move told, the version repeating.
+    const again = () => po.sent.filter((e) => e.origin === "crowdpool.value-changed" && e.idempotencyKey.startsWith(`cp:${id}:value-changed:act-`));
+    await listen(changed("val-000000000000000000000000000000b8", { actId: "act-w21a-1", fromMinor: 900_000, toMinor: 800_000 }));
+    await listen(changed("val-000000000000000000000000000000b6", { actId: "act-w21a-2", fromMinor: 800_000, toMinor: 600_000 }));
+    await listen(changed("val-000000000000000000000000000000b8", { actId: "act-w21a-3", fromMinor: 600_000, toMinor: 800_000 }));
+    await listen(changed("val-000000000000000000000000000000b8", { actId: "act-w21a-3", fromMinor: 600_000, toMinor: 800_000 }));
+    expect(again().map((e) => e.idempotencyKey)).toEqual([`cp:${id}:value-changed:act-w21a-1`, `cp:${id}:value-changed:act-w21a-2`, `cp:${id}:value-changed:act-w21a-3`]);
+    expect(again()[2].text).toContain("- Your role (Permaculture Steward): $6,000 to $8,000");
+    const before = mine().length;
     // A part the offer does not hold: the letter names no part.
     await listen(changed("val-000000000000000000000000000000a4", { partId: "zz" }));
-    expect(mine()).toHaveLength(3);
-    expect(mine()[2].text).not.toContain("\n- ");
+    expect(mine()).toHaveLength(before + 1);
+    expect(mine()[before].text).not.toContain("\n- ");
     // ENGINE's act at 9688a207 names the part itself, so one the offer no longer holds is named from the act, by its card.
     await listen(changed("val-000000000000000000000000000000a5", { partId: "zz", part: { kind: "role", unit: null, roleId: "role-a" }, fromMinor: null, toMinor: 900_000, currency: "USD" }));
-    expect(mine()[3].text).toContain("- Your role (Permaculture Steward): valued at $9,000");
+    expect(mine()[before + 1].text).toContain("- Your role (Permaculture Steward): valued at $9,000");
   });
 
   it("W25: one confirmed letter per offer, the person's record, with the agreement they accepted; none for an offer not confirmed", async () => {
