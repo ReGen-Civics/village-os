@@ -52,6 +52,7 @@
  *
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
+import { keepCardUnshown, keepRoleNotes } from "../../shared/editKeepsUnshown";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { refuse, refuseWith } from "../lib/refuse";
@@ -1055,6 +1056,9 @@ export function register(app: Express, deps: Deps): void {
     keepIfNotSent(["socials"], ["socials"]);
     // The goals' words as the village wrote them, as a sent card keeps them.
     if (sent("card") && next.card) next.card = { ...next.card, serves: next.card.serves.map((x) => ({ ...x, goal: goals.get(x.goalId) ?? "" })) };
+    // What today's form never asks stays as it was: a card none of whose shown answers changed is the card it was, and
+    // a changed one carries the parts the form does not show (shared/editKeepsUnshown.ts).
+    if (sent("card") && next.card) next.card = keepCardUnshown(was.card, next.card, new Set(next.roles.map((r) => r.roleId)));
     // The same consent is the same consent: its date stays the day it was given.
     const consentWas = was.backgroundCheck?.consent;
     if (next.backgroundCheck?.consent && consentWas && next.backgroundCheck.consent.version === consentWas.version) next.backgroundCheck = { ...next.backgroundCheck, consent: consentWas };
@@ -1070,6 +1074,8 @@ export function register(app: Express, deps: Deps): void {
       const split = several ? (sentRoles[i] && typeof sentRoles[i] === "object" && "paySplit" in sentRoles[i] ? judgedSplit : old?.paySplit) : undefined;
       return { ...rest, ...(split ? { paySplit: split } : {}), ...(old?.early ? { early: true as const } : {}) };
     });
+    // Each role's note, which today's form sends empty: kept as it was (shared/editKeepsUnshown.ts).
+    next.roles = keepRoleNotes(was.roles, next.roles);
     const split = sent("paySplit") ? terms.value.paySplit.paySplit : was.paySplit;
     if (split) next.paySplit = split as OpenProposalBody["paySplit"];
     else delete next.paySplit;

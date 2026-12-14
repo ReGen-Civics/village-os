@@ -14,6 +14,7 @@
  *   - erasing the application erases the record of edits
  *   - the applicant reads back their own answers to change them, by the same proofs, never what the village keeps
  *   - the applicant follows their offers and counter-offers (59a), by the same proofs, with no decider's name
+ *   - an edit keeps the answers today's form doesn't show, so a save that changes nothing records nothing on an older card
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -300,6 +301,47 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     const last = after.edits[after.edits.length - 1];
     expect([last.keys, last.before]).toEqual([["socials"], { socials: { socialLinks: true } }]);
     expect(JSON.stringify(after.edits)).not.toContain("social.example.test");
+  });
+
+  it("an edit keeps the answers today's form doesn't show: a save that changes nothing records nothing on an older card", async () => {
+    const id = await confirmed("edit-older-card@example.test");
+    // An application sent through an older form: a love-letter tick, hours, terms to talk about, a role's moves, a
+    // goal's moves and date. Today's form asks none of these and sends each back empty (shared/editKeepsUnshown.ts).
+    const older = {
+      roles: [{ roleId: gate, moves: [{ text: "Open the books", target: "every week" }], firstMoon: [{ quest: "Balance the books", doneWhen: "they balance", moves: "Open the books", date: "2026-12-20" }] }],
+      serves: [],
+      hours: "ten a week",
+      commitmentPct: 60,
+      agreed: { loveLetter: true, nda: true },
+      timeZone: "America/Costa_Rica",
+      windows: ["weekday-mornings"],
+      terms: { choice: "talk", note: "About the pay." },
+    };
+    await q("UPDATE open_role_proposals SET body_json = ? WHERE id = ?", [JSON.stringify({ ...(await bodyOf(id)).body, card: older }), id]);
+    // What today's form sends back for it, changing nothing: each role's note empty, the card without what it never asks.
+    const form = (why: string, goals = [{ quest: "Balance the books", doneWhen: "they balance" }]) => ({
+      roles: [{ roleId: gate, note: "" }],
+      why,
+      aim: "A clear budget.",
+      card: { roles: [{ roleId: gate, moves: [], firstMoon: goals }], timeZone: "America/Costa_Rica", windows: ["weekday-mornings"], earliestStart: "", terms: { answers: {} }, commitmentPct: 60, serves: [], agreed: { nda: true } },
+    });
+    const same = await edit(id, form("I want to hold the money well."));
+    expect([same.status, same.body.error]).toEqual([400, "unchanged"]);
+    const untouched = (await bodyOf(id)).body;
+    expect([untouched.card, untouched.roles[0].note, untouched.edits ?? []]).toEqual([older, "I keep books.", []]);
+    // A real change through the form changes what it shows, and carries every part it does not.
+    const goals = [{ quest: "Balance the books", doneWhen: "they balance" }, { quest: "Write the budget", doneWhen: "it is one page" }];
+    const r = await edit(id, form("I kept the books of two farms.", goals));
+    expect(r.status, r.text).toBe(200);
+    expect(r.body.changed).toEqual(["why", "card"]);
+    const now = (await bodyOf(id)).body;
+    expect(now.roles[0].note).toBe("I keep books.");
+    expect([now.card.hours, now.card.agreed, now.card.terms]).toEqual(["ten a week", { loveLetter: true, nda: true }, { choice: "talk", note: "About the pay." }]);
+    expect(now.card.roles[0].moves).toEqual([{ text: "Open the books", target: "every week" }]);
+    expect(now.card.roles[0].firstMoon).toEqual([
+      { quest: "Balance the books", doneWhen: "they balance", moves: "Open the books", date: "2026-12-20" },
+      { quest: "Write the budget", doneWhen: "it is one page" },
+    ]);
   });
 
   it("the locks: roles, the address, the kind, and terms once a counter-offer exists, each said in words", async () => {
