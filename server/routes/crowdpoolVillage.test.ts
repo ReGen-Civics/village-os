@@ -1101,32 +1101,57 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
   });
 
   it("K39 c: the yes, a settings save and accept all raced: none waits on another in a ring", async () => {
+    // Every offer is made before the first accept all: once it accepts, the campaign is `accepting` and takes no new
+    // offer (R4). The saves move the seat's value between figures the role still reaches, so in every round all three
+    // presses WRITE (the yes moves its offer, the save its campaign row, accept all an offer and the campaign), and the
+    // race is between three writers, never against a refusal that took no lock.
     const c = (await campaignById(pool, ids.seats))!;
-    const keep = { status: c.status, title: c.title };
     const floors = { ...c.settings, acceptFloors: { valueMinor: 1, cashMinor: 0 } };
-    await updateCampaign(pool, c.id, writeOf(floors, "seats", keep));
+    await updateCampaign(pool, c.id, writeOf(floors, "seats", { status: c.status, title: c.title }));
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
     const makers = ["u-wren", "u-ana", "u-bo"];
+    const rounds: Array<{ yesOffer: string; next: string; maker: string }> = [];
     for (let round = 0; round < 6; round++) {
-      const yesOffer = await acceptedOffer({ user: makers[round % 3] }, bodyOf([roleIn()]));
-      const next = await sent("seats", { user: makers[(round + 1) % 3] }, bodyOf([roleIn()]));
+      const maker = makers[round % 3];
+      rounds.push({ maker, yesOffer: await acceptedOffer({ user: maker }, bodyOf([roleIn()])), next: await sent("seats", { user: makers[(round + 1) % 3] }, bodyOf([roleIn()])) });
+    }
+    const seats = [c.settings.valuePerSeatMinor, Math.round(c.settings.valuePerSeatMinor * 1.2)];
+    for (const [round, { yesOffer, next, maker }] of rounds.entries()) {
       await steward("shortlisted", next);
       const body = await yesTo(yesOffer, v1);
       const now = (await campaignById(pool, ids.seats))!;
-      const seat = round % 2 === 0 ? c.settings.valuePerSeatMinor * 3 : c.settings.valuePerSeatMinor;
       const [yes, , all] = await Promise.all([
-        call("POST", `/api/crowdpool/offers/${yesOffer}/confirm`, { user: makers[round % 3], body }),
-        updateCampaign(pool, c.id, writeOf({ ...floors, valuePerSeatMinor: seat }, "seats", { status: now.status, title: now.title })),
+        call("POST", `/api/crowdpool/offers/${yesOffer}/confirm`, { user: maker, body }),
+        updateCampaign(pool, c.id, writeOf({ ...floors, valuePerSeatMinor: seats[round % 2] }, "seats", { status: now.status, title: now.title })),
         call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: [next] } }),
       ]);
-      // Every press answers (none died on a deadlock or a lock wait): the yes lands or is refused by the contract.
-      expect([200, 409], JSON.stringify(yes.body)).toContain(yes.status);
-      if (yes.status === 409) expect(yes.body.error).toBe("VALUE_BELOW_MINIMUM");
-      expect([200, 409], JSON.stringify(all.body)).toContain(all.status);
-      // Put the seat back for the next round's acceptance.
-      const after = (await campaignById(pool, ids.seats))!;
-      await updateCampaign(pool, c.id, writeOf({ ...floors, valuePerSeatMinor: c.settings.valuePerSeatMinor }, "seats", { status: after.status, title: after.title }));
+      // All three wrote: none died on a deadlock or a lock wait, and none was refused.
+      expect(yes.status, `round ${round}: ${JSON.stringify(yes.body)}`).toBe(200);
+      expect(all.status, `round ${round}: ${JSON.stringify(all.body)}`).toBe(200);
+      expect(all.body.accepted).toEqual([next]);
+      expect((await offerById(pool, yesOffer))!.offer.state).toBe("confirmed");
+      expect((await campaignById(pool, ids.seats))!.settings.valuePerSeatMinor).toBe(seats[round % 2]);
     }
+    expect((await campaignById(pool, ids.seats))!.status).toBe("accepting");
+  });
+
+  it("K41 a: a core part is never agreed at 0, and an add-on valued 0 while it waits is never accepted", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
+    const agree = (part: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/${part}/agree`, { user: "u-steward", body });
+    // ADV's Z2: before acceptance a 0 on g1 is refused by the route and by the store.
+    const zero = await agree("g1", { valueMinor: 0 });
+    expect([zero.status, zero.body]).toEqual([409, { error: "VALUE_ZERO_CORE_PART", state: "submitted", partId: "g1" }]);
+    expect(await agreePartValue(pool, id, "g1", 0, "u-other")).toBe(false);
+    expect((await agree("g1", { valueMinor: 8_000_00 })).status).toBe(200);
+    await steward("waitlisted", id, { reason: "waiting" });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
+    // ADV's Z3: an add-on may be valued 0 while it waits, and is then declined, never accepted.
+    expect((await call("POST", `/api/crowdpool/offers/${id}/add-ons`, { user: "u-wren", body: { part: goodsIn(2_000_00, { id: "g2" }) } })).status).toBe(201);
+    expect((await agree("g2", { valueMinor: 0 })).status).toBe(200);
+    const accepted = await agree("g2", { addOn: "accepted" });
+    expect([accepted.status, accepted.body]).toEqual([409, { error: "VALUE_ZERO_ADD_ON", offer: id, parts: ["g2"] }]);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g2")?.addOn).toBe("pending");
+    expect((await agree("g2", { addOn: "declined" })).status).toBe(200);
   });
 
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {

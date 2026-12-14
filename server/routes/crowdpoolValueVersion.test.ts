@@ -55,6 +55,7 @@ const conn = {
       const p = rec?.offer.parts.find((x: OfferPart) => x.id === partId);
       if (!p || p.kind === "cash" || (inTier(rec.offer.state, "confirmed") && p.addOn !== "pending")) return [{ affectedRows: 0 }, []];
       if (sql.includes(VALUE_CLEARABLE) && rec.offer.state === "accepted" && (p.addOn === undefined || p.addOn === "accepted")) return [{ affectedRows: 0 }, []];
+      if (sql.includes(VALUE_NONZERO_CORE) && p.addOn === undefined) return [{ affectedRows: 0 }, []];
       p.agreedValueMinor = v;
       p.agreedBy = by;
       return [{ affectedRows: 1 }, []];
@@ -68,8 +69,18 @@ const conn = {
       if (!p || !link || link.pendingValueMinor !== v || !link.pendingBy || link.pendingBy === by) return [{ affectedRows: 0 }, []];
       if (inTier(rec.offer.state, "confirmed") && p.addOn !== "pending") return [{ affectedRows: 0 }, []];
       if (sql.includes(VALUE_CLEARABLE) && rec.offer.state === "accepted" && (p.addOn === undefined || p.addOn === "accepted")) return [{ affectedRows: 0 }, []];
+      if (sql.includes(VALUE_NONZERO_CORE) && p.addOn === undefined) return [{ affectedRows: 0 }, []];
       Object.assign(p, { agreedValueMinor: v, agreedBy: link.pendingBy, agreedSecondKeyBy: by });
       rec.partLinks[partId] = { ...link, pendingValueMinor: null, pendingBy: null };
+      return [{ affectedRows: 1 }, []];
+    }
+    if (/^UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = \?/.test(sql)) {
+      // A proposal waiting for a second key, as its WHERE answers: never cash, VALUE_OPEN.
+      const [v, by, offerId, partId] = args as [number, string, string, string];
+      const rec = mem.offers.get(offerId);
+      const p = rec?.offer.parts.find((x: OfferPart) => x.id === partId);
+      if (!p || p.kind === "cash" || (inTier(rec.offer.state, "confirmed") && p.addOn !== "pending")) return [{ affectedRows: 0 }, []];
+      rec.partLinks = { ...rec.partLinks, [partId]: { ...(rec.partLinks?.[partId] ?? {}), pendingValueMinor: v, pendingBy: by } };
       return [{ affectedRows: 1 }, []];
     }
     if (/^UPDATE `crowdpool_offer_parts` SET `add_on`/.test(sql)) {
@@ -132,13 +143,14 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
     },
     agreePartValueIf: (_db: unknown, id: string, partId: string, v: number | null, by: string, refuse: any, now: Date) => thenCommit(m.agreePartValueIf(conn, id, partId, v, by, refuse, now, lockedRead)),
     secondKeyPartValueIf: (_db: unknown, id: string, partId: string, v: number, by: string, refuse: any, now: Date) => thenCommit(m.secondKeyPartValueIf(conn, id, partId, v, by, refuse, now, lockedRead)),
+    proposePartValue: (_db: unknown, id: string, partId: string, v: number, by: string) => m.proposePartValue(conn, id, partId, v, by),
   };
 });
 
 const { offerValueVersion } = await import("../repos/crowdpoolOffers");
 // The store's own locked writes, never the stand-ins the routes are handed above.
-const { moveOfferIf, acceptAddOnIf, agreePartValue, agreePartValueIf, secondKeyPartValue, secondKeyPartValueIf, VALUE_CLEARABLE } = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");
-const { addOnAcceptRefusal, valueChangedEventOf, valueMoveBeforeConfirm, valueRequiredAfterAccept, register: registerAdmin } = await import("./crowdpoolAdmin");
+const { moveOfferIf, acceptAddOnIf, agreePartValue, agreePartValueIf, secondKeyPartValue, secondKeyPartValueIf, VALUE_CLEARABLE, VALUE_NONZERO_CORE } = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");
+const { addOnAcceptRefusal, valueChangedEventOf, valueMoveBeforeConfirm, valueRequiredAfterAccept, valueWriteRefusal, register: registerAdmin } = await import("./crowdpoolAdmin");
 const { confirmCheckOf, confirmRefusal, register: registerVillage } = await import("./crowdpoolVillage");
 const { onCrowdpoolEvent } = await import("./crowdpoolEvents");
 const { lockCampaignShared } = await import("../repos/crowdpool");
@@ -855,15 +867,12 @@ describe("K39 d: after acceptance, a 0 on a counted part is a clear", () => {
     expect(valueRequiredAfterAccept("accepted", core, 1)).toBe(false);
   });
 
-  it("agreeing 0 is refused on an accepted offer and lands before acceptance; the store holds it for any caller", async () => {
+  it("agreeing 0 is refused on an accepted offer, and the store holds it for any caller", async () => {
     mem.offers.set(OFFER_ID, recOf(theOffer()));
     const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 0 });
     expect([r.status, r.body]).toEqual([409, { error: "VALUE_REQUIRED_AFTER_ACCEPT", state: "accepted", partId: "g1" }]);
     expect(g1Now()).toBe(800000);
     expect(await agreePartValue(conn as any, OFFER_ID, "g1", 0, "u-other")).toBe(false);
-    mem.offers.get(OFFER_ID).offer.state = "waitlisted";
-    expect((await call("POST", AGREE("g1"), "u-steward", { valueMinor: 0 })).status).toBe(200);
-    expect(g1Now()).toBe(0);
   });
 
   it("ADV's Q3: a 0 proposed before acceptance and keyed after it is refused under the lock, and a 0 proposed after is refused at once", async () => {
@@ -875,5 +884,60 @@ describe("K39 d: after acceptance, a 0 on a counted part is a clear", () => {
     const proposed = await call("POST", AGREE("r2"), "u-steward", { valueMinor: 0 });
     expect([proposed.status, proposed.body.error]).toEqual([409, "VALUE_REQUIRED_AFTER_ACCEPT"]);
     expect(events.filter((e) => e.kind === "offer-value-changed")).toEqual([]);
+  });
+});
+
+// ── K41 a (ADV round 7): nothing counted is worth 0 ──
+
+describe("K41 a: a core part is never agreed at 0, and an add-on is never accepted at 0", () => {
+  const r2 = role({ id: "r2", roleId: "role-b", holderRef: "self", band: null });
+  const g2 = (over: Record<string, unknown> = {}) => goods(2000, { id: "g2", holderRef: "self", addOn: "pending", ...over });
+
+  it("valueWriteRefusal: after acceptance a clear or a 0 keeps K39 d's code; before it, a 0 on a core part has its own", () => {
+    const core = theOffer().parts[1];
+    for (const state of ["submitted", "shortlisted", "waitlisted"] as const) expect(valueWriteRefusal(state, core, 0)).toEqual({ code: "VALUE_ZERO_CORE_PART", extra: { state, partId: "g1" } });
+    expect(valueWriteRefusal("accepted", core, 0)?.code).toBe("VALUE_REQUIRED_AFTER_ACCEPT");
+    expect(valueWriteRefusal("waitlisted", core, 1)).toBeNull();
+    expect(valueWriteRefusal("waitlisted", core, null)).toBeNull();
+    expect(valueWriteRefusal("accepted", g2(), 0)).toBeNull();
+  });
+
+  it("ADV's Z2: a 0 on g1 before acceptance is refused by every door, and one minor unit still lands", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({ state: "submitted" })));
+    const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 0 });
+    expect([r.status, r.body]).toEqual([409, { error: "VALUE_ZERO_CORE_PART", state: "submitted", partId: "g1" }]);
+    expect(await agreePartValue(conn as any, OFFER_ID, "g1", 0, "u-other")).toBe(false);
+    expect(g1Now()).toBe(800000);
+    expect((await call("POST", AGREE("g1"), "u-steward", { valueMinor: 1 })).status).toBe(200);
+    expect(g1Now()).toBe(1);
+  });
+
+  it("a proposal that is no 0 lands and waits for its key (the stand-in answers it as the store would)", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({ state: "waitlisted" }, [r2])));
+    const r = await call("POST", AGREE("r2"), "u-steward", { valueMinor: 300000 });
+    expect([r.status, r.body.secondKeyNeeded]).toEqual([202, true]);
+    expect(mem.offers.get(OFFER_ID).partLinks.r2).toMatchObject({ pendingValueMinor: 300000, pendingBy: "u-steward" });
+  });
+
+  it("a 0 for a core role is refused as a proposal, as a second key under the lock, and by the store", async () => {
+    mem.offers.set(OFFER_ID, { ...recOf(theOffer({ state: "waitlisted" }, [r2])), partLinks: { r2: { pendingValueMinor: 0, pendingBy: "u-other" } } });
+    const keyed = await call("POST", AGREE("r2"), "u-steward", { valueMinor: 0, secondKey: true });
+    expect([keyed.status, keyed.body.error]).toEqual([409, "VALUE_ZERO_CORE_PART"]);
+    expect(await secondKeyPartValue(conn as any, OFFER_ID, "r2", 0, "u-steward")).toBe(false);
+    const proposed = await call("POST", AGREE("r2"), "u-steward", { valueMinor: 0 });
+    expect([proposed.status, proposed.body.error]).toEqual([409, "VALUE_ZERO_CORE_PART"]);
+  });
+
+  it("ADV's Z3: an add-on valued 0 while it waits is never accepted (VALUE_ZERO_ADD_ON), on an accepted or a confirmed offer, and may be declined", async () => {
+    for (const state of ["accepted", "confirmed"] as const) {
+      mem.offers.set(OFFER_ID, recOf(theOffer({ state }, [g2()])));
+      expect((await call("POST", AGREE("g2"), "u-steward", { valueMinor: 0 })).status, state).toBe(200);
+      const r = await call("POST", AGREE("g2"), "u-steward", { addOn: "accepted" });
+      expect([r.status, r.body], state).toEqual([409, { error: "VALUE_ZERO_ADD_ON", offer: OFFER_ID, parts: ["g2"] }]);
+      expect(partNow("g2").addOn, state).toBe("pending");
+      expect((await call("POST", AGREE("g2"), "u-steward", { addOn: "declined" })).status, state).toBe(200);
+    }
+    expect(addOnAcceptRefusal(theOffer({}, [g2({ agreedValueMinor: 0, agreedBy: "u-steward" })]), "g2", S, T, "2026-12-12")?.code).toBe("VALUE_ZERO_ADD_ON");
+    expect(addOnAcceptRefusal(theOffer({}, [g2({ agreedValueMinor: 1, agreedBy: "u-steward" })]), "g2", S, T, "2026-12-12")).toBeNull();
   });
 });
