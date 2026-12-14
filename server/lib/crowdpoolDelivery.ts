@@ -86,6 +86,7 @@ import {
   type TokenRate,
 } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/crowdpool/digits";
+import { lostConcurrencyRace } from "../db/concurrency";
 
 /**
  * K5: a confirmed role period is WORK, posted under the contract's `CROWDPOOL_ROLE_SOURCE` (`crowdpool_role`, which
@@ -318,6 +319,12 @@ export interface DeliveryOutcome {
   countsFrom: string | null;
   /** The ledger's or `money_in`'s own words when it refused, for the room to show. */
   refusal: string | null;
+  /**
+   * K35 (d): the facts `money_in`'s record differs in from what this delivery asked it (`rate`, `amountMinor`,
+   * `receivedOn` and the like), when it answered with the delivery's first record. That record's figures stand for the
+   * delivery (`tokenUnits` is its units); this says what differed, for the stewards. Absent or empty: nothing differed.
+   */
+  moneyInDiffers?: string[];
 }
 
 /** ENGINE's `crowdpool_deliveries` repo, as this file needs it. Every call is on the caller's transaction. */
@@ -370,26 +377,52 @@ export interface MoneyInRecordInput {
   recordedBy: string;
 }
 
-/** The economics lane's `money_in`, once wired (L3, L6). Two functions, so switching is one line. */
+/**
+ * What `money_in` answered a record with. `units` is the record's own (what it shows and the person confirms). `differs`
+ * names the facts a repeat ask carried that the delivery's first record does not (K35 d): the first record answers, and
+ * its figures are the delivery's truth.
+ */
+export type MoneyInRecordAnswer = { ok: true; moneyInId: string; units?: number | null; differs?: string[] } | { ok: false; error: string };
+
+/** A record's state after `money_in` was asked to issue it: who signed it off, and when it issued. */
+export type MoneyInIssueAnswer = { ok: true; issued: boolean; issuedAt: string | null; signedBy: string | null } | { ok: false; code: string; error: string };
+
+/** The economics lane's `money_in`, once wired (L3, L6). Each one function of money_in's, so switching is one line. */
 export interface MoneyInSeam {
-  record(input: MoneyInRecordInput): Promise<{ ok: true; moneyInId: string } | { ok: false; error: string }>;
+  record(input: MoneyInRecordInput): Promise<MoneyInRecordAnswer>;
   /** The person's own yes to that record, by the fingerprint they were shown (E1). */
   personYes(input: { moneyInId: string; userId: string; fingerprint: string }): Promise<{ ok: true } | { ok: false; code: string; error: string }>;
-  signOff(input: { moneyInId: string; signerId: string; signoffHolders: readonly string[] }): Promise<{ ok: true; issued: boolean } | { ok: false; code: string; error: string }>;
+  /** The sign-off (E2). `status` is the record's afterwards (`signed_off`, `held`, `in_notice`, `issued`). */
+  signOff(input: { moneyInId: string; signerId: string; signoffHolders: readonly string[] }): Promise<{ ok: true; issued: boolean; status?: string; issuedAt?: string | null } | { ok: false; code: string; error: string }>;
+  /**
+   * Issue a record that is already signed off (ADV round 3, F3): a sign-off that stood while its issue failed (a
+   * deadlock) is issued on the next press, never left for the hourly job. A record already issued answers issued.
+   */
+  issue(input: { moneyInId: string }): Promise<MoneyInIssueAnswer>;
 }
 
+/** The facts `money_in` names in `differs`: plain words only, each once, so nothing else reaches the row or the room. */
+function differsOf(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  return Array.from(new Set(v.filter((d): d is string => typeof d === "string" && /^[A-Za-z][A-Za-z0-9+_-]{0,39}$/.test(d))));
+}
+
+/** A record's `units` as `money_in` answered them: a whole, safe number, else nothing. */
+const wholeUnits = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null);
+
 /**
- * Adapt the economics lane's `recordMoneyIn` and `signOffMoneyIn` (server/lib/moneyIn.ts on wt/crowdpool-econ,
- * PR #2493) to the seam. Typed by shape, so this file imports nothing of a lane that is not on main yet. The receipt
- * is the delivery itself, so a retried record is `money_in`'s duplicate. A co-founder's money is a CONTRIBUTION,
- * never an investment (R31).
+ * Adapt the economics lane's `recordMoneyIn`, `confirmMoneyIn`, `signOffMoneyIn` and `issueMoneyIn`
+ * (server/lib/moneyIn.ts on wt/crowdpool-econ, PR #2493) to the seam. Typed by shape, so this file imports nothing of a
+ * lane that is not on main yet. The receipt is the delivery itself, so a retried record is `money_in`'s duplicate. A
+ * co-founder's money is a CONTRIBUTION, never an investment (R31).
  */
 export function moneyInSeamFrom(
   pool: Pool,
   econ: {
-    recordMoneyIn(pool: Pool, input: any): Promise<{ ok: true; record: { id: string } } | { ok: false; code: string; error: string }>;
+    recordMoneyIn(pool: Pool, input: any): Promise<{ ok: true; record: { id: string; units?: number | null }; differs?: string[] } | { ok: false; code: string; error: string }>;
     confirmMoneyIn(pool: Pool, input: { id: string; userId: string; fingerprint: string }): Promise<{ ok: true } | { ok: false; code: string; error: string }>;
-    signOffMoneyIn(pool: Pool, input: { id: string; signerId: string; signoffHolders: readonly string[] }): Promise<{ ok: true; issued: boolean } | { ok: false; code: string; error: string }>;
+    signOffMoneyIn(pool: Pool, input: { id: string; signerId: string; signoffHolders: readonly string[] }): Promise<{ ok: true; issued: boolean; record?: { status?: string; issuedAt?: string | null } } | { ok: false; code: string; error: string }>;
+    issueMoneyIn(pool: Pool, id: string): Promise<{ ok: true; record: { status?: string; issuedAt?: string | null; signedBy?: string | null } } | { ok: false; code: string; error: string }>;
   },
 ): MoneyInSeam {
   return {
@@ -406,14 +439,19 @@ export function moneyInSeamFrom(
         receiptRef: `crowdpool:delivery:${i.deliveryId}`,
         // ADV round 2, finding 3 (ECON's field): the delivery itself, so money_in holds ONE record per delivery whatever
         // the channel or receipt (a press raced against the first key, or a crash between money_in's commit and the
-        // delivery's write). A second record for it answers the first as a duplicate, or is refused when its facts differ.
+        // delivery's write). A second ask for it always answers the FIRST record as a duplicate, naming in `differs` any
+        // fact it asked with that the record does not carry (a rate changed after a crash, ADV round 3 finding 4). The
+        // first record's figures are then the delivery's truth (K35 d).
         deliveryRef: i.deliveryId,
         earmark: i.earmark,
         receivedOn: i.receivedOn,
         tokensPerUnit: i.tokensPerUnit,
         recordedBy: i.recordedBy,
       });
-      return r.ok ? { ok: true, moneyInId: r.record.id } : { ok: false, error: r.error };
+      if (!r.ok) return { ok: false, error: r.error };
+      const differs = differsOf(r.differs);
+      const units = wholeUnits(r.record.units);
+      return { ok: true, moneyInId: r.record.id, ...(units !== null ? { units } : {}), ...(differs.length > 0 ? { differs } : {}) };
     },
     async personYes(i) {
       const r = await econ.confirmMoneyIn(pool, { id: i.moneyInId, userId: i.userId, fingerprint: i.fingerprint });
@@ -421,7 +459,20 @@ export function moneyInSeamFrom(
     },
     async signOff(i) {
       const r = await econ.signOffMoneyIn(pool, { id: i.moneyInId, signerId: i.signerId, signoffHolders: i.signoffHolders });
-      return r.ok ? { ok: true, issued: r.issued } : { ok: false, code: r.code, error: r.error };
+      if (!r.ok) return { ok: false, code: r.code, error: r.error };
+      const status = typeof r.record?.status === "string" ? r.record.status : null;
+      const issuedAt = typeof r.record?.issuedAt === "string" ? r.record.issuedAt : null;
+      return { ok: true, issued: r.issued, ...(status !== null ? { status } : {}), ...(issuedAt !== null ? { issuedAt } : {}) };
+    },
+    async issue(i) {
+      const r = await econ.issueMoneyIn(pool, i.moneyInId);
+      if (!r.ok) return { ok: false, code: r.code, error: r.error };
+      return {
+        ok: true,
+        issued: r.record.status === "issued",
+        issuedAt: typeof r.record.issuedAt === "string" ? r.record.issuedAt : null,
+        signedBy: typeof r.record.signedBy === "string" && r.record.signedBy ? r.record.signedBy : null,
+      };
     },
   };
 }
@@ -568,9 +619,17 @@ async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: 
     // The outcome the press settled, never one rebuilt from the row read back: an arrival day a later press was handed
     // (L5) dates the settlement and money_in's record, and the stored row may not hold it (K8's "counts from").
     const base = settled ?? owed(f, p.units, ["awaiting-money-in"]);
-    if (f.moneyInId) return { ...base, holds: ["awaiting-money-in"], moneyInId: f.moneyInId };
+    // K35 (d): money_in's record answers for the delivery. Its units stand (a record made before a rate changed keeps
+    // the units it was made with, ADV round 3 finding 4), and what this ask differed in is kept for the stewards.
+    const fromRecord = (moneyInId: string): DeliveryOutcome => {
+      const answered = r.ok && r.moneyInId === moneyInId ? r : null;
+      const differs = answered ? differsOf(answered.differs) : [];
+      const units = answered ? wholeUnits(answered.units) : null;
+      return { ...base, tokenUnits: units ?? base.tokenUnits, holds: ["awaiting-money-in"], moneyInId, refusal: null, ...(differs.length > 0 ? { moneyInDiffers: differs } : {}) };
+    };
+    if (f.moneyInId) return fromRecord(f.moneyInId);
     if (f.issuedAt) return settled;
-    const outcome: DeliveryOutcome = r.ok ? { ...base, holds: ["awaiting-money-in"], moneyInId: r.moneyInId, refusal: null } : { ...base, holds: ["refused"], moneyInId: null, refusal: r.error };
+    const outcome: DeliveryOutcome = r.ok ? fromRecord(r.moneyInId) : { ...base, holds: ["refused"], moneyInId: null, refusal: r.error };
     await deps.store.recordOutcome(conn, f.id, outcome);
     return outcome;
   });
@@ -637,27 +696,114 @@ export type SignOffResult =
  * not the recorder while another holder exists) and issues once the person has said yes (E1). This mirrors who
  * signed onto the delivery once `money_in` accepted it. `signoffHolders` comes from the server's own gate, never a
  * request body.
+ *
+ * PRESSED AGAIN (ADV round 3, F3): a sign-off can stand in `money_in` while its issue fails (a deadlock under a burst),
+ * so the press errs and the delivery never hears. Every later press on a record that is signed off and not issued asks
+ * `money_in` to issue it (`MoneyInSeam.issue`), and answers `issued: true` once it has, whoever signed: the delivery
+ * mirrors the signer `money_in` names. A record `money_in` lawfully holds (the cash switch, a member notice) still waits.
  */
 export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; signoffHolders: readonly string[] }): Promise<SignOffResult> {
   // K30 (c): the checks under the row lock, committed; money_in is asked with no connection held; then the delivery
   // says so. money_in decides who may sign and answers a second signer itself, so two presses at once never sign twice.
-  type Checked = { ok: true; moneyInId: string; offerId: string; recipientUserId: string | null; seam: MoneyInSeam };
+  type Checked = { ok: true; moneyInId: string; offerId: string; recipientUserId: string | null; secondKeyBy: string | null; seam: MoneyInSeam };
   const checked = await inTransaction<Checked | SignOffResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (!throughMoneyIn(f.kind)) return { rollback: { ok: false, code: "NOT_THROUGH_MONEY_IN" } };
     if (ownOffer(f, input.by, input.byEmailKeys)) return { rollback: { ok: false, code: ownOfferAnswer(f, input.by, input.signoffHolders) } };
-    if (f.secondKeyBy) return { rollback: { ok: false, code: "ALREADY_SIGNED_OFF" } };
-    if (!f.moneyInId || !deps.moneyIn) return { rollback: { ok: false, code: "NOT_RECORDED_IN_MONEY_IN" } };
-    return { ok: true, moneyInId: f.moneyInId, offerId: f.offerId, recipientUserId: f.recipientUserId, seam: deps.moneyIn };
+    // Signed off and issued: nothing is left for a press to do.
+    if (f.secondKeyBy && f.issuedAt) return { rollback: { ok: false, code: "ALREADY_SIGNED_OFF" } };
+    if (!f.moneyInId || !deps.moneyIn) return { rollback: { ok: false, code: f.secondKeyBy ? "ALREADY_SIGNED_OFF" : "NOT_RECORDED_IN_MONEY_IN" } };
+    return { ok: true, moneyInId: f.moneyInId, offerId: f.offerId, recipientUserId: f.recipientUserId, secondKeyBy: f.secondKeyBy, seam: deps.moneyIn };
   });
   if (!checked.ok || !("seam" in checked)) return checked as SignOffResult;
-  const r = await checked.seam.signOff({ moneyInId: checked.moneyInId, signerId: input.by, signoffHolders: input.signoffHolders });
-  if (!r.ok) return { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error };
-  await inTransaction<void>(deps.pool, (conn) => deps.store.recordSignOff(conn, input.deliveryId, { secondKeyBy: input.by, issuedAt: r.issued ? deps.now() : null }));
-  // money_in issued the units on this sign-off: the step after an issue follows.
-  await afterCommit(deps, r.issued && checked.recipientUserId !== null ? { offerId: checked.offerId, userId: checked.recipientUserId } : null);
-  return { ok: true, issued: r.issued };
+  const { seam, moneyInId } = checked;
+  const forLease = checked.recipientUserId !== null ? { offerId: checked.offerId, userId: checked.recipientUserId } : null;
+
+  /**
+   * ADV round 3, F3: a sign-off that stood while its issue failed (a deadlock under a burst) leaves money_in's record
+   * signed off with nothing issued. Every later press asks money_in to issue it, so the units never wait for the hourly
+   * job. Answers the issue when money_in issued it (now, or before: a lost listener call), else null.
+   */
+  const askIssue = () => askAgainOnARace(() => seam.issue({ moneyInId }));
+  const issueWhatWasSigned = async (): Promise<{ issuedAt: string | null; signedBy: string | null } | null> => {
+    const i = await askIssue();
+    return i.ok && i.issued ? { issuedAt: i.issuedAt, signedBy: i.signedBy } : null;
+  };
+  const issuedMoment = (at: string | null | undefined): Date => {
+    const d = at ? new Date(at) : null;
+    return d && !Number.isNaN(d.getTime()) ? d : deps.now();
+  };
+
+  // FLOW's second key already stands, and nothing issued: this press asks money_in to issue what was signed.
+  if (checked.secondKeyBy !== null) {
+    const i = await askIssue();
+    // money_in's own bound on lost races (ECON's `busy`): the sign-off stands, and the next press asks again.
+    if (!i.ok && i.code === MONEY_IN_BUSY) return { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: i.code, error: i.error };
+    // A record money_in still holds (the cash switch, a member notice), or cannot issue: nothing is left for a press.
+    if (!i.ok || !i.issued) return { ok: false, code: "ALREADY_SIGNED_OFF" };
+    const stamped = await inTransaction<boolean>(deps.pool, (conn) => deps.store.recordIssued(conn, input.deliveryId, issuedMoment(i.issuedAt)));
+    if (stamped) await afterCommit(deps, forLease);
+    return { ok: true, issued: true };
+  }
+
+  let r: Awaited<ReturnType<MoneyInSeam["signOff"]>>;
+  try {
+    // money_in's sign-off is compare-and-set, and the same signer asking again is its duplicate: a lost race is asked again.
+    r = await askAgainOnARace(() => seam.signOff({ moneyInId, signerId: input.by, signoffHolders: input.signoffHolders }));
+  } catch (err) {
+    // The sign-off may have committed in money_in before its issue failed (F3). If money_in can issue the record now,
+    // it was signed off by somebody: the delivery mirrors who, and the press answers the issue. Otherwise the error stands.
+    const done = await issueWhatWasSigned().catch(() => null);
+    if (!done || !done.signedBy) throw err;
+    return mirror(done.signedBy, { ok: true, issued: true, issuedAt: done.issuedAt });
+  }
+  if (!r.ok) {
+    // money_in refuses a second signer once a record is signed off (`wrong_state`). When the sign-off that stood was
+    // another steward's whose press died before the delivery heard (F3), the record is issued now and that steward mirrored.
+    if (r.code === "wrong_state") {
+      const done = await issueWhatWasSigned().catch(() => null);
+      if (done && done.signedBy) return mirror(done.signedBy, { ok: true, issued: true, issuedAt: done.issuedAt });
+    }
+    return { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error };
+  }
+  // Signed off, and nothing issued while money_in holds no hold on it (`signed_off`): its issue failed, so ask it again (F3).
+  if (!r.issued && r.status === "signed_off") {
+    const done = await issueWhatWasSigned().catch(() => null);
+    if (done) r = { ok: true, issued: true, status: "issued", issuedAt: done.issuedAt };
+  }
+  return mirror(input.by, r);
+
+  /**
+   * The delivery says who signed and, when money_in issued, when; then the step after an issue follows, once: only the
+   * write that stamped the delivery runs it (money_in's issued listener may have stamped it first, and ran it then).
+   */
+  async function mirror(signedBy: string, s: { ok: true; issued: boolean; issuedAt?: string | null }): Promise<SignOffResult> {
+    const stamped = await inTransaction<boolean>(deps.pool, async (conn) => {
+      await deps.store.recordSignOff(conn, input.deliveryId, { secondKeyBy: signedBy, issuedAt: null });
+      return s.issued ? deps.store.recordIssued(conn, input.deliveryId, issuedMoment(s.issuedAt)) : false;
+    });
+    if (stamped) await afterCommit(deps, forLease);
+    return { ok: true, issued: s.issued };
+  }
+}
+
+/** money_in's answer when its issue lost every race it allows itself (ECON, fix wave 4): press again, the sign-off stands. */
+export const MONEY_IN_BUSY = "busy";
+
+/** How many times a press asks money_in again when it loses a race (a deadlock, MariaDB's ER_CHECKREAD), before it says so. */
+export const MONEY_IN_RACE_TRIES = 3;
+
+/** Ask money_in again, a few times, when the ask lost a race; anything else, or the last loss, is thrown as it came. */
+async function askAgainOnARace<T>(ask: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await ask();
+    } catch (err) {
+      if (!lostConcurrencyRace(err) || attempt >= MONEY_IN_RACE_TRIES) throw err;
+      await new Promise((r) => setTimeout(r, 10 * attempt + Math.floor(Math.random() * 10)));
+    }
+  }
 }
 
 export type PersonYesResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "NOT_YOURS" | "NOT_RECORDED_IN_MONEY_IN"; error?: string } | { ok: false; code: "MONEY_IN_REFUSED"; moneyInCode: string; error: string };

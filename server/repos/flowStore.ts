@@ -36,6 +36,32 @@ const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0
 
 // ── Deliveries (crowdpoolDelivery.ts) ───────────────────────────────────────
 
+/**
+ * K35 (d): what money_in's record differed in from a delivery's ask is kept in the row's `holds_json` beside its holds,
+ * each as `differs:<fact>`, since the row has no column of its own for it. Every reader here splits the two apart
+ * (`splitHolds`), so a hold list never carries one and the stewards' list names each in `moneyInDiffers`.
+ */
+export const DIFFERS_MARK = "differs:";
+
+export function holdsWithDiffers(holds: readonly string[], differs: readonly string[] | undefined): string[] {
+  return [...holds.filter((h) => !h.startsWith(DIFFERS_MARK)), ...Array.from(new Set(differs ?? [])).map((d) => `${DIFFERS_MARK}${d}`)];
+}
+
+/** A row's `holds_json`, read: its holds, and the facts money_in's record differed in. Anything unreadable is none of either. */
+export function splitHolds(raw: unknown): { holds: string[]; differs: string[] } {
+  let list: unknown;
+  try {
+    list = typeof raw === "string" ? JSON.parse(raw) : raw;
+  } catch {
+    list = [];
+  }
+  const all = Array.isArray(list) ? list.map(String) : [];
+  return {
+    holds: all.filter((h) => !h.startsWith(DIFFERS_MARK)),
+    differs: all.filter((h) => h.startsWith(DIFFERS_MARK) && h.length > DIFFERS_MARK.length).map((h) => h.slice(DIFFERS_MARK.length)),
+  };
+}
+
 /** ENGINE's `crowdpool_deliveries`, as `DeliveryStore`. Every call runs on the caller's transaction. */
 export const deliveryStore: DeliveryStore = {
   async lockForUpdate(conn, deliveryId) {
@@ -91,7 +117,7 @@ export const deliveryStore: DeliveryStore = {
   async recordOutcome(conn, deliveryId, o: DeliveryOutcome) {
     await conn.query(
       "UPDATE crowdpool_deliveries SET token_slug = ?, token_units = ?, holds_json = ?, posting_key = ?, money_in_id = ?, issued_at = ? WHERE id = ?",
-      [o.tokenSlug, o.tokenUnits, JSON.stringify(o.holds), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
+      [o.tokenSlug, o.tokenUnits, JSON.stringify(holdsWithDiffers(o.holds, o.moneyInDiffers)), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
     );
   },
   async deliveryOfMoneyIn(conn, moneyInId) {
@@ -249,6 +275,11 @@ export function moneyInOfFrom(
  * here; without that reader nothing reads as held and no fingerprint shows.
  */
 export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyInOf?: MoneyInReader } = {}): Promise<MakerDelivery[]> {
+  return (await deliveriesWithRecords(db, offerId, opts)).map((x) => x.delivery);
+}
+
+/** One offer's deliveries, each beside money_in's own record for it when the reader is wired (what the stewards' list reads too). */
+async function deliveriesWithRecords(db: Db, offerId: string, opts: { moneyInOf?: MoneyInReader }): Promise<Array<{ delivery: MakerDelivery; record: MoneyInGlimpse | undefined }>> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT d.id, d.part_id, d.due_on, d.value_minor, d.said_at, d.confirmed_at, d.paused_at, d.token_units, d.holds_json, d.issued_at, d.money_in_id, d.received_on, p.kind " +
       "FROM crowdpool_deliveries d JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id WHERE d.offer_id = ? ORDER BY d.due_on, d.id",
@@ -257,15 +288,9 @@ export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyIn
   const ids = rows.map((r) => r.money_in_id).filter((v): v is string => v != null).map(String);
   const records = ids.length && opts.moneyInOf ? await opts.moneyInOf(ids) : new Map<string, MoneyInGlimpse>();
   return rows.map((r) => {
-    let holds: string[] = [];
-    try {
-      const raw = typeof r.holds_json === "string" ? JSON.parse(r.holds_json) : r.holds_json;
-      holds = Array.isArray(raw) ? raw.map(String) : [];
-    } catch {
-      holds = [];
-    }
+    const { holds } = splitHolds(r.holds_json);
     const record = r.money_in_id == null ? undefined : records.get(String(r.money_in_id));
-    return {
+    const delivery: MakerDelivery = {
       id: String(r.id),
       partId: String(r.part_id),
       kind: String(r.kind) as PartKind,
@@ -282,6 +307,7 @@ export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyIn
       issuedAt: r.issued_at == null ? null : (at(r.issued_at) as Date).toISOString(),
       fingerprint: record !== undefined && record.status === AWAITING_PERSON_YES ? record.fingerprint : null,
     };
+    return { delivery, record };
   });
 }
 
@@ -291,6 +317,18 @@ export interface StewardDelivery extends MakerDelivery {
   recordedBy: string | null;
   secondKeyBy: string | null;
   moneyInId: string | null;
+  /**
+   * K35 (d): the facts money_in's record differs in from what this delivery asked it (`rate`, `amountMinor`,
+   * `receivedOn`, ...), when a repeat ask met the delivery's first record. The record's figures stand: `tokenUnits` is
+   * its units. Empty when nothing differed.
+   */
+  moneyInDiffers: string[];
+  /**
+   * money_in's own state for the record (`awaiting_holder_yes`, `signed_off`, `held`, `issued`, `reversed`, ...), so a
+   * steward reads why a delivery stands as it does (a record reversed after it issued, say). Null with no record, or
+   * while the reader is not wired.
+   */
+  moneyInStatus: string | null;
 }
 
 export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { moneyInOf?: MoneyInReader } = {}): Promise<StewardDelivery[]> {
@@ -301,9 +339,9 @@ export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { m
   const offers = Array.from(new Set(rows.map((r) => String(r.offer_id))));
   const out: StewardDelivery[] = [];
   for (const offerId of offers) {
-    const [keys] = await db.query<RowDataPacket[]>("SELECT id, confirmed_by, second_key_by, money_in_id FROM crowdpool_deliveries WHERE offer_id = ?", [offerId]);
+    const [keys] = await db.query<RowDataPacket[]>("SELECT id, confirmed_by, second_key_by, money_in_id, holds_json FROM crowdpool_deliveries WHERE offer_id = ?", [offerId]);
     const byId = new Map(keys.map((k) => [String(k.id), k]));
-    for (const d of await deliveriesOfOffer(db, offerId, opts)) {
+    for (const { delivery: d, record } of await deliveriesWithRecords(db, offerId, opts)) {
       const k = byId.get(d.id);
       out.push({
         ...d,
@@ -311,6 +349,8 @@ export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { m
         recordedBy: k?.confirmed_by == null ? null : String(k.confirmed_by),
         secondKeyBy: k?.second_key_by == null ? null : String(k.second_key_by),
         moneyInId: k?.money_in_id == null ? null : String(k.money_in_id),
+        moneyInDiffers: splitHolds(k?.holds_json).differs,
+        moneyInStatus: record?.status ?? null,
       });
     }
   }
@@ -408,12 +448,16 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
       const [[r]] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM crowdpool_offers WHERE campaign_id = ? AND state = 'submitted'", [campaignId]);
       return Number(r?.n ?? 0);
     },
-    async moneyInAwaitingIssueStamp(): Promise<string[]> {
+    async moneyInAwaitingIssueStamp(after?: string | null): Promise<string[]> {
       // A delivery money_in recorded whose row still says it has not issued: money_in may have issued it while the
-      // issued listener's call was lost (ADV round 2, L3). The heal reads money_in before it stamps anything.
+      // issued listener's call was lost (ADV round 2, L3). The heal reads money_in before it stamps anything. One page
+      // after `after`, in record-id order; the heal reads every page (ADV round 3, finding 5).
+      const from = typeof after === "string" && after !== "" ? after : null;
       const [rows] = await pool.query<RowDataPacket[]>(
-        "SELECT DISTINCT money_in_id FROM crowdpool_deliveries WHERE money_in_id IS NOT NULL AND issued_at IS NULL ORDER BY money_in_id LIMIT ?",
-        [LEASE_SWEEP_MAX],
+        "SELECT DISTINCT money_in_id FROM crowdpool_deliveries WHERE money_in_id IS NOT NULL AND issued_at IS NULL" +
+          (from === null ? "" : " AND money_in_id > ?") +
+          " ORDER BY money_in_id LIMIT ?",
+        from === null ? [LEASE_SWEEP_MAX] : [from, LEASE_SWEEP_MAX],
       );
       return rows.map((r) => String(r.money_in_id));
     },

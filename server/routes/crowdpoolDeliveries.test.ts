@@ -183,6 +183,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       async record(i) { recorded.push(i); return { ok: true, moneyInId: "mi-1" }; },
       async personYes(i) { return i.fingerprint === "fp-1" && i.userId === "maker" ? { ok: true } : { ok: false, code: "fingerprint_mismatch", error: "no" }; },
       async signOff() { return { ok: true, issued: true }; },
+      async issue() { return { ok: false, code: "wrong_state", error: "not signed off" }; },
     };
     expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-cash/issue", "maker", {})).toEqual({ status: 403, body: { error: "OWN_DELIVERY" } });
     const r = await call("POST", "/api/admin/crowdpool/deliveries/dv-cash/issue", "st-2", {});
@@ -432,7 +433,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ? AND `part_id` = 'p-cash'", [id])) as any;
     // The steward's key records the cash in money_in; the sign-off and the issue happen later, and the listener's call is lost.
     const saved = moneyIn;
-    moneyIn = { async record() { return { ok: true, moneyInId: "mi-heal" }; }, async personYes() { return { ok: true }; }, async signOff() { return { ok: true, issued: false }; } };
+    moneyIn = { async record() { return { ok: true, moneyInId: "mi-heal" }; }, async personYes() { return { ok: true }; }, async signOff() { return { ok: true, issued: false }; }, async issue() { return { ok: false, code: "wrong_state", error: "not signed off" }; } };
     try {
       expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "st-1", { receivedOn: "2027-01-15" })).status).toBe(200);
     } finally {
@@ -470,7 +471,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ? AND `part_id` = 'p-cash'", [id])) as any;
     const signed: string[] = [];
     const saved = moneyIn;
-    moneyIn = { async record() { return { ok: true, moneyInId: "mi-signoff" }; }, async personYes() { return { ok: true }; }, async signOff(i) { signed.push(i.signerId); return { ok: true, issued: true }; } };
+    moneyIn = { async record() { return { ok: true, moneyInId: "mi-signoff" }; }, async personYes() { return { ok: true }; }, async signOff(i) { signed.push(i.signerId); return { ok: true, issued: true }; }, async issue() { return { ok: false, code: "wrong_state", error: "not signed off" }; } };
     try {
       // Tess holds cash.pay and is no steward: the first key is not hers, the second is.
       expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "tess", { receivedOn: "2027-01-20" })).status).toBe(403);

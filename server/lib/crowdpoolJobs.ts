@@ -41,6 +41,7 @@
 import { canMove, confirmBy, deliveryState, lapseDue } from "../../shared/crowdpool";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { civilDate, civilDateKey, zonedTimeToUtc } from "../../shared/lunar";
+import { lostConcurrencyRace } from "../db/concurrency";
 import { sendCrowdpoolLetter, type CrowdpoolMailDeps, type ReminderMark } from "./crowdpoolMail";
 
 export const CROWDPOOL_JOBS = {
@@ -178,8 +179,12 @@ export interface CrowdpoolJobStore {
    * schedule's backfill, for an offer whose `offer-confirmed` was missed or whose part was priced later.
    */
   offersAwaitingSchedule(): Promise<string[]>;
-  /** money_in records a delivery points at while it still says it has not issued: the issued heal's candidates. */
-  moneyInAwaitingIssueStamp(): Promise<string[]>;
+  /**
+   * money_in records a delivery points at while it still says it has not issued: the issued heal's candidates, one page
+   * at a time in record-id order, after `after` (null: from the start). The heal reads every page, so a record that never
+   * issues (declined, or waiting on a yes nobody gives) never keeps another out (ADV round 3, finding 5).
+   */
+  moneyInAwaitingIssueStamp(after?: string | null): Promise<string[]>;
 }
 
 export interface StewardNotice {
@@ -212,6 +217,12 @@ export interface CrowdpoolJobDeps {
    * run the lease step when money_in says issued. Absent: the heal asks nothing.
    */
   issuedDue?(moneyInId: string): Promise<{ stamped: boolean }>;
+  /**
+   * money_in's filtered reader (ECON's `issuedMoneyInAmong(pool, ids)`): of the ids given, the records that issued, with
+   * when. The heal asks it once per page and keeps only those, oldest issue first. Absent: every candidate is asked, in
+   * id order, so nothing starves either way.
+   */
+  issuedAmong?(ids: string[]): Promise<Array<{ id: string; issuedAt?: string | null }>>;
   mail: CrowdpoolMailDeps;
   /** The notification spine (`insertNotification`), bound to its deps. Never throws by contract. */
   notify(n: StewardNotice): Promise<{ fresh: boolean }>;
@@ -377,22 +388,60 @@ export async function runScheduleSweep(deps: CrowdpoolJobDeps): Promise<string> 
   return `${rows} delivery row(s) scheduled, ${failed} skipped`;
 }
 
+/** How many times the heal asks about one record when it loses a race (a deadlock, MariaDB's ER_CHECKREAD) before tomorrow. */
+export const ISSUED_HEAL_TRIES = 3;
+
 /**
- * The issued heal (ADV round 2, L3): one lost call of ECON's issued listener heals by the next morning. Every delivery
- * money_in recorded and that still says it has not issued is checked against money_in; one money_in says issued is
- * stamped with its own issue time and gets its lease step. Each on its own; one that fails waits until tomorrow.
+ * What the heal asks about: every candidate the store holds, page by page (a page that brings nothing new ends the read).
+ * With money_in's filtered reader, each page is asked once and only the records that issued are kept, oldest issue first;
+ * without it, every candidate, in id order.
+ */
+async function issuedHealDue(deps: CrowdpoolJobDeps): Promise<string[]> {
+  const seen = new Set<string>();
+  const issued = new Map<string, string>();
+  let after: string | null = null;
+  for (;;) {
+    const page = await deps.store.moneyInAwaitingIssueStamp(after);
+    const fresh = page.filter((id) => !seen.has(id));
+    if (fresh.length === 0) break;
+    for (const id of fresh) seen.add(id);
+    if (deps.issuedAmong) {
+      for (const r of await deps.issuedAmong(fresh)) if (seen.has(r.id) && !issued.has(r.id)) issued.set(r.id, r.issuedAt ?? "");
+    }
+    after = page[page.length - 1] as string;
+  }
+  if (!deps.issuedAmong) return Array.from(seen);
+  return Array.from(issued.keys()).sort((a, b) => (issued.get(a) as string).localeCompare(issued.get(b) as string) || a.localeCompare(b));
+}
+
+/**
+ * The issued heal (ADV round 2, L3): one lost call of ECON's issued listener heals by the next morning. The candidates
+ * are every delivery money_in recorded that still says it has not issued, all of them (ADV round 3, finding 5: a cap of
+ * 500 by record id let records that never issue starve a real lost stamp). With money_in's reader it keeps only the
+ * records money_in says issued, oldest issue first. Each is stamped with money_in's own issue time and gets its lease
+ * step, on its own: a lost race (MariaDB's ER_CHECKREAD under three heals at once, a deadlock) is asked again at once, a
+ * few times; anything else, or a race lost every time, waits until tomorrow.
  */
 export async function runIssuedSweep(deps: CrowdpoolJobDeps): Promise<string> {
   if (!deps.moduleOn()) return OFF;
   if (!deps.issuedDue) return "no money_in reader is wired, so nothing issued was checked";
+  const due = await issuedHealDue(deps);
   let stamped = 0;
   let failed = 0;
-  for (const moneyInId of await deps.store.moneyInAwaitingIssueStamp()) {
-    try {
-      if ((await deps.issuedDue(moneyInId)).stamped) stamped += 1;
-    } catch (err) {
-      failed += 1;
-      console.warn(`[crowdpool] the issued heal skipped money_in record ${moneyInId} until tomorrow`, err);
+  for (const moneyInId of due) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        if ((await deps.issuedDue(moneyInId)).stamped) stamped += 1;
+        break;
+      } catch (err) {
+        if (lostConcurrencyRace(err) && attempt < ISSUED_HEAL_TRIES) {
+          await new Promise((r) => setTimeout(r, 10 * attempt));
+          continue;
+        }
+        failed += 1;
+        console.warn(`[crowdpool] the issued heal skipped money_in record ${moneyInId} until tomorrow`, err);
+        break;
+      }
     }
   }
   return `${stamped} issued delivery(ies) stamped, ${failed} skipped`;

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import {
   CROWDPOOL_JOBS,
+  ISSUED_HEAL_TRIES,
   chaseCounts,
   dueReminder,
   isoWeekKey,
@@ -75,7 +76,7 @@ describe("when the reminders fall", () => {
 const CAMPAIGN: JobCampaign = { id: "camp-1", slug: "founding", title: "Founding", confirmWindowDays: 14, behindAfterDays: 30, disclaimer: "Co-founders only. Investors use the investor route.", investorUrl: null };
 const PERSON = { email: "p@examples.invalid", name: "Pat Person", userId: null };
 
-function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[]; awaitingLease?: string[]; awaitingSchedule?: string[]; awaitingStamp?: string[] } = {}) {
+function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[]; awaitingLease?: string[]; awaitingSchedule?: string[]; awaitingStamp?: string[]; stampPage?: number } = {}) {
   const accepted = new Map((over.accepted ?? []).map((o) => [o.id, o]));
   const lapsed: LapsedOffer[] = [...(over.lapsedEarlier ?? [])];
   const writes: string[] = [];
@@ -102,7 +103,12 @@ function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; de
       async openDeliveries() { return over.deliveries ?? []; },
       async offersAwaitingLease() { writes.push("read:awaiting-lease"); return over.awaitingLease ?? []; },
       async offersAwaitingSchedule() { writes.push("read:awaiting-schedule"); return over.awaitingSchedule ?? []; },
-      async moneyInAwaitingIssueStamp() { writes.push("read:awaiting-stamp"); return over.awaitingStamp ?? []; },
+      // Pages as the real store does: in record-id order, after the last id read, `stampPage` at a time (500 there).
+      async moneyInAwaitingIssueStamp(after) {
+        writes.push("read:awaiting-stamp");
+        const all = [...(over.awaitingStamp ?? [])].sort();
+        return all.filter((id) => !after || id > after).slice(0, over.stampPage ?? 500);
+      },
     },
     mail: {
       async postEmail(e): Promise<PostResult> {
@@ -365,6 +371,80 @@ describe("the issued heal (ADV round 2, L3)", () => {
     w.deps.leaseDue = async (id) => (order.push(`lease:${id}`), { ok: true });
     await runDaily(w.deps);
     expect(order).toEqual(["heal:mi-a", "lease:of-a"]);
+  });
+});
+
+describe("the issued heal never starves (ADV round 3, finding 5)", () => {
+  /** 501 records that never issue (declined, or waiting on a yes nobody gives), and the one lost stamp, sorting last. */
+  const crowd = Array.from({ length: 501 }, (_, i) => `mi-a${String(i).padStart(4, "0")}`);
+  const lost = "mi-z-lost";
+
+  it("reads every page of candidates and keeps only the records money_in says issued: the lost stamp past 501 that never issue heals", async () => {
+    const w = world({ awaitingStamp: [...crowd, lost] });
+    const asked: string[] = [];
+    w.deps.issuedDue = async (id) => (asked.push(id), { stamped: true });
+    const pages: number[] = [];
+    // money_in's filtered reader: of the ids given, only the one that issued.
+    w.deps.issuedAmong = async (ids) => (pages.push(ids.length), ids.filter((id) => id === lost).map((id) => ({ id, issuedAt: "2027-03-19T06:00:00.000Z" })));
+    expect(await runIssuedSweep(w.deps)).toBe("1 issued delivery(ies) stamped, 0 skipped");
+    expect(asked).toEqual([lost]);
+    // Two pages of 500 and the empty one that ends the read; the reader asked once per page.
+    expect(w.writes.filter((x) => x === "read:awaiting-stamp")).toHaveLength(3);
+    expect(pages).toEqual([500, 2]);
+  });
+
+  it("without money_in's reader, every candidate on every page is asked, so nothing starves either way", async () => {
+    const w = world({ awaitingStamp: [...crowd, lost] });
+    const asked: string[] = [];
+    w.deps.issuedDue = async (id) => (asked.push(id), { stamped: id === lost });
+    expect(await runIssuedSweep(w.deps)).toBe("1 issued delivery(ies) stamped, 0 skipped");
+    expect(asked).toHaveLength(crowd.length + 1);
+    expect(asked[asked.length - 1]).toBe(lost);
+  });
+
+  it("the oldest issue first; a record money_in does not say issued, or one the heal never offered it, is never asked", async () => {
+    const w = world({ awaitingStamp: ["mi-1", "mi-2", "mi-3", "mi-4"] });
+    const asked: string[] = [];
+    w.deps.issuedDue = async (id) => (asked.push(id), { stamped: true });
+    const issued = [{ id: "mi-1", issuedAt: "2027-03-19T06:00:00.000Z" }, { id: "mi-2", issuedAt: "2027-03-01T06:00:00.000Z" }, { id: "mi-4", issuedAt: "2027-03-10T06:00:00.000Z" }, { id: "mi-elsewhere", issuedAt: "2027-01-01T06:00:00.000Z" }];
+    w.deps.issuedAmong = async () => issued;
+    expect(await runIssuedSweep(w.deps)).toBe("3 issued delivery(ies) stamped, 0 skipped");
+    expect(asked).toEqual(["mi-2", "mi-4", "mi-1"]);
+  });
+
+  it("a lost race (MariaDB's ER_CHECKREAD under three heals at once) is asked again at once; any other error waits until tomorrow", async () => {
+    const w = world({ awaitingStamp: ["mi-race", "mi-broken"] });
+    const tries = new Map<string, number>();
+    w.deps.issuedDue = async (id) => {
+      tries.set(id, (tries.get(id) ?? 0) + 1);
+      if (id === "mi-race" && tries.get(id)! < ISSUED_HEAL_TRIES) throw Object.assign(new Error("Record has changed since last read"), { code: "ER_CHECKREAD" });
+      if (id === "mi-broken") throw new Error("money_in could not be read");
+      return { stamped: true };
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await runIssuedSweep(w.deps)).toBe("1 issued delivery(ies) stamped, 1 skipped");
+    } finally {
+      warn.mockRestore();
+    }
+    expect(tries.get("mi-race")).toBe(ISSUED_HEAL_TRIES);
+    expect(tries.get("mi-broken")).toBe(1);
+  });
+
+  it("a race lost every time waits until tomorrow after a bounded number of asks", async () => {
+    const w = world({ awaitingStamp: ["mi-race"] });
+    let tries = 0;
+    w.deps.issuedDue = async () => {
+      tries += 1;
+      throw Object.assign(new Error("Deadlock found"), { code: "ER_LOCK_DEADLOCK" });
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await runIssuedSweep(w.deps)).toBe("0 issued delivery(ies) stamped, 1 skipped");
+    } finally {
+      warn.mockRestore();
+    }
+    expect(tries).toBe(ISSUED_HEAL_TRIES);
   });
 });
 
