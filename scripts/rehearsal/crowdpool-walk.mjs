@@ -1325,10 +1325,13 @@ async function journeyBAfter(ctx) {
       const link = linksIn(mails[mails.length - 1], ctx.v).find((u) => /crowdpool|offer|status/.test(u));
       expect(link, "the confirm email has no link back to the offer", mails[mails.length - 1].subject);
       await page.goto(link, { waitUntil: "domcontentloaded" });
-      await page.waitForTimeout(800);
-      const text = await page.locator("main").innerText();
       agreement = (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
       expect(agreement, "no agreement in force");
+      // The offer page draws a loading leaf first (round 3 at fe6ac146: 800 ms read "Your offer" and the leaf alone), so
+      // the step waits for the page to settle and for the agreement to draw, up to ten seconds, before it reads.
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+      await page.locator("main").getByText(agreement.version != null ? new RegExp(`agreement|${String(agreement.version).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i") : /agreement/i).first().waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
+      const text = await page.locator("main").innerText();
       expect((agreement.version != null && text.includes(String(agreement.version))) || /agreement/i.test(text), "the agreement is not on the confirm step", text.slice(0, 300));
       return { evidence: { link, version: agreement.version } };
     });
@@ -1737,6 +1740,10 @@ async function journeyF(ctx) {
         return { evidence: { id: out.id, view: Object.keys(out.view ?? {}) } };
       });
     }
+    // The hub's two page steps need a running hub and a link to draw. Say so when either is missing, so a walk without
+    // them reads NOT RUN rather than dropping the steps silently (13 Dec: a run without --hub-url showed no hub page at all).
+    if (!ctx.hub.url) j.notRun("the hub's page at 390x844 needs --hub-url (crowdpool-hub-serve.mjs on the same scratch hub schema)", { hubUrl: null });
+    else if (!ctx.hubLinkId) j.notRun("the hub's page at 390x844 needs the campaign linked first, and the link step did not link it", { hubUrl: ctx.hub.url });
     if (ctx.hub.url && ctx.hubLinkId) {
       const h = new Journey({ id: "F", account: "hub-visitor", person: null, browser: ctx.browser, base: ctx.hub.url, shotsDir: ctx.shots, steps: ctx.steps, viewport: VIEWPORTS.phone.options, ip: "10.218.0.1" });
       try {
