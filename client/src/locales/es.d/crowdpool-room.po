@@ -227,12 +227,6 @@ msgid "Nothing logged yet."
 msgstr "Nada registrado todavía."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
-msgctxt "the Store, Crowdpool: a money-in act waiting for its reason (ECON)"
-msgid "Declining or reversing needs a reason first."
-msgstr "Rechazar o revertir necesita primero un motivo."
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 msgctxt "the Store, Crowdpool: who gave the second key"
 msgid "second key by you"
@@ -507,6 +501,12 @@ msgstr "Su pulsación quedó registrada. Un segundo custodio la condona; su nota
 msgctxt "the Store, Crowdpool: a money-in act refused (ECON)"
 msgid "The figure is larger than the ledger can hold."
 msgstr "La cifra es mayor de lo que admite el libro contable."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: the second key for a steward without cash.pay (K42)"
+msgid "The second key, and declining the money, are for whoever holds the power to pay out cash."
+msgstr "La segunda llave, y rechazar el dinero, son para quien tiene el poder de pagar efectivo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -1005,6 +1005,12 @@ msgstr " y "
 msgctxt "the Store, Crowdpool: an add-on valued 0 is never accepted (K41 a)"
 msgid "Its value is 0, so it is not accepted. Agree a figure above 0 first, or decline it."
 msgstr "Su valor es 0, así que no se acepta. Acuerde primero una cifra mayor que 0, o recházelo."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
+msgctxt "the Store, Crowdpool: a reversal waiting for its reason (K42)"
+msgid "Reversing needs a reason first."
+msgstr "Revertir necesita primero un motivo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -2138,6 +2144,12 @@ msgstr "La aldea no adoptó la última renovación. Decida si pausar este compro
 msgctxt "the Store, Crowdpool: drafted lots"
 msgid "{0, plural, one {# drafted lot waits for a steward} other {# drafted lots wait for a steward}}"
 msgstr "{0, plural, one {# lote en borrador espera a un custodio} other {# lotes en borrador esperan a un custodio}}"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
+msgctxt "the Store, Crowdpool: a decline waiting for its reason (K42)"
+msgid "Declining needs a reason first."
+msgstr "Rechazar necesita primero un motivo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -4165,6 +4177,12 @@ msgstr "Iniciar la campaña"
 msgctxt "the Store, Crowdpool: what turning sharing off does"
 msgid "Withdraws the public document. The hub takes the campaign down on its next read."
 msgstr "Retira el documento público. El hub quita la campaña en su próxima lectura."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a button, the second key's no (K42)"
+msgid "Decline the money"
+msgstr "Rechazar el dinero"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx

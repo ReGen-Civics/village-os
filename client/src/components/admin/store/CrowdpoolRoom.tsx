@@ -31,6 +31,7 @@ import { BTN_SECONDARY, CARD, CHIP_SOFT, H2, HINT, LABEL, LEDE, LINK_DOOR } from
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { ModuleOff } from "./ModuleOffNote";
 import { openAddress } from "./openAddress";
+import { heldCapabilities } from "@/lib/myCapabilities";
 import {
   CROWDPOOL_ROUTES,
   getJson,
@@ -192,6 +193,17 @@ function Board({ token, campaignId, firstPart }: { token: string; campaignId: st
   const [variables, again4] = useGot(CROWDPOOL_ROUTES.variables, token, isVariables);
   const [cash, again5] = useGot(CROWDPOOL_ROUTES.cashTokens, token, isCashTokens);
   const [roles] = useGot(CROWDPOOL_ROUTES.roles, token, isRoleMarks);
+  // K42: the viewer's own keys, read once a session (`heldCapabilities`); null when they could not be read.
+  const [held, setHeld] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    let live = true;
+    void heldCapabilities().then((h) => {
+      if (live) setHeld(h);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const reload = useCallback(() => {
     again1();
     again2();
@@ -208,8 +220,9 @@ function Board({ token, campaignId, firstPart }: { token: string; campaignId: st
       cashTokens: cash.phase === "ready" ? cash.body : null,
       now: new Date(),
       roles: roles.phase === "ready" ? roles.body.roles : null,
+      held,
     });
-  }, [read, board, deliveries, profile, variables, cash, roles]);
+  }, [read, board, deliveries, profile, variables, cash, roles, held]);
   if (read.phase !== "ready") return <NotReady got={read} what={t({ message: "The campaign", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
   if (board.phase !== "ready") return <NotReady got={board} what={t({ message: "The offers", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
   if (!room) return null;

@@ -40,6 +40,12 @@ vi.mock("@/modules/ModuleProvider", async (orig) => {
   return { ...real, useModules: () => modules.state };
 });
 
+const caps = vi.hoisted(() => ({ held: null as ReadonlySet<string> | null }));
+vi.mock("@/lib/myCapabilities", async (orig) => {
+  const real = await orig<typeof import("@/lib/myCapabilities")>();
+  return { ...real, heldCapabilities: () => Promise.resolve(caps.held) };
+});
+
 import CrowdpoolRoom, { BoardReady, sharesByCategory, tallyPart, type PartKey } from "./CrowdpoolRoom";
 import { lastAcceptAll } from "./CrowdpoolBoard";
 import { boardFigures } from "./CrowdpoolFigures";
@@ -51,6 +57,7 @@ const listBody = { campaigns: [{ id: "camp", slug: "cofound", title: "Co-found t
 
 beforeEach(() => {
   calls = [];
+  caps.held = null;
   masterplan = { masterplan: null };
   modules.state = { modules: [{ id: "crowdpool", lifecycle: "members" }], loaded: true, failed: false };
   vi.stubGlobal(
@@ -742,20 +749,28 @@ describe("ROLES: the crowdpool's role marks and where each role stands (R3, S1)"
 
 describe("ECON: money in's steward acts, the debts and the held count", () => {
   it("before sign-off a record can be declined; once signed off only reversed; both need a reason", async () => {
-    room(fixtureBoard(), "deliveries");
+    // Read by a steward who did not record d3 (K42: Decline is the second key's no, never the recorder's).
+    room({ ...fixtureBoard(), you: { id: "u-other" } }, "deliveries");
+    const row3 = document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
+    const row8 = document.querySelector('[data-crowdpool-delivery="d8"]') as HTMLElement;
     const d3 = document.querySelector('[data-crowdpool-money-in="mi-3"]') as HTMLElement;
     const d8 = document.querySelector('[data-crowdpool-money-in="mi-8"]') as HTMLElement;
-    expect(d3.querySelector("[data-crowdpool-money-in-decline]")).toBeTruthy();
-    expect(d8.querySelector("[data-crowdpool-money-in-decline]")).toBeNull();
+    expect(row3.querySelector('[data-crowdpool-delivery-open="decline"]')).toBeTruthy();
+    expect(row8.querySelector('[data-crowdpool-delivery-open="decline"]')).toBeNull();
     expect(d8.querySelector("[data-crowdpool-money-in-reverse]")).toBeTruthy();
+    fireEvent.click(row3.querySelector('[data-crowdpool-delivery-open="decline"]')!);
+    const decline = row3.querySelector('[data-crowdpool-money-in-decline="mi-3"]') as HTMLButtonElement;
+    expect(decline.disabled).toBe(true);
+    fireEvent.change(row3.querySelector('[data-crowdpool-money-in-decline-reason="mi-3"]')!, { target: { value: "The transfer bounced" } });
+    expect(decline.disabled).toBe(false);
+    fireEvent.click(decline);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/money-in/mi-3/decline");
+    expect(posts()[0]!.body).toEqual({ reason: "The transfer bounced" });
     const reverse = d3.querySelector("[data-crowdpool-money-in-reverse]") as HTMLButtonElement;
     expect(reverse.disabled).toBe(true);
     fireEvent.change(d3.querySelector("[data-crowdpool-money-in-reason]")!, { target: { value: "The transfer bounced" } });
     expect(reverse.disabled).toBe(false);
-    fireEvent.click(d3.querySelector("[data-crowdpool-money-in-decline]")!);
-    await waitFor(() => expect(posts().length).toBe(1));
-    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/money-in/mi-3/decline");
-    expect(posts()[0]!.body).toEqual({ reason: "The transfer bounced" });
     fireEvent.click(reverse);
     await waitFor(() => expect(posts().length).toBe(2));
     expect(posts()[1]!.url).toContain("/api/admin/crowdpool/money-in/mi-3/reverse");
@@ -1480,7 +1495,7 @@ describe("K36 c: a delivery money in reversed (FLOW 83b73a1e)", () => {
     // The control: the same row, not reversed, offers the second key and money in's decline.
     room(withRow("d3", {}), "deliveries");
     expect(d3().querySelector('[data-crowdpool-delivery-open="second-key"]')).toBeTruthy();
-    expect(d3().querySelector('[data-crowdpool-money-in-decline="mi-3"]')).toBeTruthy();
+    expect(d3().querySelector('[data-crowdpool-delivery-open="decline"]')).toBeTruthy();
     expect(d3().querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Waiting for a second key");
     cleanup();
     for (const over of [{ holds: ["reversed"], moneyInStatus: "reversed" }, { holds: ["awaiting-money-in"], moneyInStatus: "reversed" }, { holds: ["reversed"], moneyInStatus: null }] as Array<Partial<DeliveryRow>>) {
@@ -1488,7 +1503,7 @@ describe("K36 c: a delivery money in reversed (FLOW 83b73a1e)", () => {
         room(withRow("d3", over, you), "deliveries");
         expect(d3().querySelector('[data-crowdpool-delivery-open="second-key"]')).toBeNull();
         expect(d3().querySelector("[data-crowdpool-second-key-refused]")).toBeNull();
-        expect(d3().querySelector('[data-crowdpool-money-in-decline="mi-3"]')).toBeNull();
+        expect(d3().querySelector('[data-crowdpool-delivery-open="decline"]')).toBeNull();
         expect(d3().querySelector('[data-crowdpool-money-in-reverse="mi-3"]')).toBeTruthy();
         cleanup();
       }
@@ -2108,5 +2123,69 @@ describe("K41 a: ENGINE's two codes read in words of their own", () => {
     fireEvent.click(addOn.querySelector('[data-crowdpool-addon-press="accepted"]')!);
     await waitFor(() => expect(addOn.querySelector('[role="alert"]')).toBeTruthy());
     expect(addOn.querySelector('[role="alert"]')!.textContent).toBe("The add-on was not accepted: its value is 0. An add-on worth nothing is declined, never accepted.");
+  });
+});
+
+describe("K42: Decline is the second key's no, offered beside it to exactly whoever may give it", () => {
+  const withYou = (id: string, cashPay: boolean | null | undefined): BoardRead => ({ ...fixtureBoard(), you: { id, cashPay } });
+  const d3 = () => document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
+  const key = () => d3().querySelector('[data-crowdpool-delivery-open="second-key"]');
+  const no = () => d3().querySelector('[data-crowdpool-delivery-open="decline"]');
+
+  it("a cash.pay holder who neither recorded it nor is named on the offer gets both; anyone else gets neither", () => {
+    for (const cashPay of [true, null, undefined]) {
+      room(withYou("u-other", cashPay), "deliveries");
+      expect(key()).toBeTruthy();
+      expect(no()!.textContent).toBe("Decline the money");
+      expect(d3().querySelector("[data-crowdpool-second-key-cash-pay]")).toBeNull();
+      cleanup();
+    }
+    // No cash.pay: neither, and the line says who holds them.
+    room(withYou("u-other", false), "deliveries");
+    expect(key()).toBeNull();
+    expect(no()).toBeNull();
+    expect(d3().querySelector("[data-crowdpool-second-key-cash-pay]")!.textContent).toBe("The second key, and declining the money, are for whoever holds the power to pay out cash.");
+    cleanup();
+    // The recorder (d3 is recorded by u-you), even holding cash.pay: neither.
+    room(withYou("u-you", true), "deliveries");
+    expect(key()).toBeNull();
+    expect(no()).toBeNull();
+    expect(d3().querySelector("[data-crowdpool-second-key-refused]")).toBeTruthy();
+    cleanup();
+    // Someone the offer names (the person it pays), even holding cash.pay: neither.
+    const holder = fixtureBoard().facts.find((f) => f.offerId === "o7")!.userIds[0]!;
+    room(withYou(holder, true), "deliveries");
+    expect(key()).toBeNull();
+    expect(no()).toBeNull();
+  });
+
+  it("Decline opens its own reason box beside the key, and presses ECON's decline with that reason", async () => {
+    room(withYou("u-other", true), "deliveries");
+    expect(d3().querySelector('[data-crowdpool-money-in-decline-box="mi-3"]')).toBeNull();
+    fireEvent.click(no()!);
+    const press = d3().querySelector('[data-crowdpool-money-in-decline="mi-3"]') as HTMLButtonElement;
+    expect(press.disabled).toBe(true);
+    fireEvent.change(d3().querySelector('[data-crowdpool-money-in-decline-reason="mi-3"]')!, { target: { value: "It never came" } });
+    fireEvent.click(press);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/money-in/mi-3/decline");
+    expect(posts()[0]!.body).toEqual({ reason: "It never came" });
+    // The record's own acts no longer carry a decline.
+    expect(d3().querySelector('[data-crowdpool-money-in="mi-3"] [data-crowdpool-money-in-decline]')).toBeNull();
+  });
+
+  it("the room reads the viewer's cash.pay from their own keys", async () => {
+    const read = (held: ReadonlySet<string> | null) => roomReadOf(fixtureCampaignRead(), fixtureEngineBoard(), { deliveries: null, youId: "u-other", variables: null, cashTokens: null, now: new Date("2026-12-14T12:00:00.000Z"), held }).you;
+    expect(read(new Set(["crowdpool.manage", "cash.pay"]))).toEqual({ id: "u-other", cashPay: true });
+    expect(read(new Set(["crowdpool.manage"]))).toEqual({ id: "u-other", cashPay: false });
+    expect(read(null)).toEqual({ id: "u-other", cashPay: null });
+    // In the room as served: a steward without cash.pay reading a delivery someone else recorded sees neither press.
+    caps.held = new Set(["crowdpool.manage"]);
+    answering((u, m) => m === "GET" && u.endsWith("/campaigns/camp/deliveries"), 200, { deliveries: fixtureDeliveries().map((d) => (d.id === "d3" ? { ...d, recordedBy: "u-steward" } : d)) });
+    render(<CrowdpoolRoom token="tok" />);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-board]")).toBeTruthy());
+    fireEvent.click(document.querySelector('[data-kit-rooms] a[href$="part=deliveries"]')!);
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-delivery="d3"] [data-crowdpool-second-key-cash-pay]')).toBeTruthy());
+    expect(document.querySelector('[data-crowdpool-delivery="d3"] [data-crowdpool-delivery-open="decline"]')).toBeNull();
   });
 });

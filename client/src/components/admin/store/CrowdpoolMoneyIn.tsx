@@ -2,7 +2,8 @@
  * THE CROWDPOOL ROOM: MONEY IN'S STEWARD ACTS (lane ECON; `server/routes/crowdpoolMoneyIn.ts`).
  *
  * Cash and goods reach the ledger through money in: each such delivery carries its record (`moneyInId`). On a record:
- *   - DECLINE, before it is signed off: a sign-off holder's no, with a reason the person reads;
+ *   - DECLINE, before it is signed off: the second key's no (K42), beside the second key on the delivery, with a reason
+ *     the person reads (`DeclineMoneyIn`);
  *   - REVERSE, when the money never arrived (K17), with a reason; it needs the power to pay out cash too;
  *   - RESTATE its Voice basis (K25, cash only): two different stewards at the SAME value; a different value replaces
  *     the first press.
@@ -58,12 +59,42 @@ function usePress(token: string, recordId: string, w: CrowdpoolWords, reload: ()
 }
 
 /** The acts on one delivery's money-in record. Drawn only for a delivery that has one. */
-export function MoneyInActs({ token, board, w, row, reload, waitingSecondKey }: { token: string; board: BoardRead; w: CrowdpoolWords; row: DeliveryRow; reload: () => void; waitingSecondKey: boolean }) {
+/**
+ * K42 (the coordinator, 14 Dec 2026): declining a money-in record is the second key's "no". It sits beside the second
+ * key, offered to exactly whoever may give it (`cash.pay`, never the one who recorded it, never anyone the offer names),
+ * with a reason the person reads. ECON refuses anyone else again.
+ */
+export function DeclineMoneyIn({ token, recordId, w, reload }: { token: string; recordId: string; w: CrowdpoolWords; reload: () => void }) {
+  const { t } = useLingui();
+  const [reason, setReason] = useState("");
+  const decline = usePress(token, recordId, w, reload);
+  const told = t({ message: "Money in keeps the record of this press; the room tells nobody.", context: "the Store, Crowdpool: who a money-in press tells (ECON)" });
+  return (
+    <div className="space-y-2" data-crowdpool-money-in-decline-box={recordId}>
+      <label className="block space-y-1">
+        <span className={LABEL}>{t({ message: "Your reason, which the person reads", context: "the Store, Crowdpool: the reason for a money-in act (ECON)" })}</span>
+        <KitTextBox className={FIELD} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} data-crowdpool-money-in-decline-reason={recordId} />
+      </label>
+      <KitAct
+        kind="cannot-undo"
+        does={t({ message: "Declines this money before it is signed off: nothing issues for it, and your reason is kept with the record.", context: "the Store, Crowdpool: what declining money in does (ECON)" })}
+        told={[told]}
+      >
+        <button type="button" className={BTN_SECONDARY} disabled={decline.busy || reason.trim() === ""} onClick={() => void decline.press({ act: "decline", reason }, (_s, dup) => (dup ? t({ message: "It was already declined. Nothing changed.", context: "the Store, Crowdpool: a decline already on record (ECON)" }) : t({ message: "Declined.", context: "the Store, Crowdpool: money in declined (ECON)" })))} data-crowdpool-money-in-decline={recordId}>
+          {t({ message: "Decline it", context: "the Store, Crowdpool: a button (ECON)" })}
+        </button>
+      </KitAct>
+      {reason.trim() === "" ? <p className={HINT}>{t({ message: "Declining needs a reason first.", context: "the Store, Crowdpool: a decline waiting for its reason (K42)" })}</p> : null}
+      <SaidLine said={decline.said} />
+    </div>
+  );
+}
+
+export function MoneyInActs({ token, board, w, row, reload }: { token: string; board: BoardRead; w: CrowdpoolWords; row: DeliveryRow; reload: () => void }) {
   const { t } = useLingui();
   const recordId = row.moneyInId!;
   const [reason, setReason] = useState("");
   const [basis, setBasis] = useState("");
-  const decline = usePress(token, recordId, w, reload);
   const reverse = usePress(token, recordId, w, reload);
   const restate = usePress(token, recordId, w, reload);
   // The record as its stewards see it, read when the acts are opened: a waiting restatement and its Voice currency.
@@ -94,17 +125,6 @@ export function MoneyInActs({ token, board, w, row, reload, waitingSecondKey }: 
         <KitTextBox className={FIELD} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} data-crowdpool-money-in-reason={recordId} />
       </label>
       <div className="flex flex-wrap items-start gap-2">
-        {waitingSecondKey ? (
-          <KitAct
-            kind="cannot-undo"
-            does={t({ message: "Declines this money before it is signed off: nothing issues for it, and your reason is kept with the record.", context: "the Store, Crowdpool: what declining money in does (ECON)" })}
-            told={[told]}
-          >
-            <button type="button" className={BTN_SECONDARY} disabled={decline.busy || reason.trim() === ""} onClick={() => void decline.press({ act: "decline", reason }, (_s, dup) => (dup ? t({ message: "It was already declined. Nothing changed.", context: "the Store, Crowdpool: a decline already on record (ECON)" }) : t({ message: "Declined.", context: "the Store, Crowdpool: money in declined (ECON)" })))} data-crowdpool-money-in-decline={recordId}>
-              {t({ message: "Decline it", context: "the Store, Crowdpool: a button (ECON)" })}
-            </button>
-          </KitAct>
-        ) : null}
         <KitAct
           kind="cannot-undo"
           does={t({ message: "Reverses this money in: the money never arrived. What it issued comes back; any units the person no longer holds stand as a debt.", context: "the Store, Crowdpool: what reversing money in does (ECON, K17)" })}
@@ -115,8 +135,7 @@ export function MoneyInActs({ token, board, w, row, reload, waitingSecondKey }: 
           </button>
         </KitAct>
       </div>
-      {reason.trim() === "" ? <p className={HINT}>{t({ message: "Declining or reversing needs a reason first.", context: "the Store, Crowdpool: a money-in act waiting for its reason (ECON)" })}</p> : null}
-      <SaidLine said={decline.said} />
+      {reason.trim() === "" ? <p className={HINT}>{t({ message: "Reversing needs a reason first.", context: "the Store, Crowdpool: a reversal waiting for its reason (K42)" })}</p> : null}
       <SaidLine said={reverse.said} />
       {row.kind === "cash" ? (
         <div className="space-y-2 border-t border-border pt-2" data-crowdpool-restate={recordId}>

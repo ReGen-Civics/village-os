@@ -552,7 +552,12 @@ export interface BoardRead {
   today: string;
   /** ENGINE's board asks `acceptAll` with no comment window; the room asks it the same way. */
   commentWindowOpen: boolean;
-  you: { id: string | null };
+  /**
+   * Who is reading. K42: `cashPay` says whether they hold `cash.pay`, the second key's power, read from their own keys
+   * (`/api/me/capabilities`); null or absent when those could not be read, and then nothing is hidden: every route still
+   * guards itself.
+   */
+  you: { id: string | null; cashPay?: boolean | null };
   dials: { cashTokensOn: boolean | null; cashVoicePct: number | null; heldRecords: number | null; heldUnits: number | null; campaignHeld: { records: number; units: number } | null };
   /** Walk 3 (W18): each role's name by its id, from ROLES' list; absent or null until it is read. */
   roleNames?: Record<string, string> | null;
@@ -588,7 +593,7 @@ export function dialFrom(body: unknown, key: string): unknown {
 export function roomReadOf(
   read: CampaignRead,
   board: EngineBoard,
-  extra: { deliveries: DeliveryRow[] | null; youId: string | null; variables: unknown; cashTokens: CashTokens | null; now: Date; roles?: RoleMarkRow[] | null },
+  extra: { deliveries: DeliveryRow[] | null; youId: string | null; variables: unknown; cashTokens: CashTokens | null; now: Date; roles?: RoleMarkRow[] | null; held?: ReadonlySet<string> | null },
 ): BoardRead {
   const rec = read.campaign;
   const zone = read.timeZone && read.timeZone.trim() ? read.timeZone : null;
@@ -648,7 +653,8 @@ export function roomReadOf(
     updates: read.updates,
     today: read.today ?? dayIn(zone ?? "UTC", extra.now),
     commentWindowOpen: false,
-    you: { id: extra.youId },
+    // K42: whether the viewer holds `cash.pay`, the second key's power, from their own keys; null when they could not be read.
+    you: { id: extra.youId, cashPay: extra.held ? extra.held.has("cash.pay") : null },
     dials: {
       cashTokensOn: extra.cashTokens ? extra.cashTokens.on : cashOn === undefined ? null : cashOn === true || String(cashOn) === "true",
       cashVoicePct: voice === undefined || voice === null || !Number.isFinite(Number(voice)) ? null : Number(voice),

@@ -24,7 +24,7 @@ import { SECOND_KEY_KINDS, type DeliveryFigure } from "./CrowdpoolFigures";
 import { whenText } from "./CrowdpoolWords";
 import { namesOf } from "./CrowdpoolBoard";
 import { LeasesCard } from "./CrowdpoolLease";
-import { DebtsCard, MoneyInActs } from "./CrowdpoolMoneyIn";
+import { DebtsCard, DeclineMoneyIn, MoneyInActs } from "./CrowdpoolMoneyIn";
 import type { PartProps } from "./CrowdpoolRoom";
 
 type Said = { text: string; alert?: boolean } | null;
@@ -170,12 +170,15 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const row = d.row;
   const zone = board.campaign.timeZone;
   const [open, setOpen] = useState<DeliveryAct | null>(null);
+  const [declining, setDeclining] = useState(false);
   const [said, setSaid] = useState<Said>(null);
   const [busy, setBusy] = useState(false);
   const kindWord = d.partKind in w.part ? w.part[d.partKind as keyof typeof w.part] : t({ message: "A part", context: "the Store, Crowdpool: a part of unknown kind" });
   const needsSecond = SECOND_KEY_KINDS.includes(d.partKind);
   const you = board.you.id;
   const isRecorder = !!row.recordedBy && you !== null && row.recordedBy === you;
+  // K42: the second key, and its no, are for whoever holds `cash.pay`; unknown keys hide nothing (the server refuses).
+  const mayKey = board.you.cashPay !== false;
   // K6, K9: nobody the offer names gives either key on it, and nothing is delivered before the person confirmed.
   const namedOnOffer = you !== null && (fig.facts.get(d.offerId)?.userIds ?? []).includes(you);
   const offerState = board.offers.find((o) => o.id === d.offerId)?.state;
@@ -196,6 +199,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const [arrived, setArrived] = useState(board.today);
   const arrivedOk = /^\d{4}-\d{2}-\d{2}$/.test(arrived) && arrived <= board.today;
   const blocked = namedOnOffer ? "own" : notConfirmed ? "unconfirmed" : null;
+  // K42: the second key and Decline beside it go to exactly the same people: `cash.pay`, never the recorder, never anyone
+  // the offer names, and only while a record waits for its sign-off.
+  const mayKeys = canSecond && !isRecorder && !blocked && mayKey;
   // K41 c (the coordinator, 14 Dec 2026): a delivery whose record was declined or disowned goes back to waiting for money.
   // Its first key, pressed again, records a new money-in record (FLOW's route answers it, never ALREADY_CONFIRMED); the
   // ended record stays in its history. A reversed record is not one of them.
@@ -361,9 +367,14 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
             {t({ message: "Record the money again", context: "the Store, Crowdpool: a button, a declined or disowned delivery recorded again (K41 c)" })}
           </button>
         ) : null}
-        {canSecond && !isRecorder && !blocked ? (
+        {mayKeys ? (
           <button type="button" className={BTN_SECONDARY} aria-expanded={open === "second-key"} onClick={() => setOpen(open === "second-key" ? null : "second-key")} data-crowdpool-delivery-open="second-key">
             {t({ message: "Give the second key", context: "the Store, Crowdpool: a button" })}
+          </button>
+        ) : null}
+        {mayKeys ? (
+          <button type="button" className={BTN_SECONDARY} aria-expanded={declining} onClick={() => setDeclining(!declining)} data-crowdpool-delivery-open="decline">
+            {t({ message: "Decline the money", context: "the Store, Crowdpool: a button, the second key's no (K42)" })}
           </button>
         ) : null}
         {canPause && !row.paused ? (
@@ -408,6 +419,12 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
           </KitAct>
         </div>
       ) : null}
+      {mayKeys && declining ? <DeclineMoneyIn token={token} recordId={row.moneyInId!} w={w} reload={reload} /> : null}
+      {canSecond && !isRecorder && !blocked && !mayKey ? (
+        <p className={HINT} data-crowdpool-second-key-cash-pay="">
+          {t({ message: "The second key, and declining the money, are for whoever holds the power to pay out cash.", context: "the Store, Crowdpool: the second key for a steward without cash.pay (K42)" })}
+        </p>
+      ) : null}
       {canSecond && isRecorder ? (
         <p className="text-sm text-foreground" data-crowdpool-second-key-refused="">
           {t({ message: "You recorded this, so someone other than you gives the second key. Second key: nobody yet.", context: "the Store, Crowdpool: the recorder cannot give the second key" })}
@@ -427,7 +444,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       ) : null}
       {(open === "confirm" && (!needsSecond || arrivedOk)) || open === "second-key" ? <KitAct kind="moves-value" does={open === "confirm" ? t({ message: "Records that this part arrived as promised.", context: "the Store, Crowdpool: what confirming a delivery does" }) : t({ message: "Confirms someone else's record of this delivery, as the second key.", context: "the Store, Crowdpool: what the second key does" })} slip={slipFor(open)} /> : null}
       {/* K39 e: a declined record ends there (ECON moves it nowhere), so it offers no money-in act. */}
-      {row.moneyInId && !declined && !disowned ? <MoneyInActs token={token} board={board} w={w} row={row} reload={reload} waitingSecondKey={waitingSecond} /> : null}
+      {row.moneyInId && !declined && !disowned ? <MoneyInActs token={token} board={board} w={w} row={row} reload={reload} /> : null}
       <SaidLine said={said} />
     </div>
   );
