@@ -257,6 +257,12 @@ msgid "Someone named on the offer has not confirmed their address yet. It waits 
 msgstr "Alguien que figura en la oferta todavía no ha confirmado su dirección. Espera hasta que lo haga."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a category description refused (K34)"
+msgid "It is longer than {descriptionMax} characters. It is refused, never cut, since a sentence cut short says something else."
+msgstr "Tiene más de {descriptionMax} caracteres. Se rechaza entera, nunca se corta, porque una frase cortada dice otra cosa."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: what offering a place does"
 msgid "Offers them the freed place. Their window to confirm opens now."
@@ -393,6 +399,12 @@ msgstr "Estos mínimos quedan por debajo de {0} {currency}: {1}. Revise que el a
 msgctxt "the Store, Crowdpool: settings saved"
 msgid "Saved. The room reads the campaign again."
 msgstr "Guardado. La sala vuelve a leer la campaña."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: a button (K34)"
+msgid "Save the description"
+msgstr "Guardar la descripción"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
@@ -549,6 +561,12 @@ msgstr "Registrar que las aprobaciones están en regla"
 msgctxt "the Store, Crowdpool: where a lot came from"
 msgid "drafted by the founder's agent"
 msgstr "borrador del agente de quien funda"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a category description refused (K34)"
+msgid "It holds an @ or six or more digits close together, which reads as an address or a phone number. Write a price or a date in words."
+msgstr "Contiene una @ o seis o más cifras juntas, y eso se lee como una dirección o un teléfono. Escriba los precios y las fechas con palabras."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -1495,6 +1513,12 @@ msgid "The person named for the lease could not be read. Nothing changed."
 msgstr "No se pudo leer la persona indicada para el arriendo. Nada cambió."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: opens a category's description editor (K34)"
+msgid "Change its description"
+msgstr "Cambiar su descripción"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 msgctxt "the Store, Crowdpool: the slip's press"
 msgid "Confirm {0} delivered"
@@ -1657,6 +1681,12 @@ msgid "Pauses this delivery, agreed with the person: it stops reading as behind 
 msgstr "Pausa esta entrega, de acuerdo con la persona: deja de figurar como atrasada hasta que tenga fechas nuevas. Lo que ya se entregó conserva lo que ganó."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: a category with no description (K34)"
+msgid "No description yet. The campaign page shows the category's name alone."
+msgstr "Todavía no tiene descripción. La página de la campaña muestra solo el nombre de la categoría."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: an offer's state"
 msgid "Accepted, waiting on the person"
@@ -1705,6 +1735,7 @@ msgid "open"
 msgstr "abierto"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
 #: client/src/components/admin/store/CrowdpoolLots.tsx
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
 msgctxt "the Store, Crowdpool: who is told"
@@ -1722,6 +1753,12 @@ msgstr "El valor preseleccionado es {have}; le faltan {gap} para el umbral de va
 msgctxt "the Store, Crowdpool: a dry run with problems"
 msgid "Fix the lines above in the file and choose it again. A file with any problem keeps nothing."
 msgstr "Arregle las líneas de arriba en el archivo y vuelva a elegirlo. Un archivo con cualquier problema no guarda nada."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: a category's description saved (K34)"
+msgid "Saved."
+msgstr "Guardado."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
@@ -2078,6 +2115,12 @@ msgstr "{0}, su opción {1}"
 msgctxt "the Store, Crowdpool: an answer"
 msgid "Decline"
 msgstr "Rechazar"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a lot file's problem (K34)"
+msgid "the category's description is refused"
+msgstr "la descripción de la categoría se rechaza"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoles.tsx
@@ -2440,6 +2483,12 @@ msgid "The village's switch for cash tokens could not be read."
 msgstr "No se pudo leer el interruptor de la aldea para tokens por efectivo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a category description refused (K34)"
+msgid "It has nothing a person can see. Leave the box empty to show the category's name alone."
+msgstr "No tiene nada que una persona pueda ver. Deje la casilla vacía para mostrar solo el nombre de la categoría."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
 msgctxt "the Store, Crowdpool: while a read loads"
 msgid "Reading {what}."
@@ -2644,6 +2693,18 @@ msgid "Everyone who holds the power is named on this offer, so its keys wait for
 msgstr "Todas las personas que tienen el poder figuran en esta oferta, así que sus llaves esperan el aviso de la aldea."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: a category description after the plain-text clean-up (K34)"
+msgid "It is kept as: {0}"
+msgstr "Se guarda así: {0}"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: a category description's length and its one rule (K34)"
+msgid "{length} of {max} characters. Write a price or a date in words: the category's minimum shows beside it."
+msgstr "{length} de {max} caracteres. Escriba los precios y las fechas con palabras: el mínimo de la categoría se muestra al lado."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: a place offered from the waitlist"
 msgid "Done. The place was offered."
@@ -2678,6 +2739,12 @@ msgstr "Rechazarlo"
 msgctxt "the Store, Crowdpool: recording a lease, one line (R19)"
 msgid "Records the lease if it is due. Nobody is told."
 msgstr "Registra el arriendo si corresponde. No se avisa a nadie."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: a category's description cleared (K34)"
+msgid "Cleared. The campaign page shows the category's name alone."
+msgstr "Borrada. La página de la campaña muestra solo el nombre de la categoría."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoles.tsx
@@ -2840,6 +2907,12 @@ msgstr "Espera la tasa de tokens de la aldea"
 msgctxt "the Store, Crowdpool: the alternative box"
 msgid "One real alternative for them (needed)"
 msgstr "Una alternativa real para ellos (necesaria)"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a category description refused (K34)"
+msgid "It carries a character nobody can see. Type it again, or paste it as plain text."
+msgstr "Lleva un carácter que nadie puede ver. Escríbala de nuevo o péguela como texto sin formato."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -3662,6 +3735,12 @@ msgid "Blank: no comment window."
 msgstr "En blanco: sin plazo de comentarios."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: what saving a category's description does (K34)"
+msgid "Saves the category's description. The campaign page and the offer builder show it under the category's name."
+msgstr "Guarda la descripción de la categoría. La página de la campaña y el formulario de oferta la muestran bajo el nombre de la categoría."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoles.tsx
 msgctxt "the Store, Crowdpool: roles not read (R3)"
 msgid "The village's roles could not be read here, so none can be marked from the room yet."
@@ -3678,6 +3757,12 @@ msgstr "El mínimo de años por los que se ofrece un rol"
 msgctxt "the Store, Crowdpool: no masterplan yet"
 msgid "No masterplan is uploaded yet. Upload it here: the map keeps the same file, and the lots are read from it."
 msgstr "Todavía no se subió ningún plan maestro. Súbalo aquí: el mapa guarda el mismo archivo, y los lotes se leen de él."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: opens a category's description editor (K34)"
+msgid "Write its description"
+msgstr "Escribir su descripción"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -3860,6 +3945,12 @@ msgid "a required column is missing"
 msgstr "falta una columna obligatoria"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: saving a category's description, one line (K34)"
+msgid "Saves the description. Nobody is told."
+msgstr "Guarda la descripción. No se avisa a nadie."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: assigning a lot"
 msgid "Choose a lot"
@@ -3960,6 +4051,12 @@ msgstr "Todavía no"
 msgctxt "the Store, Crowdpool: no agreement yet"
 msgid "No agreement is written yet. People confirm their place by accepting it."
 msgstr "Todavía no hay un acuerdo escrito. Las personas confirman su lugar aceptándolo."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: a category's description field (K34)"
+msgid "What a place in this category buys, in a line"
+msgstr "Lo que compra un lugar en esta categoría, en una línea"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoles.tsx
@@ -4112,6 +4209,12 @@ msgid "That is above what the person stated for this part. To go higher, the per
 msgstr "Eso supera lo que la persona declaró para esta parte. Para subirlo, la persona edita su propia oferta."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a lot file's problem (K34)"
+msgid "this category's description differs from an earlier row's"
+msgstr "la descripción de esta categoría no coincide con la de una fila anterior"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 msgctxt "the Store, Crowdpool: the second key"
 msgid "Someone other than you gives the second key."
@@ -4134,6 +4237,12 @@ msgstr "Revertido."
 msgctxt "the Store, Crowdpool: a button"
 msgid "Stop sharing on the hub"
 msgstr "Dejar de compartir en el hub"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDescription.tsx
+msgctxt "the Store, Crowdpool: a button (K34)"
+msgid "Clear the description"
+msgstr "Borrar la descripción"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolValue.tsx

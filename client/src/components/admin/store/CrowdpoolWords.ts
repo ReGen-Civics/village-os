@@ -16,6 +16,7 @@ import type { PlaceVerdict, RefusalCode, SettingsProblem } from "@shared/crowdpo
 import type { AcceptAllCode } from "@shared/crowdpool/tally";
 import type { DeliveryState, OpenVerdict } from "@shared/crowdpool/states";
 import type { LotRowProblem } from "@shared/crowdpool/lots";
+import { CATEGORY_DESCRIPTION_MAX, type DescriptionRefusal } from "@shared/crowdpool/plainText";
 import type { Hold } from "@shared/crowdpool/tokens";
 import type { CampaignPhase, LeaseCode, MoneyInCode, RoleMarkCode } from "./CrowdpoolApi";
 import type { ChaseKey, TallyKey } from "./CrowdpoolFigures";
@@ -259,6 +260,17 @@ export function useCrowdpoolWords(currency: string) {
     CATEGORY_MINIMUM_DIFFERS: t({ message: "this category's minimum differs from an earlier row's", context: "the Store, Crowdpool: a lot file's problem" }),
     DUPLICATE_LOT: t({ message: "the lot appears twice", context: "the Store, Crowdpool: a lot file's problem" }),
     BAD_ROW: t({ message: "the row cannot be read", context: "the Store, Crowdpool: a lot file's problem" }),
+    BAD_DESCRIPTION: t({ message: "the category's description is refused", context: "the Store, Crowdpool: a lot file's problem (K34)" }),
+    CATEGORY_DESCRIPTION_DIFFERS: t({ message: "this category's description differs from an earlier row's", context: "the Store, Crowdpool: a lot file's problem (K34)" }),
+  };
+
+  // K34: why the contract refuses a category's description, for the editor and the lot file alike.
+  const descriptionMax = count(CATEGORY_DESCRIPTION_MAX);
+  const descriptionRefused: Record<DescriptionRefusal, string> = {
+    EMPTY: t({ message: "It has nothing a person can see. Leave the box empty to show the category's name alone.", context: "the Store, Crowdpool: a category description refused (K34)" }),
+    TOO_LONG: t({ message: `It is longer than ${descriptionMax} characters. It is refused, never cut, since a sentence cut short says something else.`, context: "the Store, Crowdpool: a category description refused (K34)" }),
+    HIDDEN_CHARACTER: t({ message: "It carries a character nobody can see. Type it again, or paste it as plain text.", context: "the Store, Crowdpool: a category description refused (K34)" }),
+    CONTACT_DETAIL: t({ message: "It holds an @ or six or more digits close together, which reads as an address or a phone number. Write a price or a date in words.", context: "the Store, Crowdpool: a category description refused (K34)" }),
   };
 
   /**
@@ -379,7 +391,7 @@ export function useCrowdpoolWords(currency: string) {
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, count, day, noName, nameJoin, place, lease, roleMark, moneyIn, open, assignment, source, lotProblem, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
+  return { locale, money, count, day, noName, nameJoin, place, lease, roleMark, moneyIn, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;

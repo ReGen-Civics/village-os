@@ -26,6 +26,8 @@ export const CROWDPOOL_ROUTES = {
   campaign: (id: string) => `/admin/crowdpool/campaigns/${c(id)}`,
   board: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/board`,
   lots: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/lots`,
+  /** K34: one category's description, `{ description: string | null }` (the room's default; ENGINE asked, 13 Dec). */
+  categoryDescription: (campaignId: string, categoryId: string) => `/admin/crowdpool/campaigns/${c(campaignId)}/categories/${c(categoryId)}/description`,
   status: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/status`,
   agreement: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/agreement`,
   updates: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/updates`,
@@ -708,4 +710,7 @@ export const postUpdate = (token: string, campaignId: string, body: { title: str
 export type LotsKept = { dryRun: false; added: string[]; skipped: string[]; categoriesAdded?: string[] };
 export const importLots = (token: string, campaignId: string, csv: string, dryRun: boolean) => send<LotImport | LotsKept>(CROWDPOOL_ROUTES.importLots(campaignId, dryRun), token, "POST", { csv });
 export const confirmLots = (token: string, campaignId: string, lotIds: readonly string[]) => send<unknown>(CROWDPOOL_ROUTES.confirmLots, token, "POST", { campaignId, lotIds });
+/** K34: what `descriptionVerdict` returned, or null to clear it. Only that one category's description moves. */
+export const saveCategoryDescription = (token: string, campaignId: string, categoryId: string, description: string | null) =>
+  send<{ campaign: CampaignRecord; problems: string[] }>(CROWDPOOL_ROUTES.categoryDescription(campaignId, categoryId), token, "PUT", { description });
 

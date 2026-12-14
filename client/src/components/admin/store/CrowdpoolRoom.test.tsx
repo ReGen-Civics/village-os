@@ -571,6 +571,85 @@ describe("the coordinator's walk (13 Dec): W3 and W8", () => {
   });
 });
 
+describe("K34 (v1.2.13): a lot category's description, beside its minimum", () => {
+  const described = (text: string): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, settings: { ...b.settings, categories: b.settings.categories.map((c, i) => (i === 0 ? { ...c, description: text } : c)) } };
+  };
+  const first = () => fixtureBoard().settings.categories[0]!.id;
+  const box = (id: string) => document.querySelector(`[data-crowdpool-description-box="${id}"]`) as HTMLTextAreaElement;
+  const save = (id: string) => document.querySelector(`[data-crowdpool-description-save="${id}"]`) as HTMLButtonElement;
+  it("each category shows its description, or says it has none, in its card under its minimum", () => {
+    room(described("Each comes with its condo built."), "lots");
+    const id = first();
+    const card = document.querySelector(`[data-crowdpool-category="${id}"]`)!;
+    expect(card.textContent).toContain("Minimum");
+    expect(card.querySelector('[data-crowdpool-description-now="set"]')!.textContent).toBe("Each comes with its condo built.");
+    const other = fixtureBoard().settings.categories[1]!.id;
+    expect(document.querySelector(`[data-crowdpool-category="${other}"] [data-crowdpool-description-now="none"]`)!.textContent).toContain("No description yet");
+  });
+  it("the draft is read with descriptionVerdict: a price in figures is a contact detail, a long one is refused whole, and nothing is sent", () => {
+    room(fixtureBoard(), "lots");
+    const id = first();
+    fireEvent.change(box(id), { target: { value: "From $450,000 each" } });
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [data-crowdpool-description-refused]`)!.getAttribute("data-crowdpool-description-refused")).toBe("CONTACT_DETAIL");
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [data-crowdpool-description-refused]`)!.textContent).toContain("Write a price or a date in words");
+    expect(save(id).disabled).toBe(true);
+    fireEvent.change(box(id), { target: { value: "a".repeat(281) } });
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [data-crowdpool-description-refused]`)!.getAttribute("data-crowdpool-description-refused")).toBe("TOO_LONG");
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [data-crowdpool-description-length]`)!.getAttribute("data-crowdpool-description-length")).toBe("281");
+    expect(save(id).disabled).toBe(true);
+    fireEvent.click(save(id));
+    expect(posts()).toEqual([]);
+  });
+  it("the press sends what the verdict returns, one category's own route, and a blank box clears a stored one", async () => {
+    room(fixtureBoard(), "lots");
+    const id = first();
+    fireEvent.change(box(id), { target: { value: "  Each comes   with its\ncondo built.  " } });
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [data-crowdpool-description-kept]`)!.textContent).toContain("Each comes with its condo built.");
+    fireEvent.click(save(id));
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.method).toBe("PUT");
+    expect(posts()[0]!.url).toContain(`/api/admin/crowdpool/campaigns/camp/categories/${id}/description`);
+    expect(posts()[0]!.body).toEqual({ description: "Each comes with its condo built." });
+    cleanup();
+    calls.length = 0;
+    room(described("Each comes with its condo built."), "lots");
+    expect(save(id).disabled).toBe(true);
+    fireEvent.change(box(id), { target: { value: "   " } });
+    expect(save(id).textContent).toBe("Clear the description");
+    fireEvent.click(save(id));
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.body).toEqual({ description: null });
+  });
+  it("a refused press says the contract's reason in the room's words", async () => {
+    answering((u, m) => m === "PUT" && u.endsWith("/description"), 400, { error: "BAD_DESCRIPTION", message: "refused", reason: "HIDDEN_CHARACTER" });
+    room(fixtureBoard(), "lots");
+    const id = first();
+    fireEvent.change(box(id), { target: { value: "Each comes with its condo built." } });
+    fireEvent.click(save(id));
+    await waitFor(() => expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [role="alert"]`)).toBeTruthy());
+    expect(document.querySelector(`[data-crowdpool-category-description="${id}"] [role="alert"]`)!.textContent).toContain("It carries a character nobody can see.");
+  });
+  it("a lot file's category description shows in its dry run; a refused one names the reason, and two that differ are named", async () => {
+    room(fixtureBoard(), "lots");
+    const input = document.querySelector("[data-crowdpool-import-file]") as HTMLInputElement;
+    const good = "lot,category,category_minimum,category_description\nE1,Category E,200000,Each comes with its condo built.\nE2,Category E,200000,\n";
+    fireEvent.change(input, { target: { files: [new File([good], "lots.csv", { type: "text/csv" })] } });
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-dry-run="clean"]')).toBeTruthy());
+    expect(document.querySelector("[data-crowdpool-dry-description]")!.textContent).toBe("Each comes with its condo built.");
+    const bad = "lot,category,category_minimum,category_description\nE1,Category E,200000,Call 555 123 4567\n";
+    fireEvent.change(input, { target: { files: [new File([bad], "lots.csv", { type: "text/csv" })] } });
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-dry-problem="BAD_DESCRIPTION"]')).toBeTruthy());
+    expect(document.querySelector('[data-crowdpool-dry-problem="BAD_DESCRIPTION"]')!.textContent).toContain("the category's description is refused");
+    expect(document.querySelector('[data-crowdpool-dry-reason="CONTACT_DETAIL"]')!.textContent).toContain("reads as an address or a phone number");
+    const differs = "lot,category,category_minimum,category_description\nE1,Category E,200000,Each comes with its condo built.\nE2,Category E,200000,Each has a garden.\n";
+    fireEvent.change(input, { target: { files: [new File([differs], "lots.csv", { type: "text/csv" })] } });
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-dry-problem="CATEGORY_DESCRIPTION_DIFFERS"]')).toBeTruthy());
+    expect((document.querySelector("[data-crowdpool-import-keep]") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
 describe("every code a press can meet has words of its own", () => {
   it("ENGINE's admin codes and FLOW's delivery and lease codes each read in words, never the plain fallback", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
