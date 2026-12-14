@@ -381,6 +381,39 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     expect((await deliveriesOfOffer(pool, offerId)).find((d) => d.id === "fd-own")).toMatchObject({ holds: ["disowned"], issued: false });
   });
 
+  it("K41 c: a declined delivery reopens for a new first key: its keys and arrival day cleared, the earlier record in the offer's history; never an issued one", async () => {
+    const camp = await campaign("fs-again", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    await delivery("fd-ag-1", offerId, "p1", "2034-01-31", 10_000);
+    await delivery("fd-ag-2", offerId, "p1", "2034-02-28", 10_000);
+    const at = new Date("2034-03-01T12:00:00Z");
+    const conn = await pool.getConnection();
+    try {
+      for (const [id, mi] of [["fd-ag-1", "mi-ag-1"], ["fd-ag-2", "mi-ag-2"]] as const) {
+        await deliveryStore.recordConfirm(conn, id, { confirmedBy: "u-first", confirmedAt: at, receivedOn: "2034-01-30" });
+        await deliveryStore.recordOutcome(conn, id, { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: 100, holds: ["awaiting-money-in"], postingKey: null, moneyInId: mi, issuedAt: null, countsFrom: "2034-01-30", refusal: null });
+        await deliveryStore.recordSignOff(conn, id, { secondKeyBy: "u-signer", issuedAt: null });
+      }
+      expect((await deliveryStore.lockForUpdate(conn, "fd-ag-1"))!.endedRecord).toBeNull();
+      expect(await deliveryStore.recordSetAside(conn, "fd-ag-1", "declined")).toBe(true);
+      expect(await deliveryStore.recordSetAside(conn, "fd-ag-2", "disowned")).toBe(true);
+      expect((await deliveryStore.lockForUpdate(conn, "fd-ag-1"))!.endedRecord).toBe("declined");
+      expect((await deliveryStore.lockForUpdate(conn, "fd-ag-2"))!.endedRecord).toBe("disowned");
+      // The wrong record: nothing.
+      expect(await deliveryStore.reopenDelivery(conn, "fd-ag-1", { offerId, partId: "p1", previousMoneyInId: "mi-other", ending: "declined", at })).toBe(false);
+      expect(await deliveryStore.reopenDelivery(conn, "fd-ag-1", { offerId, partId: "p1", previousMoneyInId: "mi-ag-1", ending: "declined", at })).toBe(true);
+      const [[row]] = (await q("SELECT `confirmed_at`, `confirmed_by`, `second_key_by`, `received_on`, `money_in_id`, `issued_at` FROM `crowdpool_deliveries` WHERE `id` = 'fd-ag-1'")) as any;
+      expect(row).toMatchObject({ confirmed_at: null, confirmed_by: null, second_key_by: null, received_on: null, money_in_id: "mi-ag-1", issued_at: null });
+      const [notes] = (await q("SELECT `kind`, `part_id`, `actor_role`, `note` FROM `crowdpool_offer_events` WHERE `offer_id` = ? AND `kind` = 'note'", [offerId])) as any;
+      expect(notes).toEqual([{ kind: "note", part_id: "p1", actor_role: "steward", note: expect.stringContaining("mi-ag-1 was declined") }]);
+      // An issued delivery is never reopened.
+      await q("UPDATE `crowdpool_deliveries` SET `issued_at` = NOW(3) WHERE `id` = 'fd-ag-2'");
+      expect(await deliveryStore.reopenDelivery(conn, "fd-ag-2", { offerId, partId: "p1", previousMoneyInId: "mi-ag-2", ending: "disowned", at })).toBe(false);
+    } finally {
+      conn.release();
+    }
+  });
+
   it("K39 f: every write that stamps a delivery issued drops its awaiting-money-in hold, and keeps what differed", async () => {
     const camp = await campaign("fs-stamp", false);
     const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });

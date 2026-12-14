@@ -20,7 +20,7 @@ import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { EMPTY_CARRY, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind, type TokenRate } from "../../shared/crowdpool";
 import { campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
 import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
-import type { DeliveryFacts, DeliveryOutcome, DeliveryStore, SetAsideMark } from "../lib/crowdpoolDelivery";
+import type { DeliveryFacts, DeliveryOutcome, DeliveryStore, EndedRecord, SetAsideMark } from "../lib/crowdpoolDelivery";
 import type { AcceptedOffer, Addressee, CrowdpoolJobStore, JobCampaign, LapsedOffer, OpenDelivery } from "../lib/crowdpoolJobs";
 import type { ShareSourceCampaign } from "../routes/crowdpoolShare";
 
@@ -90,6 +90,13 @@ export function holdsRead(stored: readonly string[], record: { status: string } 
   return issued ? stored.filter((h) => h !== AWAITING_MONEY_IN) : [...stored];
 }
 
+/** K41 (c): how a delivery's record ended, from its stored holds, when it is one a first key may record again. */
+function endedRecordOf(holds: readonly string[]): EndedRecord | null {
+  if (holds.includes(DECLINED_HOLD)) return "declined";
+  if (holds.includes(DISOWNED_HOLD)) return "disowned";
+  return null;
+}
+
 /** K39 f: a delivery just stamped issued no longer waits for money in. Its other holds and what differed stay. */
 async function dropAwaitingMoneyIn(conn: PoolConnection, deliveryId: string): Promise<void> {
   const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
@@ -117,7 +124,7 @@ export function splitHolds(raw: unknown): { holds: string[]; differs: string[] }
 export const deliveryStore: DeliveryStore = {
   async lockForUpdate(conn, deliveryId) {
     const [rows] = await conn.query<RowDataPacket[]>(
-      "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.said_at, d.paused_at, d.issued_at, d.money_in_id, " +
+      "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.said_at, d.paused_at, d.issued_at, d.money_in_id, d.holds_json, " +
         "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.email_key AS maker_email_key, o.confirmed_at AS offer_confirmed_at, h.user_id AS holder_user, d.received_on, " +
         "EXISTS(SELECT 1 FROM crowdpool_offer_parts rp WHERE rp.offer_id = d.offer_id AND rp.kind = 'role' AND (rp.add_on IS NULL OR rp.add_on = 'accepted')) AS has_role " +
         "FROM crowdpool_deliveries d " +
@@ -156,6 +163,7 @@ export const deliveryStore: DeliveryStore = {
       pausedAt: at(r.paused_at),
       issuedAt: at(r.issued_at),
       moneyInId: r.money_in_id == null ? null : String(r.money_in_id),
+      endedRecord: endedRecordOf(splitHolds(r.holds_json).holds),
     };
     return f;
   },
@@ -186,6 +194,20 @@ export const deliveryStore: DeliveryStore = {
     const stamped = Number(r?.affectedRows ?? 0) === 1;
     if (stamped) await dropAwaitingMoneyIn(conn, deliveryId);
     return stamped;
+  },
+  async reopenDelivery(conn, deliveryId, h) {
+    // K41 (c): only a delivery that never issued and still holds the record that ended; the caller holds its lock.
+    const [r]: any = await conn.query(
+      "UPDATE crowdpool_deliveries SET confirmed_at = NULL, confirmed_by = NULL, second_key_by = NULL, received_on = NULL WHERE id = ? AND issued_at IS NULL AND money_in_id = ?",
+      [deliveryId, h.previousMoneyInId],
+    );
+    if (Number(r?.affectedRows ?? 0) !== 1) return false;
+    await appendOfferEvent(
+      conn,
+      { offerId: h.offerId, partId: h.partId, kind: "note", actorRole: "steward", note: `Recorded again: money in record ${h.previousMoneyInId} was ${h.ending}, so the delivery went back to waiting for money.` },
+      h.at,
+    );
+    return true;
   },
   async recordSetAside(conn, deliveryId, mark) {
     // The row is the caller's, locked (`lockForUpdate`); what money_in's record differed in stays beside the hold. Only
