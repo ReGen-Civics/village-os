@@ -641,6 +641,12 @@ msgid "Targets and the floors for accept all"
 msgstr "Metas y umbrales para aceptar todas"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a delivery whose money-in record was reversed after it issued (K36 c)"
+msgid "Money in reversed it after it issued: its units were taken back, or stand as a debt"
+msgstr "El registro de dinero que entra lo revirtió después de emitirlo: sus unidades se devolvieron, o quedan como deuda"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: the person who made an offer, in an acknowledgement line"
 msgid "Who made the offer"
@@ -705,6 +711,12 @@ msgstr "Lo quieren {0}"
 msgctxt "the Store, Crowdpool: a press refused"
 msgid "The file has problems, so no lot was kept. Read its dry run again."
 msgstr "El archivo tiene problemas, así que no se guardó ningún lote. Vuelva a leer su revisión previa."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a delivery whose money-in record was reversed before it issued (K36 c)"
+msgid "Money in reversed it, so nothing issues for it"
+msgstr "El registro de dinero que entra lo revirtió, así que no se emite nada por él"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -1723,6 +1735,12 @@ msgid "The members' comment window on the shortlist is still open."
 msgstr "El plazo de comentarios de los miembros sobre la preselección sigue abierto."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: units a delivery earned, reversed in money in before they issued (K36 c)"
+msgid "{0} {tokenName}: reversed in money in"
+msgstr "{0} de {tokenName}: revertido en el registro de dinero que entra"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolValue.tsx
 msgctxt "the Store, Crowdpool: what declining an add-on does before the confirm (K35)"
 msgid "Declines the add-on. It counts toward nothing and the rest of the offer stands as it is, so a yes the person gives on the offer as they read it before is refused, and they read it again."
@@ -1739,6 +1757,12 @@ msgstr "En blanco, se calcula a partir de los lugares: {0} ahora."
 msgctxt "the Store, Crowdpool: a press refused"
 msgid "The way the money came in could not be read. Nothing changed."
 msgstr "No se pudo leer la forma en que entró el dinero. Nada cambió."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: units a delivery earned, reversed in money in before they issued, with its arrival (K36 c)"
+msgid "{0} {tokenName}: arrived {1}, then reversed in money in"
+msgstr "{0} de {tokenName}: llegó el {1}, y luego revertido en el registro de dinero que entra"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -2849,12 +2873,6 @@ msgid "Open"
 msgstr "Abierto"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolWords.ts
-msgctxt "the Store, Crowdpool: money in's state for a delivery"
-msgid "reversed, its units taken back"
-msgstr "revertido, sus unidades devueltas"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
 msgctxt "the Store, Crowdpool: what recording approvals does"
 msgid "Records, in the campaign's log, that the village's approvals are in place: your name, now and this note. Offers can open after it. A later record takes its place; the log keeps every one."
@@ -2921,6 +2939,12 @@ msgid "It is kept as: {0}"
 msgstr "Se guarda así: {0}"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: money in's state for a delivery; the hold beside it says whether anything issued (K36 c)"
+msgid "reversed"
+msgstr "revertido"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDescription.tsx
 msgctxt "the Store, Crowdpool: a category description's length and its one rule (K34)"
 msgid "{length} of {max} characters. Write a price or a date in words: the category's minimum shows beside it."
@@ -2985,6 +3009,12 @@ msgstr "esperando a quien ocupa el rol"
 msgctxt "the Store, Crowdpool: a setting"
 msgid "What it is for, in a few lines"
 msgstr "Para qué es, en pocas líneas"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: units a delivery issued and money in then reversed, both dates (K36 c)"
+msgid "{0} {tokenName}: arrived {1}, issued {2}, then reversed in money in"
+msgstr "{0} de {tokenName}: llegó el {1}, emitido el {2}, y luego revertido en el registro de dinero que entra"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -3213,6 +3243,12 @@ msgstr "El añadido no se aceptó: su valor todavía está por acordar. Primero 
 msgctxt "the Store, Crowdpool: a chase list's line"
 msgid "Accepted places not yet confirmed"
 msgstr "Lugares aceptados aún sin confirmar"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: units a delivery issued and money in then reversed (K36 c)"
+msgid "{0} {tokenName} issued {1}, then reversed in money in"
+msgstr "{0} de {tokenName} emitidos el {1}, y luego revertidos en el registro de dinero que entra"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -3873,6 +3909,12 @@ msgid "Which tallies anyone may see"
 msgstr "Qué recuentos puede ver cualquiera"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a delivery whose money-in record was reversed (K36 c)"
+msgid "Reversed in money in"
+msgstr "Revertido en el registro de dinero que entra"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
 msgctxt "the Store, Crowdpool: the approvals record (R33)"
 msgid "Approvals are in place: recorded by {approvalsWho} on {0}. \"{1}\""
@@ -4399,6 +4441,12 @@ msgstr "Emitidos nuevos"
 msgctxt "the Store, Crowdpool: a delivery's state"
 msgid "Confirmed"
 msgstr "Confirmada"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, a value cleared after acceptance (K36 b)"
+msgid "This offer is accepted, so a value it counts can be changed to another figure and never emptied: the person's yes needs every part valued. Nothing changed."
+msgstr "Esta oferta está aceptada, así que un valor que cuenta puede cambiarse por otra cifra y nunca vaciarse: el sí de la persona necesita todas sus partes valoradas. Nada cambió."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
