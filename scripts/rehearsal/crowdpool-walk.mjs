@@ -2200,7 +2200,7 @@ async function journeyBAfter(ctx) {
     // K42: declining a money_in record is the second key's "no": cash.pay, never the recorder, never the person it pays,
     // and no crowdpool.manage on top. Sol recorded the instalment and holds no cash.pay; Tess holds cash.pay alone.
     const declineRoute = (id) => `/api/admin/crowdpool/money-in/${encodeURIComponent(id)}/decline`;
-    await j.step("the recorder, who holds no cash.pay, may not decline the record (K42)", { expected: "with the record made after the disown waiting for its second key (the person's yes given), Sol, who recorded it and holds crowdpool.manage but not cash.pay, presses decline: refused (4xx), and the record still waits for its second key", route: "POST /api/admin/crowdpool/money-in/:id/decline", lane: "ECON", file: "server/routes/crowdpoolMoneyIn.ts decline; server/lib/moneyIn.ts declineMoneyIn (signerRefusal)", independent: true }, async () => {
+    await j.step("the recorder, who holds no cash.pay, may not decline the record (K42)", { expected: "with the record made after the disown waiting for its second key (the person's yes given), Sol, who recorded it and holds crowdpool.manage but not cash.pay, presses decline: the gate refuses him 403 forbidden (ECON 4a70ca40: the decline asks cash.pay, never crowdpool.manage), and the record still waits for its second key", route: "POST /api/admin/crowdpool/money-in/:id/decline", lane: "ECON", file: "server/routes/crowdpoolMoneyIn.ts decline (steward(req, res, SIGNOFF))", independent: true }, async () => {
       const k = ctx.b.k41;
       expect(k?.second, "the instalment was not recorded again after the disown, so there is no record to decline");
       const yes = await yesToRecord(ctx, who, ctx.offers.mixed, k.delivery, k.second);
@@ -2208,7 +2208,8 @@ async function journeyBAfter(ctx) {
       expect(before === "awaiting_signoff", "the record is not waiting for its second key, so a decline cannot be shown", { status: before, yes });
       const r = await call("POST", declineRoute(k.second), { reason: "Declined by its recorder (walk K42, TEST DATA)." }, steward.token);
       const after = await moneyInStatus(ctx, k.second);
-      expect(r.status >= 400 && r.status < 500 && after === "awaiting_signoff", "the recorder, without cash.pay, declined the record", { status: r.status, body: r.json ?? r.text.slice(0, 160), moneyIn: after });
+      expect(after === "awaiting_signoff", "the recorder's press moved the record", { status: r.status, body: r.json ?? r.text.slice(0, 160), moneyIn: after });
+      expect(r.status === 403 && codesOf(r).includes("forbidden"), "the recorder, without cash.pay, was not refused at the gate (403 forbidden)", { status: r.status, codes: codesOf(r), body: r.json ?? r.text.slice(0, 160) });
       return { evidence: { status: r.status, refusal: r.json?.error ?? r.json?.code ?? null, moneyIn: after, yes } };
     });
 
