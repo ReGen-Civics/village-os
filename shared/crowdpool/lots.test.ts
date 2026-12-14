@@ -92,3 +92,48 @@ describe("a row with more or fewer fields than the header is refused (ROOM, v1.2
     expect(r.problems.some((p) => p.code === "BAD_ROW")).toBe(false);
   });
 });
+
+describe("the lots CSV carries a category's description (K34) [SPEC-C210 to C216]", () => {
+  const head = "lot,category,category_minimum,category_description";
+
+  it("written once, on a category's first row, it is the category's, cleaned", () => {
+    const r = parseLotCsv(`${head}\nC1,Elder condos,200000,"Each comes with its condo built.  The sooner you reserve, the more say you have in its design."\nC2,Elder condos,200000,\nP1,Plots,90000,`, "EUR");
+    expect(r.problems).toEqual([]);
+    expect(r.categories).toEqual([
+      { id: "elder-condos", label: "Elder condos", minimumMinor: 20_000_000, description: "Each comes with its condo built. The sooner you reserve, the more say you have in its design." },
+      { id: "plots", label: "Plots", minimumMinor: 9_000_000 },
+    ]);
+    expect(r.categories[1]).not.toHaveProperty("description");
+    expect(r.lots.map((l) => l.categoryId)).toEqual(["elder-condos", "elder-condos", "plots"]);
+  });
+
+  it("a later row may give it, and every row that gives it gives the same text, compared cleaned", () => {
+    const later = parseLotCsv(`${head}\nC1,Condos,200000,\nC2,Condos,200000,Built condo\nC3,Condos,200000,"Built  condo"`, "EUR");
+    expect(later.problems).toEqual([]);
+    expect(later.categories[0]!.description).toBe("Built condo");
+    const differs = parseLotCsv(`${head}\nC1,Condos,200000,Built condo\nC2,Condos,200000,Land only`, "EUR");
+    expect(differs).toEqual({ categories: [], lots: [], problems: [{ line: 3, code: "CATEGORY_DESCRIPTION_DIFFERS", column: "category_description" }] });
+  });
+
+  it("a description the plain-text rule refuses is refused with its reason, and the file imports nothing", () => {
+    const r = parseLotCsv(`${head}\nC1,Condos,200000,Call 8888 1234\nC2,Condos,200000,"Built\u200Bcondo"\nC3,Condos,200000,${"a".repeat(281)}`, "EUR");
+    expect(r).toEqual({
+      categories: [],
+      lots: [],
+      problems: [
+        { line: 2, code: "BAD_DESCRIPTION", column: "category_description", reason: "CONTACT_DETAIL" },
+        { line: 3, code: "BAD_DESCRIPTION", column: "category_description", reason: "HIDDEN_CHARACTER" },
+        { line: 4, code: "BAD_DESCRIPTION", column: "category_description", reason: "TOO_LONG" },
+      ],
+    });
+  });
+
+  it("a file without the column imports as before, and the agent's rows carry a description too", () => {
+    const plain = parseLotCsv("lot,category,category_minimum\nA1,Homes,1000", "EUR");
+    expect(plain.problems).toEqual([]);
+    expect(plain.categories[0]).not.toHaveProperty("description");
+    const drafted = validateLotRows([{ lot: "C1", category: "Condos", categoryMinimum: "200000", categoryDescription: "Each comes with its condo built." }], "EUR", "agent-draft");
+    expect(drafted.problems).toEqual([]);
+    expect(drafted.categories[0]!.description).toBe("Each comes with its condo built.");
+  });
+});

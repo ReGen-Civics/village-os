@@ -30,6 +30,7 @@ import { CAMPAIGN_MODES, CROWDPOOL_CONTRACT_VERSION, HUB_RESOURCE, PART_KINDS, P
 import { floorOf, isPublicTally, publicCashPerOpenPlace, publicTally, type NeedFill, type PublicTally, type Tally } from "./tally";
 import { effectiveTargets, liveLots, lotMinimumMinor } from "./value";
 import { visibleText } from "./states";
+import { LONG_NUMBER, PUBLISH_STRIP, carriesHiddenText, scriptTesters } from "./plainText";
 
 /** The document's own version. The hub reads it and refuses a version it does not know. */
 export const SHARE_DOC_VERSION = 1 as const;
@@ -40,6 +41,7 @@ export const SHARE_REFRESH_SECONDS = 900;
 
 /** The longest display name the document carries. */
 export const NAME_MAX = 60;
+export { NAME_HIDDEN_MAX } from "./plainText";
 /** The longest disclaimer the document carries. */
 export const DISCLAIMER_MAX = 600;
 
@@ -142,73 +144,8 @@ export interface ShareInput {
   generatedAt: string;
 }
 
-/**
- * What a published name never carries: control characters and bidi controls (ADV on v1.2.3 to v1.2.5). Joiners
- * (the Persian ZWNJ, the Sinhala and Malayalam ZWJ, emoji sequences), variation selectors and flags stay: they are
- * the person's own text.
- */
-const PUBLISH_STRIP = new RegExp("[\\p{Cc}\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "gu");
-/** Characters that draw nothing although no category says so (K28 (g)): the Braille blank, the half fill space, the null notehead. */
-const DRAWS_NOTHING = "\\u2800\\u303F\\u{1D159}";
-/** One invisible character: a control, format or default-ignorable code point, or one that draws nothing. */
-const HIDDEN = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}" + DRAWS_NOTHING + "]", "u");
-/** Every invisible code point in a text, to count them (K28 (d)). */
-const HIDDEN_ALL = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}" + DRAWS_NOTHING + "]", "gu");
-/** K28 (d): no published name carries more than this many invisible code points in all, a cap on any channel. */
-export const NAME_HIDDEN_MAX = 8;
-/** K28 (c): the only tag sequences a name keeps, the flags of England, Scotland and Wales. */
-const TAG_FLAG = new RegExp("\\u{1F3F4}\\u{E0067}\\u{E0062}(?:\\u{E0065}\\u{E006E}\\u{E0067}|\\u{E0073}\\u{E0063}\\u{E0074}|\\u{E0077}\\u{E006C}\\u{E0073})\\u{E007F}", "gu");
-/** A variation selector after an emoji base, to be judged by K28 (b). */
-const EMOJI_SELECTOR = new RegExp("(\\p{Emoji})([\\uFE0E\\uFE0F])", "gu");
-/** An emoji shown as an emoji by default: FE0E may follow it, FE0F may not (K28 (b)). */
-const EMOJI_DEFAULT = new RegExp("^\\p{Emoji_Presentation}$", "u");
-/** A ZWJ inside an emoji ZWJ sequence: between two pictographs, after an optional skin tone (K28 (a)). */
-const EMOJI_JOINER = new RegExp("(?<=\\p{Extended_Pictographic}[\\u{1F3FB}-\\u{1F3FF}]?)\\u200D(?=\\p{Extended_Pictographic})", "gu");
-/** Viramas: a joiner after one changes how the cluster is drawn (Devanagari to Sinhala, Khmer, Myanmar and more). */
-const VIRAMAS = "\\u094D\\u09CD\\u0A4D\\u0ACD\\u0B4D\\u0BCD\\u0C4D\\u0CCD\\u0D3B\\u0D3C\\u0D4D\\u0DCA\\u0E3A\\u0F84\\u1039\\u103A\\u1714\\u1715\\u1734\\u17D2\\u1A60\\u1B44\\u1BAA\\u1BAB\\u1BF2\\u1BF3\\uA806\\uA82C\\uA8C4\\uA953\\uA9C0\\uAAF6\\uABED";
-/** A ZWJ or ZWNJ straight after a virama (K28 (a)). */
-const VIRAMA_JOINER = new RegExp("(?<=[" + VIRAMAS + "])[\\u200C\\u200D]", "gu");
-/**
- * A tester per Unicode script, skipping any script the running engine does not know, so an older engine never fails
- * to load this file over a script it cannot name.
- */
-function scriptTesters(names: readonly string[]): Array<[string, RegExp]> {
-  const out: Array<[string, RegExp]> = [];
-  for (const name of names) {
-    try {
-      out.push([name, new RegExp("^\\p{Script=" + name + "}$", "u")]);
-    } catch {
-      // An engine older than this script's Unicode version: the script is simply not told apart.
-    }
-  }
-  return out;
-}
-
-/** The joining scripts, whose letters a ZWNJ visibly keeps apart (K28 (a)). */
-const JOINING = scriptTesters(["Arabic", "Syriac", "Nko", "Mandaic", "Adlam", "Hanifi_Rohingya", "Manichaean", "Psalter_Pahlavi", "Sogdian"])
-  .map(([name]) => "\\p{Script=" + name + "}")
-  .join("");
-/** A ZWNJ between two letters of a joining script, the first perhaps with its marks (K28 (a)). */
-const JOINING_ZWNJ = new RegExp("(?<=(?=[" + JOINING + "])\\p{L}\\p{M}*)\\u200C(?=(?=[" + JOINING + "])\\p{L})", "gu");
-
-/**
- * Whether a published name carries an invisible character that does not change what a reader sees (K28, ADV on
- * v1.2.6 and v1.2.7: an address in tag characters, phone numbers in joiner bits, selector choices or tag digits).
- * Kept, as they change the text: a ZWNJ between letters of a joining script or after a virama; a ZWJ after a virama or
- * inside an emoji ZWJ sequence; FE0F after a text-default emoji and FE0E after an emoji-default one; the flags of
- * England, Scotland and Wales. Even those are capped at `NAME_HIDDEN_MAX` in all. Refused, never stripped, so the
- * rule stays idempotent. Traditional Mongolian, which needs its free variation selectors, stays refused (K28).
- */
-function carriesHiddenText(published: string): boolean {
-  if ((published.match(HIDDEN_ALL) ?? []).length > NAME_HIDDEN_MAX) return true;
-  const rest = published
-    .replace(TAG_FLAG, "\uD83C\uDFF4")
-    .replace(EMOJI_SELECTOR, (whole: string, base: string, selector: string) => ((selector === "\uFE0E") === EMOJI_DEFAULT.test(base) ? base : whole))
-    .replace(EMOJI_JOINER, "")
-    .replace(VIRAMA_JOINER, "")
-    .replace(JOINING_ZWNJ, "");
-  return HIDDEN.test(rest);
-}
+// The hidden-text test (`carriesHiddenText`, `NAME_HIDDEN_MAX`), `PUBLISH_STRIP`, `scriptTesters` and `LONG_NUMBER` live in
+// plainText.ts since v1.2.13 (K34), unchanged, so a category's description runs the same checks as a name.
 /** The scripts a word is told apart by (K28 (f)); any other script reads as one "Other". */
 const WORD_SCRIPTS = scriptTesters([
   "Latin", "Greek", "Cyrillic", "Armenian", "Hebrew", "Arabic", "Syriac", "Thaana", "Nko", "Devanagari", "Bengali",
@@ -306,9 +243,6 @@ function mixesScripts(published: string): boolean {
   if (lookAlikes.length < 2) return false;
   return words.some((w) => LOOK_ALIKE_SCRIPTS.indexOf(w.group) >= 0 && (mains.length > 1 || w.group !== mains[0]) && w.letters < OTHER_SCRIPT_WORD_LETTERS);
 }
-
-/** Six or more digits in any script with anything but letters between them: a phone, an account or a date (ADV on v1.2.5). */
-const LONG_NUMBER = new RegExp("\\p{Nd}(?:[^\\p{L}\\p{Nd}]*\\p{Nd}){5,}", "u");
 
 type GraphemeSegmenter = new (locale?: string, options?: { granularity: "grapheme" }) => { segment(text: string): Iterable<{ segment: string }> };
 
