@@ -48,7 +48,23 @@ const seam: Partial<MoneyInRouteSeam> = {
     calls.push({ fn: "writeOff", args: input });
     return { ok: true, stage: "first", duplicate: false, record: record(recordPerson) };
   },
+  // K41 d: the person's own records, each with the fingerprint they are shown; u-person has two.
+  moneyInFor: async (_pool, userId) => {
+    calls.push({ fn: "mine", args: userId });
+    return (userId === "u-person"
+      ? [
+          { id: "rec-a", userId, status: "awaiting_holder_yes", fingerprint: "fp-a" },
+          { id: "rec-b", userId, status: "awaiting_holder_yes", fingerprint: "fp-b" },
+        ]
+      : [{ id: "rec-z", userId, status: "awaiting_holder_yes", fingerprint: "fp-z" }]) as any;
+  },
+  disownMoneyIn: async (_pool, input) => {
+    calls.push({ fn: "disown", args: input });
+    if (disownRefuses) return { ok: false, code: "wrong_state", error: "money-in record rec-b is awaiting_signoff: once confirmed, only a sign-off holder can decline it" };
+    return { ok: true, duplicate: false, record: { id: input.id, userId: input.userId, status: "disowned" } as any };
+  },
 };
+let disownRefuses = false;
 
 let server: http.Server;
 let base = "";
@@ -89,6 +105,7 @@ afterAll(async () => {
 beforeEach(() => {
   calls.length = 0;
   recordPerson = "u-stranger";
+  disownRefuses = false;
 });
 
 async function send(method: string, path: string, user: string | null, body?: unknown, proved?: string) {
@@ -213,5 +230,46 @@ describe("money in's steward doors", () => {
     } finally {
       seam.reverseMoneyIn = saved;
     }
+  });
+});
+
+describe("the person's own not mine (K41 d), beside their yes", () => {
+  const NOT_MINE = "/api/crowdpool/money-in/not-mine";
+
+  it("disowns the signed-in person's own record that carries the fingerprint they were shown, with their reason", async () => {
+    const r = await send("POST", NOT_MINE, "u-person", { fingerprint: "fp-b", reason: " it never left my bank " });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true, duplicate: false, status: "disowned" });
+    expect(calls).toEqual([
+      { fn: "mine", args: "u-person" },
+      { fn: "disown", args: { id: "rec-b", userId: "u-person", reason: "it never left my bank", now: new Date("2026-12-13T10:00:00Z") } },
+    ]);
+  });
+
+  it("asks nobody's power, finds the fingerprint among the person's own records only, and disowns nothing else", async () => {
+    // Signed out: nothing is read.
+    expect((await send("POST", NOT_MINE, null, { fingerprint: "fp-b" })).status).toBe(401);
+    expect(calls).toEqual([]);
+    // No fingerprint, or one too long: nothing is read.
+    expect(await send("POST", NOT_MINE, "u-person", {})).toMatchObject({ status: 400, body: { error: "fingerprint_required" } });
+    expect((await send("POST", NOT_MINE, "u-person", { fingerprint: "f".repeat(129) })).status).toBe(400);
+    expect(calls).toEqual([]);
+    // Another person's fingerprint is not found among this person's records, so nothing is disowned.
+    expect(await send("POST", NOT_MINE, "u-plain", { fingerprint: "fp-b" })).toMatchObject({ status: 404, body: { error: "not_found" } });
+    expect(calls).toEqual([{ fn: "mine", args: "u-plain" }]);
+    // A member without any steward power disowns their own (u-plain holds none).
+    calls.length = 0;
+    expect((await send("POST", NOT_MINE, "u-plain", { fingerprint: "fp-z" })).status).toBe(200);
+    expect(calls.at(-1)).toMatchObject({ fn: "disown", args: { id: "rec-z", userId: "u-plain" } });
+    // A reason over 2000 characters is refused before anything is read.
+    calls.length = 0;
+    expect((await send("POST", NOT_MINE, "u-person", { fingerprint: "fp-a", reason: "x".repeat(2001) })).status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+
+  it("answers money_in's refusal with its code: once confirmed, only a sign-off holder declines", async () => {
+    disownRefuses = true;
+    const r = await send("POST", NOT_MINE, "u-person", { fingerprint: "fp-b" });
+    expect(r).toMatchObject({ status: 409, body: { error: "wrong_state" } });
   });
 });
