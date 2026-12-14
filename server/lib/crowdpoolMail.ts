@@ -74,6 +74,7 @@ export const CROWDPOOL_LETTERS = [
   "behind",
   "offers-open",
   "holder-confirm",
+  "value-changed",
 ] as const;
 export type CrowdpoolLetterEvent = (typeof CROWDPOOL_LETTERS)[number];
 
@@ -134,7 +135,12 @@ export type LetterDetails =
   | { event: "behind"; deliveryId: string; part: { kind: string; unit: string | null }; dueOn: string }
   | { event: "offers-open"; emailKey: string }
   /** K16: somebody named on an offer (a household member, a partner) is asked to confirm by the link only they hold. */
-  | { event: "holder-confirm"; mark: string };
+  | { event: "holder-confirm"; mark: string }
+  /**
+   * K35 (a): a steward changed a value in the offer before the person confirmed it. `mark` is `valuesMark`'s, so a new
+   * change is a new letter and the same change told twice is one.
+   */
+  | { event: "value-changed"; mark: string };
 
 export interface CrowdpoolLetterInput {
   /** The offer the letter is about. For `offers-open`, the campaign id (the interest list holds no offer). */
@@ -294,6 +300,12 @@ function wordsEn(i: CrowdpoolLetterInput): Words {
         body: [`You asked to hear when ${t} opens. It is open now, and you can make your offer:`],
         action: "Make my offer",
       };
+    case "value-changed":
+      return {
+        subject: `A value in your offer changed: ${t}`,
+        body: [`A steward changed a value in your offer to ${t}.`, "Please read your offer again before you confirm. Your status page shows each value as it stands now:"],
+        action: "See my offer",
+      };
     case "holder-confirm":
       return {
         subject: `Please confirm you are part of an offer: ${t}`,
@@ -414,6 +426,12 @@ function wordsEs(i: CrowdpoolLetterInput): Words {
         body: [`Pidió que le avisáramos cuando abriera ${t}. Ya está abierto y puede hacer su oferta:`],
         action: "Hacer mi oferta",
       };
+    case "value-changed":
+      return {
+        subject: `Cambió un valor en su oferta: ${t}`,
+        body: [`Un custodio cambió un valor en su oferta para ${t}.`, "Lea su oferta de nuevo antes de confirmar, por favor. Su página de estado muestra cada valor tal como está ahora:"],
+        action: "Ver mi oferta",
+      };
     case "holder-confirm":
       return {
         subject: `Confirme que forma parte de una oferta, por favor: ${t}`,
@@ -461,6 +479,7 @@ function markOf(d: LetterDetails): string | null {
   if (d.event === "behind") return d.deliveryId;
   if (d.event === "offers-open") return d.emailKey;
   if (d.event === "holder-confirm") return d.mark;
+  if (d.event === "value-changed") return d.mark;
   return null;
 }
 
@@ -543,7 +562,28 @@ export type CrowdpoolActEvent =
   | { kind: "offers-accepted"; campaignId: string; offerIds: string[] }
   | { kind: "place-offered"; campaignId: string; offerId: string }
   | { kind: "holder-confirm-requested"; campaignId: string; offerId: string; holderRef: string; email: string; name: string | null; token: string }
+  /** K35 (a): a steward changed a value in an offer its person has not yet confirmed. `valueVersion`: the new version, when ENGINE sends it. */
+  | { kind: "offer-value-changed"; campaignId: string; offerId: string; valueVersion?: string }
   | { kind: string; campaignId: string; [k: string]: unknown };
+
+/** The states an offer waits in for its person's yes, where a value a steward changes is one they have not yet agreed to. */
+const BEFORE_THE_YES: ReadonlySet<OfferState> = new Set<OfferState>(["submitted", "shortlisted", "waitlisted", "accepted"]);
+
+/**
+ * The mark for a value-change letter. ENGINE's value version when the act carries it (K35 a: the digest the confirm
+ * checks, which also covers the rate, a value guide and a role's band), else a digest of the offer's values as they
+ * stand: each part's id and kind, its add-on answer, and what was agreed, stated, paid and the band it is priced by. The
+ * same values always make the same mark, so one change sends one letter; another change makes another mark.
+ */
+export function valuesMark(rec: Pick<OfferRecord, "offer">, valueVersion?: unknown): string {
+  const hash = (text: string) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 32);
+  if (typeof valueVersion === "string" && valueVersion.trim() !== "") return hash(`version\u0000${valueVersion.trim()}`);
+  const values = rec.offer.parts.map((p) => {
+    const v = p as { id: string; kind: string; addOn?: string | null; agreedValueMinor?: number | null; statedValueMinor?: number | null; amountMinor?: number | null; band?: unknown };
+    return [v.id, v.kind, v.addOn ?? null, v.agreedValueMinor ?? null, v.statedValueMinor ?? null, v.amountMinor ?? null, v.band ?? null];
+  });
+  return hash(`values\u0000${JSON.stringify(values)}`);
+}
 
 export interface LetterListenerDeps extends CrowdpoolMailDeps {
   pool: Pool;
@@ -650,6 +690,15 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
         ...base(c), scope: e.offerId, details: { event: "holder-confirm", mark }, to: { email: e.email, name: typeof e.name === "string" ? e.name : null, userId: null },
         link: `${root()}/crowdpool/holders/confirm?token=${encodeURIComponent(e.token)}`,
       });
+      return;
+    }
+    // K35 (a): a steward changed a value before the person's yes. The person hears once per set of values (the mark is
+    // ENGINE's value version when the act carries one, else a digest of the values read again here), and only while the
+    // offer still waits on their yes.
+    if (e.kind === "offer-value-changed" && typeof e.offerId === "string") {
+      const a = await about(e.offerId, e.campaignId);
+      if (!a || !BEFORE_THE_YES.has(a.rec.offer.state)) return;
+      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valuesMark(a.rec, e.valueVersion) }, to: a.to, link: offerLink(e.offerId) });
       return;
     }
     if (e.kind === "campaign-opened") {
