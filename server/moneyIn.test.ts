@@ -62,6 +62,8 @@ import {
   openDueSignoffNotices,
   stopMoneyInByVote,
   equityProvenance,
+  declinedMoneyInAmong,
+  disownedMoneyInAmong,
   issueMoneyIn,
   issuePendingMoneyIn,
   issuedMoneyInAmong,
@@ -1194,6 +1196,48 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       );
       // The issued reader does not see a record reversed after it issued: its status is reversed now.
       expect(await issuedMoneyInAmong(pool, [late.id, issued.id])).toEqual([expect.objectContaining({ id: issued.id })]);
+    });
+
+    it("names, of the ids it is given, only the records that were declined, with when they ended (FLOW's heal, K39 e)", async () => {
+      const declined = await confirmed();
+      expect((await declineMoneyIn(pool, { id: declined.id, signerId: SIGNER, signoffHolders: HOLDERS, reason: "bounced" })).ok).toBe(true);
+      const reversed = await confirmed({ form: "goods", channel: "other" });
+      await pool.query("UPDATE money_in SET status = 'signed_off', signed_by = ?, signed_at = NOW() WHERE id = ?", [SIGNER, reversed.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      expect((await reverseMoneyIn(pool, { id: reversed.id, by: SIGNER, reason: "bounced" })).ok).toBe(true);
+      const issued = await confirmed({ form: "goods", channel: "other" });
+      expect(await signOffMoneyIn(pool, { id: issued.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+      const waiting = await confirmed();
+      const read = await declinedMoneyInAmong(pool, [waiting.id, reversed.id, declined.id, issued.id, `nobody-${randomUUID()}`, declined.id]);
+      const now = await moneyInRecord(pool, declined.id);
+      expect(now?.status).toBe("declined");
+      expect(read).toEqual([{ id: declined.id, endedAt: now?.endedAt }]);
+      // The reversed reader does not name a declined record, nor this one a reversed record.
+      expect(await reversedMoneyInAmong(pool, [declined.id, reversed.id])).toEqual([expect.objectContaining({ id: reversed.id })]);
+    });
+
+    it("names, of the ids it is given, only the records their person disowned, waiting or held, with when they ended (FLOW's heal, K39 e)", async () => {
+      // Disowned before the person's yes.
+      const early = await recorded();
+      expect((await disownMoneyIn(pool, { id: early.id, userId: early.userId })).ok).toBe(true);
+      // Disowned while a hold kept it from issuing (cash is off at the start of each test).
+      const held = await confirmed({ kind: "contribution", earmark: "campaign:c-disown" });
+      await signOffMoneyIn(pool, { id: held.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      expect((await moneyInRecord(pool, held.id))?.status).toBe("held");
+      expect((await disownMoneyIn(pool, { id: held.id, userId: held.userId, reason: "it never left my bank" })).ok).toBe(true);
+      const declined = await confirmed();
+      expect((await declineMoneyIn(pool, { id: declined.id, signerId: SIGNER, signoffHolders: HOLDERS, reason: "bounced" })).ok).toBe(true);
+      const waiting = await recorded();
+      const read = await disownedMoneyInAmong(pool, [waiting.id, held.id, declined.id, early.id, `nobody-${randomUUID()}`, early.id]);
+      const [e, h] = [await moneyInRecord(pool, early.id), await moneyInRecord(pool, held.id)];
+      expect([e?.status, h?.status]).toEqual(["disowned", "disowned"]);
+      expect(read).toEqual(
+        [
+          { id: early.id, endedAt: e?.endedAt },
+          { id: held.id, endedAt: h?.endedAt },
+        ].sort((a, b) => (a.id < b.id ? -1 : 1)),
+      );
+      // The declined reader does not name a disowned record, nor this one a declined record.
+      expect(await declinedMoneyInAmong(pool, [early.id, declined.id])).toEqual([expect.objectContaining({ id: declined.id })]);
     });
 
     it("is idempotent on its reference and refuses to re-use a released one", async () => {
