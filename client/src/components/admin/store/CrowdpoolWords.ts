@@ -21,15 +21,14 @@ import type { Hold } from "@shared/crowdpool/tokens";
 import type { CampaignPhase, LeaseCode, MoneyInCode, MoneyInFact, MoneyInState, RoleMarkCode } from "./CrowdpoolApi";
 import type { ChaseKey, TallyKey } from "./CrowdpoolFigures";
 import { dayText } from "./storeWords";
+import { zonePlace } from "@/components/crowdpool/format";
 
 /**
  * The place a zone is named for, as a person says it: "Costa Rica" from "America/Costa_Rica" (the coordinator's walk 2,
- * W11: the member pages' own rule, MEMBER's `zonePlace`, so both sides name the village's zone the same way). PURE.
+ * W11). ONE copy: MEMBER's `zonePlace` (client/src/components/crowdpool/format.ts), re-exported here so the room and
+ * the member pages name the village's zone the same way (folded at composition).
  */
-export function zonePlace(zone: string): string {
-  const last = (zone || "UTC").split("/").pop() || "UTC";
-  return last.replace(/_/g, " ");
-}
+export { zonePlace };
 
 /**
  * A moment written in the village's zone, with the zone named by its place (research REC-41: read from anywhere, a
