@@ -2225,3 +2225,13 @@ msgstr "{floor, plural, one {Hasta que se confirme # oferta, las partes se calcu
 msgctxt "crowdpool cash line: shares worked from the whole target below the public floor, by shortlisted offers, K37 b"
 msgid "{floor, plural, one {Until # offer is shortlisted, the shares are worked from the whole cash target, so a share can rise as lots are taken.} other {Until # offers are shortlisted, the shares are worked from the whole cash target, so a share can rise as lots are taken.}}"
 msgstr "{floor, plural, one {Hasta que se preseleccione # oferta, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.} other {Hasta que se preseleccionen # ofertas, las partes se calculan sobre toda la meta de efectivo, así que una parte puede subir a medida que se toman lotes.}}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 4
+msgctxt "crowdpool builder: a role part with no role chosen yet, walk W30"
+msgid "Choose a role to see what it counts toward your place."
+msgstr "Elija un rol para ver cuánto cuenta para su lugar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 4
+msgctxt "crowdpool status: the name tick once the offer is confirmed, walk W31"
+msgid "Show my name on the public list of co-founders. Amounts are never shown beside a name."
+msgstr "Mostrar mi nombre en la lista pública de cofundadores. Los montos nunca aparecen junto a un nombre."

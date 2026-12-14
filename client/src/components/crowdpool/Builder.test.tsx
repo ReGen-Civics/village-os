@@ -13,7 +13,7 @@ import { fixtureCampaign, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import type { CampaignRead, OfferDraft } from "./api";
 import Builder from "./Builder";
 import { DOOR_SIZE } from "./Cofounder";
-import { moneyMinor, moneyWhole } from "./format";
+import { moneyMinor } from "./format";
 import { MAKER_REF, addHolder, addPart, asContractOffer, chooseCategory as chooseCategoryOf, emptyDraft, newRolePart, rankLot, setSeatKind } from "./offerDraft";
 import { EUR, role } from "@shared/crowdpool/__fixtures__/campaign";
 
@@ -617,8 +617,8 @@ describe("walk 3, fix wave 5: the builder (W12, W13, W14, W15)", () => {
     chooseCategory(CAT_A);
     fireEvent.click(q('[data-pick-lot="a1"] button') as HTMLElement);
     fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
-    expect(q("[data-cash-guidance]")?.textContent).toBe(`This place's share of the cash still needed is ${moneyWhole(6_183_498, "EUR")}. Offers that bring at least that are more likely to be accepted.`);
-    expect(q("[data-cash-guidance]")?.textContent).not.toContain(moneyMinor(6_183_498, "EUR"));
+    // Rounded up since walk 4 W29: bringing the figure shown always meets the share.
+    expect(q("[data-cash-guidance]")?.textContent).toBe("This place's share of the cash still needed is €61,835. Offers that bring at least that are more likely to be accepted.");
   });
 
   it("W15: each lot's button is named with its lot, after the words it shows", () => {
@@ -631,5 +631,72 @@ describe("walk 3, fix wave 5: the builder (W12, W13, W14, W15)", () => {
     expect(first?.querySelector("button")?.getAttribute("aria-label")).toBe(`Add as first choice: ${read.settings.lots.find((l) => l.id === first?.dataset.pickLot)?.label}`);
     fireEvent.click(first?.querySelector("button") as HTMLElement);
     expect(second?.querySelector("button")?.getAttribute("aria-label")).toBe(`Add as second choice: ${read.settings.lots.find((l) => l.id === second?.dataset.pickLot)?.label}`);
+  });
+});
+
+describe("walk 4: whole units in the builder (W29), and a role not chosen yet (W30)", () => {
+  // A role paid by the moon is worth cents over its years (the walk's "$207,791.31"): 3000 a moon at 60% for 7 years.
+  const moonRole = role({ id: "r-moon", roleId: FIXTURE_ROLES[0].roleId, holderRef: MAKER_REF, band: { amount: 3000, currency: "EUR", per: "moon" }, commitmentPct: 60, years: 7 });
+  const CENTS = /[€$][\d,]+\.\d/;
+
+  it("W29: shows a role worth cents in whole units, down, in the role block, the subtotal, the summary and the total", () => {
+    expect(roleValueMinor(moonRole, "EUR")).toBe(15_584_348);
+    const start = addPart(chooseCategoryOf(emptyDraft(read.settings), CAT_A), moonRole);
+    render(<Harness read={read} start={start} />);
+    expect(q("[data-role-value]")?.dataset.roleValue).toBe("15584348");
+    expect(q("[data-role-value]")?.textContent).toContain("€155,843");
+    expect(q('[data-summary-part="r-moon"] [data-summary-part-value]')?.textContent).toBe("€155,843");
+    expect(q("[data-total]")?.textContent).toContain("€155,843");
+    for (const where of ["[data-role-block]", "[data-builder-total]", "[data-builder-send]"]) expect(q(where)?.textContent).not.toMatch(CENTS);
+  });
+
+  it("W29: an offer 40 cents short reads €1 still needed, and its total under the minimum, never level with it", () => {
+    const need = read.settings.categories[2].minimumMinor;
+    const cash: CashPart = { id: "cash-1", kind: "cash", amountMinor: need - 15_584_348 - 40, years: 1 };
+    const start = addPart(addPart(chooseCategoryOf(emptyDraft(read.settings), "cat-c"), moonRole), cash);
+    const c = checkOffer(asContractOffer(start), read.settings, read.table, TODAY);
+    expect(c.gapMinor).toBe(40);
+    render(<Harness read={read} start={start} />);
+    expect(q("[data-total-minimum]")?.textContent).toContain("€250,000");
+    expect(q("[data-total]")?.textContent).toContain("€249,999");
+    expect(q("[data-gap]")?.dataset.gap).toBe("40");
+    expect(q("[data-gap]")?.textContent).toMatch(/€1(?![\d,])/);
+    expect(q("[data-gap]")?.textContent).not.toContain("€0");
+    expect(q('[data-refusal="VALUE_BELOW_MINIMUM"]')?.textContent).toMatch(/€1(?![\d,])/);
+    expect(q('[data-summary-total]')?.textContent).toContain("€249,999 against a minimum of €250,000");
+  });
+
+  it("W29: a minimum that carries cents reads rounded up, in the total panel and the summary", () => {
+    const centsMin: CampaignRead = { ...read, settings: { ...read.settings, categories: read.settings.categories.map((c) => (c.id === "cat-c" ? { ...c, minimumMinor: c.minimumMinor + 40 } : c)) } };
+    const start = addPart(chooseCategoryOf(emptyDraft(centsMin.settings), "cat-c"), moonRole);
+    render(<Harness read={centsMin} start={start} />);
+    expect(q("[data-total-minimum]")?.dataset.totalMinimum).toBe("25000040");
+    expect(q("[data-total-minimum]")?.textContent).toContain("€250,001");
+    expect(q('[data-summary-total]')?.textContent).toContain("against a minimum of €250,001");
+  });
+
+  it("W29: the village's guide per unit keeps its cents", () => {
+    const withGuide: CampaignRead = { ...read, table: { ...read.table, guides: { equipment: { unit: "hour", valuePerUnitMinor: 1_250 } } } };
+    render(<Harness read={withGuide} />);
+    chooseCategory(CAT_A);
+    fireEvent.click(q('[data-add-part="equipment"]') as HTMLElement);
+    const hint = q('[data-part-kind="equipment"]')?.textContent ?? "";
+    expect(hint).toContain("The village's guide: €12.50 per hour.");
+  });
+
+  it("W30: a role with none chosen asks for the choice, never \"no value yet\", in the total and the summary", () => {
+    const W30 = "Choose a role to see what it counts toward your place.";
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    fireEvent.click(q("[data-add-role]") as HTMLElement);
+    expect(q("[data-role-unchosen-note]")?.textContent).toBe(W30);
+    expect(q("[data-unpriced]")).toBeNull();
+    expect(q("[data-awaiting-valuation]")).toBeNull();
+    expect(q('[data-summary-part-value="unchosen"]')?.textContent).toBe(W30);
+    expect(document.body.textContent).not.toContain("no value yet");
+    fireEvent.change(q("[data-role-pick]") as HTMLSelectElement, { target: { value: FIXTURE_ROLES[0].roleId } });
+    expect(q("[data-role-unchosen-note]")).toBeNull();
+    expect(q('[data-summary-part-value="unchosen"]')).toBeNull();
+    expect(document.body.textContent).not.toContain(W30);
   });
 });

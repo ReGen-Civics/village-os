@@ -13,7 +13,7 @@ import MicInput from "@/components/form/MicInput";
 import ValueCallout from "@/components/roleCard/ValueCallout";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL, NOTE, TICK, TILE } from "@/components/journey/look";
 import type { CampaignRead, CrowdpoolRole, OfferDraft } from "./api";
-import { minorFromTyped, moneyMinor, moneyWhole, typedFromMinor } from "./format";
+import { minorFromTyped, moneyMinor, moneyNeeded, moneyRate, typedFromMinor } from "./format";
 import { MAKER_REF, addPart, newCashPart, newGoodsPart, newRolePart, removePart, switchRole, updatePart } from "./offerDraft";
 import { partKindWord, perWord } from "./words";
 import type { BuilderProps } from "./Builder";
@@ -271,7 +271,7 @@ function CashBlock({ part, read, draft, onChange }: { part: CashPart; read: Camp
       <BroughtBy part={part} draft={draft} onChange={onChange} />
       {share !== null && share > 0 && (
         <p className={HINT} data-cash-guidance="">
-          {t({ message: `This place's share of the cash still needed is ${moneyWhole(share, cur)}. Offers that bring at least that are more likely to be accepted.`, context: "crowdpool builder: cash guidance beside the cash part, R2 and REC-23" })}
+          {t({ message: `This place's share of the cash still needed is ${moneyNeeded(share, cur)}. Offers that bring at least that are more likely to be accepted.`, context: "crowdpool builder: cash guidance beside the cash part, R2 and REC-23" })}
         </p>
       )}
       <div className="grid gap-1">
@@ -345,7 +345,7 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
       <MoneyField id={`${ids}-value`} minor={part.statedValueMinor} currency={cur} onChange={(m) => set({ statedValueMinor: m })} label={t({ message: "What you think it is worth", context: "crowdpool builder: stated value" })} />
       <p className={HINT}>
         {t({ message: "A steward agrees the value with you. Until then your figure counts.", context: "crowdpool builder: stated values are agreed later" })}
-        {guide && ` ${t({ message: `The village's guide: ${moneyMinor(guide.valuePerUnitMinor, cur)} per ${guide.unit}.`, context: "crowdpool builder: the village's per-unit guide" })}`}
+        {guide && ` ${t({ message: `The village's guide: ${moneyRate(guide.valuePerUnitMinor, cur)} per ${guide.unit}.`, context: "crowdpool builder: the village's per-unit guide" })}`}
       </p>
       <div className="grid gap-1">
         <label htmlFor={`${ids}-years`} className={LABEL}>{t({ message: "Delivered within", context: "crowdpool builder: years to deliver" })}</label>

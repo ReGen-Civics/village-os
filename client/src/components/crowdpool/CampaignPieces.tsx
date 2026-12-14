@@ -20,7 +20,7 @@ import { effectiveTargets, floorOf, lotMinimumMinor, publishableDescription, typ
 import { CARD, CARD_FEATURED, EYEBROW, H2, HINT, LINK, NOTE, QUIET, STATEMENT, TILE } from "@/components/journey/look";
 import type { CampaignRead, CashView, NeedView } from "./api";
 import { DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
-import { moneyMinor, moneyWhole, villageDay, villageMoment, zonePlace } from "./format";
+import { moneyMinor, moneyNeeded, villageDay, villageMoment, zonePlace } from "./format";
 import { categoryAsksMore } from "./words";
 
 // ── The ask (research REC-04, REC-05, REC-29) ────────────────────────────────
@@ -39,7 +39,7 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
       <h2 id="cp-ask-heading" className={`${STATEMENT} mt-2`}>
         {s.mode === "lots"
           ? t({ message: "Each lot asks a minimum value.", context: "crowdpool campaign: the ask, by lots, research section 13" })
-          : t({ message: `Each place in the village asks ${moneyMinor(s.valuePerSeatMinor, cur)} of value.`, context: "crowdpool campaign: the ask, by places, research section 13" })}
+          : t({ message: `Each place in the village asks ${moneyNeeded(s.valuePerSeatMinor, cur)} of value.`, context: "crowdpool campaign: the ask, by places, research section 13" })}
       </h2>
 
       {s.mode === "lots" && s.categories.length > 0 && (
@@ -50,8 +50,8 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
               {/* Walk 2, W9: "from" when a lot in the category is priced on its own above the category's minimum. */}
               <span className="block font-display text-lg text-notice" data-category-figure="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
                 {categoryAsksMore(c, s)
-                  ? t({ message: `from ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool campaign: a category's minimum when a lot in it asks more, walk W9" })
-                  : moneyMinor(c.minimumMinor, cur)}
+                  ? t({ message: `from ${moneyNeeded(c.minimumMinor, cur)}`, context: "crowdpool campaign: a category's minimum when a lot in it asks more, walk W9" })
+                  : moneyNeeded(c.minimumMinor, cur)}
               </span>
             </li>
           ))}
@@ -94,7 +94,7 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
 
       <ul className={`${HINT} mt-4 grid gap-2`}>
         {s.minCashPerPlaceMinor > 0 && (
-          <li data-ask-min-cash="">{t({ message: `Each place brings at least ${moneyMinor(s.minCashPerPlaceMinor, cur)} in cash.`, context: "crowdpool campaign: the minimum cash per place, R2" })}</li>
+          <li data-ask-min-cash="">{t({ message: `Each place brings at least ${moneyNeeded(s.minCashPerPlaceMinor, cur)} in cash.`, context: "crowdpool campaign: the minimum cash per place, R2" })}</li>
         )}
         <li data-ask-floors="">
           {t({
@@ -202,7 +202,7 @@ export function TallyPanel({ read }: { read: CampaignRead }) {
                   <p className="text-sm text-foreground" data-tier-value="">
                     {t({ message: `${moneyMinor(r.valueMinor, cur)} of value, ${moneyMinor(r.cashMinor, cur)} of it cash`, context: "crowdpool tally: a tier's value, with the cash inside it" })}
                   </p>
-                  <Bar value={r.valueMinor} of={targets.valueMinor} label={t({ message: `${moneyMinor(r.valueMinor, cur)} of the ${moneyMinor(targets.valueMinor, cur)} the village needs`, context: "crowdpool tally: the value bar, read aloud" })} />
+                  <Bar value={r.valueMinor} of={targets.valueMinor} label={t({ message: `${moneyMinor(r.valueMinor, cur)} of the ${moneyNeeded(targets.valueMinor, cur)} the village needs`, context: "crowdpool tally: the value bar, read aloud" })} />
                 </div>
               ) : (
                 <p className={`${HINT} mt-2`} data-tier-below-floor="">
@@ -220,7 +220,7 @@ export function TallyPanel({ read }: { read: CampaignRead }) {
         </p>
       )}
       <p className={`${HINT} mt-4`} data-tally-target="">
-        {t({ message: `The village needs ${moneyMinor(targets.valueMinor, cur)} of value, ${moneyMinor(targets.cashMinor, cur)} of it in cash.`, context: "crowdpool tally: the targets" })}
+        {t({ message: `The village needs ${moneyNeeded(targets.valueMinor, cur)} of value, ${moneyNeeded(targets.cashMinor, cur)} of it in cash.`, context: "crowdpool tally: the targets" })}
       </p>
       {asOf && (
         <p className={`${HINT} mt-1`} data-updated="">
@@ -267,8 +267,8 @@ export function LotTable({ read }: { read: CampaignRead }) {
                 <p className="font-semibold text-foreground">{c.label}</p>
                 <p className="shrink-0 whitespace-nowrap font-display text-lg text-notice" data-category-figure="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
                   {categoryAsksMore(c, s)
-                    ? t({ message: `from ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool campaign: a category's minimum when a lot in it asks more, walk W9" })
-                    : moneyMinor(c.minimumMinor, cur)}
+                    ? t({ message: `from ${moneyNeeded(c.minimumMinor, cur)}`, context: "crowdpool campaign: a category's minimum when a lot in it asks more, walk W9" })
+                    : moneyNeeded(c.minimumMinor, cur)}
                 </p>
               </div>
               {about !== null && (
@@ -283,7 +283,7 @@ export function LotTable({ read }: { read: CampaignRead }) {
               </p>
               {share && (
                 <p className={`${HINT} mt-1`} data-lot-cash-share="">
-                  {t({ message: `Cash share of an open lot at this minimum: ${moneyWhole(share.shareMinor, cur)}`, context: "crowdpool lot table: one open lot's share of the cash still needed, research REC-10" })}
+                  {t({ message: `Cash share of an open lot at this minimum: ${moneyNeeded(share.shareMinor, cur)}`, context: "crowdpool lot table: one open lot's share of the cash still needed, research REC-10" })}
                 </p>
               )}
             </li>
@@ -305,8 +305,8 @@ export function LotTable({ read }: { read: CampaignRead }) {
                 <span className="font-medium text-foreground">{l.label}</span>
                 <span className="text-sm text-muted-foreground">
                   {stateWord(state)}
-                  {own !== null && ` · ${t({ message: `its own minimum ${moneyMinor(own, cur)}`, context: "crowdpool lot: a lot priced apart from its category, R9" })}`}
-                  {share && ` · ${t({ message: `cash share ${moneyWhole(share.shareMinor, cur)}`, context: "crowdpool lot: this open lot's share of the cash still needed" })}`}
+                  {own !== null && ` · ${t({ message: `its own minimum ${moneyNeeded(own, cur)}`, context: "crowdpool lot: a lot priced apart from its category, R9" })}`}
+                  {share && ` · ${t({ message: `cash share ${moneyNeeded(share.shareMinor, cur)}`, context: "crowdpool lot: this open lot's share of the cash still needed" })}`}
                 </span>
               </li>
             );
@@ -341,7 +341,7 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
       <div className={QUIET} data-cash-line="seats">
         <p className={NOTE}>
           {cash.perSeatMinor !== null
-            ? t({ message: `Each open place carries about ${moneyWhole(cash.perSeatMinor, cur)} of the cash the village still needs. Offers that bring at least that much cash are more likely to be accepted.`, context: "crowdpool cash line: by places, research section 13" })
+            ? t({ message: `Each open place carries about ${moneyNeeded(cash.perSeatMinor, cur)} of the cash the village still needs. Offers that bring at least that much cash are more likely to be accepted.`, context: "crowdpool cash line: by places, research section 13" })
             : t({ message: "Offers that bring cash are welcome beside the role every co-founder takes.", context: "crowdpool cash line: by places, no open place" })}{" "}
           {love}
         </p>
@@ -356,7 +356,7 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
     <div className={QUIET} data-cash-line="lots">
       <p className={NOTE}>
         {cash.cashStillNeededMinor !== null
-          ? t({ message: `The village still needs ${moneyMinor(cash.cashStillNeededMinor, cur)} in cash. Each open lot carries a share of it, and offers that bring at least their lot's share are more likely to be accepted.`, context: "crowdpool cash line: by lots, research section 13" })
+          ? t({ message: `The village still needs ${moneyNeeded(cash.cashStillNeededMinor, cur)} in cash. Each open lot carries a share of it, and offers that bring at least their lot's share are more likely to be accepted.`, context: "crowdpool cash line: by lots, research section 13" })
           : t({ message: "Each open lot carries a share of the cash the village still needs, and offers that bring at least their lot's share are more likely to be accepted.", context: "crowdpool cash line: by lots, without the public total (S7)" })}{" "}
         {love}
       </p>
@@ -381,8 +381,8 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
           {small && (
             <p data-cash-example="">
               {large
-                ? t({ message: `For example, an open lot with a minimum of ${moneyMinor(small.minimumMinor, cur)} carries ${moneyWhole(small.shareMinor, cur)}, and one with a minimum of ${moneyMinor(large.minimumMinor, cur)} carries ${moneyWhole(large.shareMinor, cur)}.`, context: "crowdpool cash line: a worked example with two real lots" })
-                : t({ message: `For example, an open lot with a minimum of ${moneyMinor(small.minimumMinor, cur)} carries ${moneyWhole(small.shareMinor, cur)}.`, context: "crowdpool cash line: a worked example with one real lot" })}
+                ? t({ message: `For example, an open lot with a minimum of ${moneyNeeded(small.minimumMinor, cur)} carries ${moneyNeeded(small.shareMinor, cur)}, and one with a minimum of ${moneyNeeded(large.minimumMinor, cur)} carries ${moneyNeeded(large.shareMinor, cur)}.`, context: "crowdpool cash line: a worked example with two real lots" })
+                : t({ message: `For example, an open lot with a minimum of ${moneyNeeded(small.minimumMinor, cur)} carries ${moneyNeeded(small.shareMinor, cur)}.`, context: "crowdpool cash line: a worked example with one real lot" })}
             </p>
           )}
         </div>
@@ -404,6 +404,8 @@ export function NeedsList({ needs, basis, currency }: { needs: NeedView[]; basis
       <ul className="mt-4 grid gap-2">
         {needs.map((n) => {
           const amount = (x: number) => (n.kind === "cash" ? moneyMinor(x, currency) : String(x));
+          // What is wanted is asked, so it rounds up (W29); what is in hand rounds to the nearest.
+          const wanted = (x: number) => (n.kind === "cash" ? moneyNeeded(x, currency) : String(x));
           // The count of the tally the village reads its public figures against (R30: confirmed), else the offered one.
           const which: "confirmed" | "shortlisted" | "offered" = basis ?? "offered";
           const have = n[which];
@@ -413,10 +415,10 @@ export function NeedsList({ needs, basis, currency }: { needs: NeedView[]; basis
               <span className="font-medium text-foreground">{n.label}</span>
               <span className="text-sm text-muted-foreground">
                 {which === "confirmed"
-                  ? t({ message: `${amount(have)} of ${amount(n.wanted)} confirmed`, context: "crowdpool need: how much is confirmed against what is wanted" })
+                  ? t({ message: `${amount(have)} of ${wanted(n.wanted)} confirmed`, context: "crowdpool need: how much is confirmed against what is wanted" })
                   : which === "shortlisted"
-                    ? t({ message: `${amount(have)} of ${amount(n.wanted)} shortlisted`, context: "crowdpool need: how much is shortlisted against what is wanted" })
-                    : t({ message: `${amount(have)} of ${amount(n.wanted)} offered`, context: "crowdpool need: how much is offered against what is wanted" })}
+                    ? t({ message: `${amount(have)} of ${wanted(n.wanted)} shortlisted`, context: "crowdpool need: how much is shortlisted against what is wanted" })
+                    : t({ message: `${amount(have)} of ${wanted(n.wanted)} offered`, context: "crowdpool need: how much is offered against what is wanted" })}
               </span>
             </li>
           );

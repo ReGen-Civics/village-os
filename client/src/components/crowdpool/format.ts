@@ -1,9 +1,21 @@
 /**
  * How the crowdpool pages write a figure and a date. Formatting only: every number handed in here is already a
- * contract function's output (see api.ts), and nothing here adds, splits or rounds a figure the reader relies on.
+ * contract function's output (see api.ts), and nothing here adds or splits a figure; money is rounded in the text alone.
  *
- * Money arrives as whole MINOR units of the campaign's currency (the contract's rule) and is written in whole
- * units when it is whole, with its cents when it has them.
+ * Money arrives as whole MINOR units of the campaign's currency (the contract's rule) and is written in whole units
+ * (walk 4 W29, 14 Dec 2026): a role's value worked out to the cent read "$207,791.31". The exact minor units stay in
+ * the data and in every comparison; only the text is rounded, and only here. The rule, shared with ROOM (the room)
+ * and FLOW (the letters) so all three say the same figure:
+ *   - what is ASKED or STILL NEEDED (a minimum, a target, the cash still needed, a lot's or a place's share of it, a
+ *     shortfall) rounds UP to the next whole unit (`moneyNeeded`): a short offer never reads "short by $0", and
+ *     bringing the figure shown always meets it;
+ *   - every other figure (what a part is worth, what a person brings, a total, a tally, a delivery) rounds DOWN to
+ *     the whole unit (`moneyMinor`): it never shows more than counts. Together the two keep every comparison on
+ *     screen the same as the exact one against a whole minimum: an offer short by 40 cents of $120,000 reads
+ *     "$119,999 against $120,000, $1 still needed", never "$120,000 against $120,000"; a tally reads full only
+ *     when it is;
+ *   - a price PER UNIT (the village's guide for goods) keeps its cents (`moneyRate`): a rounded rate is wrong on
+ *     every unit it is multiplied by.
  *
  * Every date is written in the VILLAGE's zone and says which zone it is (research REC-41): the same offer read from
  * two continents shows the same day and names the same place.
@@ -11,16 +23,40 @@
 import { minorDigits } from "@shared/seatSettings";
 import { displayLocale } from "@/lib/displayLocale";
 
-/**
- * A computed share (a lot's or a place's part of the cash still needed) in whole units of the currency, rounded to the
- * nearest one: a division's cents are noise to a reader (walk W2, 13 Dec 2026). Stated amounts keep moneyMinor.
- */
-export function moneyWhole(minor: number, currency: string): string {
+/** Minor units to whole units, down or up. Integer arithmetic, so a figure is never off by a float's last digit. */
+function wholeUnits(minor: number, currency: string, way: "down" | "up"): number {
+  if (!Number.isFinite(minor)) return minor;
   const unit = 10 ** minorDigits(currency);
-  return moneyMinor(Math.round(minor / unit) * unit, currency);
+  const rem = ((minor % unit) + unit) % unit;
+  const down = (minor - rem) / unit;
+  if (rem === 0) return down;
+  return way === "up" ? down + 1 : down;
 }
 
+function wholeText(units: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat(displayLocale("en"), { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(units);
+  } catch {
+    return `${units.toLocaleString(displayLocale("en"))} ${currency}`.trim();
+  }
+}
+
+/** A figure a person reads, in whole units rounded DOWN (W29): what a part is worth, a total, a tally, a delivery. */
 export function moneyMinor(minor: number, currency: string): string {
+  return wholeText(wholeUnits(minor, currency, "down"), currency);
+}
+
+/**
+ * What is asked or still needed, in whole units rounded UP (W29): a minimum, a target, the cash still needed, a lot's
+ * or a place's share of it (walk W2's shares, rounded to the nearest until W29), a shortfall. Above zero it never
+ * reads zero.
+ */
+export function moneyNeeded(minor: number, currency: string): string {
+  return wholeText(wholeUnits(minor, currency, "up"), currency);
+}
+
+/** A price per unit, exact: whole units when it is whole, with its cents when it has them (W29's one exception). */
+export function moneyRate(minor: number, currency: string): string {
   const digits = minorDigits(currency);
   const whole = minor / 10 ** digits;
   const hasCents = Number.isFinite(minor) && minor % 10 ** digits !== 0;

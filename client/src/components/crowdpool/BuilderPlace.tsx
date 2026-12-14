@@ -10,7 +10,7 @@ import { PREFERRED_LOTS_MAX, SEAT_KINDS, lotMinimumMinor, publishableDescription
 import MicInput from "@/components/form/MicInput";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
 import { sendableEmail, type CampaignRead, type OfferDraft } from "./api";
-import { moneyMinor } from "./format";
+import { moneyNeeded } from "./format";
 import { MAKER_REF, addHolder, setHolderEmail, canRankMore, chooseCategory, choosePlaceKind, moveLot, rankLot, removeHolder, renameHolder, setSeatKind, unrankLot } from "./offerDraft";
 import { categoryAsksMore, lotOwnMinimumMinor, lotRuleWords, rankWord, seatKindWord } from "./words";
 
@@ -64,8 +64,8 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                 {/* Walk 2, W9: "from" when a lot in the category is priced on its own above the category's minimum. */}
                 <span id={`${ids}-min-${c.id}`} className="shrink-0 whitespace-nowrap text-right font-display text-lg text-notice" data-category-minimum="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
                   {categoryAsksMore(c, s)
-                    ? t({ message: `from ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum when a lot in it asks more, walk W9" })
-                    : t({ message: `minimum ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}
+                    ? t({ message: `from ${moneyNeeded(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum when a lot in it asks more, walk W9" })
+                    : t({ message: `minimum ${moneyNeeded(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}
                 </span>
               </label>
             );
@@ -75,7 +75,7 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
 
       {s.mode === "seats" && !partner && (
         <p className={`${NOTE} mt-3`} data-builder-seat="">
-          {t({ message: `Your offer takes one place in the village, which asks ${moneyMinor(s.valuePerSeatMinor, cur)} of value.`, context: "crowdpool builder: the place, by places" })}
+          {t({ message: `Your offer takes one place in the village, which asks ${moneyNeeded(s.valuePerSeatMinor, cur)} of value.`, context: "crowdpool builder: the place, by places" })}
         </p>
       )}
 
@@ -102,14 +102,14 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                       <span className="font-medium text-foreground">{lot?.label ?? id}</span>
                       {own !== null && (
                         <span className={`${HINT} block`} data-lot-own-minimum="">
-                          {t({ message: `priced on its own at ${moneyMinor(own, cur)}`, context: "crowdpool builder: a lot priced apart from its category, as the room says it, walk W10" })}
+                          {t({ message: `priced on its own at ${moneyNeeded(own, cur)}`, context: "crowdpool builder: a lot priced apart from its category, as the room says it, walk W10" })}
                         </span>
                       )}
                       {outOfReach && asks !== null && (
                         <span className={`${HINT} block`} data-lot-out-of-reach="">
                           {own !== null
-                            ? t({ message: `Your offer does not reach this lot's own minimum of ${moneyMinor(asks, cur)} yet.`, context: "crowdpool builder: a ranked lot priced on its own above the offer, walk W10" })
-                            : t({ message: `Your offer does not reach this lot's minimum of ${moneyMinor(asks, cur)} yet.`, context: "crowdpool builder: a ranked lot at its category's minimum, above the offer, walk W10" })}
+                            ? t({ message: `Your offer does not reach this lot's own minimum of ${moneyNeeded(asks, cur)} yet.`, context: "crowdpool builder: a ranked lot priced on its own above the offer, walk W10" })
+                            : t({ message: `Your offer does not reach this lot's minimum of ${moneyNeeded(asks, cur)} yet.`, context: "crowdpool builder: a ranked lot at its category's minimum, above the offer, walk W10" })}
                         </span>
                       )}
                     </span>
@@ -147,7 +147,7 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                       {taken && <span className={`${HINT} ml-2`}>{t({ message: "Taken", context: "crowdpool builder: a lot another offer holds" })}</span>}
                       {own !== null && (
                         <span className={`${HINT} block font-normal`} data-lot-own-minimum="">
-                          {t({ message: `priced on its own at ${moneyMinor(own, cur)}`, context: "crowdpool builder: a lot priced apart from its category, as the room says it, walk W10" })}
+                          {t({ message: `priced on its own at ${moneyNeeded(own, cur)}`, context: "crowdpool builder: a lot priced apart from its category, as the room says it, walk W10" })}
                         </span>
                       )}
                     </span>

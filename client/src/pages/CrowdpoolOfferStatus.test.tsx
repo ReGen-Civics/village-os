@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { confirmBy, deliveryState, partValue, partValueCapMinor, placeMinimumMinor } from "@shared/crowdpool";
-import { EUR, cash, goods } from "@shared/crowdpool/__fixtures__/campaign";
+import { EUR, cash, goods, role } from "@shared/crowdpool/__fixtures__/campaign";
 import { CAT_A, FIXTURE_AGREEMENT, FIXTURE_ZONE, ROLE_A, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
 import type { EngineOffer } from "@/components/crowdpool/api";
 import { moneyMinor, villageDay, villageMoment, villageToday } from "@/components/crowdpool/format";
@@ -716,5 +716,45 @@ describe("the membership signature after confirming (II.18, X4; ECON #2500)", ()
     membership = { signed: false, agreement: { version: "m2", url: "/love-letter" } };
     await open("submitted");
     expect(q("[data-membership-after]")).toBeNull();
+  });
+});
+
+describe("walk 4: whole units on the status page (W29), and the name tick once confirmed (W31)", () => {
+  const CENTS = /[€$][\d,]+\.\d/;
+
+  it("W29: a role paid by the moon, worth cents, reads in whole units, down, in the plan and the summary", async () => {
+    const base = fixtureEngineOffer("delivering");
+    // 3000 a moon at 60% for 7 years: 15,584,348 cents, the walk's "$207,791.31" in kind.
+    const moonRole = role({ id: "r1", roleId: ROLE_A, holderRef: "self", band: { amount: 3000, currency: "EUR", per: "moon" }, commitmentPct: 60, years: 7 });
+    const today = villageToday(FIXTURE_ZONE);
+    const flow = { tokenUnits: null, holds: [], issued: false, held: false, saidDelivered: false, confirmed: false, paused: false };
+    const deliveries = [
+      { ...flow, id: "m1", partId: "r1", kind: "role" as const, dueOn: today, valueMinor: 179_130 },
+      { ...flow, id: "c", partId: "c1", kind: "cash" as const, dueOn: today, valueMinor: 2_000_000 },
+    ];
+    await open("delivering", { offer: { ...base.offer, parts: [moonRole, base.offer.parts[1]] }, deliveries });
+    const { settings, table } = fixtureSettings();
+    expect(partValue(moonRole, settings, table).valueMinor).toBe(15_584_348);
+    expect(q('[data-delivery-part="r1"] [data-delivery-part-value]')?.textContent).toBe("€155,843");
+    expect(q('[data-delivery="m1"] [data-delivery-line]')?.textContent).toBe(`${villageDay(today)} · Due · €1,791`);
+    expect(q('[data-summary-part="r1"] [data-summary-part-value]')?.textContent).toBe("€155,843");
+    expect(q("main")?.textContent ?? document.body.textContent).not.toMatch(CENTS);
+  });
+
+  it("W31: a confirmed offer's name tick no longer says \"once I confirm\"", async () => {
+    await open("confirmed");
+    const words = q("[data-show-name-words]") as HTMLElement;
+    expect(words.dataset.showNameWords).toBe("confirmed");
+    expect(words.textContent).toBe("Show my name on the public list of co-founders. Amounts are never shown beside a name.");
+    expect((q("[data-show-name] input") as HTMLInputElement).getAttribute("aria-labelledby")).toBe(words.id);
+  });
+
+  it("W31: so too while delivering, and before the confirm the tick still says when the name shows", async () => {
+    await open("delivering");
+    expect(q("[data-show-name-words]")?.textContent).not.toContain("once I confirm");
+    cleanup();
+    await open("accepted");
+    expect(q("[data-show-name-words]")?.dataset.showNameWords).toBe("before");
+    expect(q("[data-show-name-words]")?.textContent).toBe("Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.");
   });
 });

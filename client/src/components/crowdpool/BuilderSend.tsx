@@ -12,7 +12,7 @@ import type { CampaignRead, OfferDraft } from "./api";
 import { CofounderLine, DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
 import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
-import { moneyMinor, villageDay, zonePlace } from "./format";
+import { moneyMinor, moneyNeeded, villageDay, zonePlace } from "./format";
 import OfferSummary, { NameField } from "./OfferSummary";
 import { MAKER_REF, categoryChosen, roleUnchosen } from "./offerDraft";
 import { refusalWords, routeWordsFor, type RefusalFacts } from "./words";
@@ -22,10 +22,10 @@ export function refusalFacts(check: OfferCheck, read: CampaignRead, roleMin: num
   const cur = read.settings.currency;
   return {
     mode: read.settings.mode,
-    gap: moneyMinor(check.gapMinor, cur),
-    minimum: moneyMinor(check.needValueMinor, cur),
-    minCash: moneyMinor(read.settings.minCashPerPlaceMinor, cur),
-    cashGap: moneyMinor(check.cashGapMinor, cur),
+    gap: moneyNeeded(check.gapMinor, cur),
+    minimum: moneyNeeded(check.needValueMinor, cur),
+    minCash: moneyNeeded(read.settings.minCashPerPlaceMinor, cur),
+    cashGap: moneyNeeded(check.cashGapMinor, cur),
     maxYears: read.settings.maxYears,
     minRoleYears: read.settings.minRoleYears,
     roleMin,
@@ -77,7 +77,9 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
   const takesPlace = draft.place.kind !== "none";
   // K19 (v1.2.3): the parts still awaiting a steward's valuation are the contract's own list (`needsValuation`). Those
   // with no figure at all are left out of the total; those at the person's stated figure count for Send only.
-  const awaitingIds = needsValuation(draft, s, read.table);
+  // Walk 4 W30: a role part with no role chosen yet has nothing for a steward to value; it asks for the choice instead.
+  const unchosenIds = new Set(draft.parts.filter(roleUnchosen).map((p) => p.id));
+  const awaitingIds = needsValuation(draft, s, read.table).filter((id) => !unchosenIds.has(id));
   const noFigure = new Set(check.unpriced.map((u) => u.partId));
   const waitingOnStewards = awaitingIds.filter((id) => noFigure.has(id)).length;
   const statedAwaiting = awaitingIds.length - waitingOnStewards;
@@ -97,7 +99,7 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
       {takesPlace && categoryChosen(draft.place) && (
         <p className="mt-3 flex items-baseline justify-between gap-3 text-foreground" data-total-minimum={check.needValueMinor}>
           <span>{minLabel}</span>
-          <span className="font-display text-xl text-notice">{moneyMinor(check.needValueMinor, cur)}</span>
+          <span className="font-display text-xl text-notice">{moneyNeeded(check.needValueMinor, cur)}</span>
         </p>
       )}
       <dl className="mt-3 grid gap-1 text-sm">
@@ -156,8 +158,8 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
         {!hideFigures && takesPlace && categoryChosen(draft.place) && check.gapMinor > 0 && (
           <p className={NOTE} data-gap={check.gapMinor}>
             {s.mode === "lots"
-              ? t({ message: `Still needed to reach your lot's minimum: ${moneyMinor(check.gapMinor, cur)}`, context: "crowdpool builder: the gap in money, clarify Q17" })
-              : t({ message: `Still needed to reach a place's minimum: ${moneyMinor(check.gapMinor, cur)}`, context: "crowdpool builder: the gap in money, by places" })}
+              ? t({ message: `Still needed to reach your lot's minimum: ${moneyNeeded(check.gapMinor, cur)}`, context: "crowdpool builder: the gap in money, clarify Q17" })
+              : t({ message: `Still needed to reach a place's minimum: ${moneyNeeded(check.gapMinor, cur)}`, context: "crowdpool builder: the gap in money, by places" })}
           </p>
         )}
         {/* Said once, and only for an offer that can be sent: a cash-only offer above the minimum gets the door below instead. */}
@@ -177,6 +179,11 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
             : offerValue(draft, s, read.table).heldUnpriced
               ? t({ message: `${tokens} you already hold will count toward your minimum once the village sets what one token is worth.`, context: "crowdpool builder: held tokens with no rate set yet, R13 and R25" })
               : t({ message: `${tokens} you already hold count toward your minimum: the village adds them when your offer is saved.`, context: "crowdpool builder: held tokens before the server's snapshot, R25" })}
+        </p>
+      )}
+      {unchosenIds.size > 0 && (
+        <p className={`${HINT} mt-2`} data-role-unchosen-note="">
+          {t({ message: "Choose a role to see what it counts toward your place.", context: "crowdpool builder: a role part with no role chosen yet, walk W30" })}
         </p>
       )}
       {waitingOnStewards > 0 && (
