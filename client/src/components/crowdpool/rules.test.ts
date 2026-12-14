@@ -16,9 +16,9 @@ import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, rol
 import { crowdpoolIsOn, portalDestination } from "./doors";
 import { ROUTE_CODES } from "./routeCodes";
 import { confirmCheckFromEngine, offerBody } from "./api";
-import { categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
+import { PLATFORM_DISCLAIMER_TEXTS, disclaimerIn, categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, villageToday, zonePlace } from "./format";
-import { FIXTURE_ROLES, CAT_A } from "./api.fixtures";
+import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
 
 const lots = lotSettings();
@@ -465,5 +465,24 @@ describe("walk 3, fix wave 5: the rules beside the pages (W12, W27)", () => {
     expect(es._(both, { 0: 2, openHere: 1, confirmedHere: 1 })).toBe("2 lotes: 1 abierto, 1 confirmado");
     expect(es._(both, { 0: 9, openHere: 0, confirmedHere: 9 })).toBe("9 lotes: 0 abiertos, 9 confirmados");
     expect(es._(openOnly, { 0: 1, openHere: 1 })).toBe("1 lote: 1 abierto");
+  });
+});
+
+describe("walk 3 W28: ENGINE's platform co-founder line in the reader's language", () => {
+  it("reads either platform line in Spanish from the catalog, and a village's own line as served", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    const es = setupI18n({ locale: "es", messages: { es: Object.fromEntries(Object.entries(catalog).filter(([, m]) => m.translation).map(([id, m]) => [id, compileMessage(m.translation as string)])) } });
+    const en = setupI18n({ locale: "en", messages: { en: {} } });
+    // ENGINE's English written out (9546d8fe and the line before it), never read off the table under test.
+    const served = ["Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.", ENGINE_DISCLAIMER]; // i18n-ok: ENGINE's served English, test data
+    expect(Object.keys(PLATFORM_DISCLAIMER_TEXTS)).toHaveLength(2);
+    for (const line of served) {
+      expect(disclaimerIn(en, line)).toBe(line);
+      expect(disclaimerIn(en, `  ${line}\n`)).toBe(line);
+      expect(disclaimerIn(es, line)).toMatch(/^El fondo colectivo es para quienes se unen como cofundadores/);
+    }
+    expect(disclaimerIn(es, served[0] as string)).toContain("Usted aporta valor de todo tipo");
+    expect(disclaimerIn(es, "Our village takes co-founders only.")).toBe("Our village takes co-founders only.");
   });
 });

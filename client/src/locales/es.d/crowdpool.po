@@ -2210,3 +2210,8 @@ msgstr "Próxima: el {next}."
 msgctxt "crowdpool status: open a part's folded deliveries, walk W26"
 msgid "Each date and how it stands"
 msgstr "Cada fecha y cómo va"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 3 W28
+msgctxt "crowdpool co-founder line: ENGINE's platform words, served verbatim, walk W28"
+msgid "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route."
+msgstr "El fondo colectivo es para quienes se unen como cofundadores, para ayudar a que la aldea suceda. Usted aporta valor de todo tipo, y cada cofundador da parte de su propio tiempo a través de un rol. Si quiere invertir, use la ruta para inversionistas."

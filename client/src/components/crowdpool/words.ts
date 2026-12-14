@@ -585,6 +585,25 @@ export const PLATFORM_GATE_TEXTS: Readonly<Record<string, MessageDescriptor>> = 
     msg({ message: "I am joining as a co-founder of this village. I will be part of the mission of making it succeed, and I will share in the benefits of its success. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. It is no investment, and it promises no passive return.", context: "crowdpool gate: ENGINE's platform words with Rye's mission line, served verbatim, R32 and walk W7" }),
 };
 
+/**
+ * Walk 3 W28: ENGINE's platform co-founder line (`PLATFORM_DISCLAIMER`, shared/crowdpoolRoutes.ts), served whenever the
+ * village wrote none, in the reader's language. Keyed by ENGINE's English, verbatim, as the gate's words are: the line
+ * it serves at 9546d8fe, and the shorter one it served before (the page's own default, one message with it). A
+ * village's own line reads as served.
+ */
+export const PLATFORM_DISCLAIMER_TEXTS: Readonly<Record<string, MessageDescriptor>> = {
+  "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.":
+    msg({ message: "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.", context: "crowdpool co-founder line: ENGINE's platform words, served verbatim, walk W28" }),
+  "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.":
+    msg({ message: "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.", context: "crowdpool co-founder line: the platform's default, R16" }),
+};
+
+/** The co-founder line served in the reader's language when it is the platform's own, else as served (W28). */
+export function disclaimerIn(i18n: I18n, served: string): string {
+  const known = PLATFORM_DISCLAIMER_TEXTS[served.trim()];
+  return known ? i18n._(known) : served.trim();
+}
+
 /** The gate's served words in the reader's language when they are the platform's own, else as served. */
 export function gateTextIn(i18n: I18n, served: string): string {
   const known = PLATFORM_GATE_TEXTS[served.trim()];
