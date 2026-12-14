@@ -247,6 +247,51 @@ export function lotMinimumMinor(lot, cat) {
   return lot?.minimumMinor ?? cat?.minimumMinor ?? 0;
 }
 
+/**
+ * K34 (v1.2.13): each category's description as the pack wrote it, by category id: settings.json's categories[] first,
+ * else the first non-blank `category_description` on that category's lots.csv rows. A category with none is left out.
+ */
+export function categoryDescriptions(pack) {
+  const out = new Map();
+  for (const c of pack.settings?.campaign?.categories ?? []) if (typeof c.description === "string" && c.description.trim() !== "") out.set(c.id, c.description);
+  for (const l of pack.lots ?? []) if (!out.has(l.category_id) && String(l.category_description ?? "").trim() !== "") out.set(l.category_id, l.category_description);
+  return out;
+}
+
+/**
+ * K34: does a read's categories carry every description the pack wrote, word for word? `categories` is what the server
+ * answered (a campaign's settings.categories, or the public read's categories). Returns the ids missing one, the ids
+ * whose words differ, and how many matched. Pure.
+ */
+export function describedAsPack(categories, want) {
+  const got = new Map((Array.isArray(categories) ? categories : []).map((c) => [c?.id, c?.description ?? null]));
+  const missing = [];
+  const differing = [];
+  for (const [id, words] of want) {
+    const has = got.get(id) ?? null;
+    if (has === null) missing.push(id);
+    else if (has !== words) differing.push({ id, want: words, got: has });
+  }
+  return { ok: want.size > 0 && missing.length === 0 && differing.length === 0, matched: want.size - missing.length - differing.length, missing, differing };
+}
+
+/**
+ * R9: does a read's lots keep each lot's own minimum the pack gave (the ridge's sizes, R48), and no own minimum where the
+ * pack gave none? Matched by label, which the pack holds unique. `lots` is the server's (each with `label` and
+ * `minimumMinor`). Pure.
+ */
+export function lotMinimumsAsPack(lots, pack) {
+  const got = new Map((Array.isArray(lots) ? lots : []).map((l) => [l?.label, l?.minimumMinor ?? null]));
+  const wrong = [];
+  let own = 0;
+  for (const l of pack.lots ?? []) {
+    const want = l.lot_minimum_usd ? Math.round(Number(l.lot_minimum_usd) * 100) : null;
+    if (want !== null) own++;
+    if (!got.has(l.lot_label) || got.get(l.lot_label) !== want) wrong.push({ lot: l.lot_label, want, got: got.has(l.lot_label) ? got.get(l.lot_label) : "absent" });
+  }
+  return { ok: (pack.lots ?? []).length > 0 && wrong.length === 0, own, wrong };
+}
+
 /** Lots counted by category, in the pack's category order. */
 export function lotCounts(pack) {
   const counts = new Map((pack.settings?.campaign?.categories ?? []).map((c) => [c.id, 0]));
