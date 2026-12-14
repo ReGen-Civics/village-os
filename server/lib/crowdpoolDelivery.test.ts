@@ -24,6 +24,7 @@ import {
   ROLE_PERIOD_SOURCE,
   assertPostable,
   confirmStep,
+  mayRecordAgain,
   issueConfirmedDelivery,
   healMoneyInIssued,
   issuePlan,
@@ -33,6 +34,7 @@ import {
   personSaysYes,
   pressDeliveryKey,
   saySaidDelivered,
+  secondKeyWaits,
   setDeliveryPaused,
   signOffDelivery,
   throughMoneyIn,
@@ -44,6 +46,8 @@ import {
   type MoneyInRecordInput,
   type MoneyInSeam,
   type IssuedFor,
+  type SecondKeyCandidate,
+  type SecondKeyRecord,
 } from "./crowdpoolDelivery";
 import { DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, carryRateKey, deliveryKey, deliveryState, type CarryState, type PartKind } from "../../shared/crowdpool";
 
@@ -572,6 +576,110 @@ describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K3
     expect(await signOffDelivery(depsFor(waiting, early), signer)).toMatchObject({ ok: false, code: "MONEY_IN_REFUSED", moneyInCode: "wrong_state" });
     expect(waiting.rows.get("dl-r3")!.secondKeyBy).toBeNull();
   });
+
+  it("L5: the press answers and dates money_in by the arrival day it was handed, even when the row read back does not hold it", async () => {
+    await registerEarnedEquity();
+    const store = memoryStore([cashDue()]);
+    // A row that keeps no arrival day on the first key's write: only the settled outcome carries the day handed.
+    const confirm = store.recordConfirm.bind(store);
+    store.recordConfirm = (c, id, change) => confirm(c, id, { ...change, receivedOn: null });
+    const asked: MoneyInRecordInput[] = [];
+    const seam = seamWith({ async record(i) { asked.push(i); return { ok: true, moneyInId: "mi-l5" }; } });
+    const r = await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" });
+    expect(r).toMatchObject({ ok: true, outcome: { moneyInId: "mi-l5", countsFrom: "2027-02-01" } });
+    expect(asked[0]).toMatchObject({ receivedOn: "2027-02-01" });
+    expect(store.rows.get("dl-r3")!.receivedOn).toBeNull();
+  });
+
+  it("K41 c: only a confirmed delivery whose record was declined or disowned, never issued, takes a new first key", () => {
+    const ended = { confirmedAt: at, issuedAt: null, moneyInId: "mi-old" };
+    expect(mayRecordAgain({ ...ended, endedRecord: "declined" })).toBe(true);
+    expect(mayRecordAgain({ ...ended, endedRecord: "disowned" })).toBe(true);
+    expect(mayRecordAgain({ ...ended, endedRecord: null })).toBe(false);
+    expect(mayRecordAgain({ ...ended, endedRecord: "reversed" as any })).toBe(false);
+    expect(mayRecordAgain({ ...ended, issuedAt: at, endedRecord: "declined" })).toBe(false);
+    expect(mayRecordAgain({ ...ended, moneyInId: null, endedRecord: "declined" })).toBe(false);
+    const f = cashDue({ ...ended, endedRecord: "declined" });
+    expect(confirmStep(f, "u-steward", { receivedOn: "2027-02-01", today: TODAY })).toEqual({ ok: true });
+    expect(confirmStep({ ...f, endedRecord: null }, "u-steward", { receivedOn: "2027-02-01", today: TODAY })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+  });
+
+  it("K41 c: a declined delivery is recorded again: back to waiting for money, money_in asked again for the same delivery, the old one in the history", async () => {
+    await registerEarnedEquity();
+    const store = memoryStore([cashDue({ confirmedAt: at, confirmedBy: "u-first", secondKeyBy: "u-signer", receivedOn: "2027-01-20", moneyInId: "mi-old" })]);
+    store.marks.set("dl-r3", "declined"); // as the heal's set-aside leaves it
+    const asked: MoneyInRecordInput[] = [];
+    const seam = seamWith({ async record(i) { asked.push(i); return { ok: true, moneyInId: "mi-new", units: 200 }; } });
+    const press = () => pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" });
+    expect(await press()).toMatchObject({ ok: true, outcome: { moneyInId: "mi-new", holds: ["awaiting-money-in"] } });
+    expect(asked).toHaveLength(1);
+    // The same delivery: money_in freed its key when the old record ended (ECON), so the ask gives a new record.
+    expect(asked[0]).toMatchObject({ deliveryId: "dl-r3", receivedOn: "2027-02-01" });
+    expect(store.reopened).toEqual([{ id: "dl-r3", offerId: "of-1", partId: "pt-1", previousMoneyInId: "mi-old", ending: "declined", at }]);
+    // The new first key stands, the old second key is gone, and the new record is the delivery's.
+    expect(store.rows.get("dl-r3")).toMatchObject({ confirmedBy: "u-steward", secondKeyBy: null, moneyInId: "mi-new", receivedOn: "2027-02-01" });
+    // Pressed again: an ordinary confirmed delivery waiting on its new record.
+    expect(await press()).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+    expect(asked).toHaveLength(1);
+  });
+
+  it("K41 c: as money_in keys it, an ended record frees its delivery, so asking again gives a new record; a standing one is the duplicate", async () => {
+    const m = fakeMoneyIn();
+    const input: MoneyInRecordInput = { kind: "contribution", deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 10_000, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 2, userId: "u-1", recordedBy: "u-a" };
+    const first = await m.seam.record(input);
+    expect(await m.seam.record(input)).toEqual(first);
+    m.ended.add((first as { moneyInId: string }).moneyInId);
+    const again = await m.seam.record({ ...input, amountMinor: 12_000 });
+    expect(again).toMatchObject({ ok: true });
+    expect((again as { moneyInId: string }).moneyInId).not.toBe((first as { moneyInId: string }).moneyInId);
+  });
+
+  it("K41 c: a record money_in ended before the heal set the delivery aside: the press asks money_in, sets it aside, records it again; a waiting record stands", async () => {
+    await registerEarnedEquity();
+    const statuses = new Map([["mi-own", "disowned"], ["mi-wait", "awaiting_signoff"]]);
+    const asked: MoneyInRecordInput[] = [];
+    const seam = seamWith({ async status({ moneyInId }) { return statuses.get(moneyInId) ?? null; }, async record(i) { asked.push(i); return { ok: true, moneyInId: "mi-again" }; } });
+    const store = memoryStore([cashDue({ confirmedAt: at, confirmedBy: "u-first", moneyInId: "mi-own" }), cashDue({ id: "dl-wait", confirmedAt: at, confirmedBy: "u-first", moneyInId: "mi-wait" })]);
+    expect(await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toMatchObject({ ok: true, outcome: { moneyInId: "mi-again" } });
+    expect(store.setAside.has("dl-r3")).toBe(true);
+    expect(store.reopened).toMatchObject([{ id: "dl-r3", previousMoneyInId: "mi-own", ending: "disowned" }]);
+    expect(asked[0]).toMatchObject({ deliveryId: "dl-r3" });
+    // A record still waiting on its sign-off has not ended: the delivery stays confirmed and nothing is recorded.
+    expect(await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-wait", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+    expect(store.setAside.has("dl-wait")).toBe(false);
+    expect(asked).toHaveLength(1);
+    // Without money_in's status reader: the delivery takes a new first key once the morning's heal has set it aside.
+    const noReader = memoryStore([cashDue({ confirmedAt: at, confirmedBy: "u-first", moneyInId: "mi-own" })]);
+    const { status: _s, ...withoutStatus } = seam;
+    expect(await pressDeliveryKey(depsFor(noReader, withoutStatus as MoneyInSeam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+    // An issued delivery is never recorded again, whatever its mark.
+    const issued = memoryStore([cashDue({ confirmedAt: at, confirmedBy: "u-first", moneyInId: "mi-own", issuedAt: at })]);
+    issued.marks.set("dl-r3", "declined");
+    expect(await pressDeliveryKey(depsFor(issued, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+  });
+
+  it("K41 c: the adapter asks money_in again for the same delivery, and reads a record's status through money_in's own record", async () => {
+    const recorded: any[] = [];
+    const seam = moneyInSeamFrom({} as any, {
+      async recordMoneyIn(_p, input) { recorded.push(input); return { ok: true, record: { id: "mi-2" } }; },
+      async confirmMoneyIn() { return { ok: true }; },
+      async signOffMoneyIn() { return { ok: true, issued: false }; },
+      async issueMoneyIn() { return { ok: false, code: "not_found", error: "no such money-in record" }; },
+      async moneyInRecord(_p, id) { return id === "mi-1" ? { status: "declined" } : null; },
+    });
+    const input: MoneyInRecordInput = { kind: "contribution", deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 10_000, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 2, userId: "u-1", recordedBy: "u-a" };
+    await seam.record(input);
+    await seam.record({ ...input, amountMinor: 12_000 });
+    // Asked again after an ending: the same delivery reference, which money_in has freed (ECON), with the facts as now.
+    expect(recorded.map((r) => [r.deliveryRef, r.receiptRef, r.amountMinor])).toEqual([
+      ["dl-9", "crowdpool:delivery:dl-9", 10_000],
+      ["dl-9", "crowdpool:delivery:dl-9", 12_000],
+    ]);
+    expect(await seam.status!({ moneyInId: "mi-1" })).toBe("declined");
+    expect(await seam.status!({ moneyInId: "mi-x" })).toBeNull();
+    // A line without money_in's record reader builds a seam with no status reader.
+    expect(moneyInSeamFrom({} as any, { recordMoneyIn: async () => ({ ok: true, record: { id: "x" } }), confirmMoneyIn: async () => ({ ok: true }), signOffMoneyIn: async () => ({ ok: true, issued: false }), issueMoneyIn: async () => ({ ok: false, code: "x", error: "x" }) }).status).toBeUndefined();
+  });
 });
 
 // ── Against a real ledger ───────────────────────────────────────────────────
@@ -587,17 +695,27 @@ let pool: mysql.Pool;
 let units = (whole: number) => whole;
 
 /** ENGINE's repo, stood in by a map. Ignores the connection: atomicity with the ledger is not what it proves. */
-function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome>; carry: Map<string, CarryState>; setAside: Set<string>; marks: Map<string, string> } {
+function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome>; carry: Map<string, CarryState>; setAside: Set<string>; marks: Map<string, string>; reopened: unknown[] } {
   const map = new Map(rows.map((r) => [r.id, { ...r }]));
   const outcomes = new Map<string, DeliveryOutcome>();
   const carry = new Map<string, CarryState>();
   const setAside = new Set<string>();
   const marks = new Map<string, string>();
+  const reopened: unknown[] = [];
   return {
     rows: map,
     outcomes,
     setAside,
     marks,
+    reopened,
+    // K41 (c): as the real store reads it, how its record ended, from the hold the heal left.
+    async reopenDelivery(_c, id, h) {
+      const r = map.get(id)!;
+      if (r.issuedAt !== null || r.moneyInId !== h.previousMoneyInId) return false;
+      Object.assign(r, { confirmedAt: null, confirmedBy: null, secondKeyBy: null, receivedOn: null });
+      reopened.push({ id, ...h });
+      return true;
+    },
     carry,
     async lockCarry(_c, campaignId, userId, rateKey) {
       return carry.get(`${campaignId}|${userId}|${rateKey}`) ?? { paidMinor: 0, issuedUnits: 0 };
@@ -607,7 +725,8 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
     },
     async lockForUpdate(_c, id) {
       const r = map.get(id);
-      return r ? { ...r } : null;
+      const mark = marks.get(id);
+      return r ? { ...r, endedRecord: mark === "declined" || mark === "disowned" ? mark : (r.endedRecord ?? null) } : null;
     },
     async recordConfirm(_c, id, change) {
       Object.assign(map.get(id)!, change);
@@ -619,6 +738,8 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
     },
     async recordOutcome(_c, id, o) {
       outcomes.set(id, o);
+      // The real store rewrites the row's holds, so a mark the heal left goes with them.
+      marks.delete(id);
       const r = map.get(id)!;
       r.issuedAt = o.issuedAt;
       r.moneyInId = o.moneyInId;
@@ -652,6 +773,56 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
     },
   };
 }
+
+describe("K43 a: what a cash key holder reads before the second key", () => {
+  const cand = (over: Partial<SecondKeyCandidate> = {}): SecondKeyCandidate => ({
+    deliveryId: "dl-a", moneyInId: "mi-a", campaignId: "camp-1", campaignTitle: "Founding", currency: "USD", kind: "cash", unit: null, valueMinor: 50_000,
+    receivedOn: "2027-02-01", confirmedBy: "u-recorder", recipientUserId: "u-person", offerPeople: ["u-person"], offerEmailKeys: ["person@examples.invalid"], ...over,
+  });
+  const waiting = (over: Partial<SecondKeyRecord> = {}): SecondKeyRecord => ({ status: "awaiting_signoff", userId: "u-person", recordedBy: "u-recorder", amountMinor: 50_000, currency: "USD", receivedOn: "2027-02-01", ...over });
+  const names = new Map([["u-person", "Mira"], ["u-recorder", "Sol"]]);
+  const nameOf = (id: string) => names.get(id) ?? null;
+  const tess = { id: "tess", emailKeys: ["tess@examples.invalid"] };
+
+  it("only records waiting for their sign-off, with money_in's own figures and only what the signer needs, oldest arrival first", () => {
+    const rows = secondKeyWaits(
+      [
+        cand({ deliveryId: "dl-b", moneyInId: "mi-b", receivedOn: "2027-02-05", kind: "materials", unit: "tractor", valueMinor: 1_800_000 }),
+        cand(),
+        cand({ deliveryId: "dl-c", moneyInId: "mi-c" }),
+        cand({ deliveryId: "dl-d", moneyInId: "mi-d" }),
+      ],
+      new Map([
+        ["mi-a", waiting({ amountMinor: 49_999, receivedOn: "2027-01-31" })],
+        ["mi-b", waiting({ amountMinor: 1_800_000, receivedOn: "2027-02-05" })],
+        ["mi-c", waiting({ status: "awaiting_holder_yes" })],
+        ["mi-d", waiting({ status: "declined" })],
+      ]),
+      tess,
+      nameOf,
+    );
+    expect(rows).toEqual([
+      { deliveryId: "dl-a", moneyInId: "mi-a", campaignId: "camp-1", campaignTitle: "Founding", person: "Mira", kind: "cash", unit: null, amountMinor: 49_999, currency: "USD", receivedOn: "2027-01-31", recordedByName: "Sol" },
+      { deliveryId: "dl-b", moneyInId: "mi-b", campaignId: "camp-1", campaignTitle: "Founding", person: "Mira", kind: "materials", unit: "tractor", amountMinor: 1_800_000, currency: "USD", receivedOn: "2027-02-05", recordedByName: "Sol" },
+    ]);
+    // The person's fingerprint is never in it (E1).
+    expect(JSON.stringify(rows)).not.toContain("fingerprint");
+    // No record money_in knows, or no reader: nothing waits.
+    expect(secondKeyWaits([cand()], new Map(), tess, nameOf)).toEqual([]);
+  });
+
+  it("never the caller's own: one they recorded, one that pays them, one on an offer naming them by account or address", () => {
+    const all = new Map([["mi-a", waiting()]]);
+    expect(secondKeyWaits([cand()], all, { id: "u-recorder" }, nameOf)).toEqual([]);
+    expect(secondKeyWaits([cand()], all, { id: "u-person" }, nameOf)).toEqual([]);
+    expect(secondKeyWaits([cand({ offerPeople: ["u-person", "u-partner"] })], all, { id: "u-partner" }, nameOf)).toEqual([]);
+    expect(secondKeyWaits([cand()], all, { id: "u-other", emailKeys: ["Person@Examples.invalid"] }, nameOf)).toEqual([]);
+    // money_in's own record names the recorder and the person, whatever the delivery row says.
+    expect(secondKeyWaits([cand({ confirmedBy: null })], new Map([["mi-a", waiting({ recordedBy: "tess" })]]), tess, nameOf)).toEqual([]);
+    // Someone else entirely reads it.
+    expect(secondKeyWaits([cand()], all, tess, nameOf)).toHaveLength(1);
+  });
+});
 
 describe("K30 (c): money_in is never asked while a press holds a connection (ADV at the integration head)", () => {
   /** A pool of `limit` connections that waits for a free one, as mysql2's does with no acquire timeout. */
@@ -813,12 +984,15 @@ describe("issued by money_in's own job (ADV at the integration head, finding 4)"
 /** money_in as the economics lane builds it, by its two rules: one record per receipt, and who may sign off. */
 function fakeMoneyIn() {
   const records = new Map<string, MoneyInRecordInput & { id: string }>();
+  /** Records a steward declined or the person disowned: their delivery's key is free again (ECON's `ended:<id>`). */
+  const ended = new Set<string>();
   const signed = new Map<string, string>();
   const calls = { record: 0, signOff: 0, issue: 0 };
   const seam: MoneyInSeam = {
     async record(i) {
       calls.record += 1;
-      const existing = Array.from(records.values()).find((r) => r.deliveryId === i.deliveryId);
+      // money_in keys a record on its delivery; an ending frees that key (K41 c, ECON), so the next ask makes a new one.
+      const existing = Array.from(records.values()).find((r) => r.deliveryId === i.deliveryId && !ended.has(r.id));
       if (existing) return { ok: true, moneyInId: existing.id };
       const id = `mi-${records.size + 1}`;
       records.set(id, { ...i, id });
@@ -846,7 +1020,7 @@ function fakeMoneyIn() {
       return fingerprint === `fp-${moneyInId}` ? { ok: true } : { ok: false, code: "fingerprint_mismatch", error: "the record changed since it was shown" };
     },
   };
-  return { seam, records, calls };
+  return { seam, records, calls, ended };
 }
 
 let rate: number | null = 1;

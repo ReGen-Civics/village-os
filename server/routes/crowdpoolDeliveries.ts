@@ -6,6 +6,7 @@
  *   GET  /api/admin/crowdpool/campaigns/:id/deliveries        a campaign's deliveries, for its stewards
  *   POST /api/admin/crowdpool/deliveries/:id/confirm          the first key (cash with the day it arrived)
  *   POST /api/admin/crowdpool/deliveries/:id/second-key       cash and goods: money_in's own sign-off (E2), behind cash.pay
+ *   GET  /api/admin/crowdpool/second-key-waits                K43 a: the records waiting for the caller's second key, behind cash.pay
  *   POST /api/admin/crowdpool/deliveries/:id/pause            pause or resume a delivery's chase
  *   POST /api/admin/crowdpool/deliveries/:id/issue            settle what a confirmed delivery still owes
  *   POST /api/admin/crowdpool/offers/:id/lease                record the offer's lot lease again (R19), if it is due
@@ -39,12 +40,13 @@ import {
   personSaysYes,
   pressDeliveryKey,
   saySaidDelivered,
+  secondKeyWaits,
   setDeliveryPaused,
   signOffDelivery,
   type DeliveryDeps,
   type MoneyInSeam,
 } from "../lib/crowdpoolDelivery";
-import { campaignRate, deliveriesOfCampaign, deliveryStore, type MoneyInReader } from "../repos/flowStore";
+import { campaignRate, deliveriesOfCampaign, deliveryStore, secondKeyCandidates, userNamesOf, type MoneyInReader } from "../repos/flowStore";
 import { PlaceBusyError, askLeaseForOffer, type LeaseLedger } from "../lib/crowdpoolLots";
 import { crowdpoolLeaseDeps } from "../lib/crowdpoolLeaseLedger";
 
@@ -188,6 +190,27 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       if (!ID.test(id)) return res.status(404).json({ error: "NOT_FOUND" });
       const deliveries = await deliveriesOfCampaign(deps.getPool(), id, { moneyInOf: deps.moneyInOf });
       return res.json({ deliveries });
+    }),
+  );
+
+  // ── K43 (a): what a cash key holder reads before the second key ──
+  // A cash key holder who is no crowdpool steward (a two-key village) reads the records waiting for their second key,
+  // behind the second key's own power alone: only what the signer needs, never one of their own, never the person's
+  // fingerprint (E1). Give the second key above; decline is ECON's door (`/money-in/:id/decline`), behind cash.pay too.
+  app.get(
+    "/api/admin/crowdpool/second-key-waits",
+    withModule(async (req, res) => {
+      if (!(await deps.guardCapability(req, res, SIGNOFF))) return;
+      const user = await deps.authedUser(req);
+      if (!user) return res.status(401).json({ error: "auth_required" });
+      const pool = deps.getPool();
+      const candidates = await secondKeyCandidates(pool);
+      // Which really wait is money_in's to say: without its reader, none can be shown as waiting.
+      const records = candidates.length > 0 && deps.moneyInOf ? await deps.moneyInOf(candidates.map((c) => c.moneyInId)) : new Map();
+      const ids = candidates.flatMap((c) => [c.recipientUserId, c.confirmedBy, records.get(c.moneyInId)?.userId, records.get(c.moneyInId)?.recordedBy]).filter((v): v is string => typeof v === "string" && v !== "");
+      const names = await userNamesOf(pool, ids);
+      const waiting = secondKeyWaits(candidates, records, { id: String(user.id), emailKeys: await addressesOf(req, user) }, (id) => names.get(id) ?? null);
+      return res.json({ waiting });
     }),
   );
 

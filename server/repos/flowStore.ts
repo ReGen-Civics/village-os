@@ -20,7 +20,7 @@ import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { EMPTY_CARRY, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind, type TokenRate } from "../../shared/crowdpool";
 import { campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
 import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
-import type { DeliveryFacts, DeliveryOutcome, DeliveryStore, SetAsideMark } from "../lib/crowdpoolDelivery";
+import type { DeliveryFacts, DeliveryOutcome, DeliveryStore, EndedRecord, SecondKeyCandidate, SetAsideMark } from "../lib/crowdpoolDelivery";
 import type { AcceptedOffer, Addressee, CrowdpoolJobStore, JobCampaign, LapsedOffer, OpenDelivery } from "../lib/crowdpoolJobs";
 import type { ShareSourceCampaign } from "../routes/crowdpoolShare";
 
@@ -43,8 +43,35 @@ const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0
  */
 export const DIFFERS_MARK = "differs:";
 
-export function holdsWithDiffers(holds: readonly string[], differs: readonly string[] | undefined): string[] {
-  return [...holds.filter((h) => !h.startsWith(DIFFERS_MARK)), ...Array.from(new Set(differs ?? [])).map((d) => `${DIFFERS_MARK}${d}`)];
+/**
+ * K41 (c), ROOM's ask: each money_in record a delivery had before it was recorded again, kept in `holds_json` as
+ * `earlier:<status>:<record>:<recorded by>` (oldest first), as `differs:` is. Never a hold: every reader splits it out
+ * (`splitHolds`), the stewards' list serves it as `earlierMoneyIn`, and an exact read of a hold ("declined") never
+ * matches one.
+ */
+export const EARLIER_MARK = "earlier:";
+
+/** A record a delivery had before it was recorded again (K41 c): how it ended, and who recorded it. */
+export interface EarlierMoneyIn {
+  id: string;
+  status: EndedRecord;
+  recordedBy: string | null;
+}
+
+const earlierMark = (e: EarlierMoneyIn): string => `${EARLIER_MARK}${e.status}:${e.id}:${e.recordedBy ?? ""}`;
+
+function earlierOf(mark: string): EarlierMoneyIn | null {
+  const [status, id, ...by] = mark.slice(EARLIER_MARK.length).split(":");
+  if ((status !== "declined" && status !== "disowned") || !id) return null;
+  const recordedBy = by.join(":");
+  return { id, status, recordedBy: recordedBy === "" ? null : recordedBy };
+}
+
+const isMark = (h: string): boolean => h.startsWith(DIFFERS_MARK) || h.startsWith(EARLIER_MARK);
+
+/** A row's `holds_json`, written: its holds, what money_in's record differed in, and its earlier records, in that order. */
+export function holdsWithDiffers(holds: readonly string[], differs: readonly string[] | undefined, earlier: readonly EarlierMoneyIn[] = []): string[] {
+  return [...holds.filter((h) => !isMark(h)), ...Array.from(new Set(differs ?? [])).map((d) => `${DIFFERS_MARK}${d}`), ...earlier.map(earlierMark)];
 }
 
 /**
@@ -90,16 +117,26 @@ export function holdsRead(stored: readonly string[], record: { status: string } 
   return issued ? stored.filter((h) => h !== AWAITING_MONEY_IN) : [...stored];
 }
 
+/** K41 (c): how a delivery's record ended, from its stored holds, when it is one a first key may record again. */
+function endedRecordOf(holds: readonly string[]): EndedRecord | null {
+  if (holds.includes(DECLINED_HOLD)) return "declined";
+  if (holds.includes(DISOWNED_HOLD)) return "disowned";
+  return null;
+}
+
 /** K39 f: a delivery just stamped issued no longer waits for money in. Its other holds and what differed stay. */
 async function dropAwaitingMoneyIn(conn: PoolConnection, deliveryId: string): Promise<void> {
   const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
-  const { holds, differs } = splitHolds(rows[0]?.holds_json);
+  const { holds, differs, earlier } = splitHolds(rows[0]?.holds_json);
   if (!holds.includes(AWAITING_MONEY_IN)) return;
-  await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers(holds.filter((h) => h !== AWAITING_MONEY_IN), differs)), deliveryId]);
+  await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers(holds.filter((h) => h !== AWAITING_MONEY_IN), differs, earlier)), deliveryId]);
 }
 
-/** A row's `holds_json`, read: its holds, and the facts money_in's record differed in. Anything unreadable is none of either. */
-export function splitHolds(raw: unknown): { holds: string[]; differs: string[] } {
+/**
+ * A row's `holds_json`, read: its holds, the facts money_in's record differed in, and its earlier records (K41 c).
+ * Anything unreadable is none of them.
+ */
+export function splitHolds(raw: unknown): { holds: string[]; differs: string[]; earlier: EarlierMoneyIn[] } {
   let list: unknown;
   try {
     list = typeof raw === "string" ? JSON.parse(raw) : raw;
@@ -108,8 +145,9 @@ export function splitHolds(raw: unknown): { holds: string[]; differs: string[] }
   }
   const all = Array.isArray(list) ? list.map(String) : [];
   return {
-    holds: all.filter((h) => !h.startsWith(DIFFERS_MARK)),
+    holds: all.filter((h) => !isMark(h)),
     differs: all.filter((h) => h.startsWith(DIFFERS_MARK) && h.length > DIFFERS_MARK.length).map((h) => h.slice(DIFFERS_MARK.length)),
+    earlier: all.filter((h) => h.startsWith(EARLIER_MARK)).map(earlierOf).filter((e): e is EarlierMoneyIn => e !== null),
   };
 }
 
@@ -117,7 +155,7 @@ export function splitHolds(raw: unknown): { holds: string[]; differs: string[] }
 export const deliveryStore: DeliveryStore = {
   async lockForUpdate(conn, deliveryId) {
     const [rows] = await conn.query<RowDataPacket[]>(
-      "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.said_at, d.paused_at, d.issued_at, d.money_in_id, " +
+      "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.said_at, d.paused_at, d.issued_at, d.money_in_id, d.holds_json, " +
         "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.email_key AS maker_email_key, o.confirmed_at AS offer_confirmed_at, h.user_id AS holder_user, d.received_on, " +
         "EXISTS(SELECT 1 FROM crowdpool_offer_parts rp WHERE rp.offer_id = d.offer_id AND rp.kind = 'role' AND (rp.add_on IS NULL OR rp.add_on = 'accepted')) AS has_role " +
         "FROM crowdpool_deliveries d " +
@@ -156,6 +194,7 @@ export const deliveryStore: DeliveryStore = {
       pausedAt: at(r.paused_at),
       issuedAt: at(r.issued_at),
       moneyInId: r.money_in_id == null ? null : String(r.money_in_id),
+      endedRecord: endedRecordOf(splitHolds(r.holds_json).holds),
     };
     return f;
   },
@@ -167,11 +206,13 @@ export const deliveryStore: DeliveryStore = {
     if (c.issuedAt && Number(r?.affectedRows ?? 0) === 1) await dropAwaitingMoneyIn(conn, deliveryId);
   },
   async recordOutcome(conn, deliveryId, o: DeliveryOutcome) {
-    // K39 f: an outcome that issued waits for nothing from money_in.
+    // K39 f: an outcome that issued waits for nothing from money_in. K41 c: the earlier records the row names stay.
     const holds = o.issuedAt ? o.holds.filter((h) => h !== AWAITING_MONEY_IN) : o.holds;
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
+    const { earlier } = splitHolds(rows[0]?.holds_json);
     await conn.query(
       "UPDATE crowdpool_deliveries SET token_slug = ?, token_units = ?, holds_json = ?, posting_key = ?, money_in_id = ?, issued_at = ? WHERE id = ?",
-      [o.tokenSlug, o.tokenUnits, JSON.stringify(holdsWithDiffers(holds, o.moneyInDiffers)), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
+      [o.tokenSlug, o.tokenUnits, JSON.stringify(holdsWithDiffers(holds, o.moneyInDiffers, earlier)), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
     );
   },
   async deliveryOfMoneyIn(conn, moneyInId) {
@@ -187,15 +228,33 @@ export const deliveryStore: DeliveryStore = {
     if (stamped) await dropAwaitingMoneyIn(conn, deliveryId);
     return stamped;
   },
+  async reopenDelivery(conn, deliveryId, h) {
+    // K41 (c): only a delivery that never issued and still holds the record that ended; the caller holds its lock. The
+    // record, how it ended and who recorded it join the row's earlier records (served as `earlierMoneyIn`).
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json, confirmed_by FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
+    const cur = splitHolds(rows[0]?.holds_json);
+    const was: EarlierMoneyIn = { id: h.previousMoneyInId, status: h.ending, recordedBy: rows[0]?.confirmed_by == null ? null : String(rows[0].confirmed_by) };
+    const [r]: any = await conn.query(
+      "UPDATE crowdpool_deliveries SET confirmed_at = NULL, confirmed_by = NULL, second_key_by = NULL, received_on = NULL, holds_json = ? WHERE id = ? AND issued_at IS NULL AND money_in_id = ?",
+      [JSON.stringify(holdsWithDiffers(cur.holds, cur.differs, [...cur.earlier, was])), deliveryId, h.previousMoneyInId],
+    );
+    if (Number(r?.affectedRows ?? 0) !== 1) return false;
+    await appendOfferEvent(
+      conn,
+      { offerId: h.offerId, partId: h.partId, kind: "note", actorRole: "steward", note: `Recorded again: money in record ${h.previousMoneyInId} was ${h.ending}, so the delivery went back to waiting for money.` },
+      h.at,
+    );
+    return true;
+  },
   async recordSetAside(conn, deliveryId, mark) {
     // The row is the caller's, locked (`lockForUpdate`); what money_in's record differed in stays beside the hold. Only
     // the holds change: an issued delivery keeps its `issued_at` (K38).
     const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
     const row = rows[0];
     if (!row) return false;
-    const { holds, differs } = splitHolds(row.holds_json);
+    const { holds, differs, earlier } = splitHolds(row.holds_json);
     if (holds.length === 1 && holds[0] === mark) return false;
-    const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers([mark], differs)), deliveryId]);
+    const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET holds_json = ? WHERE id = ?", [JSON.stringify(holdsWithDiffers([mark], differs, earlier)), deliveryId]);
     return Number(r?.affectedRows ?? 0) === 1;
   },
   async setPaused(conn, deliveryId, pausedAt) {
@@ -301,6 +360,12 @@ export interface MoneyInGlimpse {
   issuedUnits?: number | null;
   /** When money_in issued the record's units (its `issuedAt`), or null until it has. */
   issuedAt?: string | null;
+  /** K43 (a): the record's own person, recorder and figures, what a second key signs. Absent when money_in gives none. */
+  userId?: string | null;
+  recordedBy?: string | null;
+  amountMinor?: number | null;
+  currency?: string | null;
+  receivedOn?: string | null;
 }
 
 /**
@@ -326,14 +391,34 @@ export const AWAITING_PERSON_YES = "awaiting_holder_yes";
  */
 export function moneyInOfFrom(
   pool: Pool,
-  moneyInRecord: (pool: Pool, id: string) => Promise<{ status: string; fingerprint: string; units?: number | null; issuedUnits?: number | null; issuedAt?: string | null } | null>,
+  moneyInRecord: (
+    pool: Pool,
+    id: string,
+  ) => Promise<{
+    status: string;
+    fingerprint: string;
+    units?: number | null;
+    issuedUnits?: number | null;
+    issuedAt?: string | null;
+    userId?: string | null;
+    recordedBy?: string | null;
+    amountMinor?: number | null;
+    currency?: string | null;
+    receivedOn?: string | null;
+  } | null>,
 ): MoneyInReader {
   const whole = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) ? v : null);
+  const text = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
   return async (ids) => {
     const out = new Map<string, MoneyInGlimpse>();
     for (const id of Array.from(new Set(ids))) {
       const r = await moneyInRecord(pool, id);
-      if (r) out.set(id, { status: String(r.status), fingerprint: String(r.fingerprint), units: whole(r.units), issuedUnits: whole(r.issuedUnits), issuedAt: typeof r.issuedAt === "string" ? r.issuedAt : null });
+      if (r) {
+        out.set(id, {
+          status: String(r.status), fingerprint: String(r.fingerprint), units: whole(r.units), issuedUnits: whole(r.issuedUnits), issuedAt: typeof r.issuedAt === "string" ? r.issuedAt : null,
+          userId: text(r.userId), recordedBy: text(r.recordedBy), amountMinor: whole(r.amountMinor), currency: text(r.currency), receivedOn: text(r.receivedOn),
+        });
+      }
     }
     return out;
   };
@@ -399,6 +484,11 @@ export interface StewardDelivery extends MakerDelivery {
    * while the reader is not wired.
    */
   moneyInStatus: string | null;
+  /**
+   * K41 (c), ROOM's ask: the money_in records this delivery had before it was recorded again, oldest first, each with
+   * how it ended and who recorded it. Empty when it was never recorded again.
+   */
+  earlierMoneyIn: EarlierMoneyIn[];
 }
 
 export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { moneyInOf?: MoneyInReader } = {}): Promise<StewardDelivery[]> {
@@ -421,10 +511,69 @@ export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { m
         moneyInId: k?.money_in_id == null ? null : String(k.money_in_id),
         moneyInDiffers: splitHolds(k?.holds_json).differs,
         moneyInStatus: record?.status ?? null,
+        earlierMoneyIn: splitHolds(k?.holds_json).earlier,
       });
     }
   }
   return out.sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id));
+}
+
+/**
+ * K43 (a): every delivery whose money_in record may wait for a second key: recorded in money_in, first key given, no
+ * second key yet, not issued, not set aside. With the people the offer names, so the read can leave the caller's own
+ * out. Which of them really wait is money_in's to say (`secondKeyWaits`, by each record's status).
+ */
+export async function secondKeyCandidates(db: Db): Promise<SecondKeyCandidate[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT d.id, d.money_in_id, d.value_minor, d.received_on, d.confirmed_by, d.offer_id, p.kind, p.unit, p.holder_ref, " +
+      "o.user_id AS maker, o.email_key AS maker_email_key, h.user_id AS holder_user, c.id AS campaign_id, c.title AS campaign_title, c.currency " +
+      "FROM crowdpool_deliveries d JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id " +
+      "JOIN crowdpool_offers o ON o.id = d.offer_id JOIN crowdpool_campaigns c ON c.id = o.campaign_id " +
+      "LEFT JOIN crowdpool_offer_holders h ON h.offer_id = p.offer_id AND h.ref = p.holder_ref " +
+      `WHERE d.money_in_id IS NOT NULL AND d.confirmed_at IS NOT NULL AND d.second_key_by IS NULL AND d.issued_at IS NULL AND ${notSetAside("d.holds_json")} ` +
+      "ORDER BY d.received_on, d.id",
+    [...SET_ASIDE_HOLDS],
+  );
+  if (rows.length === 0) return [];
+  const offerIds = Array.from(new Set(rows.map((r) => String(r.offer_id))));
+  const [named] = await db.query<RowDataPacket[]>("SELECT offer_id, user_id, email_key, verified_at FROM crowdpool_offer_holders WHERE offer_id IN (?)", [offerIds]);
+  return rows.map((r) => {
+    const mine = named.filter((n) => String(n.offer_id) === String(r.offer_id));
+    const maker = r.maker == null ? null : String(r.maker);
+    const people = Array.from(new Set([...(maker ? [maker] : []), ...mine.filter((n) => n.user_id != null).map((n) => String(n.user_id))]));
+    // K6, K10: the maker's address and each holder's address once they verified it.
+    const keys = [...(r.maker_email_key == null || String(r.maker_email_key).trim() === "" ? [] : [String(r.maker_email_key).trim().toLowerCase()]), ...mine.filter((n) => n.email_key != null && n.verified_at != null).map((n) => String(n.email_key).trim().toLowerCase())];
+    const recipient = r.holder_ref != null ? (r.holder_user == null ? null : String(r.holder_user)) : maker;
+    const unit = String(r.unit ?? "").trim();
+    return {
+      deliveryId: String(r.id),
+      moneyInId: String(r.money_in_id),
+      campaignId: String(r.campaign_id),
+      campaignTitle: String(r.campaign_title ?? ""),
+      currency: String(r.currency ?? ""),
+      kind: String(r.kind),
+      unit: unit === "" ? null : unit,
+      valueMinor: Number(r.value_minor),
+      receivedOn: r.received_on == null ? null : day(r.received_on),
+      confirmedBy: r.confirmed_by == null ? null : String(r.confirmed_by),
+      recipientUserId: recipient,
+      offerPeople: people,
+      offerEmailKeys: Array.from(new Set(keys)),
+    };
+  });
+}
+
+/** Account names by id, for a read that names people (K43 a). A blank name is left out. */
+export async function userNamesOf(db: Db, userIds: readonly string[]): Promise<Map<string, string>> {
+  const ids = Array.from(new Set(userIds.map(String).filter((v) => v !== "")));
+  const out = new Map<string, string>();
+  if (ids.length === 0) return out;
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, name FROM users WHERE id IN (?)", [ids]);
+  for (const r of rows) {
+    const name = String(r.name ?? "").trim();
+    if (name) out.set(String(r.id), name);
+  }
+  return out;
 }
 
 // ── Who a letter goes to (crowdpoolMail.ts) ─────────────────────────────────

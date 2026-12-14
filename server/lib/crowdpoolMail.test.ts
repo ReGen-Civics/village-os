@@ -313,6 +313,13 @@ describe("walk 3, fix wave 5: the lot, the offer, the figures and the time, as a
     expect(letter({ part: TRACTOR, fromMinor: 1_800_000, toMinor: 1_500_000 })).toContain("A steward changed a value in your offer to Founding.\n- Your small tractor: $18,000 to $15,000");
     expect(letter({ part: TRACTOR, fromMinor: 1_800_000, toMinor: 1_500_000 }, "es")).toContain("- Su aporte (small tractor): 18.000 US$ a 15.000 US$");
     expect(letter({ part: TRACTOR, toMinor: 1_500_000 })).toContain("- Your small tractor: now $15,000");
+    // K41 b: a move inside one whole unit shows both figures with their cents; across units, whole units as ever.
+    const eur = (change: Extract<LetterDetails, { event: "value-changed" }>["change"], lang?: "es") =>
+      flat(crowdpoolLetter(base({ event: "value-changed", mark: "f00d1234", change, currency: "EUR" }, lang ? { lang } : {})).text);
+    expect(eur({ part: TRACTOR, fromMinor: 799_999, toMinor: 799_950 })).toContain("- Your small tractor: €7,999.99 to €7,999.50");
+    expect(eur({ part: TRACTOR, fromMinor: 799_999, toMinor: 799_950 }, "es")).toContain("- Su aporte (small tractor): 7999,99 € a 7999,50 €");
+    expect(eur({ part: TRACTOR, fromMinor: 800_000, toMinor: 799_999 })).toContain("- Your small tractor: €8,000 to €7,999");
+    expect(eur({ part: TRACTOR, fromMinor: 799_900, toMinor: 799_950 })).toContain("- Your small tractor: €7,999 to €7,999.50");
     // ENGINE's null is no figure: from none to one is valued at; from one to none waits for a steward.
     expect(letter({ part: PARTS[0] as LetterPart, fromMinor: null, toMinor: 30_302_900 })).toContain("- Your role (Permaculture Steward): valued at $303,029");
     expect(letter({ part: PARTS[0] as LetterPart, fromMinor: null, toMinor: 30_302_900 }, "es")).toContain("- Su rol (Permaculture Steward): valorado en 303.029 US$");
