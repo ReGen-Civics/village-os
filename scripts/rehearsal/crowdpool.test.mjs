@@ -532,6 +532,18 @@ test("a served day matches by its calendar day, written plain or as a moment fro
   assert.equal(sameDay("not a day", "2026-12-12"), false);
 });
 
+test("K44 b and K41 b: a figure under one unit keeps its cents, and a move inside one unit shows both figures exactly", async () => {
+  const { letterMoneyLike, namesTheMove } = await import("./crowdpool-walk.mjs");
+  assert.equal(letterMoneyLike(50, "USD"), "$0.50", "above 0 and under one unit: its cents");
+  assert.equal(letterMoneyLike(0, "USD"), "$0");
+  assert.equal(letterMoneyLike(100, "USD"), "$1");
+  assert.equal(letterMoneyLike(2_000_050, "USD"), "$20,000", "a whole unit and more rounds down");
+  assert.equal(namesTheMove({ text: "- Your tractor: $20,000 to $0.50" }, "tractor", 2_000_000, 50, "USD"), true);
+  assert.equal(namesTheMove({ text: "- Your tractor: $20,000 to $0" }, "tractor", 2_000_000, 50, "USD"), false, "K44 b's defect: under one unit read as $0");
+  assert.equal(namesTheMove({ text: "- Your tractor: $7,999.99 to $7,999.50" }, "tractor", 799_999, 799_950, "USD"), true, "K41 b: inside one unit, both exact");
+  assert.equal(namesTheMove({ text: "- Your tractor: $7,999 to $7,999" }, "tractor", 799_999, 799_950, "USD"), false, "whole units would hide the move");
+});
+
 test("K36 a raises a minimum one whole unit past what the accepted offer brings, and says nothing without a check", async () => {
   const { minimumAbove } = await import("./crowdpool-walk.mjs");
   assert.equal(minimumAbove({ valueMinor: 22_591_300, heldMinor: 900_000 }), 23_491_400);
