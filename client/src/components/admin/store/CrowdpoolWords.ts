@@ -18,7 +18,7 @@ import type { DeliveryState, OpenVerdict } from "@shared/crowdpool/states";
 import type { LotRowProblem } from "@shared/crowdpool/lots";
 import { CATEGORY_DESCRIPTION_MAX, type DescriptionRefusal } from "@shared/crowdpool/plainText";
 import type { Hold } from "@shared/crowdpool/tokens";
-import type { CampaignPhase, LeaseCode, MoneyInCode, RoleMarkCode } from "./CrowdpoolApi";
+import type { CampaignPhase, LeaseCode, MoneyInCode, MoneyInFact, RoleMarkCode } from "./CrowdpoolApi";
 import type { ChaseKey, TallyKey } from "./CrowdpoolFigures";
 import { dayText } from "./storeWords";
 
@@ -320,6 +320,7 @@ export function useCrowdpoolWords(currency: string) {
       CHANNEL_INVALID: t({ message: "The way the money came in could not be read. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
       USER_ID_INVALID: t({ message: "The person named for the lease could not be read. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
       VALUE_NOT_AGREED: t({ message: "Agree the value of each part awaiting valuation first.", context: "the Store, Crowdpool: a press refused (K19)" }),
+      OFFER_CHANGED: t({ message: "A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it.", context: "the Store, Crowdpool: a press refused (K35)" }),
       VALUE_ABOVE_STATED: t({ message: "That is above what the person stated for this part. To go higher, the person edits their own offer.", context: "the Store, Crowdpool: a press refused (K18)" }),
       NOTICE_REQUIRED: t({ message: "Everyone who holds the power is named on this offer, so its keys wait for the village's notice.", context: "the Store, Crowdpool: a press refused" }),
       ALREADY_CONFIRMED: t({ message: "It was already confirmed. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
@@ -391,10 +392,26 @@ export function useCrowdpoolWords(currency: string) {
     own_record: t({ message: "This is your own money in, so another steward acts on it.", context: "the Store, Crowdpool: a money-in act refused (ECON)" }),
   };
 
+  /** K35 d: money in's names for what a second ask for one delivery carried differently (`MoneyInFact`). */
+  const moneyInFact: Record<MoneyInFact, string> = {
+    kind: t({ message: "the kind of money", context: "the Store, Crowdpool: a fact money in compares (K35)" }),
+    form: t({ message: "the form it came in", context: "the Store, Crowdpool: a fact money in compares (K35)" }),
+    userId: t({ message: "who it came from", context: "the Store, Crowdpool: a fact money in compares (K35)" }),
+    amountMinor: t({ message: "the amount", context: "the Store, Crowdpool: a fact money in compares (K35)" }),
+    currency: t({ message: "the currency", context: "the Store, Crowdpool: a fact money in compares (K35)" }),
+    earmark: t({ message: "what it was for", context: "the Store, Crowdpool: a fact money in compares (K35)" }),
+    receivedOn: t({ message: "the day it arrived", context: "the Store, Crowdpool: a fact money in compares (K35)" }),
+    rate: t({ message: "the token rate", context: "the Store, Crowdpool: a fact money in compares (K35)" }),
+  };
+  /** A name money in sends that the room has no words for yet: said as sent, never dropped. */
+  const moneyInFactOther = (name: string): string => t({ message: `a fact named ${name}`, context: "the Store, Crowdpool: a fact money in compares that the room has no words for (K35)" });
+  /** A list in the reader's own language ("a, b and c"). PURE. */
+  const listOf = (items: readonly string[]): string => new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(items);
+
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, count, day, noName, nameJoin, place, lease, roleMark, moneyIn, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
+  return { locale, money, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;

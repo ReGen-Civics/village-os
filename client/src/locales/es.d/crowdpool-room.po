@@ -76,6 +76,12 @@ msgid "Posts the update on the campaign page, with its date. It stays there for 
 msgstr "Publica la novedad en la página de la campaña, con su fecha. Queda ahí para todo el que lea la página."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: what declining an add-on does"
+msgid "Declines the add-on. It counts toward nothing, and the rest of the offer stands as it is."
+msgstr "Rechaza el añadido. No cuenta para nada, y el resto de la oferta queda como está."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
 msgctxt "the Store, Crowdpool: an empty lot table"
 msgid "No lot categories yet. Import the lots below."
@@ -450,6 +456,12 @@ msgstr "Acordar el valor de una parte"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a fact money in compares (K35)"
+msgid "the amount"
+msgstr "el monto"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a press refused"
 msgid "On agreed values the offer does not reach its place's minimum."
 msgstr "Con los valores acordados la oferta no llega al mínimo de su lugar."
@@ -567,6 +579,12 @@ msgstr "borrador del agente de quien funda"
 msgctxt "the Store, Crowdpool: a category description refused (K34)"
 msgid "It holds an @ or six or more digits close together, which reads as an address or a phone number. Write a price or a date in words."
 msgstr "Contiene una @ o seis o más cifras juntas, y eso se lee como una dirección o un teléfono. Escriba los precios y las fechas con palabras."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: declining an add-on, one line (K35)"
+msgid "Declines the add-on. The person is emailed."
+msgstr "Rechaza el añadido. Se avisa a la persona por correo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -696,6 +714,12 @@ msgstr "Una oferta preseleccionada no pasa sus propias comprobaciones. Su tarjet
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused (K35)"
+msgid "A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it."
+msgstr "Un valor de esta oferta cambió después de leerla, así que ese sí se rechazó y no se confirmó nada. La oferta se vuelve a leer, tal como está ahora, antes de que alguien le diga que sí."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: why a lot lease is not recorded (R19)"
 msgid "Another press holds this lot's place right now. Nothing was written; record it again in a moment."
 msgstr "Otra acción tiene ahora el lugar de este lote. No se escribió nada; regístrelo de nuevo en un momento."
@@ -723,6 +747,12 @@ msgstr "Todavía no se publicó ninguna novedad. Los cofundadores reciben notici
 msgctxt "the Store, Crowdpool: a kind of part"
 msgid "Other"
 msgstr "Otro"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: an add-on awaiting valuation (K35)"
+msgid "Agree its value first. An add-on is accepted only once its value is agreed."
+msgstr "Primero acuerde su valor. Un añadido solo se acepta cuando su valor está acordado."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -1207,6 +1237,12 @@ msgstr "Confirmado"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: a pending add-on (REC-18)"
+msgid "{kindWord}: an add-on, waiting for a steward's answer. It counts toward the offer once accepted, and toward nothing if declined."
+msgstr "{kindWord}: un añadido que espera la respuesta de un custodio. Cuenta para la oferta una vez aceptado, y para nada si se rechaza."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
 msgctxt "the Store, Crowdpool: a part's ceiling with no stated figure (K18)"
 msgid "{kindWord}: the person stated no figure. A steward may propose up to {0}, the campaign's largest place minimum, and another steward's second key agrees it."
 msgstr "{kindWord}: la persona no declaró ninguna cifra. Un custodio puede proponer hasta {0}, el mínimo de lugar más alto de la campaña, y la segunda llave de otro custodio lo acuerda."
@@ -1324,6 +1360,12 @@ msgstr "un añadido que espera respuesta"
 msgctxt "the Store, Crowdpool: a button"
 msgid "Pause"
 msgstr "Pausar"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: accepting an add-on, one line (K35)"
+msgid "Accepts the add-on. The person is emailed."
+msgstr "Acepta el añadido. Se avisa a la persona por correo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
@@ -1675,6 +1717,12 @@ msgid "someone named on the offer has not confirmed their address"
 msgstr "alguien que figura en la oferta no ha confirmado su dirección"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a fact money in compares that the room has no words for (K35)"
+msgid "a fact named {name}"
+msgstr "un dato llamado {name}"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 msgctxt "the Store, Crowdpool: what pausing does"
 msgid "Pauses this delivery, agreed with the person: it stops reading as behind until it has new dates. What was already delivered keeps what it earned."
@@ -1767,6 +1815,12 @@ msgid "Shortlisted cash against its floor"
 msgstr "Efectivo preseleccionado frente a su umbral"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: a button (REC-18)"
+msgid "Accept the add-on"
+msgstr "Aceptar el añadido"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
 msgctxt "the Store, Crowdpool: a button after a failed read"
 msgid "Try again"
@@ -1783,6 +1837,12 @@ msgstr "Encenderlo en el Invernadero"
 msgctxt "the Store, Crowdpool: agreeing a value, one line (K18)"
 msgid "Sets the part's value. Nobody is told."
 msgstr "Fija el valor de la parte. No se avisa a nadie."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: an add-on accepted"
+msgid "Accepted. It counts toward the offer from now on."
+msgstr "Aceptado. Cuenta para la oferta desde ahora."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -1831,6 +1891,12 @@ msgstr "Confirma los lotes en borrador. Nadie se entera."
 msgctxt "the Store, Crowdpool: marking a role, one line (R3)"
 msgid "Offers it. Nobody is told."
 msgstr "Lo ofrece. No se avisa a nadie."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: accepting an add-on, one line"
+msgid "Accepts the add-on. Nobody is told."
+msgstr "Acepta el añadido. No se avisa a nadie."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -1922,6 +1988,12 @@ msgstr "Preseleccionado"
 msgctxt "the Store, Crowdpool: a kind of part"
 msgid "Land"
 msgstr "Tierra"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: who a value press before the confirm tells (K35)"
+msgid "The person is emailed that a value on their offer changed. A yes they give on the offer as they read it before is refused, and they read it again."
+msgstr "Se avisa a la persona por correo de que cambió un valor de su oferta. Un sí que dé a la oferta tal como la leyó antes se rechaza, y la vuelve a leer."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -2061,6 +2133,12 @@ msgstr "Registra que esta parte llegó como se prometió."
 msgctxt "the Store, Crowdpool: accept all's preview"
 msgid "{0, plural, one {This emails this # person to confirm their place within {days} days:} other {This emails these # people to confirm their place within {days} days:}}"
 msgstr "{0, plural, one {Esto escribe a esta # persona para que confirme su lugar en un plazo de {days} días:} other {Esto escribe a estas # personas para que confirmen su lugar en un plazo de {days} días:}}"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a fact money in compares (K35)"
+msgid "the form it came in"
+msgstr "la forma en que llegó"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoles.tsx
@@ -2297,6 +2375,12 @@ msgid "Its history could not be read, so its lease is not shown."
 msgstr "No se pudo leer su historial, así que su arriendo no se muestra."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a fact money in compares (K35)"
+msgid "who it came from"
+msgstr "de quién vino"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: assigning a lot"
 msgid "The lot it is held for"
@@ -2381,6 +2465,12 @@ msgid "held: the role is full"
 msgstr "retenida: el rol está completo"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: a button (REC-18)"
+msgid "Decline the add-on"
+msgstr "Rechazar el añadido"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
 msgctxt "the Store, Crowdpool: the approvals note"
 msgid "The note"
@@ -2391,6 +2481,12 @@ msgstr "La nota"
 msgctxt "the Store, Crowdpool: an offer's check"
 msgid "A part has a figure that cannot be read."
 msgstr "Una parte tiene una cifra que no se puede leer."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a fact money in compares (K35)"
+msgid "what it was for"
+msgstr "para qué era"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -2543,6 +2639,12 @@ msgid "The campaign was not started. Nothing changed."
 msgstr "La campaña no se inició. Nada cambió."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: declining an add-on, one line"
+msgid "Declines the add-on. Nobody is told."
+msgstr "Rechaza el añadido. No se avisa a nadie."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
 msgctxt "the Store, Crowdpool: lots the import skipped"
 msgid "{skipped, plural, one {# lot was left out: the campaign already has its id.} other {# lots were left out: the campaign already has their ids.}}"
@@ -2583,6 +2685,18 @@ msgstr "según lo declara la persona"
 msgctxt "the Store, Crowdpool: the masterplan read was refused"
 msgid "The masterplan opens to whoever may draft the map. Ask them to upload it, or to give you that power."
 msgstr "El plan maestro se abre a quien puede trazar el mapa. Pídale que lo suba, o que le dé ese poder."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a fact money in compares (K35)"
+msgid "the token rate"
+msgstr "la tasa de tokens"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: an add-on declined"
+msgid "Declined. It counts toward nothing."
+msgstr "Rechazado. No cuenta para nada."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -2729,6 +2843,12 @@ msgid "No delivery is scheduled yet. Schedules start when a person confirms."
 msgstr "Todavía no hay entregas programadas. Los calendarios empiezan cuando una persona confirma."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: the value's second key, one line (K35)"
+msgid "Agrees the proposed figure. The person is emailed."
+msgstr "Acuerda la cifra propuesta. Se avisa a la persona por correo."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: under lapsed"
 msgid "They may ask to join the waitlist again from their offer page."
@@ -2817,6 +2937,12 @@ msgstr "Ofertas"
 msgctxt "the Store, Crowdpool: the accept all button"
 msgid "{0, plural, one {Accept the # shortlisted offer} other {Accept all # shortlisted offers}}"
 msgstr "{0, plural, one {Aceptar la # oferta preseleccionada} other {Aceptar las # ofertas preseleccionadas}}"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: an add-on waiting on a holder (K16)"
+msgid "Answered once everyone named on the offer has confirmed their address."
+msgstr "Se responde cuando todas las personas que figuran en la oferta hayan confirmado su dirección."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -2973,6 +3099,12 @@ msgstr "La acción se hizo, y el registro todavía no aparece. Vuelva a leer."
 msgctxt "the Store, Crowdpool: a press refused"
 msgid "It was already confirmed. Nothing changed."
 msgstr "Ya estaba confirmada. Nada cambió."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: accepting an add-on refused until its value is agreed (K35)"
+msgid "The add-on was not accepted: its value is still to be agreed. Agree its value above first. An add-on is accepted only once its value is agreed, so nothing is ever locked unvalued."
+msgstr "El añadido no se aceptó: su valor todavía está por acordar. Primero acuerde su valor más arriba. Un añadido solo se acepta cuando su valor está acordado, así nada queda fijado sin valorar."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -3237,6 +3369,12 @@ msgstr "Entregada, dice la persona"
 msgctxt "the Store, Crowdpool: the switch's note"
 msgid "The approvals note for turning it on"
 msgstr "La nota de aprobaciones para encenderlo"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a fact money in compares (K35)"
+msgid "the day it arrived"
+msgstr "el día en que llegó"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -3615,6 +3753,12 @@ msgid "Line {0}: {1}"
 msgstr "Línea {0}: {1}"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a fact money in compares (K35)"
+msgid "the kind of money"
+msgstr "el tipo de dinero"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: a count of parts"
 msgid "{0, plural, one {# part} other {# parts}}"
@@ -3718,6 +3862,12 @@ msgstr "Espera hasta que se lancen los tokens de la aldea"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a fact money in compares (K35)"
+msgid "the currency"
+msgstr "la moneda"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: an offer's state"
 msgid "Waitlisted"
 msgstr "En lista de espera"
@@ -3739,6 +3889,12 @@ msgstr "En pausa."
 msgctxt "the Store, Crowdpool: a money-in act refused (ECON)"
 msgid "Write the reason first. The person reads it."
 msgstr "Escriba primero el motivo. La persona lo lee."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a delivery money in answered with its first record, naming what differed (K35)"
+msgid "Money in already held a record for this delivery and kept it. A later ask for it differed in {facts}. The first record's figures stand: this delivery counts them and earns its village equity by them, and the later ask's figures are not kept."
+msgstr "El registro de dinero que entra ya tenía un registro de esta entrega y lo conservó. Una solicitud posterior difería en {facts}. Valen las cifras del primer registro: esta entrega las cuenta y gana con ellas su patrimonio de la aldea, y las cifras de la solicitud posterior no se guardan."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -3855,6 +4011,12 @@ msgid "The day it arrived must be a real day, up to today."
 msgstr "El día en que llegó debe ser un día real, hasta hoy."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: what accepting an add-on does (K35)"
+msgid "Accepts the add-on at its agreed value. It counts toward the offer from now on."
+msgstr "Acepta el añadido con su valor acordado. Cuenta para la oferta desde ahora."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a blank setting"
 msgid "The close date or its extension cannot be read, or the extension is not after the close."
@@ -3871,6 +4033,12 @@ msgstr "Una parte supera lo máximo que puede contar una parte, así que la ofer
 msgctxt "the Store, Crowdpool: blank settings while typing"
 msgid "{0, plural, one {As typed, # setting is still blank or unreadable. Saving keeps it so; the campaign stays closed to offers until it is set.} other {As typed, # settings are still blank or unreadable. Saving keeps them so; the campaign stays closed to offers until they are set.}}"
 msgstr "{0, plural, one {Tal como está escrito, # ajuste sigue en blanco o no se puede leer. Guardar lo deja así; la campaña sigue cerrada a ofertas hasta que se fije.} other {Tal como está escrito, # ajustes siguen en blanco o no se pueden leer. Guardar los deja así; la campaña sigue cerrada a ofertas hasta que se fijen.}}"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: accepting an add-on refused by the offer's check"
+msgid "The offer would not pass with this add-on, so it was not accepted: {why}"
+msgstr "La oferta no pasaría con este añadido, así que no se aceptó: {why}"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -3931,6 +4099,12 @@ msgstr "Primero las enviadas hace más tiempo. Cada tarjeta muestra la oferta, c
 msgctxt "the Store, Crowdpool: the value's second key, one line (K18)"
 msgid "Agrees the proposed figure. Nobody is told."
 msgstr "Acuerda la cifra propuesta. No se avisa a nadie."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: agreeing a value, one line (K35)"
+msgid "Sets the part's value. The person is emailed."
+msgstr "Fija el valor de la parte. Se avisa a la persona por correo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
