@@ -176,6 +176,7 @@
     "GET /api/admin/crowdpool/offers/:id/role-seats": [401, 401, 401, 401, 200, 200],
     "GET /api/admin/crowdpool/roles": [401, 401, 401, 401, 200, 200],
     "PUT /api/admin/crowdpool/roles/:roleId": [401, 401, 401, 401, 400, 400],
+    "GET /api/admin/crowdpool/second-key-waits": [401, 401, 401, 401, 200, 200],
     "GET /api/admin/crowdpool/status": [401, 401, 401, 200, 200, 200],
     "POST /api/admin/cycles/close": [401, 401, 200, 200, 200, 200],
     "GET /api/admin/cycles/pending": [401, 401, 401, 200, 200, 200],
