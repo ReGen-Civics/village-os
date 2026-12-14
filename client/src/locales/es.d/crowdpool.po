@@ -2235,3 +2235,58 @@ msgstr "Elija un rol para ver cuánto cuenta para su lugar."
 msgctxt "crowdpool status: the name tick once the offer is confirmed, walk W31"
 msgid "Show my name on the public list of co-founders. Amounts are never shown beside a name."
 msgstr "Mostrar mi nombre en la lista pública de cofundadores. Los montos nunca aparecen junto a un nombre."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: refused, not signed in, K41 d"
+msgid "Sign in to answer for this payment, then open this page again."
+msgstr "Inicie sesión para responder sobre este pago y luego abra esta página de nuevo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: refused, no fingerprint, K41 d"
+msgid "This page could not say which record you meant. It has read your offer again; answer from the record below."
+msgstr "Esta página no pudo identificar a qué registro se refería. Volvió a leer su oferta; responda desde el registro de abajo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: refused, the reason is too long, K41 d"
+msgid "What is wrong can be up to 2000 characters. Shorten it, then send it again."
+msgstr "Lo que está mal puede tener hasta 2000 caracteres. Acórtelo y envíelo de nuevo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: refused, no such record of yours, K41 d"
+msgid "This record is no longer waiting for your answer. The page has read your offer again."
+msgstr "Este registro ya no espera su respuesta. La página volvió a leer su oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: refused, already confirmed, K41 d"
+msgid "This payment is already confirmed, so only a steward can decline it now. Reply to the stewards' email to tell them it is not yours."
+msgstr "Este pago ya está confirmado, así que ahora solo un custodio puede rechazarlo. Responda al correo de los custodios para decirles que no es suyo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: the door beside the yes, K41 d"
+msgid "This is not my payment"
+msgstr "Este no es mi pago"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: asked before sending, K41 d"
+msgid "Tell the stewards this record is not yours? It will not count. If you did pay, a steward can record your payment again."
+msgstr "¿Decir a los custodios que este registro no es suyo? No contará. Si usted sí pagó, un custodio puede registrar su pago de nuevo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: the optional reason, K41 d"
+msgid "What is wrong? You can leave this empty."
+msgstr "¿Qué está mal? Puede dejarlo en blanco."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: send, K41 d"
+msgid "Tell the stewards it is not mine"
+msgstr "Decir a los custodios que no es mío"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: close the question without sending, K41 d"
+msgid "Go back"
+msgstr "Volver"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K41 d
+msgctxt "crowdpool not mine: a delivery whose record was disowned, K39 e and K41 c"
+msgid "You told the stewards this payment record is not yours, so it does not count. If you did pay, a steward can record your payment again."
+msgstr "Usted dijo a los custodios que este registro de pago no es suyo, así que no cuenta. Si usted sí pagó, un custodio puede registrar su pago de nuevo."

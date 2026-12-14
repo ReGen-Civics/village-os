@@ -53,6 +53,8 @@ let confirmAnswer: { status: number; body: unknown } | null = null;
 let offerReads = 0;
 /** ENGINE's agreement read: the version, title and words the person ticks as read (walk 3 W24). */
 let agreementAnswer: typeof FIXTURE_AGREEMENT = FIXTURE_AGREEMENT;
+/** ECON's answer to the person's "not mine" (K41 d, #2500 1731e0bb). */
+let notMineReply: { status: number; body: unknown } = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
   route = "id";
@@ -62,6 +64,7 @@ beforeEach(() => {
   confirmAnswer = null;
   offerReads = 0;
   agreementAnswer = FIXTURE_AGREEMENT;
+  notMineReply = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
   signAnswer = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
   vi.stubGlobal(
     "fetch",
@@ -72,6 +75,7 @@ beforeEach(() => {
       }
       if ((init?.method ?? "GET") !== "GET") {
         posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
+        if (url === "/api/crowdpool/money-in/not-mine") return new Response(JSON.stringify(notMineReply.body), { status: notMineReply.status, headers: { "Content-Type": "application/json" } });
         if (url.endsWith("/confirm") && confirmAnswer !== null) return new Response(JSON.stringify(confirmAnswer.body), { status: confirmAnswer.status, headers: { "Content-Type": "application/json" } });
         return json(offer);
       }
@@ -756,5 +760,107 @@ describe("walk 4: whole units on the status page (W29), and the name tick once c
     await open("accepted");
     expect(q("[data-show-name-words]")?.dataset.showNameWords).toBe("before");
     expect(q("[data-show-name-words]")?.textContent).toBe("Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.");
+  });
+});
+
+describe("the person's \"not mine\" beside their yes (K41 d, ECON #2500 1731e0bb)", () => {
+  const awaiting = (over: Record<string, unknown> = {}) =>
+    ({
+      id: "d9", partId: "c1", kind: "cash" as const, dueOn: villageToday(FIXTURE_ZONE), valueMinor: 2_000_000, saidDelivered: true, confirmed: false, paused: false,
+      tokenUnits: 20000, holds: ["awaiting-money-in"], issued: false, held: false, receivedOn: "2026-11-02", issuedAt: null, moneyIn: { fingerprint: "MI-7Q2K", awaitingYes: true }, ...over,
+    }) as NonNullable<EngineOffer["deliveries"]>[number];
+  const disowned = () => awaiting({ holds: ["disowned"], moneyIn: null });
+  const notMinePosts = () => posted.filter((p) => p.includes("/money-in/not-mine"));
+  const said = () => q("[data-not-mine-said]");
+  const ask = (reason?: string) => {
+    fireEvent.click(q("[data-not-mine]") as HTMLElement);
+    if (reason !== undefined) fireEvent.change(q("[data-not-mine-reason]") as HTMLInputElement, { target: { value: reason } });
+    fireEvent.click(q("[data-not-mine-send]") as HTMLElement);
+  };
+
+  it("sits beside the yes, asks before it sends, and Go back sends nothing", async () => {
+    await open("delivering", { deliveries: [awaiting()] });
+    const door = q("[data-money-in-yes] [data-not-mine]") as HTMLButtonElement;
+    expect(door.textContent).toBe("This is not my payment");
+    expect(q("[data-not-mine-ask]")).toBeNull();
+    fireEvent.click(door);
+    expect(q("[data-not-mine-ask]")?.textContent).toContain("Tell the stewards this record is not yours? It will not count. If you did pay, a steward can record your payment again.");
+    const reason = q("[data-not-mine-reason]") as HTMLInputElement;
+    expect(reason.maxLength).toBe(2000);
+    expect(document.querySelector(`label[for="${reason.id}"]`)?.textContent).toBe("What is wrong? You can leave this empty.");
+    fireEvent.click(q("[data-not-mine-back]") as HTMLElement);
+    expect(q("[data-not-mine-ask]")).toBeNull();
+    expect(notMinePosts()).toEqual([]);
+  });
+
+  it("sends the fingerprint it showed with the reason, reads the offer again, and the row says the record was disowned", async () => {
+    await open("delivering", { deliveries: [awaiting()] });
+    const reads = offerReads;
+    offer = { ...offer, deliveries: [disowned()] };
+    ask("  It never left my bank.  ");
+    await waitFor(() => expect(notMinePosts()).toEqual(['POST /api/crowdpool/money-in/not-mine {"fingerprint":"MI-7Q2K","reason":"It never left my bank."}']));
+    await waitFor(() => expect(q('[data-delivery="d9"] [data-delivery-disowned]')).not.toBeNull());
+    expect(offerReads).toBeGreaterThan(reads);
+    expect(q("[data-delivery-disowned]")?.textContent).toBe("You told the stewards this payment record is not yours, so it does not count. If you did pay, a steward can record your payment again.");
+    expect(q("[data-money-in-yes]")).toBeNull();
+    expect(q("[data-not-mine]")).toBeNull();
+    expect(said()).toBeNull();
+  });
+
+  it("a blank reason sends none, and ECON writes its own", async () => {
+    await open("delivering", { deliveries: [awaiting()] });
+    ask("   ");
+    await waitFor(() => expect(notMinePosts()).toEqual(['POST /api/crowdpool/money-in/not-mine {"fingerprint":"MI-7Q2K"}']));
+  });
+
+  it("a disowned record stays open in the plan, never folded away", async () => {
+    const later = (days: number) => new Date(Date.parse(`${villageToday(FIXTURE_ZONE)}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+    await open("delivering", { deliveries: [awaiting({ ...disowned(), dueOn: later(-40) }), awaiting({ id: "d10", dueOn: later(30), moneyIn: null, holds: [], saidDelivered: false })] });
+    expect(q('[data-delivery="d9"]')?.closest("details")).toBeNull();
+    expect(q('[data-delivery="d9"] [data-delivery-disowned]')).not.toBeNull();
+  });
+
+  it("ECON's wrong_state says only a steward can decline it now, and reads the offer again", async () => {
+    notMineReply = { status: 409, body: { error: "wrong_state", message: "money-in record mi-1 is confirmed" } };
+    await open("delivering", { deliveries: [awaiting()] });
+    const reads = offerReads;
+    ask();
+    await waitFor(() => expect(said()?.textContent).toBe("This payment is already confirmed, so only a steward can decline it now. Reply to the stewards' email to tell them it is not yours."));
+    await waitFor(() => expect(offerReads).toBeGreaterThan(reads));
+    expect(said()?.getAttribute("role")).toBe("alert");
+  });
+
+  it("ECON's not_found says the record no longer waits, and reads the offer again", async () => {
+    notMineReply = { status: 404, body: { error: "not_found" } };
+    await open("delivering", { deliveries: [awaiting()] });
+    const reads = offerReads;
+    ask();
+    await waitFor(() => expect(said()?.textContent).toBe("This record is no longer waiting for your answer. The page has read your offer again."));
+    await waitFor(() => expect(offerReads).toBeGreaterThan(reads));
+  });
+
+  it("ECON's auth_required asks the person to sign in, and reads nothing again", async () => {
+    notMineReply = { status: 401, body: { error: "auth_required" } };
+    await open("delivering", { deliveries: [awaiting()] });
+    const reads = offerReads;
+    ask();
+    await waitFor(() => expect(said()?.textContent).toBe("Sign in to answer for this payment, then open this page again."));
+    expect(offerReads).toBe(reads);
+    expect(q("[data-not-mine-ask]")).not.toBeNull();
+  });
+
+  it("an answer ECON does not name says try again; the next yes clears the sentence", async () => {
+    notMineReply = { status: 500, body: { error: "boom" } };
+    await open("delivering", { deliveries: [awaiting()] });
+    ask();
+    await waitFor(() => expect(said()?.textContent).toBe("That did not go through. Try again in a moment."));
+    fireEvent.click(q("[data-money-in-yes-button]") as HTMLElement);
+    await waitFor(() => expect(said()).toBeNull());
+  });
+
+  it("shows no door where no record waits for a yes", async () => {
+    await open("delivering", { deliveries: [awaiting({ moneyIn: null })] });
+    expect(q("[data-not-mine]")).toBeNull();
+    expect(q("[data-delivery-disowned]")).toBeNull();
   });
 });

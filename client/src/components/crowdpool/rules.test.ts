@@ -546,3 +546,19 @@ describe("walk 4: W30 and W31 in Spanish", () => {
     expect(said("Show my name on the public list of co-founders. Amounts are never shown beside a name.", "crowdpool status: the name tick once the offer is confirmed, walk W31")).toBe("Mostrar mi nombre en la lista pública de cofundadores. Los montos nunca aparecen junto a un nombre.");
   });
 });
+
+describe("K41 d: the not-mine door in Spanish", () => {
+  it("reads the door, its question and each refusal from the catalog fragment", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    const said = (message: string, context: string) => catalog[generateMessageId(message, context)]?.translation;
+    expect(said("This is not my payment", "crowdpool not mine: the door beside the yes, K41 d")).toBe("Este no es mi pago");
+    expect(said("Tell the stewards it is not mine", "crowdpool not mine: send, K41 d")).toBe("Decir a los custodios que no es mío");
+    expect(said("This payment is already confirmed, so only a steward can decline it now. Reply to the stewards' email to tell them it is not yours.", "crowdpool not mine: refused, already confirmed, K41 d")).toBe(
+      "Este pago ya está confirmado, así que ahora solo un custodio puede rechazarlo. Responda al correo de los custodios para decirles que no es suyo.",
+    );
+    expect(said("You told the stewards this payment record is not yours, so it does not count. If you did pay, a steward can record your payment again.", "crowdpool not mine: a delivery whose record was disowned, K39 e and K41 c")).toBe(
+      "Usted dijo a los custodios que este registro de pago no es suyo, así que no cuenta. Si usted sí pagó, un custodio puede registrar su pago de nuevo.",
+    );
+  });
+});
