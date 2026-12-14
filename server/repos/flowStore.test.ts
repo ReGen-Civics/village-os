@@ -14,7 +14,7 @@ import { runLapse, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { shareDocFor } from "../routes/crowdpoolShare";
 import { insertCampaign, setCampaignShared } from "./crowdpool";
 import { insertOffer, moveOffer, setShowName, type OfferBody } from "./crowdpoolOffers";
-import { DIFFERS_MARK, LEASE_SWEEP_MAX, REVERSED_HOLD, campaignRate, deliveriesOfCampaign, deliveriesOfOffer, deliveryStore, holdsRead, holdsWithDiffers, jobStore, moneyInOfFrom, partLabel, shareSource, shownTokenUnits, splitHolds } from "./flowStore";
+import { AWAITING_MONEY_IN, DECLINED_HOLD, DIFFERS_MARK, LEASE_SWEEP_MAX, REVERSED_HOLD, campaignRate, deliveriesOfCampaign, deliveriesOfOffer, deliveryStore, holdsRead, holdsWithDiffers, jobStore, moneyInOfFrom, partLabel, shareSource, shownTokenUnits, splitHolds } from "./flowStore";
 import { EARNED_EQUITY_TOKEN, EMPTY_CARRY, carryRateKey, deliveryKey, defaultCampaignSettings, readShareDoc, tokensWithCarry, tokenUnitsFor, type CampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 
@@ -112,6 +112,23 @@ describe("K36 c (ADV round 4, H2): a delivery whose money_in record was reversed
     expect(holdsRead(["awaiting-money-in"], undefined)).toEqual(["awaiting-money-in"]);
     // Set aside by the heal: the stored hold says it with no reader at all.
     expect(holdsRead(splitHolds(holdsWithDiffers([REVERSED_HOLD], ["rate"])).holds, undefined)).toEqual(["reversed"]);
+  });
+
+  it("K39 e: a declined record's delivery reads declined, as a reversed one reads reversed", () => {
+    expect(DECLINED_HOLD).toBe("declined");
+    expect(holdsRead(["awaiting-money-in"], { status: "declined" })).toEqual(["declined"]);
+    expect(holdsRead(splitHolds(holdsWithDiffers([DECLINED_HOLD], ["rate"])).holds, undefined)).toEqual(["declined"]);
+    // Disowned is not ruled: it reads what is stored.
+    expect(holdsRead(["awaiting-money-in"], { status: "disowned" })).toEqual(["awaiting-money-in"]);
+  });
+
+  it("K39 f: a delivery stamped issued never reads awaiting money in, a row stamped before the store dropped it included", () => {
+    expect(AWAITING_MONEY_IN).toBe("awaiting-money-in");
+    expect(holdsRead(["awaiting-money-in"], { status: "issued" }, true)).toEqual([]);
+    expect(holdsRead(["awaiting-money-in"], undefined, true)).toEqual([]);
+    expect(holdsRead(["awaiting-money-in"], { status: "signed_off" }, false)).toEqual(["awaiting-money-in"]);
+    // Set aside wins over the stamp: an issued delivery whose record was reversed reads reversed.
+    expect(holdsRead([], { status: "reversed" }, true)).toEqual(["reversed"]);
   });
 });
 
@@ -294,12 +311,12 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       };
       expect(await issuedPages()).toContain("mi-rev-c");
       expect(await issuedPages()).not.toContain("mi-rev-a");
-      expect(await deliveryStore.recordReversed(conn, "fd-rev")).toBe(true);
+      expect(await deliveryStore.recordSetAside(conn, "fd-rev", "reversed")).toBe(true);
       // Again: already set aside.
-      expect(await deliveryStore.recordReversed(conn, "fd-rev")).toBe(false);
+      expect(await deliveryStore.recordSetAside(conn, "fd-rev", "reversed")).toBe(false);
       // K38: an issued delivery is set aside too, its stamp kept, and leaves the issued pass.
       const [[stampBefore]] = (await q("SELECT `issued_at` FROM `crowdpool_deliveries` WHERE `id` = 'fd-rev-done'")) as any;
-      expect(await deliveryStore.recordReversed(conn, "fd-rev-done")).toBe(true);
+      expect(await deliveryStore.recordSetAside(conn, "fd-rev-done", "reversed")).toBe(true);
       const [[done]] = (await q("SELECT `issued_at`, `holds_json` FROM `crowdpool_deliveries` WHERE `id` = 'fd-rev-done'")) as any;
       expect(done.issued_at).toEqual(stampBefore.issued_at);
       expect(done.issued_at).not.toBeNull();
@@ -321,6 +338,65 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     expect(maker.find((d) => d.id === "fd-rev-wait")).toMatchObject({ holds: ["awaiting-money-in"] });
     const reader = async () => new Map([["mi-rev-b", { status: "reversed", fingerprint: "fp" }]]);
     expect((await deliveriesOfCampaign(pool, camp, { moneyInOf: reader })).find((d) => d.id === "fd-rev-wait")).toMatchObject({ holds: ["reversed"], moneyInStatus: "reversed", moneyInDiffers: ["rate"] });
+  });
+
+  it("K39 e: a delivery whose record was declined is set aside as declined, keeps what differed, and is never again a heal candidate", async () => {
+    const camp = await campaign("fs-declined", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    await delivery("fd-dec", offerId, "p1", "2032-01-31", 10_000);
+    const conn = await pool.getConnection();
+    try {
+      await deliveryStore.recordOutcome(conn, "fd-dec", { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: 100, holds: ["awaiting-money-in"], postingKey: null, moneyInId: "mi-dec-a", issuedAt: null, countsFrom: "2032-02-01", refusal: null, moneyInDiffers: ["rate"] });
+      const store = jobStore(pool);
+      const every = async (): Promise<string[]> => {
+        const all: string[] = [];
+        for (let after: string | null = null, reads = 0; reads < 20; reads++) {
+          const page = await store.moneyInAwaitingIssueStamp(after);
+          if (page.length === 0) return all;
+          all.push(...page);
+          after = page[page.length - 1] as string;
+        }
+        throw new Error("the candidates never ran out");
+      };
+      expect(await every()).toContain("mi-dec-a");
+      expect(await deliveryStore.recordSetAside(conn, "fd-dec", "declined")).toBe(true);
+      expect(await deliveryStore.recordSetAside(conn, "fd-dec", "declined")).toBe(false);
+      const [[row]] = (await q("SELECT `holds_json`, `issued_at` FROM `crowdpool_deliveries` WHERE `id` = 'fd-dec'")) as any;
+      expect(splitHolds(row.holds_json)).toEqual({ holds: [DECLINED_HOLD], differs: ["rate"] });
+      expect(row.issued_at).toBeNull();
+      expect(await every()).not.toContain("mi-dec-a");
+    } finally {
+      conn.release();
+    }
+    expect((await deliveriesOfOffer(pool, offerId)).find((d) => d.id === "fd-dec")).toMatchObject({ holds: ["declined"], issued: false });
+  });
+
+  it("K39 f: every write that stamps a delivery issued drops its awaiting-money-in hold, and keeps what differed", async () => {
+    const camp = await campaign("fs-stamp", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    const waiting = { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: 100, holds: ["awaiting-money-in"], postingKey: null, issuedAt: null, countsFrom: "2033-02-01", refusal: null, moneyInDiffers: ["rate"] };
+    for (const [id, day] of [["fd-st-1", "2033-01-31"], ["fd-st-2", "2033-02-28"], ["fd-st-3", "2033-03-31"]] as const) await delivery(id, offerId, "p1", day, 10_000);
+    const holdsOf = async (id: string) => {
+      const [[r]] = (await q("SELECT `holds_json`, `issued_at` FROM `crowdpool_deliveries` WHERE `id` = ?", [id])) as any;
+      return { ...splitHolds(r.holds_json), issued: r.issued_at != null };
+    };
+    const conn = await pool.getConnection();
+    try {
+      await deliveryStore.recordOutcome(conn, "fd-st-1", { ...waiting, moneyInId: "mi-st-1" });
+      await deliveryStore.recordOutcome(conn, "fd-st-2", { ...waiting, moneyInId: "mi-st-2" });
+      // money_in's own issue (the listener, or the heal).
+      expect(await deliveryStore.recordIssued(conn, "fd-st-1", new Date("2033-02-01T06:00:00Z"))).toBe(true);
+      expect(await holdsOf("fd-st-1")).toEqual({ holds: [], differs: ["rate"], issued: true });
+      // The second key's sign-off that issued at once.
+      await deliveryStore.recordSignOff(conn, "fd-st-2", { secondKeyBy: "u-signer", issuedAt: new Date("2033-03-01T06:00:00Z") });
+      expect(await holdsOf("fd-st-2")).toEqual({ holds: [], differs: ["rate"], issued: true });
+      // An outcome that issued.
+      await deliveryStore.recordOutcome(conn, "fd-st-3", { ...waiting, moneyInId: "mi-st-3", issuedAt: new Date("2033-04-01T06:00:00Z") });
+      expect(await holdsOf("fd-st-3")).toEqual({ holds: [], differs: ["rate"], issued: true });
+    } finally {
+      conn.release();
+    }
+    expect((await deliveriesOfOffer(pool, offerId)).filter((d) => d.id.startsWith("fd-st-")).map((d) => d.holds)).toEqual([[], [], []]);
   });
 
   it("the carry on ENGINE's tables: none kept without its table, then 15 and 16 units for two periods of $15.50 once it exists", async () => {
@@ -481,9 +557,11 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const c = await src.campaignBySlug("fs-share");
     expect(c).not.toBeNull();
     expect(c!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(100_000);
-    // K38: a confirmed delivery set aside as reversed counts for nothing delivered; the one beside it still counts.
+    // K38 and K39 e: a confirmed delivery set aside as reversed or declined counts for nothing delivered; the one beside it still counts.
     await delivery("fd-s2", ids[0], "p1", "2027-02-28", 40_000);
     await q("UPDATE `crowdpool_deliveries` SET `confirmed_at` = NOW(3), `confirmed_by` = 'x', `issued_at` = NOW(3), `holds_json` = ? WHERE `id` = 'fd-s2'", [JSON.stringify(["reversed", "differs:rate"])]);
+    expect((await src.campaignBySlug("fs-share"))!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(100_000);
+    await q("UPDATE `crowdpool_deliveries` SET `holds_json` = ? WHERE `id` = 'fd-s2'", [JSON.stringify(["declined"])]);
     expect((await src.campaignBySlug("fs-share"))!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(100_000);
     await q("UPDATE `crowdpool_deliveries` SET `holds_json` = NULL WHERE `id` = 'fd-s2'");
     expect((await src.campaignBySlug("fs-share"))!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(140_000);

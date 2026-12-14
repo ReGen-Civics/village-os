@@ -481,6 +481,20 @@ describe("the issued heal never starves (ADV round 3, finding 5)", () => {
     expect(w.writes.filter((x) => x === "read:issued-counted")).toHaveLength(3);
   });
 
+  it("K39 e: a declined record is handed over beside the reversed ones, asked once per page about what did not issue, and counted apart", async () => {
+    const w = world({ awaitingStamp: ["mi-a", "mi-dec", "mi-rev", "mi-wait"], issuedCounted: ["mi-i1"] });
+    const asked: string[] = [];
+    w.deps.issuedDue = async (id) => (asked.push(id), id === "mi-dec" ? { stamped: false, declined: true } : id === "mi-rev" ? { stamped: false, reversed: true } : { stamped: true });
+    w.deps.issuedAmong = async (ids) => ids.filter((id) => id === "mi-a").map((id) => ({ id, issuedAt: "2027-03-19T06:00:00.000Z" }));
+    w.deps.reversedAmong = async (ids) => ids.filter((id) => id === "mi-rev").map((id) => ({ id }));
+    const declinedPages: string[][] = [];
+    w.deps.declinedAmong = async (ids) => (declinedPages.push(ids), ids.filter((id) => id === "mi-dec").map((id): { id: string } => ({ id })).concat([{ id: "mi-elsewhere" }]));
+    expect(await runIssuedSweep(w.deps)).toBe("1 issued delivery(ies) stamped, 0 skipped, 1 reversed set aside, 1 declined set aside");
+    expect(asked).toEqual(["mi-a", "mi-dec", "mi-rev"]);
+    // Once, about the candidates that did not issue; never the issued pass (a declined record never issued).
+    expect(declinedPages).toEqual([["mi-dec", "mi-rev", "mi-wait"]]);
+  });
+
   it("K38: without the reversed reader the issued deliveries are never read, so no issued record is read one by one", async () => {
     const w = world({ issuedCounted: ["mi-i1", "mi-z-rev"] });
     const asked: string[] = [];

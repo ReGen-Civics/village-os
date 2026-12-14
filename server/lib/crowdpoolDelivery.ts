@@ -340,12 +340,12 @@ export interface DeliveryStore {
   /** Stamps `issued_at` once, on a delivery not yet stamped. True when this call stamped it. */
   recordIssued(conn: PoolConnection, deliveryId: string, issuedAt: Date): Promise<boolean>;
   /**
-   * K36 (c), K38: money_in reversed the record of a delivery. Its holds become the store's `reversed` (what money_in's
-   * record differed in stays): it leaves the issued heal's candidates and every delivered figure (ENGINE's
+   * K36 (c), K38, K39 (e): money_in reversed or declined the record of a delivery. Its holds become `mark` (what
+   * money_in's record differed in stays): it leaves the issued heal's candidates and every delivered figure (ENGINE's
    * `deliveryCounts`, FLOW's share document). An issued delivery keeps its `issued_at` (its units issued, then were
    * taken back). True when this call set it aside.
    */
-  recordReversed(conn: PoolConnection, deliveryId: string): Promise<boolean>;
+  recordSetAside(conn: PoolConnection, deliveryId: string, mark: SetAsideMark): Promise<boolean>;
   /** The day the cash or the thing arrived, written once on a delivery whose row holds none (L5, K8). */
   recordReceivedOn(conn: PoolConnection, deliveryId: string, receivedOn: string): Promise<void>;
   /** The person said they delivered it (L14): stamps `said_at` once, and never on a delivery a steward confirmed. */
@@ -916,21 +916,28 @@ export async function moneyInIssued(
  * The daily heal for a lost call of ECON's issued listener (ADV round 2, L3): money_in says the record issued, the
  * delivery still says it has not. Reads money_in's own record (`moneyInOf`, the views' reader) and, only when it has
  * issued, does what the listener would have: stamps `issued_at` with money_in's own issue time, once, and runs the step
- * after an issue. A record money_in reversed sets its unstamped delivery aside (K36 c, `moneyInReversed`), so the heal
- * never asks about it again. A record not yet issued, or one money_in does not know, changes nothing.
+ * after an issue. A record money_in reversed (K36 c, K38) or declined (K39 e) sets its delivery aside, so the heal never
+ * asks about it again. A record not yet issued, or one money_in does not know, changes nothing.
  */
 export async function healMoneyInIssued(
   deps: Pick<DeliveryDeps, "pool" | "store" | "now" | "afterIssue"> & { moneyInOf(ids: string[]): Promise<Map<string, { status: string; issuedAt?: string | null }>> },
   moneyInId: string,
-): Promise<{ stamped: boolean; reversed?: boolean }> {
+): Promise<{ stamped: boolean; reversed?: boolean; declined?: boolean }> {
   const seen = (await deps.moneyInOf([moneyInId])).get(moneyInId);
   if (seen && seen.status === MONEY_IN_REVERSED) return (await moneyInReversed(deps, { moneyInId })).reversed ? { stamped: false, reversed: true } : { stamped: false };
+  if (seen && seen.status === MONEY_IN_DECLINED) return (await moneyInDeclined(deps, { moneyInId })).declined ? { stamped: false, declined: true } : { stamped: false };
   if (!seen || seen.status !== "issued") return { stamped: false };
   return moneyInIssued(deps, { moneyInId, issuedAt: seen.issuedAt ?? null });
 }
 
 /** money_in's own name for a record whose units were taken back, or that ended before it issued (`reverseMoneyIn`). */
 export const MONEY_IN_REVERSED = "reversed";
+
+/** money_in's own name for a record a sign-off holder refused (`declineMoneyIn`): it never issues (K39 e). */
+export const MONEY_IN_DECLINED = "declined";
+
+/** What sets a delivery aside, by money_in's own status for its record: the hold it reads from then on. */
+export type SetAsideMark = typeof MONEY_IN_REVERSED | typeof MONEY_IN_DECLINED;
 
 /**
  * K36 (c), ADV round 4 (H2), and K38: money_in reversed a delivery's record. Nothing issues and no lease is asked; the
@@ -940,12 +947,25 @@ export const MONEY_IN_REVERSED = "reversed";
  * reversal took them back and released any lease lock). Asked only once money_in's record says reversed.
  */
 export async function moneyInReversed(deps: Pick<DeliveryDeps, "pool" | "store">, input: { moneyInId: string }): Promise<{ reversed: boolean }> {
-  return inTransaction<{ reversed: boolean }>(deps.pool, async (conn) => {
+  return { reversed: (await moneyInSetAside(deps, { ...input, mark: MONEY_IN_REVERSED })).setAside };
+}
+
+/**
+ * K39 (e), ADV round 6: money_in declined a delivery's record, so it never issues. K38's twin: the delivery reads
+ * `declined`, leaves the issued heal's candidates and every delivered figure. Asked only once money_in's record says so.
+ */
+export async function moneyInDeclined(deps: Pick<DeliveryDeps, "pool" | "store">, input: { moneyInId: string }): Promise<{ declined: boolean }> {
+  return { declined: (await moneyInSetAside(deps, { ...input, mark: MONEY_IN_DECLINED })).setAside };
+}
+
+/** Sets a delivery aside under its lock, issued or not (its stamp kept), by the mark money_in's record gave it. */
+export async function moneyInSetAside(deps: Pick<DeliveryDeps, "pool" | "store">, input: { moneyInId: string; mark: SetAsideMark }): Promise<{ setAside: boolean }> {
+  return inTransaction<{ setAside: boolean }>(deps.pool, async (conn) => {
     const id = await deps.store.deliveryOfMoneyIn(conn, input.moneyInId);
-    if (id === null) return { reversed: false };
+    if (id === null) return { setAside: false };
     const f = await deps.store.lockForUpdate(conn, id);
-    if (!f) return { reversed: false };
-    return { reversed: await deps.store.recordReversed(conn, id) };
+    if (!f) return { setAside: false };
+    return { setAside: await deps.store.recordSetAside(conn, id, input.mark) };
   });
 }
 
