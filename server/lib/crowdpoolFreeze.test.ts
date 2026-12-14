@@ -144,7 +144,18 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
     }, 60_000);
 
     it("LF: twelve leases ended at once all settle, each lock released and each row ended", async () => {
-      const got = await within(Promise.all(offers.map((offerId) => endLotLease(pool, { leaseId: leaseIdFor(offerId, 0), endedBy: "the village" }, { releaseUnits, now }))));
+      // Every release waits until all twelve are asking, then takes a connection: a release asked while its caller holds
+      // one would leave eight holders on a pool of eight waiting for a ninth, every time (K30 c), never by chance.
+      let asking = 0;
+      let allAsking: () => void = () => {};
+      const twelveAsking = new Promise<void>((r) => (allAsking = r));
+      const releaseTogether: ReleaseUnits = async (i) => {
+        asking += 1;
+        if (asking === TWELVE.length) allAsking();
+        await twelveAsking;
+        return releaseUnits(i);
+      };
+      const got = await within(Promise.all(offers.map((offerId) => endLotLease(pool, { leaseId: leaseIdFor(offerId, 0), endedBy: "the village" }, { releaseUnits: releaseTogether, now }))));
       expect(got).not.toBe("frozen");
       expect(got).toEqual(TWELVE.map(() => ({ ok: true, ended: true, released: true })));
       expect(new Set(released).size).toBe(12);

@@ -574,6 +574,20 @@ describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K3
     expect(waiting.rows.get("dl-r3")!.secondKeyBy).toBeNull();
   });
 
+  it("L5: the press answers and dates money_in by the arrival day it was handed, even when the row read back does not hold it", async () => {
+    await registerEarnedEquity();
+    const store = memoryStore([cashDue()]);
+    // A row that keeps no arrival day on the first key's write: only the settled outcome carries the day handed.
+    const confirm = store.recordConfirm.bind(store);
+    store.recordConfirm = (c, id, change) => confirm(c, id, { ...change, receivedOn: null });
+    const asked: MoneyInRecordInput[] = [];
+    const seam = seamWith({ async record(i) { asked.push(i); return { ok: true, moneyInId: "mi-l5" }; } });
+    const r = await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" });
+    expect(r).toMatchObject({ ok: true, outcome: { moneyInId: "mi-l5", countsFrom: "2027-02-01" } });
+    expect(asked[0]).toMatchObject({ receivedOn: "2027-02-01" });
+    expect(store.rows.get("dl-r3")!.receivedOn).toBeNull();
+  });
+
   it("K41 c: only a confirmed delivery whose record was declined or disowned, never issued, takes a new first key", () => {
     const ended = { confirmedAt: at, issuedAt: null, moneyInId: "mi-old" };
     expect(mayRecordAgain({ ...ended, endedRecord: "declined" })).toBe(true);
