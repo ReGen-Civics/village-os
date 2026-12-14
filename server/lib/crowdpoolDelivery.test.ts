@@ -34,6 +34,7 @@ import {
   personSaysYes,
   pressDeliveryKey,
   saySaidDelivered,
+  secondKeyWaits,
   setDeliveryPaused,
   signOffDelivery,
   throughMoneyIn,
@@ -45,6 +46,8 @@ import {
   type MoneyInRecordInput,
   type MoneyInSeam,
   type IssuedFor,
+  type SecondKeyCandidate,
+  type SecondKeyRecord,
 } from "./crowdpoolDelivery";
 import { DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, carryRateKey, deliveryKey, deliveryState, type CarryState, type PartKind } from "../../shared/crowdpool";
 
@@ -770,6 +773,56 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
     },
   };
 }
+
+describe("K43 a: what a cash key holder reads before the second key", () => {
+  const cand = (over: Partial<SecondKeyCandidate> = {}): SecondKeyCandidate => ({
+    deliveryId: "dl-a", moneyInId: "mi-a", campaignId: "camp-1", campaignTitle: "Founding", currency: "USD", kind: "cash", unit: null, valueMinor: 50_000,
+    receivedOn: "2027-02-01", confirmedBy: "u-recorder", recipientUserId: "u-person", offerPeople: ["u-person"], offerEmailKeys: ["person@examples.invalid"], ...over,
+  });
+  const waiting = (over: Partial<SecondKeyRecord> = {}): SecondKeyRecord => ({ status: "awaiting_signoff", userId: "u-person", recordedBy: "u-recorder", amountMinor: 50_000, currency: "USD", receivedOn: "2027-02-01", ...over });
+  const names = new Map([["u-person", "Mira"], ["u-recorder", "Sol"]]);
+  const nameOf = (id: string) => names.get(id) ?? null;
+  const tess = { id: "tess", emailKeys: ["tess@examples.invalid"] };
+
+  it("only records waiting for their sign-off, with money_in's own figures and only what the signer needs, oldest arrival first", () => {
+    const rows = secondKeyWaits(
+      [
+        cand({ deliveryId: "dl-b", moneyInId: "mi-b", receivedOn: "2027-02-05", kind: "materials", unit: "tractor", valueMinor: 1_800_000 }),
+        cand(),
+        cand({ deliveryId: "dl-c", moneyInId: "mi-c" }),
+        cand({ deliveryId: "dl-d", moneyInId: "mi-d" }),
+      ],
+      new Map([
+        ["mi-a", waiting({ amountMinor: 49_999, receivedOn: "2027-01-31" })],
+        ["mi-b", waiting({ amountMinor: 1_800_000, receivedOn: "2027-02-05" })],
+        ["mi-c", waiting({ status: "awaiting_holder_yes" })],
+        ["mi-d", waiting({ status: "declined" })],
+      ]),
+      tess,
+      nameOf,
+    );
+    expect(rows).toEqual([
+      { deliveryId: "dl-a", moneyInId: "mi-a", campaignId: "camp-1", campaignTitle: "Founding", person: "Mira", kind: "cash", unit: null, amountMinor: 49_999, currency: "USD", receivedOn: "2027-01-31", recordedByName: "Sol" },
+      { deliveryId: "dl-b", moneyInId: "mi-b", campaignId: "camp-1", campaignTitle: "Founding", person: "Mira", kind: "materials", unit: "tractor", amountMinor: 1_800_000, currency: "USD", receivedOn: "2027-02-05", recordedByName: "Sol" },
+    ]);
+    // The person's fingerprint is never in it (E1).
+    expect(JSON.stringify(rows)).not.toContain("fingerprint");
+    // No record money_in knows, or no reader: nothing waits.
+    expect(secondKeyWaits([cand()], new Map(), tess, nameOf)).toEqual([]);
+  });
+
+  it("never the caller's own: one they recorded, one that pays them, one on an offer naming them by account or address", () => {
+    const all = new Map([["mi-a", waiting()]]);
+    expect(secondKeyWaits([cand()], all, { id: "u-recorder" }, nameOf)).toEqual([]);
+    expect(secondKeyWaits([cand()], all, { id: "u-person" }, nameOf)).toEqual([]);
+    expect(secondKeyWaits([cand({ offerPeople: ["u-person", "u-partner"] })], all, { id: "u-partner" }, nameOf)).toEqual([]);
+    expect(secondKeyWaits([cand()], all, { id: "u-other", emailKeys: ["Person@Examples.invalid"] }, nameOf)).toEqual([]);
+    // money_in's own record names the recorder and the person, whatever the delivery row says.
+    expect(secondKeyWaits([cand({ confirmedBy: null })], new Map([["mi-a", waiting({ recordedBy: "tess" })]]), tess, nameOf)).toEqual([]);
+    // Someone else entirely reads it.
+    expect(secondKeyWaits([cand()], all, tess, nameOf)).toHaveLength(1);
+  });
+});
 
 describe("K30 (c): money_in is never asked while a press holds a connection (ADV at the integration head)", () => {
   /** A pool of `limit` connections that waits for a free one, as mysql2's does with no acquire timeout. */

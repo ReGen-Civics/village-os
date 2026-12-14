@@ -754,6 +754,96 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
   return { ok: true, outcome };
 }
 
+// ── K43 (a): what a cash key holder reads before the second key ─────────────
+
+/** money_in's own name for a record its person said yes to, waiting for its sign-off (E2): the second key's turn. */
+export const MONEY_IN_AWAITING_SIGNOFF = "awaiting_signoff";
+
+/** One delivery whose money_in record may wait for its second key, as the store reads it. */
+export interface SecondKeyCandidate {
+  deliveryId: string;
+  moneyInId: string;
+  campaignId: string;
+  campaignTitle: string;
+  /** The campaign's currency, for a record whose own is not read. */
+  currency: string;
+  kind: string;
+  /** The person's own word for a thing ("tractor"), or null. */
+  unit: string | null;
+  valueMinor: number;
+  receivedOn: string | null;
+  /** Who gave the first key. */
+  confirmedBy: string | null;
+  /** Who the record pays: the part's holder, else the offer's maker. */
+  recipientUserId: string | null;
+  /** Everyone with an account the offer names, and the addresses it names (K6, K10), as the second key reads them. */
+  offerPeople: string[];
+  offerEmailKeys: string[];
+}
+
+/** What money_in's own record says, for the read: its state and the figures being signed. */
+export interface SecondKeyRecord {
+  status: string;
+  userId?: string | null;
+  recordedBy?: string | null;
+  amountMinor?: number | null;
+  currency?: string | null;
+  receivedOn?: string | null;
+}
+
+/** One record waiting for the caller's second key: only what the signer needs (K43 a, the shape agreed with ROOM). */
+export interface SecondKeyWait {
+  deliveryId: string;
+  moneyInId: string;
+  campaignId: string;
+  campaignTitle: string;
+  person: string | null;
+  kind: string;
+  unit: string | null;
+  amountMinor: number;
+  currency: string;
+  receivedOn: string | null;
+  recordedByName: string | null;
+}
+
+/**
+ * K43 (a): the records waiting for a second key that THIS caller may give. Only records money_in holds waiting for
+ * their sign-off (the person has said yes); never one the caller recorded, one that pays the caller, or one on an offer
+ * that names the caller by account or by an address they hold (the second key refuses all of these, K6, K10). The
+ * figures are money_in's own for the record, the ones being signed; the person's fingerprint is never in it (E1: theirs
+ * alone, and no press takes it). Oldest arrival first. Pure.
+ */
+export function secondKeyWaits(
+  candidates: readonly SecondKeyCandidate[],
+  records: ReadonlyMap<string, SecondKeyRecord>,
+  caller: { id: string; emailKeys?: readonly (string | null | undefined)[] },
+  nameOf: (userId: string) => string | null,
+): SecondKeyWait[] {
+  const out: SecondKeyWait[] = [];
+  for (const c of candidates) {
+    const rec = records.get(c.moneyInId);
+    if (!rec || rec.status !== MONEY_IN_AWAITING_SIGNOFF) continue;
+    const recordedBy = typeof rec.recordedBy === "string" && rec.recordedBy !== "" ? rec.recordedBy : c.confirmedBy;
+    const payee = typeof rec.userId === "string" && rec.userId !== "" ? rec.userId : c.recipientUserId;
+    if (recordedBy === caller.id || payee === caller.id) continue;
+    if (ownOffer({ recipientUserId: c.recipientUserId, offerPeople: c.offerPeople, offerEmailKeys: c.offerEmailKeys }, caller.id, caller.emailKeys)) continue;
+    out.push({
+      deliveryId: c.deliveryId,
+      moneyInId: c.moneyInId,
+      campaignId: c.campaignId,
+      campaignTitle: c.campaignTitle,
+      person: payee ? nameOf(payee) : null,
+      kind: c.kind,
+      unit: c.unit,
+      amountMinor: typeof rec.amountMinor === "number" && Number.isSafeInteger(rec.amountMinor) ? rec.amountMinor : c.valueMinor,
+      currency: typeof rec.currency === "string" && rec.currency !== "" ? rec.currency : c.currency,
+      receivedOn: typeof rec.receivedOn === "string" && rec.receivedOn !== "" ? rec.receivedOn : c.receivedOn,
+      recordedByName: recordedBy ? nameOf(recordedBy) : null,
+    });
+  }
+  return out.sort((a, b) => (a.receivedOn ?? "9999-12-31").localeCompare(b.receivedOn ?? "9999-12-31") || a.deliveryId.localeCompare(b.deliveryId));
+}
+
 export type SignOffResult =
   | { ok: true; issued: boolean }
   | { ok: false; code: "NOT_FOUND" | "NOT_THROUGH_MONEY_IN" | "NOT_RECORDED_IN_MONEY_IN" | "ALREADY_SIGNED_OFF" | "OWN_DELIVERY" | "NOTICE_REQUIRED"; error?: string }

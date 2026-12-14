@@ -109,6 +109,22 @@ describe("K35 d: what money_in's record differed in rides in holds_json beside t
   });
 });
 
+describe("K43 a: the money_in reader carries the record's own figures, what a second key signs", () => {
+  it("passes the person, the recorder, the amount, the currency and the arrival day when money_in gives them, and nothing it does not", async () => {
+    const read = moneyInOfFrom({} as any, async (_p, id) =>
+      id === "mi-1"
+        ? { status: "awaiting_signoff", fingerprint: "fp", userId: "u-person", recordedBy: "u-recorder", amountMinor: 50_000, currency: "USD", receivedOn: "2027-02-01" }
+        : id === "mi-2"
+          ? { status: "held", fingerprint: "fp2", amountMinor: 1.5 as any, currency: "" }
+          : null,
+    );
+    const got = await read(["mi-1", "mi-2", "mi-3"]);
+    expect(got.get("mi-1")).toMatchObject({ status: "awaiting_signoff", userId: "u-person", recordedBy: "u-recorder", amountMinor: 50_000, currency: "USD", receivedOn: "2027-02-01" });
+    expect(got.get("mi-2")).toMatchObject({ userId: null, recordedBy: null, amountMinor: null, currency: null, receivedOn: null });
+    expect(got.has("mi-3")).toBe(false);
+  });
+});
+
 describe("K36 c (ADV round 4, H2): a delivery whose money_in record was reversed reads reversed", () => {
   it("reads only reversed once money_in's record says so, issued or not; any other state, no record, or no reader reads what is stored", () => {
     expect(REVERSED_HOLD).toBe("reversed");

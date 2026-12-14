@@ -20,7 +20,7 @@ import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { EMPTY_CARRY, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind, type TokenRate } from "../../shared/crowdpool";
 import { campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
 import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
-import type { DeliveryFacts, DeliveryOutcome, DeliveryStore, EndedRecord, SetAsideMark } from "../lib/crowdpoolDelivery";
+import type { DeliveryFacts, DeliveryOutcome, DeliveryStore, EndedRecord, SecondKeyCandidate, SetAsideMark } from "../lib/crowdpoolDelivery";
 import type { AcceptedOffer, Addressee, CrowdpoolJobStore, JobCampaign, LapsedOffer, OpenDelivery } from "../lib/crowdpoolJobs";
 import type { ShareSourceCampaign } from "../routes/crowdpoolShare";
 
@@ -360,6 +360,12 @@ export interface MoneyInGlimpse {
   issuedUnits?: number | null;
   /** When money_in issued the record's units (its `issuedAt`), or null until it has. */
   issuedAt?: string | null;
+  /** K43 (a): the record's own person, recorder and figures, what a second key signs. Absent when money_in gives none. */
+  userId?: string | null;
+  recordedBy?: string | null;
+  amountMinor?: number | null;
+  currency?: string | null;
+  receivedOn?: string | null;
 }
 
 /**
@@ -385,14 +391,34 @@ export const AWAITING_PERSON_YES = "awaiting_holder_yes";
  */
 export function moneyInOfFrom(
   pool: Pool,
-  moneyInRecord: (pool: Pool, id: string) => Promise<{ status: string; fingerprint: string; units?: number | null; issuedUnits?: number | null; issuedAt?: string | null } | null>,
+  moneyInRecord: (
+    pool: Pool,
+    id: string,
+  ) => Promise<{
+    status: string;
+    fingerprint: string;
+    units?: number | null;
+    issuedUnits?: number | null;
+    issuedAt?: string | null;
+    userId?: string | null;
+    recordedBy?: string | null;
+    amountMinor?: number | null;
+    currency?: string | null;
+    receivedOn?: string | null;
+  } | null>,
 ): MoneyInReader {
   const whole = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) ? v : null);
+  const text = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
   return async (ids) => {
     const out = new Map<string, MoneyInGlimpse>();
     for (const id of Array.from(new Set(ids))) {
       const r = await moneyInRecord(pool, id);
-      if (r) out.set(id, { status: String(r.status), fingerprint: String(r.fingerprint), units: whole(r.units), issuedUnits: whole(r.issuedUnits), issuedAt: typeof r.issuedAt === "string" ? r.issuedAt : null });
+      if (r) {
+        out.set(id, {
+          status: String(r.status), fingerprint: String(r.fingerprint), units: whole(r.units), issuedUnits: whole(r.issuedUnits), issuedAt: typeof r.issuedAt === "string" ? r.issuedAt : null,
+          userId: text(r.userId), recordedBy: text(r.recordedBy), amountMinor: whole(r.amountMinor), currency: text(r.currency), receivedOn: text(r.receivedOn),
+        });
+      }
     }
     return out;
   };
@@ -490,6 +516,64 @@ export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { m
     }
   }
   return out.sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id));
+}
+
+/**
+ * K43 (a): every delivery whose money_in record may wait for a second key: recorded in money_in, first key given, no
+ * second key yet, not issued, not set aside. With the people the offer names, so the read can leave the caller's own
+ * out. Which of them really wait is money_in's to say (`secondKeyWaits`, by each record's status).
+ */
+export async function secondKeyCandidates(db: Db): Promise<SecondKeyCandidate[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT d.id, d.money_in_id, d.value_minor, d.received_on, d.confirmed_by, d.offer_id, p.kind, p.unit, p.holder_ref, " +
+      "o.user_id AS maker, o.email_key AS maker_email_key, h.user_id AS holder_user, c.id AS campaign_id, c.title AS campaign_title, c.currency " +
+      "FROM crowdpool_deliveries d JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id " +
+      "JOIN crowdpool_offers o ON o.id = d.offer_id JOIN crowdpool_campaigns c ON c.id = o.campaign_id " +
+      "LEFT JOIN crowdpool_offer_holders h ON h.offer_id = p.offer_id AND h.ref = p.holder_ref " +
+      `WHERE d.money_in_id IS NOT NULL AND d.confirmed_at IS NOT NULL AND d.second_key_by IS NULL AND d.issued_at IS NULL AND ${notSetAside("d.holds_json")} ` +
+      "ORDER BY d.received_on, d.id",
+    [...SET_ASIDE_HOLDS],
+  );
+  if (rows.length === 0) return [];
+  const offerIds = Array.from(new Set(rows.map((r) => String(r.offer_id))));
+  const [named] = await db.query<RowDataPacket[]>("SELECT offer_id, user_id, email_key, verified_at FROM crowdpool_offer_holders WHERE offer_id IN (?)", [offerIds]);
+  return rows.map((r) => {
+    const mine = named.filter((n) => String(n.offer_id) === String(r.offer_id));
+    const maker = r.maker == null ? null : String(r.maker);
+    const people = Array.from(new Set([...(maker ? [maker] : []), ...mine.filter((n) => n.user_id != null).map((n) => String(n.user_id))]));
+    // K6, K10: the maker's address and each holder's address once they verified it.
+    const keys = [...(r.maker_email_key == null || String(r.maker_email_key).trim() === "" ? [] : [String(r.maker_email_key).trim().toLowerCase()]), ...mine.filter((n) => n.email_key != null && n.verified_at != null).map((n) => String(n.email_key).trim().toLowerCase())];
+    const recipient = r.holder_ref != null ? (r.holder_user == null ? null : String(r.holder_user)) : maker;
+    const unit = String(r.unit ?? "").trim();
+    return {
+      deliveryId: String(r.id),
+      moneyInId: String(r.money_in_id),
+      campaignId: String(r.campaign_id),
+      campaignTitle: String(r.campaign_title ?? ""),
+      currency: String(r.currency ?? ""),
+      kind: String(r.kind),
+      unit: unit === "" ? null : unit,
+      valueMinor: Number(r.value_minor),
+      receivedOn: r.received_on == null ? null : day(r.received_on),
+      confirmedBy: r.confirmed_by == null ? null : String(r.confirmed_by),
+      recipientUserId: recipient,
+      offerPeople: people,
+      offerEmailKeys: Array.from(new Set(keys)),
+    };
+  });
+}
+
+/** Account names by id, for a read that names people (K43 a). A blank name is left out. */
+export async function userNamesOf(db: Db, userIds: readonly string[]): Promise<Map<string, string>> {
+  const ids = Array.from(new Set(userIds.map(String).filter((v) => v !== "")));
+  const out = new Map<string, string>();
+  if (ids.length === 0) return out;
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, name FROM users WHERE id IN (?)", [ids]);
+  for (const r of rows) {
+    const name = String(r.name ?? "").trim();
+    if (name) out.set(String(r.id), name);
+  }
+  return out;
 }
 
 // ── Who a letter goes to (crowdpoolMail.ts) ─────────────────────────────────

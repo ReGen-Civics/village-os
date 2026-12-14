@@ -30,6 +30,8 @@ let server: http.Server;
 let base = "";
 let holders: string[] = ["st-1", "st-2"];
 let moneyIn: MoneyInSeam | null = null;
+/** money_in's own records as the read sees them (K43 a), by id: set per test. */
+const glimpses = new Map<string, { status: string; fingerprint: string; userId?: string; recordedBy?: string; amountMinor?: number; currency?: string; receivedOn?: string }>();
 const q = (sql: string, args: unknown[] = []) => pool.query(sql, args); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
 
 /** ECON's two lease doors as one stand-in: one lock per reference, and a release that frees exactly a lock it holds. */
@@ -126,6 +128,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       async verifiedAddress(req) { const p = req.headers["x-proved"]; return typeof p === "string" ? p : null; },
       async signoffHolders() { return ["st-1", "st-2"]; },
       moneyIn: () => moneyIn,
+      moneyInOf: async (ids) => new Map(ids.filter((id) => glimpses.has(id)).map((id) => [id, glimpses.get(id)!])),
       leaseLedger: lease.ledger,
       today: () => "2027-02-10",
       now: () => new Date("2027-02-10T15:00:00Z"),
@@ -489,6 +492,47 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     }
   });
 
+  it("K43 a: a cash key holder who is no steward reads the records waiting for their second key; a steward without cash.pay never does; nobody reads their own", async () => {
+    await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('k43-person', 'Mira K', 'k43-person@examples.invalid', 'x'), ('k43-recorder', 'Sol K', 'k43-recorder@examples.invalid', 'x') ON DUPLICATE KEY UPDATE `name` = VALUES(`name`)");
+    const id = await insertOffer(pool, {
+      campaignId, userId: "k43-person", emailKey: "k43-person@examples.invalid",
+      body: { seatKind: "person", holders: [{ ref: "h1", userId: "k43-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }, { id: "p-cash", kind: "cash", years: 1, amountMinor: 75_000 }] },
+    });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [id]);
+    for (const [dl, mi, day] of [["k43-a", "mi-k43-a", "2027-01-25"], ["k43-b", "mi-k43-b", "2027-01-20"], ["k43-own", "mi-k43-own", "2027-01-22"]] as const) {
+      await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `money_in_id`, `confirmed_at`, `confirmed_by`, `received_on`, `holds_json`) VALUES (?,?,?,?,?,?,NOW(3),?,?,?)", [
+        dl, id, "p-cash", day, 75_000, mi, dl === "k43-own" ? "tess" : "k43-recorder", day, JSON.stringify(["awaiting-money-in"]),
+      ]);
+    }
+    glimpses.set("mi-k43-a", { status: "awaiting_signoff", fingerprint: "fp-a", userId: "k43-person", recordedBy: "k43-recorder", amountMinor: 75_000, currency: "USD", receivedOn: "2027-01-25" });
+    // Still waiting on the person's yes: not the second key's turn.
+    glimpses.set("mi-k43-b", { status: "awaiting_holder_yes", fingerprint: "fp-b", userId: "k43-person", recordedBy: "k43-recorder", amountMinor: 75_000, currency: "USD", receivedOn: "2027-01-20" });
+    // Recorded by Tess herself: never in her list.
+    glimpses.set("mi-k43-own", { status: "awaiting_signoff", fingerprint: "fp-own", userId: "k43-person", recordedBy: "tess", amountMinor: 75_000, currency: "USD", receivedOn: "2027-01-22" });
+    try {
+      expect((await call("GET", "/api/admin/crowdpool/second-key-waits", null)).status).toBe(401);
+      // A steward who does not hold the cash key is refused.
+      expect(await call("GET", "/api/admin/crowdpool/second-key-waits", "st-only")).toEqual({ status: 403, body: { error: "forbidden" } });
+      // Tess holds cash.pay and is no steward: she reads the one waiting for her second key, and nothing else.
+      const tess = await call("GET", "/api/admin/crowdpool/second-key-waits", "tess");
+      expect(tess.status).toBe(200);
+      const mine = tess.body.waiting.filter((w: any) => w.deliveryId.startsWith("k43-"));
+      expect(mine).toEqual([{ deliveryId: "k43-a", moneyInId: "mi-k43-a", campaignId, campaignTitle: "Deliveries", person: "Mira K", kind: "cash", unit: null, amountMinor: 75_000, currency: "USD", receivedOn: "2027-01-25", recordedByName: "Sol K" }]);
+      expect(JSON.stringify(tess.body)).not.toContain("fp-");
+      // Another signer reads the one Tess recorded too.
+      expect((await call("GET", "/api/admin/crowdpool/second-key-waits", "st-2")).body.waiting.map((w: any) => w.deliveryId).filter((d: string) => d.startsWith("k43-"))).toEqual(["k43-own", "k43-a"]);
+      // The recorder and the person paid never read their own (both made cash key holders here for the test).
+      SIGNERS.add("k43-recorder");
+      SIGNERS.add("k43-person");
+      expect((await call("GET", "/api/admin/crowdpool/second-key-waits", "k43-recorder")).body.waiting.filter((w: any) => w.deliveryId.startsWith("k43-"))).toEqual([]);
+      expect((await call("GET", "/api/admin/crowdpool/second-key-waits", "k43-person")).body.waiting.filter((w: any) => w.deliveryId.startsWith("k43-"))).toEqual([]);
+    } finally {
+      SIGNERS.delete("k43-recorder");
+      SIGNERS.delete("k43-person");
+      for (const mi of ["mi-k43-a", "mi-k43-b", "mi-k43-own"]) glimpses.delete(mi);
+    }
+  });
+
   it("with the module off, every delivery route answers 404", async () => {
     await q("UPDATE `module_settings` SET `lifecycle` = 'off' WHERE `module_id` = 'crowdpool'"); // module-review-ok: turns the crowdpool module off in the scratch schema this suite provisioned
     await loadModuleSettings(pool);
@@ -496,6 +540,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/confirm", "st-1", {})).status).toBe(404);
     expect((await call("POST", "/api/crowdpool/deliveries/dv-cash/yes", "maker", { fingerprint: "fp-1" })).status).toBe(404);
     expect((await call("POST", "/api/crowdpool/deliveries/dv-role2/said", "holder", {})).status).toBe(404);
+    expect((await call("GET", "/api/admin/crowdpool/second-key-waits", "tess")).status).toBe(404);
     expect((await call("POST", `/api/admin/crowdpool/offers/${lotOffer}/lease`, "st-1", {})).status).toBe(404);
   });
 });
