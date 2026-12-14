@@ -1,0 +1,105 @@
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the heading"
+msgid "Offers and replies"
+msgstr "Ofertas y respuestas"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#. placeholder {0}: trail.onYou.length
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: how many changed settings wait for the applicant's answer"
+msgid "{0} waiting on you"
+msgstr "{0} esperando su respuesta"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the application is decided"
+msgid "This is decided, so its terms are closed."
+msgstr "Esto ya está decidido, así que sus condiciones están cerradas."
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: no counter-offer yet"
+msgid "We have not offered different terms. Your proposal stands as you sent it."
+msgstr "No hemos ofrecido condiciones distintas. Su propuesta sigue como la envió."
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: every changed setting accepted"
+msgid "Everything we changed is agreed."
+msgstr "Todo lo que cambiamos está acordado."
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#. placeholder {0}: trail.onYou.join(", ")
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the changed settings the applicant has not answered"
+msgid "Waiting on you: {0}."
+msgstr "Esperando su respuesta: {0}."
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: link to the page where the applicant answers"
+msgid "Answer on your application's page"
+msgstr "Responder en la página de su solicitud"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: where the applicant answers, from the visitor profile"
+msgid "You answer on your application's page, linked in the email we sent you."
+msgstr "Responde en la página de su solicitud, enlazada en el correo que le enviamos."
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#. placeholder {0}: trail.onUs.join(", ")
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the settings the applicant asked to talk about"
+msgid "Waiting on us: you asked to talk about {0}."
+msgstr "Esperando por nosotros: pidió hablar de {0}."
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the village's counter-offer"
+msgid "We offered"
+msgstr "Ofrecimos"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the applicant's reply"
+msgid "You answered"
+msgstr "Usted respondió"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the applicant's proposal after they changed its terms"
+msgid "You proposed, as your terms stand now"
+msgstr "Usted propuso, con sus condiciones como están ahora"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the applicant's proposal"
+msgid "You proposed"
+msgstr "Usted propuso"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: a choice on one setting"
+msgid "I accept"
+msgstr "Acepto"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: a choice on one setting"
+msgid "Let's talk"
+msgstr "Hablemos"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: a changed setting returned to the role's suggestion"
+msgid "back to the role's own wording"
+msgstr "vuelve a la redacción del propio rol"
+
+# needs-native-review: the applicant's offers and replies in their profile, 9 Dec 2026
+#. placeholder {0}: l.from
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: what a changed setting said before"
+msgid "Before: {0}"
+msgstr "Antes: {0}"
