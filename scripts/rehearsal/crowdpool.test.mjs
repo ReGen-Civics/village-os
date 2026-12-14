@@ -446,7 +446,7 @@ test("a confirm names the values the person read: the view's valueVersion rides 
 test("a value letter names the part and its move in order, in either language (W21)", async () => {
   const { namesTheMove, letterMoneyLike, aroundWord } = await import("./crowdpool-walk.mjs");
   assert.equal(letterMoneyLike(2_000_000, "USD"), "$20,000");
-  assert.equal(letterMoneyLike(1_999_950, "USD"), "$19,999.50");
+  assert.equal(letterMoneyLike(1_999_950, "USD"), "$19,999", "a letter's figure is whole units rounded down since K40");
   const en = { subject: "A value in your offer changed: Rehearsal", text: "A steward changed a value in your offer to Rehearsal.\n- Your tractor: $20,000 to $19,999\nPlease read your offer again." };
   assert.equal(namesTheMove(en, "tractor", 2_000_000, 1_999_900, "USD"), true);
   assert.equal(namesTheMove(en, "tractor", 1_999_900, 2_000_000, "USD"), false, "the figures in the other order are another move");
@@ -457,6 +457,57 @@ test("a value letter names the part and its move in order, in either language (W
   const html = { text: "", html: "<p>- Your tractor: $20,000 to $19,999</p>" };
   assert.equal(namesTheMove(html, "tractor", 2_000_000, 1_999_900, "USD"), true, "a letter with no text part is read from its HTML");
   assert.match(aroundWord(en, "tractor"), /^.{0,12}tractor: \$20,000 to \$19,999/);
+});
+
+test("K40: a figure for people is whole units, down for a worth and up for what is asked, and the cents never show", async () => {
+  const { wholeMoney, exactMoney, showsWhole } = await import("./crowdpool-walk.mjs");
+  assert.equal(wholeMoney(20_779_131, "USD"), "$207,791");
+  assert.equal(wholeMoney(20_779_131, "USD", "en", "up"), "$207,792");
+  assert.equal(wholeMoney(20_779_100, "USD", "en", "up"), "$207,791", "a whole figure rounds to itself either way");
+  assert.equal(exactMoney(20_779_131, "USD"), "$207,791.31");
+  assert.equal(showsWhole("Local Liaison $207,791 87 moons", 20_779_131, "USD"), true);
+  assert.equal(showsWhole("Local Liaison $207,791.31 87 moons", 20_779_131, "USD"), false, "walk 4's W29: the cents still show");
+  assert.equal(showsWhole("Local Liaison $207,792", 20_779_131, "USD"), false, "a worth rounded up");
+  assert.equal(showsWhole("Short by $207,792.", 20_779_131, "USD", "up"), true, "what is asked rounds up");
+  assert.equal(showsWhole("- Role, 30% for 1 year: $44,625\n- Cash: $150,000", 4_462_565, "USD"), true, "the figure at a line's end");
+  assert.equal(showsWhole(`Rol: ${wholeMoney(4_462_565, "USD", "es")}`, 4_462_565, "USD"), true, "in Spanish");
+  assert.equal(showsWhole(`Rol: ${exactMoney(4_462_565, "USD", "es")}`, 4_462_565, "USD"), false, "the Spanish exact figure");
+});
+
+test("K39 b: value letters are found by their machine label and the key they were sent under, the act id last", async () => {
+  const { valueLettersOf } = await import("./crowdpool-walk.mjs");
+  const act = "0b6f1c8e-6a3e-4c55-9f47-2f1d1d7e9a10";
+  const mails = [
+    { file: "0081", origin: "crowdpool.value-changed", letterKey: `cp:co-1:value-changed:${act}` },
+    { file: "0082", origin: "crowdpool.value-changed", letterKey: "cp:co-1:value-changed:val-22164dfa01572f7e6dc35d227739f220" },
+    { file: "0083", origin: "crowdpool.value-changed", letterKey: `cp:co-2:value-changed:${act}` },
+    { file: "0084", origin: "crowdpool.confirmed", letterKey: "cp:co-1:confirmed" },
+    { file: "0085", origin: "crowdpool.value-changed", letterKey: null },
+  ];
+  assert.deepEqual(valueLettersOf(mails, "co-1").map((m) => [m.file, m.mark]), [["0081", act], ["0082", "val-22164dfa01572f7e6dc35d227739f220"]]);
+  assert.deepEqual(valueLettersOf(mails, "co-9"), []);
+});
+
+test("K40 reads the role's exact worth off the person's own check: the total less the cash and each other counted part", async () => {
+  const { roleWorthOf } = await import("./crowdpool-walk.mjs");
+  const view = (parts, check) => ({ offer: { parts }, check });
+  const parts = [{ id: "r1", kind: "role" }, { id: "c1", kind: "cash", amountMinor: 15_000_000 }, { id: "e1", kind: "equipment", statedValueMinor: 2_000_000, agreedValueMinor: 1_999_900 }];
+  assert.deepEqual(roleWorthOf(view(parts, { valueMinor: 21_462_465, cashMinor: 15_000_000 })), { partId: "r1", minor: 4_462_565 });
+  const stated = [{ id: "r1", kind: "role" }, { id: "e1", kind: "equipment", statedValueMinor: 2_000_000 }];
+  assert.deepEqual(roleWorthOf(view(stated, { valueMinor: 6_462_565, cashMinor: 0 })), { partId: "r1", minor: 4_462_565 }, "a part not yet agreed counts as stated");
+  const addOn = [...parts, { id: "e2", kind: "equipment", statedValueMinor: 500_000, addOn: "pending" }];
+  assert.deepEqual(roleWorthOf(view(addOn, { valueMinor: 21_462_465, cashMinor: 15_000_000 })), { partId: "r1", minor: 4_462_565 }, "a waiting add-on counts for nothing");
+  assert.equal(roleWorthOf(view([...parts, { id: "r2", kind: "role" }], { valueMinor: 1, cashMinor: 0 })), null, "two roles cannot be told apart");
+  assert.equal(roleWorthOf(view(parts, null)), null);
+});
+
+test("the outbox keeps the key the server sent each letter under, beside its origin (K39 b)", async () => {
+  const { sourceOf } = await import("./outbox.mjs");
+  const email = { body: { tags: [{ name: "msg", value: "msg_1" }, { name: "kind", value: "essential" }] } };
+  assert.deepEqual(await sourceOf(email, async () => ({ origin: "crowdpool.value-changed", key: "cp:co-1:value-changed:act-1" })), { origin: "crowdpool.value-changed", letterKey: "cp:co-1:value-changed:act-1" });
+  assert.deepEqual(await sourceOf(email, async () => "open_proposal.confirm"), { origin: "open_proposal.confirm", letterKey: null }, "a lookup that answers the origin alone, as the roles rehearsal's does");
+  assert.deepEqual(await sourceOf(email, async () => null), { origin: "essential", letterKey: null });
+  assert.deepEqual(await sourceOf({ body: {} }, null), { origin: "letter", letterKey: null });
 });
 
 test("K36 a raises a minimum one whole unit past what the accepted offer brings, and says nothing without a check", async () => {

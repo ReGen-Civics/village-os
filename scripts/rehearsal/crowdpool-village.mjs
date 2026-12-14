@@ -486,9 +486,10 @@ async function main() {
   const mail = await startMail();
   const ai = await startAiStub(0);
   const pool = mysql.createPool({ uri: `${server}/${SCHEMA}`, connectionLimit: 2 });
+  // The origin names the letter; the key it was sent under carries a value letter's act id (K39 b).
   const lookup = async (id) => {
-    const [rows] = await pool.query("SELECT origin FROM comms_messages WHERE id = ? LIMIT 1", [id]).catch(() => [[]]);
-    return rows[0]?.origin ?? null;
+    const [rows] = await pool.query("SELECT origin, idempotency_key AS letterKey FROM comms_messages WHERE id = ? LIMIT 1", [id]).catch(() => [[]]);
+    return rows[0] ? { origin: rows[0].origin ?? null, key: rows[0].letterKey ?? null } : null;
   };
   const outbox = writeOutbox(path.join(OUT, "outbox"), mail, { lookup });
   const serverLog = fs.createWriteStream(path.join(OUT, "server.log"));
