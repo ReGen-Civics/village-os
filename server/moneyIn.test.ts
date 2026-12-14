@@ -1280,6 +1280,29 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       await conserves();
     });
 
+    it("records a delivery again after its record issued and was reversed, and the new record issues as any other (K44 c)", async () => {
+      const deliveryRef = `dlv-${randomUUID()}`;
+      const facts = { form: "goods" as const, channel: "other" as const, deliveryRef, receiptRef: `crowdpool:delivery:${deliveryRef}` };
+      const first = await confirmed(facts);
+      expect(await signOffMoneyIn(pool, { id: first.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+      expect((await reverseMoneyIn(pool, { id: first.id, by: SIGNER, reason: "the goods went back" })).ok).toBe(true);
+      expect(await equityOf(first.userId)).toBe(0);
+      const again = await recordMoneyIn(pool, input({ ...facts, userId: first.userId }));
+      expect(again).toMatchObject({ ok: true, duplicate: false, record: { status: "awaiting_holder_yes" } });
+      if (!again.ok) return;
+      expect(again.record.id).not.toBe(first.id);
+      expect(await confirmMoneyIn(pool, { id: first.id, userId: first.userId, fingerprint: first.fingerprint })).toMatchObject({ ok: false, code: "wrong_state" });
+      expect(await confirmMoneyIn(pool, { id: again.record.id, userId: first.userId, fingerprint: again.record.fingerprint })).toMatchObject({ ok: true });
+      expect(await signOffMoneyIn(pool, { id: again.record.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+      expect(await equityOf(first.userId)).toBe(1_000);
+      // The reversed record stays as it was: its issue and its mirror, both still on the ledger.
+      expect(await moneyInRecord(pool, first.id)).toMatchObject({ status: "reversed" });
+      expect(await rowsUnder(first.postingKey)).toHaveLength(1);
+      expect(await rowsUnder(keys.reversal(villageId(), first.postingKey))).toHaveLength(1);
+      expect(await rowsUnder(again.record.postingKey)).toHaveLength(1);
+      await conserves();
+    });
+
     it("is idempotent on its reference and refuses to re-use a released one", async () => {
       const who = await holderOf(100);
       const account = memberAccount(who);

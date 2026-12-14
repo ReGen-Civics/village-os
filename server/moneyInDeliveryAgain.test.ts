@@ -1,5 +1,5 @@
 /**
- * K41 c (ADV round 7, E2), with NO database: a delivery whose money_in record ended declined or disowned takes a new
+ * K41 c (ADV round 7, E2) and K44 c, with NO database: a delivery whose money_in record ended declined, disowned or reversed takes a new
  * record. The old one stays as history, with its own facts and its ended key; the new one is a fresh record that waits
  * for the person's own yes, by its own fingerprint, and issues as any other does.
  *
@@ -16,7 +16,7 @@ import type { Pool } from "mysql2/promise";
 import { moneyInDeliveryKey, normalDeliveryRef } from "../shared/moneyIn";
 import { EARNED_EQUITY } from "./lib/economy";
 import { loadTokenRegistry } from "./lib/ledger";
-import { confirmMoneyIn, declineMoneyIn, disownMoneyIn, recordMoneyIn, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
+import { confirmMoneyIn, declineMoneyIn, disownMoneyIn, recordMoneyIn, reverseMoneyIn, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
 
 const h = vi.hoisted(() => {
   type Row = Record<string, any>;
@@ -147,6 +147,25 @@ describe("a delivery whose record ended takes a new record (K41 c), no database"
     expect(again.record.id).not.toBe(first.record.id);
     expect(again.record.status).toBe("awaiting_holder_yes");
     expect(h.rows.get(first.record.id)).toMatchObject({ status: "disowned", dedupeKey: `ended:${first.record.id}`, endReason: "not my delivery" });
+    expect(h.rows.size).toBe(2);
+  });
+
+  it("records again after its record was reversed before it issued, keeping the reversed record as history (K44 c)", async () => {
+    const first = await recorded(delivery("dlv-rev"));
+    expect(await confirmMoneyIn(pool, { id: first.record.id, userId: PERSON, fingerprint: first.record.fingerprint })).toMatchObject({ ok: true });
+    // Signed off and not yet posted, as cash that bounced while the switch was off stands (adversary finding 5).
+    h.rows.set(first.record.id, { ...h.rows.get(first.record.id), status: "signed_off", signedBy: SIGNER, signedAt: new Date("2026-12-14T09:00:00Z") });
+    expect(await reverseMoneyIn(pool, { id: first.record.id, by: SIGNER, reason: "the bank returned it" })).toMatchObject({ ok: true, duplicate: false, record: { status: "reversed" } });
+    // While the reversed record ends, the delivery is free: a second ask makes a new record.
+    const again = await recorded(delivery("dlv-rev"));
+    expect(again.duplicate).toBe(false);
+    expect(again.record.id).not.toBe(first.record.id);
+    expect(again.record.status).toBe("awaiting_holder_yes");
+    expect(h.rows.get(again.record.id)?.dedupeKey).toBe(moneyInDeliveryKey(normalDeliveryRef("dlv-rev")));
+    expect(h.rows.get(first.record.id)).toMatchObject({ status: "reversed", dedupeKey: `ended:${first.record.id}`, endReason: "the bank returned it" });
+    // The reversed record takes no yes; the new one takes its own.
+    expect(await confirmMoneyIn(pool, { id: first.record.id, userId: PERSON, fingerprint: first.record.fingerprint })).toMatchObject({ ok: false, code: "wrong_state" });
+    expect(await confirmMoneyIn(pool, { id: again.record.id, userId: PERSON, fingerprint: again.record.fingerprint })).toMatchObject({ ok: true, record: { status: "awaiting_signoff" } });
     expect(h.rows.size).toBe(2);
   });
 
