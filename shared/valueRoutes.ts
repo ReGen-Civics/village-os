@@ -122,7 +122,7 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
   {
     route: "POST /api/admin/crowdpool/deliveries/:id/pause",
     moves: false,
-    at: "server/lib/crowdpoolDelivery.ts:955",
+    at: "server/lib/crowdpoolDelivery.ts:987",
     why: "Pausing or resuming a delivery's chase: setDeliveryPaused writes the pause and never uses the money_in seam; building the seam calls nothing.",
     onlyCalls: ["moneyInSeamFrom"],
   },
