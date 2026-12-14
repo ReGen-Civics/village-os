@@ -10434,6 +10434,11 @@ msgctxt "admin gate story, opens the same person's other application"
 msgid "Open it"
 msgstr "Open it"
 
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the applicant's proposal"
+msgid "You proposed"
+msgstr "You proposed"
+
 #: client/src/components/TakeCurrentPrice.tsx
 msgid "Take the new price"
 msgstr "Take the new price"
@@ -14504,6 +14509,11 @@ msgstr "How compensation is shaped"
 msgctxt "BadgeMultipliersEditor, aria-label"
 msgid "Multiplier on {name}"
 msgstr "Multiplier on {name}"
+
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: a choice on one setting"
+msgid "Let's talk"
+msgstr "Let's talk"
 
 #: client/src/components/review/OwedPostings.tsx
 msgctxt "review, owed postings: the answer had a shape this page cannot read"
@@ -18927,6 +18937,11 @@ msgctxt "priority board, an item's place in the order"
 msgid "Number {0}"
 msgstr "Number {0}"
 
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: a choice on one setting"
+msgid "I accept"
+msgstr "I accept"
+
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: doneWhen"
 msgid "Done when"
@@ -21880,6 +21895,11 @@ msgstr "Keep the words you see now"
 msgctxt "Admin, seasons, cadence choice"
 msgid "Lunar (~29.5 days)"
 msgstr "Lunar (~29.5 days)"
+
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the applicant's reply"
+msgid "You answered"
+msgstr "You answered"
 
 #: client/src/components/admin/NeedsPanel.tsx
 msgctxt "NeedsPanel, p"
@@ -67815,6 +67835,11 @@ msgctxt "task board: statusLabels.done"
 msgid "Done"
 msgstr "Done"
 
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: a changed setting returned to the role's suggestion"
+msgid "back to the role's own wording"
+msgstr "back to the role's own wording"
+
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card heading, review"
 msgid "When we look at this again"
@@ -69941,6 +69966,11 @@ msgstr "All change requests"
 msgctxt "PurposeStatementPanel, h4"
 msgid "What this village is for, in one statement"
 msgstr "What this village is for, in one statement"
+
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the heading"
+msgid "Offers and replies"
+msgstr "Offers and replies"
 
 #: client/src/components/governance/CloseBeat.tsx
 msgctxt "close dialog, count of objections still standing"
@@ -73859,6 +73889,11 @@ msgctxt "map masterplan card, upload button while busy"
 msgid "Working..."
 msgstr "Working..."
 
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the applicant's proposal after they changed its terms"
+msgid "You proposed, as your terms stand now"
+msgstr "You proposed, as your terms stand now"
+
 #: client/src/components/admin/comms/JourneyWalk.tsx
 msgctxt "JourneyWalk, placeholder"
 msgid "Time zone, such as Europe/Lisbon"
@@ -76890,6 +76925,12 @@ msgstr "{n, plural, one {# thing here holds the vote back.} other {# things here
 #~ msgctxt "roles page archetypes"
 #~ msgid "Choose the root you grow from"
 #~ msgstr "Choose the root you grow from"
+
+#. placeholder {0}: l.from
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: what a changed setting said before"
+msgid "Before: {0}"
+msgstr "Before: {0}"
 
 #: client/src/components/setupGame/SpringPackets.tsx
 msgctxt "Spring plot packet, trade step: button that asks what the key may do"
@@ -109149,6 +109190,12 @@ msgctxt "game variable unit"
 msgid "cycles"
 msgstr "cycles"
 
+#. placeholder {0}: trail.onUs.join(", ")
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the settings the applicant asked to talk about"
+msgid "Waiting on us: you asked to talk about {0}."
+msgstr "Waiting on us: you asked to talk about {0}."
+
 #: client/src/lib/serverWords/families/session.ts
 msgctxt "server message: session tasks"
 msgid "The task emails went out a few times this hour already. Try again later."
@@ -116003,6 +116050,12 @@ msgctxt "proposal wizard"
 msgid "The case"
 msgstr "The case"
 
+#. placeholder {0}: trail.onYou.join(", ")
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the changed settings the applicant has not answered"
+msgid "Waiting on you: {0}."
+msgstr "Waiting on you: {0}."
+
 #: client/src/components/setupGame/FieldNotes.tsx
 msgctxt "FieldNotes, th"
 msgid "Planting"
@@ -119438,6 +119491,11 @@ msgstr "Set the ones still open on the hosting service in one sitting, then rest
 msgctxt "invoice desk, a Sera record that names no invoice reference"
 msgid "No reference"
 msgstr "No reference"
+
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: where the applicant answers, from the visitor profile"
+msgid "You answer on your application's page, linked in the email we sent you."
+msgstr "You answer on your application's page, linked in the email we sent you."
 
 #: client/src/components/admin/PlayerCard.tsx
 msgctxt "PlayerCard, aria-label"
@@ -142608,6 +142666,11 @@ msgctxt "SeasonSummarySection, legend"
 msgid "In the picture"
 msgstr "In the picture"
 
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: the application is decided"
+msgid "This is decided, so its terms are closed."
+msgstr "This is decided, so its terms are closed."
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.quorum_fallback, choice on, label"
 msgid "On"
@@ -143513,6 +143576,11 @@ msgstr "You have 20 invitations nobody has used yet. Withdraw one you no longer 
 msgctxt "Bootstrap, p"
 msgid "It expires in an hour and works once. If it expires, come back to this page and run it again."
 msgstr "It expires in an hour and works once. If it expires, come back to this page and run it again."
+
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: link to the page where the applicant answers"
+msgid "Answer on your application's page"
+msgstr "Answer on your application's page"
 
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, this moon in and out: what came in"
@@ -149474,6 +149542,11 @@ msgctxt "the Tower, the record, an email whose words were not kept"
 msgid "Its words were not kept: essential mail is never kept, and other mail only for as long as the village's record setting says."
 msgstr "Its words were not kept: essential mail is never kept, and other mail only for as long as the village's record setting says."
 
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: one entry, the village's counter-offer"
+msgid "We offered"
+msgstr "We offered"
+
 #: client/src/components/hiddenMap/PinPanel.tsx
 msgctxt "hidden map, one place's details"
 msgid "Save the visit"
@@ -150272,6 +150345,11 @@ msgstr "One other person reported this too."
 msgctxt "server message: several places"
 msgid "That picture could not be read. Try another."
 msgstr "That picture could not be read. Try another."
+
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: no counter-offer yet"
+msgid "We have not offered different terms. Your proposal stands as you sent it."
+msgstr "We have not offered different terms. Your proposal stands as you sent it."
 
 #. placeholder {0}: dayWords(place.expectWeek)
 #: client/src/components/priorities/PlaceInLine.tsx
@@ -152338,6 +152416,11 @@ msgstr "Add to the agenda"
 msgctxt "game variable org.role_proposal_consent_roles, description"
 msgid "The roles whose holders are asked to consent or object when a member submits a role proposal for next season. Paste role ids from the org chart, separated by commas, or write anchor for every role seated in the anchor circle. A person holding several of them is asked once, and the member who proposes is never asked about their own proposal. Leave it empty and the holders of the circles the proposed roles sit in are asked. A holder of the power to place people in roles still records the adoption."
 msgstr "The roles whose holders are asked to consent or object when a member submits a role proposal for next season. Paste role ids from the org chart, separated by commas, or write anchor for every role seated in the anchor circle. A person holding several of them is asked once, and the member who proposes is never asked about their own proposal. Leave it empty and the holders of the circles the proposed roles sit in are asked. A holder of the power to place people in roles still records the adoption."
+
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: every changed setting accepted"
+msgid "Everything we changed is agreed."
+msgstr "Everything we changed is agreed."
 
 #: client/src/components/ProfileJourney.tsx
 msgctxt "ProfileJourney, h2"
@@ -157171,6 +157254,12 @@ msgstr "Set this run aside"
 msgctxt "game variable progression.unlock.stay.member_rate, choice none, label"
 msgid "Never by stage (role or badge only)"
 msgstr "Never by stage (role or badge only)"
+
+#. placeholder {0}: trail.onYou.length
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: how many changed settings wait for the applicant's answer"
+msgid "{0} waiting on you"
+msgstr "{0} waiting on you"
 
 #: client/src/components/admin/AdminQueueState.tsx
 msgctxt "admin queue state, error text when no message was given"
