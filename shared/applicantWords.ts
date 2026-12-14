@@ -410,7 +410,7 @@ export interface ApplicantMessages {
     /** The quiet "withdraw my application" button, with its confirm step (the lead, 27 Nov 2026). */
     withdraw: { button: string; ask: string; yes: string; keep: string; failed: string; /** The card's eyebrow once withdrawn (QA pass 1 read "FIRST REPLY"). */ step: string };
     /** "Erase my details" (the lead, 30 Nov 2026): asked once, then everything naming them goes. */
-    erase: { button: string; ask: string; yes: string; keep: string; failed: string };
+    erase: { button: string; ask: string; yes: string; keep: string; failed: string; /** How long backups keep an earlier copy (shared/backupRetention.ts), said only once that number is set. */ backups: (days: number) => string };
     /** What the circle raised in its consent round, naming nobody (the lead, 27 Nov 2026). */
     objections: { heading: string; line: string };
     /** The counter-offer block, in the application's own language (QA round 5: it showed English on a Spanish page). */
@@ -854,6 +854,7 @@ const en: ApplicantMessages = {
       yes: "Yes, erase them",
       keep: "Keep them",
       failed: "That didn't go through. Try again.",
+      backups: (days: number) => `Backups keep an earlier copy for up to ${days} days, then that goes too.`,
     },
     wait: {
       heading: "While you wait",
@@ -1271,6 +1272,8 @@ const es: ApplicantMessages = {
       yes: "Sí, bórrelos",
       keep: "Conservarlos",
       failed: "No se pudo completar. Inténtelo de nuevo.",
+      // needs-native-review: the backup sentence, 14 Dec 2026
+      backups: (days: number) => `Las copias de seguridad guardan una copia anterior hasta ${days} días, y después también se borra.`,
     },
     wait: {
       heading: "Mientras espera",
