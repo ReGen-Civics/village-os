@@ -26,7 +26,7 @@ describe("K34: a steward's description, read by the contract's rule", () => {
     const cases: Array<[unknown, string]> = [
       ["Write to sales@example.test", "CONTACT_DETAIL"],
       ["Call 555 123 4567 to reserve.", "CONTACT_DETAIL"],
-      ["Each​ comes built.", "HIDDEN_CHARACTER"],
+      ["Each\u200B comes built.", "HIDDEN_CHARACTER"],
       ["x".repeat(CATEGORY_DESCRIPTION_MAX + 1), "TOO_LONG"],
       [42, "EMPTY"],
     ];
