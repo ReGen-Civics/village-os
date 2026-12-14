@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { acceptAll } from "./tally";
-import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderVerified, needsAcknowledgement, personKeyOf, settingsProblems, shortlistCheck, unverifiedHolders } from "./checks";
+import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderReachable, holderVerified, needsAcknowledgement, personKeyOf, settingsProblems, shortlistCheck, unverifiedHolders } from "./checks";
 import { defaultCampaignSettings, emptyValueTable } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -408,6 +408,40 @@ describe("every person named on an offer is a verified person (K16) [SPEC-C84, C
   });
 });
 
+describe("a person nobody can reach is refused at Send (K33) [SPEC-C192 to C196]", () => {
+  type H = { ref: string; accountRef?: string | null; verifiedEmail?: boolean; hasAddress?: boolean };
+  const hh = (holders: H[]) => ({ seatKind: "household" as const, holders });
+  const parts = () => [role({ holderRef: "a", commitmentPct: 20 }), cash(20_000)];
+
+  it("a holder is reachable by an account, a confirmed address, or an address on file", () => {
+    for (const h of [{ ref: "a", accountRef: "acct-a", hasAddress: false }, { ref: "a", verifiedEmail: true, hasAddress: false }, { ref: "a", hasAddress: true }]) {
+      expect(holderReachable(h)).toBe(true);
+    }
+    for (const h of [{ ref: "a", hasAddress: false }, { ref: "a", accountRef: "", verifiedEmail: false, hasAddress: false }, { ref: "a", accountRef: null, hasAddress: false }]) {
+      expect(holderReachable(h)).toBe(false);
+    }
+  });
+
+  it("a caller that does not say whether there is an address refuses nobody", () => {
+    expect(holderReachable({ ref: "a" })).toBe(true);
+    expect(holderReachable({ ref: "a", accountRef: null, verifiedEmail: false })).toBe(true);
+    const o = offer(parts(), hh([{ ref: "a", accountRef: "acct-a" }, { ref: "b" }, { ref: "c", verifiedEmail: false }]));
+    expect(checkOffer(o, settings(), table()).refusals).toEqual([]);
+  });
+
+  it("refuses Send for each holder with no account, no confirmed address and no address on file, naming them", () => {
+    const o = offer(parts(), hh([{ ref: "a", accountRef: "acct-a", hasAddress: false }, { ref: "b", hasAddress: false }, { ref: "c", hasAddress: true }, { ref: "d", verifiedEmail: true, hasAddress: false }, { ref: "e", hasAddress: false }]));
+    const r = checkOffer(o, settings(), table()).refusals;
+    expect(r.map((x) => [x.code, x.ref])).toEqual([["HOLDER_UNREACHABLE", "b"], ["HOLDER_UNREACHABLE", "e"]]);
+    expect(r[0]!.votePath).toEqual(REFUSALS.HOLDER_UNREACHABLE);
+  });
+
+  it("an address on file still sends before it is confirmed (K16 timing holds)", () => {
+    const o = offer(parts(), hh([{ ref: "a", accountRef: "acct-a", hasAddress: true }, { ref: "b", verifiedEmail: false, hasAddress: true }]));
+    expect(checkOffer(o, settings(), table()).refusals).toEqual([]);
+  });
+});
+
 describe("a stated value counts for the person, an agreed value for the village (K19) [SPEC-C94 to C97]", () => {
   const tractor = (over: Record<string, unknown> = {}) => goods(0, { statedValueMinor: EUR(30_000), ...over });
 
@@ -500,3 +534,22 @@ describe("one person key for every door (K26, ADV on v1.2.8) [SPEC-C178 to C181]
   });
 });
 
+
+describe("a category's description, when there is one, passes the plain-text rule (K34) [SPEC-C208, C209]", () => {
+  const withDescription = (description: unknown) => {
+    const s = lotSettings();
+    return lotSettings({ categories: s.categories.map((c, i) => (i === 1 ? { ...c, description: description as string } : c)) });
+  };
+
+  it("a good description, an absent one and a null one leave the campaign whole", () => {
+    expect(settingsProblems(withDescription("Each comes with its condo built."))).toEqual([]);
+    expect(settingsProblems(withDescription(undefined))).toEqual([]);
+    expect(settingsProblems(withDescription(null))).toEqual([]);
+  });
+
+  it("a blank, hidden, contact or overlong description names the categories, and the campaign takes no offers", () => {
+    for (const bad of ["", "   ", "Built\u200Bcondo", "Call 8888 1234", "a".repeat(281)]) {
+      expect(settingsProblems(withDescription(bad)), JSON.stringify(bad)).toEqual(["categories"]);
+    }
+  });
+});
