@@ -1698,6 +1698,26 @@ describe("THE NEUTRAL AI NOTE ON A CARD (the lead, 8 Dec 2026)", () => {
     expect(container.querySelector('[data-gate-card="sa-m1"] [data-gate-note]')).toBeNull();
   });
 
+  it("with no village AI key of its own, the note says it is not available, and the stored rows still stand (the lead, note 106)", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    answers["/api/admin/open-proposals"] = () => json({ ...DESK, aiNote: true });
+    answers["/api/admin/open-proposals/op-p3/ai-note?role=r-ops"] = () => json({ ...NOTE, note: null, available: false });
+    answers["/api/admin/gate-cards/op-p3/comments"] = () => json({ comments: [] });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const thread = container.querySelector('[data-gate-card="op-p3"] [data-gate-comments="op-p3"]') as HTMLDetailsElement;
+    thread.open = true;
+    fireEvent(thread, new Event("toggle"));
+    const box = await waitFor(() => {
+      const b = thread.querySelector('[data-gate-note="op-p3"] [data-gate-note-unavailable]');
+      expect(b).not.toBeNull();
+      return b!;
+    });
+    expect(box.textContent).toContain("only the village's own AI key");
+    expect(thread.querySelector("[data-gate-note-none]")).toBeNull();
+    expect(thread.querySelector('[data-gate-note-row="op-p5"]')).not.toBeNull();
+  });
+
   it("where the route says no (the setting turned off since the board loaded), the comments stand alone", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
     answers["/api/admin/open-proposals"] = () => json({ ...DESK, aiNote: true });
