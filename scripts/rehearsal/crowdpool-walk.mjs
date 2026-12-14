@@ -461,6 +461,42 @@ async function refusedClear(ctx, who, call, agreement, valueMinor) {
   return { part: part.id, sent: valueMinor, status: r.status, codes: codesOf(r), kept, valueVersion: after.valueVersion };
 }
 
+/**
+ * K41 c and d: whether a delivery's history (FLOW's `earlierMoneyIn`, oldest first) holds exactly these ended records,
+ * each `[money_in id, how it ended]`, in this order. Pure.
+ */
+export function historyHolds(earlier, want) {
+  const got = Array.isArray(earlier) ? earlier : [];
+  return got.length === want.length && want.every(([id, status], i) => got[i]?.id === id && got[i]?.status === status);
+}
+
+/** K41: money_in's own status for a record, read from the scratch schema, waited for up to `ms` when `want` is given. */
+async function moneyInStatus(ctx, id, want = null, ms = 6000) {
+  const until = Date.now() + ms;
+  for (;;) {
+    const rows = id ? await q(ctx, "SELECT status FROM money_in WHERE id = ?", [id]).catch(() => []) : [];
+    const status = rows[0]?.status ?? null;
+    if (want === null || status === want || Date.now() >= until) return status;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
+/** One delivery as the stewards' list serves it (FLOW's `StewardDelivery`). */
+async function deliveryRow(ctx, offerId, deliveryId) {
+  return (await deliveriesOf(ctx, offerId)).list.find((d) => d.id === deliveryId) ?? null;
+}
+
+/**
+ * K41 c: money_in's decline asks for a person holding both crowdpool.manage (the route's gate) and cash.pay (the
+ * record's sign-off list), never the recorder or the person. The rehearsal's cast splits the two (Sol records, Tess
+ * signs off), so the admin seats Tess in the stewards' role for the press and takes her out again, as `secondKeyAs`
+ * does when it must. Returns the role route's status.
+ */
+async function seatSigner(ctx, action, v = ctx.v) {
+  if (!v.roles?.steward) return null;
+  return (await caller(v.base, 231)("POST", `/api/admin/roles/${encodeURIComponent(v.roles.steward)}/holders`, { userId: v.people.signer.id, action }, v.people.admin.token)).status;
+}
+
 /** The campaign as a signed-in member reads it (the public projection behind the gate). */
 async function publicRead(ctx, token, v = ctx.v) {
   return caller(v.base, 206)("GET", R.village(ctx.slug), undefined, token);
@@ -1451,6 +1487,25 @@ async function journeyD(ctx) {
       return { evidence: { codes: codesOf(r), lot: target.id } };
     });
 
+    // K41 (a): a core part is never agreed at 0, in any state; one worth nothing is taken out with the person.
+    await j.step("agreeing 0 on a core part before acceptance is refused (K41 a)", { expected: "the steward's agreement of 0 for the mixed offer's equipment, a core part still waiting for a value on a sent offer, answers 409 VALUE_ZERO_CORE_PART; the part stays unvalued and no value letter goes out", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts valueWriteRefusal; server/repos/crowdpoolOffers.ts VALUE_NONZERO_CORE", independent: true }, async () => {
+      expect(ctx.offers.mixed, "no mixed offer was sent");
+      const id = encodeURIComponent(ctx.offers.mixed);
+      const offer = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? {};
+      const part = (offer.parts ?? []).find((p) => p.id === "e1");
+      expect(offer.state === "submitted" && part && part.addOn == null && part.agreedValueMinor == null, "the equipment is not a core part waiting for a value on a sent offer", { state: offer.state ?? null, addOn: part?.addOn ?? null, agreed: part?.agreedValueMinor ?? null });
+      const before = lettersOf(mailTo(ctx.v.outbox, ctx.people.mixed.email), "value-changed").length;
+      const r = await call("POST", R.admin.agree(id, "e1"), { valueMinor: 0 }, st.token);
+      const now = ((await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer?.parts ?? []).find((p) => p.id === "e1") ?? null;
+      // A 0 that landed is cleared at once (allowed before acceptance), so the shortlist below meets the part as it was.
+      const undone = now?.agreedValueMinor === 0 ? (await call("POST", R.admin.agree(id, "e1"), { valueMinor: null }, st.token)).status : null;
+      const letters = await lettersTo(ctx.v, ctx.people.mixed.email, "value-changed", { atLeast: before + 1, ms: 3000 });
+      expect(r.status === 409 && codesOf(r).includes("VALUE_ZERO_CORE_PART"), "a core part was agreed at 0", { status: r.status, codes: codesOf(r), agreed: now?.agreedValueMinor ?? null, undone });
+      expect(now && now.agreedValueMinor == null, "the refused 0 changed the part", { agreed: now?.agreedValueMinor ?? null });
+      expect(letters.length === before, "a value letter went out for a refused 0", { before, after: letters.length });
+      return { evidence: { status: r.status, codes: codesOf(r), agreed: now?.agreedValueMinor ?? null } };
+    });
+
     await j.step("an offer whose equipment waits for a value stays off the shortlist until the steward agrees one (K19)", { expected: "409 VALUE_NOT_AGREED naming the equipment part; the steward agrees it at what the person stated", route: "POST /api/admin/crowdpool/offers/:id/move; POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts refuseShortlist and the agree route", independent: true }, async () => {
       expect(ctx.offers.mixed, "no mixed offer was sent");
       const r = await move(ctx, ctx.offers.mixed, "shortlisted", {});
@@ -2088,6 +2143,104 @@ async function journeyBAfter(ctx) {
       return { evidence: { waiting: "LEASE_UNITS_SHORT", lotId, held, needUnits } };
     });
 
+    // K41 (d), then (c), on the second cash instalment: the person's "not mine" on a fresh record, the delivery recorded
+    // again, a sign-off holder's decline of that record, recorded once more, and the third record issues once.
+    const cash2 = () => (ctx.b.deliveries ?? []).find((x) => x.kind === "cash" && x.id !== ctx.b.cashDelivery?.id) ?? null;
+    const secondArrived = civil(Date.now() - DAY);
+    await j.step("the person says 'This is not my payment' on a fresh record, on the status page (K41 d)", { expected: "the steward records the second cash instalment; beside the person's yes on their status page stands 'This is not my payment'; pressed and sent, money_in reads the record disowned and the page no longer asks the person's yes for it", surface: "page /crowdpool/offer status", lane: "MEMBER", file: "client/src/components/crowdpool/NotMineDoor.tsx (data-not-mine, data-not-mine-send); ECON server/routes/crowdpoolMoneyIn.ts POST /api/crowdpool/money-in/not-mine", shot: true, independent: true }, async (page) => {
+      const d = cash2();
+      expect(d, "no second cash instalment to record", { kinds: (ctx.b.deliveries ?? []).map((x) => x.kind) });
+      ctx.b.k41 = { delivery: d.id, units0: await unitsOf() };
+      const rec = await call("POST", R.admin.delivery(encodeURIComponent(d.id), "confirm"), { receivedOn: secondArrived, channel: "bank" }, steward.token);
+      ctx.b.k41.first = (await deliveryRow(ctx, ctx.offers.mixed, d.id))?.moneyInId ?? null;
+      expect(rec.status < 300 && ctx.b.k41.first, "the steward could not record the second instalment", { status: rec.status, codes: codesOf(rec), moneyInId: ctx.b.k41.first });
+      await j.goto(PAGES.status(ctx.offers.mixed));
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+      const row = page.locator(`[data-delivery="${d.id}"]`).first();
+      const door = row.locator("[data-not-mine]").first();
+      await door.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+      const asked = (await row.locator("[data-money-in-yes]").count()) > 0;
+      expect(asked && (await door.count()) > 0, "no 'This is not my payment' beside the person's yes on the fresh record", { asked, main: squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300) });
+      await door.scrollIntoViewIfNeeded().catch(() => {});
+      await door.click();
+      const send = row.locator("[data-not-mine-send]").first();
+      await send.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+      expect((await send.count()) > 0, "the door asked nothing and offered no way to send");
+      await row.locator("[data-not-mine-reason]").first().fill("Not my payment (walk K41 d, TEST DATA)").catch(() => {});
+      await send.click();
+      const status = await moneyInStatus(ctx, ctx.b.k41.first, "disowned");
+      await j.goto(PAGES.status(ctx.offers.mixed));
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+      const stillAsked = await page.locator(`[data-delivery="${d.id}"] [data-money-in-yes]`).count();
+      expect(status === "disowned", "money_in does not read the record disowned after the person sent 'not mine'", { status, record: ctx.b.k41.first });
+      expect(stillAsked === 0, "the page still asks the person's yes for a record they disowned", { stillAsked });
+      return { evidence: { delivery: d.id, record: ctx.b.k41.first, status } };
+    });
+
+    await j.step("a disowned record's delivery is recorded again, the disowned record kept in its history (K41 d)", { expected: "the steward records the instalment again: a new money_in record, and the stewards' list keeps the disowned one in earlierMoneyIn", route: "POST /api/admin/crowdpool/deliveries/:id/confirm; GET /api/admin/crowdpool/campaigns/:id/deliveries", lane: "FLOW", file: "server/lib/crowdpoolDelivery.ts mayRecordAgain, reopenDelivery; server/repos/flowStore.ts earlierMoneyIn", independent: true }, async () => {
+      const k = ctx.b.k41;
+      expect(k?.first, "the instalment was never recorded, so nothing was disowned");
+      // When the page did not disown it, the person's own door through ECON's route does, so recording again is still walked.
+      let byRoute = null;
+      if ((await moneyInStatus(ctx, k.first)) !== "disowned") {
+        const fp = await fingerprintFor(ctx, who, ctx.offers.mixed, { id: k.delivery, moneyInId: k.first });
+        const r = await call("POST", "/api/crowdpool/money-in/not-mine", { fingerprint: fp.fingerprint, reason: "Not my payment (walk K41 d, TEST DATA)" }, who.token);
+        byRoute = { status: r.status, codes: codesOf(r), shown: fp.shown };
+      }
+      const ended = await moneyInStatus(ctx, k.first, "disowned");
+      expect(ended === "disowned", "the record is not disowned, so recording it again cannot be shown", { status: ended, byRoute });
+      const again = await call("POST", R.admin.delivery(encodeURIComponent(k.delivery), "confirm"), { receivedOn: secondArrived, channel: "bank" }, steward.token);
+      const row = await deliveryRow(ctx, ctx.offers.mixed, k.delivery);
+      k.second = row?.moneyInId && row.moneyInId !== k.first ? row.moneyInId : null;
+      expect(again.status < 300 && k.second, "the delivery could not be recorded again after its record was disowned", { status: again.status, codes: codesOf(again), moneyInId: row?.moneyInId ?? null, first: k.first });
+      expect(historyHolds(row.earlierMoneyIn, [[k.first, "disowned"]]), "the disowned record is not kept in the delivery's history", { earlierMoneyIn: row.earlierMoneyIn ?? null });
+      return { evidence: { first: k.first, second: k.second, earlierMoneyIn: row.earlierMoneyIn, byRoute } };
+    });
+
+    await j.step("a declined record's delivery is recorded again, and the new record issues once (K41 c)", { expected: "the person says yes to the new record; a sign-off holder declines it with a reason (Tess, seated as a steward for the press: the decline asks crowdpool.manage and cash.pay); the steward records the instalment again; the person says yes and the second key lands; the units rise by exactly the instalment at the rate, once, a second issue press adding nothing; earlierMoneyIn holds the disowned record, then the declined one", route: "POST /api/admin/crowdpool/money-in/:id/decline; POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key,issue}; POST /api/crowdpool/deliveries/:id/yes", lane: "FLOW", file: "server/lib/crowdpoolDelivery.ts (recorded again); ECON server/routes/crowdpoolMoneyIn.ts decline, server/lib/moneyIn.ts declineMoneyIn", independent: true }, async () => {
+      const k = ctx.b.k41;
+      expect(k?.second, "the instalment was not recorded again after the disown, so there is no record to decline");
+      const id = encodeURIComponent(k.delivery);
+      const fp2 = await fingerprintFor(ctx, who, ctx.offers.mixed, { id: k.delivery, moneyInId: k.second });
+      const yes2 = await call("POST", R.yes(id), { fingerprint: fp2.fingerprint }, who.token);
+      expect(yes2.status < 300, "the person's yes to the record made after the disown was refused", { status: yes2.status, codes: codesOf(yes2), shown: fp2.shown });
+      const seated = await seatSigner(ctx, "add");
+      let dec = null;
+      let unseated = null;
+      try {
+        dec = await call("POST", `/api/admin/crowdpool/money-in/${encodeURIComponent(k.second)}/decline`, { reason: "The bank returned it (walk K41 c, TEST DATA)." }, ctx.people.signer.token);
+      } finally {
+        unseated = await seatSigner(ctx, "remove");
+      }
+      const declined = await moneyInStatus(ctx, k.second, "declined");
+      expect(dec.status < 300 && declined === "declined", "the sign-off holder could not decline the record", { status: dec.status, body: dec.json ?? dec.text.slice(0, 160), moneyIn: declined, seated, unseated });
+      const unitsBefore = await unitsOf();
+      const again = await call("POST", R.admin.delivery(id, "confirm"), { receivedOn: secondArrived, channel: "bank" }, steward.token);
+      const row = await deliveryRow(ctx, ctx.offers.mixed, k.delivery);
+      k.third = row?.moneyInId && ![k.first, k.second].includes(row.moneyInId) ? row.moneyInId : null;
+      expect(again.status < 300 && k.third, "the delivery could not be recorded again after its record was declined", { status: again.status, codes: codesOf(again), moneyInId: row?.moneyInId ?? null });
+      const fp3 = await fingerprintFor(ctx, who, ctx.offers.mixed, { id: k.delivery, moneyInId: k.third });
+      const yes3 = await call("POST", R.yes(id), { fingerprint: fp3.fingerprint }, who.token);
+      expect(yes3.status < 300, "the person's yes to the third record was refused", { status: yes3.status, codes: codesOf(yes3) });
+      const key = await secondKeyAs(ctx, k.delivery);
+      expect(key.r.status < 300, "the second key on the third record was refused", { status: key.r.status, codes: codesOf(key.r), honest: key.honest, fallback: key.fallback });
+      const want = (ctx.b.cashMinor / 2 / 100) * (ctx.v.settings?.tokensPerUnit ?? 1);
+      let issued = await unitsOf();
+      let pressedIssue = false;
+      if (Number(issued) - Number(unitsBefore) !== want) {
+        await call("POST", R.admin.delivery(id, "issue"), {}, steward.token);
+        pressedIssue = true;
+        issued = await unitsOf();
+      }
+      const extra = await call("POST", R.admin.delivery(id, "issue"), {}, steward.token);
+      const after = await unitsOf();
+      const last = await deliveryRow(ctx, ctx.offers.mixed, k.delivery);
+      expect(Number(unitsBefore) === Number(k.units0), "a disowned or declined record issued units", { units0: k.units0, beforeThird: unitsBefore });
+      expect(Number(issued) - Number(unitsBefore) === want && Number(after) === Number(issued), "the record made after the decline did not issue exactly once", { before: unitsBefore, afterKey: issued, afterSecondIssuePress: after, want, pressedIssue, extraPress: extra.status });
+      expect(historyHolds(last?.earlierMoneyIn, [[k.first, "disowned"], [k.second, "declined"]]), "the delivery's history does not keep both ended records, in order", { earlierMoneyIn: last?.earlierMoneyIn ?? null });
+      return { evidence: { records: [k.first, k.second, k.third], third: await moneyInStatus(ctx, k.third), units: { before: unitsBefore, after }, earlierMoneyIn: last.earlierMoneyIn, seated, unseated } };
+    });
+
     // K35 (b) and FLOW's add-on letter (5eae769b): last in B, so the added part never changes the deliveries B counted.
     const addOn = { id: "e2", minor: 500_000 };
     const addOnPart = async () => ((await call("GET", R.admin.offer(encodeURIComponent(ctx.offers.mixed)), undefined, ctx.people.steward.token)).json?.offer?.parts ?? []).find((p) => p.id === addOn.id) ?? null;
@@ -2099,6 +2252,19 @@ async function journeyBAfter(ctx) {
       const part = await addOnPart();
       expect(r.status === 409 && codesOf(r).includes("VALUE_NOT_AGREED") && part?.addOn === "pending", "an add-on with no agreed value was accepted", { status: r.status, codes: codesOf(r), addOn: part?.addOn ?? null, agreed: part?.agreedValueMinor ?? null });
       return { evidence: { status: r.status, codes: codesOf(r) } };
+    });
+
+    // K41 (a): an add-on may be valued 0 while it waits; it is then declined, never accepted at 0.
+    await j.step("an add-on valued 0 waits, and is never accepted at 0 (K41 a)", { expected: "the steward values the waiting add-on at 0, which it may while it waits; accepting it then answers 409 VALUE_ZERO_ADD_ON and it stays pending", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts addOnAcceptRefusal (VALUE_ZERO_ADD_ON)", independent: true }, async () => {
+      expect(ctx.b.addOn, "no add-on was made, so none can be valued at 0");
+      const id = encodeURIComponent(ctx.offers.mixed);
+      const zero = await call("POST", R.admin.agree(id, addOn.id), { valueMinor: 0 }, ctx.people.steward.token);
+      const valued = await addOnPart();
+      expect(zero.status < 300 && valued?.addOn === "pending" && valued?.agreedValueMinor === 0, "the waiting add-on could not be valued at 0, so accepting it at 0 cannot be shown", { status: zero.status, codes: codesOf(zero), addOn: valued?.addOn ?? null, agreed: valued?.agreedValueMinor ?? null });
+      const r = await call("POST", R.admin.agree(id, addOn.id), { addOn: "accepted" }, ctx.people.steward.token);
+      const part = await addOnPart();
+      expect(r.status === 409 && codesOf(r).includes("VALUE_ZERO_ADD_ON") && part?.addOn === "pending", "an add-on valued 0 was accepted, or refused for another reason", { status: r.status, codes: codesOf(r), addOn: part?.addOn ?? null, agreed: part?.agreedValueMinor ?? null });
+      return { evidence: { valuedAt: valued.agreedValueMinor, status: r.status, codes: codesOf(r), addOn: part.addOn } };
     });
 
     await j.step("valued, the add-on is accepted and the person gets a letter about it (K35 b, FLOW 5eae769b)", { expected: "the steward agrees its value at the figure stated, accepts it, the part reads accepted, and a crowdpool.add-on-answered letter reaches the person", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "FLOW", file: "server/lib/crowdpoolMail.ts add-on-answered (5eae769b); ENGINE's add-on-answered act" }, async () => {
