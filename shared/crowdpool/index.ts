@@ -11,3 +11,4 @@ export * from "./tokens";
 export * from "./share";
 export * from "./lots";
 export * from "./digits";
+export * from "./plainText";
