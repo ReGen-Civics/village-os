@@ -74,6 +74,15 @@ const conn = {
       rec.partLinks[partId] = { ...link, pendingValueMinor: null, pendingBy: null };
       return [{ affectedRows: 1 }, []];
     }
+    if (/^UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = \?/.test(sql)) {
+      // A proposal waiting for a second key, as its WHERE answers: never cash, VALUE_OPEN.
+      const [v, by, offerId, partId] = args as [number, string, string, string];
+      const rec = mem.offers.get(offerId);
+      const p = rec?.offer.parts.find((x: OfferPart) => x.id === partId);
+      if (!p || p.kind === "cash" || (inTier(rec.offer.state, "confirmed") && p.addOn !== "pending")) return [{ affectedRows: 0 }, []];
+      rec.partLinks = { ...rec.partLinks, [partId]: { ...(rec.partLinks?.[partId] ?? {}), pendingValueMinor: v, pendingBy: by } };
+      return [{ affectedRows: 1 }, []];
+    }
     if (/^UPDATE `crowdpool_offer_parts` SET `add_on`/.test(sql)) {
       const [answer, , , offerId, partId] = args as [string, string, Date, string, string];
       const p = mem.offers.get(offerId)?.offer.parts.find((x: OfferPart) => x.id === partId);
@@ -134,6 +143,7 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
     },
     agreePartValueIf: (_db: unknown, id: string, partId: string, v: number | null, by: string, refuse: any, now: Date) => thenCommit(m.agreePartValueIf(conn, id, partId, v, by, refuse, now, lockedRead)),
     secondKeyPartValueIf: (_db: unknown, id: string, partId: string, v: number, by: string, refuse: any, now: Date) => thenCommit(m.secondKeyPartValueIf(conn, id, partId, v, by, refuse, now, lockedRead)),
+    proposePartValue: (_db: unknown, id: string, partId: string, v: number, by: string) => m.proposePartValue(conn, id, partId, v, by),
   };
 });
 
@@ -900,6 +910,13 @@ describe("K41 a: a core part is never agreed at 0, and an add-on is never accept
     expect(g1Now()).toBe(800000);
     expect((await call("POST", AGREE("g1"), "u-steward", { valueMinor: 1 })).status).toBe(200);
     expect(g1Now()).toBe(1);
+  });
+
+  it("a proposal that is no 0 lands and waits for its key (the stand-in answers it as the store would)", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({ state: "waitlisted" }, [r2])));
+    const r = await call("POST", AGREE("r2"), "u-steward", { valueMinor: 300000 });
+    expect([r.status, r.body.secondKeyNeeded]).toEqual([202, true]);
+    expect(mem.offers.get(OFFER_ID).partLinks.r2).toMatchObject({ pendingValueMinor: 300000, pendingBy: "u-steward" });
   });
 
   it("a 0 for a core role is refused as a proposal, as a second key under the lock, and by the store", async () => {
