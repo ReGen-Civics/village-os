@@ -480,6 +480,12 @@ msgstr "El número de lugares está en blanco."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: an offer's check (K33)"
+msgid "Someone named on it has no account and no address, so nobody can send them the link and they can never confirm."
+msgstr "Alguien nombrado en ella no tiene cuenta ni dirección, así que nadie puede enviarle el enlace y nunca podrá confirmar."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: an offer's check"
 msgid "It ranks more lots than the campaign allows, or one lot twice."
 msgstr "Elige más lotes de los que la campaña permite, o un mismo lote dos veces."
@@ -4290,6 +4296,12 @@ msgstr "Preseleccionada"
 msgctxt "the Store, Crowdpool: a section"
 msgid "Settings and targets"
 msgstr "Ajustes y metas"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: the lot first come gives an offer that ranked none (K33)"
+msgid "{0}, assigned the first free lot (they ranked none)"
+msgstr "{0}, se le asignó el primer lote libre (no ordenó ninguno)"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx

@@ -96,6 +96,7 @@ export function useCrowdpoolWords(currency: string) {
     CASH_ONLY: t({ message: "It brings cash and nothing else. Every co-founder brings a role; cash alone goes to the investor route.", context: "the Store, Crowdpool: an offer's check" }),
     CASH_NEEDS_ROLE: t({ message: "It brings cash with no role. Cash comes with a role here; cash alone goes to the investor route.", context: "the Store, Crowdpool: an offer's check" }),
     HOLDER_UNVERIFIED: t({ message: "Someone named on it has not confirmed their address yet, so no steward answers it until they do.", context: "the Store, Crowdpool: an offer's check (K16)" }),
+    HOLDER_UNREACHABLE: t({ message: "Someone named on it has no account and no address, so nobody can send them the link and they can never confirm.", context: "the Store, Crowdpool: an offer's check (K33)" }),
     VALUE_NOT_AGREED: t({ message: "A part still awaits a steward's valuation.", context: "the Store, Crowdpool: an offer's check (K19)" }),
     ROLE_TOO_SMALL: t({ message: "A role here commits at least 10% of the time, and at most all of it.", context: "the Store, Crowdpool: an offer's check (K12)" }),
     VALUE_ABOVE_CAP: t({ message: "A part's value is above the most one part may count for.", context: "the Store, Crowdpool: an offer's check (K10)" }),

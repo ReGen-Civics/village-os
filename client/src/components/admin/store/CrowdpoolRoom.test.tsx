@@ -504,6 +504,20 @@ describe("ROOM-5: accept all", () => {
     room(board, "shortlist");
     expect(document.querySelector('[data-crowdpool-to-accept-offer="o3"]')!.getAttribute("data-planned-lot")).toBe(planned.lotId);
   });
+  it("v1.2.12 (K33): an offer that ranked no lot is given its category's first free lot, and the preview says so", () => {
+    const b = fixtureBoardOpen();
+    const offers = b.offers.map((o) => (o.id === "o3" && o.place.kind === "lot" ? { ...o, state: "shortlisted" as const, place: { ...o.place, preferredLotIds: [] } } : o));
+    const board = { ...b, offers };
+    const v = acceptAll(offers, board.settings, board.table);
+    expect(v.ok).toBe(true);
+    const planned = v.plannedLots.find((p) => p.offerId === "o3")!;
+    expect(planned.rank).toBe(0);
+    room(board, "shortlist");
+    const line = document.querySelector('[data-crowdpool-to-accept-offer="o3"]')!;
+    expect(line.getAttribute("data-planned-lot")).toBe(planned.lotId);
+    expect(line.textContent).toContain("assigned the first free lot (they ranked none)");
+    expect(line.textContent).not.toContain("their choice 0");
+  });
   it("the press sends the preview's own list as expect", async () => {
     const b = fixtureBoardOpen();
     const v = acceptAll(b.offers, b.settings, b.table);
@@ -902,6 +916,15 @@ describe("v1.2.2 on the offers: K16, K10, K18", () => {
     expect(card("o1", plan("2027-03-01")).querySelector('[data-crowdpool-refusal="PART_TOO_LONG"]')).toBeNull();
     cleanup();
     expect(card("o1", plan("2026-11-01")).querySelector('[data-crowdpool-refusal="PART_TOO_LONG"]')).toBeTruthy();
+  });
+  it("K33: a person named with no account and no address is refused in words, since they can never confirm", () => {
+    const unreachable = withOffer(fixtureBoard(), "o10", (o) => ({ ...o, holders: o.holders.map((h) => (h.ref === "h2" ? { ...h, hasAddress: false } : h)) }));
+    const refused = card("o10", unreachable).querySelector('[data-crowdpool-refusal="HOLDER_UNREACHABLE"]');
+    expect(refused!.textContent).toBe("Someone named on it has no account and no address, so nobody can send them the link and they can never confirm.");
+    cleanup();
+    // An address on file, confirmed or not, reaches them: the offer waits on K16 alone.
+    const reachable = withOffer(fixtureBoard(), "o10", (o) => ({ ...o, holders: o.holders.map((h) => (h.ref === "h2" ? { ...h, hasAddress: true } : h)) }));
+    expect(card("o10", reachable).querySelector('[data-crowdpool-refusal="HOLDER_UNREACHABLE"]')).toBeNull();
   });
   it("K16: a holder not yet verified is named, and nobody shortlists the offer", () => {
     const o10 = card("o10");

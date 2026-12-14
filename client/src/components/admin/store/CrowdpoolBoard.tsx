@@ -533,7 +533,10 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
                   <li key={id} className="text-sm text-foreground" data-crowdpool-to-accept-offer={id} data-planned-lot={planned?.lotId ?? ""}>
                     {namesOf(board, id, w)}
                     {planned
-                      ? ` · ${t({ message: `${lotLabel(board, planned.lotId)}, their choice ${planned.rank}, by first come`, context: "the Store, Crowdpool: the lot first come gives an offer" })}`
+                      ? // v1.2.12 (K33): rank 0 is an offer that ranked no lot, given its category's first free lot.
+                        planned.rank === 0
+                        ? ` · ${t({ message: `${lotLabel(board, planned.lotId)}, assigned the first free lot (they ranked none)`, context: "the Store, Crowdpool: the lot first come gives an offer that ranked none (K33)" })}`
+                        : ` · ${t({ message: `${lotLabel(board, planned.lotId)}, their choice ${planned.rank}, by first come`, context: "the Store, Crowdpool: the lot first come gives an offer" })}`
                       : o.place.kind === "lot" && o.place.assignedLotId
                         ? ` · ${lotLabel(board, o.place.assignedLotId)}`
                         : ""}
