@@ -682,6 +682,12 @@ export const crowdpoolApi = {
   /** E1: the person's own yes to a money-in record, by the fingerprint they were shown (ENGINE over FLOW's `personSaysYes`). */
   deliveryYes: (deliveryId: string, fingerprint: string) => call<{ id: string }>(`/deliveries/${enc(deliveryId)}/yes`, { method: "POST", body: { fingerprint } }),
   /**
+   * K41 d: the person's own "this is not my payment", by the same fingerprint (ECON's door, #2500 `1731e0bb`). A blank
+   * reason is left out, and ECON writes "not mine".
+   */
+  notMine: (fingerprint: string, reason: string) =>
+    call<{ ok: true; duplicate: boolean; status: string }>("/money-in/not-mine", { method: "POST", body: reason ? { fingerprint, reason } : { fingerprint } }),
+  /**
    * II.18 and X4: the membership signature (ECON, #2500, wt/crowdpool-econ-voice 9bea694d). GET answers
    * `{ signed, agreement: { version, url } | null }`; POST `/sign` with `{ version }` answers the same plus `duplicate`,
    * or 409 `letter_changed` with the letter as it stands now. Signed out: 401 `auth_required`.

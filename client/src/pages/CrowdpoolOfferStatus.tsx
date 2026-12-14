@@ -25,6 +25,7 @@ import { crowdpoolApi, type ApiResult, type DeliveryRecord, type MembershipRead,
 import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
 import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/crowdpool/Cofounder";
+import { DISOWNED_HOLD, DisownedLine, NotMineDoor } from "@/components/crowdpool/NotMineDoor";
 import OfferSummary, { NameField, partTitle } from "@/components/crowdpool/OfferSummary";
 import { moneyMinor, moneyNeeded, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
@@ -71,6 +72,8 @@ export default function CrowdpoolOfferStatus() {
   const [busy, setBusy] = useState(false);
   const [askWithdraw, setAskWithdraw] = useState(false);
   const [actError, setActError] = useState<string | null>(null);
+  // K41 d: the not-mine door's answer, said in the delivery plan: the re-read takes the door away with its record.
+  const [notMineSaid, setNotMineSaid] = useState<string | null>(null);
   // K36 a: the check a refused confirm named, said until the next press when the offer read again does not show it.
   const [serverWait, setServerWait] = useState<ConfirmWait | null>(null);
   // Walk 3 W24: the agreement version the person ticked as read; a new version unticks it.
@@ -155,6 +158,7 @@ export default function CrowdpoolOfferStatus() {
   const act = async (run: () => Promise<ApiResult<unknown>>) => {
     setBusy(true);
     setActError(null);
+    setNotMineSaid(null);
     setServerWait(null);
     try {
       const r = await run();
@@ -242,8 +246,19 @@ export default function CrowdpoolOfferStatus() {
                           <button type="button" className={`${BTN_NOTICE} justify-self-start`} disabled={busy} onClick={() => void act(() => crowdpoolApi.deliveryYes(d.id, d.moneyIn!.fingerprint))} data-money-in-yes-button="">
                             {t({ message: "Yes, that is my payment", context: "crowdpool status: the person's yes, E1" })}
                           </button>
+                          {/* K41 d: the other answer, by the same fingerprint; its sentence shows below the plan. */}
+                          <NotMineDoor
+                            fingerprint={d.moneyIn.fingerprint}
+                            disabled={busy}
+                            onAnswer={(a) => {
+                              setActError(null);
+                              setNotMineSaid(a.said);
+                              if (a.reread) setAttempt((n) => n + 1);
+                            }}
+                          />
                         </span>
                       )}
+                      <DisownedLine holds={d.holds} />
                     </span>
                     {(st === "due" || st === "behind") && (
                       <button type="button" className={BTN_NOTICE} disabled={busy} onClick={() => void act(() => crowdpoolApi.saidDelivered(d.id))}>
@@ -486,7 +501,8 @@ export default function CrowdpoolOfferStatus() {
                 const stateOf = (d: DeliveryRecord) => deliveryState({ ...d, issueHeld: d.held }, today, settings.behindAfterDays);
                 const value = g.part !== null ? partValue(g.part, settings, read.table).valueMinor : null;
                 // Walk 3 W26: the rows waiting on the person stay open; the rest fold under the part's one line.
-                const waiting = g.rows.filter((d) => stateOf(d) === "due" || stateOf(d) === "behind" || d.moneyIn?.awaitingYes === true);
+                // K41 d: a record the person disowned stays open too, saying so, until a steward records it again.
+                const waiting = g.rows.filter((d) => stateOf(d) === "due" || stateOf(d) === "behind" || d.moneyIn?.awaitingYes === true || d.holds.includes(DISOWNED_HOLD));
                 const folded = g.rows.filter((d) => !waiting.includes(d));
                 const count = g.rows.length;
                 const from = villageDay(g.rows[0].dueOn) ?? g.rows[0].dueOn;
@@ -523,6 +539,11 @@ export default function CrowdpoolOfferStatus() {
                 );
               })}
             </ul>
+            {notMineSaid && (
+              <p className={`${NOTE} mt-3`} role="alert" data-not-mine-said="">
+                {notMineSaid}
+              </p>
+            )}
             <p className={`${HINT} mt-3`}>{t({ message: "If a part runs late, a steward gets in touch to talk it through. Nothing about your place changes before that talk.", context: "crowdpool status: what behind means, research REC-35" })}</p>
           </section>
         )}

@@ -40,6 +40,8 @@ let payload: CampaignRead;
 let mine: EngineOffer[] = [];
 /** ENGINE's holder view (REC-17): the offers others made that name the reader; null answers 401 as for a signed-out reader. */
 let named: unknown[] | null = [];
+/** ECON's answer to the person's "not mine" (K41 d). */
+let notMineReply: { status: number; body: unknown } = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
 const posted: string[] = [];
 /** The gate ENGINE answers with (R32); null: no route, so the page keeps its own record. */
 let gate: EngineGate | null = null;
@@ -56,6 +58,7 @@ beforeEach(() => {
   serve(fixtureEngineCampaign());
   mine = [];
   named = [];
+  notMineReply = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
   posted.length = 0;
   gate = null;
   acknowledged.length = 0;
@@ -76,6 +79,10 @@ beforeEach(() => {
       if (url === "/api/crowdpool/village/test-campaign") return json(raw);
       if (url === "/api/crowdpool/village/test-campaign/mine") return json({ offers: mine });
       if (url === "/api/crowdpool/village/test-campaign/named") return named === null ? new Response(JSON.stringify({ error: "SIGN_IN_FIRST" }), { status: 401 }) : json({ offers: named });
+      if (url === "/api/crowdpool/money-in/not-mine" && init?.method === "POST") {
+        posted.push(`POST ${url} ${init.body ?? ""}`);
+        return new Response(JSON.stringify(notMineReply.body), { status: notMineReply.status, headers: { "Content-Type": "application/json" } });
+      }
       if (url.startsWith("/api/crowdpool/deliveries/") && init?.method === "POST") {
         posted.push(`POST ${url} ${init.body ?? ""}`);
         return json({ ok: true });
@@ -363,6 +370,30 @@ describe("the offers others made that name the reader (REC-17)", () => {
     parts: [cashPart],
     deliveries: [{ id: "d-sam", partId: "c-sam", kind: "cash", dueOn: "2026-12-01", valueMinor: 2_000_000, saidDelivered: true, confirmed: false, paused: false, tokenUnits: null, holds: [], issued: false, held: false, receivedOn: "2026-12-10", issuedAt: null, moneyIn: { fingerprint: "MI-SAM1", awaitingYes: true } }],
     ...over,
+  });
+
+  it("K41 d: beside the partner's yes, says it is not their payment by the same fingerprint, then the row says so", async () => {
+    named = [view()];
+    await open();
+    await waitFor(() => expect(q("[data-money-in-yes] [data-not-mine]")).not.toBeNull());
+    const after = view();
+    named = [{ ...after, deliveries: [{ ...(after.deliveries as Record<string, unknown>[])[0], holds: ["disowned"], moneyIn: null }] }];
+    fireEvent.click(q("[data-not-mine]") as HTMLElement);
+    fireEvent.click(q("[data-not-mine-send]") as HTMLElement);
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/money-in/not-mine {"fingerprint":"MI-SAM1"}'));
+    await waitFor(() => expect(q('[data-named-delivery="d-sam"] [data-delivery-disowned]')).not.toBeNull());
+    expect(q("[data-money-in-yes]")).toBeNull();
+    expect(q("[data-named-not-mine-said]")).toBeNull();
+  });
+
+  it("K41 d: a refusal on the partner's view is said in the view, with its next step", async () => {
+    notMineReply = { status: 409, body: { error: "wrong_state" } };
+    named = [view()];
+    await open();
+    await waitFor(() => expect(q("[data-not-mine]")).not.toBeNull());
+    fireEvent.click(q("[data-not-mine]") as HTMLElement);
+    fireEvent.click(q("[data-not-mine-send]") as HTMLElement);
+    await waitFor(() => expect(q("[data-named-not-mine-said]")?.textContent).toBe("This payment is already confirmed, so only a steward can decline it now. Reply to the stewards' email to tell them it is not yours."));
   });
 
   it("shows the reader's own part and lets them say yes to their payment by its fingerprint", async () => {

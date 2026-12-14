@@ -13,6 +13,7 @@ import { deliveryState, needsValuation, partValue } from "@shared/crowdpool";
 import { BTN_NOTICE, CARD, H2, HINT, NOTE, QUIET } from "@/components/journey/look";
 import { crowdpoolApi, type CampaignRead, type HolderView } from "./api";
 import { moneyMinor, villageDay, villageToday } from "./format";
+import { DisownedLine, NotMineDoor } from "./NotMineDoor";
 import { partTitle } from "./OfferSummary";
 import { deliveryStateWord, offerStateWords } from "./words";
 
@@ -23,6 +24,8 @@ export default function NamedOffers({ read }: { read: CampaignRead }) {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // K41 d: what the not-mine door's answer says, kept here: the re-read takes the door away with its record.
+  const [notMineSaid, setNotMineSaid] = useState<string | null>(null);
   const [roleTitles, setRoleTitles] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -57,6 +60,7 @@ export default function NamedOffers({ read }: { read: CampaignRead }) {
   const yes = async (deliveryId: string, fingerprint: string) => {
     setBusy(true);
     setFailed(false);
+    setNotMineSaid(null);
     try {
       const r = await crowdpoolApi.deliveryYes(deliveryId, fingerprint);
       if (r.ok) setAttempt((n) => n + 1);
@@ -122,8 +126,19 @@ export default function NamedOffers({ read }: { read: CampaignRead }) {
                                     <button type="button" className={`${BTN_NOTICE} justify-self-start`} disabled={busy} onClick={() => void yes(d.id, d.moneyIn!.fingerprint)} data-money-in-yes-button="">
                                       {t({ message: "Yes, that is my payment", context: "crowdpool status: the person's yes, E1" })}
                                     </button>
+                                    {/* K41 d: the other answer, by the same fingerprint (the partner's own record). */}
+                                    <NotMineDoor
+                                      fingerprint={d.moneyIn.fingerprint}
+                                      disabled={busy}
+                                      onAnswer={(a) => {
+                                        setFailed(false);
+                                        setNotMineSaid(a.said);
+                                        if (a.reread) setAttempt((n) => n + 1);
+                                      }}
+                                    />
                                   </span>
                                 )}
+                                <DisownedLine holds={d.holds} />
                               </span>
                             );
                           })}
@@ -136,6 +151,11 @@ export default function NamedOffers({ read }: { read: CampaignRead }) {
           );
         })}
       </ul>
+      {notMineSaid && (
+        <p className={`${QUIET} mt-4 text-foreground`} role="alert" data-named-not-mine-said="">
+          {notMineSaid}
+        </p>
+      )}
       {failed && (
         <p className={`${QUIET} mt-4 text-foreground`} role="alert" data-named-failed="">
           {t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" })}
