@@ -7,13 +7,16 @@
  * ending rewrites that key to `ended:<id>`, so the delivery is free again. The statements are stood in for over an
  * in-memory money_in whose unique key is the dedupe key, as the table's is. The database test for the same path,
  * issue included, is in server/moneyIn.test.ts, which CI runs.
+ *
+ * And K42 on the same stand-ins: a decline is the second key's "no", so money_in refuses exactly whom the sign-off
+ * refuses (the person paid, the recorder while another cash key holder could act, anyone the holders do not name).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Pool } from "mysql2/promise";
 import { moneyInDeliveryKey, normalDeliveryRef } from "../shared/moneyIn";
 import { EARNED_EQUITY } from "./lib/economy";
 import { loadTokenRegistry } from "./lib/ledger";
-import { confirmMoneyIn, declineMoneyIn, disownMoneyIn, recordMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
+import { confirmMoneyIn, declineMoneyIn, disownMoneyIn, recordMoneyIn, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
 
 const h = vi.hoisted(() => {
   type Row = Record<string, any>;
@@ -172,5 +175,36 @@ describe("a delivery whose record ended takes a new record (K41 c), no database"
     const asked = await recorded(delivery("dlv-3", { amountMinor: 450_00 }));
     expect(asked).toMatchObject({ duplicate: true, record: { id: first.record.id, amountMinor: 500_00 }, differs: ["amountMinor"] });
     expect(h.rows.size).toBe(1);
+  });
+});
+
+describe("a decline is the second key's no (K42), no database", () => {
+  it("lets any cash key holder decline who is neither the person paid nor its recorder, and refuses exactly whom the sign-off refuses", async () => {
+    const CASHIER = "u-cashier";
+    const cashKey = [CASHIER, STEWARD, SIGNER];
+    const presses: Array<{ who: string; holders: string[]; code: string }> = [
+      { who: PERSON, holders: [...cashKey, PERSON], code: "signoff_self" },
+      { who: STEWARD, holders: cashKey, code: "signoff_recorder" },
+      { who: "u-nobody", holders: cashKey, code: "signoff_not_role" },
+    ];
+    for (const [i, p] of presses.entries()) {
+      const r = await recorded(delivery(`dlv-k42-${i}`));
+      expect(await confirmMoneyIn(pool, { id: r.record.id, userId: PERSON, fingerprint: r.record.fingerprint })).toMatchObject({ ok: true });
+      const declined = await declineMoneyIn(pool, { id: r.record.id, signerId: p.who, signoffHolders: p.holders, reason: "no" });
+      const signed = await signOffMoneyIn(pool, { id: r.record.id, signerId: p.who, signoffHolders: p.holders });
+      expect({ declined, signed }).toMatchObject({ declined: { ok: false, code: p.code }, signed: { ok: false, code: p.code } });
+      expect(h.rows.get(r.record.id)?.status).toBe("awaiting_signoff");
+    }
+    // A cash key holder who neither recorded it nor is paid by it declines; money_in asks no steward power of them.
+    const r = await recorded(delivery("dlv-k42-ok"));
+    await confirmMoneyIn(pool, { id: r.record.id, userId: PERSON, fingerprint: r.record.fingerprint });
+    expect(await declineMoneyIn(pool, { id: r.record.id, signerId: CASHIER, signoffHolders: cashKey, reason: "it bounced" })).toMatchObject({ ok: true, record: { status: "declined" } });
+    expect(h.rows.get(r.record.id)).toMatchObject({ status: "declined", endedBy: CASHIER, endReason: "it bounced" });
+  });
+
+  it("lets the recorder decline when no other cash key holder could act, as the sign-off does", async () => {
+    const r = await recorded(delivery("dlv-k42-alone"));
+    await confirmMoneyIn(pool, { id: r.record.id, userId: PERSON, fingerprint: r.record.fingerprint });
+    expect(await declineMoneyIn(pool, { id: r.record.id, signerId: STEWARD, signoffHolders: [STEWARD, PERSON], reason: "recorded twice" })).toMatchObject({ ok: true, record: { status: "declined" } });
   });
 });
