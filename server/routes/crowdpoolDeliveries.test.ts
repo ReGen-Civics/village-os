@@ -521,10 +521,12 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       expect(JSON.stringify(tess.body)).not.toContain("fp-");
       // Another signer reads the one Tess recorded too.
       expect((await call("GET", "/api/admin/crowdpool/second-key-waits", "st-2")).body.waiting.map((w: any) => w.deliveryId).filter((d: string) => d.startsWith("k43-"))).toEqual(["k43-own", "k43-a"]);
-      // The recorder and the person paid never read their own (both made cash key holders here for the test).
+      // The recorder and the person paid never read their own (both made cash key holders here for the test). The
+      // recorder of k43-a still reads k43-own, which Tess recorded and which pays somebody else (CI at round 8 caught the
+      // test asking for none: the read was right).
       SIGNERS.add("k43-recorder");
       SIGNERS.add("k43-person");
-      expect((await call("GET", "/api/admin/crowdpool/second-key-waits", "k43-recorder")).body.waiting.filter((w: any) => w.deliveryId.startsWith("k43-"))).toEqual([]);
+      expect((await call("GET", "/api/admin/crowdpool/second-key-waits", "k43-recorder")).body.waiting.map((w: any) => w.deliveryId).filter((d: string) => d.startsWith("k43-"))).toEqual(["k43-own"]);
       expect((await call("GET", "/api/admin/crowdpool/second-key-waits", "k43-person")).body.waiting.filter((w: any) => w.deliveryId.startsWith("k43-"))).toEqual([]);
     } finally {
       SIGNERS.delete("k43-recorder");

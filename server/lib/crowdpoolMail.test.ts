@@ -283,7 +283,11 @@ describe("walk 3, fix wave 5: the lot, the offer, the figures and the time, as a
     // Walk 4's role: $207,791.31 reads $207,791, never more than counts; 99 cents never round a figure up.
     expect(letterMoney(20_779_131, "USD")).toBe("$207,791");
     expect(letterMoney(6_183_499, "USD")).toBe("$61,834");
-    expect(letterMoney(99, "USD")).toBe("$0");
+    // K44 b: above 0 and under one unit, its cents: nothing that counts reads "$0".
+    expect(letterMoney(99, "USD")).toBe("$0.99");
+    expect(letterMoney(50, "EUR")).toBe("€0.50");
+    expect(letterMoney(0, "USD")).toBe("$0");
+    expect(letterMoney(150, "USD")).toBe("$1");
     expect(letterMoney(1_800_000, "USD", "es")).toMatch(/^18\.000\sUS\$$/);
     expect(letterMoney(1_800_000, "JPY")).toBe("¥1,800,000");
     expect(letterMoney(20_779_131, "USD", "es")).toMatch(/^207\.791\sUS\$$/);
@@ -320,6 +324,9 @@ describe("walk 3, fix wave 5: the lot, the offer, the figures and the time, as a
     expect(eur({ part: TRACTOR, fromMinor: 799_999, toMinor: 799_950 }, "es")).toContain("- Su aporte (small tractor): 7999,99 € a 7999,50 €");
     expect(eur({ part: TRACTOR, fromMinor: 800_000, toMinor: 799_999 })).toContain("- Your small tractor: €8,000 to €7,999");
     expect(eur({ part: TRACTOR, fromMinor: 799_900, toMinor: 799_950 })).toContain("- Your small tractor: €7,999 to €7,999.50");
+    // K44 b (ADV round 8, B9): a figure above 0 and under one unit reads with its cents, in every line it is in.
+    expect(eur({ part: TRACTOR, fromMinor: 1_000_000, toMinor: 50 })).toContain("- Your small tractor: €10,000 to €0.50");
+    expect(eur({ part: PARTS[0] as LetterPart, fromMinor: null, toMinor: 50 })).toContain("- Your role (Permaculture Steward): valued at €0.50");
     // ENGINE's null is no figure: from none to one is valued at; from one to none waits for a steward.
     expect(letter({ part: PARTS[0] as LetterPart, fromMinor: null, toMinor: 30_302_900 })).toContain("- Your role (Permaculture Steward): valued at $303,029");
     expect(letter({ part: PARTS[0] as LetterPart, fromMinor: null, toMinor: 30_302_900 }, "es")).toContain("- Su rol (Permaculture Steward): valorado en 303.029 US$");

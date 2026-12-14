@@ -145,6 +145,8 @@ export function villageMoment(at: Date, timeZone: string, lang: MailLanguage = "
  */
 export function letterMoney(minor: number, currency: string, lang: MailLanguage = "en"): string {
   const scale = 10 ** minorDigits(currency);
+  // K44 (b): a figure above 0 and under one whole unit shows its cents: nothing that counts ever reads "0".
+  if (Number.isFinite(minor) && minor > 0 && minor < scale) return letterMoneyExact(minor, currency, lang);
   const whole = Number.isFinite(minor) ? (minor - (((minor % scale) + scale) % scale)) / scale : minor;
   try {
     return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(whole);

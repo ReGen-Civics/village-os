@@ -596,7 +596,9 @@ describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K3
     expect(mayRecordAgain({ ...ended, endedRecord: "declined" })).toBe(true);
     expect(mayRecordAgain({ ...ended, endedRecord: "disowned" })).toBe(true);
     expect(mayRecordAgain({ ...ended, endedRecord: null })).toBe(false);
-    expect(mayRecordAgain({ ...ended, endedRecord: "reversed" as any })).toBe(false);
+    // K44 c: a reversed record too, before it issued or after (its units were taken back).
+    expect(mayRecordAgain({ ...ended, endedRecord: "reversed" })).toBe(true);
+    expect(mayRecordAgain({ ...ended, issuedAt: at, endedRecord: "reversed" })).toBe(true);
     expect(mayRecordAgain({ ...ended, issuedAt: at, endedRecord: "declined" })).toBe(false);
     expect(mayRecordAgain({ ...ended, moneyInId: null, endedRecord: "declined" })).toBe(false);
     const f = cashDue({ ...ended, endedRecord: "declined" });
@@ -658,6 +660,49 @@ describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K3
     expect(await pressDeliveryKey(depsFor(issued, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
   });
 
+  it("K44 c: a delivery whose record was reversed after it issued is recorded again: its issue stamp goes, the new record stamps it", async () => {
+    await registerEarnedEquity();
+    const store = memoryStore([cashDue({ confirmedAt: at, confirmedBy: "u-first", secondKeyBy: "u-signer", moneyInId: "mi-rev", issuedAt: at })]);
+    store.marks.set("dl-r3", "reversed"); // as K38's heal leaves it, the stamp kept
+    const seam = seamWith({ async record() { return { ok: true, moneyInId: "mi-after-rev" }; } });
+    const r = await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" });
+    expect(r).toMatchObject({ ok: true, outcome: { moneyInId: "mi-after-rev", holds: ["awaiting-money-in"], issuedAt: null } });
+    expect(store.reopened).toMatchObject([{ id: "dl-r3", previousMoneyInId: "mi-rev", ending: "reversed" }]);
+    expect(store.rows.get("dl-r3")).toMatchObject({ issuedAt: null, secondKeyBy: null, moneyInId: "mi-after-rev" });
+  });
+
+  it("K44 d: the record-again press locks the delivery by its own id, never a lookup by its record first", async () => {
+    await registerEarnedEquity();
+    const store = memoryStore([cashDue({ confirmedAt: at, confirmedBy: "u-first", moneyInId: "mi-own" })]);
+    // A plain lookup by the record before the lock is what MariaDB refuses when another press records it in between.
+    store.deliveryOfMoneyIn = async () => { throw new Error("looked up by its record before locking it"); };
+    const seam = seamWith({ async status() { return "declined"; }, async record() { return { ok: true, moneyInId: "mi-again" }; } });
+    expect(await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toMatchObject({ ok: true, outcome: { moneyInId: "mi-again" } });
+    expect(store.setAside.has("dl-r3")).toBe(true);
+  });
+
+  it("K44 d: a press that loses a race is asked again; one that loses every time gets the plain answer, never a database error", async () => {
+    await registerEarnedEquity();
+    const checkread = () => Object.assign(new Error("Record has changed since last read in table 'crowdpool_deliveries'"), { code: "ER_CHECKREAD", errno: 1020 });
+    const store = memoryStore([cashDue()]);
+    const lock = store.lockForUpdate.bind(store);
+    let lost = 1;
+    store.lockForUpdate = async (c, id) => {
+      if (lost-- > 0) throw checkread();
+      return lock(c, id);
+    };
+    const seam = seamWith({ async record() { return { ok: true, moneyInId: "mi-raced" } ; } });
+    expect(await pressDeliveryKey(depsFor(store, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toMatchObject({ ok: true, outcome: { moneyInId: "mi-raced" } });
+    // Lost every time: the plain answer.
+    const always = memoryStore([cashDue()]);
+    always.lockForUpdate = async () => { throw checkread(); };
+    expect(await pressDeliveryKey(depsFor(always, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+    // Anything else is still an error, never hidden as an answer.
+    const broken = memoryStore([cashDue()]);
+    broken.lockForUpdate = async () => { throw new Error("the store is gone"); };
+    await expect(pressDeliveryKey(depsFor(broken, seam), { deliveryId: "dl-r3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" })).rejects.toThrow("the store is gone");
+  });
+
   it("K41 c: the adapter asks money_in again for the same delivery, and reads a record's status through money_in's own record", async () => {
     const recorded: any[] = [];
     const seam = moneyInSeamFrom({} as any, {
@@ -711,8 +756,8 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
     // K41 (c): as the real store reads it, how its record ended, from the hold the heal left.
     async reopenDelivery(_c, id, h) {
       const r = map.get(id)!;
-      if (r.issuedAt !== null || r.moneyInId !== h.previousMoneyInId) return false;
-      Object.assign(r, { confirmedAt: null, confirmedBy: null, secondKeyBy: null, receivedOn: null });
+      if ((r.issuedAt !== null && h.ending !== "reversed") || r.moneyInId !== h.previousMoneyInId) return false;
+      Object.assign(r, { confirmedAt: null, confirmedBy: null, secondKeyBy: null, receivedOn: null, issuedAt: null });
       reopened.push({ id, ...h });
       return true;
     },
@@ -726,7 +771,7 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
     async lockForUpdate(_c, id) {
       const r = map.get(id);
       const mark = marks.get(id);
-      return r ? { ...r, endedRecord: mark === "declined" || mark === "disowned" ? mark : (r.endedRecord ?? null) } : null;
+      return r ? { ...r, endedRecord: mark === "declined" || mark === "disowned" || mark === "reversed" ? mark : (r.endedRecord ?? null) } : null;
     },
     async recordConfirm(_c, id, change) {
       Object.assign(map.get(id)!, change);

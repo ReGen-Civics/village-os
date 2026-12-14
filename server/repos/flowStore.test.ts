@@ -105,7 +105,9 @@ describe("K35 d: what money_in's record differed in rides in holds_json beside t
     expect(written).toEqual(["awaiting-money-in", "differs:rate", "earlier:declined:mi-1:u-a", "earlier:disowned:mi-2:"]);
     expect(splitHolds(written)).toEqual({ holds: ["awaiting-money-in"], differs: ["rate"], earlier });
     // A mark nobody wrote reads as nothing, never as a hold.
-    expect(splitHolds(["earlier:reversed:mi-3:u-a", "earlier:declined::u-a"])).toEqual({ holds: [], differs: [], earlier: [] });
+    expect(splitHolds(["earlier:issued:mi-3:u-a", "earlier:declined::u-a"])).toEqual({ holds: [], differs: [], earlier: [] });
+    // K44 c: a reversed record is one a delivery can be recorded again after.
+    expect(splitHolds(["earlier:reversed:mi-4:u-a"]).earlier).toEqual([{ id: "mi-4", status: "reversed", recordedBy: "u-a" }]);
   });
 });
 
@@ -227,7 +229,8 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     expect(view.map((d) => [d.id, d.held, d.fingerprint])).toEqual([["fd-1", false, null], ["fd-1b", false, "fp-held"]]);
     // ECON's own reader, one line: a record it does not hold shows nothing.
     const fromEcon = moneyInOfFrom(pool, async (_p, id) => (id === "mi-held" ? { status: "awaiting_holder_yes", fingerprint: "fp-econ", units: 15, issuedUnits: null } : null));
-    expect(await fromEcon(["mi-held", "mi-gone", "mi-held"])).toEqual(new Map([["mi-held", { status: "awaiting_holder_yes", fingerprint: "fp-econ", units: 15, issuedUnits: null, issuedAt: null }]]));
+    // K43 a: the reader also carries the record's person, recorder and figures; a record that gives none reads null for each.
+    expect(await fromEcon(["mi-held", "mi-gone", "mi-held"])).toEqual(new Map([["mi-held", { status: "awaiting_holder_yes", fingerprint: "fp-econ", units: 15, issuedUnits: null, issuedAt: null, userId: null, recordedBy: null, amountMinor: null, currency: null, receivedOn: null }]]));
     // K23: once money_in has issued, the delivery shows money_in's figure, never FLOW's own beside it.
     record.status = "signed_off";
     Object.assign(record, { units: 1, issuedUnits: 7 });
@@ -409,6 +412,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
     await delivery("fd-ag-1", offerId, "p1", "2034-01-31", 10_000);
     await delivery("fd-ag-2", offerId, "p1", "2034-02-28", 10_000);
+    await delivery("fd-ag-3", offerId, "p1", "2034-03-31", 10_000);
     const at = new Date("2034-03-01T12:00:00Z");
     const conn = await pool.getConnection();
     try {
@@ -438,16 +442,25 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       expect(splitHolds(after.holds_json)).toEqual({ holds: [], differs: [], earlier: [{ id: "mi-ag-1", status: "declined", recordedBy: "u-first" }] });
       const [notes] = (await q("SELECT `kind`, `part_id`, `actor_role`, `note` FROM `crowdpool_offer_events` WHERE `offer_id` = ? AND `kind` = 'note'", [offerId])) as any;
       expect(notes).toEqual([{ kind: "note", part_id: "p1", actor_role: "steward", note: expect.stringContaining("mi-ag-1 was declined") }]);
-      // An issued delivery is never reopened.
+      // An issued delivery is never reopened for a record that never issued.
       await q("UPDATE `crowdpool_deliveries` SET `issued_at` = NOW(3) WHERE `id` = 'fd-ag-2'");
       expect(await deliveryStore.reopenDelivery(conn, "fd-ag-2", { offerId, partId: "p1", previousMoneyInId: "mi-ag-2", ending: "disowned", at })).toBe(false);
+      // K44 c: it is when its record was reversed (its units taken back), and its issue stamp goes with the reopening.
+      expect(await deliveryStore.recordSetAside(conn, "fd-ag-2", "reversed")).toBe(true);
+      expect((await deliveryStore.lockForUpdate(conn, "fd-ag-2"))!.endedRecord).toBe("reversed");
+      expect(await deliveryStore.reopenDelivery(conn, "fd-ag-2", { offerId, partId: "p1", previousMoneyInId: "mi-ag-2", ending: "reversed", at })).toBe(true);
+      const [[rev]] = (await q("SELECT `issued_at`, `confirmed_at`, `holds_json` FROM `crowdpool_deliveries` WHERE `id` = 'fd-ag-2'")) as any;
+      expect(rev).toMatchObject({ issued_at: null, confirmed_at: null });
+      expect(splitHolds(rev.holds_json).earlier).toEqual([{ id: "mi-ag-2", status: "reversed", recordedBy: "u-first" }]);
     } finally {
       conn.release();
     }
     // The stewards' list serves the earlier records on the row; a delivery never recorded again serves none.
     const list = await deliveriesOfCampaign(pool, camp);
     expect(list.find((d) => d.id === "fd-ag-1")).toMatchObject({ moneyInId: "mi-ag-1b", recordedBy: "u-again", earlierMoneyIn: [{ id: "mi-ag-1", status: "declined", recordedBy: "u-first" }] });
-    expect(list.find((d) => d.id === "fd-ag-2")!.earlierMoneyIn).toEqual([]);
+    // K44 c reopened fd-ag-2 after its reversal, so it names that record; one never recorded again names none.
+    expect(list.find((d) => d.id === "fd-ag-2")!.earlierMoneyIn).toEqual([{ id: "mi-ag-2", status: "reversed", recordedBy: "u-first" }]);
+    expect(list.find((d) => d.id === "fd-ag-3")!.earlierMoneyIn).toEqual([]);
   });
 
   it("K39 f: every write that stamps a delivery issued drops its awaiting-money-in hold, and keeps what differed", async () => {

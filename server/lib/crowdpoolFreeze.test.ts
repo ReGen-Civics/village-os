@@ -98,6 +98,25 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
     expect(await moneyInIdsOf(ids)).toEqual(recordedFor(ids));
   }, 60_000);
 
+  it("K44 d (ADV round 8, finding 1): twelve first keys at once on a declined delivery: one records it again, every other steward gets the plain answer", async () => {
+    const [id] = await twelveInstalments("fz-again");
+    await q("UPDATE `crowdpool_deliveries` SET `confirmed_at` = NOW(3), `confirmed_by` = 'st-0', `received_on` = '2027-03-01', `money_in_id` = 'mi-declined', `holds_json` = ? WHERE `id` = ?", [JSON.stringify(["awaiting-money-in"]), id]);
+    let recorded = 0;
+    const again: MoneyInSeam = {
+      ...seam,
+      async status({ moneyInId }) { return moneyInId === "mi-declined" ? "declined" : "awaiting_holder_yes"; },
+      async record() { recorded += 1; return { ok: true, moneyInId: "mi-recorded-again" }; },
+    };
+    const got = await within(Promise.all(TWELVE.map(() => pressDeliveryKey(deps(again), { deliveryId: id as string, by: "st-1", receivedOn: "2027-03-05", holders: ["st-1", "st-2"] }).catch((err) => ({ threw: String(err?.code ?? err) })))));
+    expect(got).not.toBe("frozen");
+    const answers = got as Array<{ ok?: boolean; code?: string; threw?: string }>;
+    expect(answers.filter((a) => a.threw)).toEqual([]);
+    expect(answers.filter((a) => a.ok === true)).toHaveLength(1);
+    expect(answers.filter((a) => a.ok === false).every((a) => a.code === "ALREADY_CONFIRMED")).toBe(true);
+    expect(await moneyInIdsOf([id as string])).toEqual({ [id as string]: "mi-recorded-again" });
+    expect(recorded).toBe(1);
+  }, 60_000);
+
   describe("the lease", () => {
     let lotsCampaign = "";
     let offers: string[] = [];

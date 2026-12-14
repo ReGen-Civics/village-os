@@ -62,7 +62,7 @@ const earlierMark = (e: EarlierMoneyIn): string => `${EARLIER_MARK}${e.status}:$
 
 function earlierOf(mark: string): EarlierMoneyIn | null {
   const [status, id, ...by] = mark.slice(EARLIER_MARK.length).split(":");
-  if ((status !== "declined" && status !== "disowned") || !id) return null;
+  if ((status !== "declined" && status !== "disowned" && status !== "reversed") || !id) return null;
   const recordedBy = by.join(":");
   return { id, status, recordedBy: recordedBy === "" ? null : recordedBy };
 }
@@ -117,10 +117,11 @@ export function holdsRead(stored: readonly string[], record: { status: string } 
   return issued ? stored.filter((h) => h !== AWAITING_MONEY_IN) : [...stored];
 }
 
-/** K41 (c): how a delivery's record ended, from its stored holds, when it is one a first key may record again. */
+/** K41 (c), K44 (c): how a delivery's record ended, from its stored holds, when it is one a first key may record again. */
 function endedRecordOf(holds: readonly string[]): EndedRecord | null {
   if (holds.includes(DECLINED_HOLD)) return "declined";
   if (holds.includes(DISOWNED_HOLD)) return "disowned";
+  if (holds.includes(REVERSED_HOLD)) return "reversed";
   return null;
 }
 
@@ -234,9 +235,11 @@ export const deliveryStore: DeliveryStore = {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT holds_json, confirmed_by FROM crowdpool_deliveries WHERE id = ?", [deliveryId]);
     const cur = splitHolds(rows[0]?.holds_json);
     const was: EarlierMoneyIn = { id: h.previousMoneyInId, status: h.ending, recordedBy: rows[0]?.confirmed_by == null ? null : String(rows[0].confirmed_by) };
+    // K44 (c): an issued delivery reopens only when its record was reversed (its units taken back), and then its issue
+    // stamp goes too, so the new record can stamp it.
     const [r]: any = await conn.query(
-      "UPDATE crowdpool_deliveries SET confirmed_at = NULL, confirmed_by = NULL, second_key_by = NULL, received_on = NULL, holds_json = ? WHERE id = ? AND issued_at IS NULL AND money_in_id = ?",
-      [JSON.stringify(holdsWithDiffers(cur.holds, cur.differs, [...cur.earlier, was])), deliveryId, h.previousMoneyInId],
+      "UPDATE crowdpool_deliveries SET confirmed_at = NULL, confirmed_by = NULL, second_key_by = NULL, received_on = NULL, issued_at = NULL, holds_json = ? WHERE id = ? AND money_in_id = ? AND (issued_at IS NULL OR ? = 'reversed')",
+      [JSON.stringify(holdsWithDiffers(cur.holds, cur.differs, [...cur.earlier, was])), deliveryId, h.previousMoneyInId, h.ending],
     );
     if (Number(r?.affectedRows ?? 0) !== 1) return false;
     await appendOfferEvent(
