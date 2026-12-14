@@ -93,11 +93,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// W3, restated apart from the room's own formatter: a whole amount reads without cents, one with cents keeps them.
-const money = (minor: number) => {
-  const cents = minor % 100 === 0 ? 0 : 2;
-  return new Intl.NumberFormat("en", { style: "currency", currency: "EUR", minimumFractionDigits: cents, maximumFractionDigits: cents }).format(minor / 100);
-};
+// W3 and W29 (MEMBER's rule), restated apart from the room's own formatter: whole euros, rounded down.
+const money = (minor: number) =>
+  new Intl.NumberFormat("en", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format((minor - (((minor % 100) + 100) % 100)) / 100);
 const room = (b: BoardRead, part: PartKey) => render(<BoardReady token="tok" board={b} reload={() => {}} firstPart={part} />);
 const posts = () => calls.filter((c) => c.method !== "GET");
 
@@ -558,10 +556,11 @@ const K36_CODES = ["VALUE_REQUIRED_AFTER_ACCEPT"];
 const engineRoutes = import.meta.glob("../../../../../shared/crowdpoolRoutes.ts", { eager: true }) as Record<string, { CROWDPOOL_ADMIN_CODES?: readonly string[] }>;
 
 describe("the coordinator's walk (13 Dec): W3 and W8", () => {
-  it("W3: a whole amount reads without cents, and an amount with cents keeps every digit", () => {
+  it("W3: a whole amount reads without cents, and under W29 (MEMBER's rule) an amount with cents reads whole, rounded down", () => {
     expect(roomMoney(48_302_900, "USD", "en")).toBe("$483,029");
-    expect(roomMoney(1_250, "USD", "en")).toBe("$12.50");
-    expect(roomMoney(1_205, "USD", "en")).toBe("$12.05");
+    expect(roomMoney(1_250, "USD", "en")).toBe("$12");
+    expect(roomMoney(1_299, "USD", "en")).toBe("$12");
+    expect(roomMoney(20_779_131, "USD", "en")).toBe("$207,791");
     expect(roomMoney(0, "EUR", "en")).toBe("€0");
     expect(roomMoney(500, "JPY", "en")).toBe("¥500");
     room(fixtureBoard(), "shortlist");
@@ -1877,9 +1876,13 @@ describe("walk 3 (W29): whole dollars in the room's figures, still-needed rounde
     const b = fixtureBoard();
     return { ...b, offers: b.offers.map((o) => (o.id === "o7" ? { ...o, parts: o.parts.map((p) => (p.kind === "cash" ? { ...p, amountMinor: p.amountMinor + 31 } : p)) } : o)) };
   };
-  it("a summary figure is whole to the nearest; a figure still needed is whole and rounded up", () => {
+  it("a summary figure is whole, rounded down; a figure still needed is whole and rounded up", () => {
     expect(wholeMinor(20_779_131, "USD")).toBe(20_779_100);
-    expect(wholeMinor(20_779_150, "USD")).toBe(20_779_200);
+    // MEMBER's rule: down, never to the nearest, so a figure never shows more than counts.
+    expect(wholeMinor(20_779_150, "USD")).toBe(20_779_100);
+    expect(wholeMinor(20_779_199, "USD")).toBe(20_779_100);
+    expect(wholeMinor(-150, "USD")).toBe(-200);
+    expect(wholeUpMinor(-150, "USD")).toBe(-100);
     expect(wholeMinor(20_779_100, "USD")).toBe(20_779_100);
     expect(wholeUpMinor(6_183_498, "USD")).toBe(6_183_500);
     expect(wholeUpMinor(6_183_401, "USD")).toBe(6_183_500);
@@ -1923,6 +1926,8 @@ describe("walk 3 (W29): whole dollars in the room's figures, still-needed rounde
     expect(gaps).toBe(`Still to gather: ${w.money(9_000_100)} of value and ${w.money(9_000_100)} of cash.`);
     const why = document.querySelector('[data-crowdpool-accept-code="CASH_FLOOR_NOT_MET"]')!.textContent!;
     expect(why).toContain(`${w.money(9_000_100)} short of the cash floor`);
+    // The floor itself is asked, so it reads rounded up (MEMBER's rule).
+    expect(why).toContain(`cash floor of ${w.money(wholeUpMinor(fig0.tally.shortlisted.cashMinor + 9_000_050, "EUR"))}.`);
     cleanup();
     const open = { ...b, settings: { ...b.settings, acceptFloors: { valueMinor: 0, cashMinor: 0 } } };
     const fig = boardFigures(open);
@@ -1973,5 +1978,40 @@ describe("K39 e widened (FLOW 6fbae63f): a delivery the person disowned reads di
     cleanup();
     room(withRow("d3", { holds: ["reversed"], moneyInStatus: "reversed" }), "deliveries");
     expect(d3().querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Reversed in money in");
+  });
+});
+
+describe("walk 4 (W29), MEMBER's rule: what is asked rounds up, what counts rounds down", () => {
+  it("an offer 40 cents short of its minimum reads €1 short, against the minimum rounded up; its value reads rounded down", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const b = fixtureBoard();
+    const fig0 = boardFigures(b);
+    // A lot offer whose minimum is its category's: lift that minimum to 40 cents above what the offer brings.
+    const offer = b.offers.find((o) => o.place.kind === "lot" && o.state === "submitted" && !(o.place.kind === "lot" && o.place.assignedLotId))!;
+    const categoryId = (offer.place as { categoryId: string }).categoryId;
+    const value = fig0.checks.get(offer.id)!.valueMinor;
+    const short = { ...b, settings: { ...b.settings, categories: b.settings.categories.map((c) => (c.id === categoryId ? { ...c, minimumMinor: value + 40 } : c)) } };
+    const check = boardFigures(short).checks.get(offer.id)!;
+    expect(check.gapMinor).toBe(40);
+    room(short, "offers");
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    const card = document.querySelector(`[data-crowdpool-offer="${offer.id}"]`) as HTMLElement;
+    expect(card.textContent).toContain("€1 short.");
+    expect(card.textContent).toContain(`against a minimum of ${w.money(wholeUpMinor(value + 40, "EUR"))}.`);
+    expect(card.textContent).not.toContain("€0 short");
+    cleanup();
+    // On the Lots part the category's own line reads its minimum rounded up too.
+    room(short, "lots");
+    const head = document.querySelector(`[data-crowdpool-category="${categoryId}"] .flex span`)!.textContent!;
+    expect(head.startsWith(`Minimum ${w.money(wholeUpMinor(value + 40, "EUR"))} · `)).toBe(true);
+  });
+  it("the floor meters read what is shortlisted rounded down against the floor rounded up", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const b = fixtureBoard();
+    const floors = { valueMinor: 50_000_099, cashMinor: 9_000_001 };
+    const fig = boardFigures({ ...b, settings: { ...b.settings, acceptFloors: floors } });
+    room({ ...b, settings: { ...b.settings, acceptFloors: floors } }, "shortlist");
+    expect(document.querySelector('[data-crowdpool-meter="value"]')!.textContent).toBe(`${w.money(fig.tally.shortlisted.valueMinor)} of ${w.money(50_000_100)}`);
+    expect(document.querySelector('[data-crowdpool-meter="cash"]')!.textContent).toBe(`${w.money(fig.tally.shortlisted.cashMinor)} of ${w.money(9_000_100)}`);
   });
 });

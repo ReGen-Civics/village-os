@@ -79,32 +79,38 @@ export const PROBLEM_PART: Record<SettingsProblem, "settings" | "lots"> = {
  */
 export function roomMoney(minor: number, currency: string, locale: string): string {
   const digits = exponentOf(currency);
-  if (digits === 0 || minor % 10 ** digits !== 0) return formatMoney(minor, currency, undefined, locale);
+  // Walk 4 (W29), MEMBER's rule: every figure a person reads is in whole units, rounded down unless it is asked or still
+  // needed (`wholeUpMinor`, which the caller applies first). Only the text rounds; the figure handed in keeps its cents.
+  const shown = wholeMinor(minor, currency);
   try {
-    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(minor / 10 ** digits);
+    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(shown / 10 ** digits);
   } catch {
-    return formatMoney(minor, currency, undefined, locale);
+    return formatMoney(shown, currency, undefined, locale);
   }
 }
 
 /**
- * Walk 3 (W29): a summary figure (a tally, a meter, a total) in whole units of the currency, to the nearest, as MEMBER's
- * `moneyWhole` writes a computed share. Only the words round: every figure the room computes from keeps its cents. PURE.
+ * Walk 4 (W29), MEMBER's rule (`format.ts`): a figure a person reads, in whole units of the currency, rounded DOWN, so it
+ * never shows more than counts: what a part is worth, what a person brings, a total, a tally, a delivery. Integer
+ * arithmetic, so a negative figure rounds down too. The data and every comparison keep the exact minor units. PURE.
  */
 export function wholeMinor(minor: number, currency: string): number {
   if (!Number.isFinite(minor)) return minor;
   const unit = 10 ** exponentOf(currency);
-  return Math.round(minor / unit) * unit;
+  const rem = ((minor % unit) + unit) % unit;
+  return minor - rem;
 }
 
 /**
- * Walk 3 (W29): a figure still needed (cash still needed, a place's share of it, what accept all still has to gather) in
- * whole units, rounded UP, so the room never reads less than is still needed. PURE.
+ * Walk 4 (W29), MEMBER's rule: what is ASKED or STILL NEEDED (a minimum, a floor, the cash still needed, a place's share
+ * of it, a shortfall) in whole units rounded UP, so 40 cents short reads 1, never 0, and bringing the figure shown always
+ * meets it. PURE.
  */
 export function wholeUpMinor(minor: number, currency: string): number {
   if (!Number.isFinite(minor)) return minor;
   const unit = 10 ** exponentOf(currency);
-  return Math.ceil(minor / unit) * unit;
+  const rem = ((minor % unit) + unit) % unit;
+  return rem === 0 ? minor : minor - rem + unit;
 }
 
 export function useCrowdpoolWords(currency: string) {
@@ -112,8 +118,7 @@ export function useCrowdpoolWords(currency: string) {
   const locale = i18n.locale || "en";
   const money = (minor: number) =>
     currency ? roomMoney(minor, currency, locale) : t({ message: `${minor} (no currency set yet)`, context: "the Store, Crowdpool: an amount before the campaign has a currency" });
-  /** W29: a summary figure in whole units, to the nearest; a figure still needed in whole units, rounded up. */
-  const whole = (minor: number) => (currency ? money(wholeMinor(minor, currency)) : money(minor));
+  /** W29, MEMBER's rule: `money` writes whole units rounded down; `wholeUp`, what is asked or still needed, rounded up. */
   const wholeUp = (minor: number) => (currency ? money(wholeUpMinor(minor, currency)) : money(minor));
   const count = (n: number) => n.toLocaleString(locale);
   /** A calendar day (YYYY-MM-DD, already the village's), written the site's way. */
@@ -149,14 +154,14 @@ export function useCrowdpoolWords(currency: string) {
     const words: Record<AcceptAllCode, () => string> = {
       NOTHING_SHORTLISTED: () => t({ message: "Nothing is shortlisted yet.", context: "the Store, Crowdpool: why accept all is shut" }),
       VALUE_FLOOR_NOT_MET: () => {
-        const have = whole(f.valueHave);
-        const floor = whole(f.valueFloor);
+        const have = money(f.valueHave);
+        const floor = wholeUp(f.valueFloor);
         const gap = wholeUp(Math.max(0, f.valueFloor - f.valueHave));
         return t({ message: `Shortlisted value is ${have}, ${gap} short of the value floor of ${floor}.`, context: "the Store, Crowdpool: why accept all is shut" });
       },
       CASH_FLOOR_NOT_MET: () => {
-        const have = whole(f.cashHave);
-        const floor = whole(f.cashFloor);
+        const have = money(f.cashHave);
+        const floor = wholeUp(f.cashFloor);
         const gap = wholeUp(Math.max(0, f.cashFloor - f.cashHave));
         return t({ message: `Shortlisted cash is ${have}, ${gap} short of the cash floor of ${floor}.`, context: "the Store, Crowdpool: why accept all is shut" });
       },
@@ -469,7 +474,7 @@ export function useCrowdpoolWords(currency: string) {
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, whole, wholeUp, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, moneyInState, moneyInStateOther, issueBusy, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
+  return { locale, money, wholeUp, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, moneyInState, moneyInStateOther, issueBusy, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;

@@ -221,8 +221,8 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
       </ul>
 
       <p className="text-sm text-foreground" data-crowdpool-offer-total="">
-        {t({ message: `Value ${w.money(check.valueMinor)}, of it cash ${w.money(check.cashMinor)}, against a minimum of ${w.money(check.needValueMinor)}.`, context: "the Store, Crowdpool: an offer against its minimum" })}{" "}
-        {check.gapMinor > 0 ? t({ message: `${w.money(check.gapMinor)} short.`, context: "the Store, Crowdpool: an offer under its minimum" }) : null}
+        {t({ message: `Value ${w.money(check.valueMinor)}, of it cash ${w.money(check.cashMinor)}, against a minimum of ${w.wholeUp(check.needValueMinor)}.`, context: "the Store, Crowdpool: an offer against its minimum" })}{" "}
+        {check.gapMinor > 0 ? t({ message: `${w.wholeUp(check.gapMinor)} short.`, context: "the Store, Crowdpool: an offer under its minimum" }) : null}
       </p>
       {awaiting.size > 0 && value ? (
         <p className="text-sm text-foreground" data-crowdpool-offer-awaiting={Array.from(awaiting).join(" ")}>
@@ -614,7 +614,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
               })}
             </ul>
             <p className="text-sm text-foreground" data-crowdpool-if-all-confirm="">
-              {t({ message: `If everyone confirms, the confirmed tally becomes ${iaOffers} and ${iaPlaces}: ${w.whole(ia.valueMinor)}, of it cash ${w.whole(ia.cashMinor)}.`, context: "the Store, Crowdpool: accept all's preview totals (W19)" })}
+              {t({ message: `If everyone confirms, the confirmed tally becomes ${iaOffers} and ${iaPlaces}: ${w.money(ia.valueMinor)}, of it cash ${w.money(ia.cashMinor)}.`, context: "the Store, Crowdpool: accept all's preview totals (W19)" })}
             </p>
             <KitAct
               kind="sends"
@@ -692,7 +692,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
                     <li key={l.lot.id} className="space-y-1" data-crowdpool-board-lot={l.lot.id}>
                       <p className="text-sm text-foreground">
                         <span className="font-semibold">{l.lot.label}</span>
-                        {l.minimumMinor !== null ? ` · ${w.money(l.minimumMinor)}` : ""}
+                        {l.minimumMinor !== null ? ` · ${w.wholeUp(l.minimumMinor)}` : ""}
                         {" · "}
                         {holder ? t({ message: `held by ${namesOf(board, holder.id, w)} (${w.state[holder.state]})`, context: "the Store, Crowdpool: who holds a lot" }) : t({ message: "open", context: "the Store, Crowdpool: a lot nobody holds" })}
                       </p>
