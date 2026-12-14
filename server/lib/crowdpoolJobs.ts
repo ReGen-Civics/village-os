@@ -186,6 +186,12 @@ export interface CrowdpoolJobStore {
    * heal set aside as reversed (K36 c) is none of them.
    */
   moneyInAwaitingIssueStamp(after?: string | null): Promise<string[]>;
+  /**
+   * K38: money_in records a delivery points at that issued and is not set aside as reversed, one page at a time in
+   * record-id order after `after`. The heal asks money_in's reversed reader about each page: a record reversed after it
+   * issued sets its delivery aside, so it leaves every delivered figure.
+   */
+  moneyInIssuedStillCounted(after?: string | null): Promise<string[]>;
 }
 
 export interface StewardNotice {
@@ -427,7 +433,22 @@ async function issuedHealDue(deps: CrowdpoolJobDeps): Promise<{ issued: string[]
     }
     after = page[page.length - 1] as string;
   }
-  if (!deps.issuedAmong) return { issued: Array.from(seen), reversed: [] };
+  // K38: deliveries that issued and still count, whose record money_in may have reversed since. Only with the reversed
+  // reader: one filtered question per page, never a read of each issued record.
+  if (deps.reversedAmong) {
+    const counted = new Set<string>();
+    let next: string | null = null;
+    for (;;) {
+      const page = await deps.store.moneyInIssuedStillCounted(next);
+      const fresh = page.filter((id) => !counted.has(id));
+      if (fresh.length === 0) break;
+      for (const id of fresh) counted.add(id);
+      const asked = new Set(fresh);
+      for (const r of await deps.reversedAmong(fresh)) if (asked.has(r.id)) reversed.add(r.id);
+      next = page[page.length - 1] as string;
+    }
+  }
+  if (!deps.issuedAmong) return { issued: Array.from(seen), reversed: Array.from(reversed).sort() };
   const oldestFirst = Array.from(issued.keys()).sort((a, b) => (issued.get(a) as string).localeCompare(issued.get(b) as string) || a.localeCompare(b));
   return { issued: oldestFirst, reversed: Array.from(reversed).sort() };
 }

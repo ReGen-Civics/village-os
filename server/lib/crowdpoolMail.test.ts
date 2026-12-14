@@ -6,12 +6,15 @@
  * it already holds answers `duplicate` and sends nothing (server/lib/comms/postOffice.ts, `ledgerKey` and the
  * unique index on `comms_messages`). Everything else about the post office is its own suite's.
  */
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { addInterest, campaignById, insertCampaign } from "../repos/crowdpool";
 import { insertOffer, moveOffer, offerById, offerValueVersion, type OfferBody } from "../repos/crowdpoolOffers";
-import { defaultCampaignSettings } from "../../shared/crowdpool";
+import { addAgreementVersion } from "../repos/crowdpool";
+import { defaultCampaignSettings, emptyValueTable, type OfferPart } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import {
   CROWDPOOL_DISCLAIMER_DEFAULT,
@@ -26,10 +29,16 @@ import {
   sendCrowdpoolLetter,
   valueChangeMark,
   addOnAnswerMark,
+  WRAP_LONG_WORDS,
+  deliveryPlanLines,
+  letterMoney,
+  letterPartsOf,
   villageDay,
   villageMoment,
+  zoneWords,
   type CrowdpoolLetterInput,
   type LetterDetails,
+  type LetterPart,
 } from "./crowdpoolMail";
 
 function fakePostOffice() {
@@ -48,6 +57,28 @@ function fakePostOffice() {
 
 const CONFIRM_BY = new Date("2027-03-15T20:00:00Z");
 
+/** Walk 3's offer: a role, $50,000 of cash and a small tractor, as the letters name them. */
+const TRACTOR: LetterPart = { kind: "equipment", name: "small tractor", quantity: 1, mode: "give", valueMinor: 1_800_000 };
+const PARTS: LetterPart[] = [
+  { kind: "role", name: "Permaculture Steward", commitmentPct: 50, years: 7, valueMinor: 30_302_900 },
+  { kind: "cash", name: null, valueMinor: 5_000_000 },
+  TRACTOR,
+];
+const ACCEPTED: LetterDetails = { event: "accepted", confirmBy: CONFIRM_BY, lotLabel: "Studio home S03", parts: PARTS, currency: "USD" };
+const CONFIRMED: Extract<LetterDetails, { event: "confirmed" }> = {
+  event: "confirmed",
+  place: "lot",
+  lotLabel: "Studio home S03",
+  parts: PARTS,
+  currency: "USD",
+  plan: [
+    { part: PARTS[0] as LetterPart, firstOn: "2027-01-14", lastOn: "2033-12-14", count: 84 },
+    { part: PARTS[1] as LetterPart, firstOn: "2028-01-14", lastOn: "2028-01-14", count: 1 },
+    { part: TRACTOR, firstOn: null, lastOn: null, count: 0 },
+  ],
+  agreement: { version: 1, title: "Acuerdo", body: "Uno.\r\n\r\nDos.\n\n\n" },
+};
+
 const base = (details: LetterDetails, over: Partial<CrowdpoolLetterInput> = {}): CrowdpoolLetterInput => ({
   scope: "off-1",
   details,
@@ -65,7 +96,7 @@ const EVERY: LetterDetails[] = [
   { event: "shortlisted", lotLabel: "C1", preferenceRank: 2 },
   { event: "waitlisted", position: 3, reason: "Two offers ranked this lot first." },
   { event: "declined", reason: "The role is already filled.", alternative: "Offer the kitchen role instead." },
-  { event: "accepted", confirmBy: CONFIRM_BY },
+  ACCEPTED,
   { event: "reminder", mark: "7", confirmBy: CONFIRM_BY },
   { event: "lapsed", closedAt: CONFIRM_BY },
   { event: "place-offered", confirmBy: CONFIRM_BY },
@@ -73,8 +104,9 @@ const EVERY: LetterDetails[] = [
   { event: "behind", deliveryId: "dl-9", part: { kind: "equipment", unit: "tractor" }, dueOn: "2027-04-01" },
   { event: "offers-open", emailKey: "ek-1" },
   { event: "holder-confirm", mark: "a1b2c3" },
-  { event: "value-changed", mark: "f00d1234" },
+  { event: "value-changed", mark: "f00d1234", change: { part: TRACTOR, fromMinor: 1_800_000, toMinor: 1_500_000 }, currency: "USD" },
   { event: "add-on-answered", mark: "g2.accepted", answer: "accepted", part: { kind: "equipment", unit: "tractor" } },
+  CONFIRMED,
 ];
 
 describe("the letters listener returns at once (ADV at the integration head)", () => {
@@ -132,7 +164,7 @@ describe("a crowdpool letter's key", () => {
     const v1 = "val-0123456789abcdef0123456789abcdef";
     const v2 = "val-fedcba9876543210fedcba9876543210";
     expect(valueChangeMark(v1)).toBe(v1);
-    const key = (version: string) => crowdpoolLetter(base({ event: "value-changed", mark: valueChangeMark(version) })).idempotencyKey;
+    const key = (version: string) => crowdpoolLetter(base({ event: "value-changed", mark: valueChangeMark(version), change: null, currency: "USD" })).idempotencyKey;
     expect(key(v1)).toBe(`cp:off-1:value-changed:${v1}`);
     expect(key(v1)).toBe(key(` ${v1} `));
     expect(key(v1)).not.toBe(key(v2));
@@ -142,11 +174,11 @@ describe("a crowdpool letter's key", () => {
   });
 
   it("K35 a: the value-change letter asks the person to read their offer again before they confirm, in English and in Spanish", () => {
-    const en = crowdpoolLetter(base({ event: "value-changed", mark: "f00d1234" }));
+    const en = crowdpoolLetter(base({ event: "value-changed", mark: "f00d1234", change: null, currency: "USD" }));
     expect(en.subject).toBe("A value in your offer changed: Founding");
     expect(en.text).toContain("A steward changed a value in your offer to Founding.");
     expect(en.text).toContain("Please read your offer again before you confirm.");
-    const es = crowdpoolLetter(base({ event: "value-changed", mark: "f00d1234" }, { lang: "es" }));
+    const es = crowdpoolLetter(base({ event: "value-changed", mark: "f00d1234", change: null, currency: "USD" }, { lang: "es" }));
     expect(es.subject).toBe("Cambió un valor en su oferta: Founding");
     expect(es.text).toContain("Un custodio cambió un valor en su oferta para Founding.");
     expect(es.idempotencyKey).toBe(en.idempotencyKey);
@@ -193,8 +225,8 @@ describe("a crowdpool letter's key", () => {
 describe("sending a letter", () => {
   it("sends once: a retried send is the post office's duplicate and nothing goes twice", async () => {
     const po = fakePostOffice();
-    const first = await sendCrowdpoolLetter(po, base({ event: "accepted", confirmBy: CONFIRM_BY }));
-    const again = await sendCrowdpoolLetter(po, base({ event: "accepted", confirmBy: CONFIRM_BY }));
+    const first = await sendCrowdpoolLetter(po, base(ACCEPTED));
+    const again = await sendCrowdpoolLetter(po, base(ACCEPTED));
     expect(first.status).toBe("sent");
     expect(again.status).toBe("duplicate");
     expect(po.sent).toHaveLength(1);
@@ -202,7 +234,7 @@ describe("sending a letter", () => {
 
   it("sends nothing to a blank address and says so", async () => {
     const po = fakePostOffice();
-    const r = await sendCrowdpoolLetter(po, base({ event: "accepted", confirmBy: CONFIRM_BY }, { to: { email: "   " } }));
+    const r = await sendCrowdpoolLetter(po, base(ACCEPTED, { to: { email: "   " } }));
     expect(r.status).toBe("skipped");
     expect(po.sent).toHaveLength(0);
   });
@@ -211,6 +243,141 @@ describe("sending a letter", () => {
     const e = crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01" }));
     expect(e.kind).toBe("essential");
     expect(e.origin).toBe("crowdpool.receipt");
+  });
+});
+
+describe("walk 3, fix wave 5: the lot, the offer, the figures and the time, as a person says them", () => {
+  /** A figure in Spanish keeps its number and currency together with a no-break space (or ICU's narrow one); read as a space here. */
+  const flat = (t: string) => t.replace(/[\u00a0\u202f]/g, " ");
+  it("W22: the zone is its place's time in each language; a zone with no place in its name is written as it is", () => {
+    expect(zoneWords("America/Costa_Rica")).toBe("Costa Rica time");
+    expect(zoneWords("America/Costa_Rica", "es")).toBe("hora de Costa Rica");
+    expect(zoneWords("America/Argentina/Buenos_Aires")).toBe("Buenos Aires time");
+    expect(zoneWords("UTC")).toBe("UTC");
+    expect(zoneWords("Etc/GMT+5")).toBe("Etc/GMT+5");
+    expect(zoneWords(" ")).toBe("UTC");
+    expect(villageMoment(CONFIRM_BY, "America/Costa_Rica")).toMatch(/14:00 \(Costa Rica time\)$/);
+    expect(villageMoment(CONFIRM_BY, "America/Costa_Rica", "es")).toMatch(/14:00 \(hora de Costa Rica\)$/);
+  });
+
+  it("a figure is whole when it has no cents and keeps its cents when it has them, in the campaign's currency", () => {
+    expect(letterMoney(1_800_000, "USD")).toBe("$18,000");
+    expect(letterMoney(6_183_498, "USD")).toBe("$61,834.98");
+    expect(letterMoney(1_800_000, "USD", "es")).toMatch(/^18\.000\sUS\$$/);
+    expect(letterMoney(1_800_000, "JPY")).toBe("¥1,800,000");
+  });
+
+  it("W22: the accepted letter names the lot and the offer, each part with its figure, beside the deadline in Costa Rica time", () => {
+    const en = crowdpoolLetter(base(ACCEPTED)).text;
+    expect(en).toContain("Your offer to Founding has been accepted. Your lot: Studio home S03.");
+    expect(en).toContain("Your offer:\n- Permaculture Steward, 50% for 7 years: $303,029\n- Cash: $50,000\n- 1 small tractor, given: $18,000");
+    expect(en).toContain("(Costa Rica time). Confirming means accepting the co-founder agreement shown there.");
+    const es = flat(crowdpoolLetter(base(ACCEPTED, { lang: "es" })).text);
+    expect(es).toContain("Su oferta para Founding fue aceptada. Su lote: Studio home S03.");
+    expect(es).toContain("- Permaculture Steward, 50 % durante 7 años: 303.029 US$");
+    expect(es).toContain("- 1 small tractor, donado: 18.000 US$");
+    expect(es).toContain("(hora de Costa Rica)");
+    // No lot (a seat), and a thing with no figure yet: no lot line, and the part says its value waits.
+    const seat = crowdpoolLetter(base({ ...ACCEPTED, lotLabel: null, parts: [{ ...TRACTOR, mode: "lend", valueMinor: null }] })).text;
+    expect(seat).not.toContain("Your lot");
+    expect(seat).toContain("- 1 small tractor, lent, its value not agreed yet");
+  });
+
+  it("W21: the value letter names the part and its figures, from and to; an act with no figures names its value now", () => {
+    const letter = (change: Extract<LetterDetails, { event: "value-changed" }>["change"], lang?: "es") =>
+      flat(crowdpoolLetter(base({ event: "value-changed", mark: "f00d1234", change, currency: "USD" }, lang ? { lang } : {})).text);
+    expect(letter({ part: TRACTOR, fromMinor: 1_800_000, toMinor: 1_500_000 })).toContain("A steward changed a value in your offer to Founding.\n- Your small tractor: $18,000 to $15,000");
+    expect(letter({ part: TRACTOR, fromMinor: 1_800_000, toMinor: 1_500_000 }, "es")).toContain("- Su aporte (small tractor): 18.000 US$ a 15.000 US$");
+    expect(letter({ part: TRACTOR, toMinor: 1_500_000 })).toContain("- Your small tractor: now $15,000");
+    // ENGINE's null is no figure: from none to one is valued at; from one to none waits for a steward.
+    expect(letter({ part: PARTS[0] as LetterPart, fromMinor: null, toMinor: 30_302_900 })).toContain("- Your role (Permaculture Steward): valued at $303,029");
+    expect(letter({ part: PARTS[0] as LetterPart, fromMinor: null, toMinor: 30_302_900 }, "es")).toContain("- Su rol (Permaculture Steward): valorado en 303.029 US$");
+    expect(letter({ part: PARTS[0] as LetterPart, fromMinor: 30_302_900, toMinor: null })).toContain("- Your role (Permaculture Steward): $303,029, now waiting for a steward to value it");
+    expect(letter({ part: PARTS[0] as LetterPart, fromMinor: 30_302_900, toMinor: null }, "es")).toContain("- Su rol (Permaculture Steward): 303.029 US$, ahora a la espera de que un custodio lo valore");
+    expect(letter({ part: PARTS[0] as LetterPart, toMinor: null })).toContain("- Your role (Permaculture Steward): now waiting for a steward to value it");
+    // No part the offer holds: the letter says a value changed, and names nothing.
+    expect(letter(null)).not.toContain("\n- ");
+  });
+
+  it("W25: the confirmed letter is the person's record: the lot, what they bring, the plan's first dates, the agreement's version and words", () => {
+    const e = crowdpoolLetter(base(CONFIRMED));
+    expect(e.idempotencyKey).toBe("cp:off-1:confirmed");
+    expect(e.origin).toBe("crowdpool.confirmed");
+    expect(e.subject).toBe("Your offer is confirmed: Founding");
+    const paras = e.text.split("\n\n");
+    expect(paras).toContain("Thank you for confirming. This letter is your record of what you agreed to in Founding. Your lot: Studio home S03.");
+    expect(paras).toContain("What you bring:\n- Permaculture Steward, 50% for 7 years: $303,029\n- Cash: $50,000\n- 1 small tractor, given: $18,000");
+    expect(paras).toContain(
+      "The first dates of your delivery plan:\n- Permaculture Steward: the first on 14 January 2027, 84 in all, the last on 14 December 2033\n- Cash: on 14 January 2028\n- small tractor: its dates come once a steward agrees its value",
+    );
+    // The agreement's own words, paragraph by paragraph, none empty, before the link.
+    const at = paras.indexOf('The co-founder agreement you accepted, version 1, "Acuerdo":');
+    expect(at).toBeGreaterThan(0);
+    expect(paras.slice(at + 1, at + 3)).toEqual(["Uno.", "Dos."]);
+    expect(paras).not.toContain("");
+    expect(paras.indexOf("https://village.example/crowdpool/offer/off-1")).toBeGreaterThan(at + 2);
+    const es = crowdpoolLetter(base(CONFIRMED, { lang: "es" }));
+    expect(es.subject).toBe("Su oferta está confirmada: Founding");
+    expect(es.text).toContain("Su lote: Studio home S03.");
+    expect(es.text).toContain("- Permaculture Steward: la primera el 14 de enero de 2027, 84 en total, la última el 14 de diciembre de 2033");
+    expect(es.text).toContain("El acuerdo de cofundadores que aceptó, versión 1, «Acuerdo»:");
+    // A seat names the place; an agreement that cannot be read as accepted sends the person to the status page.
+    const seat = crowdpoolLetter(base({ ...CONFIRMED, place: "seat", lotLabel: null, agreement: null })).text;
+    expect(seat).toContain("Your place: one place in Founding.");
+    expect(seat).toContain("Your status page shows the co-founder agreement you accepted.");
+    expect(crowdpoolLetter(base({ ...CONFIRMED, place: "none", lotLabel: null })).text).not.toMatch(/Your (lot|place):/);
+  });
+
+  it("W25: the plan's lines are FLOW's own schedule from the day confirmed: a role's first, count and last, cash at its end, a thing waiting on its value", () => {
+    const settings = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 10_000_000 };
+    const parts = [
+      { id: "r1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 2, band: { amount: 1000, currency: "USD", per: "month" }, commitmentMin: null },
+      { id: "c1", kind: "cash", amountMinor: 5_000_000, years: 1 },
+      { id: "g1", kind: "equipment", mode: "give", quantity: 1, unit: "small tractor", statedValueMinor: 1_800_000, years: 1 },
+      { id: "g2", kind: "land", mode: "lend", quantity: 2, unit: "hectares", statedValueMinor: 100_000, years: 1, addOn: "pending" },
+    ] as OfferPart[];
+    const roleName = (id: string) => (id === "role-a" ? "Permaculture Steward" : null);
+    const plan = deliveryPlanLines("off-1", parts, settings, emptyValueTable(), "2027-01-15", roleName);
+    expect(plan.map((l) => [l.part.name ?? l.part.kind, l.firstOn, l.lastOn, l.count])).toEqual([
+      ["Permaculture Steward", "2027-02-15", "2029-01-15", 24],
+      ["cash", "2028-01-15", "2028-01-15", 1],
+      ["small tractor", null, null, 0],
+    ]);
+    // What the person brings counts the same parts: a pending add-on is neither in the plan nor in the letter.
+    expect(letterPartsOf(parts, settings, emptyValueTable(), roleName).map((p) => [p.kind, p.name, p.valueMinor])).toEqual([
+      ["role", "Permaculture Steward", 1_200_000],
+      ["cash", null, 5_000_000],
+      ["equipment", "small tractor", 1_800_000],
+    ]);
+  });
+
+  it("W28: with no line of the village's own, a Spanish letter's co-founder line is Spanish, and the English is the page's line word for word", () => {
+    expect(CROWDPOOL_DISCLAIMER_DEFAULT.en).toBe(
+      "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.",
+    );
+    const es = crowdpoolLetter(base(ACCEPTED, { lang: "es", disclaimer: { text: null, investorUrl: null } })).text;
+    expect(es.endsWith(CROWDPOOL_DISCLAIMER_DEFAULT.es)).toBe(true);
+    expect(es).not.toContain("Crowdpooling is for");
+    expect(CROWDPOOL_DISCLAIMER_DEFAULT.es).toContain("cada cofundador da parte de su propio tiempo a través de un rol");
+  });
+
+  // At composition ENGINE's served line is in the tree: the letters' English must be it, word for word.
+  const routes = fileURLToPath(new URL("../../shared/crowdpoolRoutes.ts", import.meta.url));
+  it.skipIf(!existsSync(routes))("W28: the letters' English co-founder line is ENGINE's served PLATFORM_DISCLAIMER (composed tree only)", () => {
+    // Read as text: the line is one string literal there.
+    const literal = /export const PLATFORM_DISCLAIMER =\s*("(?:[^"\\]|\\.)*")/.exec(readFileSync(routes, "utf8"))?.[1];
+    expect(literal, "ENGINE's PLATFORM_DISCLAIMER is one string literal").toBeTruthy();
+    expect(CROWDPOOL_DISCLAIMER_DEFAULT.en).toBe(JSON.parse(literal as string));
+  });
+
+  it("W16: a long address breaks inside the card, in every letter", () => {
+    const long = `https://village.example/crowdpool/status/${"t".repeat(160)}`;
+    const html = crowdpoolLetter(base({ event: "receipt", editableUntil: null }, { link: long })).html;
+    const at = html.indexOf(`<div style="${WRAP_LONG_WORDS}">`);
+    expect(at).toBeGreaterThan(0);
+    expect(html.indexOf(long)).toBeGreaterThan(at);
+    expect(WRAP_LONG_WORDS).toContain("overflow-wrap:anywhere");
+    for (const d of EVERY) expect(crowdpoolLetter(base(d)).html, d.event).toContain(WRAP_LONG_WORDS);
   });
 });
 
@@ -264,7 +431,7 @@ describe("what a letter says", () => {
   });
 
   it("never links an investor route that is not https", () => {
-    const e = crowdpoolLetter(base({ event: "accepted", confirmBy: CONFIRM_BY }, { disclaimer: { text: null, investorUrl: "javascript:alert(1)" } }));
+    const e = crowdpoolLetter(base(ACCEPTED, { disclaimer: { text: null, investorUrl: "javascript:alert(1)" } }));
     expect(e.text).not.toContain("javascript:");
   });
 
@@ -278,11 +445,12 @@ describe("what a letter says", () => {
   });
 
   it("names the confirm-by moment in the village's zone, with the zone said", () => {
-    const e = crowdpoolLetter(base({ event: "accepted", confirmBy: CONFIRM_BY }));
+    const e = crowdpoolLetter(base(ACCEPTED));
     // 20:00 UTC is 14:00 in Costa Rica (UTC-6, no daylight time).
     expect(e.text).toContain("15 March 2027");
     expect(e.text).toContain("14:00");
-    expect(e.text).toContain("(America/Costa_Rica)");
+    expect(e.text).toContain("(Costa Rica time)");
+    expect(e.text).not.toContain("America/Costa_Rica");
     expect(villageMoment(CONFIRM_BY, "Not/AZone")).toContain("(UTC)");
   });
 
@@ -333,16 +501,16 @@ describe("a letter in the recipient's language (the email-words rule)", () => {
   });
 
   it("falls back to the platform's neutral words in Spanish, and greets with no name as plainly as in English", () => {
-    const e = crowdpoolLetter(base({ event: "accepted", confirmBy: CONFIRM_BY }, { lang: "es", disclaimer: { text: null, investorUrl: null }, to: { email: "a@b.c", name: null } }));
+    const e = crowdpoolLetter(base(ACCEPTED, { lang: "es", disclaimer: { text: null, investorUrl: null }, to: { email: "a@b.c", name: null } }));
     expect(e.text.endsWith(CROWDPOOL_DISCLAIMER_DEFAULT.es)).toBe(true);
     expect(e.text.startsWith("Hola,")).toBe(true);
   });
 
   it("writes the deadline in Spanish, in the village's zone, with the zone said", () => {
-    const e = crowdpoolLetter(base({ event: "accepted", confirmBy: CONFIRM_BY }, { lang: "es" }));
+    const e = crowdpoolLetter(base(ACCEPTED, { lang: "es" }));
     expect(e.text).toContain("Confirme a más tardar el 15 de marzo de 2027");
     expect(e.text).toContain("14:00");
-    expect(e.text).toContain("(America/Costa_Rica)");
+    expect(e.text).toContain("(hora de Costa Rica)");
     expect(villageDay("2027-04-01", "es")).toBe("1 de abril de 2027");
   });
 
@@ -361,7 +529,7 @@ describe("a letter in the recipient's language (the email-words rule)", () => {
     expect(asked).toEqual([{ email: "ada@examples.invalid", userId: "u-ada" }]);
     expect(po.sent[0].subject).toBe("Recibimos su oferta: Founding");
     // A letter that already names its language is not asked again.
-    await sendCrowdpoolLetter({ ...po, languageOf: async () => { throw new Error("not asked"); } }, base({ event: "accepted", confirmBy: CONFIRM_BY }, { lang: "en" }));
+    await sendCrowdpoolLetter({ ...po, languageOf: async () => { throw new Error("not asked"); } }, base(ACCEPTED, { lang: "en" }));
     expect(po.sent[1].subject).toBe("Please confirm your place: Founding");
     // A reader that fails writes English rather than nothing.
     await sendCrowdpoolLetter({ ...po, languageOf: async () => { throw new Error("down"); } }, base({ event: "lapsed", closedAt: CONFIRM_BY }));
@@ -426,7 +594,10 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 10 }); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('ml-u', 'Mel Member', 'mel@examples.invalid', 'x')");
-    const { categories: _c, lots: _l, approvals: _a, ...settings } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 }, confirmWindowDays: 14 };
+    // The role card the offers name (the one role system, `org_roles`): the letters say its name.
+    await q("INSERT INTO `org_roles` (`id`, `name`) VALUES ('role-a', 'Permaculture Steward')");
+    // A place priced at $100,000, so the platform's per-part cap (ten places) leaves the role's $12,000 counted.
+    const { categories: _c, lots: _l, approvals: _a, ...settings } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 10_000_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 }, confirmWindowDays: 14 };
     campaignId = await insertCampaign(pool, {
       slug: "letters", title: "Founding", summary: null, status: "open", shared: false, disclaimer: "Co-founders only here.", ackText: null, investorUrl: "https://village.example/invest", answerWithinDays: null,
       settings, tokensPerUnit: 1,
@@ -478,6 +649,9 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     // The joiner between day and time differs across ICU versions ("," or "at"), so the parts are checked apart.
     expect(a?.text).toContain("Please confirm by 15 March 2027");
     expect(a?.text).toContain("12:00 (UTC).");
+    // W22: the offer itself, each part by its card's name and its figure; a seat holds no lot to name.
+    expect(a?.text).toContain("Your offer:\n- Permaculture Steward, 50% for 2 years: $12,000");
+    expect(a?.text).not.toContain("Your lot");
   });
 
   it("K16: asks a named holder to confirm by their own link, once per token, and a new token is a new letter", async () => {
@@ -529,6 +703,68 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     await q("UPDATE `crowdpool_offers` SET `state` = 'accepted' WHERE `id` = ?", [id]);
     await listen({ ...changed("val-00000000000000000000000000000004"), campaignId: "someone-else" });
     expect(mine()).toHaveLength(3);
+  });
+
+  it("W21: the value letter names the part and the figures ENGINE sends; a figure that did not move sends nothing", async () => {
+    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'accepted', `accepted_at` = ? WHERE `id` = ?", [new Date("2027-03-01T12:00:00Z"), id]);
+    const mine = () => po.sent.filter((e) => e.origin === "crowdpool.value-changed" && e.idempotencyKey.startsWith(`cp:${id}:value-changed:`));
+    const changed = (valueVersion: string, more: Record<string, unknown> = {}) => ({ kind: "offer-value-changed", campaignId, offerId: id, partId: "p1", state: "accepted", valueVersion, ...more }) as const;
+    // Agreed at the figure the person stated: nothing moved, nobody is told.
+    await listen(changed("val-000000000000000000000000000000a1", { fromMinor: 1_200_000, toMinor: 1_200_000 }));
+    expect(mine()).toHaveLength(0);
+    await listen(changed("val-000000000000000000000000000000a2", { fromMinor: 1_500_000, toMinor: 1_200_000 }));
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0].text).toContain("A steward changed a value in your offer to Founding.\n- Your role (Permaculture Steward): $15,000 to $12,000");
+    // ENGINE's act with no figures (its shape at f04d6221): the part and its value now.
+    await listen(changed("val-000000000000000000000000000000a3"));
+    expect(mine()[1].text).toContain("- Your role (Permaculture Steward): now $12,000");
+    // A part the offer does not hold: the letter names no part.
+    await listen(changed("val-000000000000000000000000000000a4", { partId: "zz" }));
+    expect(mine()).toHaveLength(3);
+    expect(mine()[2].text).not.toContain("\n- ");
+    // ENGINE's act at 9688a207 names the part itself, so one the offer no longer holds is named from the act, by its card.
+    await listen(changed("val-000000000000000000000000000000a5", { partId: "zz", part: { kind: "role", unit: null, roleId: "role-a" }, fromMinor: null, toMinor: 900_000, currency: "USD" }));
+    expect(mine()[3].text).toContain("- Your role (Permaculture Steward): valued at $9,000");
+  });
+
+  it("W25: one confirmed letter per offer, the person's record, with the agreement they accepted; none for an offer not confirmed", async () => {
+    const ag = await addAgreementVersion(pool, campaignId, "Co-founder agreement", "We build together.\n\nWe share the work.", null);
+    const confirmed = async (hash: string) => {
+      const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+      await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `accepted_at` = ?, `confirmed_at` = ?, `agreement_text_id` = ?, `agreement_text_hash` = ? WHERE `id` = ?", [
+        new Date("2027-03-01T12:00:00Z"), new Date("2027-03-02T12:00:00Z"), ag.id, hash, id,
+      ]);
+      return id;
+    };
+    const id = await confirmed(ag.contentHash);
+    const mine = (offer: string) => po.sent.filter((e) => e.idempotencyKey === `cp:${offer}:confirmed`);
+    await listen({ kind: "offer-confirmed", campaignId, offerId: id });
+    await listen({ kind: "offer-confirmed", campaignId, offerId: id });
+    expect(mine(id)).toHaveLength(1);
+    const e = mine(id)[0];
+    expect(e.origin).toBe("crowdpool.confirmed");
+    expect(e.to.email).toBe("mel@examples.invalid");
+    expect(e.subject).toBe("Your offer is confirmed: Founding");
+    expect(e.text).toContain("Your place: one place in Founding.");
+    expect(e.text).toContain("What you bring:\n- Permaculture Steward, 50% for 2 years: $12,000");
+    // The plan from the day it was confirmed in the village's zone (UTC here): a month on, 24 in all.
+    expect(e.text).toContain("The first dates of your delivery plan:\n- Permaculture Steward: the first on 2 April 2027, 24 in all, the last on 2 March 2029");
+    expect(e.text).toContain(`The co-founder agreement you accepted, version ${ag.version}, "Co-founder agreement":\n\nWe build together.\n\nWe share the work.`);
+    expect(e.text).toContain(`https://village.example/crowdpool/offer/${id}`);
+    expect(e.text).toContain("Co-founders only here.");
+    // An agreement whose words are not the ones accepted is never sent as them: the status page says which.
+    const other = await confirmed("0".repeat(64));
+    await listen({ kind: "offer-confirmed", campaignId, offerId: other });
+    expect(mine(other)[0].text).toContain("Your status page shows the co-founder agreement you accepted.");
+    expect(mine(other)[0].text).not.toContain("We build together.");
+    // An offer not confirmed (a stale or forged act), or another campaign's: nothing.
+    const waiting = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'accepted', `accepted_at` = ? WHERE `id` = ?", [new Date("2027-03-01T12:00:00Z"), waiting]);
+    await listen({ kind: "offer-confirmed", campaignId, offerId: waiting });
+    await listen({ kind: "offer-confirmed", campaignId: "someone-else", offerId: id });
+    expect(mine(waiting)).toHaveLength(0);
+    expect(mine(id)).toHaveLength(1);
   });
 
   it("an add-on's answer: one letter per answer, in every state, accepted or declined, and none for an act the part does not bear out", async () => {

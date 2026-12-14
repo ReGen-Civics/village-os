@@ -40,23 +40,30 @@ import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import { emailKeyOf } from "../../shared/comms/address";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
-import { confirmBy, type OfferState } from "../../shared/crowdpool";
+import { confirmBy, inTier, minorDigits, partCounts, partValue, type CampaignSettings, type OfferPart, type OfferState, type ValueTable } from "../../shared/crowdpool";
+import { civilDateKey } from "../../shared/lunar";
 import type { MailLanguage } from "../../shared/mailLanguage";
 import { contactByEmailKey } from "../repos/commsContacts";
-import { campaignById, interestToTell, markInterestTold, type CampaignRecord } from "../repos/crowdpool";
+import { agreementById, campaignById, interestToTell, markInterestTold, type CampaignRecord } from "../repos/crowdpool";
 import { offerById, offerValueVersion, type OfferRecord } from "../repos/crowdpoolOffers";
-import { crowdpoolMakerAccount, partLabel } from "../repos/flowStore";
+import { crowdpoolMakerAccount, partLabel, roleNamesOf } from "../repos/flowStore";
 import { usersRepo } from "../repos/users";
 import { escapeHtml } from "./comms/mailer";
 import { emailAccent } from "./emailAccent";
 import { letterParagraphs, type LetterAction } from "./letterHtml";
 import { emailShell } from "./notify";
 import { languageForAddress } from "./mailLanguage";
+import { deliverySchedule } from "./crowdpoolSchedule";
 
-/** The platform's neutral disclaimer (spec.md section 10, research section 13 neutralised), in each language. A village writes its own. */
+/**
+ * The platform's co-founder line (R16, R28), in each language, when the village wrote none. The English is ENGINE's
+ * served `PLATFORM_DISCLAIMER` (shared/crowdpoolRoutes.ts, Rye's meaning as the coordinator relayed it on 12 Dec 2026),
+ * word for word, so a letter and the page say the same thing (walk 3, W28); the Spanish says the same in Spanish. The
+ * campaign stores none: ENGINE fills its own only when it serves a page, so a letter reads a blank and says this.
+ */
 export const CROWDPOOL_DISCLAIMER_DEFAULT: Record<MailLanguage, string> = {
-  en: "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.",
-  es: "El fondo colectivo es para quienes se unen como cofundadores, para ayudar a que la aldea suceda. Si quiere invertir, use la ruta para inversionistas.",
+  en: "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.",
+  es: "El fondo colectivo es para quienes se unen como cofundadores, para ayudar a que la aldea suceda. Usted aporta todo tipo de valor, y cada cofundador da parte de su propio tiempo a través de un rol. Si quiere invertir, use la ruta para inversionistas.",
 };
 export const DEFAULT_CROWDPOOL_DISCLAIMER = CROWDPOOL_DISCLAIMER_DEFAULT.en;
 
@@ -76,6 +83,7 @@ export const CROWDPOOL_LETTERS = [
   "holder-confirm",
   "value-changed",
   "add-on-answered",
+  "confirmed",
 ] as const;
 export type CrowdpoolLetterEvent = (typeof CROWDPOOL_LETTERS)[number];
 
@@ -101,6 +109,19 @@ export type LetterLanguage = MailLanguage | "en+es" | "es+en";
 /** The calendar each language writes its dates in. */
 const DATE_LOCALE: Record<MailLanguage, string> = { en: "en-GB", es: "es" };
 
+/**
+ * The village's zone as a person says it (walk 3, W22): its place, from the zone's own name, so "America/Costa_Rica" is
+ * "Costa Rica time" and "hora de Costa Rica". A zone with no place in its name (UTC, Etc/GMT+5) is written as it is.
+ * Read from the name itself, never from the runtime's zone names, which differ between Node versions.
+ */
+export function zoneWords(timeZone: string, lang: MailLanguage = "en"): string {
+  const zone = String(timeZone ?? "").trim() || "UTC";
+  const place = zone.split("/").pop() ?? "";
+  if (!zone.includes("/") || zone.startsWith("Etc/") || !/^[A-Za-z][A-Za-z_-]*$/.test(place)) return zone;
+  const name = place.replace(/_/g, " ");
+  return lang === "es" ? `hora de ${name}` : `${name} time`;
+}
+
 /** A moment in the village's own zone, with the zone named, so a deadline means one day to everyone (spec US6.3). */
 export function villageMoment(at: Date, timeZone: string, lang: MailLanguage = "en"): string {
   const zone = timeZone && timeZone.trim() ? timeZone.trim() : "UTC";
@@ -111,7 +132,98 @@ export function villageMoment(at: Date, timeZone: string, lang: MailLanguage = "
   } catch {
     return `${new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(at)} (UTC)`;
   }
-  return `${words} (${zone})`;
+  return `${words} (${zoneWords(zone, lang)})`;
+}
+
+/**
+ * A figure in a letter, in the campaign's currency: whole when it has no cents ("$18,000", "18.000 US$"), its cents when
+ * it has them. The person's record, so it is the figure itself, never rounded.
+ */
+export function letterMoney(minor: number, currency: string, lang: MailLanguage = "en"): string {
+  const digits = minorDigits(currency);
+  const scale = 10 ** digits;
+  const whole = minor % scale === 0;
+  try {
+    return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: whole ? 0 : digits, maximumFractionDigits: digits }).format(minor / scale);
+  } catch {
+    return `${(minor / scale).toFixed(whole ? 0 : digits)} ${currency}`.trim();
+  }
+}
+
+/**
+ * One part of an offer as a letter names it (walk 3, W21, W22, W25): what it is, in the person's own words where they
+ * gave some, and the figure it counts at. Built by `letterPartsOf` from the offer as it stands.
+ */
+export interface LetterPart {
+  kind: string;
+  /** A role's name off its card, or the person's own unit word for a thing. Null when there is none. */
+  name: string | null;
+  commitmentPct?: number | null;
+  years?: number | null;
+  quantity?: number | null;
+  mode?: "give" | "lend" | null;
+  /** What it counts at, in the campaign's minor units; null while it has no figure that counts. */
+  valueMinor: number | null;
+}
+
+/** The parts of an offer that count (core parts and accepted add-ons), as letters name them. Pure. */
+export function letterPartsOf(parts: readonly OfferPart[], settings: CampaignSettings, table: ValueTable, roleName: (roleId: string) => string | null): LetterPart[] {
+  return parts.filter(partCounts).map((p) => letterPartOf(p, settings, table, roleName));
+}
+
+export function letterPartOf(p: OfferPart, settings: CampaignSettings, table: ValueTable, roleName: (roleId: string) => string | null): LetterPart {
+  const valueMinor = partValue(p, settings, table).valueMinor;
+  if (p.kind === "role") return { kind: "role", name: roleName(p.roleId), commitmentPct: p.commitmentPct, years: p.years, valueMinor };
+  if (p.kind === "cash") return { kind: "cash", name: null, valueMinor: p.amountMinor };
+  const unit = String(p.unit ?? "").trim();
+  return { kind: p.kind, name: unit || null, quantity: p.quantity, mode: p.mode, valueMinor };
+}
+
+const YEARS: Record<MailLanguage, (n: number) => string> = {
+  en: (n) => (n === 1 ? "1 year" : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n)} years`),
+  es: (n) => (n === 1 ? "1 año" : `${new Intl.NumberFormat("es", { maximumFractionDigits: 2 }).format(n)} años`),
+};
+
+/** A part's short name, for a line about it: the role's name, "Cash", the person's own word for a thing. */
+function partShort(p: LetterPart, lang: MailLanguage): string {
+  if (p.kind === "role") return p.name ?? (lang === "es" ? "Su rol" : "Your role");
+  if (p.kind === "cash") return lang === "es" ? "Efectivo" : "Cash";
+  return p.name ?? (lang === "es" ? (KIND_ES[p.kind] ?? p.kind) : (ADD_ON_KIND.en[p.kind] ?? p.kind));
+}
+
+/** One part as a line of "what you bring": what it is, its terms, and the figure it counts at. */
+function partLine(p: LetterPart, currency: string, lang: MailLanguage): string {
+  const es = lang === "es";
+  const figure = p.valueMinor === null ? (es ? ", su valor aún sin acordar" : ", its value not agreed yet") : `: ${letterMoney(p.valueMinor, currency, lang)}`;
+  if (p.kind === "role") {
+    const terms = [typeof p.commitmentPct === "number" ? `${p.commitmentPct}${es ? " %" : "%"}` : null, typeof p.years === "number" && p.years > 0 ? `${es ? "durante" : "for"} ${YEARS[lang](p.years)}` : null].filter(Boolean).join(" ");
+    return `${partShort(p, lang)}${terms ? `, ${terms}` : ""}${figure}`;
+  }
+  if (p.kind === "cash") return `${partShort(p, lang)}${figure}`;
+  const how = p.mode === "lend" ? (es ? "prestado" : "lent") : es ? "donado" : "given";
+  const qty = typeof p.quantity === "number" && p.quantity > 0 ? `${new Intl.NumberFormat(es ? "es" : "en-US", { maximumFractionDigits: 2 }).format(p.quantity)} ` : "";
+  return `${qty}${partShort(p, lang)}, ${how}${figure}`;
+}
+
+/** A part as the value-change letter names it: "Your small tractor", "Su aporte (small tractor)". */
+function partYour(p: LetterPart, lang: MailLanguage): string {
+  if (lang === "es") {
+    if (p.kind === "role") return p.name ? `Su rol (${p.name})` : "Su rol";
+    if (p.kind === "cash") return "Su efectivo";
+    return `Su aporte (${partShort(p, "es")})`;
+  }
+  if (p.kind === "role") return p.name ? `Your role (${p.name})` : "Your role";
+  if (p.kind === "cash") return "Your cash";
+  return `Your ${partShort(p, "en")}`;
+}
+
+/** One line of the delivery plan: a part's first date, how many, and its last. */
+export interface PlanLine {
+  part: LetterPart;
+  /** YYYY-MM-DD, the village's day. Null for a part with no dates yet (its value not agreed). */
+  firstOn: string | null;
+  lastOn: string | null;
+  count: number;
 }
 
 /** A calendar day (YYYY-MM-DD) in words. The day is already the village's, so it is read as written. */
@@ -127,7 +239,8 @@ export type LetterDetails =
   | { event: "shortlisted"; lotLabel: string | null; preferenceRank: number | null }
   | { event: "waitlisted"; position: number | null; reason: string }
   | { event: "declined"; reason: string; alternative: string }
-  | { event: "accepted"; confirmBy: Date | null }
+  /** W22: the lot the offer holds and the offer itself, beside the deadline. */
+  | { event: "accepted"; confirmBy: Date | null; lotLabel: string | null; parts: LetterPart[]; currency: string }
   | { event: "reminder"; mark: ReminderMark; confirmBy: Date }
   | { event: "lapsed"; closedAt: Date }
   | { event: "place-offered"; confirmBy: Date | null }
@@ -141,12 +254,34 @@ export type LetterDetails =
    * K35 (a): a steward changed a value in the offer before the person confirmed it. `mark` is the offer's value version
    * (`valueChangeMark`), so a new change is a new letter and the same change told twice is one.
    */
-  | { event: "value-changed"; mark: string }
+  | {
+      event: "value-changed";
+      mark: string;
+      /**
+       * W21: the part whose counted figure moved, and the figures (ENGINE's `fromMinor` and `toMinor`; absent `fromMinor`
+       * when the act carried none). Null when the act named no part the offer holds: the letter then says a value changed.
+       */
+      change: { part: LetterPart; fromMinor?: number | null; toMinor: number | null } | null;
+      currency: string;
+    }
   /**
    * A steward answered an add-on the person made (ENGINE's `add-on-answered`). The part by its kind and the person's own
    * unit word, never a figure. `mark` is `addOnAnswerMark`'s: one letter per add-on answer.
    */
-  | { event: "add-on-answered"; mark: string; answer: "accepted" | "declined"; part: { kind: string; unit: string | null } };
+  | { event: "add-on-answered"; mark: string; answer: "accepted" | "declined"; part: { kind: string; unit: string | null } }
+  /**
+   * W25: the person confirmed. Their record of what they agreed to: the lot, what they bring, the delivery plan's first
+   * dates, and the co-founder agreement they accepted, its version and its words (null when it cannot be read as accepted).
+   */
+  | {
+      event: "confirmed";
+      place: "lot" | "seat" | "none";
+      lotLabel: string | null;
+      parts: LetterPart[];
+      currency: string;
+      plan: PlanLine[];
+      agreement: { version: number; title: string; body: string } | null;
+    };
 
 export interface CrowdpoolLetterInput {
   /** The offer the letter is about. For `offers-open`, the campaign id (the interest list holds no offer). */
@@ -175,8 +310,13 @@ export interface CrowdpoolLetterInput {
  */
 function framedLetter(i: CrowdpoolLetterInput, text: string, action: LetterAction | null): string {
   const accent = emailAccent(i.accent);
-  return emailShell(escapeHtml(i.villageName), letterParagraphs(text, { action, accent }), accent);
+  // Walk 3, W16: a long address (a status link) breaks inside the card instead of running past its edge. Inherited by
+  // every paragraph and link; a word that fits is never broken.
+  return emailShell(escapeHtml(i.villageName), `<div style="${WRAP_LONG_WORDS}">${letterParagraphs(text, { action, accent })}</div>`, accent);
 }
+
+/** The card's text breaks a word only where it would overflow the card (W16): a link breaks, a sentence reads as written. */
+export const WRAP_LONG_WORDS = "overflow-wrap:anywhere;word-wrap:break-word;word-break:break-word";
 
 /** The person's first name for a greeting, or null when there is none worth using (an address, a long string). */
 function firstName(name: string | null | undefined): string | null {
@@ -256,7 +396,8 @@ function wordsEn(i: CrowdpoolLetterInput): Words {
       return {
         subject: `Please confirm your place: ${t}`,
         body: [
-          `Your offer to ${t} has been accepted.`,
+          `Your offer to ${t} has been accepted.${d.lotLabel ? ` Your lot: ${d.lotLabel}.` : ""}`,
+          ...(d.parts.length > 0 ? [`Your offer:\n${d.parts.map((p) => `- ${partLine(p, d.currency, "en")}`).join("\n")}`] : []),
           `${d.confirmBy ? `Please confirm by ${moment(d.confirmBy)}.` : "Please confirm on your status page."} Confirming means accepting the co-founder agreement shown there.`,
         ],
         action: "Confirm my place",
@@ -323,7 +464,24 @@ function wordsEn(i: CrowdpoolLetterInput): Words {
     case "value-changed":
       return {
         subject: `A value in your offer changed: ${t}`,
-        body: [`A steward changed a value in your offer to ${t}.`, "Please read your offer again before you confirm. Your status page shows each value as it stands now:"],
+        body: [
+          `A steward changed a value in your offer to ${t}.${d.change ? `\n- ${changeLine(d.change, d.currency, "en")}` : ""}`,
+          "Please read your offer again before you confirm. Your status page shows each value as it stands now:",
+        ],
+        action: "See my offer",
+      };
+    case "confirmed":
+      return {
+        subject: `Your offer is confirmed: ${t}`,
+        body: [
+          `Thank you for confirming. This letter is your record of what you agreed to in ${t}.${d.place === "lot" && d.lotLabel ? ` Your lot: ${d.lotLabel}.` : d.place === "seat" ? ` Your place: one place in ${t}.` : ""}`,
+          ...(d.parts.length > 0 ? [`What you bring:\n${d.parts.map((p) => `- ${partLine(p, d.currency, "en")}`).join("\n")}`] : []),
+          ...(d.plan.length > 0 ? [`The first dates of your delivery plan:\n${d.plan.map((l) => `- ${planLine(l, "en")}`).join("\n")}`] : []),
+          ...(d.agreement
+            ? [`The co-founder agreement you accepted, version ${d.agreement.version}${d.agreement.title.trim() ? `, "${d.agreement.title.trim()}"` : ""}:`, ...agreementParagraphs(d.agreement.body)]
+            : ["Your status page shows the co-founder agreement you accepted."]),
+          "Your status page shows your offer and its delivery plan:",
+        ],
         action: "See my offer",
       };
     case "holder-confirm":
@@ -404,7 +562,8 @@ function wordsEs(i: CrowdpoolLetterInput): Words {
       return {
         subject: `Confirme su lugar, por favor: ${t}`,
         body: [
-          `Su oferta para ${t} fue aceptada.`,
+          `Su oferta para ${t} fue aceptada.${d.lotLabel ? ` Su lote: ${d.lotLabel}.` : ""}`,
+          ...(d.parts.length > 0 ? [`Su oferta:\n${d.parts.map((p) => `- ${partLine(p, d.currency, "es")}`).join("\n")}`] : []),
           `${d.confirmBy ? `Confirme a más tardar el ${moment(d.confirmBy)}, por favor.` : "Confirme en su página de estado, por favor."} Confirmar significa aceptar el acuerdo de cofundadores que aparece ahí.`,
         ],
         action: "Confirmar mi lugar",
@@ -473,7 +632,24 @@ function wordsEs(i: CrowdpoolLetterInput): Words {
     case "value-changed":
       return {
         subject: `Cambió un valor en su oferta: ${t}`,
-        body: [`Un custodio cambió un valor en su oferta para ${t}.`, "Lea su oferta de nuevo antes de confirmar, por favor. Su página de estado muestra cada valor tal como está ahora:"],
+        body: [
+          `Un custodio cambió un valor en su oferta para ${t}.${d.change ? `\n- ${changeLine(d.change, d.currency, "es")}` : ""}`,
+          "Lea su oferta de nuevo antes de confirmar, por favor. Su página de estado muestra cada valor tal como está ahora:",
+        ],
+        action: "Ver mi oferta",
+      };
+    case "confirmed":
+      return {
+        subject: `Su oferta está confirmada: ${t}`,
+        body: [
+          `Gracias por confirmar. Esta carta es su constancia de lo que acordó en ${t}.${d.place === "lot" && d.lotLabel ? ` Su lote: ${d.lotLabel}.` : d.place === "seat" ? ` Su lugar: un lugar en ${t}.` : ""}`,
+          ...(d.parts.length > 0 ? [`Lo que usted aporta:\n${d.parts.map((p) => `- ${partLine(p, d.currency, "es")}`).join("\n")}`] : []),
+          ...(d.plan.length > 0 ? [`Las primeras fechas de su plan de entregas:\n${d.plan.map((l) => `- ${planLine(l, "es")}`).join("\n")}`] : []),
+          ...(d.agreement
+            ? [`El acuerdo de cofundadores que aceptó, versión ${d.agreement.version}${d.agreement.title.trim() ? `, «${d.agreement.title.trim()}»` : ""}:`, ...agreementParagraphs(d.agreement.body)]
+            : ["Su página de estado muestra el acuerdo de cofundadores que aceptó."]),
+          "Su página de estado muestra su oferta y su plan de entregas:",
+        ],
         action: "Ver mi oferta",
       };
     case "holder-confirm":
@@ -486,6 +662,42 @@ function wordsEs(i: CrowdpoolLetterInput): Words {
         action: "Confirmar que formo parte",
       };
   }
+}
+
+/**
+ * W21: the part whose value moved and its figures, "Your small tractor: $18,000 to $15,000". ENGINE's null is a part
+ * with no figure: from none to one is "valued at", from one to none waits for a steward. With no `fromMinor` from the
+ * act, the part's figure now.
+ */
+function changeLine(c: { part: LetterPart; fromMinor?: number | null; toMinor: number | null }, currency: string, lang: MailLanguage): string {
+  const es = lang === "es";
+  const money = (m: number) => letterMoney(m, currency, lang);
+  const who = partYour(c.part, lang);
+  const unvalued = es ? "a la espera de que un custodio lo valore" : "waiting for a steward to value it";
+  if (c.fromMinor === undefined) return `${who}: ${es ? "ahora" : "now"} ${c.toMinor === null ? unvalued : money(c.toMinor)}`;
+  if (c.fromMinor === null) return c.toMinor === null ? `${who}: ${unvalued}` : `${who}: ${es ? "valorado en" : "valued at"} ${money(c.toMinor)}`;
+  if (c.toMinor === null) return `${who}: ${money(c.fromMinor)}, ${es ? "ahora" : "now"} ${unvalued}`;
+  return `${who}: ${money(c.fromMinor)} ${es ? "a" : "to"} ${money(c.toMinor)}`;
+}
+
+/** W25: one part's line of the delivery plan: its first day, how many, its last; or that its dates wait on its value. */
+function planLine(l: PlanLine, lang: MailLanguage): string {
+  const es = lang === "es";
+  const name = partShort(l.part, lang);
+  if (l.firstOn === null) return es ? `${name}: sus fechas llegan cuando un custodio acuerde su valor` : `${name}: its dates come once a steward agrees its value`;
+  const first = villageDay(l.firstOn, lang);
+  if (l.count <= 1 || l.lastOn === null || l.lastOn === l.firstOn) return es ? `${name}: el ${first}` : `${name}: on ${first}`;
+  const last = villageDay(l.lastOn, lang);
+  return es ? `${name}: la primera el ${first}, ${l.count} en total, la última el ${last}` : `${name}: the first on ${first}, ${l.count} in all, the last on ${last}`;
+}
+
+/** The agreement's own words, paragraph by paragraph as the village wrote them (blank lines apart), none left empty. */
+function agreementParagraphs(body: string): string[] {
+  return String(body ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter((p) => p !== "");
 }
 
 /** Every word a crowdpool letter writes, by language. Typed by `MailLanguage`, so a new language cannot be half there. */
@@ -609,8 +821,25 @@ export type CrowdpoolActEvent =
   | { kind: "holder-confirm-requested"; campaignId: string; offerId: string; holderRef: string; email: string; name: string | null; token: string }
   /** A steward accepted or declined an add-on (ENGINE's act): the person hears of it, in every state. */
   | { kind: "add-on-answered"; campaignId: string; offerId: string; partId: string; answer: "accepted" | "declined" }
-  /** K35 (a): a steward changed a value in an offer its person has not yet confirmed (ENGINE's act at f04d6221). */
-  | { kind: "offer-value-changed"; campaignId: string; offerId: string; partId?: string; state?: OfferState; valueVersion?: string }
+  /**
+   * K35 (a): a steward changed a value in an offer its person has not yet confirmed (ENGINE's act at f04d6221). W21: the
+   * counted figure before and after (`fromMinor`, `toMinor`, campaign minor units, null for none) once ENGINE sends them.
+   */
+  | {
+      kind: "offer-value-changed";
+      campaignId: string;
+      offerId: string;
+      partId?: string;
+      state?: OfferState;
+      valueVersion?: string;
+      /** ENGINE 9688a207 (W21): the part as letters name it, and the figure before and after in `currency`'s minor units. */
+      part?: { kind: string; unit: string | null; roleId: string | null };
+      fromMinor?: number | null;
+      toMinor?: number | null;
+      currency?: string;
+    }
+  /** W25: the person confirmed (ENGINE's act on the confirm). */
+  | { kind: "offer-confirmed"; campaignId: string; offerId: string }
   | { kind: string; campaignId: string; [k: string]: unknown };
 
 /** The states an offer waits in for its person's yes, where a value a steward changes is one they have not yet agreed to. */
@@ -624,6 +853,37 @@ const BEFORE_THE_YES: ReadonlySet<OfferState> = new Set<OfferState>(["submitted"
 export function valueChangeMark(valueVersion: string): string {
   const v = valueVersion.trim();
   return /^[A-Za-z0-9_.-]{1,64}$/.test(v) ? v : crypto.createHash("sha256").update(v).digest("hex").slice(0, 32);
+}
+
+/**
+ * W25: the delivery plan's lines for the letter, one per counted part, from the same schedule FLOW writes the rows by
+ * (`deliverySchedule`, from the day the offer was confirmed), so the letter never waits on the rows being written. A
+ * part whose value is not agreed yet has no dates; a part with no years has no line. Pure.
+ */
+export function deliveryPlanLines(
+  offerId: string,
+  parts: readonly OfferPart[],
+  settings: CampaignSettings,
+  table: ValueTable,
+  confirmedOn: string,
+  roleName: (roleId: string) => string | null,
+): PlanLine[] {
+  const counted = parts.filter(partCounts);
+  const { rows, unscheduled } = deliverySchedule(offerId, counted, settings, table, confirmedOn);
+  const out: PlanLine[] = [];
+  for (const p of counted) {
+    const days = rows.filter((r) => r.partId === p.id).map((r) => r.dueOn).sort();
+    const part = letterPartOf(p, settings, table, roleName);
+    if (days.length > 0) out.push({ part, firstOn: days[0] as string, lastOn: days[days.length - 1] as string, count: days.length });
+    else if (unscheduled.some((u) => u.partId === p.id && (u.reason === "AWAITING_VALUATION" || u.reason === "UNPRICED"))) out.push({ part, firstOn: null, lastOn: null, count: 0 });
+  }
+  return out;
+}
+
+/** A whole, non-negative figure from an act, null for none, undefined when the act did not say. */
+function actFigure(v: unknown): number | null | undefined {
+  if (v === null) return null;
+  return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
 }
 
 /** The mark for an add-on's letter: the part and the answer, so each add-on answer is one letter. Hashed when not a plain id. */
@@ -686,6 +946,35 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
   }
 
   const windowEnd = (rec: OfferRecord, c: CampaignRecord): Date | null => (rec.acceptedAt ? confirmBy(new Date(rec.acceptedAt), c.settings.confirmWindowDays) : null);
+  /** Each role part's card name, for the letters that name the parts. */
+  const roleNamer = async (parts: readonly OfferPart[]): Promise<(roleId: string) => string | null> => {
+    const names = await roleNamesOf(deps.pool, parts.flatMap((p) => (p.kind === "role" ? [p.roleId] : [])));
+    return (id) => names.get(id) ?? null;
+  };
+  /** The lot the offer holds, by the village's own name for it. */
+  const lotOf = (rec: OfferRecord, c: CampaignRecord): string | null => {
+    const place = rec.offer.place;
+    const lotId = place.kind === "lot" ? place.assignedLotId : null;
+    return lotId ? (c.settings.lots.find((l) => l.id === lotId)?.label ?? null) : null;
+  };
+  /**
+   * W21: the part as ENGINE's act names it (`part: { kind, unit, roleId }`), for a part the offer read here no longer
+   * holds: its unit word, or its role card's name. Null when the act names none.
+   */
+  const actPart = async (p: unknown, toMinor: number | null | undefined): Promise<LetterPart | null> => {
+    if (!p || typeof p !== "object") return null;
+    const { kind, unit, roleId } = p as { kind?: unknown; unit?: unknown; roleId?: unknown };
+    if (typeof kind !== "string" || kind === "") return null;
+    const named = kind === "role" && typeof roleId === "string" && roleId !== "" ? ((await roleNamesOf(deps.pool, [roleId])).get(roleId) ?? null) : typeof unit === "string" && unit.trim() !== "" ? unit.trim() : null;
+    return { kind, name: named, valueMinor: toMinor ?? null };
+  };
+  /** The co-founder agreement the person accepted (its id and hash on the offer), or null when it cannot be read as accepted. */
+  const agreementAccepted = async (rec: OfferRecord): Promise<{ version: number; title: string; body: string } | null> => {
+    if (!rec.agreementTextId) return null;
+    const ag = await agreementById(deps.pool, rec.agreementTextId);
+    if (!ag || ag.campaignId !== rec.offer.campaignId || (rec.agreementTextHash !== null && ag.contentHash !== rec.agreementTextHash)) return null;
+    return { version: ag.version, title: ag.title, body: ag.body };
+  };
 
   return async (e) => {
     if (e.kind === "offer-submitted" && typeof e.offerId === "string" && typeof e.statusToken === "string") {
@@ -716,7 +1005,9 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       for (const id of e.offerIds as string[]) {
         const a = await about(id, e.campaignId);
         if (!a || a.rec.offer.state !== "accepted") continue;
-        await sendCrowdpoolLetter(mail, { ...base(a.c), scope: id, details: { event: "accepted", confirmBy: windowEnd(a.rec, a.c) }, to: a.to, link: offerLink(id) });
+        // W22: the lot it holds and the offer itself, beside the deadline.
+        const parts = letterPartsOf(a.rec.offer.parts, a.c.settings, a.c.table, await roleNamer(a.rec.offer.parts));
+        await sendCrowdpoolLetter(mail, { ...base(a.c), scope: id, details: { event: "accepted", confirmBy: windowEnd(a.rec, a.c), lotLabel: lotOf(a.rec, a.c), parts, currency: a.c.settings.currency }, to: a.to, link: offerLink(id) });
       }
       return;
     }
@@ -740,13 +1031,45 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       return;
     }
     // K35 (a): a steward changed a value before the person's yes. The person hears once per value version (the act's,
-    // else the same function over the offer read here), and only while the offer still waits on their yes. The act
-    // carries no figures, so the letter says a value changed and links to the offer.
+    // else the same function over the offer read here), and only while the offer still waits on their yes. W21: the
+    // letter names the part and its figures, from and to (ENGINE's `fromMinor`, `toMinor`); a figure that did not move
+    // (an agreement at what the person stated) sends nothing. An act with no figures names the part as it stands now.
     if (e.kind === "offer-value-changed" && typeof e.offerId === "string") {
+      const from = actFigure(e.fromMinor);
+      const to = actFigure(e.toMinor);
+      if (from !== undefined && to !== undefined && from === to) return;
       const a = await about(e.offerId, e.campaignId);
       if (!a || !BEFORE_THE_YES.has(a.rec.offer.state)) return;
       const version = typeof e.valueVersion === "string" && e.valueVersion.trim() !== "" ? e.valueVersion : offerValueVersion(a.rec.offer, a.c.settings, a.c.table);
-      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valueChangeMark(version) }, to: a.to, link: offerLink(e.offerId) });
+      const moved = typeof e.partId === "string" ? a.rec.offer.parts.find((p) => p.id === e.partId) : undefined;
+      const part = moved ? letterPartOf(moved, a.c.settings, a.c.table, await roleNamer([moved])) : await actPart(e.part, to);
+      const change = part ? { part, ...(from !== undefined ? { fromMinor: from } : {}), toMinor: to !== undefined ? to : part.valueMinor } : null;
+      const currency = typeof e.currency === "string" && /^[A-Z]{3}$/.test(e.currency) ? e.currency : a.c.settings.currency;
+      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "value-changed", mark: valueChangeMark(version), change, currency }, to: a.to, link: offerLink(e.offerId) });
+      return;
+    }
+    // W25: the person confirmed. Their record: the lot, what they bring, the delivery plan's first dates, and the
+    // agreement they accepted. Only while the offer stands confirmed (or delivering); one letter per offer.
+    if (e.kind === "offer-confirmed" && typeof e.offerId === "string") {
+      const a = await about(e.offerId, e.campaignId);
+      if (!a || (a.rec.offer.state !== "confirmed" && a.rec.offer.state !== "delivering") || !a.rec.confirmedAt) return;
+      const roleName = await roleNamer(a.rec.offer.parts);
+      const confirmedOn = civilDateKey(new Date(a.rec.confirmedAt), deps.timeZone());
+      await sendCrowdpoolLetter(mail, {
+        ...base(a.c),
+        scope: e.offerId,
+        details: {
+          event: "confirmed",
+          place: a.rec.offer.place.kind,
+          lotLabel: lotOf(a.rec, a.c),
+          parts: letterPartsOf(a.rec.offer.parts, a.c.settings, a.c.table, roleName),
+          currency: a.c.settings.currency,
+          plan: deliveryPlanLines(a.rec.offer.id, a.rec.offer.parts, a.c.settings, a.c.table, confirmedOn, roleName),
+          agreement: await agreementAccepted(a.rec),
+        },
+        to: a.to,
+        link: offerLink(e.offerId),
+      });
       return;
     }
     // A steward answered an add-on (accepted or declined), in whatever state the offer is in. The letter goes only while

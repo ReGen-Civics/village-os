@@ -340,9 +340,10 @@ export interface DeliveryStore {
   /** Stamps `issued_at` once, on a delivery not yet stamped. True when this call stamped it. */
   recordIssued(conn: PoolConnection, deliveryId: string, issuedAt: Date): Promise<boolean>;
   /**
-   * K36 (c): money_in reversed the record of a delivery that has not issued, so it never will. Its holds become the
-   * store's `reversed` (what money_in's record differed in stays), and it leaves the issued heal's candidates. Only on
-   * a delivery not yet stamped. True when this call set it aside.
+   * K36 (c), K38: money_in reversed the record of a delivery. Its holds become the store's `reversed` (what money_in's
+   * record differed in stays): it leaves the issued heal's candidates and every delivered figure (ENGINE's
+   * `deliveryCounts`, FLOW's share document). An issued delivery keeps its `issued_at` (its units issued, then were
+   * taken back). True when this call set it aside.
    */
   recordReversed(conn: PoolConnection, deliveryId: string): Promise<boolean>;
   /** The day the cash or the thing arrived, written once on a delivery whose row holds none (L5, K8). */
@@ -932,17 +933,18 @@ export async function healMoneyInIssued(
 export const MONEY_IN_REVERSED = "reversed";
 
 /**
- * K36 (c), ADV round 4 (H2): money_in reversed a record before its delivery was stamped as issued. Nothing issues and no
- * lease is asked; the delivery stops saying it waits for money in, reads `reversed`, and is never again one of the issued
- * heal's candidates. Only a delivery not yet stamped: one that issued keeps its stamp, and its read says reversed from
- * money_in's own record. Asked only once money_in's record says reversed.
+ * K36 (c), ADV round 4 (H2), and K38: money_in reversed a delivery's record. Nothing issues and no lease is asked; the
+ * delivery stops saying it waits for money in, reads `reversed`, is never again one of the issued heal's candidates, and
+ * counts toward no delivered figure (K38: ENGINE's tally reads the stored hold). A delivery that issued before its record
+ * was reversed is set aside the same way and keeps its `issued_at`: its units issued, then were taken back (ECON's
+ * reversal took them back and released any lease lock). Asked only once money_in's record says reversed.
  */
 export async function moneyInReversed(deps: Pick<DeliveryDeps, "pool" | "store">, input: { moneyInId: string }): Promise<{ reversed: boolean }> {
   return inTransaction<{ reversed: boolean }>(deps.pool, async (conn) => {
     const id = await deps.store.deliveryOfMoneyIn(conn, input.moneyInId);
     if (id === null) return { reversed: false };
     const f = await deps.store.lockForUpdate(conn, id);
-    if (!f || f.issuedAt) return { reversed: false };
+    if (!f) return { reversed: false };
     return { reversed: await deps.store.recordReversed(conn, id) };
   });
 }

@@ -639,7 +639,7 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
       r.issuedAt = at;
       return true;
     },
-    // No stamp check of its own: the lib's (`moneyInReversed`) is what keeps a stamped delivery from being set aside here.
+    // Sets aside issued or not, as the real store does (K38); it never touches the stamp.
     async recordReversed(_c, id) {
       if (setAside.has(id)) return false;
       setAside.add(id);
@@ -748,7 +748,7 @@ describe("issued by money_in's own job (ADV at the integration head, finding 4)"
     expect(seen).toHaveLength(1);
   });
 
-  it("K36 c (ADV round 4, H2): a record money_in reversed sets its unstamped delivery aside, once; nothing is stamped and no step runs", async () => {
+  it("K36 c and K38: a record money_in reversed sets its delivery aside, once, issued or not; an issued one keeps its stamp; nothing is stamped and no step runs", async () => {
     log.length = 0;
     const store = memoryStore([
       facts({ id: "dl-rev", kind: "cash", moneyInId: "mi-rev", confirmedAt: now, secondKeyBy: "u-signer" }),
@@ -763,11 +763,12 @@ describe("issued by money_in's own job (ADV at the integration head, finding 4)"
     expect(store.rows.get("dl-rev")!.issuedAt).toBeNull();
     // The next morning (were it still offered): already set aside, so nothing more.
     expect(await healMoneyInIssued(d, "mi-rev")).toEqual({ stamped: false });
-    // A record that still waits is never set aside; a delivery that issued before its record was reversed keeps its stamp.
+    // A record that still waits is never set aside. K38: a delivery that issued before its record was reversed is set
+    // aside too, so it leaves every delivered figure, and keeps its stamp.
     expect(await healMoneyInIssued(d, "mi-held3")).toEqual({ stamped: false });
-    expect(await healMoneyInIssued(d, "mi-done")).toEqual({ stamped: false });
+    expect(await healMoneyInIssued(d, "mi-done")).toEqual({ stamped: false, reversed: true });
     expect(await moneyInReversed(d, { moneyInId: "mi-nobody" })).toEqual({ reversed: false });
-    expect([...store.setAside]).toEqual(["dl-rev"]);
+    expect([...store.setAside]).toEqual(["dl-rev", "dl-done"]);
     expect(store.rows.get("dl-done")!.issuedAt).toEqual(new Date("2027-02-01T06:00:00Z"));
     expect(seen).toEqual([]);
     expect(log).not.toContain("step");

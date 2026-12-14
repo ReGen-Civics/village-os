@@ -249,7 +249,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it("K36 c: a delivery set aside as reversed keeps what differed, reads reversed with no reader, and is never again a heal candidate; a stamped one is never set aside", async () => {
+  it("K36 c and K38: a delivery set aside as reversed keeps what differed, reads reversed with no reader, and is never again a heal candidate; an issued one is set aside with its stamp kept", async () => {
     const camp = await campaign("fs-reversed", false);
     const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
     await delivery("fd-rev", offerId, "p1", "2029-01-31", 10_000);
@@ -261,16 +261,54 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
         await deliveryStore.recordOutcome(conn, id, { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: 100, holds: ["awaiting-money-in"], postingKey: null, moneyInId: mi, issuedAt: null, countsFrom: "2029-02-01", refusal: null, moneyInDiffers: ["rate"] });
       }
       await q("UPDATE `crowdpool_deliveries` SET `issued_at` = NOW(3) WHERE `id` = 'fd-rev-done'");
+      // A full page of candidates sorting ahead of these ids, so they sit past the first page whatever ran before (CI at
+      // 83b73a1e read one page and never reached them): the heal and this test read every page.
+      for (let i = 0; i < LEASE_SWEEP_MAX; i++) {
+        await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `money_in_id`) VALUES (?,?,?,DATE_ADD('2031-01-01', INTERVAL ? DAY),?,?)", [`fd-k36-${i}`, offerId, "p1", i, 100, `mi-k36-fill-${String(i).padStart(4, "0")}`]);
+      }
       const store = jobStore(pool);
-      const before = await store.moneyInAwaitingIssueStamp(null);
+      // Every candidate, page by page as the heal reads them. Bounded, so a cursor that never moves fails here.
+      const everyPage = async (): Promise<string[]> => {
+        const all: string[] = [];
+        for (let after: string | null = null, reads = 0; reads < 20; reads++) {
+          const page = await store.moneyInAwaitingIssueStamp(after);
+          if (page.length === 0) return all;
+          all.push(...page);
+          after = page[page.length - 1] as string;
+        }
+        throw new Error("the candidates never ran out");
+      };
+      const before = await everyPage();
+      expect(before.indexOf("mi-rev-a")).toBeGreaterThanOrEqual(LEASE_SWEEP_MAX);
       expect(before).toEqual(expect.arrayContaining(["mi-rev-a", "mi-rev-b"]));
+      // K38: an issued delivery that still counts is one of the issued pass's candidates, on every page.
+      const issuedPages = async (): Promise<string[]> => {
+        const all: string[] = [];
+        for (let after: string | null = null, reads = 0; reads < 20; reads++) {
+          const page = await store.moneyInIssuedStillCounted(after);
+          if (page.length === 0) return all;
+          all.push(...page);
+          after = page[page.length - 1] as string;
+        }
+        throw new Error("the issued candidates never ran out");
+      };
+      expect(await issuedPages()).toContain("mi-rev-c");
+      expect(await issuedPages()).not.toContain("mi-rev-a");
       expect(await deliveryStore.recordReversed(conn, "fd-rev")).toBe(true);
-      // Again: already set aside. A stamped delivery is never set aside.
+      // Again: already set aside.
       expect(await deliveryStore.recordReversed(conn, "fd-rev")).toBe(false);
-      expect(await deliveryStore.recordReversed(conn, "fd-rev-done")).toBe(false);
+      // K38: an issued delivery is set aside too, its stamp kept, and leaves the issued pass.
+      const [[stampBefore]] = (await q("SELECT `issued_at` FROM `crowdpool_deliveries` WHERE `id` = 'fd-rev-done'")) as any;
+      expect(await deliveryStore.recordReversed(conn, "fd-rev-done")).toBe(true);
+      const [[done]] = (await q("SELECT `issued_at`, `holds_json` FROM `crowdpool_deliveries` WHERE `id` = 'fd-rev-done'")) as any;
+      expect(done.issued_at).toEqual(stampBefore.issued_at);
+      expect(done.issued_at).not.toBeNull();
+      expect(splitHolds(done.holds_json)).toEqual({ holds: [REVERSED_HOLD], differs: ["rate"] });
+      expect(await issuedPages()).not.toContain("mi-rev-c");
       const [[row]] = (await q("SELECT `holds_json` FROM `crowdpool_deliveries` WHERE `id` = 'fd-rev'")) as any;
       expect(splitHolds(row.holds_json)).toEqual({ holds: [REVERSED_HOLD], differs: ["rate"] });
-      const after = await store.moneyInAwaitingIssueStamp(null);
+      // Set aside past the first page, it is gone from every page; the one still waiting stays.
+      const after = await everyPage();
       expect(after).not.toContain("mi-rev-a");
       expect(after).toContain("mi-rev-b");
       expect(after).not.toContain("mi-rev-c");
@@ -443,6 +481,13 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const c = await src.campaignBySlug("fs-share");
     expect(c).not.toBeNull();
     expect(c!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(100_000);
+    // K38: a confirmed delivery set aside as reversed counts for nothing delivered; the one beside it still counts.
+    await delivery("fd-s2", ids[0], "p1", "2027-02-28", 40_000);
+    await q("UPDATE `crowdpool_deliveries` SET `confirmed_at` = NOW(3), `confirmed_by` = 'x', `issued_at` = NOW(3), `holds_json` = ? WHERE `id` = 'fd-s2'", [JSON.stringify(["reversed", "differs:rate"])]);
+    expect((await src.campaignBySlug("fs-share"))!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(100_000);
+    await q("UPDATE `crowdpool_deliveries` SET `holds_json` = NULL WHERE `id` = 'fd-s2'");
+    expect((await src.campaignBySlug("fs-share"))!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(140_000);
+    await q("DELETE FROM `crowdpool_deliveries` WHERE `id` = 'fd-s2'");
     const doc = shareDocFor(c!, { instanceId: "inst", villageName: "Test Village", origin: "https://village.example" }, "2027-01-01T00:00:00.000Z");
     expect(readShareDoc(doc).ok).toBe(true);
     if (!doc || !doc.shared) throw new Error("expected a shared document");
