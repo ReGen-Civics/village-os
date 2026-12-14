@@ -104,6 +104,7 @@ import {
   moveMoneyIn,
   referenceRateOn,
   restateVoiceBasisRow,
+  reversedMoneyInRowsAmong,
   setWriteOffFirstKey,
   setRestateFirstKey,
   writeOffMoneyInDebtRow,
@@ -1858,13 +1859,30 @@ export const ISSUED_READ_BATCH = 500;
  * database. A record that waits, ended, or that money_in does not know is absent.
  */
 export async function issuedMoneyInAmong(pool: Pool, ids: readonly string[]): Promise<Array<{ id: string; issuedAt: string | null; issuedUnits: number | null }>> {
+  return amongInBatches(ids, async (batch) =>
+    (await issuedMoneyInRowsAmong(pool, batch)).map((r) => ({ id: r.id, issuedAt: iso(r.issuedAt), issuedUnits: r.issuedUnits })),
+  );
+}
+
+/**
+ * WHICH OF THESE WERE REVERSED, IN ONE QUESTION PER BATCH: the twin of `issuedMoneyInAmong`, for FLOW's heal (K36 c;
+ * ADV round 4, H2). A record reversed before the heal reached it kept its delivery a candidate every morning, and the
+ * issued reader cannot see it. Of the ids given, the records whose status is `reversed`, each with when it ended and,
+ * when it had issued before it was reversed, its issue time (null for one reversed before it issued, as a record
+ * held while cash was off is). Any number of ids, each asked once, ISSUED_READ_BATCH at a time, the filter in the
+ * database, in id order. A record in any other status, or one money_in does not know, is absent.
+ */
+export async function reversedMoneyInAmong(pool: Pool, ids: readonly string[]): Promise<Array<{ id: string; endedAt: string | null; issuedAt: string | null }>> {
+  return amongInBatches(ids, async (batch) =>
+    (await reversedMoneyInRowsAmong(pool, batch)).map((r) => ({ id: r.id, endedAt: iso(r.endedAt), issuedAt: iso(r.issuedAt) })),
+  );
+}
+
+/** Each id once, blanks dropped, asked ISSUED_READ_BATCH at a time, the answers joined in the order they came. */
+async function amongInBatches<T>(ids: readonly string[], read: (batch: string[]) => Promise<T[]>): Promise<T[]> {
   const unique = Array.from(new Set(ids.map(String).filter((v) => v !== "")));
-  const out: Array<{ id: string; issuedAt: string | null; issuedUnits: number | null }> = [];
-  for (let i = 0; i < unique.length; i += ISSUED_READ_BATCH) {
-    for (const r of await issuedMoneyInRowsAmong(pool, unique.slice(i, i + ISSUED_READ_BATCH))) {
-      out.push({ id: r.id, issuedAt: iso(r.issuedAt), issuedUnits: r.issuedUnits });
-    }
-  }
+  const out: T[] = [];
+  for (let i = 0; i < unique.length; i += ISSUED_READ_BATCH) out.push(...(await read(unique.slice(i, i + ISSUED_READ_BATCH))));
   return out;
 }
 
