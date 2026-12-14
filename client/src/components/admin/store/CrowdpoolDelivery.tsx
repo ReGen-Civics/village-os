@@ -204,8 +204,8 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const mayKeys = canSecond && !isRecorder && !blocked && mayKey;
   // K41 c (the coordinator, 14 Dec 2026): a delivery whose record was declined or disowned goes back to waiting for money.
   // Its first key, pressed again, records a new money-in record (FLOW's route answers it, never ALREADY_CONFIRMED); the
-  // ended record stays in its history. A reversed record is not one of them.
-  const recordAgain = (declined || disowned) && !blocked && !row.paused;
+  // ended record stays in its history. K44 c (FLOW 36987e9b): a reversed record is one of them too, issued or not.
+  const recordAgain = (declined || disowned || reversed) && !blocked && !row.paused;
   const decimals = row.tokenDecimals ?? 0;
   const tokenName = t({ message: "village equity", context: "the Store, Crowdpool: the one token a delivery earns (R18)" });
 

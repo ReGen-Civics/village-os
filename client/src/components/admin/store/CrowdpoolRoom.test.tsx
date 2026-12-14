@@ -2019,7 +2019,7 @@ describe("K39 e widened (FLOW 6fbae63f): a delivery the person disowned reads di
 });
 
 describe("walk 4 (W29), MEMBER's rule: what is asked rounds up, what counts rounds down", () => {
-  it("an offer 40 cents short of its minimum reads €1 short, against the minimum rounded up; its value reads rounded down", () => {
+  it("an offer 40 cents short of its minimum reads €0.40 short, 1.40 short reads €2 short, against the minimum rounded up; its value reads rounded down", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
     const b = fixtureBoard();
     const fig0 = boardFigures(b);
@@ -2027,14 +2027,23 @@ describe("walk 4 (W29), MEMBER's rule: what is asked rounds up, what counts roun
     const offer = b.offers.find((o) => o.place.kind === "lot" && o.state === "submitted" && !(o.place.kind === "lot" && o.place.assignedLotId))!;
     const categoryId = (offer.place as { categoryId: string }).categoryId;
     const value = fig0.checks.get(offer.id)!.valueMinor;
-    const short = { ...b, settings: { ...b.settings, categories: b.settings.categories.map((c) => (c.id === categoryId ? { ...c, minimumMinor: value + 40 } : c)) } };
-    const check = boardFigures(short).checks.get(offer.id)!;
-    expect(check.gapMinor).toBe(40);
-    room(short, "offers");
-    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
-    const card = document.querySelector(`[data-crowdpool-offer="${offer.id}"]`) as HTMLElement;
-    expect(card.textContent).toContain("€1 short.");
-    expect(card.textContent).toContain(`against a minimum of ${w.money(wholeUpMinor(value + 40, "EUR"))}.`);
+    const shortBy = (gap: number) => ({ ...b, settings: { ...b.settings, categories: b.settings.categories.map((c) => (c.id === categoryId ? { ...c, minimumMinor: value + gap } : c)) } });
+    const cardOf = (board: BoardRead) => {
+      room(board, "offers");
+      fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+      return document.querySelector(`[data-crowdpool-offer="${offer.id}"]`) as HTMLElement;
+    };
+    // 1.40 short: still needed rounds up from one whole unit, so it reads €2, never €1.
+    expect(boardFigures(shortBy(140)).checks.get(offer.id)!.gapMinor).toBe(140);
+    let card = cardOf(shortBy(140));
+    expect(card.textContent).toContain("€2 short.");
+    expect(card.textContent).toContain(`against a minimum of ${w.money(wholeUpMinor(value + 140, "EUR"))}.`);
+    cleanup();
+    // 40 cents short (K44 b): above 0 and under one unit, exact, never €0 and never €1.
+    const short = shortBy(40);
+    expect(boardFigures(short).checks.get(offer.id)!.gapMinor).toBe(40);
+    card = cardOf(short);
+    expect(card.textContent).toContain("€0.40 short.");
     expect(card.textContent).not.toContain("€0 short");
     cleanup();
     // On the Lots part the category's own line reads its minimum rounded up too.
@@ -2061,15 +2070,16 @@ describe("K41 c: a declined or disowned delivery waits for its money again, and 
   const d3 = () => document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
   const again = () => d3().querySelector('[data-crowdpool-delivery-open="record-again"]') as HTMLButtonElement | null;
 
-  it("a declined or disowned delivery offers Record the money again; a reversed one, an ordinary one, and one on the steward's own offer do not", () => {
-    for (const ended of ["declined", "disowned"]) {
+  it("a declined, disowned or reversed delivery offers Record the money again; an ordinary one, and one on the steward's own offer, do not", () => {
+    for (const ended of ["declined", "disowned", "reversed"]) {
       room(withRow("d3", { holds: [ended], moneyInStatus: ended }), "deliveries");
       expect(again()!.textContent).toBe("Record the money again");
       expect(d3().querySelector("[data-crowdpool-delivery-waits-again]")!.textContent).toBe("Money in ended this record, so the delivery waits for its money again. Record it again when the money is in; the ended record stays in its history.");
       cleanup();
     }
-    room(withRow("d3", { holds: ["reversed"], moneyInStatus: "reversed" }), "deliveries");
-    expect(again()).toBeNull();
+    // K44 c: issued, then reversed, it waits for its money again too.
+    room(withRow("d3", { holds: ["reversed"], moneyInStatus: "reversed", issued: true, issuedAt: "2026-11-20T15:00:00.000Z" }), "deliveries");
+    expect(again()!.textContent).toBe("Record the money again");
     cleanup();
     room(withRow("d3", {}), "deliveries");
     expect(again()).toBeNull();
@@ -2093,7 +2103,8 @@ describe("K41 c: a declined or disowned delivery waits for its money again, and 
   });
 
   it("the records it had before stay in view, each with how it ended and who recorded it", () => {
-    room(withRow("d3", { earlierMoneyIn: [{ id: "mi-old", status: "declined", recordedBy: "u-you" }, { id: "mi-older", status: "disowned", recordedBy: "u-second" }, { id: "mi-x", status: "declined", recordedBy: null }] }, "u-you"), "deliveries");
+    room(withRow("d3", { earlierMoneyIn: [{ id: "mi-old", status: "declined", recordedBy: "u-you" }, { id: "mi-older", status: "disowned", recordedBy: "u-second" }, { id: "mi-x", status: "declined", recordedBy: null }, { id: "mi-rev", status: "reversed", recordedBy: null }] }, "u-you"), "deliveries");
+    expect(d3().querySelector('[data-crowdpool-delivery-earlier="mi-rev"]')!.textContent).toBe("Earlier money in: reversed.");
     expect(d3().querySelector('[data-crowdpool-delivery-earlier="mi-old"]')!.textContent).toBe("Earlier money in: declined, and nothing issued. Recorded by you.");
     expect(d3().querySelector('[data-crowdpool-delivery-earlier="mi-older"]')!.textContent).toBe("Earlier money in: disowned: the person said it is not theirs, and nothing issued. Recorded by another steward.");
     expect(d3().querySelector('[data-crowdpool-delivery-earlier="mi-x"]')!.textContent).toBe("Earlier money in: declined, and nothing issued.");
@@ -2265,5 +2276,29 @@ describe("K43: the second key's door, for a cash.pay holder who is not a crowdpo
     await waitFor(() => expect(screen.getByText(READ_BY)).toBeTruthy());
     expect(door()).toBeNull();
     expect(document.querySelector("[data-crowdpool-board]")).toBeNull();
+  });
+});
+
+describe("K44 b: a figure above 0 and under one whole unit shows its cents", () => {
+  it("40 cents reads $0.40, never $0; one unit and more read whole as before; what is still needed rounds up from one unit", () => {
+    expect(roomMoney(40, "USD", "en")).toBe("$0.40");
+    expect(roomMoney(1, "USD", "en")).toBe("$0.01");
+    expect(roomMoney(99, "USD", "en")).toBe("$0.99");
+    expect(roomMoney(100, "USD", "en")).toBe("$1");
+    expect(roomMoney(140, "USD", "en")).toBe("$1");
+    expect(roomMoney(0, "USD", "en")).toBe("$0");
+    // A currency with no minor unit has no figure under one unit.
+    expect(roomMoney(1, "JPY", "en")).toBe("¥1");
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    expect(w.money(40)).toBe("€0.40");
+    // MEMBER's clause: exact whichever way W29 would round it, so 40 cents still needed is €0.40, never €1.
+    expect(w.wholeUp(40)).toBe("€0.40");
+    expect(w.wholeUp(140)).toBe("€2");
+    expect(w.wholeUp(0)).toBe("€0");
+  });
+  it("a delivery worth 40 cents reads its cents on the room's page", () => {
+    const b = fixtureBoard();
+    room({ ...b, deliveries: b.deliveries!.map((d) => (d.id === "d3" ? { ...d, valueMinor: 40 } : d)) }, "deliveries");
+    expect(document.querySelector('[data-crowdpool-delivery="d3"]')!.textContent).toContain("€0.40");
   });
 });
