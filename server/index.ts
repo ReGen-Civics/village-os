@@ -13209,7 +13209,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     // Lane ROLES' seams (server/lib/crowdpoolRoles.ts), wired at composition per ENGINE's final hand-over note.
     // The library route carries no request, so it reads as a visitor reads: a band shows when the village or the card shows it.
     roleLibrary: () => crowdpoolRoleLibrary(getPool(), { villageShows: boolVar("org.show_pay_ranges"), readsTerms: false, edits: false }),
-    tagRole: ({ offer, part, candidate, confirmedOn }) => createTaggedApplication({ getPool, capabilityCtx }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, candidate, confirmedOn }),
+    tagRole: ({ offer, part, candidate, confirmedOn }) => createTaggedApplication({ getPool, capabilityCtx }, { offer: offer.offer, makerAccountId: offer.userId, part, candidate, confirmedOn }), // ROLES: the holder is resolved through offer.holders (E2E phase 2)
     // The decision's work: the parts of server/routes/openProposals.ts's own `decide` that confirmAndAsk and tellTheCircle read.
     tagOpenProposal: ({ offer, part, holder, confirmedOn }) => createTaggedOpenProposal({ decide: { getPool, notify, notifyAdmins, members, liveHoldersOf, calendar: seatCalendar, consentAfterInterviews: () => boolVar("org.consent_after_interviews"), now: () => new Date() } }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, holder, confirmedOn }),
     // ENGINE ends an offer's leases on withdrawal, completion and reassignment through FLOW's endLotLease (R19, ADV K-9), releasing through the lease ledger.
