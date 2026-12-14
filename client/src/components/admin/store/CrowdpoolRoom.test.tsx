@@ -1506,4 +1506,35 @@ describe("K36 b: a value on an accepted offer is changed, never emptied (ENGINE 
     expect(said).not.toBe(w.pressRefused("A_CODE_NO_ROUTE_ANSWERS", null));
     expect(said).not.toBe(w.pressRefused("VALUE_LOCKED_AT_CONFIRM", null));
   });
+  it("an accepted offer with a counted part left unvalued offers its value box and says the yes waits; a valued part, and a confirmed offer, do not", async () => {
+    const offerCard = (id: string, b: BoardRead) => {
+      room(b, "offers");
+      fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+      return document.querySelector(`[data-crowdpool-offer="${id}"]`) as HTMLElement;
+    };
+    const withPart = (part: Offer["parts"][number], state?: Offer["state"]): BoardRead => {
+      const b = fixtureBoard();
+      return { ...b, offers: b.offers.map((o) => (o.id === "o6" ? { ...o, state: state ?? o.state, parts: [...o.parts, part] } : o)) };
+    };
+    // The race ENGINE and the coordinator name: o6 is accepted, and a counted goods part has no agreed value.
+    let card = offerCard("o6", withPart(goods(5_000, { id: "o6-goods", unit: "solar panels" })));
+    expect(card.querySelector('[data-crowdpool-value-awaits-after-accept="o6-goods"]')!.textContent).toBe("Accepted with no agreed value on this part. The person's yes waits until a steward agrees it.");
+    expect((card.querySelector('[data-crowdpool-value-agreement="o6"]') as HTMLDetailsElement).open).toBe(true);
+    expect(card.querySelector('[data-crowdpool-part-value-input="o6-role"]')).toBeNull();
+    fireEvent.change(card.querySelector('[data-crowdpool-part-value-input="o6-goods"]')!, { target: { value: "4000" } });
+    fireEvent.click(card.querySelector('[data-crowdpool-part-value-press="o6-goods"]')!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/offers/o6/parts/o6-goods/agree");
+    expect(posts()[0]!.body).toEqual({ valueMinor: EUR(4_000) });
+    cleanup();
+    // Valued, it has no box: the room offers a box after acceptance only where the yes waits on it.
+    card = offerCard("o6", withPart(goods(5_000, { id: "o6-goods", unit: "solar panels", agreedValueMinor: EUR(4_000), agreedBy: "u-steward" })));
+    expect(card.querySelector('[data-crowdpool-value-awaits-after-accept="o6-goods"]')).toBeNull();
+    expect(card.querySelector('[data-crowdpool-part-value-input="o6-goods"]')).toBeNull();
+    cleanup();
+    // Past the confirm the values hold (K32), so a confirmed offer offers no box for it either.
+    card = offerCard("o6", withPart(goods(5_000, { id: "o6-goods", unit: "solar panels" }), "confirmed"));
+    expect(card.querySelector('[data-crowdpool-value-awaits-after-accept="o6-goods"]')).toBeNull();
+    expect(card.querySelector('[data-crowdpool-part-value-input="o6-goods"]')).toBeNull();
+  });
 });

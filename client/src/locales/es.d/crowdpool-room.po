@@ -3999,6 +3999,12 @@ msgid "Reading which modules are on."
 msgstr "Leyendo qué módulos están encendidos."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: a counted part left unvalued on an accepted offer (K36 b)"
+msgid "Accepted with no agreed value on this part. The person's yes waits until a steward agrees it."
+msgstr "Aceptada sin un valor acordado para esta parte. El sí de la persona espera hasta que un custodio lo acuerde."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: why a delivery's units wait"
 msgid "Waits until the village's tokens are launched"

@@ -50,8 +50,12 @@ export function ValueAgreement({ token, board, w, reload, offer }: { token: stri
   const { t } = useLingui();
   const beforeAcceptance = VALUED_IN.includes(offer.state);
   if (!beforeAcceptance && !ADD_ON_IN.includes(offer.state)) return null;
-  // Before acceptance every part a steward may value; after it, only an add-on still waiting for its answer.
-  const parts = offer.parts.filter((p) => p.kind !== "cash" && (beforeAcceptance || p.addOn === "pending") && agreedValueCeiling(p, board.settings).ceilingMinor !== null);
+  // K36 b (the coordinator, ratified 14 Dec 2026): a race at offer-place or accept can leave an accepted offer with a
+  // counted part unvalued, and its person's yes is refused VALUE_NOT_AGREED until a steward values it. Its box is here.
+  const awaiting = offer.state === "accepted" ? needsValuation(offer, board.settings, board.table) : [];
+  // Before acceptance every part a steward may value; after it, an add-on still waiting for its answer, and a counted
+  // part an accepted offer still awaits a value for.
+  const parts = offer.parts.filter((p) => p.kind !== "cash" && (beforeAcceptance || p.addOn === "pending" || awaiting.includes(p.id)) && agreedValueCeiling(p, board.settings).ceilingMinor !== null);
   const addOns = offer.parts.filter((p) => p.addOn === "pending");
   if (parts.length === 0 && addOns.length === 0) return null;
   const facts = board.facts.find((f) => f.offerId === offer.id);
@@ -59,11 +63,16 @@ export function ValueAgreement({ token, board, w, reload, offer }: { token: stri
   return (
     <>
       {parts.length > 0 ? (
-        <details className="space-y-2" open={pendingAny || undefined} data-crowdpool-value-agreement={offer.id}>
+        <details className="space-y-2" open={pendingAny || awaiting.length > 0 || undefined} data-crowdpool-value-agreement={offer.id}>
           <summary className="cursor-pointer text-sm font-semibold text-foreground">{t({ message: "Agree a part's value", context: "the Store, Crowdpool: the value box's heading (K18)" })}</summary>
           <ul className="space-y-3">
             {parts.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="space-y-1">
+                {awaiting.includes(p.id) ? (
+                  <p className="text-sm text-foreground" data-crowdpool-value-awaits-after-accept={p.id}>
+                    {t({ message: "Accepted with no agreed value on this part. The person's yes waits until a steward agrees it.", context: "the Store, Crowdpool: a counted part left unvalued on an accepted offer (K36 b)" })}
+                  </p>
+                ) : null}
                 <PartValueBox token={token} board={board} w={w} reload={reload} offer={offer} part={p} />
               </li>
             ))}
