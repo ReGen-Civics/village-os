@@ -553,6 +553,8 @@ const FLOW_PRESS_CODES_AT_294136D9 = ["ALREADY_CONFIRMED", "ALREADY_SIGNED_OFF",
 const K35_CODES = ["OFFER_CHANGED", "VALUE_NOT_AGREED"];
 // ENGINE 9546d8fe (K36 b): a counted value cleared on an accepted offer.
 const K36_CODES = ["VALUE_REQUIRED_AFTER_ACCEPT"];
+// ENGINE (K41 a): 0 on a core part before acceptance, and an add-on accepted at 0.
+const K41_CODES = ["VALUE_ZERO_CORE_PART", "VALUE_ZERO_ADD_ON"];
 const engineRoutes = import.meta.glob("../../../../../shared/crowdpoolRoutes.ts", { eager: true }) as Record<string, { CROWDPOOL_ADMIN_CODES?: readonly string[] }>;
 
 describe("the coordinator's walk (13 Dec): W3 and W8", () => {
@@ -669,7 +671,7 @@ describe("every code a press can meet has words of its own", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
     const fallback = w.pressRefused("A_CODE_NO_ROUTE_ANSWERS", null);
     const admin = Object.values(engineRoutes)[0]?.CROWDPOOL_ADMIN_CODES ?? ADMIN_CODES_AT_2025B33F;
-    const unworded = [...admin, ...FLOW_PRESS_CODES_AT_294136D9, ...K35_CODES, ...K36_CODES].filter((code) => w.pressRefused(code, null) === fallback);
+    const unworded = [...admin, ...FLOW_PRESS_CODES_AT_294136D9, ...K35_CODES, ...K36_CODES, ...K41_CODES].filter((code) => w.pressRefused(code, null) === fallback);
     expect(unworded).toEqual([]);
   });
 });
@@ -1798,14 +1800,14 @@ describe("K39 d and e (fix wave 6): 0 after acceptance is a clear, and a decline
     fireEvent.change(card.querySelector(`[data-crowdpool-part-value-input="${partId}"]`)!, { target: { value } });
   const press = (card: HTMLElement, partId: string) => card.querySelector(`[data-crowdpool-part-value-press="${partId}"]`) as HTMLButtonElement;
 
-  it("K39 d: 0 on a counted part of an accepted offer is held back before the press; a figure, a pending add-on and an offer not yet accepted take 0", () => {
+  it("K39 d: 0 on a counted part of an accepted offer is held back before the press; a figure and a pending add-on take 0", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
     expect(w.pressRefused("VALUE_REQUIRED_AFTER_ACCEPT", null)).toContain("never emptied or set to 0");
     // o6 is accepted, and a race left its counted goods part unvalued (K36 b): 0 there is a clear.
     let card = offerCard("o6", withPart("o6", goods(5_000, { id: "o6-goods", unit: "solar panels" })));
     typeIn(card, "o6-goods", "0");
     expect(press(card, "o6-goods").disabled).toBe(true);
-    expect(card.querySelector('[data-crowdpool-part-value-zero="o6-goods"]')!.textContent).toBe("Above 0: this offer is accepted, and the person's yes needs every part it counts valued.");
+    expect(card.querySelector('[data-crowdpool-part-value-zero="o6-goods"]')!.textContent).toBe("Above 0: a part that counts is never valued at 0. If it is worth nothing, the person takes it out of the offer.");
     typeIn(card, "o6-goods", "4000");
     expect(press(card, "o6-goods").disabled).toBe(false);
     expect(card.querySelector('[data-crowdpool-part-value-zero="o6-goods"]')).toBeNull();
@@ -1815,12 +1817,32 @@ describe("K39 d and e (fix wave 6): 0 after acceptance is a clear, and a decline
     typeIn(card, "o6-addon", "0");
     expect(press(card, "o6-addon").disabled).toBe(false);
     expect(card.querySelector('[data-crowdpool-part-value-zero="o6-addon"]')).toBeNull();
-    cleanup();
-    // Before acceptance a steward may still agree 0.
-    card = offerCard("o3", fixtureBoard());
+  });
+
+  it("K41 a: nothing that counts is worth 0: a core part is never agreed at 0 in any state, and an add-on valued 0 is never accepted", () => {
+    // Before acceptance too (K41 widens K39 d): a submitted offer's core part, and a shortlisted one's.
+    let card = offerCard("o3", fixtureBoard());
     typeIn(card, "o3-goods", "0");
+    expect(press(card, "o3-goods").disabled).toBe(true);
+    expect(card.querySelector('[data-crowdpool-part-value-zero="o3-goods"]')!.textContent).toBe("Above 0: a part that counts is never valued at 0. If it is worth nothing, the person takes it out of the offer.");
+    typeIn(card, "o3-goods", "100");
     expect(press(card, "o3-goods").disabled).toBe(false);
-    expect(card.querySelector('[data-crowdpool-part-value-zero="o3-goods"]')).toBeNull();
+    cleanup();
+    card = offerCard("o1", withPart("o1", goods(5_000, { id: "o1-goods", unit: "solar panels" })));
+    typeIn(card, "o1-goods", "0");
+    expect(press(card, "o1-goods").disabled).toBe(true);
+    cleanup();
+    // An add-on valued 0 waits, and Accept stays shut until a figure above 0; Decline stays open.
+    card = offerCard("o6", withPart("o6", goods(5_000, { id: "o6-addon", unit: "solar panels", addOn: "pending", agreedValueMinor: 0, agreedBy: "u-steward" })));
+    const addOn = card.querySelector('[data-crowdpool-addon="o6-addon"]') as HTMLElement;
+    expect((addOn.querySelector('[data-crowdpool-addon-press="accepted"]') as HTMLButtonElement).disabled).toBe(true);
+    expect((addOn.querySelector('[data-crowdpool-addon-press="declined"]') as HTMLButtonElement).disabled).toBe(false);
+    expect(addOn.querySelector('[data-crowdpool-addon-zero="o6-addon"]')!.textContent).toBe("Its value is 0, so it is not accepted. Agree a figure above 0 first, or decline it.");
+    cleanup();
+    card = offerCard("o6", withPart("o6", goods(5_000, { id: "o6-addon", unit: "solar panels", addOn: "pending", agreedValueMinor: EUR(4_000), agreedBy: "u-steward" })));
+    const valued = card.querySelector('[data-crowdpool-addon="o6-addon"]') as HTMLElement;
+    expect((valued.querySelector('[data-crowdpool-addon-press="accepted"]') as HTMLButtonElement).disabled).toBe(false);
+    expect(valued.querySelector('[data-crowdpool-addon-zero="o6-addon"]')).toBeNull();
   });
 
   const withRow = (id: string, over: Partial<DeliveryRow>, you = "u-other"): BoardRead => {
@@ -2013,5 +2035,78 @@ describe("walk 4 (W29), MEMBER's rule: what is asked rounds up, what counts roun
     room({ ...b, settings: { ...b.settings, acceptFloors: floors } }, "shortlist");
     expect(document.querySelector('[data-crowdpool-meter="value"]')!.textContent).toBe(`${w.money(fig.tally.shortlisted.valueMinor)} of ${w.money(50_000_100)}`);
     expect(document.querySelector('[data-crowdpool-meter="cash"]')!.textContent).toBe(`${w.money(fig.tally.shortlisted.cashMinor)} of ${w.money(9_000_100)}`);
+  });
+});
+
+describe("K41 c: a declined or disowned delivery waits for its money again, and is recorded again", () => {
+  const withRow = (id: string, over: Partial<DeliveryRow>, you = "u-other"): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, you: { id: you }, deliveries: b.deliveries!.map((d) => (d.id === id ? { ...d, ...over } : d)) };
+  };
+  const d3 = () => document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
+  const again = () => d3().querySelector('[data-crowdpool-delivery-open="record-again"]') as HTMLButtonElement | null;
+
+  it("a declined or disowned delivery offers Record the money again; a reversed one, an ordinary one, and one on the steward's own offer do not", () => {
+    for (const ended of ["declined", "disowned"]) {
+      room(withRow("d3", { holds: [ended], moneyInStatus: ended }), "deliveries");
+      expect(again()!.textContent).toBe("Record the money again");
+      expect(d3().querySelector("[data-crowdpool-delivery-waits-again]")!.textContent).toBe("Money in ended this record, so the delivery waits for its money again. Record it again when the money is in; the ended record stays in its history.");
+      cleanup();
+    }
+    room(withRow("d3", { holds: ["reversed"], moneyInStatus: "reversed" }), "deliveries");
+    expect(again()).toBeNull();
+    cleanup();
+    room(withRow("d3", {}), "deliveries");
+    expect(again()).toBeNull();
+    expect(d3().querySelector("[data-crowdpool-delivery-waits-again]")).toBeNull();
+    cleanup();
+    const holder = fixtureBoard().facts.find((f) => f.offerId === "o7")!.userIds[0]!;
+    room(withRow("d3", { holds: ["declined"], moneyInStatus: "declined" }, holder), "deliveries");
+    expect(again()).toBeNull();
+  });
+
+  it("Record the money again presses the first key with the day the money arrived, on FLOW's own route", async () => {
+    const b = withRow("d3", { holds: ["declined"], moneyInStatus: "declined" });
+    room(b, "deliveries");
+    fireEvent.click(again()!);
+    expect(d3().querySelector('[data-crowdpool-delivery-arrived="d3"]')).toBeTruthy();
+    fireEvent.click(d3().querySelector("[data-kit-slip-press]")!);
+    fireEvent.click(d3().querySelector("[data-kit-slip-confirm] button")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/deliveries/d3/confirm");
+    expect(posts()[0]!.body).toEqual({ receivedOn: b.today });
+  });
+
+  it("the records it had before stay in view, each with how it ended and who recorded it", () => {
+    room(withRow("d3", { earlierMoneyIn: [{ id: "mi-old", status: "declined", recordedBy: "u-you" }, { id: "mi-older", status: "disowned", recordedBy: "u-second" }, { id: "mi-x", status: "declined", recordedBy: null }] }, "u-you"), "deliveries");
+    expect(d3().querySelector('[data-crowdpool-delivery-earlier="mi-old"]')!.textContent).toBe("Earlier money in: declined, and nothing issued. Recorded by you.");
+    expect(d3().querySelector('[data-crowdpool-delivery-earlier="mi-older"]')!.textContent).toBe("Earlier money in: disowned: the person said it is not theirs, and nothing issued. Recorded by another steward.");
+    expect(d3().querySelector('[data-crowdpool-delivery-earlier="mi-x"]')!.textContent).toBe("Earlier money in: declined, and nothing issued.");
+    cleanup();
+    for (const none of [undefined, null, []] as Array<DeliveryRow["earlierMoneyIn"]>) {
+      room(withRow("d3", { earlierMoneyIn: none }), "deliveries");
+      expect(d3().querySelector("[data-crowdpool-delivery-earlier-list]")).toBeNull();
+      cleanup();
+    }
+  });
+});
+
+describe("K41 a: ENGINE's two codes read in words of their own", () => {
+  it("VALUE_ZERO_CORE_PART and VALUE_ZERO_ADD_ON say why, and an add-on refused at 0 reads so in its own answer", async () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const fallback = w.pressRefused("A_CODE_NO_ROUTE_ANSWERS", null);
+    expect(w.pressRefused("VALUE_ZERO_CORE_PART", null)).toBe("A part that counts is never valued at 0, so nothing changed. If it is worth nothing, the person takes it out of the offer.");
+    expect(w.pressRefused("VALUE_ZERO_ADD_ON", null)).toBe("The add-on was not accepted: its value is 0. An add-on worth nothing is declined, never accepted.");
+    for (const code of ["VALUE_ZERO_CORE_PART", "VALUE_ZERO_ADD_ON"]) expect(w.pressRefused(code, null)).not.toBe(fallback);
+    // A race: the room read the add-on at a figure, ENGINE found it at 0 under the lock and refused the Accept.
+    answering((u, m) => m === "POST" && u.endsWith("/parts/o6-addon/agree"), 409, { error: "VALUE_ZERO_ADD_ON", offer: "o6", parts: ["o6-addon"] });
+    const b = fixtureBoard();
+    const withAddOn = { ...b, offers: b.offers.map((o) => (o.id === "o6" ? { ...o, parts: [...o.parts, goods(5_000, { id: "o6-addon", unit: "solar panels", addOn: "pending" as const, agreedValueMinor: EUR(4_000), agreedBy: "u-steward" })] } : o)) };
+    room(withAddOn, "offers");
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    const addOn = document.querySelector('[data-crowdpool-addon="o6-addon"]') as HTMLElement;
+    fireEvent.click(addOn.querySelector('[data-crowdpool-addon-press="accepted"]')!);
+    await waitFor(() => expect(addOn.querySelector('[role="alert"]')).toBeTruthy());
+    expect(addOn.querySelector('[role="alert"]')!.textContent).toBe("The add-on was not accepted: its value is 0. An add-on worth nothing is declined, never accepted.");
   });
 });

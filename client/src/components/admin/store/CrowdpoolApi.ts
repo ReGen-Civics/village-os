@@ -264,6 +264,11 @@ export interface DeliveryRow {
   receivedOn: string | null;
   issuedAt: string | null;
   /**
+   * K41 c: the money-in records this delivery had before, ended declined or disowned, oldest first, so a delivery recorded
+   * again keeps its earlier record in view. As the room asked FLOW for it; absent until FLOW serves it.
+   */
+  earlierMoneyIn?: Array<{ id: string; status: string; recordedBy?: string | null }> | null;
+  /**
    * K35 d, as FLOW serves it: when money in answered this delivery's ask with its FIRST record as a duplicate, the
    * facts it named in `differs` (money in's own names, `MONEY_IN_FACTS`). The first record's figures are the
    * delivery's; the later ask's are not kept. Absent, null or empty: nothing differed.

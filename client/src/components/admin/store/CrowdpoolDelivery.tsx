@@ -120,6 +120,33 @@ function MoneyInStatusLine({ row, w }: { row: DeliveryRow; w: PartProps["w"] }) 
 }
 
 /**
+ * K41 c: the money-in records this delivery had before, each with how it ended, oldest first, so a delivery recorded
+ * again keeps its earlier record in view. Nothing when none is served.
+ */
+function EarlierMoneyIn({ row, w, you }: { row: DeliveryRow; w: PartProps["w"]; you: string | null }) {
+  const { t } = useLingui();
+  const earlier = Array.isArray(row.earlierMoneyIn) ? row.earlierMoneyIn.filter((e) => !!e && typeof e.id === "string" && e.id !== "") : [];
+  if (earlier.length === 0) return null;
+  return (
+    <ul className="space-y-1" data-crowdpool-delivery-earlier-list="">
+      {earlier.map((e) => {
+        const status = typeof e.status === "string" ? e.status : "";
+        const how = (MONEY_IN_STATES as readonly string[]).includes(status) ? w.moneyInState[status as MoneyInState] : w.moneyInStateOther(status);
+        return (
+          <li key={e.id} className={HINT} data-crowdpool-delivery-earlier={e.id}>
+            {e.recordedBy
+              ? e.recordedBy === you
+                ? t({ message: `Earlier money in: ${how}. Recorded by you.`, context: "the Store, Crowdpool: an ended money-in record of a delivery recorded again (K41 c)" })
+                : t({ message: `Earlier money in: ${how}. Recorded by another steward.`, context: "the Store, Crowdpool: an ended money-in record of a delivery recorded again (K41 c)" })
+              : t({ message: `Earlier money in: ${how}.`, context: "the Store, Crowdpool: an ended money-in record of a delivery recorded again (K41 c)" })}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
  * Signed off in money in and free to issue, yet its village equity has not issued: the issue lost a race (ADV round 3,
  * F3). FLOW's second-key route, pressed again, asks money in to issue what was signed; nothing new is signed. PURE.
  */
@@ -169,6 +196,10 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const [arrived, setArrived] = useState(board.today);
   const arrivedOk = /^\d{4}-\d{2}-\d{2}$/.test(arrived) && arrived <= board.today;
   const blocked = namedOnOffer ? "own" : notConfirmed ? "unconfirmed" : null;
+  // K41 c (the coordinator, 14 Dec 2026): a delivery whose record was declined or disowned goes back to waiting for money.
+  // Its first key, pressed again, records a new money-in record (FLOW's route answers it, never ALREADY_CONFIRMED); the
+  // ended record stays in its history. A reversed record is not one of them.
+  const recordAgain = (declined || disowned) && !blocked && !row.paused;
   const decimals = row.tokenDecimals ?? 0;
   const tokenName = t({ message: "village equity", context: "the Store, Crowdpool: the one token a delivery earns (R18)" });
 
@@ -280,6 +311,12 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       ) : null}
       <MoneyInStatusLine row={row} w={w} />
       <DiffersLine row={row} w={w} />
+      <EarlierMoneyIn row={row} w={w} you={you} />
+      {recordAgain ? (
+        <p className={HINT} data-crowdpool-delivery-waits-again="">
+          {t({ message: "Money in ended this record, so the delivery waits for its money again. Record it again when the money is in; the ended record stays in its history.", context: "the Store, Crowdpool: a declined or disowned delivery, waiting for its money again (K41 c)" })}
+        </p>
+      ) : null}
       {row.tokenUnits !== null && row.tokenUnits > 0 ? (
         <p className={HINT} data-crowdpool-delivery-tokens="">
           {reversed
@@ -317,6 +354,11 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
         {canConfirm && !blocked ? (
           <button type="button" className={BTN_SECONDARY} aria-expanded={open === "confirm"} onClick={() => setOpen(open === "confirm" ? null : "confirm")} data-crowdpool-delivery-open="confirm">
             {t({ message: "Confirm it arrived", context: "the Store, Crowdpool: a button" })}
+          </button>
+        ) : null}
+        {recordAgain ? (
+          <button type="button" className={BTN_SECONDARY} aria-expanded={open === "confirm"} onClick={() => setOpen(open === "confirm" ? null : "confirm")} data-crowdpool-delivery-open="record-again">
+            {t({ message: "Record the money again", context: "the Store, Crowdpool: a button, a declined or disowned delivery recorded again (K41 c)" })}
           </button>
         ) : null}
         {canSecond && !isRecorder && !blocked ? (
