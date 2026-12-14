@@ -1256,8 +1256,14 @@ describe("K35 (fix wave 4): what a steward reads when a record or a value moved"
     // Accepted, the offer is past acceptance: only the add-on is valued here, and o6's core parts are not.
     const values = Array.from(card.querySelectorAll("[data-crowdpool-part-value]")).map((e) => e.getAttribute("data-crowdpool-part-value"));
     expect(values).toEqual(["o6-addon"]);
-    // Before the confirm, answering it tells the person.
-    expect(lineOf(addOn.querySelector('[data-crowdpool-addon-press="declined"]')!)).toContain("Declines the add-on. The person is emailed.");
+    // Before the confirm, an answer moves the value version, so a yes on what was read before is refused; and it tells
+    // nobody, since ENGINE emits add-on-answered (never offer-value-changed) and FLOW writes no letter for it.
+    const decline = addOn.querySelector('[data-crowdpool-addon-press="declined"]')!;
+    expect(lineOf(decline)).toBe("Declines the add-on. Nobody is told. more");
+    const tells = toldOf(decline);
+    expect(tells).toContain("a yes the person gives on the offer as they read it before is refused, and they read it again.");
+    expect(tells).toContain("Nobody is told by this press.");
+    expect(tells).not.toContain("emailed");
   });
   it("K35 b: valued, accept is open and sends ENGINE's add-on answer; decline sends its own", async () => {
     const agreed = goods(5_000, { id: "o6-addon", unit: "solar panels", addOn: "pending", agreedValueMinor: EUR(4_000), agreedBy: "u-steward" });
@@ -1299,11 +1305,14 @@ describe("K35 (fix wave 4): what a steward reads when a record or a value moved"
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
     expect(addOn.querySelector('[role="alert"]')!.textContent).toBe(`The offer would not pass with this add-on, so it was not accepted: ${w.refusal.CASH_NEEDS_ROLE}`);
   });
-  it("K35 b: after the confirm, the add-on is still valued and answered, and its presses tell nobody", () => {
+  it("K35 b: after the confirm, the add-on is still valued and answered, its presses tell nobody, and no yes goes stale", () => {
     const card = offerCard("o7", withParts("o7", [goods(5_000, { id: "o7-addon", unit: "solar panels", addOn: "pending" })]));
     expect(Array.from(card.querySelectorAll("[data-crowdpool-part-value]")).map((e) => e.getAttribute("data-crowdpool-part-value"))).toEqual(["o7-addon"]);
     const addOn = card.querySelector('[data-crowdpool-addon="o7-addon"]')!;
-    expect(lineOf(addOn.querySelector('[data-crowdpool-addon-press="declined"]')!)).toContain("Declines the add-on. Nobody is told.");
+    const accept = addOn.querySelector('[data-crowdpool-addon-press="accepted"]')!;
+    expect(lineOf(accept)).toBe("Accepts the add-on. Nobody is told. more");
+    // After the confirm no yes is left to go stale.
+    expect(toldOf(accept)).not.toContain("is refused");
     expect(lineOf(card.querySelector('[data-crowdpool-part-value="o7-addon"] [data-crowdpool-part-value-press]')!)).toContain("Sets the part's value. Nobody is told.");
   });
 });

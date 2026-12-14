@@ -64,6 +64,12 @@ msgid "The log could not be read just now."
 msgstr "No se pudo leer el registro ahora mismo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: what accepting an add-on does before the confirm (K35)"
+msgid "Accepts the add-on at its agreed value. It counts toward the offer from now on, so a yes the person gives on the offer as they read it before is refused, and they read it again."
+msgstr "Acepta el añadido con su valor acordado. Cuenta para la oferta desde ahora, así que un sí que la persona dé a la oferta tal como la leyó antes se rechaza, y la vuelve a leer."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: why a lot cannot be held for an offer (K10)"
 msgid "the lot is unconfirmed, missing, or in another category"
@@ -579,12 +585,6 @@ msgstr "borrador del agente de quien funda"
 msgctxt "the Store, Crowdpool: a category description refused (K34)"
 msgid "It holds an @ or six or more digits close together, which reads as an address or a phone number. Write a price or a date in words."
 msgstr "Contiene una @ o seis o más cifras juntas, y eso se lee como una dirección o un teléfono. Escriba los precios y las fechas con palabras."
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolValue.tsx
-msgctxt "the Store, Crowdpool: declining an add-on, one line (K35)"
-msgid "Declines the add-on. The person is emailed."
-msgstr "Rechaza el añadido. Se avisa a la persona por correo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -1362,12 +1362,6 @@ msgid "Pause"
 msgstr "Pausar"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolValue.tsx
-msgctxt "the Store, Crowdpool: accepting an add-on, one line (K35)"
-msgid "Accepts the add-on. The person is emailed."
-msgstr "Acepta el añadido. Se avisa a la persona por correo."
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
 msgctxt "the Store, Crowdpool: the import route not built yet"
 msgid "This village's server does not take a lot file yet. Nothing changed."
@@ -1649,6 +1643,12 @@ msgstr "Por ejemplo, un rol todavía abierto, o un lugar de aliado que no toma l
 msgctxt "the Store, Crowdpool: why accept all is shut"
 msgid "The members' comment window on the shortlist is still open."
 msgstr "El plazo de comentarios de los miembros sobre la preselección sigue abierto."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolValue.tsx
+msgctxt "the Store, Crowdpool: what declining an add-on does before the confirm (K35)"
+msgid "Declines the add-on. It counts toward nothing and the rest of the offer stands as it is, so a yes the person gives on the offer as they read it before is refused, and they read it again."
+msgstr "Rechaza el añadido. No cuenta para nada y el resto de la oferta queda como está, así que un sí que la persona dé a la oferta tal como la leyó antes se rechaza, y la vuelve a leer."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx

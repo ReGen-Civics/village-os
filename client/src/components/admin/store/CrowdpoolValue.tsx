@@ -6,8 +6,10 @@
  * for someone other than its proposer, who agrees that same figure (`SECOND_KEY_SAME_PERSON` otherwise). Cash is
  * never agreed. Nobody values an offer while someone named on it is unverified (K16).
  *
- * K35. Before the person confirms, a value a steward changes emails them, and a yes they give on the offer as
- * they read it before is refused (`OFFER_CHANGED`) until they read it again; each press says so where it applies. An
+ * K35. Before the person confirms, a value a steward changes emails them (ENGINE's `offer-value-changed`, FLOW's
+ * letter), and a yes they give on the offer as they read it before is refused (`OFFER_CHANGED`) until they read it
+ * again; each press says so where it applies. An add-on's answer moves the value version too, so it refuses a stale
+ * yes the same way, and tells nobody: ENGINE emits `add-on-answered`, for which FLOW writes no letter. An
  * add-on (a part added after acceptance, research REC-18) is valued here like any part and then answered: it is
  * accepted only once its value is agreed (`VALUE_NOT_AGREED`), read as the contract reads it once accepted, so
  * nothing is locked unvalued. Cash counts at face and a role priced by its card is priced, so neither waits.
@@ -93,7 +95,9 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
   const unverified = (facts?.unverified.length ?? 0) > 0;
   const awaits = addOnAwaitsValuation(offer, part.id, board.settings, board.table);
   const kindWord = w.part[part.kind];
-  const letter = beforeConfirm(offer.state);
+  // K35: an answer moves the offer's value version, so before the confirm a yes on the offer as read before is refused.
+  // It emits ENGINE's `add-on-answered`, never `offer-value-changed`, and FLOW writes no letter for it: nobody is told.
+  const staleYes = beforeConfirm(offer.state);
 
   /** A refused answer in the room's words: the add-on's own `VALUE_NOT_AGREED`, the offer's check by its codes, or the shared table. */
   const refused = (r: Extract<Pressed<unknown>, { ok: false }>): string => {
@@ -121,9 +125,7 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
     } else setSaid({ text: refused(r), alert: true });
   };
 
-  const told = letter
-    ? t({ message: "The person is emailed that a value on their offer changed. A yes they give on the offer as they read it before is refused, and they read it again.", context: "the Store, Crowdpool: who a value press before the confirm tells (K35)" })
-    : t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" });
+  const told = t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" });
 
   return (
     <div className="space-y-2" data-crowdpool-addon={part.id} data-awaits={awaits ? "yes" : "no"}>
@@ -141,11 +143,11 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
         <div className="flex flex-wrap items-start gap-2">
           <KitAct
             kind="everyday"
-            does={t({ message: "Accepts the add-on at its agreed value. It counts toward the offer from now on.", context: "the Store, Crowdpool: what accepting an add-on does (K35)" })}
+            does={staleYes
+              ? t({ message: "Accepts the add-on at its agreed value. It counts toward the offer from now on, so a yes the person gives on the offer as they read it before is refused, and they read it again.", context: "the Store, Crowdpool: what accepting an add-on does before the confirm (K35)" })
+              : t({ message: "Accepts the add-on at its agreed value. It counts toward the offer from now on.", context: "the Store, Crowdpool: what accepting an add-on does (K35)" })}
             told={told}
-            line={letter
-              ? t({ message: "Accepts the add-on. The person is emailed.", context: "the Store, Crowdpool: accepting an add-on, one line (K35)" })
-              : t({ message: "Accepts the add-on. Nobody is told.", context: "the Store, Crowdpool: accepting an add-on, one line" })}
+            line={t({ message: "Accepts the add-on. Nobody is told.", context: "the Store, Crowdpool: accepting an add-on, one line" })}
           >
             <button type="button" className={BTN_SECONDARY} disabled={busy || awaits} onClick={() => void answer("accepted")} data-crowdpool-addon-press="accepted">
               {t({ message: "Accept the add-on", context: "the Store, Crowdpool: a button (REC-18)" })}
@@ -153,11 +155,11 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
           </KitAct>
           <KitAct
             kind="everyday"
-            does={t({ message: "Declines the add-on. It counts toward nothing, and the rest of the offer stands as it is.", context: "the Store, Crowdpool: what declining an add-on does" })}
+            does={staleYes
+              ? t({ message: "Declines the add-on. It counts toward nothing and the rest of the offer stands as it is, so a yes the person gives on the offer as they read it before is refused, and they read it again.", context: "the Store, Crowdpool: what declining an add-on does before the confirm (K35)" })
+              : t({ message: "Declines the add-on. It counts toward nothing, and the rest of the offer stands as it is.", context: "the Store, Crowdpool: what declining an add-on does" })}
             told={told}
-            line={letter
-              ? t({ message: "Declines the add-on. The person is emailed.", context: "the Store, Crowdpool: declining an add-on, one line (K35)" })
-              : t({ message: "Declines the add-on. Nobody is told.", context: "the Store, Crowdpool: declining an add-on, one line" })}
+            line={t({ message: "Declines the add-on. Nobody is told.", context: "the Store, Crowdpool: declining an add-on, one line" })}
           >
             <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void answer("declined")} data-crowdpool-addon-press="declined">
               {t({ message: "Decline the add-on", context: "the Store, Crowdpool: a button (REC-18)" })}
