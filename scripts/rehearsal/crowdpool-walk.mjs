@@ -36,7 +36,7 @@ import { loadBrowserDeps, VIEWPORTS } from "./page.mjs";
 import { assertRehearsalTarget, caller, readVariables } from "./crowdpool-village.mjs";
 import { cashVoiceMinorExpected, commitmentToReach, describedAsPack, emailOf, fillerPeople, lotMinimumMinor, PASSWORD, pickWaitCategory, roleValueMinorEstimate } from "./crowdpool-pack.mjs";
 import { VOICE_DECIMALS } from "../../shared/tokenScale.ts";
-import { expect, findingsOf, Journey, linksIn, mailTo, markdownReport, Mismatch, readOutbox, stepRecord } from "./crowdpool-e2e.mjs";
+import { expect, findingsOf, Journey, lettersOf, linksIn, mailTo, markdownReport, Mismatch, readOutbox, stepRecord } from "./crowdpool-e2e.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const args = process.argv.slice(2);
@@ -61,6 +61,7 @@ export const R = {
   submit: (id) => `/api/crowdpool/offers/${id}/submit`,
   withdraw: (id) => `/api/crowdpool/offers/${id}/withdraw`,
   confirm: (id) => `/api/crowdpool/offers/${id}/confirm`,
+  addOns: (id) => `/api/crowdpool/offers/${id}/add-ons`,
   showName: (id) => `/api/crowdpool/offers/${id}/show-name`,
   said: (deliveryId) => `/api/crowdpool/deliveries/${deliveryId}/said`,
   yes: (deliveryId) => `/api/crowdpool/deliveries/${deliveryId}/yes`,
@@ -239,6 +240,32 @@ function journey(ctx, id, accountKey, v = ctx.v) {
   const person = v.people[accountKey];
   ctx.ip++;
   return new Journey({ id, account: accountKey, person, browser: ctx.browser, base: v.base, shotsDir: ctx.shots, steps: ctx.steps, viewport: VIEWPORTS.phone.options, ip: `10.205.${Math.floor(ctx.ip / 250)}.${(ctx.ip % 250) + 1}` });
+}
+
+/**
+ * K35 (a): a confirm names the agreement AND the value version the person read on their own view of the offer
+ * (`valueVersion`). A view without one (a server before K35) sends none, and K35's server refuses that with BAD_BODY,
+ * which is the walk's finding to report. Pure.
+ */
+export function confirmPayload(agreement, view) {
+  const valueVersion = view?.valueVersion ?? view?.offer?.valueVersion ?? null;
+  return { agreementId: agreement?.id, agreementHash: agreement?.hash, ...(typeof valueVersion === "string" && valueVersion !== "" ? { valueVersion } : {}) };
+}
+
+/** The confirm's body as the person's page builds it: their own view of the offer read first (K35 a). */
+async function confirmBody(v, who, offerId, agreement) {
+  const view = (await caller(v.base, 228)("GET", R.offer(encodeURIComponent(offerId)), undefined, who.token)).json ?? {};
+  return confirmPayload(agreement, view);
+}
+
+/** The crowdpool letters of one event to one address, waited for up to `ms` (a letter is posted after the press answers). */
+async function lettersTo(v, email, event, { atLeast = 1, ms = 6000 } = {}) {
+  const until = Date.now() + ms;
+  for (;;) {
+    const got = lettersOf(mailTo(v.outbox, email), event);
+    if (got.length >= atLeast || Date.now() >= until) return got;
+    await new Promise((r) => setTimeout(r, 300));
+  }
 }
 
 /** The campaign as a signed-in member reads it (the public projection behind the gate). */
@@ -1347,10 +1374,36 @@ async function journeyBAfter(ctx) {
       return { evidence: { signed: read.json?.signed ?? null, offered } };
     });
 
+    // K35 (a): the yes names the values the person read. A steward moves one value after the person read the offer; the
+    // yes to the old version is refused, the person is written to, and the value goes back so B confirms what it walked.
+    await j.step("a value a steward changes before the person's yes refuses that yes, and the person is told (K35 a)", { expected: "the person's view serves a valueVersion; after a steward lowers one value, a yes carrying the version read before answers 409 OFFER_CHANGED and the offer stays accepted; a crowdpool.value-changed letter reaches the person; the value is put back", route: "GET /api/crowdpool/offers/:id; POST /api/admin/crowdpool/offers/:id/parts/:partId/agree; POST /api/crowdpool/offers/:id/confirm", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts confirm (valueVersion, moveOfferIf); server/routes/crowdpoolAdmin.ts tellIfValueMoved; FLOW server/lib/crowdpoolMail.ts value-changed", independent: true }, async () => {
+      const st = ctx.people.steward;
+      const id = encodeURIComponent(ctx.offers.mixed);
+      agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
+      const read = await confirmBody(ctx.v, who, ctx.offers.mixed, agreement);
+      expect(read.valueVersion, "the person's view of the offer serves no valueVersion, so no yes can name the values it read (K35 a)");
+      const offer = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? null;
+      expect(offer?.state === "accepted", "the offer is not waiting on the person's yes, so a change before it cannot be shown", { state: offer?.state ?? null });
+      const part = (offer.parts ?? []).find((p) => p.kind !== "cash" && p.addOn !== "pending" && Number.isInteger(p.agreedValueMinor) && p.agreedValueMinor > 100);
+      expect(part, "no agreed non-cash part a steward could move", { parts: (offer.parts ?? []).map((p) => ({ id: p.id, kind: p.kind, agreed: p.agreedValueMinor ?? null })) });
+      const was = part.agreedValueMinor;
+      const lettersBefore = lettersOf(mailTo(ctx.v.outbox, who.email), "value-changed").length;
+      const moved = await call("POST", R.admin.agree(id, encodeURIComponent(part.id)), { valueMinor: was - 100 }, st.token);
+      expect(moved.status < 300, "the steward could not move the value before the yes", { status: moved.status, codes: codesOf(moved), part: part.id });
+      const r = await call("POST", R.confirm(id), read, who.token);
+      const state = await stateOf(ctx, who, ctx.offers.mixed);
+      const letters = await lettersTo(ctx.v, who.email, "value-changed", { atLeast: lettersBefore + 1 });
+      const back = state === "accepted" ? await call("POST", R.admin.agree(id, encodeURIComponent(part.id)), { valueMinor: was }, st.token) : null;
+      expect(r.status === 409 && codesOf(r).includes("OFFER_CHANGED") && state === "accepted", "a yes to values that changed after the person read them was taken", { status: r.status, codes: codesOf(r), state, part: part.id, was, movedTo: was - 100 });
+      expect(letters.length > lettersBefore, "the person got no letter that a value in their offer changed", { before: lettersBefore, after: letters.length, origins: mailTo(ctx.v.outbox, who.email).slice(-4).map((m) => m.origin) });
+      expect(back && back.status < 300, "the value could not be put back before the real yes", { status: back?.status ?? null, codes: back ? codesOf(back) : null });
+      return { evidence: { part: part.id, kind: part.kind, codes: codesOf(r), letter: letters[letters.length - 1].file } };
+    });
+
     const publicBefore = (await publicRead(ctx, ctx.people.rolesOnly.token)).json?.tally?.confirmed ?? null;
     await j.step("confirming records the agreement by id and hash (Q20)", { expected: "confirmed, with the agreement's id and hash recorded", route: "POST /api/crowdpool/offers/:id/confirm", file: "server/routes/crowdpoolVillage.ts confirm; server/index.ts mount (createTaggedApplication); ROLES' server/lib/crowdpoolRoles.ts signature" }, async () => {
       agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
-      const r = await call("POST", R.confirm(encodeURIComponent(ctx.offers.mixed)), { agreementId: agreement?.id, agreementHash: agreement?.hash }, who.token);
+      const r = await call("POST", R.confirm(encodeURIComponent(ctx.offers.mixed)), await confirmBody(ctx.v, who, ctx.offers.mixed, agreement), who.token);
       expect(r.status < 300, "the confirm was refused", { status: r.status, codes: codesOf(r) });
       const state = await stateOf(ctx, who, ctx.offers.mixed);
       expect(state === "confirmed", "not confirmed", state);
@@ -1398,7 +1451,7 @@ async function journeyBAfter(ctx) {
       agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
       const events = async () => (await q(ctx, "SELECT COUNT(*) AS n FROM crowdpool_offer_events WHERE offer_id = ?", [ctx.offers.mixed]).catch(() => [{ n: null }]))[0].n;
       const before = await events();
-      const r = await call("POST", R.confirm(encodeURIComponent(ctx.offers.mixed)), { agreementId: agreement?.id, agreementHash: agreement?.hash }, who.token);
+      const r = await call("POST", R.confirm(encodeURIComponent(ctx.offers.mixed)), await confirmBody(ctx.v, who, ctx.offers.mixed, agreement), who.token);
       const after = await events();
       expect(r.status < 300 && (r.json?.already === true || r.json?.offer?.already === true), "a second confirm did not answer as a no-op", { status: r.status, already: r.json?.already });
       expect(before === after, "a second confirm wrote an event", { before, after });
@@ -1540,6 +1593,33 @@ async function journeyBAfter(ctx) {
       expect(String(lease ?? "").includes("LEASE_UNITS_SHORT") && held < needUnits, "no lease lock, and the lease does not say the units are short of the lot", { lease, lotId, held, needUnits });
       return { evidence: { waiting: "LEASE_UNITS_SHORT", lotId, held, needUnits } };
     });
+
+    // K35 (b) and FLOW's add-on letter (5eae769b): last in B, so the added part never changes the deliveries B counted.
+    const addOn = { id: "e2", minor: 500_000 };
+    const addOnPart = async () => ((await call("GET", R.admin.offer(encodeURIComponent(ctx.offers.mixed)), undefined, ctx.people.steward.token)).json?.offer?.parts ?? []).find((p) => p.id === addOn.id) ?? null;
+    await j.step("an add-on is never accepted before a steward values it (K35 b)", { expected: "the person's equipment add-on lands pending (201); accepting it unvalued answers 409 VALUE_NOT_AGREED; it stays pending", route: "POST /api/crowdpool/offers/:id/add-ons; POST /api/admin/crowdpool/offers/:id/parts/:partId/agree {addOn}", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts addOnAcceptRefusal, acceptAddOnIf" }, async () => {
+      const add = await call("POST", R.addOns(encodeURIComponent(ctx.offers.mixed)), { part: goodsPart(addOn.id, "equipment", addOn.minor, { unit: "trailer" }) }, who.token);
+      expect(add.status === 201, "the person could not add a part to their confirmed offer (REC-18)", { status: add.status, codes: codesOf(add) });
+      ctx.b.addOn = addOn.id;
+      const r = await call("POST", R.admin.agree(encodeURIComponent(ctx.offers.mixed), addOn.id), { addOn: "accepted" }, ctx.people.steward.token);
+      const part = await addOnPart();
+      expect(r.status === 409 && codesOf(r).includes("VALUE_NOT_AGREED") && part?.addOn === "pending", "an add-on with no agreed value was accepted", { status: r.status, codes: codesOf(r), addOn: part?.addOn ?? null, agreed: part?.agreedValueMinor ?? null });
+      return { evidence: { status: r.status, codes: codesOf(r) } };
+    });
+
+    await j.step("valued, the add-on is accepted and the person gets a letter about it (K35 b, FLOW 5eae769b)", { expected: "the steward agrees its value at the figure stated, accepts it, the part reads accepted, and a crowdpool.add-on-answered letter reaches the person", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "FLOW", file: "server/lib/crowdpoolMail.ts add-on-answered (5eae769b); ENGINE's add-on-answered act" }, async () => {
+      expect(ctx.b.addOn, "no add-on was made, so none can be answered");
+      const id = encodeURIComponent(ctx.offers.mixed);
+      const valued = await call("POST", R.admin.agree(id, addOn.id), { valueMinor: addOn.minor }, ctx.people.steward.token);
+      expect(valued.status < 300, "the steward could not value the add-on", { status: valued.status, codes: codesOf(valued) });
+      const before = lettersOf(mailTo(ctx.v.outbox, who.email), "add-on-answered").length;
+      const accepted = await call("POST", R.admin.agree(id, addOn.id), { addOn: "accepted" }, ctx.people.steward.token);
+      const part = await addOnPart();
+      const letters = await lettersTo(ctx.v, who.email, "add-on-answered", { atLeast: before + 1 });
+      expect(accepted.status < 300 && part?.addOn === "accepted" && part?.agreedValueMinor === addOn.minor, "the valued add-on was not accepted", { status: accepted.status, codes: codesOf(accepted), addOn: part?.addOn ?? null, agreed: part?.agreedValueMinor ?? null });
+      expect(letters.length > before, "the person got no letter that their add-on was answered", { before, after: letters.length, origins: mailTo(ctx.v.outbox, who.email).slice(-4).map((m) => m.origin) });
+      return { evidence: { addOn: part.addOn, agreed: part.agreedValueMinor, letter: letters[letters.length - 1].file } };
+    });
   } finally {
     await j.close();
   }
@@ -1572,7 +1652,7 @@ async function journeyEAfter(ctx) {
     });
     await j.step("a confirm after the window is refused (R12)", { expected: "WINDOW_PASSED or NOT_A_MOVE", route: "POST /api/crowdpool/offers/:id/confirm" , independent: true}, async () => {
       const a = (await call("GET", R.agreement(ctx.slug), undefined, ctx.people.lapser.token)).json?.agreement;
-      const r = await call("POST", R.confirm(encodeURIComponent(ctx.offers.lapser)), { agreementId: a?.id, agreementHash: a?.hash }, ctx.people.lapser.token);
+      const r = await call("POST", R.confirm(encodeURIComponent(ctx.offers.lapser)), await confirmBody(ctx.v, ctx.people.lapser, ctx.offers.lapser, a), ctx.people.lapser.token);
       expect(r.status >= 400, "a lapsed offer confirmed", { status: r.status });
       return { evidence: { codes: codesOf(r) } };
     });
@@ -1639,7 +1719,7 @@ async function journeyEOff(ctx) {
       }
       const acc = await call("POST", R.admin.acceptAll(cid, false), { expect: pv.toAccept ?? [] }, v.people.steward.token);
       const a = (await call("GET", R.agreement(offCtx.slug), undefined, who.token)).json?.agreement;
-      const conf = await call("POST", R.confirm(encodeURIComponent(offerId)), { agreementId: a?.id, agreementHash: a?.hash }, who.token);
+      const conf = await call("POST", R.confirm(encodeURIComponent(offerId)), await confirmBody(v, who, offerId, a), who.token);
       expect(acc.status < 300 && conf.status < 300, "accept all or confirm refused", { acceptAll: acc.status, confirm: conf.status, codes: [...codesOf(acc), ...codesOf(conf)] });
       return { evidence: { offerId } };
     });

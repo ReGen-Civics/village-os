@@ -351,7 +351,7 @@ test("the save child loads the app's saveModelVersion and asks only the database
 
 // ── The walk's machinery (crowdpool-e2e.mjs) ─────────────────────────────────────────────────────────────────────
 
-import { cellOf, findingsOf, homeLink, laneFor, linksIn, markdownReport, stepRecord } from "./crowdpool-e2e.mjs";
+import { cellOf, findingsOf, homeLink, laneFor, lettersOf, linksIn, markdownReport, readOutbox, stepRecord } from "./crowdpool-e2e.mjs";
 import { codesOf, offerBody, lotPlace, offeredRoles, rolePart, cashPart } from "./crowdpool-walk.mjs";
 
 test("a failed step becomes a finding with its repro, its lane and its screenshot; passes, skips and not-runs do not", () => {
@@ -432,6 +432,29 @@ test("the account's own address confirmation is never read as a crowdpool letter
   assert.equal(isCrowdpoolMail({ subject: "Confirm your email address", text: "Confirm your email address to finish joining.", html: "" }), false);
   assert.equal(isCrowdpoolMail({ subject: "Please confirm your place as a co-founder", text: "Confirm by 26 Dec.", html: "" }), true);
   assert.equal(isCrowdpoolMail({ subject: "Your offer is with the stewards", text: "", html: "<a href='http://127.0.0.1/crowdpool/offer/x'>see</a>" }), true);
+});
+
+test("a confirm names the values the person read: the view's valueVersion rides with the agreement (K35 a)", async () => {
+  const { confirmPayload } = await import("./crowdpool-walk.mjs");
+  const agreement = { id: "agr-1", hash: "h1", version: 1 };
+  assert.deepEqual(confirmPayload(agreement, { valueVersion: "vv-abc", offer: {} }), { agreementId: "agr-1", agreementHash: "h1", valueVersion: "vv-abc" });
+  assert.deepEqual(confirmPayload(agreement, { offer: { valueVersion: "vv-in-offer" } }), { agreementId: "agr-1", agreementHash: "h1", valueVersion: "vv-in-offer" });
+  assert.deepEqual(confirmPayload(agreement, { offer: {} }), { agreementId: "agr-1", agreementHash: "h1" }, "a view with no version sends none, and K35's server answers BAD_BODY, which the walk reports");
+  assert.deepEqual(confirmPayload(agreement, { valueVersion: "" }), { agreementId: "agr-1", agreementHash: "h1" });
+});
+
+test("a crowdpool letter is found by its origin, never by its words, and the outbox keeps the origin", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cp-outbox-"));
+  const put = (n, origin, subject) => fs.writeFileSync(path.join(dir, `${String(n).padStart(4, "0")}-en-x.json`), JSON.stringify({ at: "2026-12-14T00:00:00Z", origin, body: { to: ["mira@example.test"], subject, text: "", html: "" } }));
+  put(1, "crowdpool.value-changed", "A value in your offer changed: X");
+  put(2, "crowdpool.add-on-answered", "Your add-on was accepted: X");
+  put(3, "crowdpool.receipt", "A value in your offer changed (a receipt reworded to look like one)");
+  put(4, undefined, "No origin at all");
+  const mails = readOutbox(dir);
+  assert.deepEqual(mails.map((m) => m.origin), ["crowdpool.value-changed", "crowdpool.add-on-answered", "crowdpool.receipt", null]);
+  assert.deepEqual(lettersOf(mails, "value-changed").map((m) => m.subject), ["A value in your offer changed: X"], "the subject of letter 3 alone never makes it one");
+  assert.equal(lettersOf(mails, "add-on-answered").length, 1);
+  assert.deepEqual(lettersOf(undefined, "value-changed"), []);
 });
 
 test("the read-back counts only the lots a steward confirmed, and says null when it cannot tell", () => {

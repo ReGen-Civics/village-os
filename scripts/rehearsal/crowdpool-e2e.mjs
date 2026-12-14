@@ -133,7 +133,10 @@ export function markdownReport({ meta, steps, findings }) {
   return lines.join("\n") + "\n";
 }
 
-/** Reads the stand-up's outbox: every captured email, oldest first, with its recipient, subject and body. */
+/**
+ * Reads the stand-up's outbox: every captured email, oldest first, with its recipient, subject and body, and its
+ * `origin` (a crowdpool letter's is `crowdpool.<event>`, FLOW's crowdpoolLetter), which names the letter without its words.
+ */
 export function readOutbox(dir) {
   if (!fs.existsSync(dir)) return [];
   return fs
@@ -143,8 +146,16 @@ export function readOutbox(dir) {
     .map((f) => {
       const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
       const b = j.body ?? {};
-      return { file: path.join(dir, f), at: j.at, to: [].concat(b.to ?? []), subject: b.subject ?? "", html: b.html ?? "", text: b.text ?? "", idempotencyKey: j.idempotencyKey ?? null };
+      return { file: path.join(dir, f), at: j.at, origin: typeof j.origin === "string" ? j.origin : null, to: [].concat(b.to ?? []), subject: b.subject ?? "", html: b.html ?? "", text: b.text ?? "", idempotencyKey: j.idempotencyKey ?? null };
     });
+}
+
+/**
+ * The crowdpool letters of one event among `mails` (FLOW's `crowdpool.<event>` origin, e.g. "value-changed" or
+ * "add-on-answered"), so a check never keys on a subject line a copy edit can change. Pure.
+ */
+export function lettersOf(mails, event) {
+  return (mails ?? []).filter((m) => m?.origin === `crowdpool.${event}`);
 }
 
 /** The emails to one address, newest last. */
