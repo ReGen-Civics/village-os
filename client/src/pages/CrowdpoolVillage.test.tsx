@@ -10,9 +10,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { effectiveTargets } from "@shared/crowdpool";
+import { effectiveTargets, publishableDescription } from "@shared/crowdpool";
 import { cash, lotOffer, role } from "@shared/crowdpool/__fixtures__/campaign";
-import { CAT_A, fixtureEngineCampaign, fixtureEngineOffer } from "@/components/crowdpool/api.fixtures";
+import { CAT_A, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
 import { toCampaignRead, type CampaignRead, type EngineCampaign, type EngineGate, type EngineOffer } from "@/components/crowdpool/api";
 import { DOOR_SIZE } from "@/components/crowdpool/Cofounder";
 import { GATE_WORDS_VERSION } from "@/components/crowdpool/words";
@@ -355,5 +355,32 @@ describe("the offers others made that name the reader (REC-17)", () => {
     named = null;
     await open();
     expect(q("[data-named-offers]")).toBeNull();
+  });
+});
+
+describe("each category's own line (K34, contract v1.2.13)", () => {
+  const RYE = "Each comes with its condo built. The sooner you reserve, the more say you have in its design.";
+  const about = (id: string) => q(`[data-lot-category="${id}"] [data-category-description]`);
+
+  it("shows the village's line under its category from the whole settings, as text, and nothing for one the contract refuses or one with none", async () => {
+    const [a, b, c, ...rest] = fixtureSettings().settings.categories;
+    const categories = [{ ...a, description: RYE }, { ...b, description: "Write to us at sales@example.org to reserve" }, { ...c, description: "Built <b>first</b>" }, ...rest];
+    expect(publishableDescription(categories[1].description)).toBeNull();
+    expect(publishableDescription(categories[2].description)).toBe("Built <b>first</b>");
+    serve(fixtureEngineCampaign({ withSettings: true, settings: { categories } }));
+    await open();
+    expect(about(a.id)?.textContent).toBe(RYE);
+    expect(about(b.id)).toBeNull();
+    expect(about(c.id)?.textContent).toBe("Built <b>first</b>");
+    expect(q(`[data-lot-category="${c.id}"] b`)).toBeNull();
+    for (const r of rest) expect(about(r.id)).toBeNull();
+  });
+
+  it("reads it from the category list when the server sends no settings", async () => {
+    const r = fixtureEngineCampaign();
+    serve({ ...r, categories: r.categories.map((c, i) => (i === 0 ? { ...c, description: RYE } : i === 1 ? { ...c, description: null } : c)) });
+    await open();
+    expect(about(r.categories[0].id)?.textContent).toBe(RYE);
+    expect(about(r.categories[1].id)).toBeNull();
   });
 });

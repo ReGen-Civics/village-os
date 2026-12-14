@@ -6,7 +6,7 @@
 import { useId, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { PREFERRED_LOTS_MAX, SEAT_KINDS, type OfferCheck } from "@shared/crowdpool";
+import { PREFERRED_LOTS_MAX, SEAT_KINDS, publishableDescription, type OfferCheck } from "@shared/crowdpool";
 import MicInput from "@/components/form/MicInput";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
 import { sendableEmail, type CampaignRead, type OfferDraft } from "./api";
@@ -36,12 +36,30 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
           <legend className={`${LABEL} mb-2`}>{t({ message: "Choose a category", context: "crowdpool builder: the first choice, research REC-15" })}</legend>
           {s.categories.map((c) => {
             const on = place.kind === "lot" && place.categoryId === c.id;
+            // K34: the village's own line under the category, as plain text; one the contract refuses shows nothing.
+            const aboutCategory = publishableDescription(c.description);
             return (
               <label key={c.id} className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-category-option={c.id}>
                 <span className="inline-flex min-w-0 flex-1 items-center gap-3">
                   {/* Named by its own words, the category and its minimum (walk W4): no reader falls back to "on". */}
-                  <input type="radio" name={`${ids}-category`} value={c.id} className={TICK} checked={on} onChange={() => onChange(chooseCategory(draft, c.id))} aria-labelledby={`${ids}-cat-${c.id} ${ids}-min-${c.id}`} />
-                  <span id={`${ids}-cat-${c.id}`} className="font-medium text-foreground">{c.label}</span>
+                  <input
+                    type="radio"
+                    name={`${ids}-category`}
+                    value={c.id}
+                    className={TICK}
+                    checked={on}
+                    onChange={() => onChange(chooseCategory(draft, c.id))}
+                    aria-labelledby={`${ids}-cat-${c.id} ${ids}-min-${c.id}`}
+                    aria-describedby={aboutCategory !== null ? `${ids}-about-${c.id}` : undefined}
+                  />
+                  <span className="min-w-0">
+                    <span id={`${ids}-cat-${c.id}`} className="block font-medium text-foreground">{c.label}</span>
+                    {aboutCategory !== null && (
+                      <span id={`${ids}-about-${c.id}`} className={`block ${HINT}`} data-category-description="">
+                        {aboutCategory}
+                      </span>
+                    )}
+                  </span>
                 </span>
                 <span id={`${ids}-min-${c.id}`} className="shrink-0 whitespace-nowrap text-right font-display text-lg text-notice" data-category-minimum="">{t({ message: `minimum ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}</span>
               </label>

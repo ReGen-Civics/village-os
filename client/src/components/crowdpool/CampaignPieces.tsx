@@ -16,7 +16,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import { effectiveTargets, lotMinimumMinor, type CampaignSettings, type PublicBasis, type PublicTally } from "@shared/crowdpool";
+import { effectiveTargets, lotMinimumMinor, publishableDescription, type CampaignSettings, type PublicBasis, type PublicTally } from "@shared/crowdpool";
 import { CARD, CARD_FEATURED, EYEBROW, H2, HINT, LINK, NOTE, QUIET, STATEMENT, TILE } from "@/components/journey/look";
 import type { CampaignRead, CashView, NeedView } from "./api";
 import { DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
@@ -253,12 +253,19 @@ export function LotTable({ read }: { read: CampaignRead }) {
           // Null when the village keeps the confirmed tally in admin: then the line says no confirmed count at all.
           const confirmedHere = tally.confirmed === null ? null : (tally.confirmed.placesByCategory[c.id] ?? 0);
           const share = cash.perLot.find((l) => l.categoryId === c.id && l.minimumMinor === c.minimumMinor) ?? cash.perLot.find((l) => l.categoryId === c.id) ?? null;
+          // K34: the village's own line on what a place here buys, as plain text; one the contract refuses shows nothing.
+          const about = publishableDescription(c.description);
           return (
             <li key={c.id} className={TILE} data-lot-category={c.id}>
               <div className="flex items-baseline justify-between gap-3">
                 <p className="font-semibold text-foreground">{c.label}</p>
                 <p className="font-display text-lg text-notice">{moneyMinor(c.minimumMinor, cur)}</p>
               </div>
+              {about !== null && (
+                <p className={`${HINT} mt-1`} data-category-description="">
+                  {about}
+                </p>
+              )}
               <p className="mt-1 text-sm text-foreground" data-lot-counts="">
                 {confirmedHere !== null
                   ? t({ message: `${plural(lots.length, { one: "# lot", other: "# lots" })}: ${openHere} open, ${confirmedHere} confirmed`, context: "crowdpool lot table: lots in a category, open and confirmed" })

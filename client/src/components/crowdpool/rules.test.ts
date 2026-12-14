@@ -303,3 +303,15 @@ describe("the gate's platform words in the reader's language (walk W7)", () => {
     expect(gateTextIn(i18n, "  Our village's own words.  ")).toBe("Our village's own words.");
   });
 });
+
+describe("a category's description through the read (K34, contract v1.2.13)", () => {
+  it("carries a description sent beside a category into the rebuilt settings, and leaves out anything that is not text", async () => {
+    const { settingsFromRead } = await import("./api");
+    const { fixtureEngineCampaign } = await import("./api.fixtures");
+    const r = fixtureEngineCampaign();
+    const s = settingsFromRead({ ...r, categories: r.categories.map((c, i) => (i === 0 ? { ...c, description: "A line of the village's own." } : i === 1 ? { ...c, description: null } : c)) });
+    expect(s.categories[0]?.description).toBe("A line of the village's own.");
+    expect(s.categories[1] && "description" in s.categories[1]).toBe(false);
+    expect(s.categories[2] && "description" in s.categories[2]).toBe(false);
+  });
+});

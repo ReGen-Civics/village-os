@@ -474,3 +474,19 @@ describe("every radio and tick says what it is (walk W4)", () => {
     expect(words).toContain(moneyMinor(read.settings.categories[0].minimumMinor, "EUR"));
   });
 });
+
+describe("each category's own line in the choice (K34, contract v1.2.13)", () => {
+  it("shows it under the category's name and describes the radio by it; one the contract refuses shows nothing", () => {
+    const RYE = "Each comes with its condo built. The sooner you reserve, the more say you have in its design.";
+    const [a, b, ...rest] = read.settings.categories;
+    const described = fixtureCampaign({ settings: { maxYears: 7, categories: [{ ...a, description: RYE }, { ...b, description: "Call 0412 345 678 to reserve" }, ...rest] }, withSettings: true });
+    render(<Harness read={described} />);
+    const optA = q(`[data-category-option="${a.id}"]`) as HTMLElement;
+    const aboutA = optA.querySelector("[data-category-description]") as HTMLElement;
+    expect(aboutA.textContent).toBe(RYE);
+    expect(optA.querySelector('input[type="radio"]')?.getAttribute("aria-describedby")).toBe(aboutA.id);
+    const optB = q(`[data-category-option="${b.id}"]`) as HTMLElement;
+    expect(optB.querySelector("[data-category-description]")).toBeNull();
+    expect(optB.querySelector('input[type="radio"]')?.hasAttribute("aria-describedby")).toBe(false);
+  });
+});
