@@ -261,8 +261,25 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
         await deliveryStore.recordOutcome(conn, id, { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: 100, holds: ["awaiting-money-in"], postingKey: null, moneyInId: mi, issuedAt: null, countsFrom: "2029-02-01", refusal: null, moneyInDiffers: ["rate"] });
       }
       await q("UPDATE `crowdpool_deliveries` SET `issued_at` = NOW(3) WHERE `id` = 'fd-rev-done'");
+      // A full page of candidates sorting ahead of these ids, so they sit past the first page whatever ran before (CI at
+      // 83b73a1e read one page and never reached them): the heal and this test read every page.
+      for (let i = 0; i < LEASE_SWEEP_MAX; i++) {
+        await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `money_in_id`) VALUES (?,?,?,DATE_ADD('2031-01-01', INTERVAL ? DAY),?,?)", [`fd-k36-${i}`, offerId, "p1", i, 100, `mi-k36-fill-${String(i).padStart(4, "0")}`]);
+      }
       const store = jobStore(pool);
-      const before = await store.moneyInAwaitingIssueStamp(null);
+      // Every candidate, page by page as the heal reads them. Bounded, so a cursor that never moves fails here.
+      const everyPage = async (): Promise<string[]> => {
+        const all: string[] = [];
+        for (let after: string | null = null, reads = 0; reads < 20; reads++) {
+          const page = await store.moneyInAwaitingIssueStamp(after);
+          if (page.length === 0) return all;
+          all.push(...page);
+          after = page[page.length - 1] as string;
+        }
+        throw new Error("the candidates never ran out");
+      };
+      const before = await everyPage();
+      expect(before.indexOf("mi-rev-a")).toBeGreaterThanOrEqual(LEASE_SWEEP_MAX);
       expect(before).toEqual(expect.arrayContaining(["mi-rev-a", "mi-rev-b"]));
       expect(await deliveryStore.recordReversed(conn, "fd-rev")).toBe(true);
       // Again: already set aside. A stamped delivery is never set aside.
@@ -270,7 +287,8 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       expect(await deliveryStore.recordReversed(conn, "fd-rev-done")).toBe(false);
       const [[row]] = (await q("SELECT `holds_json` FROM `crowdpool_deliveries` WHERE `id` = 'fd-rev'")) as any;
       expect(splitHolds(row.holds_json)).toEqual({ holds: [REVERSED_HOLD], differs: ["rate"] });
-      const after = await store.moneyInAwaitingIssueStamp(null);
+      // Set aside past the first page, it is gone from every page; the one still waiting stays.
+      const after = await everyPage();
       expect(after).not.toContain("mi-rev-a");
       expect(after).toContain("mi-rev-b");
       expect(after).not.toContain("mi-rev-c");
