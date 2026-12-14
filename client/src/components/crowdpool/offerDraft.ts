@@ -123,6 +123,11 @@ export function newRolePart(role: CrowdpoolRole | null, holderRef: string, setti
   };
 }
 
+/** K44 a: a cash part of 0, which would count 0. Send waits until it has an amount or is removed. */
+export function cashIsZero(part: { kind: string; amountMinor?: number }): boolean {
+  return part.kind === "cash" && part.amountMinor === 0;
+}
+
 /** Walk 3 W12: a role part whose role is not chosen yet. */
 export function roleUnchosen(part: { kind: string; roleId?: string }): boolean {
   return part.kind === "role" && part.roleId === "";

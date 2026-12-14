@@ -15,7 +15,10 @@
  *     "$119,999 against $120,000, $1 still needed", never "$120,000 against $120,000"; a tally reads full only
  *     when it is;
  *   - a price PER UNIT (the village's guide for goods) keeps its cents (`moneyRate`): a rounded rate is wrong on
- *     every unit it is multiplied by.
+ *     every unit it is multiplied by;
+ *   - a figure ABOVE 0 and UNDER one whole unit is written exact, with its cents, either way (K44 b, 14 Dec 2026): a
+ *     part worth $0.50 rounded down read "$0", so nothing that counts reads 0, and 40 cents still needed reads
+ *     "$0.40" (it read "$1" under W29 alone). Zero reads "$0".
  *
  * Every date is written in the VILLAGE's zone and says which zone it is (research REC-41): the same offer read from
  * two continents shows the same day and names the same place.
@@ -41,17 +44,24 @@ function wholeText(units: number, currency: string): string {
   }
 }
 
+/** K44 b: above 0 and under one whole unit, so rounding either way would misstate it. */
+function underOneUnit(minor: number, currency: string): boolean {
+  return Number.isFinite(minor) && minor > 0 && minor < 10 ** minorDigits(currency);
+}
+
 /** A figure a person reads, in whole units rounded DOWN (W29): what a part is worth, a total, a tally, a delivery. */
 export function moneyMinor(minor: number, currency: string): string {
+  if (underOneUnit(minor, currency)) return moneyRate(minor, currency);
   return wholeText(wholeUnits(minor, currency, "down"), currency);
 }
 
 /**
  * What is asked or still needed, in whole units rounded UP (W29): a minimum, a target, the cash still needed, a lot's
- * or a place's share of it (walk W2's shares, rounded to the nearest until W29), a shortfall. Above zero it never
- * reads zero.
+ * or a place's share of it (walk W2's shares, rounded to the nearest until W29), a shortfall. Under one whole unit it
+ * keeps its cents (K44 b), so above zero it never reads zero.
  */
 export function moneyNeeded(minor: number, currency: string): string {
+  if (underOneUnit(minor, currency)) return moneyRate(minor, currency);
   return wholeText(wholeUnits(minor, currency, "up"), currency);
 }
 

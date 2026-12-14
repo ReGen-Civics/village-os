@@ -14,7 +14,7 @@ import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
 import { moneyMinor, moneyNeeded, villageDay, zonePlace } from "./format";
 import OfferSummary, { NameField } from "./OfferSummary";
-import { MAKER_REF, categoryChosen, roleUnchosen } from "./offerDraft";
+import { MAKER_REF, cashIsZero, categoryChosen, roleUnchosen } from "./offerDraft";
 import { refusalWords, routeWordsFor, type RefusalFacts } from "./words";
 import type { BuilderProps } from "./Builder";
 
@@ -242,13 +242,17 @@ export function SendSection({ props, check, unreadableAmounts = false }: { props
   const hiddenRoleIds = useMemo(() => roles.filter((r) => r.bandHidden).map((r) => r.roleId), [roles]);
   const first = check.refusals.find((r) => !(r.code === "UNKNOWN_CATEGORY" && !categoryChosen(draft.place)));
   // Walk 3 W12 and W14: two holds the contract cannot see, a role not chosen yet and an amount that is not a number.
+  // K44 a: and cash of 0, which the contract takes today and counts as 0 (ENGINE refuses it too, by a code to come).
   const unchosenRole = draft.parts.some(roleUnchosen);
-  const held = unreadableAmounts || unchosenRole;
+  const zeroCash = draft.parts.some(cashIsZero);
+  const held = unreadableAmounts || unchosenRole || zeroCash;
   const lockedBy = !categoryChosen(draft.place)
     ? t({ message: "Choose a lot category to begin.", context: "crowdpool builder: no category yet" })
     : unreadableAmounts
       ? t({ message: "Write each amount as a number, like 18000.", context: "crowdpool builder: Send waits for a money field that does not read as a number, walk W14" })
-      : unchosenRole
+      : zeroCash
+        ? t({ message: "Write an amount above 0, or remove cash.", context: "crowdpool builder: Send waits while cash is 0, K44 a" })
+        : unchosenRole
         ? t({ message: "Choose which role you will take.", context: "crowdpool builder: Send waits for a role to be chosen, walk W12" })
         : first
           ? i18n._(refusalWords(first.code, refusalFacts(check, read, null)).says)

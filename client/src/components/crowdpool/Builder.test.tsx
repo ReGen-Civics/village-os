@@ -650,20 +650,36 @@ describe("walk 4: whole units in the builder (W29), and a role not chosen yet (W
     for (const where of ["[data-role-block]", "[data-builder-total]", "[data-builder-send]"]) expect(q(where)?.textContent).not.toMatch(CENTS);
   });
 
-  it("W29: an offer 40 cents short reads €1 still needed, and its total under the minimum, never level with it", () => {
+  it("W29: an offer €1.40 short reads €2 still needed, and its total under the minimum, never level with it", () => {
+    const need = read.settings.categories[2].minimumMinor;
+    const cash: CashPart = { id: "cash-1", kind: "cash", amountMinor: need - 15_584_348 - 140, years: 1 };
+    const start = addPart(addPart(chooseCategoryOf(emptyDraft(read.settings), "cat-c"), moonRole), cash);
+    const c = checkOffer(asContractOffer(start), read.settings, read.table, TODAY);
+    expect(c.gapMinor).toBe(140);
+    render(<Harness read={read} start={start} />);
+    expect(q("[data-total-minimum]")?.textContent).toContain("€250,000");
+    expect(q("[data-total]")?.textContent).toContain("€249,998");
+    expect(q("[data-gap]")?.dataset.gap).toBe("140");
+    expect(q("[data-gap]")?.textContent).toMatch(/€2(?![\d,.])/);
+    expect(q('[data-refusal="VALUE_BELOW_MINIMUM"]')?.textContent).toMatch(/€2(?![\d,.])/);
+    expect(q('[data-summary-total]')?.textContent).toContain("€249,998 against a minimum of €250,000");
+  });
+
+  it("K44 b: an offer 40 cents short says €0.40 still needed, never €0 and never a whole €1", () => {
     const need = read.settings.categories[2].minimumMinor;
     const cash: CashPart = { id: "cash-1", kind: "cash", amountMinor: need - 15_584_348 - 40, years: 1 };
     const start = addPart(addPart(chooseCategoryOf(emptyDraft(read.settings), "cat-c"), moonRole), cash);
-    const c = checkOffer(asContractOffer(start), read.settings, read.table, TODAY);
-    expect(c.gapMinor).toBe(40);
+    expect(checkOffer(asContractOffer(start), read.settings, read.table, TODAY).gapMinor).toBe(40);
     render(<Harness read={read} start={start} />);
-    expect(q("[data-total-minimum]")?.textContent).toContain("€250,000");
-    expect(q("[data-total]")?.textContent).toContain("€249,999");
-    expect(q("[data-gap]")?.dataset.gap).toBe("40");
-    expect(q("[data-gap]")?.textContent).toMatch(/€1(?![\d,])/);
-    expect(q("[data-gap]")?.textContent).not.toContain("€0");
-    expect(q('[data-refusal="VALUE_BELOW_MINIMUM"]')?.textContent).toMatch(/€1(?![\d,])/);
-    expect(q('[data-summary-total]')?.textContent).toContain("€249,999 against a minimum of €250,000");
+    expect(q("[data-gap]")?.textContent).toContain("€0.40");
+    expect(q('[data-refusal="VALUE_BELOW_MINIMUM"]')?.textContent).toContain("€0.40");
+  });
+
+  it("K44 b: a part worth 50 cents reads €0.50 in the summary, never €0", () => {
+    const tiny: GoodsPart = { id: "g-tiny", kind: "equipment", mode: "give", quantity: 1, unit: "seed packet", statedValueMinor: 50, years: 1, holderRef: MAKER_REF };
+    const start = addPart(addPart(chooseCategoryOf(emptyDraft(read.settings), CAT_A), moonRole), tiny);
+    render(<Harness read={read} start={start} />);
+    expect(q('[data-summary-part="g-tiny"] [data-summary-part-value]')?.textContent).toBe("€0.50");
   });
 
   it("W29: a minimum that carries cents reads rounded up, in the total panel and the summary", () => {
@@ -698,5 +714,47 @@ describe("walk 4: whole units in the builder (W29), and a role not chosen yet (W
     expect(q("[data-role-unchosen-note]")).toBeNull();
     expect(q('[data-summary-part-value="unchosen"]')).toBeNull();
     expect(document.body.textContent).not.toContain(W30);
+  });
+});
+
+describe("K44 a: cash of 0 holds Send", () => {
+  const sendButton = () => q("[data-send]") as HTMLButtonElement;
+  const cashField = () => q('[data-part-kind="cash"] input[inputmode="decimal"]') as HTMLInputElement;
+  const HOLD = "Send opens once this is done: Write an amount above 0, or remove cash.";
+
+  it("holds Send while a cash part is 0, says what to do, and opens once it has an amount", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    addRole();
+    expect(sendButton().disabled).toBe(false);
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    expect((last!.parts.find((p) => p.kind === "cash") as CashPart).amountMinor).toBe(0);
+    expect(sendButton().disabled).toBe(true);
+    expect(q("[data-send-locked]")?.textContent).toBe(HOLD);
+    fireEvent.change(cashField(), { target: { value: "0" } });
+    expect(sendButton().disabled).toBe(true);
+    expect(q("[data-send-locked]")?.textContent).toBe(HOLD);
+    fireEvent.change(cashField(), { target: { value: "500" } });
+    expect(sendButton().disabled).toBe(false);
+    expect(q("[data-send-locked]")).toBeNull();
+  });
+
+  it("opens Send once the cash of 0 is removed", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    addRole();
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    expect(sendButton().disabled).toBe(true);
+    fireEvent.click(screen.getByText("Remove cash"));
+    expect(sendButton().disabled).toBe(false);
+  });
+
+  it("an amount that is not a number says so first: it is the thing to fix", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    addRole();
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    fireEvent.change(cashField(), { target: { value: "50k" } });
+    expect(q("[data-send-locked]")?.textContent).toBe("Send opens once this is done: Write each amount as a number, like 18000.");
   });
 });

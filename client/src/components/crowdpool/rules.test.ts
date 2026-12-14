@@ -16,7 +16,7 @@ import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, rol
 import { crowdpoolIsOn, portalDestination } from "./doors";
 import { ROUTE_CODES } from "./routeCodes";
 import { confirmCheckFromEngine, offerBody } from "./api";
-import { PLATFORM_DISCLAIMER_TEXTS, disclaimerIn, categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
+import { PLATFORM_DISCLAIMER_TEXTS, disclaimerIn, categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeOf, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, moneyNeeded, moneyRate, villageToday, zonePlace } from "./format";
 import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
@@ -310,20 +310,23 @@ describe("walk 4 W29: whole units in every figure for people", () => {
     expect(moneyMinor(20_779_100, "USD")).toBe("$207,791");
   });
   it("rounds what is still needed up, so a shortfall above zero never reads zero", () => {
-    expect(moneyNeeded(40, "USD")).toBe("$1");
-    expect(moneyNeeded(1, "USD")).toBe("$1");
+    expect(moneyNeeded(140, "USD")).toBe("$2");
+    expect(moneyNeeded(101, "USD")).toBe("$2");
+    // Under one whole unit it keeps its cents since K44 b (W29 alone read "$1").
+    expect(moneyNeeded(40, "USD")).toBe("$0.40");
+    expect(moneyNeeded(1, "USD")).toBe("$0.01");
     expect(moneyNeeded(0, "USD")).toBe("$0");
     expect(moneyNeeded(6_183_498, "USD")).toBe("$61,835");
   });
   it("keeps the comparison on screen the same as the exact one against a whole minimum", () => {
     const minimum = 12_000_000;
-    for (const short of [1, 40, 50, 60, 99, 100, 101, 12_345]) {
-      const have = minimum - short;
-      const shownHave = Number(moneyMinor(have, "USD").replace(/[^0-9]/g, ""));
-      const shownNeed = Number(moneyNeeded(minimum, "USD").replace(/[^0-9]/g, ""));
-      const shownGap = Number(moneyNeeded(short, "USD").replace(/[^0-9]/g, ""));
-      expect(shownHave).toBeLessThan(shownNeed);
-      expect(shownHave + shownGap).toBe(shownNeed);
+    const whole = (text: string) => Number(text.replace(/[^0-9]/g, ""));
+    for (const short of [1, 40, 50, 60, 99, 100, 101, 140, 12_345]) {
+      expect(whole(moneyMinor(minimum - short, "USD"))).toBeLessThan(whole(moneyNeeded(minimum, "USD")));
+    }
+    // A shortfall of one whole unit or more adds up exactly; one under a unit is said with its cents (K44 b).
+    for (const short of [100, 101, 140, 199, 12_345]) {
+      expect(whole(moneyMinor(minimum - short, "USD")) + whole(moneyNeeded(short, "USD"))).toBe(whole(moneyNeeded(minimum, "USD")));
     }
     expect(moneyMinor(minimum, "USD")).toBe(moneyNeeded(minimum, "USD"));
   });
@@ -407,7 +410,8 @@ describe("why the confirm waits (K36 a)", () => {
 
   it("the five codes sit in ENGINE's place in the route codes (9546d8fe), each with the wait's own sentence", () => {
     const at = ROUTE_CODES.indexOf("OFFER_CHANGED");
-    expect(ROUTE_CODES.slice(at, at + 7)).toEqual(["OFFER_CHANGED", "HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM", "WINDOW_PASSED"]);
+    // K44 a (ENGINE 077ca67c) puts CASH_AMOUNT_ZERO between the five and WINDOW_PASSED.
+    expect(ROUTE_CODES.slice(at, at + 8)).toEqual(["OFFER_CHANGED", "HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM", "CASH_AMOUNT_ZERO", "WINDOW_PASSED"]);
     const en = setupI18n({ locale: "en", messages: { en: {} } });
     for (const code of ["HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM"] as const) {
       expect(routeCodeWords(en, code), code).toBe(confirmWaitWords(en, { code, count: null, ids: [] }, "lots", null).says);
@@ -559,6 +563,46 @@ describe("K41 d: the not-mine door in Spanish", () => {
     );
     expect(said("You told the stewards this payment record is not yours, so it does not count. If you did pay, a steward can record your payment again.", "crowdpool not mine: a delivery whose record was disowned, K39 e and K41 c")).toBe(
       "Usted dijo a los custodios que este registro de pago no es suyo, así que no cuenta. Si usted sí pagó, un custodio puede registrar su pago de nuevo.",
+    );
+  });
+});
+
+describe("K44 b: nothing that counts reads 0", () => {
+  it("writes a figure above 0 and under one whole unit with its cents, down or up", () => {
+    expect(moneyMinor(50, "USD")).toBe("$0.50");
+    expect(moneyMinor(1, "USD")).toBe("$0.01");
+    expect(moneyMinor(99, "USD")).toBe("$0.99");
+    expect(moneyNeeded(50, "USD")).toBe("$0.50");
+  });
+  it("leaves 0, one whole unit and more as W29 writes them", () => {
+    expect(moneyMinor(0, "USD")).toBe("$0");
+    expect(moneyMinor(100, "USD")).toBe("$1");
+    expect(moneyMinor(150, "USD")).toBe("$1");
+    expect(moneyNeeded(150, "USD")).toBe("$2");
+  });
+  it("a currency with no minor unit has nothing under one unit", () => {
+    expect(moneyMinor(1, "JPY")).toBe(moneyNeeded(1, "JPY"));
+    expect(moneyMinor(1, "JPY")).not.toMatch(/\./);
+  });
+  it("the hold on cash of 0 reads in Spanish (K44 a)", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    expect(catalog[generateMessageId("Write an amount above 0, or remove cash.", "crowdpool builder: Send waits while cash is 0, K44 a")]?.translation).toBe("Escriba un monto mayor que 0, o quite el efectivo.");
+  });
+});
+
+describe("K44 a: ENGINE's CASH_AMOUNT_ZERO (077ca67c)", () => {
+  it("is one of ENGINE's codes, said with the builder's own next step", () => {
+    const en = setupI18n({ locale: "en", messages: { en: {} } });
+    en.activate("en");
+    expect(routeCodeOf("CASH_AMOUNT_ZERO")).toBe("CASH_AMOUNT_ZERO");
+    expect(routeWordsFor(en, "CASH_AMOUNT_ZERO")).toBe("Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash.");
+  });
+  it("reads in Spanish from the catalog fragment", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    expect(catalog[generateMessageId("Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash.", "crowdpool: server answer, cash of 0, K44 a")]?.translation).toBe(
+      "El efectivo de 0 no se puede enviar, así que nada cambió. Escriba un monto mayor que 0, o quite el efectivo.",
     );
   });
 });
