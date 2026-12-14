@@ -243,7 +243,26 @@ export interface DeliveryRow {
    * delivery's; the later ask's are not kept. Absent, null or empty: nothing differed.
    */
   moneyInDiffers?: string[] | null;
+  /**
+   * money in's own state for this delivery's record (`MONEY_IN_STATES`), as FLOW serves it on the list (`c641b6ea`);
+   * null with no record, or when money in could not be read.
+   */
+  moneyInStatus?: string | null;
 }
+
+/**
+ * money in's states for a record, in its own order (`MONEY_IN_STATUSES` in ECON's `shared/moneyIn.ts`, whose comment
+ * says what each one is). Keyed words in the room make a state added here fail to compile until it has words.
+ */
+export const MONEY_IN_STATES = ["awaiting_holder_yes", "awaiting_signoff", "in_notice", "held", "signed_off", "issued", "reversed", "disowned", "declined"] as const;
+export type MoneyInState = (typeof MONEY_IN_STATES)[number];
+
+/**
+ * The second key's answer when money in lost every race it allows itself on the issue (ECON's `busy`, FLOW's 503
+ * `MONEY_IN_REFUSED { moneyInCode: "busy" }`). The sign-off stands and nothing was refused: the issue is asked again by
+ * the next press. PURE.
+ */
+export const issueBusy = (r: { code: string | null; extra: Record<string, unknown> }): boolean => r.code === "MONEY_IN_REFUSED" && r.extra.moneyInCode === "busy";
 
 /**
  * The facts money in compares when one delivery is asked for again (`deliveryDiffers` in ECON's `shared/moneyIn.ts`,
