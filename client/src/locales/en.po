@@ -155146,6 +155146,11 @@ msgctxt "server message: governance"
 msgid "The village is already deciding where this power lives. Let that one finish first."
 msgstr "The village is already deciding where this power lives. Let that one finish first."
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: the village has no AI key of its own, so no note is written"
+msgid "The factual note is not available: it uses only the village's own AI key, and none is set."
+msgstr "The factual note is not available: it uses only the village's own AI key, and none is set."
+
 #: client/src/components/governance/parsedChecks.ts
 msgctxt "role terms: a setting a check names"
 msgid "Allowance"

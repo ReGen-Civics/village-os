@@ -183900,6 +183900,12 @@ msgctxt "server message: governance"
 msgid "The village is already deciding where this power lives. Let that one finish first."
 msgstr "La aldea ya está decidiendo dónde vive este poder. Deje que esa votación termine primero."
 
+# needs-native-review: the factual note uses only the village's own AI key, 2026-12-14
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: the village has no AI key of its own, so no note is written"
+msgid "The factual note is not available: it uses only the village's own AI key, and none is set."
+msgstr "La nota factual no está disponible: usa solo la clave de IA propia de la aldea, y no hay ninguna configurada."
+
 # needs-native-review: goals and terms checks, usted, 2026-11-27
 #: client/src/components/governance/parsedChecks.ts
 msgctxt "role terms: a setting a check names"
