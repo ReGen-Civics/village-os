@@ -42,6 +42,7 @@
  * Answers are codes: this file's `CrowdpoolAdminCode`, the contract's `RefusalCode`s,
  * `AcceptAllCode`s and `MoveVerdict` codes. The room words them.
  */
+import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
 import {
@@ -88,7 +89,7 @@ import {
   type ValueTable,
 } from "../../shared/crowdpool";
 import type { Capability } from "../../shared/capabilities";
-import { emitCrowdpoolEvent } from "./crowdpoolEvents";
+import { emitCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
 import { ackWordsOf } from "./crowdpoolAck";
 import type { CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
 import { emailKeyOf } from "../../shared/comms/address";
@@ -127,8 +128,9 @@ import {
   acceptAddOnIf,
   agreePartValueIf,
   answerAddOn,
+  isClear,
   proposePartValue,
-  secondKeyPartValue,
+  secondKeyPartValueIf,
   appendOfferEvent,
   assignLot,
   holdingLeasesOfOffer,
@@ -370,12 +372,13 @@ export function valueLockedAtConfirm(state: OfferState, part: Pick<OfferPart, "a
 /**
  * K36 b: between acceptance and the person's yes, a part that counts (every core part, and an add-on once accepted:
  * the contract's `partCounts`) may have its value changed, which moves the value version (K35), but never cleared. A
- * cleared part would wait for valuation, and the yes would then lock it unvalued for good (ADV round 4). A waiting or
+ * cleared part would wait for valuation, and the yes would then lock it unvalued for good (ADV round 4). K39 d: a 0 is a
+ * clear too (`isClear`), by an agreement, a proposal or a second key: it leaves nothing to schedule. A waiting or
  * declined add-on counts for nothing yet, so its figure stays the steward's to clear, as K32 leaves it open. Pure; the
  * route runs it on the offer as it stands under the offer's lock.
  */
 export function valueRequiredAfterAccept(state: OfferState, part: OfferPart, valueMinor: number | null): boolean {
-  return valueMinor === null && state === "accepted" && partCounts(part);
+  return isClear(valueMinor) && state === "accepted" && partCounts(part);
 }
 
 /** Why a steward may not accept an add-on now, as the route answers it; null when they may. */
@@ -423,6 +426,35 @@ export function valueMoveBeforeConfirm(before: Pick<Offer, "parts">, after: Pick
   if (fromMinor === toMinor) return null;
   const unit = "unit" in now && typeof now.unit === "string" && now.unit.trim() !== "" ? now.unit.trim() : null;
   return { partId, part: { kind: now.kind, unit, roleId: now.kind === "role" ? now.roleId : null }, fromMinor, toMinor };
+}
+
+/** K35, W21 and K39 a: the event a steward's value write sends, as the route emits it. */
+export type ValueChangedEvent = Extract<CrowdpoolEvent, { kind: "offer-value-changed" }>;
+
+/**
+ * K39 a: the value event of one committed write, built from the offer as it stood under the offer's lock either side of
+ * that write (`before`, `after`: the store's locked reads), never from a read after the lock is released, where another
+ * steward's write may already have landed (ADV round 6, W21b and W21c). Null when the write moved no figure the person
+ * reads (W21) or the offer is in the confirmed tier (K35). `actId` names this one write, so FLOW keys the letter by
+ * the move and a figure that returns to an earlier one is still told (K39 b). Pure.
+ */
+export function valueChangedEventOf(campaign: Pick<CampaignRecord, "id" | "settings" | "table">, before: OfferRecord, after: OfferRecord | null, partId: string, actId: string): ValueChangedEvent | null {
+  if (!after) return null;
+  const move = valueMoveBeforeConfirm(before.offer, after.offer, partId, campaign.settings, campaign.table);
+  if (!move) return null;
+  return {
+    kind: "offer-value-changed",
+    campaignId: campaign.id,
+    offerId: after.offer.id,
+    partId,
+    state: after.offer.state,
+    valueVersion: offerValueVersion(after.offer, campaign.settings, campaign.table),
+    actId,
+    part: move.part,
+    fromMinor: move.fromMinor,
+    toMinor: move.toMinor,
+    currency: campaign.settings.currency,
+  };
 }
 
 /**
@@ -509,22 +541,15 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
    * K35: after a steward's value write, the offer is read again; a value the person has still to say yes to that moved
    * is told to FLOW, which writes to the person. The new version travels with it, so a second move is a second letter.
    */
-  const tellIfValueMoved = async (campaign: CampaignRecord, before: OfferRecord, partId: string): Promise<void> => {
-    const after = await offerById(pool(), before.offer.id);
-    const move = after ? valueMoveBeforeConfirm(before.offer, after.offer, partId, campaign.settings, campaign.table) : null;
-    if (!after || !move) return;
-    await emitCrowdpoolEvent({
-      kind: "offer-value-changed",
-      campaignId: campaign.id,
-      offerId: after.offer.id,
-      partId,
-      state: after.offer.state,
-      valueVersion: offerValueVersion(after.offer, campaign.settings, campaign.table),
-      part: move.part,
-      fromMinor: move.fromMinor,
-      toMinor: move.toMinor,
-      currency: campaign.settings.currency,
-    });
+  const tellIfValueMoved = async (campaign: CampaignRecord, before: OfferRecord, after: OfferRecord | null, partId: string): Promise<void> => {
+    // K39 a: built from the store's reads under the lock; emitted once the write has committed, so a rolled-back write tells nobody.
+    const event = valueChangedEventOf(campaign, before, after, partId, crypto.randomUUID());
+    if (event) await emitCrowdpoolEvent(event);
+  };
+  /** K36 b and K39 d, judged under the lock: a write that would empty a counted part of an accepted offer. */
+  const emptiesAfterAccept = (partId: string, v: number | null) => (fresh: OfferRecord) => {
+    const p = fresh.offer.parts.find((x) => x.id === partId);
+    return p && valueRequiredAfterAccept(fresh.offer.state, p, v) ? ("VALUE_REQUIRED_AFTER_ACCEPT" as const) : null;
   };
   /** An offer as a steward reads it, with the people's names (admin only, behind `crowdpool.manage`). */
   const stewardView = async (campaign: CampaignRecord, rec: OfferRecord) => {
@@ -989,33 +1014,24 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       if (v !== null && req.body?.secondKey === true) {
         if (pending !== v) return no(res, 409, "NOTHING_CHANGED");
         if (rec.partLinks[part.id]?.pendingBy === actor) return no(res, 403, "SECOND_KEY_SAME_PERSON");
-        if (!(await secondKeyPartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
+        // K39 a and d: judged and read under the lock, so the letter's "from" is the figure the part held when the key landed.
+        const keyed = await secondKeyPartValueIf(pool(), rec.offer.id, part.id, v, actor, emptiesAfterAccept(part.id, v), deps.now());
+        if (!keyed.ok) return keyed.refusal ? no(res, 409, keyed.refusal, { state: "accepted", partId: part.id }) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-agreed", actorRole: "second steward", note: String(v) }, deps.now());
-        await tellIfValueMoved(campaign, rec, part.id);
+        await tellIfValueMoved(campaign, keyed.before, keyed.after, part.id);
       } else if (v !== null && ceiling.needsSecondKey) {
+        // K39 d: a 0 proposed on an accepted offer's counted part could only be keyed into a clear; refused at once.
+        if (valueRequiredAfterAccept(rec.offer.state, part, v)) return no(res, 409, "VALUE_REQUIRED_AFTER_ACCEPT", { state: "accepted", partId: part.id });
         if (!(await proposePartValue(pool(), rec.offer.id, part.id, v, actor))) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-proposed", actorRole: "steward", note: String(v) }, deps.now());
         return res.status(202).json({ ...(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!)), secondKeyNeeded: true });
       } else {
-        // K36 b: judged on the offer as it stands under its lock, so a clear meets an acceptance that landed meanwhile.
-        // W21: that same read is the figure before the write, so a letter's "from" is never another steward's stale one.
-        let beforeWrite: OfferRecord = rec;
-        const agreed = await agreePartValueIf(
-          pool(),
-          rec.offer.id,
-          part.id,
-          v,
-          actor,
-          (fresh) => {
-            beforeWrite = fresh;
-            const p = fresh.offer.parts.find((x) => x.id === part.id);
-            return p && valueRequiredAfterAccept(fresh.offer.state, p, v) ? ("VALUE_REQUIRED_AFTER_ACCEPT" as const) : null;
-          },
-          deps.now(),
-        );
+        // K36 b and K39 d: judged on the offer as it stands under its lock, so a clear (or a 0) meets an acceptance that
+        // landed meanwhile. K39 a: the store answers with the offer read under the lock either side of the write.
+        const agreed = await agreePartValueIf(pool(), rec.offer.id, part.id, v, actor, emptiesAfterAccept(part.id, v), deps.now());
         if (!agreed.ok) return agreed.refusal ? no(res, 409, agreed.refusal, { state: "accepted", partId: part.id }) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, deps.now());
-        await tellIfValueMoved(campaign, beforeWrite, part.id);
+        await tellIfValueMoved(campaign, agreed.before, agreed.after, part.id);
       }
     }
     res.json(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!));

@@ -108,6 +108,7 @@ import {
   ackVersionOf,
   addInterest,
   campaignById,
+  lockCampaignShared,
   campaignBySlug,
   currentAgreement,
   listCampaigns,
@@ -952,20 +953,23 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     }
     const shown = req.body?.valueVersion;
     if (typeof shown !== "string" || shown === "") return no(res, 400, "BAD_BODY", { field: "valueVersion" });
-    // The guard's verdict, kept for the answer: the store says only "refused".
-    let refusal = null as ReturnType<typeof confirmRefusal>;
-    const moved = await moveOfferIf(
+    // K39 c: the campaign row is taken under a shared lock before the offer's, in the same transaction, and read beside
+    // the offer; every settings write takes that row exclusively first. So the check runs on the campaign and the offer
+    // as both stand at the move, and no minimum a steward raises in the same instant slips under the yes (ADV round 6).
+    const moved = await moveOfferIf<NonNullable<ReturnType<typeof confirmRefusal>> | { code: "NO_CAMPAIGN"; extra: Record<string, unknown> }, CampaignRecord | null>(
       pool(),
       rec.offer.id,
       "accepted",
       "confirmed",
-      (fresh) => (refusal = confirmRefusal(fresh.offer, campaign.settings, campaign.table, shown)) === null,
+      (fresh, held) => (held ? confirmRefusal(fresh.offer, held.settings, held.table, shown) : { code: "NO_CAMPAIGN", extra: {} }),
       { confirmedAt: now, agreementTextId: agreement.id, agreementTextHash: agreement.contentHash },
       now,
+      offerById,
+      { lock: (conn) => lockCampaignShared(conn, campaign.id), read: (conn) => campaignById(conn, campaign.id) },
     );
     // The new figures are read again from the offer, so the page shows what changed (or what fails) before it asks again.
-    if (moved === "refused") return refusal ? no(res, 409, refusal.code, refusal.extra) : no(res, 409, "OFFER_CHANGED");
-    if (moved !== "moved") {
+    if (moved.outcome === "refused") return no(res, moved.refusal.code === "NO_CAMPAIGN" ? 404 : 409, moved.refusal.code, moved.refusal.extra);
+    if (moved.outcome !== "moved") {
       const again = await offerById(pool(), rec.offer.id);
       if (again && inTier(again.offer.state, "confirmed")) return res.json({ ...(await makerView(pool(), campaign, again, deps.today())), already: true });
       return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });

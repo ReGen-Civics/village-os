@@ -32,6 +32,9 @@ export type CrowdpoolEvent =
    * the same), so each move is its own event. `part` names the part as FLOW's letters do (kind, the person's own unit
    * word, the role), and `fromMinor` / `toMinor` are the figures the contract counts for it, in `currency`'s minor
    * units, null where it counts none. The letter goes to the maker alone, who reads these figures on their offer anyway.
+   * K39 a: `fromMinor` and `toMinor` are read under the offer's lock either side of this one write, and `actId` is the
+   * write's own, so two stewards writing at once are each told by their own move, and a return to an earlier figure is
+   * a new letter.
    */
   | {
       kind: "offer-value-changed";
@@ -40,6 +43,8 @@ export type CrowdpoolEvent =
       partId: string;
       state: OfferState;
       valueVersion: string;
+      /** K39 a and b: this one write's own id, unique per committed move; FLOW keys the letter by it, never by the version. */
+      actId: string;
       part: { kind: PartKind; unit: string | null; roleId: string | null };
       fromMinor: number | null;
       toMinor: number | null;

@@ -10,6 +10,9 @@
  * K36: the yes re-runs the offer's own checks (the contract's `shortlistCheck`, ADV round 4), and on an accepted offer a
  * steward may change a counted part's value but never clear it. The same rig, with the store's `agreePartValueIf` on the
  * stand-in connection, which answers its UPDATE as VALUE_OPEN would.
+ * K39 (ADV round 6): each value event is built from the offer read under the lock either side of its own write, with an
+ * act id of its own (the agree and the second key alike); the yes takes its campaign row under a shared lock before the
+ * offer's and judges the campaign read there; a 0 after acceptance is a clear.
  * That the store's SQL does what the stand-in assumes is crowdpoolVillage.test.ts's, against a real schema.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,8 +23,12 @@ type Rec = any;
 const mem = vi.hoisted(() => ({
   offers: new Map<string, any>(),
   campaigns: new Map<string, any>(),
-  /** The offer as the store reads it once the offer's lock is held; null means "as it is now". */
+  /** The offer as the store's NEXT read under the lock returns it (once); null means "as it is now". */
   underLock: null as null | ((id: string) => any),
+  /** K39 c: the campaign as the yes reads it under its shared lock; null means "as it is now". */
+  campaignUnderLock: null as null | any,
+  /** K39 a: run as a locked write returns, after its commit: another steward's write landing then. */
+  afterCommit: null as null | (() => void),
   sql: [] as string[],
   logged: [] as Array<{ kind: string; partId?: string | null }>,
 }));
@@ -30,7 +37,7 @@ const mem = vi.hoisted(() => ({
 const conn = {
   async query(sql: string, args: unknown[] = []) {
     mem.sql.push(sql.replace(/\s+/g, " ").trim());
-    if (/FOR UPDATE/.test(sql)) return [[{ id: args[0] }], []];
+    if (/FOR UPDATE|LOCK IN SHARE MODE/.test(sql)) return [[{ id: args[0] }], []];
     if (/^UPDATE `crowdpool_offers` SET/.test(sql)) {
       const [to] = args as [string];
       const id = args[args.length - 2] as string;
@@ -52,6 +59,19 @@ const conn = {
       p.agreedBy = by;
       return [{ affectedRows: 1 }, []];
     }
+    if (/^UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`/.test(sql)) {
+      // The second key, as its WHERE answers: the pending figure as keyed, from another holder, VALUE_OPEN, VALUE_CLEARABLE.
+      const [by, , offerId, partId, v] = args as [string, Date, string, string, number];
+      const rec = mem.offers.get(offerId);
+      const p = rec?.offer.parts.find((x: OfferPart) => x.id === partId);
+      const link = rec?.partLinks?.[partId];
+      if (!p || !link || link.pendingValueMinor !== v || !link.pendingBy || link.pendingBy === by) return [{ affectedRows: 0 }, []];
+      if (inTier(rec.offer.state, "confirmed") && p.addOn !== "pending") return [{ affectedRows: 0 }, []];
+      if (sql.includes(VALUE_CLEARABLE) && rec.offer.state === "accepted" && (p.addOn === undefined || p.addOn === "accepted")) return [{ affectedRows: 0 }, []];
+      Object.assign(p, { agreedValueMinor: v, agreedBy: link.pendingBy, agreedSecondKeyBy: by });
+      rec.partLinks[partId] = { ...link, pendingValueMinor: null, pendingBy: null };
+      return [{ affectedRows: 1 }, []];
+    }
     if (/^UPDATE `crowdpool_offer_parts` SET `add_on`/.test(sql)) {
       const [answer, , , offerId, partId] = args as [string, string, Date, string, string];
       const p = mem.offers.get(offerId)?.offer.parts.find((x: OfferPart) => x.id === partId);
@@ -67,7 +87,8 @@ vi.mock("../repos/crowdpool", async (importOriginal) => {
   const m: any = await importOriginal();
   return {
     ...m,
-    campaignById: async (_db: unknown, id: string) => mem.campaigns.get(id) ?? null,
+    // K39 c: on the stand-in connection (the yes's own transaction) the campaign as it stands under the shared lock.
+    campaignById: async (db: unknown, id: string) => (db === conn && mem.campaignUnderLock ? mem.campaignUnderLock : (mem.campaigns.get(id) ?? null)),
     acknowledgementOf: async (_db: unknown, who: { userId: string | null; emailKey: string | null }, textVersion: string) => ({
       personRef: who.userId ? `user:${who.userId}` : `addr:${who.emailKey}`,
       textVersion,
@@ -80,7 +101,19 @@ vi.mock("../repos/crowdpool", async (importOriginal) => {
 vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
   const m: any = await importOriginal();
   const copy = (r: any) => (r ? JSON.parse(JSON.stringify(r)) : null);
-  const lockedRead = async (_c: unknown, id: string) => copy(mem.underLock ? mem.underLock(id) : mem.offers.get(id));
+  // One read under the lock sees `underLock` (a write that landed before the lock was taken); every later read on the
+  // same connection sees the store as it now stands, the write's own result included.
+  const lockedRead = async (_c: unknown, id: string) => {
+    mem.sql.push("READ");
+    const once = mem.underLock;
+    mem.underLock = null;
+    return copy(once ? once(id) : mem.offers.get(id));
+  };
+  const thenCommit = async <T>(p: Promise<T>): Promise<T> => {
+    const out = await p;
+    mem.afterCommit?.();
+    return out;
+  };
   return {
     ...m,
     offerById: async (_db: unknown, id: string) => copy(mem.offers.get(id)),
@@ -89,7 +122,7 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
     appendOfferEvent: async (_db: unknown, e: { kind: string; partId?: string | null }) => {
       mem.logged.push({ kind: e.kind, partId: e.partId ?? null });
     },
-    moveOfferIf: (_db: unknown, id: string, from: any, to: any, allowed: any, stamps: any, now: Date) => m.moveOfferIf(conn, id, from, to, allowed, stamps, now, lockedRead),
+    moveOfferIf: (_db: unknown, id: string, from: any, to: any, refuse: any, stamps: any, now: Date, _read: unknown, hold: any) => m.moveOfferIf(conn, id, from, to, refuse, stamps, now, lockedRead, hold),
     acceptAddOnIf: (_db: unknown, id: string, partId: string, by: string, refuse: any, now: Date) => m.acceptAddOnIf(conn, id, partId, by, refuse, now, lockedRead),
     answerAddOn: async (_db: unknown, id: string, partId: string, answer: string) => {
       const p = mem.offers.get(id)?.offer.parts.find((x: OfferPart) => x.id === partId);
@@ -97,16 +130,18 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
       p.addOn = answer;
       return true;
     },
-    agreePartValueIf: (_db: unknown, id: string, partId: string, v: number | null, by: string, refuse: any, now: Date) => m.agreePartValueIf(conn, id, partId, v, by, refuse, now, lockedRead),
+    agreePartValueIf: (_db: unknown, id: string, partId: string, v: number | null, by: string, refuse: any, now: Date) => thenCommit(m.agreePartValueIf(conn, id, partId, v, by, refuse, now, lockedRead)),
+    secondKeyPartValueIf: (_db: unknown, id: string, partId: string, v: number, by: string, refuse: any, now: Date) => thenCommit(m.secondKeyPartValueIf(conn, id, partId, v, by, refuse, now, lockedRead)),
   };
 });
 
 const { offerValueVersion } = await import("../repos/crowdpoolOffers");
 // The store's own locked writes, never the stand-ins the routes are handed above.
-const { moveOfferIf, acceptAddOnIf, agreePartValue, agreePartValueIf, VALUE_CLEARABLE } = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");
-const { addOnAcceptRefusal, valueMoveBeforeConfirm, valueRequiredAfterAccept, register: registerAdmin } = await import("./crowdpoolAdmin");
+const { moveOfferIf, acceptAddOnIf, agreePartValue, agreePartValueIf, secondKeyPartValue, secondKeyPartValueIf, VALUE_CLEARABLE } = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");
+const { addOnAcceptRefusal, valueChangedEventOf, valueMoveBeforeConfirm, valueRequiredAfterAccept, register: registerAdmin } = await import("./crowdpoolAdmin");
 const { confirmCheckOf, confirmRefusal, register: registerVillage } = await import("./crowdpoolVillage");
 const { onCrowdpoolEvent } = await import("./crowdpoolEvents");
+const { lockCampaignShared } = await import("../repos/crowdpool");
 
 const S = seatSettings();
 const T = valueTable();
@@ -226,6 +261,8 @@ beforeEach(() => {
   mem.campaigns.clear();
   mem.campaigns.set("camp", { id: "camp", slug: "camp", title: "The campaign", status: "open", settings: S, table: T, disclaimer: null, ackText: null, answerWithinDays: null });
   mem.underLock = null;
+  mem.campaignUnderLock = null;
+  mem.afterCommit = null;
   mem.sql.length = 0;
   mem.logged.length = 0;
   events.length = 0;
@@ -268,8 +305,8 @@ describe("K35: the store's locked writes", () => {
   it("a refused guard writes nothing, after the lock and the read", async () => {
     mem.offers.set(OFFER_ID, recOf(theOffer()));
     const seen: Rec[] = [];
-    const out = await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", (fresh) => (seen.push(fresh), false), {}, NOW, read(recOf(theOffer())));
-    expect(out).toBe("refused");
+    const out = await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", (fresh) => (seen.push(fresh), "NO"), {}, NOW, read(recOf(theOffer())));
+    expect(out).toEqual({ outcome: "refused", refusal: "NO" });
     expect(seen).toHaveLength(1);
     expect(mem.sql).toHaveLength(2);
     expect(mem.sql[0]).toMatch(/FOR UPDATE$/);
@@ -279,8 +316,8 @@ describe("K35: the store's locked writes", () => {
 
   it("a passing guard moves the offer, the lock taken before the move", async () => {
     mem.offers.set(OFFER_ID, recOf(theOffer()));
-    const out = await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", () => true, {}, NOW, read(recOf(theOffer())));
-    expect(out).toBe("moved");
+    const out = await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", () => null, {}, NOW, read(recOf(theOffer())));
+    expect(out).toEqual({ outcome: "moved", held: null });
     expect(mem.sql.map((s) => s.split(" ")[0])).toEqual(["SELECT", "READ", "UPDATE"]);
     expect(stateNow()).toBe("confirmed");
   });
@@ -288,10 +325,10 @@ describe("K35: the store's locked writes", () => {
   it("the guard judges the offer as it stands under the lock, and an offer already moved is not moved", async () => {
     mem.offers.set(OFFER_ID, recOf(theOffer()));
     const judged: number[] = [];
-    await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", (fresh) => (judged.push((fresh.offer.parts[1] as any).agreedValueMinor), false), {}, NOW, read(recOf(withPart(theOffer(), "g1", { agreedValueMinor: 200000 }))));
+    await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", (fresh) => (judged.push((fresh.offer.parts[1] as any).agreedValueMinor), "NO"), {}, NOW, read(recOf(withPart(theOffer(), "g1", { agreedValueMinor: 200000 }))));
     expect(judged).toEqual([200000]);
-    const moved = await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", () => true, {}, NOW, read(recOf(theOffer({ state: "confirmed" }))));
-    expect(moved).toBe("not-moved");
+    const moved = await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", () => null, {}, NOW, read(recOf(theOffer({ state: "confirmed" }))));
+    expect(moved).toEqual({ outcome: "not-moved" });
   });
 
   it("an add-on refused under the lock is not answered", async () => {
@@ -332,6 +369,9 @@ describe("K35: an add-on is accepted only once it is valued", () => {
     expect(addOnAcceptRefusal(bad, "g2", S, T, "2026-12-12")?.code).toBe("OFFER_REFUSED");
   });
 });
+
+/** K39 a: an act id is a fresh UUID per committed write. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** The goods part g1 as a letter names it. */
 const G1 = { kind: "equipment", unit: "tractor", roleId: null };
@@ -438,6 +478,7 @@ describe("K35 through the routes: a steward's value move is told, and an unvalue
         partId: "g1",
         state: "accepted",
         valueVersion: offerValueVersion(withPart(theOffer(), "g1", { agreedValueMinor: 200000 }), S, T),
+        actId: expect.stringMatching(UUID),
         part: G1,
         fromMinor: 800000,
         toMinor: 200000,
@@ -547,8 +588,9 @@ describe("K36 b: a counted value is never cleared after acceptance (pure, and th
     expect(mem.sql.map((s) => s.split(" ")[0])).toEqual(["SELECT", "READ"]);
     expect(g1Now()).toBe(800000);
     const ok = await agreePartValueIf(conn as any, OFFER_ID, "g1", 500000, "u-steward", () => null, NOW, read(recOf(theOffer())));
-    expect(ok).toEqual({ ok: true });
-    expect(mem.sql.map((s) => s.split(" ")[0])).toEqual(["SELECT", "READ", "SELECT", "READ", "UPDATE"]);
+    expect(ok.ok).toBe(true);
+    // K39 a: the offer is read again after the write, on the same connection, before the lock is released.
+    expect(mem.sql.map((s) => s.split(" ")[0])).toEqual(["SELECT", "READ", "SELECT", "READ", "UPDATE", "READ"]);
     expect(mem.sql[0]).toMatch(/FOR UPDATE$/);
     expect(g1Now()).toBe(500000);
   });
@@ -713,5 +755,125 @@ describe("W17 through the routes: the steward's read names every person and how 
       holders: [{ ref: "self", name: null, accountName: "Wren Halloway", email: "wren@example.test" }],
     });
     expect(r.body.showName).toBe(false);
+  });
+});
+
+// ── K39 (ADV round 6): each move told once, from reads under the lock; the yes's campaign under a shared lock; 0 is a clear ──
+
+describe("K39 a: each value event is built from its own write, read under the lock", () => {
+  const told = () => events.filter((e) => e.kind === "offer-value-changed");
+
+  it("the store answers a write with the offer read under the lock before and after it, the second key alike", async () => {
+    const o = theOffer({ state: "waitlisted" });
+    mem.offers.set(OFFER_ID, { ...recOf(o), partLinks: { g1: { pendingValueMinor: 700000, pendingBy: "u-other" } } });
+    const keyed = await secondKeyPartValueIf(conn as any, OFFER_ID, "g1", 700000, "u-steward", () => null, NOW, async (_c: unknown, id: string) => (mem.sql.push("READ"), JSON.parse(JSON.stringify(mem.offers.get(id)))));
+    expect(keyed.ok).toBe(true);
+    if (!keyed.ok) return;
+    expect([(keyed.before.offer.parts[1] as any).agreedValueMinor, (keyed.after!.offer.parts[1] as any).agreedValueMinor]).toEqual([800000, 700000]);
+    expect(mem.sql.map((q) => q.split(" ")[0])).toEqual(["SELECT", "READ", "UPDATE", "READ"]);
+    // Refused under the lock: nothing written, and no "after".
+    mem.sql.length = 0;
+    const no = await secondKeyPartValueIf(conn as any, OFFER_ID, "g1", 700000, "u-steward", () => "NO", NOW, async () => (mem.sql.push("READ"), recOf(o)));
+    expect(no).toEqual({ ok: false, refusal: "NO" });
+    expect(mem.sql.map((q) => q.split(" ")[0])).toEqual(["SELECT", "READ"]);
+  });
+
+  it("valueChangedEventOf names the write's own move and carries the act id it is handed", () => {
+    const camp = { id: "camp", settings: S, table: T };
+    const before = recOf(theOffer());
+    const after = recOf(withPart(theOffer(), "g1", { agreedValueMinor: 500000 }));
+    expect(valueChangedEventOf(camp, before, after, "g1", "act-1")).toMatchObject({ actId: "act-1", fromMinor: 800000, toMinor: 500000, partId: "g1" });
+    expect(valueChangedEventOf(camp, before, before, "g1", "act-2")).toBeNull();
+    expect(valueChangedEventOf(camp, before, null, "g1", "act-3")).toBeNull();
+  });
+
+  it("ADV's W21b: another steward's write lands right after this one commits, and this write is still told by its own move", async () => {
+    mem.offers.set(OFFER_ID, recOf(withPart(theOffer(), "g1", { agreedValueMinor: 900000 })));
+    mem.afterCommit = () => {
+      mem.offers.get(OFFER_ID).offer.parts[1].agreedValueMinor = 900000;
+    };
+    expect((await call("POST", AGREE("g1"), "u-steward", { valueMinor: 500000 })).status).toBe(200);
+    expect(told()).toEqual([expect.objectContaining({ fromMinor: 900000, toMinor: 500000, actId: expect.stringMatching(UUID) })]);
+  });
+
+  it("ADV's W21a: a figure that returns to an earlier one is a new move with an act id of its own", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    for (const v of [600000, 800000]) expect((await call("POST", AGREE("g1"), "u-steward", { valueMinor: v })).status).toBe(200);
+    const [down, back] = told() as any[];
+    expect([down.fromMinor, down.toMinor, back.fromMinor, back.toMinor]).toEqual([800000, 600000, 600000, 800000]);
+    expect(back.valueVersion).toBe(offerValueVersion(theOffer(), S, T));
+    expect(back.actId).not.toBe(down.actId);
+  });
+
+  it("ADV's W21c: the second key's letter says 'from' the figure the part held when the key landed", async () => {
+    // The route reads g1 at 9,000.00 with 7,000.00 proposed; before the key takes the lock, a steward clears g1, which then
+    // counts at the person's own 10,000.00. The key lands: 10,000.00 to 7,000.00, never 9,000.00 to 7,000.00.
+    const links = { g1: { pendingValueMinor: 700000, pendingBy: "u-other" } };
+    const nine = { ...recOf(withPart(theOffer({ state: "submitted" }), "g1", { agreedValueMinor: 900000 })), partLinks: links };
+    mem.offers.set(OFFER_ID, nine);
+    mem.underLock = () => ({ ...recOf(withPart(theOffer({ state: "submitted" }), "g1", { agreedValueMinor: null, agreedBy: null })), partLinks: links });
+    const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 700000, secondKey: true });
+    expect(r.status).toBe(200);
+    expect(told()).toEqual([expect.objectContaining({ fromMinor: 1000000, toMinor: 700000, actId: expect.stringMatching(UUID) })]);
+  });
+});
+
+describe("K39 c: the yes takes its campaign row under a shared lock, before the offer's, and judges what it read there", () => {
+  it("the store takes both locks first, campaign then offer, and only then reads either", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    const out = await moveOfferIf(conn as any, OFFER_ID, "accepted", "confirmed", () => null, {}, NOW, async () => (mem.sql.push("READ"), recOf(theOffer())), {
+      lock: (c: any) => lockCampaignShared(c, "camp"),
+      read: async () => (mem.sql.push("CAMPAIGN"), "the campaign"),
+    });
+    expect(out).toEqual({ outcome: "moved", held: "the campaign" });
+    expect(mem.sql.map((q) => (/LOCK IN SHARE MODE$/.test(q) ? "SHARE" : /FOR UPDATE$/.test(q) ? "OFFER-LOCK" : q.split(" ")[0]))).toEqual(["SHARE", "OFFER-LOCK", "CAMPAIGN", "READ", "UPDATE"]);
+  });
+
+  it("ADV's Q5: the seat's value raised x3 between the route's read and the lock refuses the yes (VALUE_BELOW_MINIMUM)", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    const read = await call("GET", READ, "u-wren");
+    expect(read.body.confirmCheck).toEqual({ ok: true });
+    mem.campaignUnderLock = { ...mem.campaigns.get("camp"), settings: S3 };
+    const r = await call("POST", CONFIRM, "u-wren", yes(read.body.valueVersion));
+    expect(r.status).toBe(409);
+    expect(r.body).toEqual({ error: "VALUE_BELOW_MINIMUM" });
+    expect(stateNow()).toBe("accepted");
+    const share = mem.sql.findIndex((q) => /crowdpool_campaigns.*LOCK IN SHARE MODE$/.test(q));
+    const offerLock = mem.sql.findIndex((q) => /crowdpool_offers.*FOR UPDATE$/.test(q));
+    expect(share).toBeGreaterThanOrEqual(0);
+    expect(share).toBeLessThan(offerLock);
+  });
+});
+
+describe("K39 d: after acceptance, a 0 on a counted part is a clear", () => {
+  const r2 = role({ id: "r2", roleId: "role-b", holderRef: "self", band: null });
+
+  it("valueRequiredAfterAccept holds a 0 as it holds a clear, and only once accepted", () => {
+    const core = theOffer().parts[1];
+    expect(valueRequiredAfterAccept("accepted", core, 0)).toBe(true);
+    expect(valueRequiredAfterAccept("waitlisted", core, 0)).toBe(false);
+    expect(valueRequiredAfterAccept("accepted", core, 1)).toBe(false);
+  });
+
+  it("agreeing 0 is refused on an accepted offer and lands before acceptance; the store holds it for any caller", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 0 });
+    expect([r.status, r.body]).toEqual([409, { error: "VALUE_REQUIRED_AFTER_ACCEPT", state: "accepted", partId: "g1" }]);
+    expect(g1Now()).toBe(800000);
+    expect(await agreePartValue(conn as any, OFFER_ID, "g1", 0, "u-other")).toBe(false);
+    mem.offers.get(OFFER_ID).offer.state = "waitlisted";
+    expect((await call("POST", AGREE("g1"), "u-steward", { valueMinor: 0 })).status).toBe(200);
+    expect(g1Now()).toBe(0);
+  });
+
+  it("ADV's Q3: a 0 proposed before acceptance and keyed after it is refused under the lock, and a 0 proposed after is refused at once", async () => {
+    const links = { r2: { pendingValueMinor: 0, pendingBy: "u-other" } };
+    mem.offers.set(OFFER_ID, { ...recOf(theOffer({}, [r2])), partLinks: links });
+    const keyed = await call("POST", AGREE("r2"), "u-steward", { valueMinor: 0, secondKey: true });
+    expect([keyed.status, keyed.body.error]).toEqual([409, "VALUE_REQUIRED_AFTER_ACCEPT"]);
+    expect(await secondKeyPartValue(conn as any, OFFER_ID, "r2", 0, "u-steward")).toBe(false);
+    const proposed = await call("POST", AGREE("r2"), "u-steward", { valueMinor: 0 });
+    expect([proposed.status, proposed.body.error]).toEqual([409, "VALUE_REQUIRED_AFTER_ACCEPT"]);
+    expect(events.filter((e) => e.kind === "offer-value-changed")).toEqual([]);
   });
 });
