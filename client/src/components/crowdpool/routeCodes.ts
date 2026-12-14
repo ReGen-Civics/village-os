@@ -25,5 +25,8 @@ export const ROUTE_CODES = [
   "WINDOW_PASSED",
   "NAME_NOT_PUBLISHABLE",
   "NO_ROLE_LIBRARY",
+  // K35 a (fix wave 4): a steward changed a value since the person read the offer, so the confirm is refused. MEMBER's
+  // mirror carries it ahead of ENGINE's list.
+  "OFFER_CHANGED",
 ] as const;
 export type RouteCode = (typeof ROUTE_CODES)[number];

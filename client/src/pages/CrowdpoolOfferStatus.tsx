@@ -140,6 +140,9 @@ export default function CrowdpoolOfferStatus() {
       else {
         const code = routeCodeOf(r.refusal?.error);
         setActError(code ? routeCodeWords(i18n, code) : t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
+        // K35 a: a steward changed a value since this page read the offer. Read it again, so the person sees the new
+        // values and the next confirm carries their new version; the sentence stays until the next press.
+        if (code === "OFFER_CHANGED") setAttempt((n) => n + 1);
       }
     } finally {
       setBusy(false);
@@ -275,7 +278,8 @@ export default function CrowdpoolOfferStatus() {
                   disabled={busy}
                   onClick={() =>
                     void act(async () => {
-                      const r = await crowdpoolApi.confirmOffer(offer.id, read.agreement!);
+                      // K35 a: the values the person was shown, by the version this read carried.
+                      const r = await crowdpoolApi.confirmOffer(offer.id, read.agreement!, read.valueVersion);
                       if (r.ok && signToo && membership !== null && membership !== "signed" && membership.agreement) await signMembership(membership.agreement.version);
                       return r;
                     })
