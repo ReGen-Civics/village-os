@@ -22,6 +22,7 @@ import { useBeyondPrompts } from "@/components/beyond/useBeyondPrompts";
 import { useDashData } from "@/components/profileDash/useDashData";
 import ConsentAsksCard from "@/components/consent/ConsentAsksCard";
 import FollowUps from "@/components/followUps/FollowUps";
+import WaitingOnYou from "@/components/profile/WaitingOnYou";
 import { TOKEN_KEY } from "@/lib/gameApi";
 
 const ADOPTED = { id: "u-new", name: "Rowan Field", role: "member", membershipGranted: false, stageGranted: null };
@@ -56,6 +57,7 @@ async function drawTheProfileReaders(): Promise<string[]> {
   renderHook(() => useDashData(String(auth.user?.id ?? "u")));
   render(<ConsentAsksCard />);
   render(<FollowUps sessionsOn={false} />);
+  render(<WaitingOnYou />);
   // Every reader asks on mount: wait until the reads that go to anybody have gone, then read what went.
   await waitFor(() => expect(asked).toContain("/api/asks"));
   await new Promise((r) => setTimeout(r, 50));
