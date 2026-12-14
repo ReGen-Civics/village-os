@@ -113,7 +113,16 @@ sha256), at most `HOLDER_ASKS_PER_HOUR` links an hour per maker. An unconfirmed 
 Send (K16 timing, contract v1.2.3); every steward move refuses one instead (`HOLDER_UNVERIFIED`:
 shortlisting and accepting through `shortlistCheck`, valuing through `unverifiedHolders`, placing
 through `canPlace`). An edit keeps a confirmation only for the same holder at the same address.
-Before shortlisting, a sent offer may name somebody new, who is sent a link at once.
+Before shortlisting, a sent offer may name somebody new, who is sent a link at once. A holder
+nobody can reach does stop Send (K33, contract v1.2.12): with no account, no confirmed address and
+no address on file, `checkOffer` refuses `HOLDER_UNREACHABLE` by their ref, at Send and on any
+edit of a sent offer. The store tells the contract only that an address is on file
+(`contractHolderOf`, `hasAddress`), never the address itself.
+
+**Lots by category (K33, contract v1.2.12).** An offer that names its category and ranks no lot
+is given the category's first lot still free and within its reach when the village accepts all,
+after every offer that ranked one. Accept all writes the contract's plan, so no route has its own
+rule for this.
 
 **A stated value counts for the person, an agreed one for the village (K19).** The person's own
 Send check reads what they stated. Everything the village counts (the floors, accept all, the
