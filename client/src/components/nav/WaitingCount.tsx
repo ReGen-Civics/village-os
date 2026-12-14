@@ -19,6 +19,7 @@
 import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { authToken, gameFetch } from "@/lib/gameApi";
+import { useMemberReads } from "@/lib/memberReads";
 
 export const WAITING_URL = "/api/admin/review/inbox";
 const KEEP_MS = 120_000;
@@ -89,8 +90,10 @@ export function forgetWaiting(): void {
 /** How many things wait on this member (null while unknown), and whether that number is a floor because a queue did not load. */
 export function useWaitingRead(who: string): { n: number | null; floor: boolean } {
   const [, bump] = useState(0);
+  // What waits on a member (terms.read): not asked of an account the village has not admitted (rehearsal finding 14).
+  const member = useMemberReads();
   useEffect(() => {
-    if (!authToken()) return;
+    if (!authToken() || !member) return;
     const listen = () => bump((v) => v + 1);
     listeners.add(listen);
     if (!kept || kept.who !== who || Date.now() - kept.at > KEEP_MS) void ask(who);
@@ -102,7 +105,7 @@ export function useWaitingRead(who: string): { n: number | null; floor: boolean 
       listeners.delete(listen);
       window.removeEventListener("focus", onFocus);
     };
-  }, [who]);
+  }, [who, member]);
   return kept && kept.who === who ? { n: kept.n, floor: kept.unknown > 0 } : { n: null, floor: false };
 }
 

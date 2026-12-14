@@ -63,6 +63,7 @@ import type { WaitingHandoff } from "@shared/roleTaskHandoff";
 import HandoffRespondRow from "@/components/profile/HandoffRespondRow";
 import { readWaitingHandoffsNow } from "@/components/yourList/handoffApi";
 import MicInput from "@/components/form/MicInput";
+import { useMemberReads } from "@/lib/memberReads";
 
 const ROW =
   "group block rounded-2xl border border-border bg-muted px-4 py-3.5 text-foreground hover:border-notice/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -209,9 +210,12 @@ export default function WaitingOnYou({ onShown }: { onShown?: (shown: boolean) =
     }
   }, []);
 
+  // What waits on a member: an account the village has not admitted is not asked, and has nothing waiting (rehearsal finding 14).
+  const member = useMemberReads();
   useEffect(() => {
+    if (!member) return setData({ applications: [], drafts: [], toAccept: [], raisedWithYou: [], toConsent: [], openProposals: [] });
     void load();
-  }, [load]);
+  }, [load, member]);
 
   const toAccept = data?.toAccept ?? [];
   const raised = data?.raisedWithYou ?? [];
