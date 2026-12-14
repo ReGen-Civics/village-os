@@ -19,7 +19,7 @@ import type { KitSlipProps, SlipRecord } from "@/components/kit/KitSlip";
 import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { OfferState } from "@shared/crowdpool/model";
-import { CROWDPOOL_ROUTES, differsOf, getJson, isDeliveries, issueBusy, MONEY_IN_STATES, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryPress, type DeliveryRow, type MoneyInState } from "./CrowdpoolApi";
+import { CROWDPOOL_ROUTES, differsOf, getJson, isDeliveries, isReversed, issueBusy, MONEY_IN_STATES, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryPress, type DeliveryRow, type MoneyInState } from "./CrowdpoolApi";
 import { SECOND_KEY_KINDS, type DeliveryFigure } from "./CrowdpoolFigures";
 import { whenText } from "./CrowdpoolWords";
 import { namesOf } from "./CrowdpoolBoard";
@@ -155,8 +155,11 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const notConfirmed = !offerState || !CONFIRMED_STATES.includes(offerState);
   const names = namesOf(board, d.offerId, w);
   const canConfirm = !row.recordedBy && !row.confirmed && !row.paused;
+  // K36 c: a record money in reversed never moves again, so no second key is asked for it and none is offered.
+  const reversed = isReversed(row);
+  const waitingSecond = d.waitingSecondKey && !reversed;
   // FLOW's second key is money in's sign-off: only once the first key put the delivery in money in (`moneyInId`).
-  const canSecond = d.waitingSecondKey && !!row.moneyInId;
+  const canSecond = waitingSecond && !!row.moneyInId;
   const canPause = !row.confirmed && !row.recordedBy;
   const [arrived, setArrived] = useState(board.today);
   const arrivedOk = /^\d{4}-\d{2}-\d{2}$/.test(arrived) && arrived <= board.today;
@@ -183,7 +186,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const slipFor = (act: "confirm" | "second-key"): KitSlipProps => {
     const rateBlank = board.table.tokensPerUnit === null;
     const issuesNow = !rateBlank && row.holds.length === 0 && row.tokenUnits !== null && row.tokenUnits > 0 && (act === "second-key" || !needsSecond);
-    const holdsWords = row.holds.map((h) => w.holdOf(h)).join(". ");
+    const holdsWords = row.holds.map((h) => w.holdOf(h, !!row.issuedAt)).join(". ");
     return {
       title: act === "confirm" ? t({ message: `${kindWord} from ${names}, due ${w.day(row.dueOn)}`, context: "the Store, Crowdpool: the slip's heading" }) : t({ message: `Second key: ${kindWord} from ${names}`, context: "the Store, Crowdpool: the slip's heading" }),
       moves: issuesNow
@@ -245,7 +248,13 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
         <p className="text-sm text-foreground">
           {kindWord}: {w.money(row.valueMinor)}, {t({ message: `due ${w.day(row.dueOn)}`, context: "the Store, Crowdpool: a delivery's date" })}
         </p>
-        <span className={CHIP_SOFT}>{d.waitingSecondKey ? t({ message: "Waiting for a second key", context: "the Store, Crowdpool: a delivery recorded once" }) : w.delivery[d.state]}</span>
+        <span className={CHIP_SOFT} data-crowdpool-delivery-chip="">
+          {reversed
+            ? t({ message: "Reversed in money in", context: "the Store, Crowdpool: a delivery whose money-in record was reversed (K36 c)" })
+            : waitingSecond
+              ? t({ message: "Waiting for a second key", context: "the Store, Crowdpool: a delivery recorded once" })
+              : w.delivery[d.state]}
+        </span>
       </div>
       {row.recordedBy || row.secondKeyBy ? (
         <p className={HINT} data-crowdpool-delivery-keys="">
@@ -256,7 +265,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       {row.holds.length ? (
         <ul className="space-y-1">
           {row.holds.map((h) => (
-            <li key={h} className={HINT} data-crowdpool-hold={h}>{w.holdOf(h)}</li>
+            <li key={h} className={HINT} data-crowdpool-hold={h}>{w.holdOf(h, !!row.issuedAt)}</li>
           ))}
         </ul>
       ) : null}
@@ -264,7 +273,15 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       <DiffersLine row={row} w={w} />
       {row.tokenUnits !== null && row.tokenUnits > 0 ? (
         <p className={HINT} data-crowdpool-delivery-tokens="">
-          {row.issuedAt
+          {reversed
+            ? row.issuedAt
+              ? row.receivedOn
+                ? t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName}: arrived ${w.day(row.receivedOn)}, issued ${whenText(row.issuedAt, zone, w.locale)}, then reversed in money in`, context: "the Store, Crowdpool: units a delivery issued and money in then reversed, both dates (K36 c)" })
+                : t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName} issued ${whenText(row.issuedAt, zone, w.locale)}, then reversed in money in`, context: "the Store, Crowdpool: units a delivery issued and money in then reversed (K36 c)" })
+              : row.receivedOn
+                ? t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName}: arrived ${w.day(row.receivedOn)}, then reversed in money in`, context: "the Store, Crowdpool: units a delivery earned, reversed in money in before they issued, with its arrival (K36 c)" })
+                : t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName}: reversed in money in`, context: "the Store, Crowdpool: units a delivery earned, reversed in money in before they issued (K36 c)" })
+          : row.issuedAt
             ? row.receivedOn
               ? t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName}: arrived ${w.day(row.receivedOn)}, issued ${whenText(row.issuedAt, zone, w.locale)}`, context: "the Store, Crowdpool: units a delivery issued, both dates (K8)" })
               : t({ message: `${unitsText(row.tokenUnits, decimals, w.locale)} ${tokenName} issued ${whenText(row.issuedAt, zone, w.locale)}`, context: "the Store, Crowdpool: units a delivery issued" })
@@ -337,7 +354,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
           {t({ message: "You recorded this, so someone other than you gives the second key. Second key: nobody yet.", context: "the Store, Crowdpool: the recorder cannot give the second key" })}
         </p>
       ) : null}
-      {d.waitingSecondKey && !row.moneyInId ? (
+      {waitingSecond && !row.moneyInId ? (
         <p className={HINT} data-crowdpool-second-key-waits="">
           {t({ message: "Its second key waits until it is recorded as money in.", context: "the Store, Crowdpool: a second key with no money-in record yet" })}
         </p>
@@ -350,7 +367,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
         </label>
       ) : null}
       {(open === "confirm" && (!needsSecond || arrivedOk)) || open === "second-key" ? <KitAct kind="moves-value" does={open === "confirm" ? t({ message: "Records that this part arrived as promised.", context: "the Store, Crowdpool: what confirming a delivery does" }) : t({ message: "Confirms someone else's record of this delivery, as the second key.", context: "the Store, Crowdpool: what the second key does" })} slip={slipFor(open)} /> : null}
-      {row.moneyInId ? <MoneyInActs token={token} board={board} w={w} row={row} reload={reload} waitingSecondKey={d.waitingSecondKey} /> : null}
+      {row.moneyInId ? <MoneyInActs token={token} board={board} w={w} row={row} reload={reload} waitingSecondKey={waitingSecond} /> : null}
       <SaidLine said={said} />
     </div>
   );

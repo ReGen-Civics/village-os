@@ -28,7 +28,7 @@ import { settingsProblems } from "@shared/crowdpool/checks";
 import { partValueCapMinor, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
 import { cash, goods, role, EUR } from "@shared/crowdpool/__fixtures__/campaign";
 import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureCashTokens, fixtureDebts, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureRoleMarks, fixtureRoleSeats, fixtureVariables } from "./CrowdpoolRoom.fixture";
-import { differsOf, leaseStateOf, roomReadOf } from "./CrowdpoolApi";
+import { differsOf, isReversed, leaseStateOf, roomReadOf } from "./CrowdpoolApi";
 import { addOnAwaitsValuation, beforeConfirm } from "./CrowdpoolValue";
 import { roomMoney, useCrowdpoolWords, whenText, zonePlace } from "./CrowdpoolWords";
 import { leaseOffers } from "./CrowdpoolLease";
@@ -549,6 +549,8 @@ const ADMIN_CODES_AT_2025B33F = ["ACCEPT_ALL_SHUT", "ACCEPT_THROUGH_ACCEPT_ALL",
 const FLOW_PRESS_CODES_AT_294136D9 = ["ALREADY_CONFIRMED", "ALREADY_SIGNED_OFF", "CHANNEL_INVALID", "MONEY_IN_REFUSED", "NOT_CONFIRMED", "NOT_FOUND", "NOT_RECORDED_IN_MONEY_IN", "NOT_THROUGH_MONEY_IN", "NO_ACTOR", "NOTICE_REQUIRED", "OFFER_NOT_CONFIRMED", "OFFER_NOT_FOUND", "OWN_DELIVERY", "PAUSED", "PAUSED_REQUIRED", "RECEIVED_ON_INVALID", "RECEIVED_ON_REQUIRED", "USER_ID_INVALID"];
 // K35 (fix wave 4): ENGINE's confirm answers OFFER_CHANGED and its add-on accept VALUE_NOT_AGREED; held here before its list carries them.
 const K35_CODES = ["OFFER_CHANGED", "VALUE_NOT_AGREED"];
+// ENGINE 9546d8fe (K36 b): a counted value cleared on an accepted offer.
+const K36_CODES = ["VALUE_REQUIRED_AFTER_ACCEPT"];
 const engineRoutes = import.meta.glob("../../../../../shared/crowdpoolRoutes.ts", { eager: true }) as Record<string, { CROWDPOOL_ADMIN_CODES?: readonly string[] }>;
 
 describe("the coordinator's walk (13 Dec): W3 and W8", () => {
@@ -664,7 +666,7 @@ describe("every code a press can meet has words of its own", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
     const fallback = w.pressRefused("A_CODE_NO_ROUTE_ANSWERS", null);
     const admin = Object.values(engineRoutes)[0]?.CROWDPOOL_ADMIN_CODES ?? ADMIN_CODES_AT_2025B33F;
-    const unworded = [...admin, ...FLOW_PRESS_CODES_AT_294136D9, ...K35_CODES].filter((code) => w.pressRefused(code, null) === fallback);
+    const unworded = [...admin, ...FLOW_PRESS_CODES_AT_294136D9, ...K35_CODES, ...K36_CODES].filter((code) => w.pressRefused(code, null) === fallback);
     expect(unworded).toEqual([]);
   });
 });
@@ -1434,5 +1436,74 @@ describe("the coordinator's walk 2 (W11): the zone by its place, and a part link
     const door = within(document.querySelector("[data-crowdpool-no-currency]") as HTMLElement).getByRole("button");
     fireEvent.click(door);
     await waitFor(() => expect(document.activeElement?.id).toBe("cp-field-currency"));
+  });
+});
+
+describe("K36 c: a delivery money in reversed (FLOW 83b73a1e)", () => {
+  const withRow = (id: string, over: Partial<DeliveryRow>, you = "u-other"): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, you: { id: you }, deliveries: b.deliveries!.map((d) => (d.id === id ? { ...d, ...over } : d)) };
+  };
+  const d3 = () => document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
+  it("reversed before it issued: the hold says nothing issues for it, its units are no longer owed, and money in's state is plain", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const unknown = w.holdOf("no-such-hold");
+    room(withRow("d3", { holds: ["reversed"], moneyInStatus: "reversed" }), "deliveries");
+    const hold = d3().querySelector('[data-crowdpool-hold="reversed"]')!;
+    expect(hold.textContent).toBe("Money in reversed it, so nothing issues for it");
+    expect(d3().textContent).not.toContain(unknown);
+    const units = d3().querySelector("[data-crowdpool-delivery-tokens]")!.textContent!;
+    expect(units).toBe(`30,000 village equity: arrived ${w.day("2026-11-15")}, then reversed in money in`);
+    expect(units).not.toContain("owed");
+    expect(d3().querySelector("[data-crowdpool-delivery-money-in-status]")!.textContent).toBe("Money in: reversed.");
+    expect(d3().querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Reversed in money in");
+    cleanup();
+    // With no arrival day, the figure still says reversed and never owed.
+    room(withRow("d3", { holds: ["reversed"], moneyInStatus: null, receivedOn: null }), "deliveries");
+    expect(d3().querySelector("[data-crowdpool-delivery-tokens]")!.textContent).toBe("30,000 village equity: reversed in money in");
+  });
+  it("issued, then reversed: the hold says its units were taken back or stand as a debt, and the figure keeps its issue time", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const issuedAt = "2026-11-20T15:00:00.000Z";
+    room(withRow("d3", { holds: ["reversed"], moneyInStatus: "reversed", secondKeyBy: "u-second", issued: true, issuedAt }), "deliveries");
+    expect(d3().querySelector('[data-crowdpool-hold="reversed"]')!.textContent).toBe("Money in reversed it after it issued: its units were taken back, or stand as a debt");
+    expect(d3().querySelector("[data-crowdpool-delivery-tokens]")!.textContent).toBe(`30,000 village equity: arrived ${w.day("2026-11-15")}, issued ${whenText(issuedAt, "Europe/Lisbon", w.locale)}, then reversed in money in`);
+    expect(w.holdOf("reversed", true)).not.toBe(w.holdOf("reversed"));
+    for (const words of [w.holdOf("reversed"), w.holdOf("reversed", true)]) expect(words).not.toBe(w.holdOf("no-such-hold"));
+  });
+  it("a reversed record is offered no second key and no decline, whoever reads it; one money in has not reversed still is", () => {
+    // The control: the same row, not reversed, offers the second key and money in's decline.
+    room(withRow("d3", {}), "deliveries");
+    expect(d3().querySelector('[data-crowdpool-delivery-open="second-key"]')).toBeTruthy();
+    expect(d3().querySelector('[data-crowdpool-money-in-decline="mi-3"]')).toBeTruthy();
+    expect(d3().querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Waiting for a second key");
+    cleanup();
+    for (const over of [{ holds: ["reversed"], moneyInStatus: "reversed" }, { holds: ["awaiting-money-in"], moneyInStatus: "reversed" }, { holds: ["reversed"], moneyInStatus: null }] as Array<Partial<DeliveryRow>>) {
+      for (const you of ["u-other", "u-you"]) {
+        room(withRow("d3", over, you), "deliveries");
+        expect(d3().querySelector('[data-crowdpool-delivery-open="second-key"]')).toBeNull();
+        expect(d3().querySelector("[data-crowdpool-second-key-refused]")).toBeNull();
+        expect(d3().querySelector('[data-crowdpool-money-in-decline="mi-3"]')).toBeNull();
+        expect(d3().querySelector('[data-crowdpool-money-in-reverse="mi-3"]')).toBeTruthy();
+        cleanup();
+      }
+    }
+  });
+  it("reversed is FLOW's hold or money in's own state, and nothing else", () => {
+    expect(isReversed({ holds: [], moneyInStatus: null })).toBe(false);
+    expect(isReversed({ holds: ["awaiting-money-in"], moneyInStatus: "signed_off" })).toBe(false);
+    expect(isReversed({ holds: ["reversed"], moneyInStatus: null })).toBe(true);
+    expect(isReversed({ holds: [], moneyInStatus: "reversed" })).toBe(true);
+    expect(isReversed({ holds: ["Reversed"], moneyInStatus: "issued" })).toBe(false);
+  });
+});
+
+describe("K36 b: a value on an accepted offer is changed, never emptied (ENGINE 9546d8fe)", () => {
+  it("ENGINE's VALUE_REQUIRED_AFTER_ACCEPT reads in words of its own: changed to another figure, never emptied, and nothing changed", () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const said = w.pressRefused("VALUE_REQUIRED_AFTER_ACCEPT", null);
+    expect(said).toBe("This offer is accepted, so a value it counts can be changed to another figure and never emptied: the person's yes needs every part valued. Nothing changed.");
+    expect(said).not.toBe(w.pressRefused("A_CODE_NO_ROUTE_ANSWERS", null));
+    expect(said).not.toBe(w.pressRefused("VALUE_LOCKED_AT_CONFIRM", null));
   });
 });

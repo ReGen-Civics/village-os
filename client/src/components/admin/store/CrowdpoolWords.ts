@@ -198,9 +198,16 @@ export function useCrowdpoolWords(currency: string) {
     "legal-ruling": t({ message: "Waits for the village's switch for cash tokens", context: "the Store, Crowdpool: why a delivery's units wait" }),
     "money-in-unbuilt": t({ message: "Waits until the village can record money and goods in", context: "the Store, Crowdpool: why a delivery's units wait" }),
   };
-  /** FLOW's holds: the contract's, its owe reasons, and `awaiting-money-in`. One it does not know reads plainly. */
-  const holdOf = (h: string): string => {
+  /**
+   * FLOW's holds: the contract's, its owe reasons, `awaiting-money-in`, and `reversed` (K36 c), which is no wait: money
+   * in reversed the record, so it never issues, or what it issued was taken back. One it does not know reads plainly.
+   */
+  const holdOf = (h: string, issued = false): string => {
     if (h in hold) return hold[h as Hold];
+    if (h === "reversed")
+      return issued
+        ? t({ message: "Money in reversed it after it issued: its units were taken back, or stand as a debt", context: "the Store, Crowdpool: a delivery whose money-in record was reversed after it issued (K36 c)" })
+        : t({ message: "Money in reversed it, so nothing issues for it", context: "the Store, Crowdpool: a delivery whose money-in record was reversed before it issued (K36 c)" });
     const flow: Record<string, string> = {
       "awaiting-money-in": t({ message: "Waits for the person's own yes and the second key", context: "the Store, Crowdpool: why a delivery's units wait" }),
       "rate-unset": t({ message: "Waits for the village's token rate", context: "the Store, Crowdpool: why a delivery's units wait" }),
@@ -310,6 +317,7 @@ export function useCrowdpoolWords(currency: string) {
       NO_CATEGORY: t({ message: "That category is not in this campaign any more. Read the lots again.", context: "the Store, Crowdpool: a press refused (K34)" }),
       BAD_DESCRIPTION: t({ message: "The description was refused as it stands. Read it again, and write prices and dates in words.", context: "the Store, Crowdpool: a press refused (K34)" }),
       VALUE_LOCKED_AT_CONFIRM: t({ message: "Its person confirmed against these values, so they hold. A change is a new offer, or an add-on valued on its own.", context: "the Store, Crowdpool: a press refused (K32)" }),
+      VALUE_REQUIRED_AFTER_ACCEPT: t({ message: "This offer is accepted, so a value it counts can be changed to another figure and never emptied: the person's yes needs every part valued. Nothing changed.", context: "the Store, Crowdpool: a press refused, a value cleared after acceptance (K36 b)" }),
       NO_OFFER: t({ message: "That offer is not on record any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       NOT_FOUND: t({ message: "That record is not on file any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       ACCEPT_THROUGH_ACCEPT_ALL: t({ message: "An offer is accepted through accept all, or by offering it a freed place.", context: "the Store, Crowdpool: a press refused" }),
@@ -421,7 +429,7 @@ export function useCrowdpoolWords(currency: string) {
     held: t({ message: "signed off and held", context: "the Store, Crowdpool: money in's state for a delivery" }),
     signed_off: t({ message: "signed off, free to issue", context: "the Store, Crowdpool: money in's state for a delivery" }),
     issued: t({ message: "issued", context: "the Store, Crowdpool: money in's state for a delivery" }),
-    reversed: t({ message: "reversed, its units taken back", context: "the Store, Crowdpool: money in's state for a delivery" }),
+    reversed: t({ message: "reversed", context: "the Store, Crowdpool: money in's state for a delivery; the hold beside it says whether anything issued (K36 c)" }),
     disowned: t({ message: "disowned: the person said it is not theirs, and nothing issued", context: "the Store, Crowdpool: money in's state for a delivery" }),
     declined: t({ message: "declined, and nothing issued", context: "the Store, Crowdpool: money in's state for a delivery" }),
   };

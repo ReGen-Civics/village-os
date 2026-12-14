@@ -225,7 +225,10 @@ export interface DeliveryRow {
   tokenUnits: number | null;
   /** The token's decimals, from the token registry (village equity is whole units). Absent reads as 0. */
   tokenDecimals?: number;
-  /** What keeps it from issuing now: owe reasons, or FLOW's `awaiting-money-in`. Empty once issued. */
+  /**
+   * What keeps it from issuing now: owe reasons, or FLOW's `awaiting-money-in`. Empty once issued. Only `reversed`
+   * once money in reversed its record (FLOW 83b73a1e, K36 c), issued or not: it never issues, or its units were taken back.
+   */
   holds: string[];
   issued: boolean;
   /** Confirmed, and its units wait on a hold (R35). */
@@ -263,6 +266,17 @@ export type MoneyInState = (typeof MONEY_IN_STATES)[number];
  * the next press. PURE.
  */
 export const issueBusy = (r: { code: string | null; extra: Record<string, unknown> }): boolean => r.code === "MONEY_IN_REFUSED" && r.extra.moneyInCode === "busy";
+
+/** FLOW's hold for a delivery whose money-in record was reversed (`REVERSED_HOLD`, 83b73a1e, K36 c). */
+export const REVERSED_HOLD = "reversed";
+
+/**
+ * Money in reversed this delivery's record: FLOW's `reversed` hold, or money in's own state where FLOW's read has not
+ * caught up. A reversed record never moves again (ECON's `MOVES.reversed` is empty), so nothing is signed or issued for
+ * it. PURE.
+ */
+export const isReversed = (row: Pick<DeliveryRow, "holds" | "moneyInStatus">): boolean =>
+  (Array.isArray(row.holds) && row.holds.includes(REVERSED_HOLD)) || row.moneyInStatus === "reversed";
 
 /**
  * The facts money in compares when one delivery is asked for again (`deliveryDiffers` in ECON's `shared/moneyIn.ts`,
