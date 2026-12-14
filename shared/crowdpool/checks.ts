@@ -24,6 +24,7 @@
 import { CAMPAIGN_MODES, MIN_ROLE_COMMITMENT_PCT, MIN_ROLE_YEARS, PART_KINDS, PREFERRED_LOTS_MAX, SEAT_KINDS, type CampaignSettings, type CofounderAcknowledgement, type Offer, type OfferHolder, type RolePart, type ValueTable } from "./model";
 import { approvalsValid, daysBetween, isCalendarDay, visibleText } from "./states";
 import { liveLots, lotMinimumMinor, needsValuation, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
+import { descriptionVerdict } from "./plainText";
 
 export interface VotePath {
   /** `highest`: the village's highest-tier vote. `village`: an ordinary village vote. */
@@ -140,7 +141,9 @@ export function settingsProblems(s: CampaignSettings): SettingsProblem[] {
   }
   if (s.mode === "lots") {
     const ids = new Set(s.categories.map((c) => c.id));
-    if (s.categories.length === 0 || ids.size !== s.categories.length || s.categories.some((c) => !wholePositive(c.minimumMinor))) out.push("categories");
+    // K34: a description is optional; one that is there passes the plain-text rule, or the campaign is not whole.
+    const describedBadly = (c: CampaignSettings["categories"][number]) => c.description != null && !descriptionVerdict(c.description).ok;
+    if (s.categories.length === 0 || ids.size !== s.categories.length || s.categories.some((c) => !wholePositive(c.minimumMinor) || describedBadly(c))) out.push("categories");
     const lotIds = new Set(s.lots.map((l) => l.id));
     const lotBroken = (l: CampaignSettings["lots"][number]) =>
       !ids.has(l.categoryId) || (l.minimumMinor !== null && !wholePositive(l.minimumMinor)) || !wholePositive(lotMinimumMinor(l, s.categories));

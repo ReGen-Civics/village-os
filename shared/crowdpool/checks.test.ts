@@ -534,3 +534,22 @@ describe("one person key for every door (K26, ADV on v1.2.8) [SPEC-C178 to C181]
   });
 });
 
+
+describe("a category's description, when there is one, passes the plain-text rule (K34) [SPEC-C208, C209]", () => {
+  const withDescription = (description: unknown) => {
+    const s = lotSettings();
+    return lotSettings({ categories: s.categories.map((c, i) => (i === 1 ? { ...c, description: description as string } : c)) });
+  };
+
+  it("a good description, an absent one and a null one leave the campaign whole", () => {
+    expect(settingsProblems(withDescription("Each comes with its condo built."))).toEqual([]);
+    expect(settingsProblems(withDescription(undefined))).toEqual([]);
+    expect(settingsProblems(withDescription(null))).toEqual([]);
+  });
+
+  it("a blank, hidden, contact or overlong description names the categories, and the campaign takes no offers", () => {
+    for (const bad of ["", "   ", "Built\u200Bcondo", "Call 8888 1234", "a".repeat(281)]) {
+      expect(settingsProblems(withDescription(bad)), JSON.stringify(bad)).toEqual(["categories"]);
+    }
+  });
+});
