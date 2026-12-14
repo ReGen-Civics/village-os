@@ -61,6 +61,7 @@ import {
   openDueSignoffNotices,
   stopMoneyInByVote,
   equityProvenance,
+  declinedMoneyInAmong,
   issueMoneyIn,
   issuePendingMoneyIn,
   issuedMoneyInAmong,
@@ -1189,6 +1190,23 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       );
       // The issued reader does not see a record reversed after it issued: its status is reversed now.
       expect(await issuedMoneyInAmong(pool, [late.id, issued.id])).toEqual([expect.objectContaining({ id: issued.id })]);
+    });
+
+    it("names, of the ids it is given, only the records that were declined, with when they ended (FLOW's heal, K39 e)", async () => {
+      const declined = await confirmed();
+      expect((await declineMoneyIn(pool, { id: declined.id, signerId: SIGNER, signoffHolders: HOLDERS, reason: "bounced" })).ok).toBe(true);
+      const reversed = await confirmed({ form: "goods", channel: "other" });
+      await pool.query("UPDATE money_in SET status = 'signed_off', signed_by = ?, signed_at = NOW() WHERE id = ?", [SIGNER, reversed.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      expect((await reverseMoneyIn(pool, { id: reversed.id, by: SIGNER, reason: "bounced" })).ok).toBe(true);
+      const issued = await confirmed({ form: "goods", channel: "other" });
+      expect(await signOffMoneyIn(pool, { id: issued.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+      const waiting = await confirmed();
+      const read = await declinedMoneyInAmong(pool, [waiting.id, reversed.id, declined.id, issued.id, `nobody-${randomUUID()}`, declined.id]);
+      const now = await moneyInRecord(pool, declined.id);
+      expect(now?.status).toBe("declined");
+      expect(read).toEqual([{ id: declined.id, endedAt: now?.endedAt }]);
+      // The reversed reader does not name a declined record, nor this one a reversed record.
+      expect(await reversedMoneyInAmong(pool, [declined.id, reversed.id])).toEqual([expect.objectContaining({ id: reversed.id })]);
     });
 
     it("is idempotent on its reference and refuses to re-use a released one", async () => {

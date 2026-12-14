@@ -16,7 +16,7 @@ import type { MoneyInRow } from "./repos/moneyIn";
 import { canonicalJson } from "../shared/canonicalJson";
 import { fingerprintInput } from "../shared/moneyIn";
 import { EARNED_EQUITY, keys, villageId } from "./lib/economy";
-import { ISSUE_ATTEMPTS, ISSUED_READ_BATCH, issuedMoneyInAmong, reversedMoneyInAmong, signOffMoneyIn } from "./lib/moneyIn";
+import { ISSUE_ATTEMPTS, ISSUED_READ_BATCH, declinedMoneyInAmong, issuedMoneyInAmong, reversedMoneyInAmong, signOffMoneyIn } from "./lib/moneyIn";
 
 const h = vi.hoisted(() => {
   type Row = Record<string, any>;
@@ -376,6 +376,29 @@ describe("which of these were reversed: the twin reader for FLOW's heal (K36 c; 
     expect(out.find((r) => r.id === "r-3")).toEqual({ id: "r-3", endedAt: "2026-12-13T10:00:00.000Z", issuedAt: null });
     expect(out.find((r) => r.id === "r-13")).toEqual({ id: "r-13", endedAt: "2026-12-13T10:00:00.000Z", issuedAt: "2026-12-12T08:00:00.000Z" });
     expect(await reversedMoneyInAmong(pool as unknown as Pool, [])).toEqual([]);
+    expect(asked).toHaveLength(3);
+  });
+});
+
+describe("which of these were declined: the twin reader for FLOW's heal (K39 e), no database", () => {
+  it("asks in batches with the declined filter in the database, each id once, and gives when each ended", async () => {
+    const asked: Array<{ sql: string; args: unknown[] }> = [];
+    const ended = new Date("2026-12-14T07:15:00Z");
+    const pool = {
+      async query(sql: string, args: unknown[]) {
+        asked.push({ sql, args });
+        // Every id ending in 5 was declined.
+        return [args.filter((id) => String(id).endsWith("5")).map((id) => ({ id, ended_at: ended }))];
+      },
+    };
+    const ids = Array.from({ length: 1_002 }, (_, i) => `r-${i}`);
+    const out = await declinedMoneyInAmong(pool as unknown as Pool, [...ids, "r-5", "", "r-15"]);
+    expect(asked.map((q) => q.args.length)).toEqual([ISSUED_READ_BATCH, ISSUED_READ_BATCH, 2]);
+    for (const q of asked) expect(q.sql).toMatch(/WHERE status = 'declined' AND id IN \(/);
+    expect(asked.flatMap((q) => q.args)).toEqual(ids);
+    expect(out.map((r) => r.id)).toEqual(ids.filter((id) => id.endsWith("5")));
+    expect(out[0]).toEqual({ id: "r-5", endedAt: "2026-12-14T07:15:00.000Z" });
+    expect(await declinedMoneyInAmong(pool as unknown as Pool, [])).toEqual([]);
     expect(asked).toHaveLength(3);
   });
 });

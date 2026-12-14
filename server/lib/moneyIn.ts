@@ -82,6 +82,7 @@ import type { TokenRate } from "../../shared/crowdpool/model";
 import { minorDigits } from "../../shared/crowdpool/digits";
 import { lostConcurrencyRace } from "../db/concurrency";
 import {
+  declinedMoneyInRowsAmong,
   heldMoneyInByEarmark,
   insertMoneyIn,
   issuedMoneyInRowsAmong,
@@ -1435,6 +1436,18 @@ export async function reversedMoneyInAmong(pool: Pool, ids: readonly string[]): 
   return amongInBatches(ids, async (batch) =>
     (await reversedMoneyInRowsAmong(pool, batch)).map((r) => ({ id: r.id, endedAt: iso(r.endedAt), issuedAt: iso(r.issuedAt) })),
   );
+}
+
+/**
+ * WHICH OF THESE WERE DECLINED, IN ONE QUESTION PER BATCH: the twin of `reversedMoneyInAmong`, for FLOW's heal
+ * (K39 e: a delivery whose record was declined is K38's twin, and leaves the heal's candidates and the Delivered
+ * tally). Of the ids given, the records whose status is `declined`, each with when it ended. A declined record never
+ * issued (only a record waiting, in its notice, held or signed off and not yet posted may be declined), so there is
+ * no issue time. Any number of ids, each asked once, ISSUED_READ_BATCH at a time, the filter in the database, in id
+ * order. A record in any other status, or one money_in does not know, is absent.
+ */
+export async function declinedMoneyInAmong(pool: Pool, ids: readonly string[]): Promise<Array<{ id: string; endedAt: string | null }>> {
+  return amongInBatches(ids, async (batch) => (await declinedMoneyInRowsAmong(pool, batch)).map((r) => ({ id: r.id, endedAt: iso(r.endedAt) })));
 }
 
 /** Each id once, blanks dropped, asked ISSUED_READ_BATCH at a time, the answers joined in the order they came. */
