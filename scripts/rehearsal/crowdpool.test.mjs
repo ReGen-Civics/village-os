@@ -443,6 +443,39 @@ test("a confirm names the values the person read: the view's valueVersion rides 
   assert.deepEqual(confirmPayload(agreement, { valueVersion: "" }), { agreementId: "agr-1", agreementHash: "h1" });
 });
 
+test("a value letter names the part and its move in order, in either language (W21)", async () => {
+  const { namesTheMove, letterMoneyLike, aroundWord } = await import("./crowdpool-walk.mjs");
+  assert.equal(letterMoneyLike(2_000_000, "USD"), "$20,000");
+  assert.equal(letterMoneyLike(1_999_950, "USD"), "$19,999.50");
+  const en = { subject: "A value in your offer changed: Rehearsal", text: "A steward changed a value in your offer to Rehearsal.\n- Your tractor: $20,000 to $19,999\nPlease read your offer again." };
+  assert.equal(namesTheMove(en, "tractor", 2_000_000, 1_999_900, "USD"), true);
+  assert.equal(namesTheMove(en, "tractor", 1_999_900, 2_000_000, "USD"), false, "the figures in the other order are another move");
+  assert.equal(namesTheMove(en, "harvester", 2_000_000, 1_999_900, "USD"), false, "another part's word");
+  assert.equal(namesTheMove({ text: "A steward changed a value in your offer." }, "tractor", 2_000_000, 1_999_900, "USD"), false, "walk 3's letter, no part and no figures");
+  const es = { text: `- Su aporte (tractor): ${letterMoneyLike(2_000_000, "USD", "es")} a ${letterMoneyLike(1_999_900, "USD", "es")}` };
+  assert.equal(namesTheMove(es, "tractor", 2_000_000, 1_999_900, "USD"), true);
+  const html = { text: "", html: "<p>- Your tractor: $20,000 to $19,999</p>" };
+  assert.equal(namesTheMove(html, "tractor", 2_000_000, 1_999_900, "USD"), true, "a letter with no text part is read from its HTML");
+  assert.match(aroundWord(en, "tractor"), /^.{0,12}tractor: \$20,000 to \$19,999/);
+});
+
+test("K36 a raises a minimum one whole unit past what the accepted offer brings, and says nothing without a check", async () => {
+  const { minimumAbove } = await import("./crowdpool-walk.mjs");
+  assert.equal(minimumAbove({ valueMinor: 22_591_300, heldMinor: 900_000 }), 23_491_400);
+  assert.equal(minimumAbove({ valueMinor: 22_591_350, heldMinor: 0 }), 22_591_400);
+  assert.equal(minimumAbove({ valueMinor: 100 }), 200, "no held units counts as none");
+  assert.equal(minimumAbove(null), null);
+  assert.equal(minimumAbove({ valueMinor: "22591300" }), null, "a figure the check does not give as a number");
+  assert.equal(minimumAbove({ valueMinor: 100, heldMinor: 0 }, 0), null);
+});
+
+test("a letter's words are read as one line, its HTML only when it has no text part", async () => {
+  const { squash, plainOf } = await import("./crowdpool-walk.mjs");
+  assert.equal(squash(" a\n\nb c d "), "a b c d");
+  assert.equal(plainOf({ subject: "S", text: "T", html: "<b>H</b>" }), "S\nT");
+  assert.equal(squash(plainOf({ subject: "S", text: " ", html: "<p>Tom &amp; Ana&#39;s &quot;lot&quot;</p>" })), `S Tom & Ana's "lot"`);
+});
+
 test("a crowdpool letter is found by its origin, never by its words, and the outbox keeps the origin", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cp-outbox-"));
   const put = (n, origin, subject) => fs.writeFileSync(path.join(dir, `${String(n).padStart(4, "0")}-en-x.json`), JSON.stringify({ at: "2026-12-14T00:00:00Z", origin, body: { to: ["mira@example.test"], subject, text: "", html: "" } }));

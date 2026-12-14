@@ -268,6 +268,108 @@ async function lettersTo(v, email, event, { atLeast = 1, ms = 6000 } = {}) {
   }
 }
 
+/** Text with every run of space (a new line, a no-break space, Intl's narrow space) as one space, for a comparison. Pure. */
+export function squash(s) {
+  return String(s ?? "")
+    .replace(/[\s  ]+/g, " ")
+    .trim();
+}
+
+/**
+ * A letter's words as one string: its text part, else its HTML with the tags taken off and the five entities read.
+ * Pure.
+ */
+export function plainOf(m) {
+  const text = String(m?.text ?? "");
+  if (text.trim() !== "") return `${m?.subject ?? ""}\n${text}`;
+  const html = String(m?.html ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+  return `${m?.subject ?? ""}\n${html}`;
+}
+
+/**
+ * W21: a figure the way FLOW's letters write it (`letterMoney`, server/lib/crowdpoolMail.ts): the currency in the
+ * letter's language, no cents on a whole amount, else the currency's own digits. Pure.
+ */
+export function letterMoneyLike(minor, currency, lang = "en") {
+  let digits = 2;
+  try {
+    digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+  } catch {
+    digits = 2;
+  }
+  const scale = 10 ** digits;
+  const whole = minor % scale === 0;
+  try {
+    return new Intl.NumberFormat(lang === "es" ? "es" : "en-US", { style: "currency", currency, minimumFractionDigits: whole ? 0 : digits, maximumFractionDigits: digits }).format(minor / scale);
+  } catch {
+    return `${(minor / scale).toFixed(whole ? 0 : digits)} ${currency}`.trim();
+  }
+}
+
+/**
+ * W21: whether a value letter names the part and its move, "Your tractor: $20,000 to $19,999" (Spanish "Su aporte
+ * (tractor): 20.000 US$ a 19.999 US$"): the person's own word for the part and both figures in order, in one of the two
+ * languages a letter is written in. Pure.
+ */
+export function namesTheMove(m, word, fromMinor, toMinor, currency) {
+  const words = squash(plainOf(m));
+  if (!words.toLowerCase().includes(String(word).toLowerCase())) return false;
+  const en = squash(`${letterMoneyLike(fromMinor, currency, "en")} to ${letterMoneyLike(toMinor, currency, "en")}`);
+  const es = squash(`${letterMoneyLike(fromMinor, currency, "es")} a ${letterMoneyLike(toMinor, currency, "es")}`);
+  return words.includes(en) || words.includes(es);
+}
+
+/** A letter's words around the first place it names `word`, for evidence. Pure. */
+export function aroundWord(m, word, width = 90) {
+  const t = squash(plainOf(m));
+  const i = t.toLowerCase().indexOf(String(word).toLowerCase());
+  return i === -1 ? t.slice(0, width) : t.slice(Math.max(0, i - 12), i + width);
+}
+
+/**
+ * K36 a: a category minimum one whole unit (`unitMinor`) above what an accepted offer brings toward its place, from the
+ * steward's own check of it (`check.valueMinor` and `check.heldMinor`; by acceptance every part is agreed, so the stated
+ * and the counted figures are one). Null when the check does not say. Pure.
+ */
+export function minimumAbove(check, unitMinor = 100) {
+  const value = check?.valueMinor;
+  const held = check?.heldMinor ?? 0;
+  if (!Number.isSafeInteger(value) || !Number.isSafeInteger(held) || !(unitMinor > 0)) return null;
+  return (Math.floor((value + held) / unitMinor) + 1) * unitMinor;
+}
+
+/**
+ * W23: the lot the stewards gave an offer, as its maker reads it (`offer.place.assignedLotId` on their own view), with
+ * the lot's label from the campaign and where it stood among the person's ranked lots (0 when it was none of them).
+ */
+async function lotGiven(ctx, who, offerId, v = ctx.v) {
+  const call = caller(v.base, 229);
+  const view = (await call("GET", R.offer(encodeURIComponent(offerId)), undefined, who.token)).json ?? {};
+  const place = view.offer?.place ?? {};
+  const lotId = place.kind === "lot" ? (place.assignedLotId ?? null) : null;
+  const cid = encodeURIComponent(ctx.campaignId ?? v.campaign?.id ?? "");
+  const cur = (await call("GET", R.admin.campaign(cid), undefined, v.people.steward.token)).json?.campaign ?? {};
+  const lot = lotId ? ((cur.settings?.lots ?? cur.allLots ?? []).find((l) => l.id === lotId) ?? null) : null;
+  return { state: view.offer?.state ?? null, lotId, categoryId: place.categoryId ?? null, label: lot?.label ?? null, rank: lotId ? (place.preferredLotIds ?? []).indexOf(lotId) + 1 : 0 };
+}
+
+/** W23: the status page's line naming the lot given, read in the browser (MEMBER's `data-your-lot`). */
+async function yourLotOnPage(j, page, offerId) {
+  await j.goto(PAGES.status(offerId));
+  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+  const line = page.locator("[data-your-lot]").first();
+  await line.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+  const main = squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300);
+  if (!(await line.count())) return { lotId: null, text: "", main };
+  return { lotId: await line.getAttribute("data-your-lot").catch(() => null), text: squash(await line.innerText().catch(() => "")), main };
+}
+
 /** The campaign as a signed-in member reads it (the public projection behind the gate). */
 async function publicRead(ctx, token, v = ctx.v) {
   return caller(v.base, 206)("GET", R.village(ctx.slug), undefined, token);
@@ -1159,6 +1261,38 @@ async function journeyD(ctx) {
       return { evidence: { offers: ids.size } };
     });
 
+    // Walk 3, W17: the person's "show my name" tick is about the PUBLIC list; a steward always knows who made an offer
+    // and how to reach them. Read while no person has ticked it, so the board is shown apart from the tick.
+    await j.step("the steward's board names each offer's maker and how to reach them, whatever the public tick says (W17)", { expected: "for each sent offer of a signed-in person, the board's names carry the maker's account name and address while the person's own show-my-name tick is off", route: "GET /api/admin/crowdpool/campaigns/:id/board", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts stewardNamesOf (names.maker, names.makerEmail), stewardView", independent: true }, async () => {
+      const offers = (await board(ctx)).json?.offers ?? [];
+      const keys = ["mixed", "rolesOnly", "household", "org"].filter((k) => ctx.offers[k] && ctx.people[k]);
+      const rows = keys.map((k) => {
+        const o = offers.find((x) => (x.offer?.id ?? x.id) === ctx.offers[k]);
+        return { k, found: !!o, showName: o?.showName ?? null, maker: o?.names?.maker ?? null, makerEmail: o?.names?.makerEmail ?? null, want: ctx.people[k].name, wantEmail: ctx.people[k].email };
+      });
+      expect(rows.length, "no offer of a signed-in person was sent, so the board's names cannot be read");
+      expect(rows.some((r) => r.found && r.showName !== true), "every offer has its public tick on, so the steward's names are not shown apart from it", rows);
+      const wrong = rows.filter((r) => !r.found || r.maker !== r.want || String(r.makerEmail ?? "").toLowerCase() !== String(r.wantEmail).toLowerCase());
+      expect(!wrong.length, "the board does not name each maker by their account's name and address", wrong);
+      return { evidence: rows.map(({ k, maker, makerEmail, showName }) => ({ k, maker, makerEmail, showName })) };
+    });
+
+    await j.step("the room's offer card names the maker and their address (W17)", { expected: "in the Store's room, The offers (waiting to be answered), the mixed offer's card reads the maker's name and 'Their address: ...', never 'An offer with no name on record'", surface: "room /admin store crowdpool offers", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolBoard.tsx OfferCard (namesOf, data-crowdpool-offer-contact)", shot: true, independent: true }, async (page) => {
+      const maker = ctx.people.mixed;
+      expect(ctx.offers.mixed, "no mixed offer was sent");
+      await j.goto(`${PAGES.room}&part=offers`);
+      const card = page.locator(`[data-crowdpool-offer="${ctx.offers.mixed}"]`).first();
+      await card.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+      const text = (await card.count()) ? squash(await card.innerText().catch(() => "")) : "";
+      const room = squash(await page.locator('[data-store-view="crowdpool"]').innerText().catch(() => "")).slice(0, 300);
+      expect(text !== "", "the room drew no card for the mixed offer among the offers waiting", room);
+      await card.scrollIntoViewIfNeeded().catch(() => {});
+      expect(text.includes(maker.name), "the room's card does not name the offer's maker", text.slice(0, 300));
+      expect(text.toLowerCase().includes(maker.email.toLowerCase()), "the room's card does not say where to reach the maker", text.slice(0, 300));
+      expect(!/no name on record/i.test(text), "the room's card says the offer has no name on record", text.slice(0, 300));
+      return { evidence: text.slice(0, 200) };
+    });
+
     await j.step("a waitlist and a decline without a reason are refused (canMove)", { expected: "both refused", route: "POST /api/admin/crowdpool/offers/:id/move" , independent: true}, async () => {
       const a = await move(ctx, ctx.offers.supporter, "waitlisted", {});
       const b = await move(ctx, ctx.offers.supporter, "declined", {});
@@ -1233,9 +1367,28 @@ async function journeyD(ctx) {
       const undone = state === "shortlisted" ? await undoWrongMove(ctx, ctx.offers.mixed) : null;
       const waiting = r.json?.parts ?? [];
       expect(r.status === 409 && codesOf(r).includes("VALUE_NOT_AGREED") && waiting.includes("e1"), "an offer with an unvalued equipment part was shortlisted, or the refusal did not name the part", { status: r.status, codes: codesOf(r), parts: waiting, state, undone });
+      // W21 reads what this agreement sends: the person's value letters counted before it.
+      ctx.w21 = { before: lettersOf(mailTo(ctx.v.outbox, ctx.people.mixed.email), "value-changed").length };
       const agreed = await agreeWaiting(ctx, ctx.offers.mixed, waiting);
+      ctx.w21.agreed = agreed;
       expect(agreed.length && agreed.every((a) => a.status !== null && a.status < 300), "the steward could not agree the waiting value", agreed);
       return { evidence: { refused: codesOf(r), parts: waiting, agreed } };
+    });
+
+    // Walk 3, W21: a part nobody valued already counts at the person's own figure, so agreeing that very figure moves
+    // nothing they read, and no letter says a value changed.
+    await j.step("agreeing a part at the person's own stated figure sends no value letter (W21)", { expected: "the equipment reads agreed at exactly the figure the person stated, and no crowdpool.value-changed letter reaches the person for it", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts valueMoveBeforeConfirm (tellIfValueMoved); FLOW server/lib/crowdpoolMail.ts value-changed", independent: true }, async () => {
+      const w = ctx.w21;
+      expect(w?.agreed?.length, "the step before agreed no part, so no agreement at the stated figure was made", w ?? null);
+      const view = (await call("GET", R.admin.offer(encodeURIComponent(ctx.offers.mixed)), undefined, st.token)).json?.offer ?? {};
+      const atStated = w.agreed.filter((a) => {
+        const p = (view.parts ?? []).find((x) => x.id === a.part);
+        return a.status !== null && a.status < 300 && p && Number.isInteger(p.statedValueMinor) && p.agreedValueMinor === p.statedValueMinor;
+      });
+      expect(atStated.length, "no part reads agreed at the figure the person stated, so the condition is absent", { agreed: w.agreed, parts: (view.parts ?? []).map((p) => ({ id: p.id, stated: p.statedValueMinor ?? null, agreed: p.agreedValueMinor ?? null })) });
+      const letters = await lettersTo(ctx.v, ctx.people.mixed.email, "value-changed", { atLeast: w.before + 1, ms: 6000 });
+      expect(letters.length === w.before, "a letter told the person a value changed when the steward agreed the figure they stated", { before: w.before, after: letters.length, files: letters.slice(w.before).map((m) => m.file) });
+      return { evidence: { parts: atStated.map((a) => ({ part: a.part, valueMinor: a.valueMinor })), lettersBefore: w.before, lettersAfter: letters.length } };
     });
 
     const toShortlist = ["mixed", "rolesOnly", "household", "org", "first", "second", "lapser"].filter((k) => ctx.offers[k]);
@@ -1374,6 +1527,71 @@ async function journeyBAfter(ctx) {
       return { evidence: { signed: read.json?.signed ?? null, offered } };
     });
 
+    // Walk 3, W23: once accept all gives a lot, the person reads which lot it is, before and after their yes.
+    await j.step("after accept all, the person's own read names the lot they were given (W23)", { expected: "the accepted offer's read carries the assigned lot, a lot of the category the person chose, with a label in the campaign", route: "GET /api/crowdpool/offers/:id", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts makerView (offer.place.assignedLotId)", independent: true }, async () => {
+      const g = await lotGiven(ctx, who, ctx.offers.mixed);
+      expect(g.state === "accepted", "the offer is not accepted, so no lot has been given yet", g);
+      expect(g.lotId && g.label && g.categoryId === ctx.b?.village?.id, "the person's read names no lot given in their category", { ...g, category: ctx.b?.village?.id ?? null });
+      ctx.b.lotGiven = g;
+      return { evidence: g };
+    });
+
+    await j.step("after accept all, the status page says which lot the person was given (W23)", { expected: "the status page's top card reads 'Your lot: <label>' for the lot the read names", surface: "page /crowdpool/offer status", lane: "MEMBER", file: "client/src/pages/CrowdpoolOfferStatus.tsx (data-your-lot, LOT_GIVEN_STATES)", shot: true, independent: true }, async (page) => {
+      const g = ctx.b.lotGiven ?? (await lotGiven(ctx, who, ctx.offers.mixed));
+      expect(g.lotId && g.label, "the read names no lot given, so the page has none to show", g);
+      const seen = await yourLotOnPage(j, page, ctx.offers.mixed);
+      expect(seen.lotId === g.lotId && seen.text.includes(g.label) && /your lot|su lote/i.test(seen.text), "the status page does not say which lot the person was given", { want: g, seen });
+      return { evidence: { lot: g.lotId, line: seen.text } };
+    });
+
+    // Walk 3, W24: the agreement is read on the page before the yes, and Confirm waits for the tick that says so.
+    await j.step("the agreement's words show above Confirm, and Confirm opens only on the tick (W24)", { expected: "on the accepted offer's page the agreement's own words show as text above Confirm; the tick 'I have read the co-founder agreement, version N' starts unticked and Confirm is shut until it is ticked (the step unticks it after)", surface: "page /crowdpool/offer status confirm", lane: "MEMBER", file: "client/src/pages/CrowdpoolOfferStatus.tsx (data-agreement-text, data-agreement-read, data-confirm-button)", shot: true, independent: true }, async (page) => {
+      agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
+      expect(squash(agreement?.body) !== "", "the agreement in force has no words to show", agreement ?? null);
+      await j.goto(PAGES.status(ctx.offers.mixed));
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+      const box = page.locator("[data-agreement-text]").first();
+      await box.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+      const shown = (await box.count()) ? squash(await box.innerText().catch(() => "")) : "";
+      const opening = squash(agreement.body).slice(0, 60);
+      expect(shown.includes(opening), "the agreement's own words are not on the page before the yes", { opening, shown: shown.slice(0, 200) });
+      const tick = page.locator("[data-agreement-read] input[type=checkbox]").first();
+      const button = page.locator("[data-confirm-button]").first();
+      expect(await tick.isVisible().catch(() => false), "no tick to say the agreement was read", shown.slice(0, 120));
+      expect(await button.isVisible().catch(() => false), "no Confirm on the accepted offer's page");
+      const above = await page.evaluate(() => {
+        const a = document.querySelector("[data-agreement-text]");
+        const b = document.querySelector("[data-confirm-button]");
+        return !!(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+      const tickedAtFirst = await tick.isChecked();
+      const shutAtFirst = await button.isDisabled();
+      await tick.check().catch(() => page.locator("[data-agreement-read]").first().click());
+      await page.waitForTimeout(250);
+      const openTicked = !(await button.isDisabled());
+      const waits = (await page.locator("[data-confirm-waits]").count()) ? await page.locator("[data-confirm-waits]").first().getAttribute("data-confirm-waits").catch(() => null) : null;
+      await tick.uncheck().catch(() => {});
+      expect(above, "the agreement's words do not come before Confirm");
+      expect(!tickedAtFirst && shutAtFirst, "Confirm is open before the person ticks that they read the agreement", { tickedAtFirst, shutAtFirst });
+      expect(openTicked, "the tick did not open Confirm", { waits });
+      return { evidence: { version: agreement.version, opening, tickedAtFirst, shutAtFirst, openTicked } };
+    });
+
+    // The tick is the page's own (MEMBER sends no field for it); what the server holds the yes to is the agreement named
+    // by id and hash, so a yes that names none is refused before any value or check is read.
+    await j.step("the server refuses a yes that names no agreement, and the offer stays accepted (W24)", { expected: "a confirm carrying only the value version, no agreementId or agreementHash, answers 409 AGREEMENT_CHANGED naming the agreement in force; the offer stays accepted", route: "POST /api/crowdpool/offers/:id/confirm", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts confirm (agreementId, agreementHash)", independent: true }, async () => {
+      const id = encodeURIComponent(ctx.offers.mixed);
+      agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
+      const read = await confirmBody(ctx.v, who, ctx.offers.mixed, agreement);
+      expect(read.valueVersion, "the person's view serves no valueVersion, so a yes without the agreement cannot be told apart");
+      const before = await stateOf(ctx, who, ctx.offers.mixed);
+      expect(before === "accepted", "the offer is not waiting on the person's yes", before);
+      const r = await call("POST", R.confirm(id), { valueVersion: read.valueVersion }, who.token);
+      const state = await stateOf(ctx, who, ctx.offers.mixed);
+      expect(r.status === 409 && codesOf(r).includes("AGREEMENT_CHANGED") && state === "accepted", "a yes that names no agreement was taken, or refused for another reason", { status: r.status, codes: codesOf(r), state });
+      return { evidence: { status: r.status, codes: codesOf(r), inForce: r.json?.agreement?.version ?? null, state } };
+    });
+
     // K35 (a): the yes names the values the person read. A steward moves one value after the person read the offer; the
     // yes to the old version is refused, the person is written to, and the value goes back so B confirms what it walked.
     await j.step("a value a steward changes before the person's yes refuses that yes, and the person is told (K35 a)", { expected: "the person's view serves a valueVersion; after a steward lowers one value, a yes carrying the version read before answers 409 OFFER_CHANGED and the offer stays accepted; a crowdpool.value-changed letter reaches the person; the value is put back", route: "GET /api/crowdpool/offers/:id; POST /api/admin/crowdpool/offers/:id/parts/:partId/agree; POST /api/crowdpool/offers/:id/confirm", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts confirm (valueVersion, moveOfferIf); server/routes/crowdpoolAdmin.ts tellIfValueMoved; FLOW server/lib/crowdpoolMail.ts value-changed", independent: true }, async () => {
@@ -1405,7 +1623,90 @@ async function journeyBAfter(ctx) {
       expect(r.status === 409 && codesOf(r).includes("OFFER_CHANGED") && state === "accepted", "a yes to values that changed after the person read them was taken", { status: r.status, codes: codesOf(r), state, part: part.id, was, movedTo: was - 100 });
       expect(letters.length > lettersBefore, "the person got no letter that a value in their offer changed", { before: lettersBefore, after: letters.length, origins: mailTo(ctx.v.outbox, who.email).slice(-4).map((m) => m.origin) });
       expect(back && back.status < 300, "the value could not be put back before the real yes", { status: back?.status ?? null, codes: back ? codesOf(back) : null });
+      // W21 reads this move's letter: the part's own word, and its figures from and to.
+      ctx.b.k35 = { part: part.id, word: part.unit ?? part.kind, from: was, to: was - 100, lettersBefore };
       return { evidence: { part: part.id, kind: part.kind, versionRead: read.valueVersion, versionAfterMove: after.valueVersion, codes: codesOf(r), letter: letters[letters.length - 1].file } };
+    });
+
+    // Walk 3, W21: a real change on an accepted offer is told once, naming the part and the figures it moved between.
+    await j.step("the value letter names the part and the figures it moved from and to (W21)", { expected: "exactly one crowdpool.value-changed letter names the part K35's step moved by its own word and both figures in order ('Your tractor: $20,000 to $19,999'); putting the value back is its own letter", surface: "mail value-changed", lane: "FLOW", file: "server/lib/crowdpoolMail.ts changeLine (ENGINE's fromMinor, toMinor)", independent: true }, async () => {
+      const m = ctx.b.k35;
+      expect(m, "K35's step moved no value, so no letter can name a move");
+      const currency = ctx.v.settings?.currency ?? "USD";
+      const since = (await lettersTo(ctx.v, who.email, "value-changed", { atLeast: m.lettersBefore + 2 })).slice(m.lettersBefore);
+      const told = since.filter((l) => namesTheMove(l, m.word, m.from, m.to, currency));
+      const back = since.filter((l) => namesTheMove(l, m.word, m.to, m.from, currency));
+      expect(told.length === 1, "no single letter names the part and the figures it moved between", { word: m.word, from: letterMoneyLike(m.from, currency), to: letterMoneyLike(m.to, currency), letters: since.length, told: told.length, lines: since.map((l) => aroundWord(l, m.word)) });
+      return { evidence: { letter: told[0].file, line: aroundWord(told[0], m.word), putBack: back[0]?.file ?? null } };
+    });
+
+    // K36 (b): on an accepted offer a counted value can change and never be emptied; the person's yes needs it valued.
+    await j.step("a counted value cannot be cleared once the offer is accepted (K36 b)", { expected: "the steward's clear of the equipment's agreed value answers 409 VALUE_REQUIRED_AFTER_ACCEPT; the part keeps its value, the person's valueVersion does not move, the offer stays accepted and no value letter goes out", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts valueRequiredAfterAccept (agreePartValueIf)", independent: true }, async () => {
+      const st = ctx.people.steward;
+      const id = encodeURIComponent(ctx.offers.mixed);
+      agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
+      const offer = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? null;
+      expect(offer?.state === "accepted", "the offer is not accepted, so a clear after acceptance cannot be shown", { state: offer?.state ?? null });
+      // A core goods part with an agreed figure: it counts (K36 b's subject), unlike a waiting or declined add-on.
+      const part = (offer.parts ?? []).find((p) => p.kind !== "cash" && p.kind !== "role" && (p.addOn == null || p.addOn === "accepted") && Number.isInteger(p.agreedValueMinor));
+      expect(part, "no counted part with an agreed value to clear", { parts: (offer.parts ?? []).map((p) => ({ id: p.id, kind: p.kind, addOn: p.addOn ?? null, agreed: p.agreedValueMinor ?? null })) });
+      const read = await confirmBody(ctx.v, who, ctx.offers.mixed, agreement);
+      const lettersBefore = lettersOf(mailTo(ctx.v.outbox, who.email), "value-changed").length;
+      const r = await call("POST", R.admin.agree(id, encodeURIComponent(part.id)), { valueMinor: null }, st.token);
+      const now = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? {};
+      const kept = (now.parts ?? []).find((p) => p.id === part.id)?.agreedValueMinor ?? null;
+      const after = await confirmBody(ctx.v, who, ctx.offers.mixed, agreement);
+      const letters = await lettersTo(ctx.v, who.email, "value-changed", { atLeast: lettersBefore + 1, ms: 3000 });
+      // A clear that landed is undone at once, so the real yes is not refused for it.
+      const undone = kept !== part.agreedValueMinor && now.state === "accepted" ? (await call("POST", R.admin.agree(id, encodeURIComponent(part.id)), { valueMinor: part.agreedValueMinor }, st.token)).status : null;
+      expect(r.status === 409 && codesOf(r).includes("VALUE_REQUIRED_AFTER_ACCEPT"), "a steward cleared a counted value on an accepted offer", { status: r.status, codes: codesOf(r), part: part.id, kept, undone });
+      expect(kept === part.agreedValueMinor && now.state === "accepted", "the refused clear changed the part or the offer", { was: part.agreedValueMinor, kept, state: now.state ?? null });
+      expect(after.valueVersion === read.valueVersion, "the refused clear moved the values the person reads", { before: read.valueVersion, after: after.valueVersion });
+      expect(letters.length === lettersBefore, "a value letter went out for a clear that was refused", { before: lettersBefore, after: letters.length });
+      return { evidence: { part: part.id, status: r.status, codes: codesOf(r), kept, valueVersion: after.valueVersion } };
+    });
+
+    // K36 (a): the yes re-runs the offer's own checks under its lock. A clear cannot reach the yes through the routes
+    // (K36 b refuses it), so the step raises the place's minimum past the offer instead ("a minimum raised since", ENGINE
+    // 9546d8fe), reads why the yes waits, sends a yes on the version just read, and puts the minimum back.
+    await j.step("a yes the offer's own checks now fail is refused, and the offer stays accepted (K36 a)", { expected: "with the category's minimum raised just past what the accepted offer brings, the person's read shows confirmCheck VALUE_BELOW_MINIMUM and a yes on the version just read answers 409 VALUE_BELOW_MINIMUM; the offer stays accepted; with the minimum put back the read's check passes", route: "PUT /api/admin/crowdpool/campaigns/:id/lots; GET /api/crowdpool/offers/:id; POST /api/crowdpool/offers/:id/confirm", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts confirmRefusal, confirmCheckOf (moveOfferIf); makerView confirmCheck", independent: true }, async () => {
+      const st = ctx.people.steward;
+      const id = encodeURIComponent(ctx.offers.mixed);
+      const cid = encodeURIComponent(ctx.campaignId ?? ctx.v.campaign?.id ?? "");
+      agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
+      const sv = (await call("GET", R.admin.offer(id), undefined, st.token)).json ?? {};
+      expect(sv.offer?.state === "accepted", "the offer is not accepted, so its yes cannot be shown refused", { state: sv.offer?.state ?? null });
+      const lotId = sv.offer.place?.kind === "lot" ? (sv.offer.place.assignedLotId ?? null) : null;
+      const cur = (await call("GET", R.admin.campaign(cid), undefined, st.token)).json?.campaign ?? {};
+      const cats = (cur.settings?.categories ?? []).map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor }));
+      const hand = (cur.settings?.lots ?? cur.allLots ?? []).filter((l) => l.source === "hand").map((l) => ({ id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: l.minimumMinor ?? null, placeRef: l.placeRef ?? null }));
+      const lot = (cur.settings?.lots ?? cur.allLots ?? []).find((l) => l.id === lotId) ?? null;
+      const cat = cats.find((c) => c.id === sv.offer.place?.categoryId) ?? null;
+      expect(lot && cat, "the accepted offer has no lot in a known category, so its minimum cannot be raised", { lotId, category: sv.offer.place?.categoryId ?? null });
+      expect(lot.minimumMinor == null, "the offer's lot carries a minimum of its own, which only the lot import sets, so the walk cannot raise it", { lot: lot.id, minimumMinor: lot.minimumMinor });
+      const raised = minimumAbove(sv.check);
+      expect(raised !== null && raised > cat.minimumMinor, "the steward's check gives no figure to raise the minimum past", { check: sv.check ?? null, categoryMinimum: cat.minimumMinor });
+      let put = null;
+      let view = null;
+      let r = null;
+      let state = null;
+      let restored = null;
+      try {
+        put = await call("PUT", R.admin.campaign(cid) + "/lots", { categories: cats.map((c) => (c.id === cat.id ? { ...c, minimumMinor: raised } : c)), lots: hand }, st.token);
+        expect(put.status < 300, "the category's minimum could not be raised", { status: put.status, codes: codesOf(put) });
+        view = (await call("GET", R.offer(id), undefined, who.token)).json ?? {};
+        // The yes goes out only once the read shows the condition, so B is never confirmed early by its own control.
+        if (view.confirmCheck?.ok === false && view.confirmCheck?.code === "VALUE_BELOW_MINIMUM") r = await call("POST", R.confirm(id), confirmPayload(agreement, view), who.token);
+        state = await stateOf(ctx, who, ctx.offers.mixed);
+      } finally {
+        if (put && put.status < 300) restored = await call("PUT", R.admin.campaign(cid) + "/lots", { categories: cats, lots: hand }, st.token);
+      }
+      const again = (await call("GET", R.offer(id), undefined, who.token)).json ?? {};
+      expect(view?.confirmCheck?.ok === false && view.confirmCheck.code === "VALUE_BELOW_MINIMUM", "with the minimum raised past the offer, the person's read does not say the yes waits on it", { confirmCheck: view?.confirmCheck ?? null, raised, brings: (sv.check?.valueMinor ?? 0) + (sv.check?.heldMinor ?? 0) });
+      expect(r && r.status === 409 && codesOf(r).includes("VALUE_BELOW_MINIMUM") && state === "accepted", "a yes the offer's own checks fail was taken, or refused for another reason", { status: r?.status ?? null, codes: r ? codesOf(r) : null, state });
+      expect(restored && restored.status < 300, "the category's minimum could not be put back", { status: restored?.status ?? null, codes: restored ? codesOf(restored) : null });
+      expect(again.confirmCheck?.ok === true, "with the minimum put back, the person's read still says the yes waits", { confirmCheck: again.confirmCheck ?? null });
+      return { evidence: { lot: lot.id, category: cat.id, minimum: cat.minimumMinor, raisedTo: raised, read: view.confirmCheck, codes: codesOf(r), state, restored: restored.status, after: again.confirmCheck } };
     });
 
     const publicBefore = (await publicRead(ctx, ctx.people.rolesOnly.token)).json?.tally?.confirmed ?? null;
@@ -1433,6 +1734,44 @@ async function journeyBAfter(ctx) {
       if (offers >= floor) return { evidence: { offers, floor, note: "at or over the floor: totals may show" } };
       expect(t.valueMinor == null && t.cashMinor == null, "a public tier below the floor shows its totals", { offers, floor, valueMinor: t.valueMinor, cashMinor: t.cashMinor });
       return { evidence: { offers, floor } };
+    });
+
+    // Walk 3, W23 after the yes: the lot stays named, on the read and on the page.
+    await j.step("after confirming, the person's own read still names the lot they were given (W23)", { expected: "the confirmed offer's read carries the same assigned lot as before the yes", route: "GET /api/crowdpool/offers/:id", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts makerView (offer.place.assignedLotId)", independent: true }, async () => {
+      const g = await lotGiven(ctx, who, ctx.offers.mixed);
+      expect(g.state === "confirmed", "the offer is not confirmed, so the lot after the yes cannot be read", g);
+      expect(g.lotId && g.label && (!ctx.b.lotGiven?.lotId || g.lotId === ctx.b.lotGiven.lotId), "the confirmed offer's read names no lot, or another lot than before the yes", { now: g, before: ctx.b.lotGiven ?? null });
+      return { evidence: g };
+    });
+
+    await j.step("after confirming, the status page still says which lot the person was given (W23)", { expected: "the confirmed offer's status page reads 'Your lot: <label>' at the top", surface: "page /crowdpool/offer status", lane: "MEMBER", file: "client/src/pages/CrowdpoolOfferStatus.tsx (data-your-lot, LOT_GIVEN_STATES)", shot: true, independent: true }, async (page) => {
+      const g = await lotGiven(ctx, who, ctx.offers.mixed);
+      expect(g.state === "confirmed" && g.lotId && g.label, "the confirmed offer's read names no lot, so the page has none to show", g);
+      const seen = await yourLotOnPage(j, page, ctx.offers.mixed);
+      expect(seen.lotId === g.lotId && seen.text.includes(g.label) && /your lot|su lote/i.test(seen.text), "the confirmed offer's status page does not say which lot the person was given", { want: g, seen });
+      return { evidence: { lot: g.lotId, line: seen.text } };
+    });
+
+    // Walk 3, W25: the person's record of what they agreed to, by FLOW's `crowdpool.confirmed` letter.
+    await j.step("a confirmed letter is the person's record: their lot, what they bring, the plan's first dates and the agreement (W25)", { expected: "one crowdpool.confirmed letter reaches the person naming the lot given, the equipment they bring, the first dates of the delivery plan, and the co-founder agreement by its version with its own words", surface: "mail confirmed", lane: "FLOW", file: "server/lib/crowdpoolMail.ts confirmed (on ENGINE's offer-confirmed)", independent: true }, async () => {
+      const g = ctx.b.lotGiven ?? (await lotGiven(ctx, who, ctx.offers.mixed));
+      agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
+      expect(g.label && agreement, "no lot given or no agreement in force to look for", { lot: g, agreement: agreement?.version ?? null });
+      const letters = await lettersTo(ctx.v, who.email, "confirmed");
+      expect(letters.length, "no crowdpool.confirmed letter reached the person", { origins: mailTo(ctx.v.outbox, who.email).slice(-5).map((m) => m.origin) });
+      const m = letters[letters.length - 1];
+      const t = squash(plainOf(m));
+      const version = String(agreement.version);
+      const has = {
+        lot: t.includes(g.label),
+        brings: t.toLowerCase().includes(String(ctx.b.k35?.word ?? "tractor").toLowerCase()),
+        plan: /first dates of your delivery plan|primeras fechas de su plan de entregas/i.test(t),
+        version: new RegExp(`versi(?:on|ón) ${version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(t),
+        words: t.includes(squash(agreement.body).slice(0, 60)),
+      };
+      expect(has.lot, "the confirmed letter does not name the lot the person was given", { lot: g.label, file: m.file, around: aroundWord(m, "lot") });
+      expect(has.brings && has.plan && has.version && has.words, "the confirmed letter lacks part of the person's record", { has, file: m.file });
+      return { evidence: { letter: m.file, letters: letters.length, has, lot: aroundWord(m, g.label, 60) } };
     });
 
     await j.step("a confirmed co-founder is named in public only with their own tick, and never beside an amount (R15, REC-40)", { expected: "not named before the tick; named after it, with nothing but the name and the kind of co-founder", route: "PUT /api/crowdpool/offers/:id/show-name; GET /api/crowdpool/village/:slug", independent: true }, async () => {
