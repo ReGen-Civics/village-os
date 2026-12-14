@@ -60,7 +60,7 @@ export function EditingNote({ termsFixed, conversation = false }: { termsFixed: 
   return (
     <div className={`mt-4 ${TILE} grid gap-1 text-sm text-foreground`} data-editing-note="">
       <p>{t({ message: "You are changing the application you sent. Every change you save is noted, and the people reviewing it see what changed.", context: "application edit: the note at the top" })}</p>
-      <p className="text-muted-foreground">{t({ message: "You can change it until it goes to the anchor circle. The roles and your email address stay as they are.", context: "application edit: the note at the top" })}</p>
+      <p className="text-muted-foreground">{t({ message: "You can change it until it goes to the anchor circle, the roles you applied for too. Your email address stays as it is.", context: "application edit: the note at the top" })}</p>
       {conversation && (
         <p className="text-muted-foreground" data-conversation-to-full="">
           {t({ message: "You started with a short conversation. Saving here makes it a full proposal, so every step needs its answers.", context: "application edit: a conversation becomes a full proposal" })}

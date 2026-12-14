@@ -43,6 +43,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.98 (2026-12-14)
+
+### What changed for your village
+
+- **An applicant can change the roles they applied for after sending,** on the same edit form: add a role, take one off, or put another in place of the first. A new role must be open for applications, as on a first send. Changing roles is refused while a counter-offer is open, when another application from the same address already waits for that role, and above the limit of roles per application.
+- **The review follows the change.** Conversations not yet booked follow the new roles; ones already booked, held or scored stay on the record and are never asked for again. Where the circle was asked when the application was confirmed, a removed role's circle stops being asked and the new role's circle is asked. Access to the applicant's files follows the same asks. The application's closing day stays as it was when first confirmed.
+- **Notices in the app only:** the holders of a newly named role hear that an application now names their role, and holders of a removed role with a booked conversation or an open ask hear that it no longer does. The applicant gets no letter; the change is in their record of edits, under "The roles applied for".
+- **A role that stays keeps its note and card** when the roles change, and a removed role's card entries go with it.
+- **An older application with no time zone keeps it blank when edited,** so a save that changes nothing records nothing.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; role changes already saved stay in the record of edits.
+
+---
+
 ## 1.4.97 (2026-12-14)
 
 ### What changed for your village

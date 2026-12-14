@@ -1,0 +1,78 @@
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "The roles applied for"
+msgstr "Los roles a los que se postuló"
+
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/components/fireflyPath/MoreRoles.tsx
+#. placeholder {0}: first.name
+msgctxt "founding application, changing a sent application's main role"
+msgid "Apply for another role in place of {0}"
+msgstr "Postularse a otro rol en lugar de {0}"
+
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/components/fireflyPath/MoreRoles.tsx
+msgctxt "founding application, changing a sent application's main role"
+msgid "Your answers for that role's own outcomes and commitment start again. The people who review it change with the role."
+msgstr "Sus respuestas sobre los resultados y el compromiso propios de ese rol empiezan de nuevo. Las personas que la revisan cambian con el rol."
+
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: why a notice of this kind matters, kind application_roles_changed"
+msgid "An applicant changed the roles their application is for. Its review now reaches your role, or no longer needs it."
+msgstr "Una persona solicitante cambió los roles de su solicitud. Su revisión ahora llega a su rol, o ya no lo necesita."
+
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: several notices of one kind batched into a line, kind application_roles_changed"
+msgid "{n} applications changed the roles they are for."
+msgstr "{n} solicitudes cambiaron los roles a los que se postulan."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You can change it until it goes to the anchor circle, the roles you applied for too. Your email address stays as it is."
+msgstr "Puede cambiarla hasta que pase al círculo ancla, también los roles a los que se postuló. Su correo electrónico se mantiene como está."
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "{applicant} now applies for {roles}"
+msgstr "{applicant} ahora se postula a {roles}"
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An applicant now applies for {roles}"
+msgstr "Una persona solicitante ahora se postula a {roles}"
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "{applicant} no longer applies for {roles}"
+msgstr "{applicant} ya no se postula a {roles}"
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An applicant no longer applies for {roles}"
+msgstr "Una persona solicitante ya no se postula a {roles}"
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "They changed the roles on their application. Its conversations and the circle's asks now follow the roles it names."
+msgstr "Cambió los roles de su solicitud. Sus conversaciones y las consultas al círculo ahora siguen los roles que nombra."
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "They changed the roles on their application. A conversation already booked or held stays on the record; an open ask for your circle is closed."
+msgstr "Cambió los roles de su solicitud. Una conversación ya agendada o realizada queda en el registro; una consulta abierta a su círculo se cierra."
+
+# needs-native-review: the notices when an application's roles change, 14 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step: the applicant changed the roles they apply for"
+msgid "Roles changed"
+msgstr "Roles cambiados"

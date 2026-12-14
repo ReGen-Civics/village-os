@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { OPEN_WORDS } from "@shared/openProposals";
 import { SETUP, stoneNow } from "@/test/proposeStones";
+import { browserTimeZone } from "@/components/openProposal/RoleCardBridge";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: null }) }));
@@ -128,6 +129,34 @@ describe("changing a sent application on its own form", () => {
     for (const k of ["membership", "lettersYes", "link", "hp"]) expect(sent[k]).toBeUndefined();
     expect(calls.some((c) => c.method === "POST" && (c.url === "/api/open-proposals" || c.url.startsWith("/api/open-proposals?")))).toBe(false);
     expect(document.querySelector("[data-edit-back]")?.getAttribute("href")).toBe(`/application-status/${REF}?token=${TOKEN}`);
+  });
+
+  it("an older card with no time zone stays without one: the browser's zone is never saved as their change", async () => {
+    expect(browserTimeZone()).not.toBe(""); // the guess the form would otherwise fill in
+    const older = own();
+    const { timeZone: _none, ...card } = older.answers.card;
+    window.history.pushState({}, "", `/propose-a-role?edit=${REF}&token=${TOKEN}`);
+    serve({ status: 200, body: { ...older, answers: { ...older.answers, card } } });
+    render(<ProposeARole />);
+    await waitFor(() => expect((screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement).value).toBe("TEST why me"));
+    fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: "TEST a better why" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save my changes" }));
+    expect(await screen.findByText("Your changes are saved")).toBeTruthy();
+    const save = calls.find((c) => c.method === "POST" && c.url.startsWith(`/api/application-status/${REF}/edit`))!;
+    const sent = typeof save.body?.proposal === "string" ? JSON.parse(save.body.proposal) : save.body;
+    expect(sent.card.timeZone).toBe("");
+  });
+
+  it("a card with its own time zone sends that zone back", async () => {
+    window.history.pushState({}, "", `/propose-a-role?edit=${REF}&token=${TOKEN}`);
+    serve({ status: 200, body: own() });
+    render(<ProposeARole />);
+    await waitFor(() => expect((screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement).value).toBe("TEST why me"));
+    fireEvent.click(screen.getByRole("button", { name: "Save my changes" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.startsWith(`/api/application-status/${REF}/edit`))).toBe(true));
+    const save = calls.find((c) => c.method === "POST" && c.url.startsWith(`/api/application-status/${REF}/edit`))!;
+    const sent = typeof save.body?.proposal === "string" ? JSON.parse(save.body.proposal) : save.body;
+    expect(sent.card.timeZone).toBe("America/Costa_Rica");
   });
 
   it("a decided application, or one sent to the anchor circle, says it can no longer change here", async () => {
