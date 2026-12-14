@@ -3,7 +3,7 @@
  * see, and nothing shaped like an address.
  *
  * The hidden-text test, the publish strip and the long-number test moved here from share.ts in v1.2.13, unchanged,
- * so the settings check (checks.ts) and the lots import (lots.ts) run them without importing the share document,
+ * so the settings check in checks.ts and the lot reader in lots.ts run them without importing the share document,
  * which imports the tally, which imports the checks. The name rule itself (`nameVerdict`) stays in share.ts, beside
  * the reader that re-runs it.
  *
