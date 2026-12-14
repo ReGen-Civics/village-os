@@ -144,6 +144,8 @@ import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
 import { onboardingRoleId, welcomesPeople as welcomesPeopleNow, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { readsApplicants } from "../lib/applicantReaders";
+import { carryApplicationPhoto } from "../lib/applicationPhotoToProfile";
+import { whenCharacterAdded } from "../lib/characters";
 import { recordEvent } from "../lib/events";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
@@ -189,6 +191,8 @@ type Deps = Pick<
   postEmail?: (email: OutgoingEmail) => Promise<PostResult>;
   /** The neutral AI note's one model call (server/lib/applicantNote.ts). Absent: the village's own key. A suite hands in a fake. */
   noteAsk?: (system: string, message: string) => Promise<string | null>;
+  /** The uploads volume, where a member's portrait is written (an accepted applicant's photo reaching their profile). */
+  uploadsDir?: string;
   /** The governance module's lifecycle; the roles are its own. */
   governanceLifecycle?: () => string;
   /** The read-side gate (server/index.ts), so Compare can open its quest part alone to a holder of `quest.approve`. */
@@ -1691,7 +1695,12 @@ confirmedAt: p.confirmedAt,
 
   // ── The decision (part B) ─────────────────────────────────────────────────
 
-  registerOpenProposalDecide(app, { ...deps, postEmail, now });
+  // AN ACCEPTED APPLICANT'S PHOTO BECOMES THEIR PROFILE PICTURE, if they have none (the lead, 14 Dec 2026; server/lib/
+  // applicationPhotoToProfile.ts): asked when the application is placed on a member's account, when the invitation brings
+  // them in, and when a member adds a character (one who arrived with none gets it on their first).
+  const photoToProfile = (memberId: string) => carryApplicationPhoto({ getPool, proposalFileDir: deps.proposalFileDir, uploadsDir: deps.uploadsDir, members: deps.members, now }, memberId);
+  whenCharacterAdded(photoToProfile);
+  registerOpenProposalDecide(app, { ...deps, postEmail, now, photoToProfile });
   // Compare proposals side by side (the lead, 20 Nov 2026): the admin desk's readers, read only.
   registerProposalCompare(app, deps);
   // People's votes and comments on the Gate's cards (Rye, 29 Nov 2026): the desk's readers, and nobody on their own application.
@@ -1732,6 +1741,10 @@ confirmedAt: p.confirmedAt,
   });
   // A sign-up through an adopted proposal's invitation finishes the adoption, whichever door it came by.
   whenInvitedArrives(OPEN_INVITE_PREFIX, arrivalFor(decide));
+  // After the place is made: the photo they gave becomes their profile picture, once they have a character to wear it.
+  whenInvitedArrives(OPEN_INVITE_PREFIX, async ({ userId }) => {
+    await photoToProfile(userId);
+  });
   // The sign-up page names the roles and gives back the name and address sent (role audit, 10 Nov 2026).
   whenInviteDescribed(OPEN_INVITE_PREFIX, describeFor(decide));
 }

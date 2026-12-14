@@ -197,6 +197,12 @@ export interface OpenProposalBody {
   socials?: string[];
   /** When the applicant declined to add links or a photo when asked later (shared/applicantPhoto.ts). Only stops the asking; never shown to review. */
   facesDeclined?: FacesDeclined;
+  /**
+   * When the photo was offered to the member's profile on joining (the lead, 14 Dec 2026: "this can move to their
+   * profile"; server/lib/applicationPhotoToProfile.ts), so it is offered once: a portrait the member later removes is
+   * never put back. An ISO time; absent until then.
+   */
+  photoToProfile?: string;
   /** About you (joining lane PR 2): references and the background check are third-party data, for the deciders only, never read by an AI (shared/proposalAbout.ts). */
   references?: ProposalReference[];
   backgroundCheck?: BackgroundCheck;
@@ -310,6 +316,7 @@ export function openBodyOf(raw: unknown): OpenProposalBody {
     ...(applicantPhotoOf(o.photo) ? { photo: applicantPhotoOf(o.photo) as ApplicantPhoto } : {}),
     ...(socialsOf(o.socials).length ? { socials: socialsOf(o.socials) } : {}),
     ...(Object.keys(facesDeclinedOf(o.facesDeclined)).length ? { facesDeclined: facesDeclinedOf(o.facesDeclined) } : {}),
+    ...(typeof o.photoToProfile === "string" && o.photoToProfile ? { photoToProfile: o.photoToProfile.slice(0, 40) } : {}),
     ...(referencesOf(o.references).length ? { references: referencesOf(o.references) } : {}),
     ...(backgroundCheckOf(o.backgroundCheck) ? { backgroundCheck: backgroundCheckOf(o.backgroundCheck) as BackgroundCheck } : {}),
     ...(Object.keys(aboutOf(o.about)).length ? { about: aboutOf(o.about) } : {}),

@@ -416,6 +416,7 @@ export const ANONYMISE_REMOVES = [
   "$.photo",
   "$.socials",
   "$.facesDeclined",
+  "$.photoToProfile",
   "$.aiNotes",
   "$.references",
   "$.backgroundCheck",
@@ -852,6 +853,18 @@ export async function setOpenProposalPhoto(pool: Pool, id: string, photo: { id: 
   } finally {
     conn.release();
   }
+}
+
+/**
+ * Record that an accepted applicant's photo was offered to their profile (server/lib/applicationPhotoToProfile.ts), so
+ * it is offered once. An adopted proposal that is not anonymised; true when it took the mark.
+ */
+export async function markOpenProposalPhotoToProfile(db: Db, id: string, at: Date): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.photoToProfile', ?) WHERE id = ? AND status = 'adopted' AND anonymised_at IS NULL AND JSON_EXTRACT(body_json, '$.photoToProfile') IS NULL",
+    [at.toISOString(), id],
+  );
+  return r.affectedRows > 0;
 }
 
 /** Record that the applicant declined one ask, so the page stops asking. True when the proposal took it. */
