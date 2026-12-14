@@ -81,9 +81,13 @@ export function roomMoney(minor: number, currency: string, locale: string): stri
   const digits = exponentOf(currency);
   // Walk 4 (W29), MEMBER's rule: every figure a person reads is in whole units, rounded down unless it is asked or still
   // needed (`wholeUpMinor`, which the caller applies first). Only the text rounds; the figure handed in keeps its cents.
-  const shown = wholeMinor(minor, currency);
+  const unit = 10 ** digits;
+  // K44 b (the coordinator, 14 Dec 2026): a figure above 0 and under one whole unit shows its cents, so nothing that
+  // counts ever reads 0 ("$0.40", never "$0"). Every other figure is whole, as above.
+  const shown = minor > 0 && minor < unit ? minor : wholeMinor(minor, currency);
+  const places = shown % unit === 0 ? 0 : digits;
   try {
-    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(shown / 10 ** digits);
+    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: places, maximumFractionDigits: places }).format(shown / unit);
   } catch {
     return formatMoney(shown, currency, undefined, locale);
   }
@@ -118,8 +122,11 @@ export function useCrowdpoolWords(currency: string) {
   const locale = i18n.locale || "en";
   const money = (minor: number) =>
     currency ? roomMoney(minor, currency, locale) : t({ message: `${minor} (no currency set yet)`, context: "the Store, Crowdpool: an amount before the campaign has a currency" });
-  /** W29, MEMBER's rule: `money` writes whole units rounded down; `wholeUp`, what is asked or still needed, rounded up. */
-  const wholeUp = (minor: number) => (currency ? money(wholeUpMinor(minor, currency)) : money(minor));
+  /**
+   * W29, MEMBER's rule: `money` writes whole units rounded down; `wholeUp`, what is asked or still needed, rounded up.
+   * K44 b: above 0 and under one unit is exact either way (40 cents still needed reads "$0.40", never "$1").
+   */
+  const wholeUp = (minor: number) => (currency ? money(minor > 0 && minor < 10 ** exponentOf(currency) ? minor : wholeUpMinor(minor, currency)) : money(minor));
   const count = (n: number) => n.toLocaleString(locale);
   /** A calendar day (YYYY-MM-DD, already the village's), written the site's way. */
   const day = (iso: string) => dayText(iso, locale);
