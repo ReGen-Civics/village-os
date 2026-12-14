@@ -461,6 +461,65 @@ async function refusedClear(ctx, who, call, agreement, valueMinor) {
   return { part: part.id, sent: valueMinor, status: r.status, codes: codesOf(r), kept, valueVersion: after.valueVersion };
 }
 
+/**
+ * K41 c and d: whether a delivery's history (FLOW's `earlierMoneyIn`, oldest first) holds exactly these ended records,
+ * each `[money_in id, how it ended]`, in this order. Pure.
+ */
+export function historyHolds(earlier, want) {
+  const got = Array.isArray(earlier) ? earlier : [];
+  return got.length === want.length && want.every(([id, status], i) => got[i]?.id === id && got[i]?.status === status);
+}
+
+/** K41: money_in's own status for a record, read from the scratch schema, waited for up to `ms` when `want` is given. */
+async function moneyInStatus(ctx, id, want = null, ms = 6000) {
+  const until = Date.now() + ms;
+  for (;;) {
+    const rows = id ? await q(ctx, "SELECT status FROM money_in WHERE id = ?", [id]).catch(() => []) : [];
+    const status = rows[0]?.status ?? null;
+    if (want === null || status === want || Date.now() >= until) return status;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
+/** One delivery as the stewards' list serves it (FLOW's `StewardDelivery`). */
+async function deliveryRow(ctx, offerId, deliveryId) {
+  return (await deliveriesOf(ctx, offerId)).list.find((d) => d.id === deliveryId) ?? null;
+}
+
+/**
+ * K41 c and K42: the person's yes to one money_in record of a delivery, given once: only while money_in still waits for
+ * it (`awaiting_holder_yes`), by the fingerprint the person is shown. Returns what happened, for the evidence.
+ */
+async function yesToRecord(ctx, who, offerId, deliveryId, moneyInId, v = ctx.v) {
+  if ((await moneyInStatus(ctx, moneyInId)) !== "awaiting_holder_yes") return { given: false, status: await moneyInStatus(ctx, moneyInId) };
+  const fp = await fingerprintFor(ctx, who, offerId, { id: deliveryId, moneyInId });
+  const r = await caller(v.base, 231)("POST", R.yes(encodeURIComponent(deliveryId)), { fingerprint: fp.fingerprint }, who.token);
+  return { given: true, http: r.status, codes: codesOf(r), shown: fp.shown, status: await moneyInStatus(ctx, moneyInId) };
+}
+
+/**
+ * Whether a served day is `day` (YYYY-MM-DD): written as that day, or a moment the driver shifted by this machine's
+ * offset from a DATE column (a TIMESTAMP read comes back moved by the host's offset), read back on the local calendar.
+ * Pure.
+ */
+export function sameDay(value, day) {
+  const v = String(value ?? "");
+  if (v.startsWith(day)) return true;
+  // A plain day is compared as written: parsed, it would be UTC midnight, and read back here a day early.
+  if (!/T\d/.test(v)) return false;
+  const ms = Date.parse(v);
+  if (!Number.isFinite(ms)) return false;
+  const local = new Date(ms);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}` === day;
+}
+
+/** K43 a: FLOW's read of the money records waiting for the caller's second key, behind cash.pay alone. */
+async function secondKeyWaitsAs(ctx, who, v = ctx.v) {
+  const r = await caller(v.base, 232)("GET", "/api/admin/crowdpool/second-key-waits", undefined, who.token);
+  return { status: r.status, waiting: Array.isArray(r.json?.waiting) ? r.json.waiting : null, text: r.text };
+}
+
 /** The campaign as a signed-in member reads it (the public projection behind the gate). */
 async function publicRead(ctx, token, v = ctx.v) {
   return caller(v.base, 206)("GET", R.village(ctx.slug), undefined, token);
@@ -1451,6 +1510,25 @@ async function journeyD(ctx) {
       return { evidence: { codes: codesOf(r), lot: target.id } };
     });
 
+    // K41 (a): a core part is never agreed at 0, in any state; one worth nothing is taken out with the person.
+    await j.step("agreeing 0 on a core part before acceptance is refused (K41 a)", { expected: "the steward's agreement of 0 for the mixed offer's equipment, a core part still waiting for a value on a sent offer, answers 409 VALUE_ZERO_CORE_PART; the part stays unvalued and no value letter goes out", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts valueWriteRefusal; server/repos/crowdpoolOffers.ts VALUE_NONZERO_CORE", independent: true }, async () => {
+      expect(ctx.offers.mixed, "no mixed offer was sent");
+      const id = encodeURIComponent(ctx.offers.mixed);
+      const offer = (await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer ?? {};
+      const part = (offer.parts ?? []).find((p) => p.id === "e1");
+      expect(offer.state === "submitted" && part && part.addOn == null && part.agreedValueMinor == null, "the equipment is not a core part waiting for a value on a sent offer", { state: offer.state ?? null, addOn: part?.addOn ?? null, agreed: part?.agreedValueMinor ?? null });
+      const before = lettersOf(mailTo(ctx.v.outbox, ctx.people.mixed.email), "value-changed").length;
+      const r = await call("POST", R.admin.agree(id, "e1"), { valueMinor: 0 }, st.token);
+      const now = ((await call("GET", R.admin.offer(id), undefined, st.token)).json?.offer?.parts ?? []).find((p) => p.id === "e1") ?? null;
+      // A 0 that landed is cleared at once (allowed before acceptance), so the shortlist below meets the part as it was.
+      const undone = now?.agreedValueMinor === 0 ? (await call("POST", R.admin.agree(id, "e1"), { valueMinor: null }, st.token)).status : null;
+      const letters = await lettersTo(ctx.v, ctx.people.mixed.email, "value-changed", { atLeast: before + 1, ms: 3000 });
+      expect(r.status === 409 && codesOf(r).includes("VALUE_ZERO_CORE_PART"), "a core part was agreed at 0", { status: r.status, codes: codesOf(r), agreed: now?.agreedValueMinor ?? null, undone });
+      expect(now && now.agreedValueMinor == null, "the refused 0 changed the part", { agreed: now?.agreedValueMinor ?? null });
+      expect(letters.length === before, "a value letter went out for a refused 0", { before, after: letters.length });
+      return { evidence: { status: r.status, codes: codesOf(r), agreed: now?.agreedValueMinor ?? null } };
+    });
+
     await j.step("an offer whose equipment waits for a value stays off the shortlist until the steward agrees one (K19)", { expected: "409 VALUE_NOT_AGREED naming the equipment part; the steward agrees it at what the person stated", route: "POST /api/admin/crowdpool/offers/:id/move; POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts refuseShortlist and the agree route", independent: true }, async () => {
       expect(ctx.offers.mixed, "no mixed offer was sent");
       const r = await move(ctx, ctx.offers.mixed, "shortlisted", {});
@@ -2010,6 +2088,79 @@ async function journeyBAfter(ctx) {
       expect(r.status < 300, "the person's yes was refused", { status: r.status, codes: codesOf(r) });
       return { evidence: r.json };
     });
+    // K43 (a): in a two-key village the cash key holder, who is no steward, reads what waits for her second key.
+    await j.step("a cash key holder who is no steward reads the record waiting for her second key (K43 a)", { expected: "the first instalment's record, the person's yes given, waits for its second key; Tess (cash.pay, no crowdpool.manage: the stewards' board answers her 401 or 403) reads FLOW's list and finds it: the delivery and record, Mira Mixed as the person, Sol Steward as who recorded it, the amount, currency and arrival day; no fingerprint anywhere; every record listed waits for its sign-off in money_in; Sol, a steward without cash.pay, is refused the list 403", route: "GET /api/admin/crowdpool/second-key-waits", lane: "FLOW", file: "server/routes/crowdpoolDeliveries.ts second-key-waits; server/lib/crowdpoolDelivery.ts secondKeyWaits", independent: true }, async () => {
+      const d = ctx.b.cashDelivery;
+      expect(d?.moneyInId, "the first instalment has no money_in record, so nothing waits for a second key", d ?? null);
+      const status = await moneyInStatus(ctx, d.moneyInId);
+      expect(status === "awaiting_signoff", "the first instalment's record is not waiting for its second key", { status });
+      const boardAsTess = (await call("GET", R.admin.board(encodeURIComponent(ctx.v.campaign.id)), undefined, ctx.people.signer.token)).status;
+      expect(boardAsTess === 401 || boardAsTess === 403, "Tess holds crowdpool.manage, so a cash key holder who is no steward cannot be shown", { boardAsTess });
+      const asSol = await secondKeyWaitsAs(ctx, steward);
+      const tess = await secondKeyWaitsAs(ctx, ctx.people.signer);
+      expect(tess.status === 200 && tess.waiting, "the cash key holder could not read what waits for her second key", { status: tess.status, body: tess.text.slice(0, 200) });
+      const entry = tess.waiting.find((w) => w.moneyInId === d.moneyInId) ?? null;
+      const currency = ctx.v.settings?.currency ?? "USD";
+      expect(entry && entry.deliveryId === d.id, "the record waiting for her second key is not in the cash key holder's list", { waiting: tess.waiting.map((w) => ({ deliveryId: w.deliveryId, moneyInId: w.moneyInId })), want: { deliveryId: d.id, moneyInId: d.moneyInId } });
+      expect(entry.person === who.name && entry.recordedByName === steward.name && entry.amountMinor === ctx.b.cashMinor / 2 && String(entry.currency).toUpperCase() === currency.toUpperCase() && sameDay(entry.receivedOn, arrived), "the list does not say who pays, who recorded it, how much or when it arrived", { entry, want: { person: who.name, recordedByName: steward.name, amountMinor: ctx.b.cashMinor / 2, currency, receivedOn: arrived } });
+      const fp = ctx.b.fingerprint ?? null;
+      expect(!/fingerprint/i.test(tess.text) && !(fp && tess.text.includes(fp)), "the cash key holder's list carries the person's fingerprint (E1)", { keys: Object.keys(entry) });
+      const notWaiting = [];
+      for (const w of tess.waiting) if ((await moneyInStatus(ctx, w.moneyInId)) !== "awaiting_signoff") notWaiting.push(w.moneyInId);
+      expect(!notWaiting.length, "the list holds a record that does not wait for its sign-off", { notWaiting });
+      expect(asSol.status === 403, "a steward without cash.pay could read the cash key holder's list", { status: asSol.status });
+      return { evidence: { boardAsTess, sol: asSol.status, listed: tess.waiting.length, entry } };
+    });
+
+    // K43 (b): the same wait as a page. The cash key holder's Crowdpool room is the second key's door and nothing else;
+    // the steward's room is the room it was. Each in their own browser, signed in as themselves.
+    {
+      const tj = journey(ctx, "B", "signer");
+      try {
+        await tj.open();
+        await tj.step("the cash key holder opens the Crowdpool room and sees only what waits for her second key, Mira's record among it (K43 b)", { expected: "Tess opens the Store's Crowdpool room: 'Waiting for your second key' with a card for the first instalment naming Mira Mixed, Sol Steward as recorder and the amount, with 'Give the second key' and 'Decline the money' on it; no stewards' board", surface: "room /admin store crowdpool, as a cash key holder", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolSecondKey.tsx (data-crowdpool-second-key-door, -wait, -give, -decline)", shot: true, independent: true }, async (page) => {
+          const d = ctx.b.cashDelivery;
+          const status = d?.moneyInId ? await moneyInStatus(ctx, d.moneyInId) : null;
+          expect(status === "awaiting_signoff", "the first instalment's record is not waiting for its second key", { status });
+          await tj.goto(PAGES.room);
+          const door = page.locator("[data-crowdpool-second-key-door]").first();
+          await door.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+          const card = page.locator(`[data-crowdpool-second-key-wait="${d.id}"]`).first();
+          await card.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+          const roomText = squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300);
+          expect((await door.count()) > 0, "the cash key holder's room shows no 'Waiting for your second key'", roomText);
+          const text = (await card.count()) ? squash(await card.innerText().catch(() => "")) : "";
+          expect(text !== "", "Mira's record is not in the cash key holder's view", { listed: await door.getAttribute("data-crowdpool-second-key-door").catch(() => null), roomText });
+          await card.scrollIntoViewIfNeeded().catch(() => {});
+          const currency = ctx.v.settings?.currency ?? "USD";
+          expect(text.includes(who.name) && text.includes(steward.name) && showsWhole(text, ctx.b.cashMinor / 2, currency, "down"), "the card does not name the person, who recorded it and the amount", { text: text.slice(0, 300), want: { person: who.name, recordedBy: steward.name, amount: wholeMoney(ctx.b.cashMinor / 2, currency) } });
+          const give = await card.locator(`[data-crowdpool-second-key-give="${d.id}"]`).count();
+          const decline = await card.locator(`[data-crowdpool-second-key-decline="${d.id}"]`).count();
+          expect(give > 0 && decline > 0, "the card offers no 'Give the second key' or 'Decline the money'", { give, decline });
+          const board = await page.locator("[data-crowdpool-board]").count();
+          expect(board === 0, "the cash key holder sees the stewards' board as well", { board });
+          return { evidence: { listed: await door.getAttribute("data-crowdpool-second-key-door").catch(() => null), card: text.slice(0, 200) } };
+        });
+      } finally {
+        await tj.close();
+      }
+      const sj = journey(ctx, "B", "steward");
+      try {
+        await sj.open();
+        await sj.step("the steward still sees the full Crowdpool room, not the second key's door (K43 b)", { expected: "Sol opens the Store's Crowdpool room and it draws the stewards' board, with no 'Waiting for your second key'", surface: "room /admin store crowdpool, as a steward", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolRoom.tsx (the second key's door only when the campaign read is refused)", shot: true, independent: true }, async (page) => {
+          await sj.goto(PAGES.room);
+          const boardEl = page.locator("[data-crowdpool-board]").first();
+          await boardEl.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+          const board = await boardEl.isVisible().catch(() => false);
+          const door = await page.locator("[data-crowdpool-second-key-door]").count();
+          expect(board && door === 0, "the steward's room is not the full room", { board, door, roomText: squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300) });
+          return { evidence: { board, door } };
+        });
+      } finally {
+        await sj.close();
+      }
+    }
+
     await j.step("the second key from another holder issues whole units for the cash at the rate (R24, R33, R35 on)", { expected: `units up by exactly ${ctx.b.cashMinor / 2 / 100} at ${ctx.v.settings?.tokensPerUnit ?? 1} per unit, source crowdpool_cash`, route: "POST /api/admin/crowdpool/deliveries/:id/second-key" }, async () => {
       const key = await secondKeyAs(ctx, ctx.b.cashDelivery.id);
       ctx.b.secondKey = key;
@@ -2033,6 +2184,15 @@ async function journeyBAfter(ctx) {
       expect(key, "the second key was never pressed");
       expect(!key.fallback && key.honest.status < 300, "the cash.pay holder was turned away from the second key (the walk then seated her as a steward to go on)", { honest: key.honest, fallback: key.fallback });
       return { evidence: { honest: key.honest } };
+    });
+
+    await j.step("once she gives the second key, the record leaves the cash key holder's list (K43 a)", { expected: "after Tess's second key on the first instalment, FLOW's list no longer holds its record", route: "GET /api/admin/crowdpool/second-key-waits", lane: "FLOW", file: "server/lib/crowdpoolDelivery.ts secondKeyWaits (awaiting_signoff only)", independent: true }, async () => {
+      const d = ctx.b.cashDelivery;
+      expect(d?.moneyInId && ctx.b.secondKey?.r?.status < 300, "the second key was never given, so the record cannot be shown leaving the list", { moneyInId: d?.moneyInId ?? null, secondKey: ctx.b.secondKey?.r?.status ?? null });
+      const tess = await secondKeyWaitsAs(ctx, ctx.people.signer);
+      expect(tess.status === 200 && tess.waiting, "the cash key holder could not read her list", { status: tess.status });
+      expect(!tess.waiting.some((w) => w.moneyInId === d.moneyInId), "a record that had its second key still waits in the cash key holder's list", { moneyIn: await moneyInStatus(ctx, d.moneyInId) });
+      return { evidence: { listed: tess.waiting.length, moneyIn: await moneyInStatus(ctx, d.moneyInId) } };
     });
 
     await j.step("the arrival day is kept apart from the issue moment (K8)", { expected: `money_in.received_on = ${arrived}; the ledger row's time is when it issued`, route: "money_in received_on; token_ledger at", independent: true }, async () => {
@@ -2088,6 +2248,140 @@ async function journeyBAfter(ctx) {
       return { evidence: { waiting: "LEASE_UNITS_SHORT", lotId, held, needUnits } };
     });
 
+    // K41 (d), then (c), on the second cash instalment: the person's "not mine" on a fresh record, the delivery recorded
+    // again, a sign-off holder's decline of that record, recorded once more, and the third record issues once.
+    const cash2 = () => (ctx.b.deliveries ?? []).find((x) => x.kind === "cash" && x.id !== ctx.b.cashDelivery?.id) ?? null;
+    const secondArrived = civil(Date.now() - DAY);
+    await j.step("the person says 'This is not my payment' on a fresh record, on the status page (K41 d)", { expected: "the steward records the second cash instalment; beside the person's yes on their status page stands 'This is not my payment'; pressed and sent, money_in reads the record disowned and the page no longer asks the person's yes for it", surface: "page /crowdpool/offer status", lane: "MEMBER", file: "client/src/components/crowdpool/NotMineDoor.tsx (data-not-mine, data-not-mine-send); ECON server/routes/crowdpoolMoneyIn.ts POST /api/crowdpool/money-in/not-mine", shot: true, independent: true }, async (page) => {
+      const d = cash2();
+      expect(d, "no second cash instalment to record", { kinds: (ctx.b.deliveries ?? []).map((x) => x.kind) });
+      ctx.b.k41 = { delivery: d.id, units0: await unitsOf() };
+      const rec = await call("POST", R.admin.delivery(encodeURIComponent(d.id), "confirm"), { receivedOn: secondArrived, channel: "bank" }, steward.token);
+      ctx.b.k41.first = (await deliveryRow(ctx, ctx.offers.mixed, d.id))?.moneyInId ?? null;
+      expect(rec.status < 300 && ctx.b.k41.first, "the steward could not record the second instalment", { status: rec.status, codes: codesOf(rec), moneyInId: ctx.b.k41.first });
+      await j.goto(PAGES.status(ctx.offers.mixed));
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+      const row = page.locator(`[data-delivery="${d.id}"]`).first();
+      const door = row.locator("[data-not-mine]").first();
+      await door.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+      const asked = (await row.locator("[data-money-in-yes]").count()) > 0;
+      expect(asked && (await door.count()) > 0, "no 'This is not my payment' beside the person's yes on the fresh record", { asked, main: squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300) });
+      await door.scrollIntoViewIfNeeded().catch(() => {});
+      await door.click();
+      const send = row.locator("[data-not-mine-send]").first();
+      await send.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+      expect((await send.count()) > 0, "the door asked nothing and offered no way to send");
+      await row.locator("[data-not-mine-reason]").first().fill("Not my payment (walk K41 d, TEST DATA)").catch(() => {});
+      await send.click();
+      const status = await moneyInStatus(ctx, ctx.b.k41.first, "disowned");
+      await j.goto(PAGES.status(ctx.offers.mixed));
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+      const stillAsked = await page.locator(`[data-delivery="${d.id}"] [data-money-in-yes]`).count();
+      expect(status === "disowned", "money_in does not read the record disowned after the person sent 'not mine'", { status, record: ctx.b.k41.first });
+      expect(stillAsked === 0, "the page still asks the person's yes for a record they disowned", { stillAsked });
+      return { evidence: { delivery: d.id, record: ctx.b.k41.first, status } };
+    });
+
+    await j.step("a disowned record's delivery is recorded again, the disowned record kept in its history (K41 d)", { expected: "the steward records the instalment again: a new money_in record, and the stewards' list keeps the disowned one in earlierMoneyIn", route: "POST /api/admin/crowdpool/deliveries/:id/confirm; GET /api/admin/crowdpool/campaigns/:id/deliveries", lane: "FLOW", file: "server/lib/crowdpoolDelivery.ts mayRecordAgain, reopenDelivery; server/repos/flowStore.ts earlierMoneyIn", independent: true }, async () => {
+      const k = ctx.b.k41;
+      expect(k?.first, "the instalment was never recorded, so nothing was disowned");
+      // When the page did not disown it, the person's own door through ECON's route does, so recording again is still walked.
+      let byRoute = null;
+      if ((await moneyInStatus(ctx, k.first)) !== "disowned") {
+        const fp = await fingerprintFor(ctx, who, ctx.offers.mixed, { id: k.delivery, moneyInId: k.first });
+        const r = await call("POST", "/api/crowdpool/money-in/not-mine", { fingerprint: fp.fingerprint, reason: "Not my payment (walk K41 d, TEST DATA)" }, who.token);
+        byRoute = { status: r.status, codes: codesOf(r), shown: fp.shown };
+      }
+      const ended = await moneyInStatus(ctx, k.first, "disowned");
+      expect(ended === "disowned", "the record is not disowned, so recording it again cannot be shown", { status: ended, byRoute });
+      const again = await call("POST", R.admin.delivery(encodeURIComponent(k.delivery), "confirm"), { receivedOn: secondArrived, channel: "bank" }, steward.token);
+      const row = await deliveryRow(ctx, ctx.offers.mixed, k.delivery);
+      k.second = row?.moneyInId && row.moneyInId !== k.first ? row.moneyInId : null;
+      expect(again.status < 300 && k.second, "the delivery could not be recorded again after its record was disowned", { status: again.status, codes: codesOf(again), moneyInId: row?.moneyInId ?? null, first: k.first });
+      expect(historyHolds(row.earlierMoneyIn, [[k.first, "disowned"]]), "the disowned record is not kept in the delivery's history", { earlierMoneyIn: row.earlierMoneyIn ?? null });
+      return { evidence: { first: k.first, second: k.second, earlierMoneyIn: row.earlierMoneyIn, byRoute } };
+    });
+
+    // K43 (a): a record waits in the cash key holder's list only once the person has said yes.
+    await j.step("a record still waiting for the person's yes is not in the cash key holder's list; after the yes it is (K43 a)", { expected: "the instalment's record made after the disown waits for Mira's yes and is not in Tess's list; once Mira says yes it waits for its second key and the list holds it, by its delivery", route: "GET /api/admin/crowdpool/second-key-waits; POST /api/crowdpool/deliveries/:id/yes", lane: "FLOW", file: "server/lib/crowdpoolDelivery.ts secondKeyWaits (awaiting_signoff only)", independent: true }, async () => {
+      const k = ctx.b.k41;
+      expect(k?.second, "the instalment was not recorded again after the disown, so there is no fresh record to look for");
+      const before = await moneyInStatus(ctx, k.second);
+      expect(before === "awaiting_holder_yes", "the record is not waiting for the person's yes, so the list cannot be shown leaving it out", { status: before });
+      const early = await secondKeyWaitsAs(ctx, ctx.people.signer);
+      const yes = await yesToRecord(ctx, who, ctx.offers.mixed, k.delivery, k.second);
+      const late = await secondKeyWaitsAs(ctx, ctx.people.signer);
+      expect(early.status === 200 && early.waiting && !early.waiting.some((w) => w.moneyInId === k.second), "a record still waiting for the person's yes is in the cash key holder's list", { status: early.status, listed: early.waiting?.map((w) => w.moneyInId) ?? null });
+      expect(yes.status === "awaiting_signoff", "the person's yes did not bring the record to its second key", yes);
+      const entry = late.waiting?.find((w) => w.moneyInId === k.second) ?? null;
+      expect(entry && entry.deliveryId === k.delivery, "after the person's yes the record is not in the cash key holder's list", { listed: late.waiting?.map((w) => ({ deliveryId: w.deliveryId, moneyInId: w.moneyInId })) ?? null });
+      return { evidence: { before, after: yes.status, entry } };
+    });
+
+    // K42: declining a money_in record is the second key's "no": cash.pay, never the recorder, never the person it pays,
+    // and no crowdpool.manage on top. Sol recorded the instalment and holds no cash.pay; Tess holds cash.pay alone.
+    const declineRoute = (id) => `/api/admin/crowdpool/money-in/${encodeURIComponent(id)}/decline`;
+    await j.step("the recorder, who holds no cash.pay, may not decline the record (K42)", { expected: "with the record made after the disown waiting for its second key (the person's yes given), Sol, who recorded it and holds crowdpool.manage but not cash.pay, presses decline: the gate refuses him 403 forbidden (ECON 4a70ca40: the decline asks cash.pay, never crowdpool.manage), and the record still waits for its second key", route: "POST /api/admin/crowdpool/money-in/:id/decline", lane: "ECON", file: "server/routes/crowdpoolMoneyIn.ts decline (steward(req, res, SIGNOFF))", independent: true }, async () => {
+      const k = ctx.b.k41;
+      expect(k?.second, "the instalment was not recorded again after the disown, so there is no record to decline");
+      const yes = await yesToRecord(ctx, who, ctx.offers.mixed, k.delivery, k.second);
+      const before = await moneyInStatus(ctx, k.second);
+      expect(before === "awaiting_signoff", "the record is not waiting for its second key, so a decline cannot be shown", { status: before, yes });
+      const r = await call("POST", declineRoute(k.second), { reason: "Declined by its recorder (walk K42, TEST DATA)." }, steward.token);
+      const after = await moneyInStatus(ctx, k.second);
+      expect(after === "awaiting_signoff", "the recorder's press moved the record", { status: r.status, body: r.json ?? r.text.slice(0, 160), moneyIn: after });
+      expect(r.status === 403 && codesOf(r).includes("forbidden"), "the recorder, without cash.pay, was not refused at the gate (403 forbidden)", { status: r.status, codes: codesOf(r), body: r.json ?? r.text.slice(0, 160) });
+      return { evidence: { status: r.status, refusal: r.json?.error ?? r.json?.code ?? null, moneyIn: after, yes } };
+    });
+
+    await j.step("the cash key holder declines the record as herself, no steward (K42)", { expected: "Tess, who holds cash.pay and not crowdpool.manage (the stewards' board answers her 401 or 403), declines the waiting record with a reason, and money_in reads it declined", route: "POST /api/admin/crowdpool/money-in/:id/decline", lane: "ECON", file: "server/routes/crowdpoolMoneyIn.ts decline (K42: the second key's power, no crowdpool.manage)", independent: true }, async () => {
+      const k = ctx.b.k41;
+      expect(k?.second, "the instalment was not recorded again after the disown, so there is no record to decline");
+      const yes = await yesToRecord(ctx, who, ctx.offers.mixed, k.delivery, k.second);
+      const before = await moneyInStatus(ctx, k.second);
+      expect(before === "awaiting_signoff", "the record is not waiting for its second key, so a decline cannot be shown", { status: before, yes });
+      const boardAsTess = (await call("GET", R.admin.board(encodeURIComponent(ctx.v.campaign.id)), undefined, ctx.people.signer.token)).status;
+      expect(boardAsTess === 401 || boardAsTess === 403, "Tess holds crowdpool.manage, so a decline without it cannot be shown", { boardAsTess });
+      const r = await call("POST", declineRoute(k.second), { reason: "The bank returned it (walk K41 c, TEST DATA)." }, ctx.people.signer.token);
+      const declined = await moneyInStatus(ctx, k.second, "declined");
+      expect(r.status < 300 && declined === "declined", "the cash key holder could not decline the record as herself", { status: r.status, body: r.json ?? r.text.slice(0, 160), moneyIn: declined });
+      return { evidence: { status: r.status, moneyIn: declined, boardAsTess } };
+    });
+
+    await j.step("a declined record's delivery is recorded again, and the new record issues once (K41 c)", { expected: "after the cash key holder's decline, the steward records the instalment again; the person says yes and the second key lands; the units rise by exactly the instalment at the rate, once, a second issue press adding nothing; earlierMoneyIn holds the disowned record, then the declined one", route: "POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key,issue}; POST /api/crowdpool/deliveries/:id/yes", lane: "FLOW", file: "server/lib/crowdpoolDelivery.ts mayRecordAgain, reopenDelivery; server/repos/flowStore.ts earlierMoneyIn", independent: true }, async () => {
+      const k = ctx.b.k41;
+      expect(k?.second && (await moneyInStatus(ctx, k.second)) === "declined", "the record made after the disown was not declined, so recording again after a decline cannot be shown", { record: k?.second ?? null, status: k?.second ? await moneyInStatus(ctx, k.second) : null });
+      // K43 a: a declined record waits for no second key.
+      const waits = await secondKeyWaitsAs(ctx, ctx.people.signer);
+      expect(waits.status === 200 && waits.waiting && !waits.waiting.some((w) => w.moneyInId === k.second), "the declined record still waits in the cash key holder's list", { status: waits.status, listed: waits.waiting?.map((w) => w.moneyInId) ?? null });
+      const id = encodeURIComponent(k.delivery);
+      const unitsBefore = await unitsOf();
+      const again = await call("POST", R.admin.delivery(id, "confirm"), { receivedOn: secondArrived, channel: "bank" }, steward.token);
+      const row = await deliveryRow(ctx, ctx.offers.mixed, k.delivery);
+      k.third = row?.moneyInId && ![k.first, k.second].includes(row.moneyInId) ? row.moneyInId : null;
+      expect(again.status < 300 && k.third, "the delivery could not be recorded again after its record was declined", { status: again.status, codes: codesOf(again), moneyInId: row?.moneyInId ?? null });
+      const fp3 = await fingerprintFor(ctx, who, ctx.offers.mixed, { id: k.delivery, moneyInId: k.third });
+      const yes3 = await call("POST", R.yes(id), { fingerprint: fp3.fingerprint }, who.token);
+      expect(yes3.status < 300, "the person's yes to the third record was refused", { status: yes3.status, codes: codesOf(yes3) });
+      const key = await secondKeyAs(ctx, k.delivery);
+      expect(key.r.status < 300, "the second key on the third record was refused", { status: key.r.status, codes: codesOf(key.r), honest: key.honest, fallback: key.fallback });
+      const want = (ctx.b.cashMinor / 2 / 100) * (ctx.v.settings?.tokensPerUnit ?? 1);
+      let issued = await unitsOf();
+      let pressedIssue = false;
+      if (Number(issued) - Number(unitsBefore) !== want) {
+        await call("POST", R.admin.delivery(id, "issue"), {}, steward.token);
+        pressedIssue = true;
+        issued = await unitsOf();
+      }
+      const extra = await call("POST", R.admin.delivery(id, "issue"), {}, steward.token);
+      const after = await unitsOf();
+      const last = await deliveryRow(ctx, ctx.offers.mixed, k.delivery);
+      expect(Number(unitsBefore) === Number(k.units0), "a disowned or declined record issued units", { units0: k.units0, beforeThird: unitsBefore });
+      expect(Number(issued) - Number(unitsBefore) === want && Number(after) === Number(issued), "the record made after the decline did not issue exactly once", { before: unitsBefore, afterKey: issued, afterSecondIssuePress: after, want, pressedIssue, extraPress: extra.status });
+      expect(historyHolds(last?.earlierMoneyIn, [[k.first, "disowned"], [k.second, "declined"]]), "the delivery's history does not keep both ended records, in order", { earlierMoneyIn: last?.earlierMoneyIn ?? null });
+      return { evidence: { records: [k.first, k.second, k.third], third: await moneyInStatus(ctx, k.third), units: { before: unitsBefore, after }, earlierMoneyIn: last.earlierMoneyIn } };
+    });
+
     // K35 (b) and FLOW's add-on letter (5eae769b): last in B, so the added part never changes the deliveries B counted.
     const addOn = { id: "e2", minor: 500_000 };
     const addOnPart = async () => ((await call("GET", R.admin.offer(encodeURIComponent(ctx.offers.mixed)), undefined, ctx.people.steward.token)).json?.offer?.parts ?? []).find((p) => p.id === addOn.id) ?? null;
@@ -2099,6 +2393,19 @@ async function journeyBAfter(ctx) {
       const part = await addOnPart();
       expect(r.status === 409 && codesOf(r).includes("VALUE_NOT_AGREED") && part?.addOn === "pending", "an add-on with no agreed value was accepted", { status: r.status, codes: codesOf(r), addOn: part?.addOn ?? null, agreed: part?.agreedValueMinor ?? null });
       return { evidence: { status: r.status, codes: codesOf(r) } };
+    });
+
+    // K41 (a): an add-on may be valued 0 while it waits; it is then declined, never accepted at 0.
+    await j.step("an add-on valued 0 waits, and is never accepted at 0 (K41 a)", { expected: "the steward values the waiting add-on at 0, which it may while it waits; accepting it then answers 409 VALUE_ZERO_ADD_ON and it stays pending", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts addOnAcceptRefusal (VALUE_ZERO_ADD_ON)", independent: true }, async () => {
+      expect(ctx.b.addOn, "no add-on was made, so none can be valued at 0");
+      const id = encodeURIComponent(ctx.offers.mixed);
+      const zero = await call("POST", R.admin.agree(id, addOn.id), { valueMinor: 0 }, ctx.people.steward.token);
+      const valued = await addOnPart();
+      expect(zero.status < 300 && valued?.addOn === "pending" && valued?.agreedValueMinor === 0, "the waiting add-on could not be valued at 0, so accepting it at 0 cannot be shown", { status: zero.status, codes: codesOf(zero), addOn: valued?.addOn ?? null, agreed: valued?.agreedValueMinor ?? null });
+      const r = await call("POST", R.admin.agree(id, addOn.id), { addOn: "accepted" }, ctx.people.steward.token);
+      const part = await addOnPart();
+      expect(r.status === 409 && codesOf(r).includes("VALUE_ZERO_ADD_ON") && part?.addOn === "pending", "an add-on valued 0 was accepted, or refused for another reason", { status: r.status, codes: codesOf(r), addOn: part?.addOn ?? null, agreed: part?.agreedValueMinor ?? null });
+      return { evidence: { valuedAt: valued.agreedValueMinor, status: r.status, codes: codesOf(r), addOn: part.addOn } };
     });
 
     await j.step("valued, the add-on is accepted and the person gets a letter about it (K35 b, FLOW 5eae769b)", { expected: "the steward agrees its value at the figure stated, accepts it, the part reads accepted, and a crowdpool.add-on-answered letter reaches the person", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "FLOW", file: "server/lib/crowdpoolMail.ts add-on-answered (5eae769b); ENGINE's add-on-answered act" }, async () => {

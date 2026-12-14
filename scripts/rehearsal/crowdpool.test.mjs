@@ -510,6 +510,28 @@ test("the outbox keeps the key the server sent each letter under, beside its ori
   assert.deepEqual(await sourceOf({ body: {} }, null), { origin: "letter", letterKey: null });
 });
 
+test("K41 c and d: a delivery's history holds exactly the ended records, in the order they ended", async () => {
+  const { historyHolds } = await import("./crowdpool-walk.mjs");
+  const earlier = [{ id: "mi-1", status: "disowned", recordedBy: "u-sol" }, { id: "mi-2", status: "declined", recordedBy: "u-sol" }];
+  assert.equal(historyHolds(earlier, [["mi-1", "disowned"], ["mi-2", "declined"]]), true);
+  assert.equal(historyHolds(earlier, [["mi-2", "declined"], ["mi-1", "disowned"]]), false, "the order is the order they ended");
+  assert.equal(historyHolds(earlier, [["mi-1", "disowned"]]), false, "a record more than asked for");
+  assert.equal(historyHolds(earlier.slice(0, 1), [["mi-1", "declined"]]), false, "ended another way");
+  assert.equal(historyHolds(undefined, []), true, "no history when nothing was recorded again");
+  assert.equal(historyHolds(null, [["mi-1", "disowned"]]), false);
+});
+
+test("a served day matches by its calendar day, written plain or as a moment from a DATE column", async () => {
+  const { sameDay } = await import("./crowdpool-walk.mjs");
+  assert.equal(sameDay("2026-12-12", "2026-12-12"), true);
+  assert.equal(sameDay("2026-12-12T00:00:00.000Z", "2026-12-12"), true);
+  const local = new Date(2026, 11, 12);
+  assert.equal(sameDay(local.toISOString(), "2026-12-12"), true, "local midnight sent as UTC, as the driver does");
+  assert.equal(sameDay("2026-12-13", "2026-12-12"), false);
+  assert.equal(sameDay(null, "2026-12-12"), false);
+  assert.equal(sameDay("not a day", "2026-12-12"), false);
+});
+
 test("K36 a raises a minimum one whole unit past what the accepted offer brings, and says nothing without a check", async () => {
   const { minimumAbove } = await import("./crowdpool-walk.mjs");
   assert.equal(minimumAbove({ valueMinor: 22_591_300, heldMinor: 900_000 }), 23_491_400);
