@@ -216,7 +216,7 @@ export function needFill(needs: readonly CampaignNeed[], offers: readonly Offer[
 export interface LotCandidate {
   offerId: string;
   categoryId: string;
-  /** Ranked, first choice first. */
+  /** Ranked, first choice first. Empty: the offer named its category and ranked no lot (K33). */
   preferredLotIds: readonly string[];
   /** When the offer was first sent passing its checks; null sorts last. */
   committedAt: string | null;
@@ -225,9 +225,15 @@ export interface LotCandidate {
 }
 
 export interface LotAssignmentPlan {
-  /** Each candidate given a lot, with the rank of the preference it got. */
+  /**
+   * Each candidate given a lot, with the rank of the preference it got: 1 for a first choice. 0 for an offer that
+   * ranked no lot and was given its category's first free lot within its reach (K33, v1.2.12).
+   */
   assigned: Array<{ offerId: string; lotId: string; rank: number }>;
-  /** Candidates none of whose ranked lots was free and within reach: a steward assigns these, or waitlists them. */
+  /**
+   * Candidates none of whose ranked lots was free and within reach, and candidates that ranked none when no lot of
+   * their category was left free within their reach: a steward assigns these, or waitlists them.
+   */
   unassigned: string[];
 }
 
@@ -242,29 +248,47 @@ function commitOrder(a: string | null, b: string | null): number {
  * its category and within its reach; then the next, and so on. `takenLotIds` are lots already held (by an offer a
  * lot was assigned to, or by the investor path). Never by a lot it cannot reach: a lot whose minimum is above
  * what the offer brings is passed over, since giving it would refuse the offer at its own lot.
+ *
+ * K33 (v1.2.12): an offer that names its category and ranks no lot is placed after every ranked offer, in the same
+ * commit order, and gets the first lot of its category, in the campaign's own lot order, that is still free and
+ * within its reach (rank 0). Ranking a lot is how a person asks for one; naming only a category accepts any of them.
  */
 export function assignLotsFirstCome(candidates: readonly LotCandidate[], settings: CampaignSettings, takenLotIds: readonly string[]): LotAssignmentPlan {
-  const lots = new Map(liveLots(settings).map((l) => [l.id, l]));
+  const live = liveLots(settings);
+  const lots = new Map(live.map((l) => [l.id, l]));
   const taken = new Set(takenLotIds);
   const plan: LotAssignmentPlan = { assigned: [], unassigned: [] };
   const order = [...candidates].sort((a, b) => commitOrder(a.committedAt, b.committedAt) || a.offerId.localeCompare(b.offerId));
-  for (const c of order) {
-    let lotId: string | null = null;
-    let rank = 0;
-    for (let i = 0; i < c.preferredLotIds.length && lotId === null; i++) {
-      const id = c.preferredLotIds[i]!;
-      const lot = lots.get(id);
-      if (!lot || lot.categoryId !== c.categoryId || taken.has(id)) continue;
-      const min = lotMinimumMinor(lot, settings.categories);
-      if (min === null || c.reachMinor < min) continue;
-      lotId = id;
-      rank = i + 1;
-    }
+  const reachable = (lot: (typeof live)[number], c: LotCandidate): boolean => {
+    if (lot.categoryId !== c.categoryId || taken.has(lot.id)) return false;
+    const min = lotMinimumMinor(lot, settings.categories);
+    return min !== null && c.reachMinor >= min;
+  };
+  const give = (c: LotCandidate, lotId: string | null, rank: number): void => {
     if (lotId === null) plan.unassigned.push(c.offerId);
     else {
       taken.add(lotId);
       plan.assigned.push({ offerId: c.offerId, lotId, rank });
     }
+  };
+  // The ranked offers first: each its highest-ranked lot still free and within reach.
+  for (const c of order) {
+    if (c.preferredLotIds.length === 0) continue;
+    let lotId: string | null = null;
+    let rank = 0;
+    for (let i = 0; i < c.preferredLotIds.length && lotId === null; i++) {
+      const id = c.preferredLotIds[i]!;
+      const lot = lots.get(id);
+      if (!lot || !reachable(lot, c)) continue;
+      lotId = id;
+      rank = i + 1;
+    }
+    give(c, lotId, rank);
+  }
+  // Then the offers that ranked none (K33): each its category's first lot still free and within reach.
+  for (const c of order) {
+    if (c.preferredLotIds.length !== 0) continue;
+    give(c, live.find((l) => reachable(l, c))?.id ?? null, 0);
   }
   return plan;
 }
