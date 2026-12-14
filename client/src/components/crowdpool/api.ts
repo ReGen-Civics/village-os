@@ -42,6 +42,7 @@ import {
   type ShareDocShared,
   type ShareLot,
   type ShareNeed,
+  type ShortlistVerdict,
   type ValueTable,
 } from "@shared/crowdpool";
 import type { PayCeiling } from "@shared/roleCardSections";
@@ -113,6 +114,12 @@ export interface EngineOffer {
    * without it answers 400 `BAD_BODY` on the field `valueVersion`.
    */
   valueVersion?: string | null;
+  /**
+   * K36 a (ENGINE 9546d8fe): the contract's `shortlistCheck` on the offer as it stands, while it is accepted (null in
+   * every other state): the same verdict the yes answers. Its lists are named `holders` and `parts`, as the admin
+   * routes answer them. Read through `confirmCheckFromEngine`.
+   */
+  confirmCheck?: unknown;
   /** Only on the submit answer: the private status link's token, handed back once. */
   statusToken?: string;
   /** Asked of FLOW; used when present. */
@@ -358,6 +365,8 @@ export interface OfferRead {
   agreement: { id: string; version: string; hash: string; url: string | null } | null;
   /** K35 a: the value version of the offer this read shows, sent back with the confirm; null when ENGINE serves none. */
   valueVersion: string | null;
+  /** K36 a: ENGINE's verdict on the yes, in the contract's own shape; null when it serves none (or not accepted). */
+  confirmCheck: ShortlistVerdict | null;
   waitlistPosition: number | null;
   reason: string | null;
   /** The stewards' one real alternative, with a decline (research REC-27). */
@@ -576,6 +585,7 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
       acceptedAt: v.state.acceptedAt,
       agreement,
       valueVersion: typeof v.valueVersion === "string" ? v.valueVersion : null,
+      confirmCheck: confirmCheckFromEngine(v.confirmCheck),
       waitlistPosition: v.state.waitlistPosition,
       reason: v.state.reason,
       alternative: v.state.alternative,
@@ -596,6 +606,34 @@ export interface SavedOffer {
   /** K16: who has confirmed their address, as the server says after this save. */
   holderVerified: Record<string, boolean>;
 }
+/**
+ * K36 a: ENGINE's `confirmCheck` (9546d8fe) in the contract's `ShortlistVerdict` shape (`holders` become `refs`,
+ * `parts` become `partIds`). Anything else, a code the contract does not have or a list that is not one, is no verdict.
+ */
+export function confirmCheckFromEngine(c: unknown): ShortlistVerdict | null {
+  if (typeof c !== "object" || c === null) return null;
+  const x = c as { ok?: unknown; code?: unknown; holders?: unknown; parts?: unknown };
+  const list = (l: unknown): string[] | null => (Array.isArray(l) && l.every((i) => typeof i === "string") ? (l as string[]) : null);
+  if (x.ok === true) return { ok: true };
+  if (x.ok !== false) return null;
+  switch (x.code) {
+    case "HOLDER_UNVERIFIED": {
+      const refs = list(x.holders);
+      return refs === null ? null : { ok: false, code: x.code, refs };
+    }
+    case "VALUE_ABOVE_CAP":
+    case "BAD_PART":
+    case "VALUE_NOT_AGREED": {
+      const partIds = list(x.parts);
+      return partIds === null ? null : { ok: false, code: x.code, partIds };
+    }
+    case "VALUE_BELOW_MINIMUM":
+      return { ok: false, code: x.code };
+    default:
+      return null;
+  }
+}
+
 /** Who of the people named beside the maker has confirmed, from the maker view's holders (K16). */
 export function holderVerifiedOf(v: Pick<EngineOffer, "holders">): Record<string, boolean> {
   return Object.fromEntries(v.holders.filter((h) => !h.self).map((h) => [h.ref, h.verified === true]));

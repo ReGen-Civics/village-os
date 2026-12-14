@@ -10,11 +10,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { confirmBy, deliveryState } from "@shared/crowdpool";
-import { EUR, goods } from "@shared/crowdpool/__fixtures__/campaign";
+import { confirmBy, deliveryState, partValueCapMinor, placeMinimumMinor } from "@shared/crowdpool";
+import { EUR, cash, goods } from "@shared/crowdpool/__fixtures__/campaign";
 import { FIXTURE_AGREEMENT, FIXTURE_ZONE, ROLE_A, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
 import type { EngineOffer } from "@/components/crowdpool/api";
-import { villageMoment, villageToday } from "@/components/crowdpool/format";
+import { moneyMinor, villageMoment, villageToday } from "@/components/crowdpool/format";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 /** Which of the page's two routes is open: the maker's own (`/crowdpool/offer/:id`) or the private link. */
@@ -185,6 +185,165 @@ describe("the yes confirms what the person saw (K35 a, fix wave 4)", () => {
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
     await waitFor(() => expect(q('[role="alert"]')?.textContent).toContain("The co-founder agreement changed"));
     expect(offerReads).toBe(readsBefore);
+  });
+});
+
+describe("the confirm waits while the offer fails its own checks (K36 a)", () => {
+  const base = () => fixtureEngineOffer("accepted");
+  /** The accepted offer with these parts beside its role and cash. */
+  const withParts = (...parts: EngineOffer["offer"]["parts"]): Partial<EngineOffer> => ({ offer: { ...base().offer, parts: [...base().offer.parts, ...parts] } });
+  const button = () => q("[data-confirm-button]") as HTMLButtonElement;
+  const confirms = () => posted.filter((p) => p.startsWith("POST /api/crowdpool/offers/offer-1/confirm ")).length;
+  const waits = () => q("[data-confirm-waits]");
+
+  it("an offer that passes its checks says nothing and keeps the button open", async () => {
+    await open("accepted", withParts(goods(10_000, { id: "g1", agreedValueMinor: EUR(8_000), agreedBy: "steward-1" })));
+    expect(waits()).toBeNull();
+    expect(button().disabled).toBe(false);
+    expect(button().getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it("a part a steward has not valued (a value cleared after the accept) holds the button and says so, counted", async () => {
+    await open("accepted", withParts(goods(10_000, { id: "g1" })));
+    expect(waits()?.dataset.confirmWaits).toBe("VALUE_NOT_AGREED");
+    expect(waits()?.textContent).toBe("A steward still needs to value one part before you can confirm.Equipment: 1 tractorThere is nothing for you to do yet. Confirm opens on this page once every part is valued.");
+    expect(button().disabled).toBe(true);
+    expect(button().getAttribute("aria-describedby")).toBe("cp-confirm-waits");
+    expect(q("#cp-confirm-waits")).toBe(waits());
+    // Said where a screen reader hears it, politely: a refused press puts it here too.
+    expect(waits()?.getAttribute("role")).toBe("status");
+    fireEvent.click(button());
+    expect(confirms()).toBe(0);
+    cleanup();
+    await open("accepted", withParts(goods(10_000, { id: "g1" }), goods(4_000, { id: "g2" })));
+    expect(waits()?.textContent).toContain("A steward still needs to value 2 parts before you can confirm.");
+  });
+
+  it("someone named who has not confirmed their address holds the button, and the shortlisting line is not said", async () => {
+    await open("accepted", {
+      offer: { ...base().offer, holders: [{ ref: "self", accountRef: "self" }, { ref: "h2" }] },
+      holders: [{ ref: "self", name: null, self: true }, { ref: "h2", name: "Sam", self: false, email: "sam@example.org", verified: false }],
+    });
+    expect(waits()?.dataset.confirmWaits).toBe("HOLDER_UNVERIFIED");
+    expect(waits()?.textContent).toContain("One person named on your offer still needs to confirm their address before you can confirm.");
+    expect(waits()?.textContent).toContain("Ask them to open the email we sent them.");
+    expect(button().disabled).toBe(true);
+    expect(q("[data-holders-status]")?.textContent).toContain("Sam: waiting for them to confirm from their email");
+    expect(q("[data-holders-status]")?.textContent).not.toContain("shortlist");
+  });
+
+  it("values under the lot's minimum hold the button and name the minimum the contract gives", async () => {
+    const o = base();
+    await open("accepted", { offer: { ...o.offer, parts: [cash(1_000, { id: "c1" })] } });
+    const minimum = placeMinimumMinor(o.offer.place, fixtureSettings().settings) as number;
+    expect(waits()?.dataset.confirmWaits).toBe("VALUE_BELOW_MINIMUM");
+    expect(waits()?.textContent).toContain(`The values agreed for your offer do not reach your lot's minimum of ${moneyMinor(minimum, "EUR")}, so you cannot confirm yet.`);
+    expect(button().disabled).toBe(true);
+  });
+
+  it("a part above the cap, or one with an amount nobody can read, holds the button until a steward corrects it", async () => {
+    const cap = partValueCapMinor(fixtureSettings().settings);
+    await open("accepted", withParts(goods(1, { id: "g1", statedValueMinor: cap + 100, agreedValueMinor: cap + 100, agreedBy: "steward-1" })));
+    expect(waits()?.dataset.confirmWaits).toBe("VALUE_ABOVE_CAP");
+    expect(waits()?.textContent).toContain("A steward needs to correct it first.");
+    expect(button().disabled).toBe(true);
+    cleanup();
+    await open("accepted", withParts(goods(1, { id: "g1", statedValueMinor: 1.5 })));
+    expect(waits()?.dataset.confirmWaits).toBe("BAD_PART");
+    expect(button().disabled).toBe(true);
+  });
+
+  it("a confirm ENGINE refuses on a value cleared between the read and the press reads the offer again, and the button waits", async () => {
+    await open("accepted", withParts(goods(10_000, { id: "g1", agreedValueMinor: EUR(8_000), agreedBy: "steward-1" })));
+    const readsBefore = offerReads;
+    offer = { ...offer, ...withParts(goods(10_000, { id: "g1" })) };
+    confirmAnswer = { status: 409, body: { error: "VALUE_NOT_AGREED", offer: "offer-1", parts: ["g1"] } };
+    fireEvent.click(button());
+    // The refusal's own words show at once; the button waits once the offer read again lands and its check fails.
+    await waitFor(() => expect(waits()?.dataset.confirmWaits).toBe("VALUE_NOT_AGREED"));
+    await waitFor(() => expect(button().disabled).toBe(true));
+    expect(offerReads).toBeGreaterThan(readsBefore);
+    expect(q('[role="alert"]')).toBeNull();
+  });
+
+  it("a refusal the read does not show is said with its code until the next press, and the button stays open", async () => {
+    await open("accepted");
+    expect(waits()).toBeNull();
+    const readsBefore = offerReads;
+    confirmAnswer = { status: 409, body: { error: "HOLDER_UNVERIFIED", offer: "offer-1", holders: ["h2"] } };
+    fireEvent.click(button());
+    await waitFor(() => expect(waits()?.dataset.confirmWaits).toBe("HOLDER_UNVERIFIED"));
+    expect(waits()?.textContent).toContain("One person named on your offer still needs to confirm their address before you can confirm.");
+    expect(offerReads).toBeGreaterThan(readsBefore);
+    expect(q('[role="alert"]')).toBeNull();
+    await waitFor(() => expect(button().disabled).toBe(false));
+    confirmAnswer = null;
+    fireEvent.click(button());
+    await waitFor(() => expect(confirms()).toBe(2));
+    await waitFor(() => expect(waits()).toBeNull());
+  });
+
+  it("ENGINE's VALUE_BELOW_MINIMUM (a minimum raised after the accept) says the lot's minimum", async () => {
+    await open("accepted");
+    confirmAnswer = { status: 409, body: { error: "VALUE_BELOW_MINIMUM" } };
+    fireEvent.click(button());
+    await waitFor(() => expect(waits()?.dataset.confirmWaits).toBe("VALUE_BELOW_MINIMUM"));
+    const minimum = placeMinimumMinor(offer.offer.place, fixtureSettings().settings) as number;
+    expect(waits()?.textContent).toContain(`do not reach your lot's minimum of ${moneyMinor(minimum, "EUR")}`);
+  });
+
+  it("names the parts it waits on by the names the summary gives them", async () => {
+    await open("accepted", withParts(goods(10_000, { id: "g1" }), goods(4_000, { id: "g2", unit: "seed drill" })));
+    expect(Array.from(document.querySelectorAll("[data-confirm-waits-on]")).map((e) => [(e as HTMLElement).dataset.confirmWaitsOn, e.textContent])).toEqual([
+      ["g1", "Equipment: 1 tractor"],
+      ["g2", "Equipment: 1 seed drill"],
+    ]);
+    expect(q('[data-summary-part="g1"]')?.textContent).toContain("Equipment: 1 tractor");
+  });
+});
+
+describe("the yes reads ENGINE's own verdict on the offer as it stands (K36 a, ENGINE 9546d8fe)", () => {
+  const base = () => fixtureEngineOffer("accepted");
+  const button = () => q("[data-confirm-button]") as HTMLButtonElement;
+  const waits = () => q("[data-confirm-waits]");
+  const on = () => Array.from(document.querySelectorAll("[data-confirm-waits-on]")).map((e) => e.textContent);
+
+  it("ENGINE's VALUE_NOT_AGREED holds the button, though the offer as this page reads it passes (ADV's cleared value)", async () => {
+    await open("accepted", { offer: { ...base().offer, parts: [...base().offer.parts, goods(10_000, { id: "g1", agreedValueMinor: EUR(8_000), agreedBy: "steward-1" })] }, confirmCheck: { ok: false, code: "VALUE_NOT_AGREED", parts: ["g1"] } });
+    expect(waits()?.dataset.confirmWaits).toBe("VALUE_NOT_AGREED");
+    expect(waits()?.textContent).toContain("A steward still needs to value one part before you can confirm.");
+    expect(on()).toEqual(["Equipment: 1 tractor"]);
+    expect(button().disabled).toBe(true);
+  });
+
+  it("ENGINE's ok opens the button, whatever this page's own reading of the offer", async () => {
+    await open("accepted", { offer: { ...base().offer, parts: [...base().offer.parts, goods(10_000, { id: "g1" })] }, confirmCheck: { ok: true } });
+    expect(waits()).toBeNull();
+    expect(button().disabled).toBe(false);
+  });
+
+  it("ENGINE's HOLDER_UNVERIFIED names the people by the names on the offer, and the maker as you", async () => {
+    await open("accepted", {
+      holders: [{ ref: "self", name: null, self: true }, { ref: "h2", name: "Sam", self: false, email: "sam@example.org", verified: false }],
+      confirmCheck: { ok: false, code: "HOLDER_UNVERIFIED", holders: ["self", "h2"] },
+    });
+    expect(waits()?.textContent).toContain("2 people named on your offer still need to confirm their address before you can confirm.");
+    expect(on()).toEqual(["You", "Sam"]);
+    expect(button().disabled).toBe(true);
+  });
+
+  it("ENGINE's VALUE_BELOW_MINIMUM names the minimum the contract gives, with no list", async () => {
+    await open("accepted", { confirmCheck: { ok: false, code: "VALUE_BELOW_MINIMUM" } });
+    const minimum = placeMinimumMinor(base().offer.place, fixtureSettings().settings) as number;
+    expect(waits()?.textContent).toContain(`do not reach your lot's minimum of ${moneyMinor(minimum, "EUR")}`);
+    expect(on()).toEqual([]);
+    expect(button().disabled).toBe(true);
+  });
+
+  it("a verdict the contract does not know is no verdict: the page reads the offer itself", async () => {
+    await open("accepted", { confirmCheck: { ok: false, code: "SOMETHING_NEW" } });
+    expect(waits()).toBeNull();
+    expect(button().disabled).toBe(false);
   });
 });
 

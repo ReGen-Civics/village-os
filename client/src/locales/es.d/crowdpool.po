@@ -2090,3 +2090,73 @@ msgstr "Su oferta todavía no alcanza el mínimo propio de este lote, {0}."
 msgctxt "crowdpool builder: a ranked lot at its category's minimum, above the offer, walk W10"
 msgid "Your offer does not reach this lot's minimum of {0} yet."
 msgstr "Su oferta todavía no alcanza el mínimo de este lote, {0}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: next step, a part a steward must correct before the confirm, K36 a"
+msgid "A steward needs to correct it first. Confirm opens on this page once they have."
+msgstr "Primero un custodio tiene que corregirlo. Podrá confirmar en esta página cuando lo haya hecho."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits for a valuation, K36 a"
+msgid "A steward still needs to value a part of your offer before you can confirm."
+msgstr "Un custodio todavía tiene que valorar una parte de su oferta antes de que usted pueda confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits for a valuation, counted, K36 a"
+msgid "{count, plural, one {A steward still needs to value one part before you can confirm.} other {A steward still needs to value # parts before you can confirm.}}"
+msgstr "{count, plural, one {Un custodio todavía tiene que valorar una parte antes de que usted pueda confirmar.} other {Un custodio todavía tiene que valorar # partes antes de que usted pueda confirmar.}}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: next step, the confirm waits for a valuation, K36 a"
+msgid "There is nothing for you to do yet. Confirm opens on this page once every part is valued."
+msgstr "Por ahora no tiene que hacer nada. Podrá confirmar en esta página cuando todas las partes estén valoradas."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits, a part above the cap, K36 a"
+msgid "A part of your offer is valued above the most one part can be recorded at, so you cannot confirm yet."
+msgstr "Una parte de su oferta está valorada por encima del máximo que se puede registrar para una sola parte, así que todavía no puede confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits, a malformed amount or date, K36 a"
+msgid "One of the amounts or dates in your offer is not one we can read, so you cannot confirm yet."
+msgstr "Uno de los montos o fechas de su oferta no se puede leer, así que todavía no puede confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits for a person named, K36 a"
+msgid "Someone named on your offer still needs to confirm their address before you can confirm."
+msgstr "Alguien nombrado en su oferta todavía tiene que confirmar su dirección antes de que usted pueda confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits for the people named, counted, K36 a"
+msgid "{count, plural, one {One person named on your offer still needs to confirm their address before you can confirm.} other {# people named on your offer still need to confirm their address before you can confirm.}}"
+msgstr "{count, plural, one {Una persona nombrada en su oferta todavía tiene que confirmar su dirección antes de que usted pueda confirmar.} other {# personas nombradas en su oferta todavía tienen que confirmar su dirección antes de que usted pueda confirmar.}}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: next step, the confirm waits for a person named, K36 a"
+msgid "Ask them to open the email we sent them. The list of the people on this offer, below, shows who is still waiting."
+msgstr "Pídales que abran el correo que les enviamos. La lista de las personas de esta oferta, más abajo, muestra quién falta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits, under the minimum, no figure, K36 a"
+msgid "The values agreed for your offer do not reach your place's minimum, so you cannot confirm yet."
+msgstr "Los valores acordados para su oferta no alcanzan el mínimo de su lugar, así que todavía no puede confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits, under the lot's minimum, K36 a"
+msgid "The values agreed for your offer do not reach your lot's minimum of {minimum}, so you cannot confirm yet."
+msgstr "Los valores acordados para su oferta no alcanzan el mínimo de su lote, {minimum}, así que todavía no puede confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the confirm waits, under the place's minimum, K36 a"
+msgid "The values agreed for your offer do not reach the minimum of {minimum} for a place, so you cannot confirm yet."
+msgstr "Los valores acordados para su oferta no alcanzan el mínimo de {minimum} para un lugar, así que todavía no puede confirmar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: next step, the confirm waits under the minimum, K36 a"
+msgid "A steward needs to look at it with you first. Confirm opens on this page once your offer reaches it."
+msgstr "Primero un custodio tiene que revisarlo con usted. Podrá confirmar en esta página cuando su oferta lo alcance."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
+msgctxt "crowdpool status: the maker, among the people the confirm waits on, K36 a"
+msgid "You"
+msgstr "Usted"

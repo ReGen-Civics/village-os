@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { canEditCore, canMove, confirmBy, deliveryState, publishableName, shortlistCheck, type OfferState } from "@shared/crowdpool";
+import { canEditCore, canMove, confirmBy, deliveryState, placeMinimumMinor, publishableName, shortlistCheck, type OfferState } from "@shared/crowdpool";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
@@ -27,7 +27,7 @@ import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/c
 import OfferSummary, { NameField, partTitle } from "@/components/crowdpool/OfferSummary";
 import { moneyMinor, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
-import { deliveryStateWord, leaseWords, offerStateWords, rankWord, refusalWords, routeCodeOf, routeWordsFor } from "@/components/crowdpool/words";
+import { confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, deliveryStateWord, leaseWords, offerStateWords, rankWord, refusalWords, routeCodeOf, routeWordsFor, type ConfirmWait } from "@/components/crowdpool/words";
 
 /** The private link's token the submit handed back, kept for this tab (CrowdpoolOffer.tsx). */
 function sessionToken(id: string): string | null {
@@ -54,6 +54,8 @@ export default function CrowdpoolOfferStatus() {
   const [busy, setBusy] = useState(false);
   const [askWithdraw, setAskWithdraw] = useState(false);
   const [actError, setActError] = useState<string | null>(null);
+  // K36 a: the check a refused confirm named, said until the next press when the offer read again does not show it.
+  const [serverWait, setServerWait] = useState<ConfirmWait | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [signToo, setSignToo] = useState(false);
   // The membership signature (X4): "signed", the unsigned read, or null while ECON's route does not answer.
@@ -134,10 +136,15 @@ export default function CrowdpoolOfferStatus() {
   const act = async (run: () => Promise<ApiResult<unknown>>) => {
     setBusy(true);
     setActError(null);
+    setServerWait(null);
     try {
       const r = await run();
       if (r.ok) setAttempt((n) => n + 1);
-      else {
+      else if (confirmWaitOfRefusal(r.refusal) !== null) {
+        // K36 a: the offer as it stands fails its own checks. Read it again, so the page shows why and the button waits.
+        setServerWait(confirmWaitOfRefusal(r.refusal));
+        setAttempt((n) => n + 1);
+      } else {
         const code = routeCodeOf(r.refusal?.error);
         const field = r.refusal?.field ?? null;
         setActError(code ? routeWordsFor(i18n, code, field) : t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
@@ -158,13 +165,23 @@ export default function CrowdpoolOfferStatus() {
     // K19: before the stewards can shortlist or place an offer, a steward values each part still at the person's own
     // figure (`shortlistCheck`'s VALUE_NOT_AGREED). ENGINE serves no verdict, so the contract's own check reads it here.
     // Who still has to confirm (its HOLDER_UNVERIFIED) is said by the list of the people on the offer below.
-    const shortlist = offer.state === "submitted" || offer.state === "waitlisted" ? shortlistCheck(asContractOffer({ ...offer, holderVerified: read.draft.holderVerified }), settings, read.table) : null;
+    const contractOffer = asContractOffer({ ...offer, holderVerified: read.draft.holderVerified });
+    const shortlist = offer.state === "submitted" || offer.state === "waitlisted" ? shortlistCheck(contractOffer, settings, read.table) : null;
     const valuationWait = shortlist && !shortlist.ok && shortlist.code === "VALUE_NOT_AGREED" ? refusalWords("VALUE_NOT_AGREED", { mode: settings.mode, gap: "", minimum: "", minCash: "", cashGap: "", maxYears: settings.maxYears, minRoleYears: settings.minRoleYears, roleMin: null }) : null;
     const zone = zonePlace(campaign.timezone);
     const state = offerStateWords(i18n, offer.state);
     const deadline = read.acceptedAt ? confirmBy(new Date(read.acceptedAt), settings.confirmWindowDays) : null;
     const canWithdraw = canMove(offer.state, "withdrawn", "person").ok;
     const canConfirm = canMove(offer.state, "confirmed", "person").ok && read.agreement !== null;
+    // K36 a: the yes answers the contract's `shortlistCheck` on the offer as it stands, and the read serves that same
+    // verdict (`confirmCheck`, ENGINE 9546d8fe), so the button waits while it fails and the page says why. Before ENGINE
+    // serves one, the contract's own check reads the offer here. A refusal the read does not show (`serverWait`) is
+    // said, and the button stays open.
+    const confirmCheck = offer.state === "accepted" ? (read.confirmCheck ?? shortlistCheck(contractOffer, settings, read.table)) : null;
+    const confirmWaits = confirmCheck !== null && !confirmCheck.ok;
+    const wait = confirmCheck === null ? null : (confirmWaitOf(confirmCheck) ?? serverWait);
+    const placeMinimum = placeMinimumMinor(offer.place, settings);
+    const waitWords = wait ? confirmWaitWords(i18n, wait, settings.mode, placeMinimum === null ? null : moneyMinor(placeMinimum, settings.currency)) : null;
     const today = villageToday(campaign.timezone);
     const heldLot = offer.place.kind === "lot" && offer.place.assignedLotId ? settings.lots.find((l) => l.id === (offer.place.kind === "lot" ? offer.place.assignedLotId : "")) ?? null : null;
     const token = read.statusToken ?? sessionToken(offer.id);
@@ -273,11 +290,41 @@ export default function CrowdpoolOfferStatus() {
                   )}
                 </div>
               )}
+              {wait && waitWords && (
+                <div id="cp-confirm-waits" className="grid gap-1" role="status" data-confirm-waits={wait.code}>
+                  <p className="text-foreground">{waitWords.says}</p>
+                  {/* The parts or people the check names, by the names the rest of this page gives them. */}
+                  {wait.ids.length > 0 && (
+                    <ul className={`${HINT} list-disc pl-5`}>
+                      {wait.ids.map((id) => {
+                        const part = wait.code === "HOLDER_UNVERIFIED" ? undefined : offer.parts.find((p) => p.id === id);
+                        const name =
+                          wait.code === "HOLDER_UNVERIFIED"
+                            ? id === "self"
+                              ? t({ message: "You", context: "crowdpool status: the maker, among the people the confirm waits on, K36 a" })
+                              : (read.draft.holderLabels[id] ?? "").trim() !== ""
+                                ? (read.draft.holderLabels[id] as string)
+                                : id
+                            : part !== undefined
+                              ? partTitle(i18n, part, roleTitles)
+                              : id;
+                        return (
+                          <li key={id} data-confirm-waits-on={id}>
+                            {name}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <p className={HINT}>{waitWords.next}</p>
+                </div>
+              )}
               {canConfirm && read.agreement && (
                 <button
                   type="button"
                   className={DOOR_FILLED}
-                  disabled={busy}
+                  disabled={busy || confirmWaits}
+                  aria-describedby={wait ? "cp-confirm-waits" : undefined}
                   onClick={() =>
                     void act(async () => {
                       // K35 a: the values the person was shown, by the version this read carried.
@@ -420,7 +467,8 @@ export default function CrowdpoolOfferStatus() {
                   </li>
                 ))}
               </ul>
-              {Object.values(read.draft.holderVerified ?? {}).some((ok) => !ok) && (
+              {/* An accepted offer says it where the confirm waits (K36 a): it is past shortlisting. */}
+              {confirmCheck === null && Object.values(read.draft.holderVerified ?? {}).some((ok) => !ok) && (
                 <p className={HINT}>{t({ message: "The stewards can shortlist your offer once everyone named on it has confirmed.", context: "crowdpool status: steward moves wait for every confirmation, K16" })}</p>
               )}
             </div>

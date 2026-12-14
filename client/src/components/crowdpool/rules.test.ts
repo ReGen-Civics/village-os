@@ -2,13 +2,20 @@
  * THE MEMBER LANE'S PURE RULES: the builder's moves, the doors, the words and the formats. Each `it` names the rule
  * it holds; MEMBER-controls.mjs (the lane's notes) breaks each rule and watches its test here turn red.
  */
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { i18n } from "@lingui/core";
+import { i18n, setupI18n } from "@lingui/core";
+import { formatter } from "@lingui/format-po";
+import { compileMessage } from "@lingui/message-utils/compileMessage";
+// @ts-expect-error - scripts/ is untyped JavaScript, deliberately outside tsconfig
+import { mergedPoText } from "../../../../scripts/lib/poFragments.mjs";
 import { PREFERRED_LOTS_MAX, REFUSALS, lotMinimumMinor, type Lot, type RefusalCode } from "@shared/crowdpool";
 import { lotSettings } from "@shared/crowdpool/__fixtures__/campaign";
 import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
 import { crowdpoolIsOn, portalDestination } from "./doors";
-import { categoryAsksMore, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type RefusalFacts } from "./words";
+import { ROUTE_CODES } from "./routeCodes";
+import { confirmCheckFromEngine } from "./api";
+import { categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, villageToday, zonePlace } from "./format";
 import { FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
@@ -341,5 +348,97 @@ describe("a category's minimum and a lot's own (walk 2, W9 and W10)", () => {
     expect(lotOwnMinimumMinor({ ...lot("a1"), minimumMinor: category(CAT_A).minimumMinor }, lots.categories)).toBeNull();
     expect(lotOwnMinimumMinor({ ...lot("a1"), minimumMinor: 100 }, lots.categories)).toBe(100);
     expect(lotOwnMinimumMinor({ ...lot("a1"), categoryId: "no-such-category" }, lots.categories)).toBeNull();
+  });
+});
+
+describe("why the confirm waits (K36 a)", () => {
+  it("takes the contract's verdict: what it names, and nothing when the offer passes", () => {
+    expect(confirmWaitOf({ ok: true })).toBeNull();
+    expect(confirmWaitOf({ ok: false, code: "VALUE_NOT_AGREED", partIds: ["g1", "g2"] })).toEqual({ code: "VALUE_NOT_AGREED", count: 2, ids: ["g1", "g2"] });
+    expect(confirmWaitOf({ ok: false, code: "HOLDER_UNVERIFIED", refs: ["h2"] })).toEqual({ code: "HOLDER_UNVERIFIED", count: 1, ids: ["h2"] });
+    expect(confirmWaitOf({ ok: false, code: "VALUE_ABOVE_CAP", partIds: ["g1"] })).toEqual({ code: "VALUE_ABOVE_CAP", count: 1, ids: ["g1"] });
+    expect(confirmWaitOf({ ok: false, code: "BAD_PART", partIds: ["g1"] })).toEqual({ code: "BAD_PART", count: 1, ids: ["g1"] });
+    expect(confirmWaitOf({ ok: false, code: "VALUE_BELOW_MINIMUM" })).toEqual({ code: "VALUE_BELOW_MINIMUM", count: null, ids: [] });
+  });
+
+  it("reads a refused confirm as ENGINE answers it (9546d8fe): the code, and only the list that code names", () => {
+    expect(confirmWaitOfRefusal({ error: "VALUE_NOT_AGREED", parts: ["g1"] })).toEqual({ code: "VALUE_NOT_AGREED", count: 1, ids: ["g1"] });
+    expect(confirmWaitOfRefusal({ error: "HOLDER_UNVERIFIED", holders: ["h2", "h3"], parts: ["g1"] })).toEqual({ code: "HOLDER_UNVERIFIED", count: 2, ids: ["h2", "h3"] });
+    expect(confirmWaitOfRefusal({ error: "VALUE_BELOW_MINIMUM", parts: ["g1"] })).toEqual({ code: "VALUE_BELOW_MINIMUM", count: null, ids: [] });
+    expect(confirmWaitOfRefusal({ error: "BAD_PART" })).toEqual({ code: "BAD_PART", count: null, ids: [] });
+    expect(confirmWaitOfRefusal({ error: "VALUE_ABOVE_CAP", parts: ["g1", 7] })).toEqual({ code: "VALUE_ABOVE_CAP", count: 1, ids: ["g1"] });
+    for (const other of [null, {}, { error: "OFFER_CHANGED" }, { error: "NO_ROLE" }, { error: "LOT_OUT_OF_REACH" }, { error: "OFFER_REFUSED", codes: ["VALUE_NOT_AGREED"] }, { error: 7 }, { error: "toString" }]) expect(confirmWaitOfRefusal(other)).toBeNull();
+  });
+
+  it("the five codes sit in ENGINE's place in the route codes (9546d8fe), each with the wait's own sentence", () => {
+    const at = ROUTE_CODES.indexOf("OFFER_CHANGED");
+    expect(ROUTE_CODES.slice(at, at + 7)).toEqual(["OFFER_CHANGED", "HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM", "WINDOW_PASSED"]);
+    const en = setupI18n({ locale: "en", messages: { en: {} } });
+    for (const code of ["HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM"] as const) {
+      expect(routeCodeWords(en, code), code).toBe(confirmWaitWords(en, { code, count: null, ids: [] }, "lots", null).says);
+    }
+  });
+
+  it("reads ENGINE's confirmCheck in the contract's own shape, and anything else as no verdict", () => {
+    expect(confirmCheckFromEngine({ ok: true })).toEqual({ ok: true });
+    expect(confirmCheckFromEngine({ ok: false, code: "HOLDER_UNVERIFIED", holders: ["h2"] })).toEqual({ ok: false, code: "HOLDER_UNVERIFIED", refs: ["h2"] });
+    expect(confirmCheckFromEngine({ ok: false, code: "VALUE_NOT_AGREED", parts: ["g1"] })).toEqual({ ok: false, code: "VALUE_NOT_AGREED", partIds: ["g1"] });
+    expect(confirmCheckFromEngine({ ok: false, code: "VALUE_ABOVE_CAP", parts: ["g1"] })).toEqual({ ok: false, code: "VALUE_ABOVE_CAP", partIds: ["g1"] });
+    expect(confirmCheckFromEngine({ ok: false, code: "BAD_PART", parts: [] })).toEqual({ ok: false, code: "BAD_PART", partIds: [] });
+    expect(confirmCheckFromEngine({ ok: false, code: "VALUE_BELOW_MINIMUM" })).toEqual({ ok: false, code: "VALUE_BELOW_MINIMUM" });
+    for (const other of [null, undefined, "ok", {}, { ok: "true" }, { ok: false }, { ok: false, code: "NO_ROLE" }, { ok: false, code: "VALUE_NOT_AGREED" }, { ok: false, code: "VALUE_NOT_AGREED", parts: [1] }, { ok: false, code: "HOLDER_UNVERIFIED", parts: ["h2"] }]) {
+      expect(confirmCheckFromEngine(other), JSON.stringify(other)).toBeNull();
+    }
+  });
+
+  /** Every sentence the wait can say, with the figures it names: one part, two, none listed, and both kinds of place. */
+  const cases: Array<[ConfirmWait, "lots" | "seats", string | null]> = [
+    [{ code: "VALUE_NOT_AGREED", count: 1, ids: [] }, "lots", null],
+    [{ code: "VALUE_NOT_AGREED", count: 2, ids: [] }, "lots", null],
+    [{ code: "VALUE_NOT_AGREED", count: null, ids: [] }, "lots", null],
+    [{ code: "VALUE_ABOVE_CAP", count: 1, ids: [] }, "lots", null],
+    [{ code: "BAD_PART", count: 1, ids: [] }, "lots", null],
+    [{ code: "HOLDER_UNVERIFIED", count: 1, ids: [] }, "lots", null],
+    [{ code: "HOLDER_UNVERIFIED", count: 3, ids: [] }, "lots", null],
+    [{ code: "HOLDER_UNVERIFIED", count: null, ids: [] }, "lots", null],
+    [{ code: "VALUE_BELOW_MINIMUM", count: null, ids: [] }, "lots", "€50,000.00"],
+    [{ code: "VALUE_BELOW_MINIMUM", count: null, ids: [] }, "seats", "€100,000.00"],
+    [{ code: "VALUE_BELOW_MINIMUM", count: null, ids: [] }, "lots", null],
+  ];
+
+  it("says what is missing and what happens next, in plain words", () => {
+    const en = setupI18n({ locale: "en", messages: { en: {} } });
+    expect(cases.map(([w, mode, min]) => confirmWaitWords(en, w, mode, min))).toEqual([
+      { says: "A steward still needs to value one part before you can confirm.", next: "There is nothing for you to do yet. Confirm opens on this page once every part is valued." },
+      { says: "A steward still needs to value 2 parts before you can confirm.", next: "There is nothing for you to do yet. Confirm opens on this page once every part is valued." },
+      { says: "A steward still needs to value a part of your offer before you can confirm.", next: "There is nothing for you to do yet. Confirm opens on this page once every part is valued." },
+      { says: "A part of your offer is valued above the most one part can be recorded at, so you cannot confirm yet.", next: "A steward needs to correct it first. Confirm opens on this page once they have." },
+      { says: "One of the amounts or dates in your offer is not one we can read, so you cannot confirm yet.", next: "A steward needs to correct it first. Confirm opens on this page once they have." },
+      { says: "One person named on your offer still needs to confirm their address before you can confirm.", next: "Ask them to open the email we sent them. The list of the people on this offer, below, shows who is still waiting." },
+      { says: "3 people named on your offer still need to confirm their address before you can confirm.", next: "Ask them to open the email we sent them. The list of the people on this offer, below, shows who is still waiting." },
+      { says: "Someone named on your offer still needs to confirm their address before you can confirm.", next: "Ask them to open the email we sent them. The list of the people on this offer, below, shows who is still waiting." },
+      { says: "The values agreed for your offer do not reach your lot's minimum of €50,000.00, so you cannot confirm yet.", next: "A steward needs to look at it with you first. Confirm opens on this page once your offer reaches it." },
+      { says: "The values agreed for your offer do not reach the minimum of €100,000.00 for a place, so you cannot confirm yet.", next: "A steward needs to look at it with you first. Confirm opens on this page once your offer reaches it." },
+      { says: "The values agreed for your offer do not reach your place's minimum, so you cannot confirm yet.", next: "A steward needs to look at it with you first. Confirm opens on this page once your offer reaches it." },
+    ]);
+  });
+
+  it("says every sentence in Spanish, read from the catalog with the fragments folded in as the build reads it", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    const es = setupI18n({ locale: "es", messages: { es: Object.fromEntries(Object.entries(catalog).filter(([, m]) => m.translation).map(([id, m]) => [id, compileMessage(m.translation as string)])) } });
+    const said = cases.map(([w, mode, min]) => confirmWaitWords(es, w, mode, min));
+    expect(said[0]).toEqual({ says: "Un custodio todavía tiene que valorar una parte antes de que usted pueda confirmar.", next: "Por ahora no tiene que hacer nada. Podrá confirmar en esta página cuando todas las partes estén valoradas." });
+    expect(said[1]?.says).toBe("Un custodio todavía tiene que valorar 2 partes antes de que usted pueda confirmar.");
+    expect(said[6]?.says).toBe("3 personas nombradas en su oferta todavía tienen que confirmar su dirección antes de que usted pueda confirmar.");
+    expect(said[8]?.says).toBe("Los valores acordados para su oferta no alcanzan el mínimo de su lote, €50,000.00, así que todavía no puede confirmar.");
+    expect(said[9]?.says).toBe("Los valores acordados para su oferta no alcanzan el mínimo de €100,000.00 para un lugar, así que todavía no puede confirmar.");
+    // No sentence or next step falls back to its English.
+    const en = setupI18n({ locale: "en", messages: { en: {} } });
+    cases.forEach(([w, mode, min], i) => {
+      const english = confirmWaitWords(en, w, mode, min);
+      expect(said[i]?.says).not.toBe(english.says);
+      expect(said[i]?.next).not.toBe(english.next);
+    });
   });
 });

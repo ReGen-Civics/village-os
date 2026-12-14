@@ -24,6 +24,12 @@ export const ROUTE_CODES = [
   "AGREEMENT_CHANGED",
   // K35 a (fix wave 4, ENGINE f04d6221): a steward changed a value since the person read the offer.
   "OFFER_CHANGED",
+  // K36 a (ENGINE 9546d8fe): the yes re-runs the contract's `shortlistCheck` on the offer as it stands, and refuses with its code.
+  "HOLDER_UNVERIFIED",
+  "VALUE_ABOVE_CAP",
+  "BAD_PART",
+  "VALUE_NOT_AGREED",
+  "VALUE_BELOW_MINIMUM",
   "WINDOW_PASSED",
   "NAME_NOT_PUBLISHABLE",
   "NO_ROLE_LIBRARY",
