@@ -116,8 +116,6 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
   /** Whether this reader may see this card: any application card; a form card only in a tab they read. */
   async function sees(who: { admin: boolean; seatOnly: boolean }, ref: string): Promise<boolean> {
     if (kindOfRef(ref)) return true;
-    // A reader in by their seat alone reads applications, never a form (server/lib/gateSeatReaders.ts).
-    if (who.seatOnly) return false;
     const form = await formOf(ref);
     return !!form && (!adminsOnly(form.tab) || who.admin);
   }
@@ -148,7 +146,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     }
     const ref = String(req.params.ref ?? "");
     const form = await formOf(ref);
-    if (form ? (adminsOnly(form.tab) && !who.admin) || who.seatOnly : !kindOfRef(ref) || !(await exists(ref))) {
+    if (form ? adminsOnly(form.tab) && !who.admin : !kindOfRef(ref) || !(await exists(ref))) {
       res.status(404).json(NOT_HERE);
       return null;
     }
@@ -192,8 +190,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     // An investor's card is for admins and founders only: nobody else is told it has votes or comments.
     const hidden = who.admin ? new Set<string>() : new Set((await listInbound(pool, INBOUND_TYPES.investors)).map((r) => formRefOf(r.id)));
     for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(rolesOfRef.keys()), ...Array.from(comments.keys())]))) {
-      // A reader in by their seat alone is told nothing of a form's card (server/lib/gateSeatReaders.ts).
-      if (hidden.has(ref) || (who.seatOnly && !kindOfRef(ref))) continue;
+      if (hidden.has(ref)) continue;
       const t = tallies.get(ref);
       const roles: Record<string, RoleVotes> = {};
       for (const roleId of rolesOfRef.get(ref) ?? []) {
@@ -235,8 +232,9 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const pool = deps.getPool();
     const tabs: Partial<Record<InboundTab, InboundCard[]>> = {};
     for (const tab of INBOUND_TABS) {
-      // A reader in by their seat alone gets no form tab: the Gate's applications are theirs to read, the forms are not.
-      if ((adminsOnly(tab) && !who.admin) || who.seatOnly) continue;
+      // A reader in by their seat reads Questions and Joining as every board reader does (the lead, 15 Dec 2026, answer
+      // 110), never Investors; `mayMove` and `mayOpen` below stay false for them (server/lib/gateSeatReaders.ts).
+      if (adminsOnly(tab) && !who.admin) continue;
       tabs[tab] = (await listInbound(pool, INBOUND_TYPES[tab])).filter((r) => onBoard(r.status)).map((r) => {
         const next = nextInboundStep(r.type, r.status);
         const named = typeof r.data.name === "string" && r.data.name.trim() ? r.data.name.trim() : r.userName;

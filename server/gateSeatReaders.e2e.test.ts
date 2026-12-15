@@ -14,9 +14,10 @@
  *   1. each read door the board uses refuses the seat reader with the dial OFF;
  *   2. each one answers them with the dial ON: the desk (read only, no email, no desk links), the cards' votes, a vote,
  *      the comments (writing, and removing only their own), the timeline, the decided cards, the desk's photo and
- *      voice, the application's page with its answers, files, photo and voice, a member's application, the garden;
+ *      voice, the application's page with its answers, files, photo and voice, a member's application, the garden,
+ *      and the Questions and Joining form cards (read, a vote and a comment; no email, no move, no form page);
  *   3. with the dial ON, every act beyond that stays refused: a stage move, a letter, a decision, a form's move, the
- *      forms tabs and the Investors tab, the export, the archive, the factual AI note, a vote on their own application,
+ *      Investors tab, the export, the archive, the factual AI note, a vote on their own application,
  *      the same person through the connector, and a member with no seat.
  *
  * No AI selects, ranks, scores or judges an applicant here: the votes are people's, cast by the suite as people.
@@ -317,11 +318,17 @@ describe.skipIf(!DB_CONFIGURED)("anyone seated in a role reads the Gate, votes a
     expect((await call("POST", "/api/admin/gate-cards/archive", { refs: [op], archived: true }, T)).status).toBe(403);
     // The factual note keeps the reviewers' own rule: refused (the moderating power's own answer), the setting on or not.
     await refused("the factual AI note", call("GET", `/api/admin/open-proposals/${op}/ai-note?role=${S.gateRole}`, undefined, T));
-    // The forms tabs, the Investors tab among them: none for a reader in by their seat, and no move offered.
+    // The Questions and Joining cards: read, voted on and commented on (the lead, 15 Dec 2026, answer 110). Never the
+    // Investors tab, no move offered and no form's own page.
     const inbound = (await ok("inbound", call("GET", "/api/admin/gate-cards/inbound", undefined, T))).json;
-    expect(inbound.tabs).toEqual({});
+    expect(Object.keys(inbound.tabs).sort()).toEqual(["joining", "questions"]);
+    expect((inbound.tabs.joining as any[]).map((c) => c.id)).toContain(S.formId);
+    expect(JSON.stringify(inbound.tabs)).not.toContain(`test-resident-${PORT}@example.test`);
     expect(inbound.mayMove).toBe(false);
-    await refused("a vote on a form's card", call("POST", `/api/admin/gate-cards/sub-${S.formId}/vote`, { vote: "up" }, T));
+    expect(inbound.mayOpen).toBe(false);
+    await ok("a vote on a form's card", call("POST", `/api/admin/gate-cards/sub-${S.formId}/vote`, { vote: "up" }, T));
+    await ok("a comment on a form's card", call("POST", `/api/admin/gate-cards/sub-${S.formId}/comments`, { body: "TEST: a seat reader on a form." }, T));
+    expect(Object.keys((await ok("the board", call("GET", "/api/admin/gate-cards", undefined, T))).json.cards)).toContain(`sub-${S.formId}`);
     // Their own application: no vote and no comment.
     expect(S.memberApp.startsWith("sa-")).toBe(true);
     expect((await call("POST", `/api/admin/gate-cards/${S.memberApp}/vote`, { vote: "up", role: S.gateRole }, P.seatedApplicant.token)).status).toBe(403);

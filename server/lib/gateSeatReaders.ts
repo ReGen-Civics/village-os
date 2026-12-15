@@ -8,15 +8,16 @@
  * in a live role right now? Every door below asks it through `readsTheGateBySeat`, so none can be missed by a second
  * copy of the rule:
  *
- *   the board's own reads (server/routes/gateCards.ts `reader`): the cards, the votes, the comments, the timeline and
- *     the decided cards; never the forms tabs (Questions, Joining, Investors), the archive or a form's move;
+ *   the board's own reads (server/routes/gateCards.ts `reader`): the cards, the votes, the comments, the timeline, the
+ *     decided cards and the Questions and Joining form cards (as any board reader sees them: a name, the kind, when it
+ *     arrived and its step); never the Investors tab, a form's own page, the archive or a form's move;
  *   the applications desk's list and its recordings and photo (server/routes/openProposals.ts);
  *   an application's page, its answers, its files, its photo and its voice (server/routes/openProposalDecide.ts);
  *   members' applications for a role, their list and their page (server/routes/seatApplications.ts);
  *   the garden's door to the Gate for a member without an admin sign-in (server/routes/myCapabilities.ts).
  *
  * WHAT IT NEVER OPENS: moving a stage, shortlisting, deciding, booking or scoring a conversation, a letter or its
- * draft, a form's move (that stays `intake.moderate`), the Investors tab, the export, the desk's settings and links,
+ * draft, a form's move (that stays `intake.moderate`), a form's own page (an admin's), the Investors tab, the export, the desk's settings and links,
  * an applicant's email, and the factual AI note, which keeps the reviewers' own rule. Those doors never ask this.
  *
  * WHO IT NEVER ANSWERS YES FOR:

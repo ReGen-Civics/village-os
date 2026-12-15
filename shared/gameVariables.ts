@@ -3101,7 +3101,7 @@ export const VARIABLES: VariableDef[] = [
     label: "Anyone seated in a role reads the Gate, votes and comments",
     criticality: "structural",
     description:
-      "On, every person seated in a live role opens the Gate: they see the board and each application, read its answers, hear its voice notes, see the photo and links the applicant gave, vote up or down for each role, and write comments, removing only their own. They never move a step, decide, book or score a conversation, write to an applicant, act on a form, open the Investors tab, export, see an applicant's email or read the factual AI note. Nobody votes or comments on their own application, and an agent never reads through this. Off, the Gate opens only to the people it opened to before.",
+      "On, every person seated in a live role opens the Gate: they see the board, each application and the Questions and Joining cards, read an application's answers, hear its voice notes, see the photo and links the applicant gave, vote up or down, for each role on an application, and write comments, removing only their own. They never move a step or a form, decide, book or score a conversation, write to an applicant, open a form's own page or the Investors tab, export, see an applicant's email or read the factual AI note. Nobody votes or comments on their own application or form, and an agent never reads through this. Off, the Gate opens only to the people it opened to before.",
     type: "boolean",
     default: "false",
   },
