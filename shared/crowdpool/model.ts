@@ -424,6 +424,13 @@ export interface CampaignSettings {
    * `partValueCapMinor`). Null or anything below the formula: the formula.
    */
   partValueCapWhole: number | null;
+  /**
+   * K46 (v1.2.14): a TEST campaign, for testing on a live village until a staging site exists (R53). Optional, so a
+   * campaign written before v1.2.14 reads as real, and only an explicit `true` makes a test (`isTestCampaign`). Set or
+   * cleared only while the campaign holds no offer (`testMarkChange`). What a test does (the banner, the letters'
+   * subject, no ledger, no hub, removal whole) is the lanes' work, K46 (a) to (e).
+   */
+  test?: boolean;
 }
 
 /**
