@@ -1,0 +1,29 @@
+# needs-native-review: changing the photo and social links on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Their photo"
+msgstr "Su foto"
+
+# needs-native-review: changing the photo and social links on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application"
+msgid "The photo you sent stays. Choose another to put in its place."
+msgstr "La foto que envió se mantiene. Elija otra para ponerla en su lugar."
+
+# needs-native-review: changing the photo and social links on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application, the photo taken off"
+msgid "Your photo comes off when you save."
+msgstr "Su foto se quitará al guardar."
+
+# needs-native-review: changing the photo and social links on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application"
+msgid "Take it off"
+msgstr "Quitarla"
+
+# needs-native-review: changing the photo and social links on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application, undo taking it off"
+msgid "Keep it"
+msgstr "Mantenerla"

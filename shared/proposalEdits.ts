@@ -46,6 +46,7 @@ export const EDIT_KEYS = [
   "pieceSuggestions",
   "links",
   "socials",
+  "photo",
   "files",
   "voice",
   "payAsk",
@@ -71,6 +72,7 @@ export const EDIT_KEY_WORDS: Record<EditKey, string> = {
   pieceSuggestions: "Suggestions on the role card",
   links: "Links to their work",
   socials: "Their social links",
+  photo: "Their photo",
   files: "Files",
   voice: "Voice note",
   payAsk: "Pay ask",
@@ -110,6 +112,8 @@ export function recordedAnswer(key: EditKey, value: unknown): unknown {
   // Their social links are for people's eyes alone (shared/applicantPhoto.ts), and the record of edits travels with the
   // application, so it says that they changed and never keeps the old ones.
   if (key === "socials") return { socialLinks: true };
+  // Their photo likewise: that it changed, never which one it was.
+  if (key === "photo") return { photo: true };
   return value;
 }
 
@@ -130,6 +134,7 @@ export function changedKeys(before: Partial<OpenProposalBody>, after: Partial<Op
       const voice = v as { notes?: Array<{ id?: string }>; clips?: Array<{ id?: string }>; transcript?: string } | undefined;
       return voice ? canonical({ notes: (voice.notes ?? []).map((n) => n.id), clips: (voice.clips ?? []).map((c) => c.id), transcript: voice.transcript ?? "" }) : "";
     }
+    if (key === "photo") return String((v as { id?: unknown } | undefined)?.id ?? "");
     if (key === "paySplit") return canonical((v as { proposed?: unknown } | undefined)?.proposed);
     if (key === "roles") return canonical(Array.isArray(v) ? v.map((r: any) => ({ roleId: r?.roleId, note: r?.note ?? "", commitmentPct: r?.commitmentPct, payAsk: r?.payAsk, proposed: r?.paySplit?.proposed })) : []);
     if (key === "kind") return v === "conversation" ? "conversation" : "full";
@@ -202,7 +207,7 @@ export function termsOf(body: Partial<OpenProposalBody>): string {
 }
 
 /** Why an edit was not saved. The applicant reads each in words (`EDIT_REFUSALS`). */
-export type EditRefusal = "closed" | "roles_fixed" | "role_waiting" | "terms_in_offer" | "address_fixed" | "kind_fixed" | "changed" | "unchanged" | "too_many";
+export type EditRefusal = "closed" | "roles_fixed" | "role_waiting" | "terms_in_offer" | "address_fixed" | "kind_fixed" | "changed" | "unchanged" | "too_many" | "faces_by_you";
 
 /**
  * The locks, checked against the application as it is kept. Null when the edit may be saved. The freeze and the
@@ -226,4 +231,5 @@ export const EDIT_REFUSALS: Record<EditRefusal, string> = {
   changed: "Your application changed in another window while you were editing. Reload it and make your changes again.",
   unchanged: "Nothing has changed since you last saved.",
   too_many: "That's a lot of saves in a short time. Please wait a few minutes and save again.",
+  faces_by_you: "Only you can change your photo and social links, on your own application. An agent can't change them for you.",
 };

@@ -43,6 +43,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.99 (2026-12-15)
+
+### What changed for your village
+
+- **An applicant can change their photo and social links on a sent application,** on the same edit form as every other answer. The form opens on what they sent: their links filled in and their photo shown as kept, with a choice to put another in its place or take it off. Taking it off can be undone before saving.
+- **A replaced or removed photo is deleted.** The new one is checked by its bytes and kept in the application's own private folder, read only by the people deciding, as the first one was. The record of edits says the photo changed and never which photo it was.
+- **Through an agent, links and photo stay out of reach:** the applicant's answers carry neither, and an edit that touches either is refused in words.
+- **The applicant's own record of edits says "you":** "Your photo", "What you bring to each role", "Why you, before:". The reviewers' view keeps "Their ...". Spanish uses usted ("Su foto", "Por qué usted").
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; photos and links already changed stay changed.
+
+---
+
 ## 1.4.98 (2026-12-14)
 
 ### What changed for your village

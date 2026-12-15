@@ -70,6 +70,7 @@ import { languageOf } from "../lib/applicantLanguage";
 import { applicantOffer, applicantOfferTrail, replyOffer } from "../lib/counterOffer";
 import { registerApplicantOnboarding } from "./applicantOnboarding";
 import { applicantStagesOf, bookedByApplicant, editProposal, ownAnswersOf, refineProposal, sendToCircle, withdrawApplication, type EditPlan, type EditRefused } from "../lib/applicantOnboarding";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 import type { StoredOpenProposal } from "../repos/openProposals";
 import { emailKeyOf } from "../../shared/comms/address";
 import { REFINE_ERRORS } from "../../shared/proposalRefine";
@@ -227,9 +228,9 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     return ref;
   };
   /** Their own answers for the form to open on, and their own record of edits (OwnAnswers). Never cached. */
-  const answerOwn = async (res: any, ref: string) => {
+  const answerOwn = async (req: any, res: any, ref: string) => {
     res.setHeader("Cache-Control", "no-store");
-    const own = await ownAnswersOf(work, ref);
+    const own = await ownAnswersOf(work, ref, { faces: !cameThroughAnAgent(req) });
     return own ? res.json({ success: true, ...own }) : res.status(404).json(NOT_HERE);
   };
 
@@ -247,12 +248,12 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
   app.get("/api/application-status/:ref/answers", async (req, res) => {
     if (await overLimit(`application-answers:${deps.clientIp ? deps.clientIp(req) : "x"}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many", message: EDIT_REFUSALS.too_many });
     const ref = await ownByLinkOrVisit(req, res);
-    if (ref) await answerOwn(res, ref);
+    if (ref) await answerOwn(req, res, ref);
   });
 
   app.get("/api/governance/applications/:ref/answers", async (req, res) => {
     const ref = await ownSignedIn(req, res, "application-answers", 60);
-    if (ref) await answerOwn(res, ref);
+    if (ref) await answerOwn(req, res, ref);
   });
 
   /* THEIR OFFER TRAIL (the lead, 8 Dec 2026, 59a: "make a process in the profile for tracking their offers and
