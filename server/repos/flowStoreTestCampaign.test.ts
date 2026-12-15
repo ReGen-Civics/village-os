@@ -68,7 +68,7 @@ const roleBody = (holderUserId: string): OfferBody => ({
 });
 
 async function confirmedOffer(campaignId: string, holder: string): Promise<string> {
-  const offerId = await insertOffer(pool, { campaignId, userId: "k46-maker", emailKey: null, body: roleBody(holder) });
+  const offerId = (await insertOffer(pool, { campaignId, userId: "k46-maker", emailKey: null, body: roleBody(holder) }))!;
   await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
   return offerId;
 }

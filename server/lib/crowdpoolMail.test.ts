@@ -652,7 +652,7 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
   });
 
   it("a receipt with the private status link to the member's own address, once however often the act is told", async () => {
-    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: "typed@examples.invalid", body: body("ml-u") });
+    const id = (await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: "typed@examples.invalid", body: body("ml-u") }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'submitted' WHERE `id` = ?", [id]);
     await listen({ kind: "offer-submitted", campaignId, offerId: id, statusToken: "tok123" });
     await listen({ kind: "offer-submitted", campaignId, offerId: id, statusToken: "tok123" });
@@ -665,7 +665,7 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
   });
 
   it("writes to the address the offer was made with when there is no account, and tells nobody about an act the offer has moved past", async () => {
-    const id = await insertOffer(pool, { campaignId, userId: null, emailKey: "guest@examples.invalid", body: body(null) });
+    const id = (await insertOffer(pool, { campaignId, userId: null, emailKey: "guest@examples.invalid", body: body(null) }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'submitted' WHERE `id` = ?", [id]);
     expect(await moveOffer(pool, id, "submitted", "waitlisted", { reason: "The places are full.", waitlistPosition: 2 })).toBe(true);
     await listen({ kind: "offer-moved", campaignId, offerId: id, from: "submitted", to: "waitlisted" });
@@ -682,7 +682,7 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
   });
 
   it("an acceptance names the confirm-by moment from the offer's own accepted time and the campaign's window", async () => {
-    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    const id = (await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'shortlisted' WHERE `id` = ?", [id]);
     expect(await moveOffer(pool, id, "shortlisted", "accepted", { acceptedAt: new Date("2027-03-01T12:00:00Z") })).toBe(true);
     await listen({ kind: "offers-accepted", campaignId, offerIds: [id] });
@@ -696,7 +696,7 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
   });
 
   it("K16: asks a named holder to confirm by their own link, once per token, and a new token is a new letter", async () => {
-    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    const id = (await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") }))!;
     const ask = { kind: "holder-confirm-requested", campaignId, offerId: id, holderRef: "partner", email: "partner@examples.invalid", name: "Pat Partner", token: "tok-AAA" } as const;
     await listen(ask);
     await listen(ask);
@@ -712,7 +712,7 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
   });
 
   it("K35 a: a steward's value change before the yes sends one letter per value version, and none once the offer is confirmed", async () => {
-    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    const id = (await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'accepted', `accepted_at` = ? WHERE `id` = ?", [new Date("2027-03-01T12:00:00Z"), id]);
     // ENGINE's act as it emits it (f04d6221).
     const changed = (valueVersion: string) => ({ kind: "offer-value-changed", campaignId, offerId: id, partId: "p1", state: "accepted", valueVersion }) as const;
@@ -747,7 +747,7 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
   });
 
   it("W21: the value letter names the part and the figures ENGINE sends; a figure that did not move sends nothing", async () => {
-    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    const id = (await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'accepted', `accepted_at` = ? WHERE `id` = ?", [new Date("2027-03-01T12:00:00Z"), id]);
     const mine = () => po.sent.filter((e) => e.origin === "crowdpool.value-changed" && e.idempotencyKey.startsWith(`cp:${id}:value-changed:`));
     const changed = (valueVersion: string, more: Record<string, unknown> = {}) => ({ kind: "offer-value-changed", campaignId, offerId: id, partId: "p1", state: "accepted", valueVersion, ...more }) as const;
@@ -781,7 +781,7 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
   it("W25: one confirmed letter per offer, the person's record, with the agreement they accepted; none for an offer not confirmed", async () => {
     const ag = await addAgreementVersion(pool, campaignId, "Co-founder agreement", "We build together.\n\nWe share the work.", null);
     const confirmed = async (hash: string) => {
-      const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+      const id = (await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") }))!;
       await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `accepted_at` = ?, `confirmed_at` = ?, `agreement_text_id` = ?, `agreement_text_hash` = ? WHERE `id` = ?", [
         new Date("2027-03-01T12:00:00Z"), new Date("2027-03-02T12:00:00Z"), ag.id, hash, id,
       ]);
@@ -809,7 +809,7 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     expect(mine(other)[0].text).toContain("Your status page shows the co-founder agreement you accepted.");
     expect(mine(other)[0].text).not.toContain("We build together.");
     // An offer not confirmed (a stale or forged act), or another campaign's: nothing.
-    const waiting = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    const waiting = (await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'accepted', `accepted_at` = ? WHERE `id` = ?", [new Date("2027-03-01T12:00:00Z"), waiting]);
     await listen({ kind: "offer-confirmed", campaignId, offerId: waiting });
     await listen({ kind: "offer-confirmed", campaignId: "someone-else", offerId: id });
@@ -818,10 +818,10 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
   });
 
   it("an add-on's answer: one letter per answer, in every state, accepted or declined, and none for an act the part does not bear out", async () => {
-    const id = await insertOffer(pool, {
+    const id = (await insertOffer(pool, {
       campaignId, userId: "ml-u", emailKey: null,
       body: { ...body("ml-u"), parts: [...body("ml-u").parts, { id: "g2", kind: "equipment", mode: "give", quantity: 1, unit: "tractor", statedValueMinor: 1_000_000, years: 1 }, { id: "g3", kind: "land", mode: "lend", quantity: 1, unit: "", statedValueMinor: 500_000, years: 1 }] } as OfferBody,
-    });
+    }))!;
     // Confirmed: an add-on is answered on an offer the person already confirmed, and the letter goes whatever the state.
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [id]);
     await q("UPDATE `crowdpool_offer_parts` SET `add_on` = 'accepted' WHERE `offer_id` = ? AND `id` = 'g2'", [id]);
