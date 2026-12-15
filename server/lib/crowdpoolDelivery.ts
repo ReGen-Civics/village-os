@@ -66,6 +66,7 @@
 import type { Pool, PoolConnection } from "mysql2/promise";
 import { EARNED_EQUITY, faucetFor, postOwedOn, type OwedPosting } from "./economy";
 import { tokenDef } from "./ledger";
+import { TEST_CAMPAIGN, TEST_REFUSAL } from "./crowdpoolTestMark";
 import {
   CROWDPOOL_ROLE_SOURCE,
   DELIVERY_SOURCE,
@@ -535,8 +536,11 @@ export function moneyInSeamFrom(
 export interface DeliveryDeps {
   pool: Pool;
   store: DeliveryStore;
-  /** The campaign's currency and rate, read on the same transaction. */
-  context(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: TokenRate | null }>;
+  /**
+   * The campaign's currency and rate, read on the same transaction, and (K46) whether it is marked TEST: a TEST
+   * campaign's press settles nothing and its second key is refused. Absent `test` is an ordinary campaign.
+   */
+  context(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: TokenRate | null; test?: boolean }>;
   /** Null while `money_in` is not wired (K1). */
   moneyIn: MoneyInSeam | null;
   now(): Date;
@@ -596,7 +600,15 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
   if (f.issuedAt || f.moneyInId) return { outcome: null, record: null };
   let record: PendingRecord | null = null;
   const c = await deps.context(conn, f.campaignId);
-  const ctx: IssueContext = { ...c, campaignId: f.campaignId, moneyInBuilt: deps.moneyIn !== null };
+  // K46 (c): a TEST campaign's delivery issues nothing, posts nothing and carries nothing, whatever its kind, the
+  // valuation model or the rate. Cash and goods still go to money_in for its record and the person's yes, which issue
+  // nothing; their second key is refused before money_in is asked to sign or issue (`signOffDelivery`).
+  if (c.test === true && !throughMoneyIn(f.kind)) {
+    const tested = owed(f, null, ["refused"], TEST_REFUSAL);
+    await deps.store.recordOutcome(conn, f.id, tested);
+    return { outcome: tested, record: null };
+  }
+  const ctx: IssueContext = { currency: c.currency, tokensPerUnit: c.tokensPerUnit, campaignId: f.campaignId, moneyInBuilt: deps.moneyIn !== null };
   const now = deps.now();
   // The token's scale from the registry, never a guess: an unregistered Earned Equity issues nothing and says why.
   const decimals = tokenDef(EARNED_EQUITY_TOKEN)?.decimals;
@@ -872,7 +884,7 @@ export function secondKeyWaits(
 
 export type SignOffResult =
   | { ok: true; issued: boolean }
-  | { ok: false; code: "NOT_FOUND" | "NOT_THROUGH_MONEY_IN" | "NOT_RECORDED_IN_MONEY_IN" | "ALREADY_SIGNED_OFF" | "OWN_DELIVERY" | "NOTICE_REQUIRED"; error?: string }
+  | { ok: false; code: "NOT_FOUND" | "NOT_THROUGH_MONEY_IN" | "NOT_RECORDED_IN_MONEY_IN" | "ALREADY_SIGNED_OFF" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | typeof TEST_CAMPAIGN; error?: string }
   | { ok: false; code: "MONEY_IN_REFUSED"; moneyInCode: string; error: string };
 
 /**
@@ -893,6 +905,8 @@ export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: s
   const checked = await inTransaction<Checked | SignOffResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    // K46 (c): a TEST campaign's second key is refused here, before money_in is asked to sign or to issue anything.
+    if ((await deps.context(conn, f.campaignId)).test === true) return { rollback: { ok: false, code: TEST_CAMPAIGN } };
     if (!throughMoneyIn(f.kind)) return { rollback: { ok: false, code: "NOT_THROUGH_MONEY_IN" } };
     if (ownOffer(f, input.by, input.byEmailKeys)) return { rollback: { ok: false, code: ownOfferAnswer(f, input.by, input.signoffHolders) } };
     // Signed off and issued: nothing is left for a press to do.

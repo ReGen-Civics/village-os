@@ -37,6 +37,7 @@ import { campaignById } from "../repos/crowdpool";
 import { appendOfferEvent, offerById, offerEvents } from "../repos/crowdpoolOffers";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { minorDigits } from "../../shared/crowdpool/digits";
+import { TEST_CAMPAIGN, TEST_REFUSAL, campaignIsTest } from "./crowdpoolTestMark";
 import type { LeaseLedger, LockUnits, OfferLeaseDeps, ReleaseUnits } from "./crowdpoolLeaseLedger";
 import {
   crowdpoolHoldsOn,
@@ -398,7 +399,7 @@ export type { LeaseLedger, LockUnits, OfferLeaseDeps, ReleaseUnits };
 
 export type OfferLeaseOutcome =
   | LeaseResult
-  | { ok: false; code: "OFFER_NOT_FOUND" | "OFFER_HOLDS_NO_LOT" | "LOT_MINIMUM_UNSET" | "NO_ACCOUNT" | "TOKEN_UNREGISTERED"; message: string };
+  | { ok: false; code: "OFFER_NOT_FOUND" | "OFFER_HOLDS_NO_LOT" | "LOT_MINIMUM_UNSET" | "NO_ACCOUNT" | "TOKEN_UNREGISTERED" | typeof TEST_CAMPAIGN; message: string };
 
 /**
  * THE LEASE FOR AN OFFER'S LOT (R19: a lot's lease locks the lot's N units; K17, K24). Reads what `recordLotLease`
@@ -419,6 +420,8 @@ export async function leaseForOffer(pool: Pool, input: { offerId: string; userId
   const people = leaseCandidates(rec.userId, rec.holders.map((h) => h.userId), input.userId);
   if (people.length === 0) return { ok: false, code: "NO_ACCOUNT", message: "The person has no account yet, so no units can be locked for them." };
   const c = await campaignById(pool, rec.offer.campaignId);
+  // K46 (c): a TEST campaign takes no lease, so nothing is recorded and no units are locked, whoever asks.
+  if (campaignIsTest(c)) return { ok: false, code: TEST_CAMPAIGN, message: TEST_REFUSAL };
   const lot = c ? c.settings.lots.find((l) => l.id === lotId) : undefined;
   if (!c || !lot) return { ok: false, code: "OFFER_HOLDS_NO_LOT", message: "The offer's lot is missing from its campaign." };
   const minimum = lotMinimumMinor(lot, c.settings.categories);

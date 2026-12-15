@@ -54,6 +54,7 @@ import { letterParagraphs, type LetterAction } from "./letterHtml";
 import { emailShell } from "./notify";
 import { languageForAddress } from "./mailLanguage";
 import { deliverySchedule } from "./crowdpoolSchedule";
+import { TEST_LINE, TEST_SUBJECT, campaignIsTest } from "./crowdpoolTestMark";
 
 /**
  * The platform's co-founder line (R16, R28), in each language, when the village wrote none. The English is ENGINE's
@@ -328,6 +329,11 @@ export interface CrowdpoolLetterInput {
   lang?: LetterLanguage;
   /** The village's brand colour for the letter's band (`brandColour`), or the platform's neutral when it has none. */
   accent?: string | null;
+  /**
+   * K46 (b): the campaign is marked TEST, so the subject starts "TEST: " ("PRUEBA: ") and the letter opens with one line
+   * saying so. Required, so no letter can be built without saying which it is.
+   */
+  test: boolean;
 }
 
 /**
@@ -777,18 +783,32 @@ export function crowdpoolLetter(i: CrowdpoolLetterInput): OutgoingEmail {
   const lang: MailLanguage = i.lang === "es" ? "es" : "en";
   const w = LETTER_WORDS[lang].letter(i);
   const foot = disclaimerFoot(i.disclaimer, lang);
-  const paras = [greeting(i.to.name, lang), ...w.body, i.link, foot];
+  const paras = [...testLine(i, lang), greeting(i.to.name, lang), ...w.body, i.link, foot];
   const text = paras.join("\n\n");
   return {
     idempotencyKey: key,
     kind: "essential",
     origin: `crowdpool.${d.event}`,
     to: { email: i.to.email, ...(i.to.name ? { name: i.to.name } : {}), ...(i.to.userId ? { userId: i.to.userId } : {}) },
-    subject: w.subject,
+    subject: testSubject(i, lang) + w.subject,
     html: framedLetter(i, text, /^https?:\/\//.test(i.link) ? { href: i.link, label: w.action } : null),
     text,
   };
 }
+
+/**
+ * What every letter the listener sends says about its campaign: its title, the village's disclaimer and investor
+ * route, and (K46 b) whether the campaign is marked TEST.
+ */
+export function campaignLetterBase(c: CampaignRecord, v: { villageName: string; timeZone: string }): Pick<CrowdpoolLetterInput, "villageName" | "campaignTitle" | "timeZone" | "disclaimer" | "test"> {
+  return { villageName: v.villageName, campaignTitle: c.title, timeZone: v.timeZone, disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl }, test: campaignIsTest(c) };
+}
+
+/** K46 (b): the start of a TEST campaign's subject in this language, else nothing. */
+const testSubject = (i: Pick<CrowdpoolLetterInput, "test">, lang: MailLanguage): string => (i.test === true ? TEST_SUBJECT[lang] : "");
+
+/** K46 (b): the one line a TEST campaign's letter opens with in this language, else none. */
+const testLine = (i: Pick<CrowdpoolLetterInput, "test">, lang: MailLanguage): string[] => (i.test === true ? [TEST_LINE[lang]] : []);
 
 /**
  * One letter in both languages, the first named first, for a person whose language nobody knows: each language's
@@ -798,14 +818,14 @@ export function crowdpoolLetter(i: CrowdpoolLetterInput): OutgoingEmail {
 function bothLanguagesLetter(i: CrowdpoolLetterInput, key: string, order: [MailLanguage, MailLanguage]): OutgoingEmail {
   const [a, b] = order.map((l) => ({ l, w: LETTER_WORDS[l].letter(i) }));
   const feet = Array.from(new Set([disclaimerFoot(i.disclaimer, a.l), disclaimerFoot(i.disclaimer, b.l)]));
-  const paras = [greeting(i.to.name, a.l), ...a.w.body, "* * *", greeting(i.to.name, b.l), ...b.w.body, i.link, ...feet];
+  const paras = [...testLine(i, a.l), greeting(i.to.name, a.l), ...a.w.body, "* * *", ...testLine(i, b.l), greeting(i.to.name, b.l), ...b.w.body, i.link, ...feet];
   const text = paras.join("\n\n");
   return {
     idempotencyKey: key,
     kind: "essential",
     origin: `crowdpool.${i.details.event}`,
     to: { email: i.to.email, ...(i.to.name ? { name: i.to.name } : {}), ...(i.to.userId ? { userId: i.to.userId } : {}) },
-    subject: `${a.w.subject} / ${b.w.subject}`,
+    subject: `${testSubject(i, a.l)}${a.w.subject} / ${testSubject(i, b.l)}${b.w.subject}`,
     html: framedLetter(i, text, /^https?:\/\//.test(i.link) ? { href: i.link, label: `${a.w.action} / ${b.w.action}` } : null),
     text,
   };
@@ -972,7 +992,7 @@ export function crowdpoolLetterListener(deps: LetterListenerDeps & { inBackgroun
 export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolActEvent) => Promise<void> {
   // Each letter in its recipient's language: the server's reader when it passes one, else the platform's own from the pool.
   const mail: CrowdpoolMailDeps = { postEmail: (e) => deps.postEmail(e), languageOf: deps.languageOf ?? ((to) => crowdpoolLanguageOf(deps.pool, to)), accent: deps.accent };
-  const base = (c: CampaignRecord) => ({ villageName: deps.villageName(), campaignTitle: c.title, timeZone: deps.timeZone(), disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl } });
+  const base = (c: CampaignRecord) => campaignLetterBase(c, { villageName: deps.villageName(), timeZone: deps.timeZone() });
   const root = () => deps.origin().replace(/\/+$/, "");
   const offerLink = (id: string) => `${root()}/crowdpool/offer/${encodeURIComponent(id)}`;
 

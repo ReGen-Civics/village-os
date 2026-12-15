@@ -61,6 +61,7 @@ function campaign(over: Partial<ShareSourceCampaign> = {}): ShareSourceCampaign 
     cofounders,
     disclaimer: "Crowdpooling here is for co-founders. Investors use the investor route.",
     investorUrl: "https://village.example/invest",
+    test: false,
     ...over,
   };
 }
@@ -157,6 +158,25 @@ describe("the shared document", () => {
     campaigns.set("founding", campaign({ disclaimer: "   ", investorUrl: "http://plain.example/invest" }));
     const doc = await (await get("/api/public/crowdpool/founding/share.json")).json();
     expect(doc.disclaimer).toEqual({ text: DEFAULT_CROWDPOOL_DISCLAIMER, investorUrl: null });
+  });
+});
+
+describe("K46 d: a TEST campaign is never served to the hub", () => {
+  it("shared and switched on, it answers withdrawn, with no title, figure or name; never shared, 404; unmarked, its document", async () => {
+    reset();
+    campaigns.set("founding", campaign({ test: true }));
+    const res = await get("/api/public/crowdpool/founding/share.json");
+    expect(res.status).toBe(200);
+    const doc = await res.json();
+    expect(doc).toMatchObject({ shared: false, campaign: { id: "camp-1", slug: "founding" } });
+    expect(Object.keys(doc).sort()).toEqual(["campaign", "contract", "generatedAt", "instanceId", "proof", "shared", "type", "v"]);
+    expect(JSON.stringify(doc)).not.toContain("Founding");
+    expect(JSON.stringify(doc)).not.toContain("Named Person");
+    campaigns.set("quiet", campaign({ slug: "quiet", test: true, everShared: false }));
+    expect((await get("/api/public/crowdpool/quiet/share.json")).status).toBe(404);
+    // The control: the same campaign, unmarked, serves its whole document.
+    campaigns.set("founding", campaign({ test: false }));
+    expect(await (await get("/api/public/crowdpool/founding/share.json")).json()).toMatchObject({ shared: true, campaign: { title: "Founding" } });
   });
 });
 

@@ -18,7 +18,8 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { EMPTY_CARRY, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind, type TokenRate } from "../../shared/crowdpool";
-import { campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
+import { campaignById, campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
+import { campaignIsTest } from "../lib/crowdpoolTestMark";
 import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
 import type { DeliveryFacts, DeliveryOutcome, DeliveryStore, EndedRecord, SecondKeyCandidate, SetAsideMark } from "../lib/crowdpoolDelivery";
 import type { AcceptedOffer, Addressee, CrowdpoolJobStore, JobCampaign, LapsedOffer, OpenDelivery } from "../lib/crowdpoolJobs";
@@ -301,7 +302,7 @@ const noTable = (e: unknown): boolean => (e as { code?: string })?.code === "ER_
  * The campaign's currency and rate, on the caller's transaction. The rate is ENGINE's as stored (v1.2.4): the exact fraction
  * when both its halves are set, else the decimal, else blank; the same reading as ENGINE's own repo.
  */
-export async function campaignRate(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: TokenRate | null }> {
+export async function campaignRate(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: TokenRate | null; test: boolean }> {
   const [rows] = await conn.query<RowDataPacket[]>(
     "SELECT currency, tokens_per_unit, tokens_per_unit_numerator, tokens_per_unit_denominator FROM crowdpool_campaigns WHERE id = ?",
     [campaignId],
@@ -311,7 +312,9 @@ export async function campaignRate(conn: PoolConnection, campaignId: string): Pr
   const numerator = whole(r?.tokens_per_unit_numerator);
   const denominator = whole(r?.tokens_per_unit_denominator);
   const tokensPerUnit: TokenRate | null = numerator !== null && denominator !== null ? { numerator, denominator } : whole(r?.tokens_per_unit);
-  return { currency: r?.currency == null ? "" : String(r.currency), tokensPerUnit };
+  // K46 (c): a TEST campaign's press settles nothing. The mark is read where ENGINE keeps it (`campaignIsTest`).
+  const test = r ? campaignIsTest(await campaignById(conn, campaignId)) : false;
+  return { currency: r?.currency == null ? "" : String(r.currency), tokensPerUnit, test };
 }
 
 // ── Deliveries in the maker's own view (MEMBER-8) ───────────────────────────
@@ -637,6 +640,7 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
           behindAfterDays: c.settings.behindAfterDays,
           disclaimer: c.disclaimer,
           investorUrl: c.investorUrl,
+          test: campaignIsTest(c),
         }));
     },
     async acceptedOffers(campaignId): Promise<AcceptedOffer[]> {
@@ -817,10 +821,49 @@ export function shareSource(pool: Pool): { campaignBySlug(slug: string): Promise
         cofounders,
         disclaimer: c.disclaimer,
         investorUrl: c.investorUrl,
+        test: campaignIsTest(c),
       };
     },
     async sharedSlugs() {
-      return (await listCampaigns(pool)).filter((c) => c.shared && c.status !== "draft").map((c) => c.slug);
+      // K46 (d): a TEST campaign is never listed to the hub, whatever its share switch says.
+      return (await listCampaigns(pool)).filter((c) => c.shared && c.status !== "draft" && !campaignIsTest(c)).map((c) => c.slug);
     },
   };
 }
+
+// ── K46 (e): FLOW's seam for ENGINE's removal of a TEST campaign ────────────
+
+/**
+ * K46 (e): lane FLOW's part of ENGINE's removal (`TestCampaignSeam`, server/repos/crowdpool.ts, ENGINE `fc8de190`;
+ * wired at composition as `testCampaignSeams: { flow: flowTestCampaignSeam }`). ENGINE's `removeTestCampaign` calls it
+ * on its own transaction's connection, after it locked the campaign row and checked the mark, and before it deletes
+ * anything; a throw here rolls the whole removal back. ENGINE deletes its own tables itself, the deliveries (the
+ * schedule's rows) and the lot leases among them, and names its own facts that reached a ledger (an issued or posted
+ * delivery, a token carry). So this seam answers what only FLOW knows:
+ *
+ *   reachedLedger  a lot lease, held or ended, on the campaign or any of its offers (`crowdpool_lot_leases`). A lease
+ *                  is taken only once the person holds the lot's units on the ledger, and it may lock them there; a
+ *                  TEST campaign takes none (K46 c), so one found means the campaign was settled as a real one. A
+ *                  plain read: no lease can be written for a TEST campaign, and a locking read across unindexed offers
+ *                  would lock other campaigns' leases.
+ *   remove         nothing: FLOW keeps no letters waiting (a crowdpool letter is essential mail, sent within the press
+ *                  that asked for it, never queued) and no job rows (each job pass reads ENGINE's tables). Its steward
+ *                  notices stay in the bell, each saying TEST, and age out as every read notice does.
+ */
+export const flowTestCampaignSeam: {
+  reachedLedger(conn: PoolConnection, campaignId: string, offerIds: readonly string[]): Promise<string[]>;
+  remove(conn: PoolConnection, campaignId: string, offerIds: readonly string[]): Promise<{ letters: number; jobs: number }>;
+} = {
+  async reachedLedger(conn, campaignId, offerIds) {
+    const [rows] = await conn.query<RowDataPacket[]>(
+      offerIds.length > 0
+        ? "SELECT `id` FROM crowdpool_lot_leases WHERE campaign_id = ? OR offer_id IN (?) LIMIT 1"
+        : "SELECT `id` FROM crowdpool_lot_leases WHERE campaign_id = ? LIMIT 1",
+      offerIds.length > 0 ? [campaignId, [...offerIds]] : [campaignId],
+    );
+    return rows.length > 0 ? ["crowdpool_lot_leases"] : [];
+  },
+  async remove() {
+    return { letters: 0, jobs: 0 };
+  },
+};

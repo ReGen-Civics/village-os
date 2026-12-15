@@ -49,6 +49,7 @@ import {
   type SecondKeyCandidate,
   type SecondKeyRecord,
 } from "./crowdpoolDelivery";
+import { TEST_CAMPAIGN, TEST_REFUSAL } from "./crowdpoolTestMark";
 import { DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, carryRateKey, deliveryKey, deliveryState, type CarryState, type PartKind } from "../../shared/crowdpool";
 
 const facts = (over: Partial<DeliveryFacts> = {}): DeliveryFacts => ({
@@ -1321,5 +1322,56 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
       expect(String(r.token_type)).toBe(EARNED_EQUITY_TOKEN);
       expect(String(r.from_account)).toBe(faucetFor(EARNED_EQUITY));
     }
+  });
+});
+
+describe("K46 c: a TEST campaign's delivery issues nothing, and its second key is refused before money_in is asked", () => {
+  // A connection with no `query`: a posting, a carry read or any SQL on it would throw, so a press that settles here
+  // provably wrote nothing to any ledger.
+  const bare = { getConnection: async () => ({ beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {} }) } as unknown as mysql.Pool;
+  const at = new Date("2027-02-10T15:00:00Z");
+  const registerEarnedEquity = () =>
+    loadTokenRegistry({ query: async () => [[{ slug: EARNED_EQUITY_TOKEN, name: "Earned Equity", description: null, kind: "equity", governance: "platform", transferable: 0, decimals: 0, active: 1, is_example: 0, expiry_policy: null }], []] } as unknown as mysql.Pool);
+  /** `mark`: the campaign is marked TEST, is marked ordinary, or its context says nothing (every campaign before K46). */
+  const testDeps = (store: DeliveryStore, moneyIn: MoneyInSeam | null, mark: "test" | "ordinary" | "unsaid" = "test"): DeliveryDeps => ({
+    pool: bare, store, context: async () => ({ currency: "USD", tokensPerUnit: 1, ...(mark === "unsaid" ? {} : { test: mark === "test" }) }), moneyIn, now: () => at, today: () => TODAY,
+  });
+
+  it("a role's first key settles nothing: no posting, no carry, nothing issued; the confirmation stands and the stewards read why", async () => {
+    await registerEarnedEquity();
+    const store = memoryStore([facts({ id: "dl-t1", kind: "role" })]);
+    const r = await pressDeliveryKey(testDeps(store, null), { deliveryId: "dl-t1", by: "u-steward" });
+    expect(r).toMatchObject({ ok: true, outcome: { holds: ["refused"], refusal: TEST_REFUSAL, issuedAt: null, postingKey: null, tokenUnits: null } });
+    expect(store.carry.size).toBe(0);
+    expect(store.outcomes.get("dl-t1")).toMatchObject({ holds: ["refused"], refusal: TEST_REFUSAL, issuedAt: null });
+    // The issue press settles nothing either, however often it is pressed.
+    const again = await issueConfirmedDelivery(testDeps(store, null), "dl-t1", { by: "u-steward" });
+    expect(again).toMatchObject({ ok: true, outcome: { holds: ["refused"], refusal: TEST_REFUSAL, issuedAt: null } });
+    expect(store.carry.size).toBe(0);
+  });
+
+  it("the control: the same press on an ordinary campaign goes on to post (and this bare connection cannot)", async () => {
+    await registerEarnedEquity();
+    for (const mark of ["ordinary", "unsaid"] as const) {
+      const store = memoryStore([facts({ id: "dl-t2", kind: "role" })]);
+      await expect(pressDeliveryKey(testDeps(store, null, mark), { deliveryId: "dl-t2", by: "u-steward" }), mark).rejects.toThrow();
+    }
+  });
+
+  it("cash goes to money_in for its record, which issues nothing; the second key is refused and money_in is never asked to sign or issue", async () => {
+    await registerEarnedEquity();
+    const m = fakeMoneyIn();
+    const store = memoryStore([facts({ id: "dl-t3", kind: "cash", valueMinor: 10_000 })]);
+    const first = await pressDeliveryKey(testDeps(store, m.seam), { deliveryId: "dl-t3", by: "u-steward", receivedOn: "2027-02-01", channel: "bank" });
+    expect(first).toMatchObject({ ok: true, outcome: { holds: ["awaiting-money-in"], issuedAt: null } });
+    expect(m.calls.record).toBe(1);
+    const second = await signOffDelivery(testDeps(store, m.seam), { deliveryId: "dl-t3", by: "u-signer", signoffHolders: ["u-signer"] });
+    expect(second).toEqual({ ok: false, code: TEST_CAMPAIGN });
+    // A sign-off already mirrored (a press after money_in's own) asks money_in to issue on an ordinary campaign: never here.
+    store.rows.get("dl-t3")!.secondKeyBy = "u-signer";
+    expect(await signOffDelivery(testDeps(store, m.seam), { deliveryId: "dl-t3", by: "u-signer-2", signoffHolders: ["u-signer-2"] })).toEqual({ ok: false, code: TEST_CAMPAIGN });
+    expect(m.calls.signOff).toBe(0);
+    expect(m.calls.issue).toBe(0);
+    expect(store.rows.get("dl-t3")!.issuedAt).toBeNull();
   });
 });
