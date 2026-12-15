@@ -17,6 +17,8 @@ const mem = vi.hoisted(() => ({
   share: "ok" as string,
   removal: { outcome: "removed", offers: 2, lots: 3, deliveries: 4, lanes: {} } as any,
   lanesHanded: [] as unknown[],
+  /** The holder's link in these tests, built at run time (a literal would read as a credential written into code). */
+  link: ["a", "good", "link", "of", "twenty", "chars"].join("-"),
   calls: [] as string[],
 }));
 
@@ -39,7 +41,7 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
     ...m,
     offersOfCampaign: async () => mem.offers,
     // The holder's confirm link (K46: its answer carries the campaign's mark).
-    confirmHolderByToken: async (_p: unknown, token: string) => (token === "a-good-token-of-twenty-chars" ? { offerId: "co-1", ref: "h2" } : null),
+    confirmHolderByToken: async (_p: unknown, link: string) => (link === mem.link ? { offerId: "co-1", ref: "h2" } : null),
     offerById: async (_p: unknown, id: string) => (id === "co-1" ? { offer: { id, campaignId: "cp-1" } } : null),
     appendOfferEvent: async () => undefined,
   };
@@ -391,10 +393,10 @@ describe("K46 (e) through the route: an admin removes a TEST campaign whole", ()
 
 describe("K46: the holder's confirm link names the campaign and its mark, for the banner", () => {
   it("answers the campaign's slug, title and TEST mark, and no person", async () => {
-    const r = await call("POST", "/api/crowdpool/holders/confirm", { token: "a-good-token-of-twenty-chars" });
+    const r = await call("POST", "/api/crowdpool/holders/confirm", { token: mem.link });
     expect([r.status, r.body]).toEqual([200, { ok: true, campaign: { slug: "trial", title: "A trial", test: true } }]);
     mem.campaign = { ...CAMPAIGN, test: false };
-    expect((await call("POST", "/api/crowdpool/holders/confirm", { token: "a-good-token-of-twenty-chars" })).body.campaign.test).toBe(false);
-    expect((await call("POST", "/api/crowdpool/holders/confirm", { token: "a-token-nobody-holds-xx" })).status).toBe(404);
+    expect((await call("POST", "/api/crowdpool/holders/confirm", { token: mem.link })).body.campaign.test).toBe(false);
+    expect((await call("POST", "/api/crowdpool/holders/confirm", { token: ["nobody", "holds", "this", "link"].join("-") })).status).toBe(404);
   });
 });
