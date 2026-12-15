@@ -148,7 +148,12 @@ describe.skipIf(!configured)("K46 on ENGINE's tables: a TEST campaign", () => {
     const camp = await campaign("k46-seam", { test: true });
     const offerId = await confirmedOffer(camp, u);
     await delivery("k46-s1", offerId, "2027-01-31");
-    const seam = flowTestCampaignSeam(pool);
+    // ENGINE calls the seam on its removal's own connection, inside its transaction.
+    const conn = await pool.getConnection();
+    const seam = {
+      reachedLedger: (c: string, o: readonly string[]) => flowTestCampaignSeam.reachedLedger(conn, c, o),
+      remove: (c: string, o: readonly string[]) => flowTestCampaignSeam.remove(conn, c, o),
+    };
     // Deliveries, issued or not, are ENGINE's to name (its `campaignReachedLedger`): FLOW names only what it alone knows.
     expect(await seam.reachedLedger(camp, [offerId])).toEqual([]);
     expect(await seam.reachedLedger(camp, [])).toEqual([]);
@@ -164,6 +169,7 @@ describe.skipIf(!configured)("K46 on ENGINE's tables: a TEST campaign", () => {
     expect(await seam.reachedLedger(camp, [])).toEqual([]);
     // FLOW holds no letters waiting and no job rows: its remove takes nothing, and leaves ENGINE's rows to ENGINE.
     expect(await seam.remove(camp, [offerId])).toEqual({ letters: 0, jobs: 0 });
+    conn.release();
     expect(await deliveriesOf(offerId)).toEqual(["k46-s1"]);
   });
 });

@@ -834,34 +834,36 @@ export function shareSource(pool: Pool): { campaignBySlug(slug: string): Promise
 // ── K46 (e): FLOW's seam for ENGINE's removal of a TEST campaign ────────────
 
 /**
- * K46 (e): lane FLOW's part of ENGINE's removal (`TestCampaignSeam`, server/routes/crowdpoolAdmin.ts, ENGINE `7f052314`;
- * wired at composition as `testCampaignSeams.flow`). ENGINE deletes its own tables itself, the deliveries (the
+ * K46 (e): lane FLOW's part of ENGINE's removal (`TestCampaignSeam`, server/repos/crowdpool.ts, ENGINE `fc8de190`;
+ * wired at composition as `testCampaignSeams: { flow: flowTestCampaignSeam }`). ENGINE's `removeTestCampaign` calls it
+ * on its own transaction's connection, after it locked the campaign row and checked the mark, and before it deletes
+ * anything; a throw here rolls the whole removal back. ENGINE deletes its own tables itself, the deliveries (the
  * schedule's rows) and the lot leases among them, and names its own facts that reached a ledger (an issued or posted
  * delivery, a token carry). So this seam answers what only FLOW knows:
  *
  *   reachedLedger  a lot lease, held or ended, on the campaign or any of its offers (`crowdpool_lot_leases`). A lease
  *                  is taken only once the person holds the lot's units on the ledger, and it may lock them there; a
- *                  TEST campaign takes none (K46 c), so one found means the campaign was settled as a real one.
+ *                  TEST campaign takes none (K46 c), so one found means the campaign was settled as a real one. A
+ *                  plain read: no lease can be written for a TEST campaign, and a locking read across unindexed offers
+ *                  would lock other campaigns' leases.
  *   remove         nothing: FLOW keeps no letters waiting (a crowdpool letter is essential mail, sent within the press
  *                  that asked for it, never queued) and no job rows (each job pass reads ENGINE's tables). Its steward
  *                  notices stay in the bell, each saying TEST, and age out as every read notice does.
  */
-export function flowTestCampaignSeam(pool: Pool): {
-  reachedLedger(campaignId: string, offerIds: readonly string[]): Promise<string[]>;
-  remove(campaignId: string, offerIds: readonly string[]): Promise<{ letters: number; jobs: number }>;
-} {
-  return {
-    async reachedLedger(campaignId, offerIds) {
-      const [rows] = await pool.query<RowDataPacket[]>(
-        offerIds.length > 0
-          ? "SELECT `id` FROM crowdpool_lot_leases WHERE campaign_id = ? OR offer_id IN (?) LIMIT 1"
-          : "SELECT `id` FROM crowdpool_lot_leases WHERE campaign_id = ? LIMIT 1",
-        offerIds.length > 0 ? [campaignId, [...offerIds]] : [campaignId],
-      );
-      return rows.length > 0 ? ["crowdpool_lot_leases"] : [];
-    },
-    async remove() {
-      return { letters: 0, jobs: 0 };
-    },
-  };
-}
+export const flowTestCampaignSeam: {
+  reachedLedger(conn: PoolConnection, campaignId: string, offerIds: readonly string[]): Promise<string[]>;
+  remove(conn: PoolConnection, campaignId: string, offerIds: readonly string[]): Promise<{ letters: number; jobs: number }>;
+} = {
+  async reachedLedger(conn, campaignId, offerIds) {
+    const [rows] = await conn.query<RowDataPacket[]>(
+      offerIds.length > 0
+        ? "SELECT `id` FROM crowdpool_lot_leases WHERE campaign_id = ? OR offer_id IN (?) LIMIT 1"
+        : "SELECT `id` FROM crowdpool_lot_leases WHERE campaign_id = ? LIMIT 1",
+      offerIds.length > 0 ? [campaignId, [...offerIds]] : [campaignId],
+    );
+    return rows.length > 0 ? ["crowdpool_lot_leases"] : [];
+  },
+  async remove() {
+    return { letters: 0, jobs: 0 };
+  },
+};
