@@ -796,6 +796,14 @@ export function crowdpoolLetter(i: CrowdpoolLetterInput): OutgoingEmail {
   };
 }
 
+/**
+ * What every letter the listener sends says about its campaign: its title, the village's disclaimer and investor
+ * route, and (K46 b) whether the campaign is marked TEST.
+ */
+export function campaignLetterBase(c: CampaignRecord, v: { villageName: string; timeZone: string }): Pick<CrowdpoolLetterInput, "villageName" | "campaignTitle" | "timeZone" | "disclaimer" | "test"> {
+  return { villageName: v.villageName, campaignTitle: c.title, timeZone: v.timeZone, disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl }, test: isTestCampaign(c) };
+}
+
 /** K46 (b): the start of a TEST campaign's subject in this language, else nothing. */
 const testSubject = (i: Pick<CrowdpoolLetterInput, "test">, lang: MailLanguage): string => (i.test === true ? TEST_SUBJECT[lang] : "");
 
@@ -984,7 +992,7 @@ export function crowdpoolLetterListener(deps: LetterListenerDeps & { inBackgroun
 export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolActEvent) => Promise<void> {
   // Each letter in its recipient's language: the server's reader when it passes one, else the platform's own from the pool.
   const mail: CrowdpoolMailDeps = { postEmail: (e) => deps.postEmail(e), languageOf: deps.languageOf ?? ((to) => crowdpoolLanguageOf(deps.pool, to)), accent: deps.accent };
-  const base = (c: CampaignRecord) => ({ villageName: deps.villageName(), campaignTitle: c.title, timeZone: deps.timeZone(), disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl }, test: isTestCampaign(c) });
+  const base = (c: CampaignRecord) => campaignLetterBase(c, { villageName: deps.villageName(), timeZone: deps.timeZone() });
   const root = () => deps.origin().replace(/\/+$/, "");
   const offerLink = (id: string) => `${root()}/crowdpool/offer/${encodeURIComponent(id)}`;
 

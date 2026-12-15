@@ -25,6 +25,7 @@ import {
   crowdpoolLetterHandler,
   crowdpoolLetterListener,
   crowdpoolLetter,
+  campaignLetterBase,
   crowdpoolMailKey,
   sendCrowdpoolLetter,
   valueChangeMark,
@@ -884,5 +885,16 @@ describe("K46 b: a TEST campaign's letters say so", () => {
       expect(plain.subject.startsWith("TEST"), d.event).toBe(false);
       expect(plain.text, d.event).not.toContain(TEST_LINE.en);
     }
+  });
+});
+
+describe("K46 b: the listener's letters carry the campaign's mark", () => {
+  it("a campaign marked TEST gives every letter the listener builds `test`; an ordinary one does not", () => {
+    const record = (test?: boolean) => ({ id: "cp-1", title: "Founding", disclaimer: null, investorUrl: null, settings: { ...defaultCampaignSettings(), ...(test === undefined ? {} : { test }) } }) as unknown as Parameters<typeof campaignLetterBase>[0];
+    const v = { villageName: "Test Village", timeZone: "America/Costa_Rica" };
+    expect(campaignLetterBase(record(true), v)).toMatchObject({ test: true, campaignTitle: "Founding", villageName: "Test Village" });
+    expect(campaignLetterBase(record(false), v).test).toBe(false);
+    expect(campaignLetterBase(record(), v).test).toBe(false);
+    expect(crowdpoolLetter({ ...base(CONFIRMED), ...campaignLetterBase(record(true), v) }).subject.startsWith("TEST: ")).toBe(true);
   });
 });
