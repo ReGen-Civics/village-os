@@ -31,12 +31,19 @@ const mem = vi.hoisted(() => ({
   afterCommit: null as null | (() => void),
   sql: [] as string[],
   logged: [] as Array<{ kind: string; partId?: string | null }>,
+  /** K47: which row the person's door finds gone under its locks (a TEST campaign removed while it waited). */
+  goneUnderLock: null as null | "campaign" | "offer",
+  /** K47: the stood-in writes a person's door made (replaceOfferBody, addOnPart, setHeld, setStatusTokenHash). */
+  wrote: [] as string[],
 }));
 
 /** A connection with no `getConnection`, so the store runs on it directly; it records every statement. */
 const conn = {
   async query(sql: string, args: unknown[] = []) {
     mem.sql.push(sql.replace(/\s+/g, " ").trim());
+    // K47: the door's own two locks (`underCampaignLock`) find no row when the test says that row is gone.
+    if (mem.goneUnderLock === "campaign" && /FROM `crowdpool_campaigns` WHERE `id` = \? LOCK IN SHARE MODE/.test(sql)) return [[], []];
+    if (mem.goneUnderLock === "offer" && /FROM `crowdpool_offers` WHERE `id` = \? AND `campaign_id` = \? FOR UPDATE/.test(sql)) return [[], []];
     if (/FOR UPDATE|LOCK IN SHARE MODE/.test(sql)) return [[{ id: args[0] }], []];
     if (/^UPDATE `crowdpool_offers` SET/.test(sql)) {
       const [to] = args as [string];
@@ -146,16 +153,20 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
     proposePartValue: (_db: unknown, id: string, partId: string, v: number, by: string) => m.proposePartValue(conn, id, partId, v, by),
     // K44 a: the person's doors land as the store would, so a control that drops a refusal fails on the door landing.
     moveOffer: (_db: unknown, ...a: any[]) => m.moveOffer(conn, ...a),
-    setHeld: async () => true,
-    setStatusTokenHash: async () => true,
+    setHeld: async () => (mem.wrote.push("setHeld"), true),
+    setStatusTokenHash: async () => (mem.wrote.push("setStatusTokenHash"), true),
     holdersToAsk: async () => [],
+    // K47: the person's doors' transaction, on the stand-in connection; `afterCommit` runs once it has committed.
+    underCampaignLock: (_db: unknown, campaignId: string, offerId: string | null, fn: any) => thenCommit(m.underCampaignLock(conn, campaignId, offerId, fn)),
     replaceOfferBody: async (_db: unknown, id: string, body: any) => {
+      mem.wrote.push("replaceOfferBody");
       const rec = mem.offers.get(id);
       if (!rec) return false;
       rec.offer.parts = body.parts;
       return true;
     },
     addOnPart: async (_db: unknown, id: string, part: any) => {
+      mem.wrote.push("addOnPart");
       const rec = mem.offers.get(id);
       if (!rec) return false;
       rec.offer.parts.push({ ...part, addOn: "pending" });
@@ -292,6 +303,8 @@ beforeEach(() => {
   mem.underLock = null;
   mem.campaignUnderLock = null;
   mem.afterCommit = null;
+  mem.goneUnderLock = null;
+  mem.wrote.length = 0;
   mem.sql.length = 0;
   mem.logged.length = 0;
   events.length = 0;
@@ -998,5 +1011,71 @@ describe("K44 a: no cash of 0 is sent, edited into a sent offer, or added", () =
     mem.offers.set(OFFER_ID, recOf(theOffer()));
     const r = await call("POST", `/api/crowdpool/offers/${OFFER_ID}/add-ons`, "u-wren", { part: { id: "c9", kind: "cash", amountMinor: 0, years: 1 } });
     expect([r.status, r.body]).toEqual([422, { error: "CASH_AMOUNT_ZERO", parts: ["c9"] }]);
+  });
+});
+
+// ── K47 (ADV's K46 round, T4): a person's write in a TEST campaign removed while it waited ──
+
+describe("K47: a person's door finds its campaign or offer gone under its locks, writes nothing, and answers 404", () => {
+  const roleIn = { id: "r1", kind: "role", roleId: "role-a", holderRef: "self", commitmentPct: 50, years: 5 };
+  const body = (parts: unknown[]) => ({ seatKind: "person", holders: [{ ref: "self" }], place: { kind: "seat" }, parts });
+  /** Send, Save and an add-on, each on an offer in the state its door takes. */
+  const doors = [
+    { name: "Send", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer({ state: "draft" }, [cash(1, { id: "c1" })]))), go: () => call("POST", `/api/crowdpool/offers/${OFFER_ID}/submit`, "u-wren") },
+    { name: "Save", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer({ state: "draft" }))), go: () => call("PUT", `/api/crowdpool/offers/${OFFER_ID}`, "u-wren", body([roleIn])) },
+    { name: "an add-on", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer())), go: () => call("POST", `/api/crowdpool/offers/${OFFER_ID}/add-ons`, "u-wren", { part: { id: "c9", kind: "cash", amountMinor: 50000, years: 1 } }) },
+  ];
+  const lockShape = () => mem.sql.filter((q) => /LOCK IN SHARE MODE$|FOR UPDATE$/.test(q)).map((q) => (/crowdpool_campaigns.*LOCK IN SHARE MODE$/.test(q) ? "campaign S" : /crowdpool_offers.*campaign_id.*FOR UPDATE$/.test(q) ? "offer X" : q));
+  const reset = () => {
+    mem.sql.length = 0;
+    mem.wrote.length = 0;
+    mem.logged.length = 0;
+    events.length = 0;
+  };
+
+  it("each door takes the campaign row's shared lock, then the offer's, and writes only under them (so each refusal below is K47's alone)", async () => {
+    for (const d of doors) {
+      d.prep();
+      reset();
+      const r = await d.go();
+      expect(r.status, d.name).toBeLessThan(300);
+      expect(lockShape().slice(0, 2), d.name).toEqual(["campaign S", "offer X"]);
+      expect(mem.wrote.length + mem.sql.filter((q) => q.startsWith("UPDATE")).length, d.name).toBeGreaterThan(0);
+      expect(mem.logged.length, d.name).toBe(1);
+    }
+  });
+
+  for (const what of ["campaign", "offer"] as const) {
+    it(`a door whose ${what} is gone once its locks are granted answers 404 ${what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE"} and writes nothing`, async () => {
+      for (const d of doors) {
+        d.prep();
+        const before = JSON.stringify(mem.offers.get(OFFER_ID));
+        reset();
+        mem.goneUnderLock = what;
+        const r = await d.go();
+        mem.goneUnderLock = null;
+        expect([r.status, r.body], d.name).toEqual([404, { error: what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE" }]);
+        expect(JSON.stringify(mem.offers.get(OFFER_ID)), d.name).toBe(before);
+        expect([mem.wrote, mem.sql.filter((q) => /^(UPDATE|INSERT|DELETE)/.test(q)), mem.logged, events], d.name).toEqual([[], [], [], []]);
+      }
+    });
+  }
+
+  it("an offer removed after its write committed answers 404 with what is gone, never a 500 on the missing row", async () => {
+    const camp = mem.campaigns.get("camp");
+    for (const d of doors) {
+      for (const { campaignToo, code } of [{ campaignToo: true, code: "CAMPAIGN_GONE" }, { campaignToo: false, code: "OFFER_GONE" }]) {
+        d.prep();
+        reset();
+        mem.afterCommit = () => {
+          mem.offers.delete(OFFER_ID);
+          if (campaignToo) mem.campaigns.delete("camp");
+        };
+        const r = await d.go();
+        mem.afterCommit = null;
+        mem.campaigns.set("camp", camp);
+        expect([r.status, r.body], `${d.name}, the campaign ${campaignToo ? "gone too" : "kept"}`).toEqual([404, { error: code }]);
+      }
+    }
   });
 });

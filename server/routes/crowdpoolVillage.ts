@@ -142,7 +142,9 @@ import {
   setShowName,
   setStatusTokenHash,
   statusTokenHash,
+  underCampaignLock,
   type DeliveryRow,
+  type GoneRow,
   type OfferBody,
   type OfferRecord,
   type StoredHolder,
@@ -562,6 +564,18 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
 export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   const pool = () => deps.getPool();
   const no = (res: Response, status: number, code: CrowdpoolRouteCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
+  /** K47: a write that found its campaign or offer removed while it waited wrote nothing, and says which is gone. */
+  const gone = (res: Response, what: GoneRow) => no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");
+  /**
+   * K47: the maker's view after a write, read once the write committed. A TEST campaign removed in between leaves no
+   * offer to show: the answer is 404 with what is gone, never a 500 on a missing row.
+   */
+  const viewAfterWrite = async (res: Response, campaign: CampaignRecord, offerId: string): Promise<Awaited<ReturnType<typeof makerView>> | null> => {
+    const fresh = await offerById(pool(), offerId);
+    if (fresh) return makerView(pool(), campaign, fresh, deps.today());
+    gone(res, (await campaignById(pool(), campaign.id)) ? "offer" : "campaign");
+    return null;
+  };
 
   /** The maker, or the refusal is sent and null comes back. */
   async function needMaker(req: Request, res: Response): Promise<Maker | null> {
@@ -757,10 +771,14 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (live.length >= LIVE_OFFERS_MAX) return no(res, 409, "TOO_MANY_OFFERS", { most: LIVE_OFFERS_MAX });
     const read = await readOfferBody(req.body, maker, deps.roleCards, deps.now());
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
-    const id = await insertOffer(pool(), { campaignId: campaign.id, userId: maker.userId, emailKey: maker.emailKey, body: read.body }, deps.now());
-    await appendOfferEvent(pool(), { offerId: id, kind: "created", toState: "draft", actorRole: "the person" }, deps.now());
-    const rec = (await offerById(pool(), id))!;
-    res.status(201).json(await makerView(pool(), campaign, rec, deps.today()));
+    // K47: the offer and its "created" event in one transaction under the campaign's lock; none in a campaign removed meanwhile.
+    const now = deps.now();
+    const id = await insertOffer(pool(), { campaignId: campaign.id, userId: maker.userId, emailKey: maker.emailKey, body: read.body }, now, (conn, offerId) =>
+      appendOfferEvent(conn, { offerId, kind: "created", toState: "draft", actorRole: "the person" }, now),
+    );
+    if (id === null) return gone(res, "campaign");
+    const view = await viewAfterWrite(res, campaign, id);
+    if (view) res.status(201).json(view);
   });
 
   app.get("/api/crowdpool/offers/:id", async (req, res) => {
@@ -789,11 +807,19 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       // R42: a move into a dearer category, or back into one, takes a new place in line.
       committedAt = placeInLineAfterEdit(rec, read.body.place, campaign.settings, !check.refusals.some((r) => r.code === "VALUE_BELOW_MINIMUM"), deps.now().toISOString());
     }
-    if (!(await replaceOfferBody(pool(), rec.offer.id, read.body, deps.now(), { committedAt }))) return no(res, 409, "NOT_EDITABLE");
-    await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, deps.now());
+    // K47: the edit and its event in one transaction, under the campaign's lock and then the offer's.
+    const now = deps.now();
+    const saved = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+      if (!(await replaceOfferBody(conn, rec.offer.id, read.body, now, { committedAt }))) return false;
+      await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, now);
+      return true;
+    });
+    if (!saved.ok) return gone(res, saved.gone);
+    if (!saved.value) return no(res, 409, "NOT_EDITABLE");
     // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link.
     if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
-    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+    const view = await viewAfterWrite(res, campaign, rec.offer.id);
+    if (view) res.json(view);
   });
 
   // Sending: the contract's checks must pass on what is stored. The private status link is made here
@@ -815,17 +841,23 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const offer = { ...rec.offer, heldUnits };
     const check = checkOffer(offer, campaign.settings, campaign.table, deps.today());
     if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
-    await setHeld(pool(), rec.offer.id, heldUnits);
     const now = deps.now();
-    if (!(await moveOffer(pool(), rec.offer.id, rec.offer.state, "submitted", { submittedAt: now, committedAt: now, completedAt: now }, now))) {
-      return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
-    }
     const token = crypto.randomBytes(24).toString("base64url");
-    await setStatusTokenHash(pool(), rec.offer.id, statusTokenHash(token));
-    await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "submitted", actorRole: "the person" }, now);
+    // K47: the move, its snapshot, its link's hash and its event in one transaction, under the campaign's lock and then
+    // the offer's. The move goes first, so a move that does not land writes nothing.
+    const sent = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+      if (!(await moveOffer(conn, rec.offer.id, rec.offer.state, "submitted", { submittedAt: now, committedAt: now, completedAt: now }, now))) return false;
+      await setHeld(conn, rec.offer.id, heldUnits);
+      await setStatusTokenHash(conn, rec.offer.id, statusTokenHash(token));
+      await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "submitted", actorRole: "the person" }, now);
+      return true;
+    });
+    if (!sent.ok) return gone(res, sent.gone);
+    if (!sent.value) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     await emitCrowdpoolEvent({ kind: "offer-submitted", campaignId: campaign.id, offerId: rec.offer.id, statusToken: token });
     await askHolders(campaign, rec.offer.id, maker);
-    res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today())), statusToken: token });
+    const view = await viewAfterWrite(res, campaign, rec.offer.id);
+    if (view) res.json({ ...view, statusToken: token });
   });
 
   // One withdrawal rule (REC-26): the person withdraws on their own until they confirm.
@@ -855,10 +887,18 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (part.kind === "role" && !rec.holders.some((h) => h.ref === part.holderRef)) return no(res, 400, "BAD_BODY", { field: `parts.${part.id}.holderRef` });
     // K44 a: an add-on of cash 0 is never sent (accepted at 0 it would count nothing, K41 a).
     if (cashAtZero([part]).length > 0) return no(res, 422, "CASH_AMOUNT_ZERO", { parts: [part.id] });
-    if (!(await addOnPart(pool(), rec.offer.id, part, deps.now()))) return no(res, 400, "BAD_BODY", { field: "part.id" });
-    await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "add-on", actorRole: "the person" }, deps.now());
+    // K47: the part and its event in one transaction, under the campaign's lock and then the offer's.
+    const now = deps.now();
+    const added = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+      if (!(await addOnPart(conn, rec.offer.id, part, now))) return false;
+      await appendOfferEvent(conn, { offerId: rec.offer.id, partId: part.id, kind: "add-on", actorRole: "the person" }, now);
+      return true;
+    });
+    if (!added.ok) return gone(res, added.gone);
+    if (!added.value) return no(res, 400, "BAD_BODY", { field: "part.id" });
     await emitCrowdpoolEvent({ kind: "add-on-sent", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id });
-    res.status(201).json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+    const view = await viewAfterWrite(res, campaign, rec.offer.id);
+    if (view) res.status(201).json(view);
   });
 
   /**

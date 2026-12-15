@@ -26,7 +26,7 @@ import { adminGateWasConsulted, markAdminGate } from "../lib/adminGate";
 import { apiBehindEntrance, pageBehindEntrance } from "../../shared/entrance";
 import { acceptAll, carryRateKey, checkOffer, partValue, personKeyOf, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
-import { ackVersionOf, addAgreementVersion, addInterest, campaignById, insertCampaign, readTestMark, recordAcknowledgement, recordApprovals, replaceLotTable, setTestMark, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
+import { ackVersionOf, addAgreementVersion, addInterest, campaignById, insertCampaign, readTestMark, recordAcknowledgement, recordApprovals, removeTestCampaign, replaceLotTable, setTestMark, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
 import { agreePartValue, commitmentStillLive, insertOffer, offerById, offersOfCampaign, offerValueVersion, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
@@ -140,6 +140,8 @@ function writeOf(s: CampaignSettings, slug: string, over: Partial<CampaignWrite>
 describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
   let db: TestDb;
   let pool: mysql.Pool;
+  /** K47: the pool the village's and the stewards' routes use while a test points them at another (an isolation level). */
+  let routePool: mysql.Pool | null = null;
   const ids: Record<string, string> = {};
   const events: CrowdpoolEvent[] = [];
 
@@ -186,7 +188,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 4 });
     const common = {
-      getPool: () => pool,
+      getPool: () => routePool ?? pool,
       authedUser: async (req: any) => req.user ?? null,
       today: () => todayOverride ?? TODAY,
       now: () => clock,
@@ -1295,6 +1297,140 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect([refused.status, refused.body]).toEqual([409, { error: "TEST_REACHED_LEDGER", what: ["crowdpool_deliveries.issued"] }]);
     expect(await campaignById(pool, ids.seats)).not.toBeNull();
     expect(await offerById(pool, id)).not.toBeNull();
+  });
+
+  it("K47 (ADV's T4): a person's door that lands while a TEST campaign is removed writes nothing and answers 404, at both levels", async () => {
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    /** ADV's hooked pool: its next connection waits at the first statement matching `re` until `release`. */
+    const hookAt = (base: mysql.Pool, re: RegExp) => {
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      let hit!: () => void;
+      const reached = new Promise<void>((r) => (hit = r));
+      let armed = true;
+      const p: any = Object.create(base);
+      p.query = (...a: any[]) => (base as any).query(...a);
+      p.getConnection = async () => {
+        const real = await base.getConnection();
+        if (!armed) return real;
+        armed = false;
+        let gated = false;
+        return new Proxy(real, {
+          get(t: any, prop) {
+            if (prop === "query")
+              return async (sql: any, args?: any) => {
+                if (!gated && re.test(typeof sql === "string" ? sql : String(sql?.sql ?? ""))) {
+                  gated = true;
+                  hit();
+                  await gate;
+                }
+                return args === undefined ? t.query(sql) : t.query(sql, args);
+              };
+            const v = t[prop];
+            return typeof v === "function" ? v.bind(t) : v;
+          },
+        });
+      };
+      return { pool: p as mysql.Pool, reached, release };
+    };
+    const orphans = async () => {
+      let n = 0;
+      for (const t of ["crowdpool_offer_holders", "crowdpool_offer_parts", "crowdpool_offer_events"]) {
+        const [[r]] = (await pool.query(`SELECT COUNT(*) AS n FROM \`${t}\` x LEFT JOIN \`crowdpool_offers\` o ON o.\`id\` = x.\`offer_id\` WHERE o.\`id\` IS NULL`)) as any; // module-review-ok: fixture SQL, rows whose offer is gone
+        n += Number(r.n);
+      }
+      return n;
+    };
+    const wren = { user: "u-wren" };
+    /** A TEST campaign of its own for each race, marked before any offer. */
+    let made = 0;
+    const testCampaign = async () => {
+      const slug = `k47-${++made}`;
+      const id = await campaign(slug, seatSettings());
+      expect(await setTestMark(pool, id, true, "u-steward")).toBe("set");
+      return { id, slug };
+    };
+    const draft = async (slug: string) => {
+      const r = await call("POST", `/api/crowdpool/village/${slug}/offers`, { ...wren, body: bodyOf([roleIn()]) });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      return r.body.offer.id as string;
+    };
+    const doors: Array<{ name: string; prep: (c: { id: string; slug: string }) => Promise<string | null>; go: (c: { slug: string }, offerId: string | null) => Promise<{ status: number; body: any }> }> = [
+      { name: "making an offer", prep: async () => null, go: (c) => call("POST", `/api/crowdpool/village/${c.slug}/offers`, { ...wren, body: bodyOf([roleIn()]) }) },
+      { name: "saving an edit", prep: (c) => draft(c.slug), go: (_c, o) => call("PUT", `/api/crowdpool/offers/${o}`, { ...wren, body: bodyOf([roleIn(), goodsIn(5_000_00)]) }) },
+      { name: "sending", prep: (c) => draft(c.slug), go: (_c, o) => call("POST", `/api/crowdpool/offers/${o}/submit`, wren) },
+      {
+        name: "an add-on",
+        prep: async (c) => {
+          const id = await sent(c.slug, wren, bodyOf([goodsIn(1_000_00)], { place: { kind: "none" } }));
+          expect((await steward("waitlisted", id, { reason: "waiting" })).status).toBe(200);
+          expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 1_000_00 } })).status).toBe(200);
+          expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
+          return id;
+        },
+        go: (_c, o) => call("POST", `/api/crowdpool/offers/${o}/add-ons`, { ...wren, body: { part: cashIn(50_00, { id: "c9" }) } }),
+      },
+    ];
+    for (const level of ["REPEATABLE READ", "READ COMMITTED"]) {
+      const levelPool = testPool(db, { connectionLimit: 6 });
+      (levelPool as any).pool.on("connection", (cn: any) => cn.query(`SET SESSION TRANSACTION ISOLATION LEVEL ${level}`));
+      try {
+        const [[lv]] = (await levelPool.query("SELECT @@SESSION.transaction_isolation AS l")) as any; // module-review-ok: fixture SQL, the level this pass runs at
+        expect(lv.l).toBe(level.replace(" ", "-"));
+        routePool = levelPool;
+        for (const d of doors) {
+          const c = await testCampaign();
+          const offerId = await d.prep(c);
+          // The removal holds the campaign row exclusively from its first statement; held here, at its last delete.
+          const h = hookAt(levelPool, /^DELETE FROM \`crowdpool_campaigns\`/);
+          const removal = removeTestCampaign(h.pool, c.id, []);
+          let answered = false;
+          let door: Promise<{ status: number; body: any }> = Promise.resolve({ status: 0, body: null });
+          try {
+            await Promise.race([h.reached, wait(10_000).then(() => Promise.reject(new Error("the removal never reached its last delete")))]);
+            door = d.go(c, offerId).then((r) => ((answered = true), r));
+            await wait(400);
+            expect(answered, `${level}, ${d.name}: it waits for the removal`).toBe(false);
+          } finally {
+            h.release();
+            await Promise.allSettled([removal, door]);
+          }
+          expect((await removal).outcome, `${level}, ${d.name}`).toBe("removed");
+          const r = await door;
+          expect([r.status, r.body], `${level}, ${d.name}`).toEqual([404, { error: "CAMPAIGN_GONE" }]);
+          expect(await campaignById(pool, c.id)).toBeNull();
+          expect(await offersOfCampaign(pool, c.id, { withDrafts: true }), `${level}, ${d.name}`).toEqual([]);
+          expect(await orphans(), `${level}, ${d.name}`).toBe(0);
+        }
+        // The other order: an offer being made holds the campaign's lock first. The removal waits, then takes it whole.
+        const c = await testCampaign();
+        const h = hookAt(levelPool, /^INSERT INTO \`crowdpool_offers\`/);
+        routePool = h.pool;
+        let removed = false;
+        let removal: Promise<unknown> = Promise.resolve();
+        const door = doors[0]!.go(c, null);
+        try {
+          await Promise.race([h.reached, wait(10_000).then(() => Promise.reject(new Error("the offer never reached its insert")))]);
+          removal = removeTestCampaign(pool, c.id, []).then((x) => ((removed = true), x));
+          await wait(400);
+          expect(removed, `${level}: the removal waits for the offer being made`).toBe(false);
+        } finally {
+          h.release();
+          await Promise.allSettled([removal, door]);
+          routePool = levelPool;
+        }
+        expect(await removal).toMatchObject({ outcome: "removed", offers: 1 });
+        // Made, then removed with the rest: its answer is the offer, or that its campaign is gone, never a 500.
+        const r = await door;
+        expect([201, 404], JSON.stringify(r.body)).toContain(r.status);
+        if (r.status === 404) expect(r.body).toEqual({ error: "CAMPAIGN_GONE" });
+        expect(await offersOfCampaign(pool, c.id, { withDrafts: true })).toEqual([]);
+        expect(await orphans(), level).toBe(0);
+      } finally {
+        routePool = null;
+        await levelPool.end();
+      }
+    }
   });
 
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {

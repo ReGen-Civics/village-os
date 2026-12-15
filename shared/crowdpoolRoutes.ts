@@ -38,6 +38,9 @@ export const CROWDPOOL_ROUTE_CODES = [
   "VALUE_BELOW_MINIMUM",
   // K44 a: a person cannot send cash of 0 (at send, at an edit of a sent offer, as an add-on).
   "CASH_AMOUNT_ZERO",
+  // K47: a write whose campaign (a TEST one, removed) or offer was gone once its locks were granted; nothing written.
+  "CAMPAIGN_GONE",
+  "OFFER_GONE",
   "WINDOW_PASSED",
   "NAME_NOT_PUBLISHABLE",
   "NO_ROLE_LIBRARY",

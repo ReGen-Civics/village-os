@@ -220,7 +220,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
         goods(15_000, { id: "g1", kind: "land", mode: "lend", quantity: 2.5, unit: "hectares" }),
       ],
     };
-    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: "wren@example.test", body });
+    const id = (await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: "wren@example.test", body }))!;
     const rec = (await offerById(pool, id))!;
     expect(rec.offer).toEqual({
       id,
@@ -258,7 +258,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
   it("an edit lands while the offer may change, and not once a steward has shortlisted it", async () => {
     const campaignId = await lotCampaign(pool);
     const body: OfferBody = { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "lot", categoryId: "cat-a", preferredLotIds: [], assignedLotId: null }, parts: [role()] };
-    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body });
+    const id = (await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body }))!;
     expect(await replaceOfferBody(pool, id, { ...body, parts: [role({ years: 4 })] })).toBe(true);
     expect((await offerById(pool, id))!.offer.parts[0].years).toBe(4);
     expect(await moveOffer(pool, id, "draft", "submitted", { submittedAt: new Date() })).toBe(true);
@@ -271,7 +271,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
 
   it("two moves from one state land once, and a set-once stamp never moves", async () => {
     const campaignId = await lotCampaign(pool);
-    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10)] } });
+    const id = (await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10)] } }))!;
     const first = new Date("2026-12-01T10:00:00.000Z");
     expect(await moveOffer(pool, id, "draft", "submitted", { submittedAt: first, committedAt: first })).toBe(true);
     expect(await moveOffer(pool, id, "draft", "submitted", { submittedAt: new Date() })).toBe(false);
@@ -289,7 +289,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
 
   it("delivered is the sum of confirmed delivery rows only, and a reversed, declined or disowned one counts for nothing (K38, K39 e)", async () => {
     const campaignId = await lotCampaign(pool);
-    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" }), cash(5, { id: "c1" })] } });
+    const id = (await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" }), cash(5, { id: "c1" })] } }))!;
     const ins = "INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `confirmed_at`) VALUES (?, ?, ?, ?, ?, ?)";
     await pool.query(ins, ["d1", id, "g1", "2027-01-01", 400, new Date()]); // module-review-ok: fixture SQL, FLOW writes deliveries
     await pool.query(ins, ["d2", id, "g1", "2027-02-01", 300, new Date()]); // module-review-ok: fixture SQL
@@ -328,8 +328,8 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
 
   it("erasure takes the person's name and address out, keeps the figures, and spares a bystander", async () => {
     const campaignId = await lotCampaign(pool);
-    const mk = (userId: string, email: string, holders: OfferBody["holders"]) =>
-      insertOffer(pool, { campaignId, userId, emailKey: email, body: { seatKind: "household", holders, place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
+    const mk = async (userId: string, email: string, holders: OfferBody["holders"]) =>
+      (await insertOffer(pool, { campaignId, userId, emailKey: email, body: { seatKind: "household", holders, place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } }))!;
     // The leaver's own offer names a partner with no account, whose name only the offer reaches.
     const leaver = await mk("u-leaver", "leaver@example.test", [{ ref: "h1", userId: "u-leaver", name: "Leaver" }, { ref: "h2", userId: null, name: "Partner" }]);
     // The bystander's household names the leaver as a member: only that one holder goes.
@@ -417,7 +417,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
   async function raceAt(p: mysql.Pool, level: string): Promise<void> {
     const campaignId = await lotCampaign(pool, `race-${level.replace(/\s+/g, "-")}`);
     const offerOf = async () => {
-      const id = await insertOffer(p, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
+      const id = (await insertOffer(p, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } }))!;
       await p.query("UPDATE `crowdpool_offers` SET `state` = 'accepted' WHERE `id` = ?", [id]); // module-review-ok: fixture SQL, an offer waiting for its yes
       return id;
     };
@@ -465,7 +465,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
 
   it("K10: the store itself refuses the proposer's own second key, and a value changed since", async () => {
     const campaignId = await lotCampaign(pool);
-    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
+    const id = (await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } }))!;
     expect(await proposePartValue(pool, id, "g1", 5_000, "u-steward")).toBe(true);
     expect(await secondKeyPartValue(pool, id, "g1", 5_000, "u-steward")).toBe(false);
     expect(await secondKeyPartValue(pool, id, "g1", 4_000, "u-other")).toBe(false);
