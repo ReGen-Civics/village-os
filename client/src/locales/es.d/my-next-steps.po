@@ -1,0 +1,179 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, the undo line while a move on to a later step waits"
+msgid "Moving {first} to {toWord}, and sending that step's email."
+msgstr "Moviendo a {first} a {toWord} y enviando el correo de ese paso."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate, the screen of every act waiting on you across open applications"
+msgid "My next steps"
+msgstr "Mis próximos pasos"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "your next step on an application: the reader held a conversation with this role and writes it up"
+msgid "Write up your conversation ({scoreRole}): notes and scorecard"
+msgstr "Redacta tu conversación ({scoreRole}): notas y tarjeta de evaluación"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "your next step on an application: the reader held a conversation and writes it up"
+msgid "Write up your conversation: notes and scorecard"
+msgstr "Redacta tu conversación: notas y tarjeta de evaluación"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, the question before a move on to a later step"
+msgid "Move {first} to {to}?"
+msgstr "¿Mover a {first} a {to}?"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate story, a conversation jumped over when the application was moved on"
+msgid "Conversation {n} was marked done offline, with no scorecard."
+msgstr "La conversación {n} quedó marcada como hecha fuera de línea, sin tarjeta de evaluación."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "your next step on an application"
+msgid "Move them to the final conversation"
+msgstr "Pásale a la conversación final"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate, try loading again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, said after a move on to a later step"
+msgid "{first} is at {toWord}. The steps before are marked done offline, and that step's email went to them."
+msgstr "{first} está en {toWord}. Los pasos anteriores quedaron marcados como hechos fuera de línea, y le llegó el correo de ese paso."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "your next step on an application"
+msgid "Follow up the reference you took on, and write your notes"
+msgstr "Da seguimiento a la referencia que tomaste y escribe tus notas"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "above the one act waiting on you on an application"
+msgid "Your next step"
+msgstr "Tu próximo paso"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, the move panel: move it on anyway, the step before done offline"
+msgid "Move {first} to {to}, done offline"
+msgstr "Mover a {first} a {to}, hecho fuera de línea"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate card status line, the latest step: a reviewer moved it on to a later step, the steps before done offline, and the new step's letter went"
+msgid "Moved on, letter sent"
+msgstr "Avanzó, carta enviada"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, a move on that failed"
+msgid "That did not go through, and nothing was sent to {first}."
+msgstr "Eso no se completó, y no se le envió nada a {first}."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate, my next steps loading"
+msgid "Reading what waits on you…"
+msgstr "Leyendo lo que te espera…"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "your next step on an application"
+msgid "Send the first reply"
+msgstr "Envía la primera respuesta"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "your next step on an application: our review"
+msgid "Read the application, then invite them to the conversations or send the not-invited letter"
+msgstr "Lee la solicitud y luego invítale a las conversaciones o envía la carta de no invitación"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate, my next steps: nothing waits on you"
+msgid "Nothing waits on you now."
+msgstr "Ahora no te espera nada."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, the move on's kicker"
+msgid "Done offline, email goes"
+msgstr "Hecho fuera de línea, se envía el correo"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "your next step on an application"
+msgid "Shortlist them, or say they are not shortlisted"
+msgstr "Preselecciónale, o indica que no queda preseleccionado"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, confirm a move on to a later step"
+msgid "Move {first} and send the email"
+msgstr "Mover a {first} y enviar el correo"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, what a move on does to the steps before"
+msgid "Every conversation before it is marked done offline, with no scorecard. Notes already written stay. If they are not shortlisted yet, they are shortlisted."
+msgstr "Cada conversación anterior queda marcada como hecha fuera de línea, sin tarjeta de evaluación. Las notas ya escritas se conservan. Si aún no está en la preselección, queda preseleccionado."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, a move on: the email is final"
+msgid "The email cannot be taken back once it goes. You have ten seconds to undo before it does."
+msgstr "El correo no se puede retirar una vez enviado. Tienes diez segundos para deshacer antes de que salga."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, a move on to Final conversation: the email that goes"
+msgid "The final conversation opens, and {first} gets its email with the booking link."
+msgstr "Se abre la conversación final, y {first} recibe su correo con el enlace para reservar."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate, my next steps: what the screen holds"
+msgid "Every open application with something waiting on you, earliest step first. Each line opens the application where it is done."
+msgstr "Cada solicitud abierta con algo que te espera, primero los pasos más tempranos. Cada línea abre la solicitud donde se hace."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "your next step on an application"
+msgid "Ask for references. This sends their next email, with the booking link for the next conversation"
+msgstr "Pide referencias. Esto envía su próximo correo, con el enlace para reservar la siguiente conversación"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate, my next steps did not load"
+msgid "Your next steps did not load."
+msgstr "Tus próximos pasos no cargaron."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate story, a reviewer moved an application on to a later step and that step's letter went"
+msgid "{by} moved {name} on to {stage}. The step's letter went to them."
+msgstr "{by} pasó a {name} a {stage}. Le llegó la carta de ese paso."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "your next step on an application"
+msgid "Decide: accept or decline the proposal"
+msgstr "Decide: acepta o rechaza la propuesta"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, a move on to References and proposal: the email that goes"
+msgid "The references are asked for, and {first} gets the References and proposal email with the booking link for the next conversation."
+msgstr "Se piden las referencias, y {first} recibe el correo de Referencias y propuesta con el enlace para reservar la siguiente conversación."
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate, my next steps: an applicant with no name given"
+msgid "An applicant"
+msgstr "Una persona solicitante"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, the top of a card: the act waiting on this reader"
+msgid "Your next step:"
+msgstr "Tu próximo paso:"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "your next step on an application"
+msgid "Send the proposal on to the anchor circle"
+msgstr "Envía la propuesta al círculo ancla"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "above the acts waiting on you on an application"
+msgid "Your next steps"
+msgstr "Tus próximos pasos"
+
+# needs-native-review: my next steps and moving an application on, 2026-12-15
+msgctxt "admin gate board, the top of a card: more acts wait on this reader"
+msgid "(and {more} more)"
+msgstr "(y {more} más)"

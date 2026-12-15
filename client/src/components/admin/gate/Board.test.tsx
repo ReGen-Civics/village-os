@@ -2122,11 +2122,15 @@ describe("the kanban: compact cards, and dragging to any column", () => {
     expect(posts).toEqual([]);
   });
 
-  it("dropping on a step between is refused, and says why", async () => {
+  it("dropping on a step between asks first to move it on, done offline, with that step's email (14 Dec 2026)", async () => {
     const c = await open();
-    expect(drag(c, "op-k1", "final_interview")).toBe("no");
-    expect(c.querySelector("[data-gate-live]")?.textContent).toContain("Sam moves one step at a time, or straight to Agreement");
+    expect(drag(c, "op-k1", "final_interview")).toBe("");
+    const panel = c.querySelector('[data-gate-move-on-panel="final_interview"]');
+    expect(panel?.textContent).toContain("Move Sam to Final conversation?");
+    expect(panel?.textContent).toContain("marked done offline, with no scorecard");
+    expect(panel?.textContent).toContain("cannot be taken back");
     expect(c.querySelector("[data-gate-offline-panel], [data-gate-move-panel]")).toBeNull();
+    // Nothing is pressed before the confirm.
     expect(posts).toEqual([]);
   });
 

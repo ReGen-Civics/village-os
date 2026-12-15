@@ -43,6 +43,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.5.0 (2026-12-15)
+
+### What changed for your village
+
+- **Your next step comes first.** Each card on the Gate board, the top of the Next act panel and the application's own page open with the act waiting on you: write up a conversation, shortlist, ask for references, follow up, move to the final conversation, send to the anchor circle, or decide. It reads the same rules the buttons use, so it never offers what a button would refuse.
+- **My next steps.** A new view lists every open application with an act waiting on you, each linking to where it is done. It opens from the "My next steps" link under the board's count line. Looking at it marks nothing read. The board stays the Gate's one page.
+- **Move an application on to a later step.** The people who answer the shortlist can move an application to References and proposal or to the Final conversation, from the card's Move to menu, by dragging it to a later column, or from the panel that explains a refused move. Conversations it jumps over are marked done offline with no scorecard, and notes already written stay. A missing shortlist answer is recorded as yes. The step's own letter goes with its booking link. Every move asks for one confirm and gives ten seconds to undo; after that the letter has gone and the move stays. The applicant's timeline and the card's story record who moved it.
+- **On the review-first track, the Shortlist buttons show beside the write-up,** without waiting for the scorecard.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; moves already made stay in the record.
+
+---
+
 ## 1.4.99 (2026-12-15)
 
 ### What changed for your village

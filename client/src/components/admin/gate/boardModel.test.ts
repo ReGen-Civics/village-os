@@ -28,10 +28,12 @@ describe("a card's votes are for its role applications", () => {
 
 describe("what a drop does (the lead, 11 Dec 2026: move them to any spot by dragging)", () => {
   const at = (stage: any, more: Record<string, unknown> = {}) => ({ kind: "outside" as const, stage, jumped: false, jumpedFrom: null, ...more });
-  it("forward: the next step's own act, the decision done offline, and nothing between", () => {
+  it("forward: the next step's own act, the decision done offline, and a step between moved on with its email", () => {
     expect(dropOf(at("received"), "review", true)).toBe("next");
     expect(dropOf(at("review"), "agreement", true)).toBe("offline");
-    expect(dropOf(at("review"), "final_interview", true)).toBe("no-middle");
+    // Any later step (14 Dec 2026, shared/moveOn.ts): the steps before done offline, and that step's letter goes.
+    expect(dropOf(at("review"), "final_interview", true)).toBe("jump");
+    expect(dropOf(at("received"), "references", true)).toBe("jump");
     expect(dropOf(at("references"), "final_interview", true)).toBe("next");
     expect(dropOf(at("review"), "start", true)).toBe("no-start");
     expect(dropOf(at("review"), "review", true)).toBe("same");

@@ -75,6 +75,9 @@ export const TIMELINE_EVENTS = [
   // Moved on, done offline (the lead, 11 Dec 2026): who moved it to which stage, and the stages marked done offline.
   "moved_offline",
   "offline_undone",
+  // Moved on to a later step with its letter (14 Dec 2026, shared/moveOn.ts), and each conversation it marked done offline.
+  "moved_on",
+  "conversation_offline",
 ] as const;
 export type TimelineEvent = (typeof TIMELINE_EVENTS)[number];
 

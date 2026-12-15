@@ -147,7 +147,9 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         push({ at, event: d.answer === "not_invited" ? "not_invited" : "invited", actor: by.actor, by: null, ...(d.answer !== "not_invited" && firstRole ? { role: firstRole } : {}) }, by.id);
         break;
       case "interview":
-        if (d.skipped) push({ at, event: "conversation_skipped", actor: "system", by: null, n: Number(s.subject) || undefined });
+        // Done offline when a person moved it on (shared/moveOn.ts); skipped by itself when everyone holding the role stepped out.
+        if (d.skipped && d.offline) push({ at, event: "conversation_offline", actor: by.actor, by: null, n: Number(s.subject) || undefined }, by.id);
+        else if (d.skipped) push({ at, event: "conversation_skipped", actor: "system", by: null, n: Number(s.subject) || undefined });
         break;
       case "scores_in":
         // With no conversation set for the role, the step is stamped at arrival: say that, never "every one is written up".
@@ -226,6 +228,10 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         break;
       case "offline_undo":
         push({ at, event: "offline_undone", actor: by.actor, by: null }, by.id);
+        break;
+      case "moved_on":
+        // Moved on to a later step: who, to which stage. The conversations it marked done offline say so each; its letter is in the post office's record.
+        push({ at, event: "moved_on", actor: by.actor, by: null, ...(typeof d.to === "string" ? { stage: d.to } : {}) }, by.id);
         break;
       default:
         // stage_mail is a letter's attempt: the letter itself comes from the post office's record above.
