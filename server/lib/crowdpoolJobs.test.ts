@@ -29,6 +29,7 @@ import {
   type OpenDelivery,
   type StewardNotice,
 } from "./crowdpoolJobs";
+import { TEST_LINE } from "./crowdpoolTestMark";
 
 const TZ = "America/Costa_Rica"; // UTC-6 all year
 const ACCEPTED = new Date("2027-03-01T20:00:00Z"); // 14:00 in the village
@@ -73,7 +74,7 @@ describe("when the reminders fall", () => {
 
 // ── A stand-in for ENGINE's repos, counting every write ─────────────────────
 
-const CAMPAIGN: JobCampaign = { id: "camp-1", slug: "founding", title: "Founding", confirmWindowDays: 14, behindAfterDays: 30, disclaimer: "Co-founders only. Investors use the investor route.", investorUrl: null };
+const CAMPAIGN: JobCampaign = { id: "camp-1", slug: "founding", title: "Founding", confirmWindowDays: 14, behindAfterDays: 30, disclaimer: "Co-founders only. Investors use the investor route.", investorUrl: null, test: false };
 const PERSON = { email: "p@examples.invalid", name: "Pat Person", userId: null };
 
 function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[]; awaitingLease?: string[]; awaitingSchedule?: string[]; awaitingStamp?: string[]; stampPage?: number; issuedCounted?: string[] } = {}) {
@@ -543,5 +544,21 @@ describe("registration", () => {
     w.deps.scheduleDue = async (id) => (asked.push(`schedule:${id}`), { ok: true, written: 0 });
     await runs.get(CROWDPOOL_JOBS.behind)!();
     expect(asked).toEqual(["of-a"]);
+  });
+});
+
+describe("K46 b: the jobs' letters for a TEST campaign say so", () => {
+  it("a reminder for a TEST campaign starts TEST: and opens with the test's line; an ordinary campaign's does not", async () => {
+    const w = world({ campaigns: [{ ...CAMPAIGN, test: true }], accepted: [offer("of-t")] });
+    w.setNow(new Date("2027-03-13T21:00:00Z"));
+    await runReminders(w.deps);
+    expect(w.letters).toHaveLength(1);
+    expect(w.letters[0]!.subject.startsWith("TEST: ")).toBe(true);
+    expect(w.letters[0]!.text.split("\n\n")[0]).toBe(TEST_LINE.en);
+    const plain = world({ accepted: [offer("of-p")] });
+    plain.setNow(new Date("2027-03-13T21:00:00Z"));
+    await runReminders(plain.deps);
+    expect(plain.letters).toHaveLength(1);
+    expect(plain.letters[0]!.subject.startsWith("TEST")).toBe(false);
   });
 });

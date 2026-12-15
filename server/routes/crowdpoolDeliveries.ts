@@ -112,6 +112,8 @@ const STATUS: Record<string, number> = {
   LOT_ALREADY_LEASED: 409,
   LEDGER_LOCK_REFUSED: 409,
   LEASE_RACED: 409,
+  // K46 (c): a TEST campaign issues, leases and posts nothing; the press is refused, never an error.
+  TEST_CAMPAIGN: 409,
 };
 
 function refusal(res: Response, r: { code: string; moneyInCode?: string; error?: string }): Response {

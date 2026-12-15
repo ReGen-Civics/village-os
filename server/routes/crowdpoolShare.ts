@@ -16,6 +16,8 @@
  *   200 withdrawn  the signed withdrawn document, once a campaign that was shared has been switched off, so the hub
  *                  tells "switched off" from "the village is down".
  *   404            a slug never shared, or unknown, or the module off (or in preview).
+ *   TEST (K46 d)   a campaign marked TEST is never in the list, and its slug answers as one switched off: withdrawn if it
+ *                  was ever shared, else 404. Its own document is never built.
  *   503            the village cannot sign (`NO_SIGNING_KEY_SENTENCE`), or its own document failed the reader, or
  *                  its public origin is not https (the join link must be https on the village's origin).
  *
@@ -71,6 +73,11 @@ export interface ShareSourceCampaign {
   cofounders: CofounderEntry[];
   disclaimer: string | null;
   investorUrl: string | null;
+  /**
+   * K46 (d): the campaign is marked TEST, so its document is never served to the hub. One shared before the mark (the
+   * mark is set before any offer, so it held nothing) answers withdrawn, and the hub drops it; one never shared, 404.
+   */
+  test: boolean;
 }
 
 export type Lifecycle = "off" | "preview" | "members" | "public";
@@ -117,7 +124,7 @@ const httpsOrNull = (raw: string | null): string | null => {
  * campaign and moment always build the same document.
  */
 export function shareDocFor(c: ShareSourceCampaign, v: { instanceId: string; villageName: string; origin: string }, generatedAt: string): ShareDoc | null {
-  if (!c.shared) return c.everShared ? withdrawnShareDoc({ instanceId: v.instanceId, campaign: { id: c.id, slug: c.slug }, generatedAt }) : null;
+  if (!c.shared || c.test === true) return c.everShared ? withdrawnShareDoc({ instanceId: v.instanceId, campaign: { id: c.id, slug: c.slug }, generatedAt }) : null;
   const rows = c.offers.map((o) => toTallyRow(o, c.settings, c.table));
   return buildShareDoc({
     instanceId: v.instanceId,

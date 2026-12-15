@@ -41,6 +41,7 @@ import {
   type LetterDetails,
   type LetterPart,
 } from "./crowdpoolMail";
+import { TEST_LINE, TEST_SUBJECT } from "./crowdpoolTestMark";
 
 function fakePostOffice() {
   const sent: OutgoingEmail[] = [];
@@ -89,6 +90,7 @@ const base = (details: LetterDetails, over: Partial<CrowdpoolLetterInput> = {}):
   link: "https://village.example/crowdpool/offer/off-1",
   timeZone: "America/Costa_Rica",
   disclaimer: { text: "Crowdpooling here is for co-founders. Investors use the investor route.", investorUrl: "https://village.example/invest" },
+  test: false,
   ...over,
 });
 
@@ -857,5 +859,30 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     expect(opened[0].text).toContain("https://village.example/crowdpool/letters");
     const [[r]] = (await q("SELECT `notified_at` FROM `crowdpool_interest` WHERE `email_key` = 'early@examples.invalid'")) as any;
     expect(r.notified_at).not.toBeNull();
+  });
+});
+
+describe("K46 b: a TEST campaign's letters say so", () => {
+  it("every letter's subject starts TEST: and its first line says it is a test, in English, in Spanish and in both; the key is the ordinary letter's", () => {
+    for (const d of EVERY) {
+      const plain = crowdpoolLetter(base(d));
+      const en = crowdpoolLetter(base(d, { test: true }));
+      expect(en.subject, d.event).toBe(TEST_SUBJECT.en + plain.subject);
+      expect(en.text.split("\n\n")[0], d.event).toBe(TEST_LINE.en);
+      expect(en.html, d.event).toContain(TEST_LINE.en);
+      // A TEST letter is the same letter: one key, so marking a campaign never sends anybody a letter twice.
+      expect(en.idempotencyKey, d.event).toBe(plain.idempotencyKey);
+      const es = crowdpoolLetter(base(d, { test: true, lang: "es" }));
+      expect(es.subject.startsWith("PRUEBA: "), d.event).toBe(true);
+      expect(es.text.split("\n\n")[0], d.event).toBe(TEST_LINE.es);
+      const both = crowdpoolLetter(base(d, { test: true, lang: "en+es" }));
+      expect(both.subject.startsWith("TEST: "), d.event).toBe(true);
+      expect(both.subject, d.event).toContain(" / PRUEBA: ");
+      expect(both.text.split("\n\n")[0], d.event).toBe(TEST_LINE.en);
+      expect(both.text, d.event).toContain(TEST_LINE.es);
+      // An ordinary campaign's letter carries neither.
+      expect(plain.subject.startsWith("TEST"), d.event).toBe(false);
+      expect(plain.text, d.event).not.toContain(TEST_LINE.en);
+    }
   });
 });

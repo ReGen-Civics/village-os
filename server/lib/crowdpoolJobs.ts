@@ -120,6 +120,8 @@ export interface JobCampaign {
   behindAfterDays: number | null;
   disclaimer: string | null;
   investorUrl: string | null;
+  /** K46: the campaign is marked TEST, so its letters say so (`isTestCampaign`). */
+  test: boolean;
 }
 
 export interface AcceptedOffer {
@@ -274,6 +276,7 @@ const letterBase = (deps: CrowdpoolJobDeps, c: JobCampaign) => ({
   campaignTitle: c.title,
   timeZone: deps.timeZone(),
   disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl },
+  test: c.test === true,
 });
 
 // ── crowdpool-lapse ─────────────────────────────────────────────────────────

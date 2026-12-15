@@ -1,0 +1,43 @@
+/**
+ * A TEST CAMPAIGN IS SAFE ON A LIVE VILLAGE (K46, the coordinator, 15 Dec 2026, under Rye's R53: until a staging site
+ * exists, the crowdpool is tested on the live village inside a campaign marked TEST). FLOW's part:
+ *
+ *   (b) every letter for a TEST campaign starts its subject with "TEST: " ("PRUEBA: ") and opens with one line saying
+ *       it is a test (server/lib/crowdpoolMail.ts, `crowdpoolLetter`);
+ *   (c) its deliveries never issue units, equity or Voice, never take a lease and never post to any ledger, whatever
+ *       the valuation model or the cash switch say: a press settles nothing (`settleOn`), the second key is refused
+ *       before money_in's sign-off or issue is ever asked (`signOffDelivery`), and a lease is refused before anything
+ *       is recorded or locked (`leaseForOffer`). money_in may still hold a record and the person's yes, which issue
+ *       nothing;
+ *   (d) its share document is never served to the hub (`shareSource`, `shareDocFor`);
+ *   (e) everything of FLOW's for it can be removed by ENGINE's admin removal (`removeFlowOfTestCampaign`).
+ *
+ * THE ONE READ. Every gate above asks `isTestCampaign` of the campaign ENGINE's `campaignById` returns, so where the
+ * mark lives is said here once. SPEC adds the mark to the contract (v1.2.14); until FLOW vendors that, the field is
+ * read by shape: the campaign's settings, or the record itself, holding `test: true`. Anything else, absent or not
+ * exactly true, is an ordinary campaign, which is how every campaign made before K46 reads.
+ */
+
+/** Whether a campaign, as ENGINE's `campaignById` returns it, is marked TEST. Null (no such campaign) is not. */
+export function isTestCampaign(c: unknown): boolean {
+  if (c === null || typeof c !== "object") return false;
+  const rec = c as { test?: unknown; settings?: unknown };
+  if (rec.test === true) return true;
+  const settings = rec.settings;
+  return settings !== null && typeof settings === "object" && (settings as { test?: unknown }).test === true;
+}
+
+/** The refusal a press, a sign-off or a lease meets on a TEST campaign. */
+export const TEST_CAMPAIGN = "TEST_CAMPAIGN";
+
+/** What a TEST campaign's delivery says in place of an issue: the stewards read it in the room as the refusal. */
+export const TEST_REFUSAL = "This is a test campaign, so nothing is issued, leased or posted to any ledger.";
+
+/** The start of every TEST letter's subject, per language (K46 b). */
+export const TEST_SUBJECT = { en: "TEST: ", es: "PRUEBA: " } as const;
+
+/** The one line every TEST letter opens with, per language (K46 b). Spanish listed for native review. */
+export const TEST_LINE = {
+  en: "This is a test. Nothing in this letter is real, and nothing is issued.",
+  es: "Esto es una prueba. Nada en esta carta es real y no se emite nada.",
+} as const;
