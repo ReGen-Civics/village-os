@@ -152,6 +152,7 @@
     "PUT /api/admin/crowdpool/campaigns/:id/lots": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/campaigns/:id/lots/import": [401, 401, 401, 401, 404, 404],
     "PUT /api/admin/crowdpool/campaigns/:id/needs": [401, 401, 401, 401, 404, 404],
+    "POST /api/admin/crowdpool/campaigns/:id/remove-test": [401, 401, 401, 401, 404, 404],
     "PUT /api/admin/crowdpool/campaigns/:id/share": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/campaigns/:id/status": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/campaigns/:id/updates": [401, 401, 401, 401, 404, 404],
