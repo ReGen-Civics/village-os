@@ -212,11 +212,11 @@ export type CharacterOutcome =
 /**
  * WHAT A NEW CHARACTER STARTS (the lead, 14 Dec 2026): one feature may ask to run after a member adds a character, the
  * way an invitation's arrival runs what its feature registered (server/lib/inviteDoor.ts `whenInvitedArrives`). Today
- * that is an accepted applicant's photo reaching the portrait of their first character
- * (server/lib/applicationPhotoToProfile.ts). One slot, set at registration; it never fails the add.
+ * that is an accepted applicant's photo reaching the new character's empty portrait
+ * (server/lib/applicationPhotoToProfile.ts), so it is handed the new character's class. One slot, set at registration; it never fails the add.
  */
-let afterCharacterAdded: ((userId: string) => Promise<unknown>) | null = null;
-export function whenCharacterAdded(run: ((userId: string) => Promise<unknown>) | null): void {
+let afterCharacterAdded: ((userId: string, archetypeKey: string) => Promise<unknown>) | null = null;
+export function whenCharacterAdded(run: ((userId: string, archetypeKey: string) => Promise<unknown>) | null): void {
   afterCharacterAdded = run;
 }
 
@@ -273,7 +273,7 @@ export async function addCharacter(
       [realId, userId],
     );
     await conn.commit();
-    if (afterCharacterAdded) await afterCharacterAdded(userId).catch((e) => console.error("[characters] what a new character starts did not run", e));
+    if (afterCharacterAdded) await afterCharacterAdded(userId, archetypeKey).catch((e) => console.error("[characters] what a new character starts did not run", e));
 
     return {
       ok: true,

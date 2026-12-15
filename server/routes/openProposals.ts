@@ -1703,11 +1703,12 @@ confirmedAt: p.confirmedAt,
 
   // ── The decision (part B) ─────────────────────────────────────────────────
 
-  // AN ACCEPTED APPLICANT'S PHOTO BECOMES THEIR PROFILE PICTURE, if they have none (the lead, 14 Dec 2026; server/lib/
-  // applicationPhotoToProfile.ts): asked when the application is placed on a member's account, when the invitation brings
-  // them in, and when a member adds a character (one who arrived with none gets it on their first).
-  const photoToProfile = (memberId: string) => carryApplicationPhoto({ getPool, proposalFileDir: deps.proposalFileDir, uploadsDir: deps.uploadsDir, members: deps.members, now }, memberId);
-  whenCharacterAdded(photoToProfile);
+  // AN ACCEPTED APPLICANT'S PHOTO BECOMES THEIR PROFILE PICTURE, on every character that has none (the lead, 14 and 15
+  // Dec 2026; server/lib/applicationPhotoToProfile.ts): asked when the application is placed on a member's account, when
+  // the invitation brings them in, and when a member adds a character (that character's empty portrait gets it).
+  const photoDeps = { getPool, proposalFileDir: deps.proposalFileDir, uploadsDir: deps.uploadsDir, members: deps.members, now };
+  const photoToProfile = (memberId: string) => carryApplicationPhoto(photoDeps, memberId);
+  whenCharacterAdded((memberId, archetypeKey) => carryApplicationPhoto(photoDeps, memberId, undefined, archetypeKey));
   registerOpenProposalDecide(app, { ...deps, postEmail, now, photoToProfile });
   // Compare proposals side by side (the lead, 20 Nov 2026): the admin desk's readers, read only.
   registerProposalCompare(app, deps);

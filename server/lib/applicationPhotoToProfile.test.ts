@@ -2,10 +2,11 @@
  * AN ACCEPTED APPLICANT'S PHOTO BECOMES THEIR PROFILE PICTURE (the lead, 14 Dec 2026; applicationPhotoToProfile.ts),
  * on a real schema with a real photo, re-encoded through the portrait path.
  *
- * Held: carried once to the lead character's portrait, private until published; a portrait they chose is kept and the
- * offer spent; with no character it waits, and their first character gets it through `whenCharacterAdded`; a portrait
- * they later removed is never put back; never an agent account, never an account the application does not trust, never
- * a proposal that was not accepted. The Gate's own copy stays in the application's private folder.
+ * Held (with the lead's answers 112 and 113, 15 Dec 2026): carried once to EVERY character's empty portrait, each its
+ * own file and shown like any profile picture (published); a portrait they chose is kept and the offer spent; with no
+ * character it waits, and their first character gets it through `whenCharacterAdded`; a character added later gets it
+ * too; a portrait they later removed is never put back; never an agent account, never an account the application does
+ * not trust, never a proposal that was not accepted. The Gate's own copy stays in the application's private folder.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -27,6 +28,7 @@ if (!configured) console.warn("[applicationPhotoToProfile] TEST_DATABASE_URL not
 
 const VILLAGE = "local";
 const KEY = "building";
+const OTHER = "researching";
 
 let db: TestDb;
 let pool: mysql.Pool;
@@ -36,7 +38,7 @@ let n = 0;
 
 const q = (sql: string, args: unknown[] = []) => pool.query(sql, args); // module-review-ok: fixture SQL against the S5 scratch schema this suite provisioned
 
-describe.skipIf(!configured)("an accepted applicant's photo becomes their profile picture, if they have none", () => {
+describe.skipIf(!configured)("an accepted applicant's photo becomes the picture of every character that has none", () => {
   const deps = () => ({ getPool: () => pool, proposalFileDir: dir, uploadsDir, members: usersRepo(pool) as any });
 
   beforeAll(async () => {
@@ -70,25 +72,47 @@ describe.skipIf(!configured)("an accepted applicant's photo becomes their profil
     );
     return { userId, id };
   };
-  const walk = (userId: string) => addCharacter(pool, VILLAGE, userId, { archetypeKey: KEY, presentation: "f", tone: "olive" });
+  const walk = (userId: string, archetypeKey = KEY) => addCharacter(pool, VILLAGE, userId, { archetypeKey, presentation: "f", tone: "olive" });
 
-  it("carried once to the lead character's portrait, private, re-encoded; the Gate's copy stays", async () => {
+  it("carried once to every character's empty portrait, shown, one file each, re-encoded; the Gate's copy stays", async () => {
     const { userId, id } = await accepted();
     expect((await walk(userId)).ok).toBe(true);
+    expect((await walk(userId, OTHER)).ok).toBe(true);
     expect(await carryApplicationPhoto(deps(), userId)).toBe("carried");
-    const row = await portraits.portraitFor(pool, VILLAGE, userId, KEY);
-    expect(row?.fileName).toMatch(/^portrait-/);
-    expect(row?.publishedAt).toBeNull();
-    expect(fs.existsSync(path.join(uploadsDir, row!.fileName!))).toBe(true);
+    const rows = [await portraits.portraitFor(pool, VILLAGE, userId, KEY), await portraits.portraitFor(pool, VILLAGE, userId, OTHER)];
+    for (const row of rows) {
+      expect(row?.fileName).toMatch(/^portrait-/);
+      // Shown like any profile picture (answer 112): published as it is written.
+      expect(row?.publishedAt).toBeTruthy();
+      expect(fs.existsSync(path.join(uploadsDir, row!.fileName!))).toBe(true);
+    }
+    // One file each, so hiding one (which renames its file) leaves the other alone.
+    expect(rows[0]!.fileName).not.toBe(rows[1]!.fileName);
+    expect((await portraits.publishedPortraitsOf(pool, VILLAGE, userId)).map((r) => r.archetypeKey).sort()).toEqual([OTHER, KEY].sort());
     expect(fs.existsSync(path.join(dir, id, "ph-0123456789abcdef.webp"))).toBe(true);
     expect((await readOpenProposal(pool, id))?.body.photoToProfile).toBeTruthy();
     // Once: removed by the member, never put back.
     await q("DELETE FROM character_portraits WHERE user_id = ?", [userId]);
     expect(await carryApplicationPhoto(deps(), userId)).toBe("none");
     expect(await portraits.portraitFor(pool, VILLAGE, userId, KEY)).toBeNull();
+    expect(await portraits.portraitFor(pool, VILLAGE, userId, OTHER)).toBeNull();
   });
 
-  it("a portrait they chose is kept, never replaced, and the offer is spent", async () => {
+  it("a portrait they chose is kept, never replaced; the empty one beside it is filled", async () => {
+    const { userId, id } = await accepted();
+    await walk(userId);
+    await walk(userId, OTHER);
+    await portraits.upsertPortrait(pool, { id: `cp-own-${n}`, villageId: VILLAGE, userId, archetypeKey: KEY, fileName: "portrait-their-own.webp", source: "uploaded", width: 1, height: 1, bytes: 1 });
+    expect(await carryApplicationPhoto(deps(), userId)).toBe("carried");
+    const own = await portraits.portraitFor(pool, VILLAGE, userId, KEY);
+    expect(own?.fileName).toBe("portrait-their-own.webp");
+    // Their own choice of who sees it is theirs too: left as it was.
+    expect(own?.publishedAt).toBeNull();
+    expect((await portraits.portraitFor(pool, VILLAGE, userId, OTHER))?.fileName).toMatch(/^portrait-/);
+    expect((await readOpenProposal(pool, id))?.body.photoToProfile).toBeTruthy();
+  });
+
+  it("every portrait already theirs: all kept, and the offer is spent", async () => {
     const { userId, id } = await accepted();
     await walk(userId);
     await portraits.upsertPortrait(pool, { id: `cp-own-${n}`, villageId: VILLAGE, userId, archetypeKey: KEY, fileName: "portrait-their-own.webp", source: "uploaded", width: 1, height: 1, bytes: 1 });
@@ -97,12 +121,17 @@ describe.skipIf(!configured)("an accepted applicant's photo becomes their profil
     expect((await readOpenProposal(pool, id))?.body.photoToProfile).toBeTruthy();
   });
 
-  it("with no character yet it waits, and their first character gets it", async () => {
+  it("with no character yet it waits; their first character gets it, and so does one added later", async () => {
     const { userId } = await accepted();
     expect(await carryApplicationPhoto(deps(), userId)).toBe("waits-for-a-character");
-    whenCharacterAdded((id) => carryApplicationPhoto(deps(), id));
+    whenCharacterAdded((id, key) => carryApplicationPhoto(deps(), id, undefined, key));
     await walk(userId);
-    expect((await portraits.portraitFor(pool, VILLAGE, userId, KEY))?.fileName).toMatch(/^portrait-/);
+    expect((await portraits.portraitFor(pool, VILLAGE, userId, KEY))?.publishedAt).toBeTruthy();
+    // The first portrait removed by the member: a later character is filled, the removed one is not put back.
+    await q("DELETE FROM character_portraits WHERE user_id = ?", [userId]);
+    await walk(userId, OTHER);
+    expect((await portraits.portraitFor(pool, VILLAGE, userId, OTHER))?.fileName).toMatch(/^portrait-/);
+    expect(await portraits.portraitFor(pool, VILLAGE, userId, KEY)).toBeNull();
   });
 
   it("never an agent account, never a proposal that was not accepted, never an account the application does not trust", async () => {

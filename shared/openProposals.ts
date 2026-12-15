@@ -200,7 +200,7 @@ export interface OpenProposalBody {
   /**
    * When the photo was offered to the member's profile on joining (the lead, 14 Dec 2026: "this can move to their
    * profile"; server/lib/applicationPhotoToProfile.ts), so it is offered once: a portrait the member later removes is
-   * never put back. An ISO time; absent until then.
+   * never put back, and only a character added later is filled after it. An ISO time; absent until then.
    */
   photoToProfile?: string;
   /** About you (joining lane PR 2): references and the background check are third-party data, for the deciders only, never read by an AI (shared/proposalAbout.ts). */
