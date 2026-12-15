@@ -1204,6 +1204,10 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(await setTestMark(pool, ids.seats, false, "u-steward")).toBe("locked");
     expect(await setTestMark(pool, ids.lots, true, "u-steward")).toBe("set");
     expect(await readTestMark(pool, ids.seats)).toBe(true);
+    // Fail closed (SPEC's edge): a mark row whose value is not a JSON object still marks its campaign.
+    await pool.query("UPDATE `app_config` SET `value` = ? WHERE `config_key` = ?", ["[]", `crowdpool-test-campaign:${ids.lots}`]); // module-review-ok: fixture SQL, a damaged mark row
+    expect(await readTestMark(pool, ids.lots)).toBe(true);
+    expect((await campaignById(pool, ids.lots))!.settings.test).toBe(true);
   });
 
   it("K46: a mark being set and an offer being made never both pass the other: each waits for the other's lock", async () => {
