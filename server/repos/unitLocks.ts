@@ -173,3 +173,43 @@ export async function lockedUnitsBackedBy(db: Db, accountId: string, tokenType: 
   );
   return { ids: rows.map((r) => String(r.id)), units: rows.reduce((sum, r) => sum + Number(r.units), 0) };
 }
+
+// ── K46: the locks a TEST campaign's records back, removed with them ────────
+
+/** Every lock these records back, with whether it still stands. Locking read on both tables' rows. */
+export async function lockBackingOfRecords(conn: PoolConnection, recordIds: readonly string[]): Promise<Array<{ lockId: string; recordId: string; releasedAt: Date | null }>> {
+  if (recordIds.length === 0) return [];
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT b.lock_id, b.record_id, l.released_at FROM unit_lock_backing b JOIN unit_locks l ON l.id = b.lock_id " +
+      `WHERE b.record_id IN (${recordIds.map(() => "?").join(",")}) ORDER BY b.lock_id, b.record_id FOR UPDATE`,
+    [...recordIds],
+  );
+  return rows.map((r) => ({ lockId: String(r.lock_id), recordId: String(r.record_id), releasedAt: r.released_at ? new Date(r.released_at) : null }));
+}
+
+/** Every record backing these locks. */
+export async function backingRecordsOfLocks(conn: PoolConnection, lockIds: readonly string[]): Promise<Array<{ lockId: string; recordId: string }>> {
+  if (lockIds.length === 0) return [];
+  const [rows] = await conn.query<RowDataPacket[]>(
+    `SELECT lock_id, record_id FROM unit_lock_backing WHERE lock_id IN (${lockIds.map(() => "?").join(",")}) ORDER BY lock_id, record_id`,
+    [...lockIds],
+  );
+  return rows.map((r) => ({ lockId: String(r.lock_id), recordId: String(r.record_id) }));
+}
+
+/** Delete the backing rows that name these records. Returns how many went. */
+export async function deleteLockBackingOfRecords(conn: PoolConnection, recordIds: readonly string[]): Promise<number> {
+  if (recordIds.length === 0) return 0;
+  const [r] = await conn.query<ResultSetHeader>(`DELETE FROM unit_lock_backing WHERE record_id IN (${recordIds.map(() => "?").join(",")})`, [...recordIds]);
+  return r.affectedRows;
+}
+
+/** Delete these locks, only those already released: a standing lock is never deleted here. Returns how many went. */
+export async function deleteReleasedUnitLocks(conn: PoolConnection, lockIds: readonly string[]): Promise<number> {
+  if (lockIds.length === 0) return 0;
+  const [r] = await conn.query<ResultSetHeader>(
+    `DELETE FROM unit_locks WHERE id IN (${lockIds.map(() => "?").join(",")}) AND released_at IS NOT NULL`,
+    [...lockIds],
+  );
+  return r.affectedRows;
+}

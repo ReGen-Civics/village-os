@@ -44,7 +44,7 @@
  * among them may sign is `signoffVerdict` (shared/investorPath.ts).
  */
 import { createHash, randomUUID } from "node:crypto";
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import { canonicalJson } from "../../shared/canonicalJson";
 import { signoffRoute, signoffVerdict } from "../../shared/investorPath";
 import {
@@ -115,8 +115,24 @@ import {
   setMoneyInDebt,
   type CarryKey,
   type MoneyInRow,
+  carryRowsAt,
+  deleteEmptyCarry,
+  deleteNeverIssuedMoneyIn,
+  lockedMoneyInRowsByIds,
+  moneyInIdsByEarmark,
 } from "../repos/moneyIn";
-import { lockedUnitsBackedBy, lockedUnitsNow, locksReleasedBy, releaseActiveLocksOfAccount, releaseLocksByIds } from "../repos/unitLocks";
+import {
+  backingRecordsOfLocks,
+  deleteLockBackingOfRecords,
+  deleteReleasedUnitLocks,
+  lockBackingOfRecords,
+  lockedUnitsBackedBy,
+  lockedUnitsNow,
+  locksReleasedBy,
+  releaseActiveLocksOfAccount,
+  releaseLocksByIds,
+} from "../repos/unitLocks";
+import { ledgerKeysAmong } from "../repos/tokenLedger";
 import { clawbacksToFaucet, mintedBySource, sourcesOfKeys } from "../repos/voiceLedger";
 import { cashTokensOn } from "./cashSwitch";
 import { EARNED_EQUITY, EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
@@ -184,6 +200,28 @@ export function setMoneyInIssuedListener(listener: MoneyInIssuedListener | null)
   issuedListener = listener;
 }
 
+/**
+ * K46 c (the coordinator, 14 Dec 2026, under Rye's R53): a campaign marked TEST never issues units, equity or Voice and
+ * never posts to any ledger, whatever the valuation model or the cash switch say. FLOW refuses its second key; money_in
+ * refuses its own doors too, because its hourly job, a member notice that ran out and the cash switch can each move a
+ * record to issue with nobody's press. Whether a campaign is TEST is ENGINE's mark, read fresh on the pool or
+ * connection it is handed (`readTestMark`, server/repos/crowdpool.ts; the contract's `isTestCampaign` reads the same mark
+ * off a campaign's settings), so it is handed in at composition:
+ * `setTestCampaignCheck((db, campaignId) => readTestMark(db, campaignId))`. Until it is, no campaign reads as TEST.
+ */
+export type TestCampaignCheck = (db: Pool | PoolConnection, campaignId: string) => Promise<boolean>;
+let testCampaignCheck: TestCampaignCheck | null = null;
+
+export function setTestCampaignCheck(check: TestCampaignCheck | null): void {
+  testCampaignCheck = check;
+}
+
+/** Whether a record's campaign is marked TEST (K46 c). A record with no campaign earmark never is. */
+async function inTestCampaign(db: Pool | PoolConnection, earmark: string): Promise<boolean> {
+  if (!testCampaignCheck || !isCampaignEarmark(earmark)) return false;
+  return testCampaignCheck(db, earmark.slice("campaign:".length));
+}
+
 /** Tell the registered listener a record issued. Never throws: the issue stands whatever the listener does. */
 async function tellIssued(pool: Pool, record: MoneyInRecord, duplicate: boolean): Promise<void> {
   if (!issuedListener || record.status !== "issued") return;
@@ -212,7 +250,9 @@ export type MoneyInRefusalCode =
   | "currency_unset"
   | "needs_two_stewards"
   /** The issue lost more database races than it retries (ADV round 3, F3). Nothing issued; press again. */
-  | "busy";
+  | "busy"
+  /** The record's campaign is marked TEST (K46 c): it never signs off or issues. */
+  | "test_campaign";
 
 export type MoneyInRefusal = { ok: false; code: MoneyInRefusalCode; error: string };
 
@@ -731,6 +771,9 @@ export async function signOffMoneyIn(pool: Pool, input: SignOffInput): Promise<S
   if (who) return who;
   const broken = intact(row);
   if (broken) return broken;
+  if (await inTestCampaign(pool, row.earmark)) {
+    return refuse("test_campaign", `money-in record ${row.id} belongs to a campaign marked TEST, which never signs off or issues (K46 c)`);
+  }
   if (row.status !== "awaiting_signoff") {
     // PRESSING AGAIN ISSUES what a sign-off left unissued (ADV round 3, F3): its issue lost every race it retried, or
     // the ledger refused it then. The issue is keyed and idempotent, the sign-off stays the first signer's, and any
@@ -841,6 +884,8 @@ export async function openDueSignoffNotices(
   for (const id of await moneyInIdsInStatus(pool, ["awaiting_signoff"])) {
     const row = await moneyInRowById(pool, id);
     if (!row) continue;
+    // A TEST campaign's record waits where FLOW left it: no member notice, so the notice never runs out into an issue.
+    if (await inTestCampaign(pool, row.earmark)) continue;
     const route = signoffRoute({ investorId: row.userId, signoffHolders: input.signoffHolders, recordedAt: row.confirmedAt ?? row.recordedAt, now });
     if (route.state !== "notice") continue;
     if (await moveMoneyIn(pool, id, "awaiting_signoff", "in_notice", { noticeEndsAt: noticeEndsFromNow() })) opened.push(id);
@@ -926,6 +971,9 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
   }
   if (first.status === "held") return refuse("held", `money-in record ${id} is held: cash for a campaign waits for the village's legal switch`);
   if (first.status !== "signed_off") return refuse("wrong_state", `money-in record ${id} is ${first.status}: it issues once it is signed off`);
+  if (await inTestCampaign(pool, first.earmark)) {
+    return refuse("test_campaign", `money-in record ${id} belongs to a campaign marked TEST, which never issues (K46 c)`);
+  }
   const faucet = faucetFor(first.tokenSlug);
   if (!faucet || first.tokenSlug !== EARNED_EQUITY || faucet !== EQUITY_MINT) {
     return refuse("invalid", `money-in record ${id} names ${first.tokenSlug}, and money in issues only the village's equity token`);
@@ -1064,6 +1112,8 @@ export interface PendingOutcome {
   debtsPaid: string[];
   /** Cash records whose Voice issued in this run (a held one whose person has since signed, among them). */
   voiceIssued: string[];
+  /** Records of a campaign marked TEST it passed over, moving and issuing nothing (K46 c). */
+  test: string[];
 }
 
 /**
@@ -1072,19 +1122,28 @@ export interface PendingOutcome {
  * times: every move is a compare-and-set and every issue is keyed.
  */
 export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): Promise<PendingOutcome> {
-  const out: PendingOutcome = { noticeEnded: [], released: [], reheld: [], issued: [], refused: [], debtsPaid: [], voiceIssued: [] };
+  const out: PendingOutcome = { noticeEnded: [], released: [], reheld: [], issued: [], refused: [], debtsPaid: [], voiceIssued: [], test: [] };
   const switchOn = cashTokensOn();
   // A member notice that ran its seven days with no vote stopping it goes on, into a hold or to issue.
   for (const id of await moneyInIdsInStatus(pool, ["in_notice"])) {
     const row = await moneyInRowById(pool, id);
     // By the server's clock: `now` here only stamps what issues, so no caller can end a notice early.
     if (!row || !row.noticeEndsAt || row.noticeEndsAt.getTime() > Date.now()) continue;
+    if (await inTestCampaign(pool, row.earmark)) {
+      out.test.push(id);
+      continue;
+    }
     const holds = holdsFor({ kind: row.kind as MoneyInKind, form: row.form as MoneyInForm, earmark: row.earmark }, { cashTokensOn: switchOn });
     if (await moveMoneyIn(pool, id, "in_notice", holds.length > 0 ? "held" : "signed_off")) out.noticeEnded.push(id);
   }
   for (const id of await moneyInIdsInStatus(pool, ["held", "signed_off"])) {
     const row = await moneyInRowById(pool, id);
     if (!row) continue;
+    // Held or signed off, a TEST campaign's record neither releases nor issues, whatever the cash switch says.
+    if (await inTestCampaign(pool, row.earmark)) {
+      out.test.push(id);
+      continue;
+    }
     const holds = holdsFor({ kind: row.kind as MoneyInKind, form: row.form as MoneyInForm, earmark: row.earmark }, { cashTokensOn: switchOn });
     if (row.status === "held" && holds.length === 0) {
       if (await moveMoneyIn(pool, id, "held", "signed_off")) out.released.push(id);
@@ -1189,6 +1248,10 @@ export async function issueMoneyInVoice(pool: Pool, id: string, now: Date = new 
   const status = row.voiceStatus as MoneyInVoiceStatus;
   if (row.form !== "cash" || row.status !== "issued") return { ok: true, status, duplicate: true };
   if (status !== "none" && status !== "held") return { ok: true, status, duplicate: true };
+  // K46 c: a record of a campaign marked TEST never issues Voice, one that issued before the mark included.
+  if (await inTestCampaign(pool, row.earmark)) {
+    return refuse("test_campaign", `money-in record ${id} belongs to a campaign marked TEST, which never issues Voice (K46 c)`);
+  }
   let voiceMinor = row.voiceMinor ?? 0;
   if (status === "none") {
     const priced = await voicePricing(pool, row);
@@ -1915,6 +1978,104 @@ async function amongInBatches<T>(ids: readonly string[], read: (batch: string[])
   const out: T[] = [];
   for (let i = 0; i < unique.length; i += ISSUED_READ_BATCH) out.push(...(await read(unique.slice(i, i + ISSUED_READ_BATCH))));
   return out;
+}
+
+// ── K46 (e): a TEST campaign's money in, removed with it (ENGINE's removal; the coordinator, 14 Dec 2026, under R53) ──
+
+/**
+ * Every ledger key a record could have posted under: its issue and the reversal of its issue, and on this branch its
+ * Voice (X6: `money-in-voice:<v>:<id>`) and the reversal of that.
+ */
+export function ledgerKeysOfRecord(row: MoneyInRow): string[] {
+  const voice = row.voicePostingKey ? [row.voicePostingKey, keys.reversal(villageId(), row.voicePostingKey)] : [];
+  return [row.postingKey, keys.reversal(villageId(), row.postingKey), ...voice];
+}
+
+/** Why one of a campaign's money-in records may not be removed, as ENGINE's `reachedLedger` names it. */
+export type MoneyInReach = "money_in.issued" | "money_in.debt_or_write_off" | "money_in.ledger_posting" | "money_in.lock_stands";
+
+/**
+ * A campaign's money-in records, locked by primary key on the caller's connection. Found by the campaign's earmark with a
+ * plain read first: `earmark` has no index, and a locking read over a scan would lock every row it passed.
+ */
+async function lockedCampaignRecords(conn: PoolConnection, campaignId: string): Promise<MoneyInRow[]> {
+  const id = String(campaignId ?? "").trim();
+  const earmarked = normalizeEarmark(`campaign:${id}`);
+  if (id === "" || !earmarked.ok || !isCampaignEarmark(earmarked.earmark)) throw new Error(`money_in: ${JSON.stringify(id)} names no campaign (K46)`);
+  const campaignEarmark = earmarked.earmark;
+  const ids = await moneyInIdsByEarmark(conn, campaignEarmark);
+  return (await lockedMoneyInRowsByIds(conn, ids)).filter((r) => r.earmark === campaignEarmark);
+}
+
+/** What stops these locked records from being removed: each that issued, owes or had units written off, posted, or backs a standing lock. */
+async function removalBlockers(conn: PoolConnection, rows: readonly MoneyInRow[]): Promise<Array<{ reach: MoneyInReach; recordId: string }>> {
+  const out: Array<{ reach: MoneyInReach; recordId: string }> = [];
+  for (const r of rows) {
+    if (r.status === "issued" || r.issuedAt !== null || r.issuedUnits !== null) out.push({ reach: "money_in.issued", recordId: r.id });
+    if (r.debtUnits > 0 || r.writtenOffUnits > 0) out.push({ reach: "money_in.debt_or_write_off", recordId: r.id });
+  }
+  const posted = new Set((await ledgerKeysAmong(conn, rows.flatMap(ledgerKeysOfRecord))).map((k) => k.toLowerCase()));
+  for (const r of rows) {
+    if (ledgerKeysOfRecord(r).some((k) => posted.has(k.toLowerCase()))) out.push({ reach: "money_in.ledger_posting", recordId: r.id });
+  }
+  const backing = await lockBackingOfRecords(conn, rows.map((r) => r.id));
+  for (const recordId of Array.from(new Set(backing.filter((b) => b.releasedAt === null).map((b) => b.recordId)))) out.push({ reach: "money_in.lock_stands", recordId });
+  return out;
+}
+
+/**
+ * ENGINE'S `reachedLedger` FOR A TEST CAMPAIGN (K46 e), on ENGINE's connection inside its removal's one transaction,
+ * after the campaign row: what of money_in reached a ledger, as `<reach>:<recordId>`, or [] when nothing did. Locks the
+ * campaign's records (the lock order ENGINE gives: the campaign, then money_in, then ENGINE's offers and deliveries).
+ * Takes no other connection. The offers ENGINE names are not needed: every record of the campaign carries its earmark,
+ * a delivery whose own write never landed included.
+ */
+export async function moneyInLedgerReachOfCampaign(conn: PoolConnection, campaignId: string): Promise<string[]> {
+  return (await removalBlockers(conn, await lockedCampaignRecords(conn, campaignId))).map((b) => `${b.reach}:${b.recordId}`);
+}
+
+/**
+ * ENGINE'S `remove` FOR A TEST CAMPAIGN (K46 e), on ENGINE's connection inside the same transaction: deletes every
+ * money-in record earmarked to the campaign, standing and ended, the backing rows that name them, the released locks only
+ * they backed, and the empty carry rows at their keys (a carry row that holds value belongs to records that issued
+ * elsewhere, and stays). It checks again what `reachedLedger` checks and THROWS, removing nothing, if any record issued,
+ * owes or had units written off, posted, or backs a standing lock, so ENGINE's whole removal rolls back. Every DELETE
+ * says its rule again in its WHERE. Whether the campaign is marked TEST is ENGINE's to check before it calls.
+ */
+export async function removeCampaignMoneyIn(
+  conn: PoolConnection,
+  campaignId: string,
+): Promise<{ moneyIn: number; moneyInLockLinks: number; moneyInLocks: number; moneyInCarries: number }> {
+  const rows = await lockedCampaignRecords(conn, campaignId);
+  const blockers = await removalBlockers(conn, rows);
+  if (blockers.length > 0) {
+    throw new Error(`money_in will not remove campaign ${String(campaignId).trim()}'s money in: ${blockers.map((b) => `${b.reach}:${b.recordId}`).join(", ")} (K46)`);
+  }
+  const recordIds = rows.map((r) => r.id);
+  if (recordIds.length === 0) return { moneyIn: 0, moneyInLockLinks: 0, moneyInLocks: 0, moneyInCarries: 0 };
+  const lockIds = Array.from(new Set((await lockBackingOfRecords(conn, recordIds)).map((b) => b.lockId)));
+  const mine = new Set(recordIds);
+  const allBacking = await backingRecordsOfLocks(conn, lockIds);
+  // A lock any other record also backs stays; only its link to these records goes.
+  const onlyThese = lockIds.filter((l) => allBacking.filter((b) => b.lockId === l).every((b) => mine.has(b.recordId)));
+  const carryKeys = new Map<string, CarryKey>();
+  for (const r of rows) {
+    const c = carryOf(r);
+    if (c) carryKeys.set(JSON.stringify(c.key), c.key);
+  }
+  const emptyCarries = (await carryRowsAt(conn, Array.from(carryKeys.values()))).filter((c) => c.paidMinor === 0 && c.issuedUnits === 0);
+
+  const moneyInLockLinks = await deleteLockBackingOfRecords(conn, recordIds);
+  const moneyInLocks = await deleteReleasedUnitLocks(conn, onlyThese);
+  let moneyInCarries = 0;
+  for (const c of emptyCarries) {
+    if (await deleteEmptyCarry(conn, { userId: c.userId, tokenSlug: c.tokenSlug, currency: c.currency, rateKey: c.rateKey, campaignId: c.campaignId })) moneyInCarries++;
+  }
+  const moneyIn = await deleteNeverIssuedMoneyIn(conn, recordIds);
+  if (moneyIn !== recordIds.length) {
+    throw new Error(`money_in: ${recordIds.length - moneyIn} of campaign ${String(campaignId).trim()}'s money-in records changed under the lock; nothing was removed (K46)`);
+  }
+  return { moneyIn, moneyInLockLinks, moneyInLocks, moneyInCarries };
 }
 
 /** One person's records, newest first. Theirs to read; a members-wide surface shows none of it (E6). */
