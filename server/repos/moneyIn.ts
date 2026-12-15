@@ -394,3 +394,72 @@ export async function writeOffMoneyInDebtRow(
   );
   return r.affectedRows === 1;
 }
+
+// ── K46: a TEST campaign's money in that never issued, removed ──────────────
+
+/**
+ * The records a delivery has had (K46): its standing record by its delivery key (`delivery:<ref>`), and every record by
+ * the receipt it was recorded with, ended ones included, whose key is `ended:<id>` now. A plain read, taken before any
+ * lock: `receipt_ref` has no index, and a locking read over a scan would lock every row it passed.
+ */
+export async function moneyInIdsForDeliveries(db: Db, dedupeKeys: readonly string[], receiptRefs: readonly string[]): Promise<Array<{ id: string; earmark: string }>> {
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (dedupeKeys.length > 0) {
+    where.push(`dedupe_key IN (${dedupeKeys.map(() => "?").join(",")})`);
+    args.push(...dedupeKeys);
+  }
+  if (receiptRefs.length > 0) {
+    where.push(`receipt_ref IN (${receiptRefs.map(() => "?").join(",")})`);
+    args.push(...receiptRefs);
+  }
+  if (where.length === 0) return [];
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT id, earmark FROM money_in WHERE ${where.join(" OR ")} ORDER BY id`, args);
+  return rows.map((r) => ({ id: String(r.id), earmark: String(r.earmark ?? "") }));
+}
+
+/** These records, locked for the transaction by their primary key, in id order (K46). */
+export async function lockedMoneyInRowsByIds(conn: PoolConnection, ids: readonly string[]): Promise<MoneyInRow[]> {
+  if (ids.length === 0) return [];
+  const [rows] = await conn.query<RowDataPacket[]>(
+    `SELECT ${COLUMNS} FROM money_in WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY id FOR UPDATE`,
+    [...ids],
+  );
+  return rows.map(toRow);
+}
+
+/**
+ * Delete records that never issued (K46). The WHERE says the rule again, so a record that issued, owes, or had units
+ * written off is never deleted here whatever the caller checked. Returns how many went.
+ */
+export async function deleteNeverIssuedMoneyIn(conn: PoolConnection, ids: readonly string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  const [r] = await conn.query<ResultSetHeader>(
+    `DELETE FROM money_in WHERE id IN (${ids.map(() => "?").join(",")}) AND status <> 'issued' AND issued_at IS NULL AND issued_units IS NULL ` +
+      "AND debt_units = 0 AND written_off_units = 0",
+    [...ids],
+  );
+  return r.affectedRows;
+}
+
+/** The carry rows that exist at these keys, with what each holds (K46). A plain read: only rows that exist are deleted. */
+export async function carryRowsAt(db: Db, keys: readonly CarryKey[]): Promise<Array<CarryKey & CarryState>> {
+  const out: Array<CarryKey & CarryState> = [];
+  for (const k of keys) {
+    const [rows] = await db.query<RowDataPacket[]>(
+      "SELECT paid_minor, issued_units FROM money_in_carry WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ? AND campaign_id = ?",
+      [k.userId, k.tokenSlug, k.currency, k.rateKey, k.campaignId],
+    );
+    if (rows[0]) out.push({ ...k, paidMinor: Number(rows[0].paid_minor ?? 0), issuedUnits: Number(rows[0].issued_units ?? 0) });
+  }
+  return out;
+}
+
+/** Delete one carry row, only while it holds nothing (K46). */
+export async function deleteEmptyCarry(conn: PoolConnection, k: CarryKey): Promise<boolean> {
+  const [r] = await conn.query<ResultSetHeader>(
+    "DELETE FROM money_in_carry WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ? AND campaign_id = ? AND paid_minor = 0 AND issued_units = 0",
+    [k.userId, k.tokenSlug, k.currency, k.rateKey, k.campaignId],
+  );
+  return r.affectedRows === 1;
+}

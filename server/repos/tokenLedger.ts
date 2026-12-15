@@ -533,3 +533,16 @@ export async function accountsReceivedFromVillage(
   for (const r of rows) paid.add(String(r.to_account));
   return paid;
 }
+
+/**
+ * Which of these keys the ledger holds a posting under (K46: whether a money-in record ever touched it). One plain
+ * read by the unique key, so no gap lock; the caller already holds the records whose postings these keys would be.
+ */
+export async function ledgerKeysAmong(db: Pool | PoolConnection, keys: readonly string[]): Promise<string[]> {
+  if (keys.length === 0) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT DISTINCT idempotency_key FROM token_ledger WHERE idempotency_key IN (${keys.map(() => "?").join(",")})`,
+    [...keys],
+  );
+  return rows.map((r) => String(r.idempotency_key));
+}
