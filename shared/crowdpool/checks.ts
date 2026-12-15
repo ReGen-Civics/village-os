@@ -156,6 +156,35 @@ export function settingsProblems(s: CampaignSettings): SettingsProblem[] {
 }
 
 /**
+ * K46 (v1.2.14): whether a campaign is a TEST. Only an explicit `true` makes one, as only an explicit `approved: true`
+ * opens a campaign (K12): a campaign written before v1.2.14, or one whose mark says anything else, is real.
+ */
+export function isTestCampaign(settings: Pick<CampaignSettings, "test">): boolean {
+  return settings.test === true;
+}
+
+/** The vote `TEST_MARK_LOCKED` names (constitution 0.4): K46 itself, at the highest tier. */
+export const TEST_MARK_VOTE_PATH = { tier: "highest", subject: "a campaign's test mark holds once it holds an offer (K46)", where: "Admin, Store, Crowdpool room, a fresh campaign" } as const satisfies VotePath;
+
+export type TestMarkVerdict = { ok: true } | { ok: false; code: "TEST_MARK_LOCKED"; votePath: VotePath };
+
+/**
+ * K46 (v1.2.14): whether a settings write may make a campaign a test, or a test a real campaign. Only while the
+ * campaign holds no offer at all. Once it holds one, the mark holds both ways: a test never turns real (its offers
+ * were made under the TEST banner, and none of them reached a ledger), and a real campaign never turns into a test
+ * (a test can be removed whole, K46 (e)). A real campaign after a test is a fresh campaign. A write that leaves the
+ * mark as it was always passes.
+ *
+ * `offersHeld`: every offer record the campaign holds, in any state, drafts included, so a draft written under the
+ * TEST banner never wakes up in a real campaign. Anything but a whole 0 counts as holding one (fail closed, K12).
+ */
+export function testMarkChange(before: Pick<CampaignSettings, "test">, after: Pick<CampaignSettings, "test">, offersHeld: number): TestMarkVerdict {
+  if (isTestCampaign(before) === isTestCampaign(after)) return { ok: true };
+  if (offersHeld === 0) return { ok: true };
+  return { ok: false, code: "TEST_MARK_LOCKED", votePath: { ...TEST_MARK_VOTE_PATH } };
+}
+
+/**
  * `asOf`: today in the village's zone (YYYY-MM-DD). Every due date must fall within the most years of the later of
  * `asOf` and the campaign's last offer day (S14, K12), and never before `asOf`; with neither day known, a due date
  * is refused (fail closed). The server and the member page always pass it.

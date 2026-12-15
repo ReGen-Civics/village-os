@@ -205,8 +205,9 @@ export function setMoneyInIssuedListener(listener: MoneyInIssuedListener | null)
  * never posts to any ledger, whatever the valuation model or the cash switch say. FLOW refuses its second key; money_in
  * refuses its own doors too, because its hourly job, a member notice that ran out and the cash switch can each move a
  * record to issue with nobody's press. Whether a campaign is TEST is ENGINE's mark, read fresh on the pool or
- * connection it is handed (`isTestCampaign`, server/repos/crowdpool.ts), so it is handed in at composition:
- * `setTestCampaignCheck((db, campaignId) => isTestCampaign(db, campaignId))`. Until it is, no campaign reads as TEST.
+ * connection it is handed (`readTestMark`, server/repos/crowdpool.ts; the contract's `isTestCampaign` reads the same mark
+ * off a campaign's settings), so it is handed in at composition:
+ * `setTestCampaignCheck((db, campaignId) => readTestMark(db, campaignId))`. Until it is, no campaign reads as TEST.
  */
 export type TestCampaignCheck = (db: Pool | PoolConnection, campaignId: string) => Promise<boolean>;
 let testCampaignCheck: TestCampaignCheck | null = null;
