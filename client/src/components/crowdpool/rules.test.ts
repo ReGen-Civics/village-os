@@ -12,13 +12,14 @@ import { generateMessageId } from "@lingui/message-utils/generateMessageId";
 import { mergedPoText } from "../../../../scripts/lib/poFragments.mjs";
 import { PREFERRED_LOTS_MAX, REFUSALS, lotMinimumMinor, type Lot, type RefusalCode } from "@shared/crowdpool";
 import { lotSettings } from "@shared/crowdpool/__fixtures__/campaign";
-import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, roleUnchosen, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
+import { addHolder, askedCategory, categoryHref, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, roleUnchosen, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
 import { crowdpoolIsOn, portalDestination } from "./doors";
 import { ROUTE_CODES } from "./routeCodes";
-import { confirmCheckFromEngine, offerBody } from "./api";
+import { confirmCheckFromEngine, offerBody, toCampaignRead } from "./api";
+import { testBannerFontSize } from "./TestBanner";
 import { PLATFORM_DISCLAIMER_TEXTS, disclaimerIn, categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeOf, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, moneyNeeded, moneyRate, villageToday, zonePlace } from "./format";
-import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
+import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A, fixtureEngineCampaign } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
 
 const lots = lotSettings();
@@ -604,5 +605,55 @@ describe("K44 a: ENGINE's CASH_AMOUNT_ZERO (077ca67c)", () => {
     expect(catalog[generateMessageId("Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash.", "crowdpool: server answer, cash of 0, K44 a")]?.translation).toBe(
       "El efectivo de 0 no se puede enviar, así que nada cambió. Escriba un monto mayor que 0, o quite el efectivo.",
     );
+  });
+});
+
+describe("R51: choosing a lot from the campaign page", () => {
+  it("the builder's address asks for a category, and only one the campaign lists, by lots, is taken", () => {
+    expect(categoryHref("/crowdpool/v/offer", "cat a/1")).toBe("/crowdpool/v/offer?category=cat%20a%2F1");
+    expect(askedCategory("?category=cat-b", lots)).toBe("cat-b");
+    expect(askedCategory("?category=cat-nowhere", lots)).toBeNull();
+    expect(askedCategory("", lots)).toBeNull();
+    expect(askedCategory("?category=cat-b", { ...lots, mode: "seats" })).toBeNull();
+  });
+  it("reads in Spanish from the catalog fragment", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    const said = (message: string, context: string) => catalog[generateMessageId(message, context)]?.translation;
+    expect(said("Choose your lot", "crowdpool campaign: the ask by lots, each category a choice, R51")).toBe("Elija su lote");
+    expect(said("Choose {0}, {figure}", "crowdpool campaign: a category card's name, opens the builder with it chosen, R51")).toBe("Elija {0}, {figure}");
+  });
+});
+
+describe("K46: the TEST mark and its words", () => {
+  it("is the contract's isTestCampaign on the settings the page runs on, and only true marks it (v1.2.14, ENGINE 93e3faff)", () => {
+    const read = (r: ReturnType<typeof fixtureEngineCampaign>) => toCampaignRead(r, "UTC");
+    // As ENGINE serves them (b5f21686): a marked campaign's settings carry test: true beside a top-level true; a real
+    // campaign's settings carry no mark at all, beside a top-level false.
+    expect(read({ ...fixtureEngineCampaign({ withSettings: true, settings: { test: true } }), test: true }).campaign.test).toBe(true);
+    const real = fixtureEngineCampaign({ withSettings: true });
+    expect(real.settings && "test" in real.settings).toBe(false);
+    expect(read({ ...real, test: false }).campaign.test).toBe(false);
+    // Settings served whole decide; a read rebuilt without them carries the read's own mark.
+    expect(read(fixtureEngineCampaign({ withSettings: true, settings: { test: true } })).campaign.test).toBe(true);
+    expect(read({ ...fixtureEngineCampaign(), test: true }).campaign.test).toBe(true);
+    expect(read({ ...fixtureEngineCampaign(), test: true }).settings.test).toBe(true);
+    for (const v of [false, "true", 1, null, undefined]) {
+      expect(read({ ...fixtureEngineCampaign(), test: v as never }).campaign.test).toBe(false);
+      expect(read(fixtureEngineCampaign({ withSettings: true, settings: { test: v as never } })).campaign.test).toBe(false);
+    }
+  });
+  it("sizes the word by its length so it stays whole once turned: TEST at 30vw, PRUEBA at 22vw, never over 16rem", () => {
+    expect(testBannerFontSize("TEST")).toBe("min(30vw, 16rem)");
+    expect(testBannerFontSize("PRUEBA")).toBe("min(22vw, 16rem)");
+    expect(testBannerFontSize("")).toBe("min(30vw, 16rem)");
+  });
+  it("reads in Spanish from the catalog fragment: PRUEBA, and the line for screen readers", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    const said = (message: string, context: string) => catalog[generateMessageId(message, context)]?.translation;
+    expect(said("TEST", "crowdpool: the word across a TEST campaign's pages, K46")).toBe("PRUEBA");
+    expect(said("TEST", "crowdpool list: the mark beside a TEST campaign, K46")).toBe("PRUEBA");
+    expect(said("This is a test campaign.", "crowdpool: said once to screen readers on a TEST campaign's pages, K46")).toBe("Esta es una campaña de prueba.");
   });
 });

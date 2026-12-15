@@ -23,6 +23,7 @@
 import {
   defaultCampaignSettings,
   emptyValueTable,
+  isTestCampaign,
   type CampaignMode,
   type CampaignNeed,
   type CampaignSettings,
@@ -80,6 +81,8 @@ export interface EngineCampaign {
   generatedAt: string;
   /** Asked of ENGINE; used when present. */
   settings?: CampaignSettings;
+  /** K46: the TEST mark beside the settings; ENGINE serves it always, equal to `settings.test` (93e3faff). */
+  test?: boolean;
   table?: ValueTable;
   timezone?: string;
   lastUpdateAt?: string | null;
@@ -210,6 +213,8 @@ export interface CampaignListItem {
   slug: string;
   title: string;
   status: CampaignStatus;
+  /** K46: a TEST campaign (ENGINE 7f052314), marked in the list. */
+  test?: boolean;
 }
 
 /** The cash line's figures: the server's per-lot shares and per-place figure. The cash still needed is not public (S7). */
@@ -258,6 +263,12 @@ export interface CampaignRead {
     answerWithinDays: number | null;
     lastUpdateAt: string | null;
     disclaimer: { text: string | null; investorUrl: string | null };
+    /**
+     * K46 (under R53): the campaign is marked TEST, so every crowdpool page for it shows the TEST banner. The contract's
+     * own `isTestCampaign` on the settings the page runs on (v1.2.14): ENGINE merges `settings.test` on every read
+     * (93e3faff), and a read rebuilt without settings carries the read's own `test`. Only `true` marks it.
+     */
+    test: boolean;
   };
   settings: CampaignSettings;
   table: ValueTable;
@@ -379,11 +390,15 @@ export interface OfferRead {
   lease: LeaseState | null;
 }
 
-/** ENGINE's answer to a named person's confirmation (K16). Only `ok` is served today. */
+/**
+ * ENGINE's answer to a named person's confirmation (K16): `{ ok, campaign: { slug, title, test } }` since 93e3faff. It
+ * names no person (the route's rule since K16), so the page never waits for `name`, which stays optional here.
+ */
 export interface HolderConfirmed {
   ok: true;
   name?: string | null;
-  campaign?: { slug: string; title: string } | null;
+  /** K46: `test` marks the campaign TEST, so the page shows the banner once the answer says so. */
+  campaign?: { slug: string; title: string; test?: boolean } | null;
 }
 
 export interface ServerRefusal {
@@ -433,10 +448,13 @@ export function settingsFromRead(r: EngineCampaign): CampaignSettings {
     // v1.2.2 reads the last offer day: a part's dates fall within the most years of it (S14).
     closesOn: r.campaign.closesOn,
     extendedTo: r.terms.extendedTo,
+    // K46 (v1.2.14): the read's own TEST mark, which ENGINE serves equal to `settings.test` (93e3faff).
+    test: r.test === true,
   };
 }
 
 export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
+  const settings = r.settings ?? settingsFromRead(r);
   return {
     campaign: {
       id: r.campaign.id,
@@ -452,8 +470,9 @@ export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
       answerWithinDays: r.terms.answerWithinDays,
       lastUpdateAt: r.lastUpdateAt ?? null,
       disclaimer: { text: r.disclaimer.text && r.disclaimer.text.trim() ? r.disclaimer.text : null, investorUrl: r.disclaimer.investorUrl },
+      test: isTestCampaign(settings),
     },
-    settings: r.settings ?? settingsFromRead(r),
+    settings,
     table: r.table ?? emptyValueTable(),
     settingsWhole: r.settings !== undefined,
     needs: r.needs.map((n) => ({ id: n.id, kind: n.kind, label: n.label, wanted: n.wanted, offered: n.offered, shortlisted: n.shortlisted, confirmed: n.confirmed, delivered: n.delivered })),

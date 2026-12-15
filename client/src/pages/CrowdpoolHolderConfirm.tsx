@@ -17,6 +17,7 @@ import ModuleGate from "@/components/modules/ModuleGate";
 import { useModule, useModules } from "@/modules/ModuleProvider";
 import { CARD, H1, HINT, LINK, NOTE, QUIET, STATEMENT, WORLD } from "@/components/journey/look";
 import { DOOR_FILLED } from "@/components/crowdpool/Cofounder";
+import { TestBanner } from "@/components/crowdpool/TestBanner";
 import { crowdpoolApi, type HolderConfirmed } from "@/components/crowdpool/api";
 import { routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
 
@@ -91,6 +92,8 @@ export default function CrowdpoolHolderConfirm() {
     <Layout>
       <div className={WORLD}>
         <div className="container flex max-w-2xl flex-col gap-6 py-8 sm:py-12">
+          {/* K46: the link carries no campaign, so the banner shows once ENGINE's answer marks it TEST. */}
+          <TestBanner test={done?.campaign?.test === true} />
           <h1 className={H1}>{t({ message: "Confirm you are part of an offer", context: "crowdpool holder confirm: heading, K16" })}</h1>
 
           {!whole && (

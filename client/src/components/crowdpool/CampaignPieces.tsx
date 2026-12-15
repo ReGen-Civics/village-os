@@ -22,8 +22,12 @@ import type { CampaignRead, CashView, NeedView } from "./api";
 import { DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
 import { moneyMinor, moneyNeeded, villageDay, villageMoment, zonePlace } from "./format";
 import { categoryAsksMore } from "./words";
+import { categoryHref } from "./offerDraft";
 
 // ── The ask (research REC-04, REC-05, REC-29) ────────────────────────────────
+
+/** R51: a category card as a choice. `jw-btn` gives it the focus ring and the 44px floor; the edge turns gold on hover. */
+const CHOOSE_CATEGORY = "jw-btn flex w-full flex-col items-start rounded-xl border border-border bg-muted px-3 py-2 hover:border-notice";
 
 export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
   const { t } = useLingui();
@@ -33,28 +37,61 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
   const close = villageDay(campaign.closesOn);
   const extended = campaign.extendedTo !== null;
   const takesOffers = campaign.takesOffers;
+  const choosing = s.mode === "lots" && takesOffers && s.categories.length > 0;
   return (
     <section className={CARD_FEATURED} aria-labelledby="cp-ask-heading" data-ask-panel="">
-      <p className={EYEBROW}>{t({ message: "The ask", context: "crowdpool campaign: eyebrow over the ask panel" })}</p>
-      <h2 id="cp-ask-heading" className={`${STATEMENT} mt-2`}>
-        {s.mode === "lots"
-          ? t({ message: "Each lot asks a minimum value.", context: "crowdpool campaign: the ask, by lots, research section 13" })
-          : t({ message: `Each place in the village asks ${moneyNeeded(s.valuePerSeatMinor, cur)} of value.`, context: "crowdpool campaign: the ask, by places, research section 13" })}
-      </h2>
+      {choosing ? (
+        // R51 (Rye, 15 Dec 2026): by lots, while offers are taken, the ask is a choice: "Choose your lot".
+        <h2 id="cp-ask-heading" className={STATEMENT} data-ask-choose="">
+          {t({ message: "Choose your lot", context: "crowdpool campaign: the ask by lots, each category a choice, R51" })}
+        </h2>
+      ) : (
+        <>
+          <p className={EYEBROW}>{t({ message: "The ask", context: "crowdpool campaign: eyebrow over the ask panel" })}</p>
+          <h2 id="cp-ask-heading" className={`${STATEMENT} mt-2`}>
+            {s.mode === "lots"
+              ? t({ message: "Each lot asks a minimum value.", context: "crowdpool campaign: the ask, by lots, research section 13" })
+              : t({ message: `Each place in the village asks ${moneyNeeded(s.valuePerSeatMinor, cur)} of value.`, context: "crowdpool campaign: the ask, by places, research section 13" })}
+          </h2>
+        </>
+      )}
 
       {s.mode === "lots" && s.categories.length > 0 && (
         <ul className="mt-4 grid grid-cols-2 gap-2" data-ask-categories="">
-          {s.categories.map((c) => (
-            <li key={c.id} className="rounded-xl border border-border bg-muted px-3 py-2" data-ask-category={c.id}>
-              <span className="block text-sm font-medium text-foreground">{c.label}</span>
-              {/* Walk 2, W9: "from" when a lot in the category is priced on its own above the category's minimum. */}
-              <span className="block font-display text-lg text-notice" data-category-figure="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
-                {categoryAsksMore(c, s)
-                  ? t({ message: `from ${moneyNeeded(c.minimumMinor, cur)}`, context: "crowdpool campaign: a category's minimum when a lot in it asks more, walk W9" })
-                  : moneyNeeded(c.minimumMinor, cur)}
-              </span>
-            </li>
-          ))}
+          {s.categories.map((c) => {
+            // Walk 2, W9: "from" when a lot in the category is priced on its own above the category's minimum.
+            const figure = categoryAsksMore(c, s)
+              ? t({ message: `from ${moneyNeeded(c.minimumMinor, cur)}`, context: "crowdpool campaign: a category's minimum when a lot in it asks more, walk W9" })
+              : moneyNeeded(c.minimumMinor, cur);
+            const shown = (
+              <>
+                <span className="flex w-full items-center justify-between gap-2">
+                  <span className="block text-sm font-medium text-foreground">{c.label}</span>
+                  {choosing && <ArrowRight className="size-4 shrink-0 text-notice" aria-hidden="true" />}
+                </span>
+                <span className="block font-display text-lg text-notice" data-category-figure="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
+                  {figure}
+                </span>
+              </>
+            );
+            return (
+              <li key={c.id} className="flex" data-ask-category={c.id}>
+                {choosing ? (
+                  // R51: a real link into the builder with this category chosen, named for what it does.
+                  <Link
+                    href={categoryHref(href, c.id)}
+                    className={CHOOSE_CATEGORY}
+                    aria-label={t({ message: `Choose ${c.label}, ${figure}`, context: "crowdpool campaign: a category card's name, opens the builder with it chosen, R51" })}
+                    data-choose-category={c.id}
+                  >
+                    {shown}
+                  </Link>
+                ) : (
+                  <span className="w-full rounded-xl border border-border bg-muted px-3 py-2">{shown}</span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 

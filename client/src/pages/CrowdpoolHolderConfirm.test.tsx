@@ -126,3 +126,35 @@ describe("the person confirming usually has no account (K16)", () => {
     expect(posted).toEqual([]);
   });
 });
+/** K46: the banner is there, drawn as the app's own layer, never pressed, hidden from screen readers, with one line read. */
+function expectTestBanner(word = "TEST") {
+  const layer = document.querySelector("[data-test-banner]") as HTMLElement | null;
+  expect(layer).not.toBeNull();
+  expect(layer?.getAttribute("aria-hidden")).toBe("true");
+  for (const cls of ["pointer-events-none", "fixed", "inset-0", "z-40"]) expect(layer?.className.split(" ")).toContain(cls);
+  expect(layer?.textContent).toBe(word);
+  expect(document.querySelectorAll("[data-test-campaign-said]")).toHaveLength(1);
+  expect(document.querySelector("[data-test-campaign-said]")?.className).toBe("sr-only");
+}
+
+describe("K46: a TEST campaign on the confirm page", () => {
+  it("shows the banner once ENGINE's answer marks the campaign TEST (the link carries no campaign before)", async () => {
+    // ENGINE's answer as served (93e3faff): no name, ever (the route names nobody), and the campaign with its mark.
+    answer = { status: 200, body: { ok: true, campaign: { slug: "test-campaign", title: "The north field", test: true } } };
+    openAt(`?token=${LINK_FIXTURE}`);
+    expect(q("[data-test-banner]")).toBeNull();
+    fireEvent.click(q("[data-holder-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(q('[data-holder-confirm="done"]')).not.toBeNull());
+    expectTestBanner();
+    // No name is served, so the thanks needs none; the campaign is named.
+    expect(q('[data-holder-confirm="done"]')?.textContent).toContain("Thank you. Your address is confirmed.");
+    expect(q('[data-holder-confirm="done"]')?.textContent).toContain("in The north field.");
+  });
+  it("shows nothing when the answer does not mark it", async () => {
+    answer = { status: 200, body: { ok: true, campaign: { slug: "test-campaign", title: "The north field", test: false } } };
+    openAt(`?token=${LINK_FIXTURE}`);
+    fireEvent.click(q("[data-holder-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(q('[data-holder-confirm="done"]')).not.toBeNull());
+    expect(q("[data-test-banner]")).toBeNull();
+  });
+});

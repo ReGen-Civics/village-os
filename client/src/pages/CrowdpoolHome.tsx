@@ -15,7 +15,7 @@ import ModuleGate from "@/components/modules/ModuleGate";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import ComingSoonPanel from "@/components/ComingSoonPanel";
 import { useModule, useModules } from "@/modules/ModuleProvider";
-import { DOOR, EYEBROW, H1, LEDE, LINK, NOTE, WORLD } from "@/components/journey/look";
+import { CHIP_SOFT, DOOR, EYEBROW, H1, LEDE, LINK, NOTE, WORLD } from "@/components/journey/look";
 import { crowdpoolApi, type CampaignListItem } from "@/components/crowdpool/api";
 import { campaignStatusWord } from "@/components/crowdpool/words";
 
@@ -86,6 +86,12 @@ export default function CrowdpoolHome() {
                     <span>
                       <span className="block">{c.title}</span>
                       <span className="text-sm font-normal text-muted-foreground">{campaignStatusWord(i18n, c.status)}</span>
+                      {/* K46: a TEST campaign is marked where it is listed, so nobody takes it for a real one. */}
+                      {c.test === true && (
+                        <span className={`${CHIP_SOFT} ml-2`} data-campaign-test="">
+                          {t({ message: "TEST", context: "crowdpool list: the mark beside a TEST campaign, K46" })}
+                        </span>
+                      )}
                     </span>
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>

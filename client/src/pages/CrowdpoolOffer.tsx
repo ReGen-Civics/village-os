@@ -25,7 +25,8 @@ import { crowdpoolApi, type CampaignRead, type CrowdpoolRole, type OfferDraft, t
 import { routeCodeOf, routeWordsFor } from "@/components/crowdpool/words";
 import Builder from "@/components/crowdpool/Builder";
 import { CofounderGate } from "@/components/crowdpool/Cofounder";
-import { draftPointerKey, emptyDraft, withConfirmations } from "@/components/crowdpool/offerDraft";
+import { TestBanner } from "@/components/crowdpool/TestBanner";
+import { ASKED_CATEGORY_PARAM, askedCategory, chooseCategory, draftPointerKey, emptyDraft, withConfirmations } from "@/components/crowdpool/offerDraft";
 
 function readPointer(slug: string): string | null {
   try {
@@ -203,6 +204,7 @@ export default function CrowdpoolOffer() {
     <Layout>
       <div className={WORLD}>
         <div className="container flex max-w-3xl flex-col gap-6 py-8 sm:py-12">
+          {read && <TestBanner test={read.campaign.test} />}
           <Link href={`/crowdpool/${encodeURIComponent(slug)}`} className={`${LINK_DOOR} gap-2 self-start`}>
             <ArrowLeft className="size-4" aria-hidden="true" />
             {t({ message: "Back to the campaign", context: "crowdpool builder: back link" })}
@@ -234,6 +236,7 @@ export default function CrowdpoolOffer() {
           )}
           {read && draft && !sentAlready && (
             <CofounderGate slug={read.campaign.slug} disclaimer={read.campaign.disclaimer}>
+            <AskedCategory settings={read.settings} draft={draft} onChange={onChange} />
             <Builder
               read={read}
               roles={roles}
@@ -257,4 +260,31 @@ export default function CrowdpoolOffer() {
       </div>
     </Layout>
   );
+}
+
+/**
+ * R51: a category card on the campaign page opens the builder with that category chosen (`?category=`). Rendered inside
+ * the co-founder gate, so it applies only once the gate is passed, and through the builder's own change, so it saves as
+ * a choice made here would. It applies once and takes the parameter off the address, so a reload keeps whatever the
+ * person chose after it. A category the campaign does not list, or a campaign by places, changes nothing.
+ */
+function AskedCategory({ settings, draft, onChange }: { settings: CampaignRead["settings"]; draft: OfferDraft; onChange: (d: OfferDraft) => void }) {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(ASKED_CATEGORY_PARAM)) return;
+    const asked = askedCategory(url.search, settings);
+    url.searchParams.delete(ASKED_CATEGORY_PARAM);
+    try {
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      /* the choice still applies; a reload would ask for it again */
+    }
+    if (asked === null) return;
+    const next = chooseCategory(draft, asked);
+    if (next !== draft) onChange(next);
+  }, [settings, draft, onChange]);
+  return null;
 }

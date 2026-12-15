@@ -2300,3 +2300,28 @@ msgstr "Escriba un monto mayor que 0, o quite el efectivo."
 msgctxt "crowdpool: server answer, cash of 0, K44 a"
 msgid "Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash."
 msgstr "El efectivo de 0 no se puede enviar, así que nada cambió. Escriba un monto mayor que 0, o quite el efectivo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, R51
+msgctxt "crowdpool campaign: the ask by lots, each category a choice, R51"
+msgid "Choose your lot"
+msgstr "Elija su lote"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, R51
+msgctxt "crowdpool campaign: a category card's name, opens the builder with it chosen, R51"
+msgid "Choose {0}, {figure}"
+msgstr "Elija {0}, {figure}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, K46
+msgctxt "crowdpool: said once to screen readers on a TEST campaign's pages, K46"
+msgid "This is a test campaign."
+msgstr "Esta es una campaña de prueba."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, K46 (the coordinator's word)
+msgctxt "crowdpool: the word across a TEST campaign's pages, K46"
+msgid "TEST"
+msgstr "PRUEBA"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, K46
+msgctxt "crowdpool list: the mark beside a TEST campaign, K46"
+msgid "TEST"
+msgstr "PRUEBA"
