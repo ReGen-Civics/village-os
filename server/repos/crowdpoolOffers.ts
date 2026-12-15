@@ -13,7 +13,8 @@
  *
  * ── DELIVERED IS READ, NEVER KEPT ────────────────────────────────────────
  * A part's `deliveredMinor` is the sum of its CONFIRMED delivery rows, read on every load. Nothing
- * here stores a delivered or a held figure (the 0156 doctrine).
+ * here stores a delivered or a held figure (the 0156 doctrine). K38: a confirmed row whose money_in
+ * record was reversed is set aside (`deliveryCounts`) and counts in no delivered figure.
  *
  * ── PRIVATE ──────────────────────────────────────────────────────────────
  * Holder names, the maker's address and the display name are read by the routes that may show
@@ -202,11 +203,48 @@ export interface NewOffer {
   body: OfferBody;
 }
 
-/** A new offer, as a draft. Returns its id. */
-export async function insertOffer(pool: Pool, n: NewOffer, now: Date = new Date()): Promise<string> {
+/** K47: the row a person's write found gone once its locks were granted. */
+export type GoneRow = "campaign" | "offer";
+
+/**
+ * K47: a person's write to a campaign's rows, in ONE transaction that takes the campaign row's shared lock first and
+ * then, where there is one, the offer row's (campaign before offer: the order the removal, the TEST mark and accept-all
+ * take), and that reads both again once the locks are granted. A TEST campaign's removal takes the campaign row
+ * exclusively before it deletes anything, so the write lands wholly before it (and is removed with the rest) or wholly
+ * after it, finds the row gone and writes nothing: `{ ok: false, gone }` names the first row missing. Everything the
+ * write leaves (its history event included) goes inside `fn`, on its connection, or it could land after a removal.
+ * On a pool this is its own transaction; on a connection it is the caller's, which must be open for the locks to hold.
+ */
+export async function underCampaignLock<T>(
+  db: Db,
+  campaignId: string,
+  offerId: string | null,
+  fn: (conn: Db) => Promise<T>,
+): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> {
+  const run = async (conn: Db): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> => {
+    // Both locks before any plain read, so no read view predates a lock (MariaDB's snapshot isolation refuses a locking
+    // read of a row changed since). A locking read reads the row as committed now: gone once a removal committed.
+    const [c] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", [campaignId]);
+    if (c.length === 0) return { ok: false, gone: "campaign" };
+    if (offerId !== null) {
+      const [o] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? AND `campaign_id` = ? FOR UPDATE", [offerId, campaignId]);
+      if (o.length === 0) return { ok: false, gone: "offer" };
+    }
+    return { ok: true, value: await fn(conn) };
+  };
+  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
+}
+
+/**
+ * A new offer, as a draft. Returns its id, or null when its campaign is gone (K47: nothing is written). `also` writes
+ * what goes with the offer (its "created" event) in the same transaction, so none of it can land after a removal.
+ */
+export async function insertOffer(db: Db, n: NewOffer, now: Date = new Date(), also?: (conn: Db, id: string) => Promise<unknown>): Promise<string | null> {
   const id = newCrowdpoolId("co");
   const place = placeColumns(n.body.place);
-  await inTransaction(pool, async (conn) => {
+  // K46: the campaign row's shared lock first, so an offer never slips in beside a TEST mark being set (which takes it
+  // exclusively and counts the campaign's offers). K47: and none is made in a campaign removed while it waited.
+  const made = await underCampaignLock(db, n.campaignId, null, async (conn) => {
     await conn.query(
       "INSERT INTO `crowdpool_offers` (`id`, `campaign_id`, `user_id`, `email_key`, `seat_kind`, `place_kind`, `category_id`, `preferred_lot_ids`, `assigned_lot_id`, " +
         "`state`, `state_reason`, `state_alternative`, `waitlist_position`, `waitlisted_at`, `submitted_at`, `committed_at`, `completed_at`, `accepted_at`, `confirmed_at`, " +
@@ -215,8 +253,9 @@ export async function insertOffer(pool: Pool, n: NewOffer, now: Date = new Date(
       [id, n.campaignId, n.userId, n.emailKey, n.body.seatKind, place.placeKind, place.categoryId, place.preferred, now, now],
     );
     await writeChildren(conn, id, n.body, now);
+    if (also) await also(conn, id);
   });
-  return id;
+  return made.ok ? id : null;
 }
 
 /**
@@ -226,7 +265,7 @@ export async function insertOffer(pool: Pool, n: NewOffer, now: Date = new Date(
  * never written by an edit. False when the offer moved on.
  */
 export async function replaceOfferBody(
-  pool: Pool,
+  db: Db,
   offerId: string,
   body: OfferBody,
   now: Date = new Date(),
@@ -237,7 +276,8 @@ export async function replaceOfferBody(
   // written in the same update as the edit, so the place and the body never disagree; undefined leaves it as it is.
   const movesPlace = opts.committedAt !== undefined;
   const placeAt = movesPlace && opts.committedAt !== null ? new Date(opts.committedAt as string) : null;
-  return inTransaction(pool, async (conn) => {
+  // K47: on a connection it runs in the caller's transaction (the door's, under its campaign lock); on a pool, its own.
+  const run = async (conn: Db): Promise<boolean> => {
     const [r] = await conn.query<ResultSetHeader>(
       "UPDATE `crowdpool_offers` SET `seat_kind` = ?, `place_kind` = ?, `category_id` = ?, `preferred_lot_ids` = ?, `updated_at` = ?" +
         (movesPlace ? ", `committed_at` = ?" : "") +
@@ -254,7 +294,8 @@ export async function replaceOfferBody(
     await conn.query("DELETE FROM `crowdpool_offer_parts` WHERE `offer_id` = ? AND `add_on` IS NULL", [offerId]);
     await writeChildren(conn, offerId, body, now, kept);
     return true;
-  });
+  };
+  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
 }
 
 /**
@@ -267,7 +308,25 @@ export const VALUE_OPEN =
   TIER_STATES.confirmed.map((st) => `'${st}'`).join(", ") +
   ")))";
 
-/** A part added after acceptance, waiting for a steward's answer (research REC-18). False when its id is taken. */
+/**
+ * K36 b: on an accepted offer, a part that counts (a core part, or an add-on once accepted: the contract's
+ * `partCounts`) is never cleared; its value may only change. Appended to the agreed-value write when it clears, so
+ * every caller holds the line, as VALUE_OPEN does for K32: the update finds no row and answers false.
+ */
+export const VALUE_CLEARABLE =
+  "AND (`add_on` IN ('pending', 'declined') OR NOT EXISTS (SELECT 1 FROM `crowdpool_offers` o WHERE o.`id` = `crowdpool_offer_parts`.`offer_id` AND o.`state` = 'accepted'))";
+
+/**
+ * K41 a: a core part (no `add_on`) is never agreed at 0, in any state: a part worth nothing is taken out with the person.
+ * Appended to the agreed-value and second-key writes when the figure is 0, so every caller holds the line. A waiting
+ * add-on may still be valued 0 (it is then declined, never accepted at 0).
+ */
+export const VALUE_NONZERO_CORE = "AND `add_on` IS NOT NULL";
+
+/**
+ * A part added after acceptance, waiting for a steward's answer (research REC-18). False when its id is taken. K47: the
+ * door runs it inside `underCampaignLock`, so no part lands on an offer removed while it waited.
+ */
 export async function addOnPart(db: Db, offerId: string, part: OfferPart, now: Date = new Date()): Promise<boolean> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM `crowdpool_offer_parts` WHERE `offer_id` = ?", [offerId]);
   try {
@@ -319,22 +378,67 @@ export async function acceptAddOnIf<R>(
  * moves after the yes, however the two presses interleave. On a pool this is its own transaction; on a connection it
  * is the caller's, which must be open for the lock to hold.
  */
-async function underOfferLock<T>(db: Db, offerId: string, fn: (conn: Db) => Promise<T>): Promise<T> {
+async function underOfferLock<T>(db: Db, offerId: string, fn: (conn: Db) => Promise<T>, first?: (conn: Db) => Promise<void>): Promise<T> {
   const run = async (conn: Db): Promise<T> => {
+    // K39 c: a lock taken BEFORE the offer's (the yes's shared lock on its campaign row), and both before any plain
+    // read, so no read view predates a lock (MariaDB's snapshot isolation refuses a locking read of a row changed since).
+    if (first) await first(conn);
     await conn.query("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", [offerId]);
     return fn(conn);
   };
   return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
 }
 
-/** A steward's agreed value for a part (null clears it). Cash is never agreed: it counts at face. */
+/** K36 b and K39 d: a value that empties a part. A 0 is a clear: it leaves nothing to deliver, so it is refused alike. */
+export function isClear(valueMinor: number | null): boolean {
+  return valueMinor === null || valueMinor === 0;
+}
+
+/** The agreed-value write itself, on a connection whose caller already holds the offer's lock. */
+async function writeAgreedValue(conn: Db, offerId: string, partId: string, valueMinor: number | null, by: string, now: Date): Promise<boolean> {
+  const [r] = await conn.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " +
+      VALUE_OPEN +
+      (isClear(valueMinor) ? " " + VALUE_CLEARABLE : "") +
+      (valueMinor === 0 ? " " + VALUE_NONZERO_CORE : ""),
+    [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
+  );
+  return r.affectedRows > 0;
+}
+
+/** A steward's agreed value for a part (null clears it, never on an accepted offer's counted part: K36 b). Cash is never agreed: it counts at face. */
 export async function agreePartValue(db: Db, offerId: string, partId: string, valueMinor: number | null, by: string, now: Date = new Date()): Promise<boolean> {
+  return underOfferLock(db, offerId, (conn) => writeAgreedValue(conn, offerId, partId, valueMinor, by, now));
+}
+
+/** K39 a: a value write's answer: the offer as it stood under the lock before the write, and after it, read on the same connection before the lock is released. */
+export type LockedWrite<R> = { ok: true; before: OfferRecord; after: OfferRecord | null } | { ok: false; refusal: R | null };
+
+/**
+ * K36 b: `agreePartValue` judged first by `refuse` on the offer as it stands once its lock is held, so an offer that
+ * was accepted after the steward's read is seen (a clear is then refused, and the yes never meets a part a steward
+ * emptied after acceptance). `{ ok: false, refusal: null }` when the write found no row (VALUE_OPEN, cash, no part)
+ * or the offer is gone. K39 a: on success, `before` and `after` are the offer read under the lock either side of the
+ * write, so the value event the route builds from them names this write's own move and no other steward's. `read` is
+ * the store's own `offerById`; a test hands in its own.
+ */
+export async function agreePartValueIf<R>(
+  db: Db,
+  offerId: string,
+  partId: string,
+  valueMinor: number | null,
+  by: string,
+  refuse: (fresh: OfferRecord) => R | null,
+  now: Date = new Date(),
+  read: (conn: Db, id: string) => Promise<OfferRecord | null> = offerById,
+): Promise<LockedWrite<R>> {
   return underOfferLock(db, offerId, async (conn) => {
-    const [r] = await conn.query<ResultSetHeader>(
-      "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " + VALUE_OPEN,
-      [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
-    );
-    return r.affectedRows > 0;
+    const fresh = await read(conn, offerId);
+    if (!fresh) return { ok: false as const, refusal: null };
+    const refusal = refuse(fresh);
+    if (refusal !== null) return { ok: false as const, refusal };
+    if (!(await writeAgreedValue(conn, offerId, partId, valueMinor, by, now))) return { ok: false as const, refusal: null };
+    return { ok: true as const, before: fresh, after: await read(conn, offerId) };
   });
 }
 
@@ -350,15 +454,48 @@ export async function proposePartValue(db: Db, offerId: string, partId: string, 
 }
 
 /** K10: a second holder's key makes the pending value the agreed one, only if it is still the value they saw. */
+/** The second key's write itself, on a connection whose caller already holds the offer's lock. */
+async function writeSecondKey(conn: Db, offerId: string, partId: string, valueMinor: number, by: string, now: Date): Promise<boolean> {
+  // A figure proposed before the yes and keyed after it is refused like any other move (K32); a pending 0 keyed on an
+  // accepted offer's counted part is a clear (K39 d).
+  const [r] = await conn.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = `agreed_pending_by`, `agreed_second_key_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
+      "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ? " +
+      VALUE_OPEN +
+      (isClear(valueMinor) ? " " + VALUE_CLEARABLE : "") +
+      (valueMinor === 0 ? " " + VALUE_NONZERO_CORE : ""),
+    [by, now, offerId, partId, valueMinor, by],
+  );
+  return r.affectedRows > 0;
+}
+
 export async function secondKeyPartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string, now: Date = new Date()): Promise<boolean> {
-  // A figure proposed before the yes and keyed after it is refused like any other move (K32).
+  return underOfferLock(db, offerId, (conn) => writeSecondKey(conn, offerId, partId, valueMinor, by, now));
+}
+
+/**
+ * K39 a and d: the second key under the offer row's lock, judged first by `refuse` on the offer as it stands then (a 0
+ * keyed onto an accepted offer's counted part is refused), and answered with the offer read under the lock either side
+ * of the write, as `agreePartValueIf` answers. So the value event names the figure the part held when the key landed,
+ * never the one the route read before the lock (ADV round 6, W21c).
+ */
+export async function secondKeyPartValueIf<R>(
+  db: Db,
+  offerId: string,
+  partId: string,
+  valueMinor: number,
+  by: string,
+  refuse: (fresh: OfferRecord) => R | null,
+  now: Date = new Date(),
+  read: (conn: Db, id: string) => Promise<OfferRecord | null> = offerById,
+): Promise<LockedWrite<R>> {
   return underOfferLock(db, offerId, async (conn) => {
-    const [r] = await conn.query<ResultSetHeader>(
-      "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = `agreed_pending_by`, `agreed_second_key_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
-        "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ? " + VALUE_OPEN,
-      [by, now, offerId, partId, valueMinor, by],
-    );
-    return r.affectedRows > 0;
+    const fresh = await read(conn, offerId);
+    if (!fresh) return { ok: false as const, refusal: null };
+    const refusal = refuse(fresh);
+    if (refusal !== null) return { ok: false as const, refusal };
+    if (!(await writeSecondKey(conn, offerId, partId, valueMinor, by, now))) return { ok: false as const, refusal: null };
+    return { ok: true as const, before: fresh, after: await read(conn, offerId) };
   });
 }
 
@@ -458,29 +595,45 @@ export async function moveOffer(db: Db, offerId: string, from: OfferState, to: O
   return r.affectedRows > 0;
 }
 
+/** K39 c: what the move holds and reads before the offer: a lock taken first (the campaign row's, shared) and its read. */
+export interface MoveHold<C> {
+  lock: (conn: Db) => Promise<void>;
+  read: (conn: Db) => Promise<C>;
+}
+
 /**
- * K35: `moveOffer` under the offer row's lock, and only when `allowed` holds for the offer as it stands once the lock
- * is held. Every value-setting update takes the same lock first (`underOfferLock`), so no figure moves between the
- * guard's read and the move: a yes lands on exactly the values it was checked against. "moved"; "refused" when the
- * guard said no and nothing was written; "not-moved" when the offer is gone or no longer in `from`. `read` is the
- * store's own `offerById`; a test hands in its own.
+ * K35: `moveOffer` under the offer row's lock, and only when `refuse` finds nothing wrong with the offer as it stands
+ * once the lock is held. Every value-setting update takes the same lock first (`underOfferLock`), so no figure moves
+ * between the guard's read and the move: a yes lands on exactly the values it was checked against. K39 c: `hold`
+ * takes its lock before the offer's (the person's yes takes its campaign row's, shared, which every settings write
+ * takes exclusively first), and its read is judged beside the offer, so no minimum moves between the read and the move
+ * either. "moved"; "refused" with the guard's reason, and nothing written; "not-moved" when the offer is gone or no
+ * longer in `from`. `read` is the store's own `offerById`; a test hands in its own.
  */
-export async function moveOfferIf(
+export async function moveOfferIf<R, C = null>(
   db: Db,
   offerId: string,
   from: OfferState,
   to: OfferState,
-  allowed: (fresh: OfferRecord) => boolean,
+  refuse: (fresh: OfferRecord, held: C) => R | null,
   stamps: MoveStamps = {},
   now: Date = new Date(),
   read: (conn: Db, id: string) => Promise<OfferRecord | null> = offerById,
-): Promise<"moved" | "refused" | "not-moved"> {
-  return underOfferLock(db, offerId, async (conn) => {
-    const fresh = await read(conn, offerId);
-    if (!fresh || fresh.offer.state !== from) return "not-moved";
-    if (!allowed(fresh)) return "refused";
-    return (await moveOffer(conn, offerId, from, to, stamps, now)) ? "moved" : "not-moved";
-  });
+  hold?: MoveHold<C>,
+): Promise<{ outcome: "moved"; held: C } | { outcome: "refused"; refusal: R } | { outcome: "not-moved" }> {
+  return underOfferLock(
+    db,
+    offerId,
+    async (conn) => {
+      const held = hold ? await hold.read(conn) : (null as C);
+      const fresh = await read(conn, offerId);
+      if (!fresh || fresh.offer.state !== from) return { outcome: "not-moved" as const };
+      const refusal = refuse(fresh, held);
+      if (refusal !== null) return { outcome: "refused" as const, refusal };
+      return (await moveOffer(conn, offerId, from, to, stamps, now)) ? { outcome: "moved" as const, held } : { outcome: "not-moved" as const };
+    },
+    hold?.lock,
+  );
 }
 
 /** A steward assigns (or clears) a lot without moving the offer, only while it is in `state`. */
@@ -568,6 +721,40 @@ const OFFER_SELECT =
   "`state_reason`, `state_alternative`, `waitlist_position`, `waitlisted_at`, `submitted_at`, `committed_at`, `completed_at`, `accepted_at`, `confirmed_at`, " +
   "`agreement_text_id`, `agreement_text_hash`, `held_json`, `show_name`, `display_name`, `created_at`, `updated_at` FROM `crowdpool_offers`";
 
+/**
+ * K38 (from K36 c): the hold lane FLOW writes into a delivery's `holds_json` once money_in reversed its record
+ * (`recordReversed`, server/repos/flowStore.ts `REVERSED_HOLD`). The same word, so both lanes read one mark.
+ */
+export const REVERSED_HOLD = "reversed";
+
+/** K39 e: K38's twin, the hold FLOW writes once money_in DECLINED a delivery's record: the money never arrived as recorded. */
+export const DECLINED_HOLD = "declined";
+
+/** K39 e widened: the hold FLOW writes once money_in records the person DISOWNED the record ("it never left my bank"). */
+export const DISOWNED_HOLD = "disowned";
+
+/** The holds that set a confirmed delivery aside from every delivered figure (K38, K39 e), as FLOW's `SET_ASIDE_HOLDS`. */
+const SET_ASIDE_HOLDS: readonly string[] = [REVERSED_HOLD, DECLINED_HOLD, DISOWNED_HOLD];
+
+/**
+ * K38 and K39 e: whether a confirmed delivery counts as delivered. One whose money_in record was reversed, declined or
+ * disowned is set aside (FLOW's hold `reversed`, `declined` or `disowned`): it stays
+ * confirmed in the contract's terms, but it counts in no delivered figure, admin or public (the parts' `deliveredMinor`,
+ * so every tally and value built on them), and FLOW keeps it out of the chase. `holds_json` is read as FLOW reads it:
+ * a JSON array of strings, or its text (MariaDB serves JSON as text); anything unreadable holds nothing. Pure.
+ */
+export function deliveryCounts(holdsJson: unknown): boolean {
+  let list: unknown = holdsJson;
+  if (typeof holdsJson === "string") {
+    try {
+      list = JSON.parse(holdsJson);
+    } catch {
+      list = [];
+    }
+  }
+  return !(Array.isArray(list) && list.some((h) => SET_ASIDE_HOLDS.includes(String(h))));
+}
+
 function partOf(r: RowDataPacket, delivered: number): OfferPart {
   const base = {
     id: String(r.id),
@@ -618,12 +805,17 @@ async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
     "SELECT * FROM `crowdpool_offer_parts` WHERE `offer_id` IN (?) ORDER BY `offer_id`, `sort`, `id`",
     [ids],
   );
+  // K38: the confirmed rows one by one, so a row set aside as reversed is left out of the sum (`deliveryCounts`).
   const [delivered] = await db.query<RowDataPacket[]>(
-    "SELECT `offer_id`, `part_id`, SUM(`value_minor`) AS v FROM `crowdpool_deliveries` WHERE `offer_id` IN (?) AND `confirmed_at` IS NOT NULL GROUP BY `offer_id`, `part_id`",
+    "SELECT `offer_id`, `part_id`, `value_minor`, `holds_json` FROM `crowdpool_deliveries` WHERE `offer_id` IN (?) AND `confirmed_at` IS NOT NULL",
     [ids],
   );
   const deliveredOf = new Map<string, number>();
-  for (const d of delivered) deliveredOf.set(`${d.offer_id}\u0000${d.part_id}`, num(d.v) ?? 0);
+  for (const d of delivered) {
+    if (!deliveryCounts(d.holds_json)) continue;
+    const key = `${d.offer_id}\u0000${d.part_id}`;
+    deliveredOf.set(key, (deliveredOf.get(key) ?? 0) + (num(d.value_minor) ?? 0));
+  }
   const holdersOf = new Map<string, StoredHolder[]>();
   for (const h of holders) {
     const list = holdersOf.get(String(h.offer_id)) ?? [];
