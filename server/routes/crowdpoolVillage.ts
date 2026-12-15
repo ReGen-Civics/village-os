@@ -99,7 +99,7 @@ import { todayIn } from "../../shared/canvasSeason";
 import { listOrgRoles } from "../lib/orgChart";
 import { balanceOf, memberAccount, tokenDef } from "../lib/ledger";
 import { sectionsForMany } from "../lib/roleCardSections";
-import { register as registerAdmin } from "./crowdpoolAdmin";
+import { register as registerAdmin, type CrowdpoolAdminDeps } from "./crowdpoolAdmin";
 import { emitCrowdpoolEvent } from "./crowdpoolEvents";
 import { ackWordsOf } from "./crowdpoolAck";
 import type { PayCeiling } from "../../shared/crowdpool";
@@ -206,6 +206,8 @@ export interface CrowdpoolVillageDeps {
   equityHeld?(userId: string): Promise<{ balanceMinor: number; decimals: number } | null>;
   /** Lane FLOW's `endLotLease` (server/lib/crowdpoolLots.ts), injected at composition: ends a lease and frees its units once. */
   endLotLease?(leaseId: string, endedBy: string): Promise<{ ok: boolean }>;
+  /** K46 (e): lanes FLOW's and ECON's seams for removing a TEST campaign, handed to the admin routes. */
+  testCampaignSeams?: CrowdpoolAdminDeps["testCampaignSeams"];
 }
 
 // ── Who is asking ───────────────────────────────────────────────────────────
@@ -473,13 +475,13 @@ export function namedHolderRefs(rec: Pick<OfferRecord, "holders">, who: Pick<Mak
  * themselves), their own entry, their OWN parts, and the deliveries of those parts with the money-in fingerprint they
  * say yes to. Never the maker's other parts, the other holders, an address, or the status link. Pure but for the rows.
  */
-export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "title">, rec: OfferRecord, refs: readonly string[], deliveries: readonly DeliveryRow[]) {
+export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "title" | "test">, rec: OfferRecord, refs: readonly string[], deliveries: readonly DeliveryRow[]) {
   const mine = new Set(refs);
   const parts = rec.offer.parts.filter((p) => typeof p.holderRef === "string" && mine.has(p.holderRef));
   const partIds = new Set(parts.map((p) => p.id));
   return {
     offer: { id: rec.offer.id, state: rec.offer.state, seatKind: rec.offer.seatKind },
-    campaign: { id: campaign.id, slug: campaign.slug, title: campaign.title },
+    campaign: { id: campaign.id, slug: campaign.slug, title: campaign.title, test: campaign.test },
     namedBy: rec.holders.find((h) => h.ref === "self")?.name ?? null,
     holders: rec.holders.filter((h) => mine.has(h.ref)).map((h) => ({ ref: h.ref, name: h.name, verified: !!h.verifiedAt })),
     parts,
@@ -531,7 +533,7 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
   return {
     offer: rec.offer,
     holders: rec.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.ref === "self", email: h.ref === "self" ? null : (h.emailKey ?? null), verified: !!h.verifiedAt })),
-    campaign: { id: campaign.id, slug: campaign.slug, title: campaign.title },
+    campaign: { id: campaign.id, slug: campaign.slug, title: campaign.title, test: campaign.test },
     check,
     state: {
       reason: rec.stateReason,
@@ -622,7 +624,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   // The village's own campaigns, for the Portal and /roles doors. Drafts are the stewards' own.
   app.get("/api/crowdpool/village", async (_req, res) => {
     const all = await listCampaigns(pool());
-    res.json({ campaigns: all.filter((c) => c.status !== "draft").map((c) => ({ slug: c.slug, title: c.title, status: c.status })) });
+    res.json({ campaigns: all.filter((c) => c.status !== "draft").map((c) => ({ slug: c.slug, title: c.title, status: c.status, test: c.test })) });
   });
   // ENGINE-3: the campaign read. Behind the visitor gate by not being in OPEN_APIS.
   app.get("/api/crowdpool/village/:slug", async (req, res) => {
@@ -635,6 +637,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const today = deps.today();
     res.json({
       campaign: share.campaign,
+      // K46: the member pages draw the TEST banner from it.
+      test: campaign.test,
       takesOffers: view.takesOffers,
       terms: { ...share.terms, minRoleYears: campaign.settings.minRoleYears, confirmWindowDays: campaign.settings.confirmWindowDays, answerWithinDays: campaign.answerWithinDays, extendedTo: campaign.settings.extendedTo },
       targets: share.targets,
@@ -1123,6 +1127,8 @@ export interface CrowdpoolMountDeps {
   endLotLease?: CrowdpoolVillageDeps["endLotLease"];
   /** ROLES' reader of the crowdpool mark (K29), as the ids of the roles marked. Absent: no role is marked (fail closed). */
   markedForCrowdpool?(): Promise<ReadonlySet<string>>;
+  /** K46 (e): lanes FLOW's and ECON's seams for removing a TEST campaign. Absent: the removal is refused (TEST_REMOVAL_UNWIRED). */
+  testCampaignSeams?: CrowdpoolAdminDeps["testCampaignSeams"];
 }
 
 /** What the holder's confirm link needs: no account, no address, nothing that names a person. */
@@ -1151,7 +1157,11 @@ export function registerCrowdpoolHolderConfirm(app: Express, deps: HolderConfirm
     const done = /^[A-Za-z0-9_-]{20,64}$/.test(token) ? await confirmHolderByToken(pool(), token, deps.now()) : null;
     if (!done) return res.status(404).json({ error: "NO_OFFER" });
     await appendOfferEvent(pool(), { offerId: done.offerId, kind: "holder-confirmed", actorRole: "a named holder", note: done.ref }, deps.now());
-    res.json({ ok: true });
+    // K46: the confirm page has no campaign read of its own, so the answer names the campaign and its TEST mark (for
+    // the banner). The campaign only, never a person: the holder's link answers nothing that names anyone.
+    const rec = await offerById(pool(), done.offerId);
+    const campaign = rec ? await campaignById(pool(), rec.offer.campaignId) : null;
+    res.json({ ok: true, ...(campaign ? { campaign: { slug: campaign.slug, title: campaign.title, test: campaign.test } } : {}) });
   });
 }
 
@@ -1183,5 +1193,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, today, now });
+  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
 }

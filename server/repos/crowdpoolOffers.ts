@@ -48,7 +48,7 @@ import {
   partValue,
 } from "../../shared/crowdpool";
 import type { PayCeiling } from "../../shared/crowdpool";
-import { inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
+import { inTransaction, jsonOf, lockCampaignShared, newCrowdpoolId, type Db } from "./crowdpool";
 
 /** Someone on the offer who may hold a role, with what only the maker and the stewards read. */
 export interface StoredHolder {
@@ -208,6 +208,9 @@ export async function insertOffer(pool: Pool, n: NewOffer, now: Date = new Date(
   const id = newCrowdpoolId("co");
   const place = placeColumns(n.body.place);
   await inTransaction(pool, async (conn) => {
+    // K46: the campaign row's shared lock first, so an offer never slips in beside a TEST mark being set (which takes it
+    // exclusively and counts the campaign's offers), and none is made in a campaign being removed.
+    await lockCampaignShared(conn, n.campaignId);
     await conn.query(
       "INSERT INTO `crowdpool_offers` (`id`, `campaign_id`, `user_id`, `email_key`, `seat_kind`, `place_kind`, `category_id`, `preferred_lot_ids`, `assigned_lot_id`, " +
         "`state`, `state_reason`, `state_alternative`, `waitlist_position`, `waitlisted_at`, `submitted_at`, `committed_at`, `completed_at`, `accepted_at`, `confirmed_at`, " +
