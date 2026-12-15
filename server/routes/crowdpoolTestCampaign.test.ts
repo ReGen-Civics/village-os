@@ -71,7 +71,9 @@ function standIn(o: StandIn) {
     async query(sql: string) {
       const q = sql.replace(/\s+/g, " ").trim();
       said.push(q);
-      if (/FROM `crowdpool_campaigns` WHERE `id` = \? (FOR UPDATE|LOCK IN SHARE MODE)$/.test(q)) return [o.campaign === null ? [] : [o.campaign ?? { id: "cp-1", shared: 0 }], []];
+      // The campaign row, with or without a lock, so a control that drops a lock fails on the order, never on a throw.
+      if (/FROM `crowdpool_campaigns` WHERE `id` = \?( FOR UPDATE| LOCK IN SHARE MODE)?$/.test(q)) return [o.campaign === null ? [] : [o.campaign ?? { id: "cp-1", slug: "trial", title: "A trial", status: "open", shared: 0, mode: "seats", currency: "EUR" }], []];
+      if (/^SELECT .* FROM `crowdpool_(lot_categories|lots|value_guides|approvals)` WHERE `campaign_id` = \?/.test(q)) return [[], []];
       if (/^SELECT value FROM app_config WHERE config_key = \?$/.test(q)) return [o.marked ? [{ value: JSON.stringify({ campaignId: "cp-1" }) }] : [], []];
       if (/COUNT\(\*\) AS `n` FROM `crowdpool_offers`/.test(q)) return [[{ n: o.offers ?? 0 }], []];
       if (/FROM `crowdpool_deliveries` d JOIN/.test(q)) return [[{ n: o.issuedDeliveries ?? 0 }], []];
@@ -121,6 +123,13 @@ describe("K46: the mark is set only while the campaign holds no offer, under its
     const id = await offersStore.insertOffer(s.pool, { campaignId: "cp-1", userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [], place: { kind: "seat" }, parts: [] } as any });
     expect(id).toMatch(/^co-/);
     expect(shape(s.said).slice(0, 2)).toEqual(["SELECT crowdpool_campaigns S", "INSERT crowdpool_offers"]);
+  });
+
+  it("every campaign read carries the mark, on the record and in its settings", async () => {
+    const marked = await store.campaignById(standIn({ marked: true }).conn, "cp-1");
+    expect([marked!.test, (marked!.settings as any).test]).toEqual([true, true]);
+    const plain = await store.campaignById(standIn({}).conn, "cp-1");
+    expect([plain!.test, (plain!.settings as any).test]).toEqual([false, false]);
   });
 
   it("the mark is read from the table every time, never from a copy kept between reads", async () => {
