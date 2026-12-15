@@ -35,12 +35,20 @@ vi.mock("../repos/crowdpool", async (importOriginal) => {
 });
 vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
   const m: any = await importOriginal();
-  return { ...m, offersOfCampaign: async () => mem.offers };
+  return {
+    ...m,
+    offersOfCampaign: async () => mem.offers,
+    // The holder's confirm link (K46: its answer carries the campaign's mark).
+    confirmHolderByToken: async (_p: unknown, token: string) => (token === "a-good-token-of-twenty-chars" ? { offerId: "co-1", ref: "h2" } : null),
+    offerById: async (_p: unknown, id: string) => (id === "co-1" ? { offer: { id, campaignId: "cp-1" } } : null),
+    appendOfferEvent: async () => undefined,
+  };
 });
 
 const store = await vi.importActual<typeof import("../repos/crowdpool")>("../repos/crowdpool");
 const offersStore = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");
 const { register: registerAdmin, testMarkRefusal } = await import("./crowdpoolAdmin");
+const { registerCrowdpoolHolderConfirm } = await import("./crowdpoolVillage");
 const { onCrowdpoolEvent } = await import("./crowdpoolEvents");
 const { settings: seatSettings, table: valueTable } = await import("../../shared/crowdpool/__fixtures__/campaign");
 
@@ -282,6 +290,7 @@ registerAdmin(app, {
     return seams;
   },
 } as any);
+registerCrowdpoolHolderConfirm(app, { getPool: () => ({}) as any, overLimit: async () => false, clientIp: () => "10.0.0.1", lifecycle: () => "members", now: () => new Date("2026-12-15T12:00:00.000Z") });
 const events: any[] = [];
 onCrowdpoolEvent((e) => {
   events.push(e);
@@ -377,5 +386,15 @@ describe("K46 (e) through the route: an admin removes a TEST campaign whole", ()
     const r = await call("POST", REMOVE, { confirm: "trial" });
     expect([r.status, r.body]).toEqual([200, { ok: true, removed: { offers: 2, lots: 3, deliveries: 4, letters: 5, jobs: 1, moneyIn: 2 } }]);
     expect(events).toEqual([{ kind: "test-campaign-removed", campaignId: "cp-1", slug: "trial", by: "u-admin", removed: r.body.removed }]);
+  });
+});
+
+describe("K46: the holder's confirm link names the campaign and its mark, for the banner", () => {
+  it("answers the campaign's slug, title and TEST mark, and no person", async () => {
+    const r = await call("POST", "/api/crowdpool/holders/confirm", { token: "a-good-token-of-twenty-chars" });
+    expect([r.status, r.body]).toEqual([200, { ok: true, campaign: { slug: "trial", title: "A trial", test: true } }]);
+    mem.campaign = { ...CAMPAIGN, test: false };
+    expect((await call("POST", "/api/crowdpool/holders/confirm", { token: "a-good-token-of-twenty-chars" })).body.campaign.test).toBe(false);
+    expect((await call("POST", "/api/crowdpool/holders/confirm", { token: "a-token-nobody-holds-xx" })).status).toBe(404);
   });
 });

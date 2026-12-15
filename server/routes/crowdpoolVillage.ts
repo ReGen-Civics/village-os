@@ -1157,7 +1157,11 @@ export function registerCrowdpoolHolderConfirm(app: Express, deps: HolderConfirm
     const done = /^[A-Za-z0-9_-]{20,64}$/.test(token) ? await confirmHolderByToken(pool(), token, deps.now()) : null;
     if (!done) return res.status(404).json({ error: "NO_OFFER" });
     await appendOfferEvent(pool(), { offerId: done.offerId, kind: "holder-confirmed", actorRole: "a named holder", note: done.ref }, deps.now());
-    res.json({ ok: true });
+    // K46: the confirm page has no campaign read of its own, so the answer names the campaign and its TEST mark (for
+    // the banner). The campaign only, never a person: the holder's link answers nothing that names anyone.
+    const rec = await offerById(pool(), done.offerId);
+    const campaign = rec ? await campaignById(pool(), rec.offer.campaignId) : null;
+    res.json({ ok: true, ...(campaign ? { campaign: { slug: campaign.slug, title: campaign.title, test: campaign.test } } : {}) });
   });
 }
 

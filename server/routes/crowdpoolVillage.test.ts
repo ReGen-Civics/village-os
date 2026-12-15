@@ -1392,7 +1392,10 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const wrongLink = ["never", "sent", "by", "anyone"].join("-") + "-abcdefgh";
     expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: wrongLink } })).status).toBe(404);
     // h2 presses their link; h3 does not.
-    expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: (asks[0] as any).token } })).status).toBe(200);
+    const confirmed = await call("POST", "/api/crowdpool/holders/confirm", { body: { token: (asks[0] as any).token } });
+    expect(confirmed.status).toBe(200);
+    // K46: the answer names the campaign and its mark, and no person.
+    expect(confirmed.body).toEqual({ ok: true, campaign: { slug: "seats", title: "Campaign seats", test: false } });
     // The link works once; a second press finds nothing.
     expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: (asks[0] as any).token } })).status).toBe(404);
     expect((await steward("shortlisted", id)).body).toMatchObject({ error: "HOLDER_UNVERIFIED", holders: ["h3"] });
