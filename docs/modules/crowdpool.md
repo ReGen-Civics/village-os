@@ -100,6 +100,25 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `POST /api/crowdpool/holders/confirm` | whoever holds a holder's link, signed in or not | K16: the token's sha256 confirms that holder's address, once; bounded by the caller. Mounted BEFORE the module's gate (a holder may have no account), so it reads the lifecycle itself: off and preview answer 404 |
 | `GET /api/crowdpool/status/:token` | whoever holds the private link | the token's sha256; bounded by the CALLER's address, never by the token, so guessing buys nothing |
 
+**A TEST campaign (K46, under R53).** Until a staging site exists, the crowdpool is tried on the live village inside a
+campaign marked TEST. The mark lives in ENGINE's own app_config documents, one per campaign
+(`crowdpool-test-campaign:<id>`, `testMarkKey`), so no migration is needed; every campaign read merges it into
+`CampaignRecord.test` and `settings.test` (the contract's field from v1.2.14), read from the table every time and never
+from a cache (`isTestCampaign`, which lanes FLOW and ECON read too). The settings write takes `test`: the mark changes
+only while the campaign holds no offer (any offer row ever made), under the campaign row's exclusive lock
+(`setTestMark`), and every offer is made under that row's shared lock (`insertOffer`), so neither slips past the other;
+once an offer exists either change answers 409 `TEST_MARK_LOCKED`. A TEST campaign is never shared to the hub
+(`shareCampaignIf`, under the row's lock: 409 `TEST_NOT_SHARED`, and a shared campaign is never marked). The room's
+reads and the member's (the campaign page, the list, the maker's and the holder's views) carry `test: true` for the
+banner. `POST /api/admin/crowdpool/campaigns/:id/remove-test` with `{ confirm: "<slug>" }` (`crowdpool.manage` and
+the admin's `operator.recover`) removes it whole: refused unless it is marked (`NOT_A_TEST_CAMPAIGN`), the slug typed
+back (`CONFIRM_MISMATCH`), and lanes FLOW's and ECON's seams wired (`TEST_REMOVAL_UNWIRED`); every lane is asked what
+of it reached a ledger before anything is removed (`TEST_REACHED_LEDGER` with `what`: ENGINE's issued deliveries and
+token carry, FLOW's and ECON's own); then FLOW and ECON remove theirs (`TestCampaignSeam.remove`) and ENGINE its own in
+one transaction under the campaign row's lock (`removeTestCampaign`: offers and everything under them, lots,
+categories, guides, needs, interest, agreements, acknowledgements, approvals, updates, the campaign, the mark last).
+The answer counts `{ offers, lots, deliveries, letters, jobs, moneyIn }`, and `test-campaign-removed` is told.
+
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
 carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,
 server/routes/crowdpoolVillage.ts). Confirmed, it would count 0 with nothing to schedule. A draft may hold one while it

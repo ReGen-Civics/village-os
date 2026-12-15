@@ -69,6 +69,13 @@ export const CROWDPOOL_ADMIN_CODES = [
   // K41 a: a core part is never agreed at 0 (any state); an add-on is never accepted at 0.
   "VALUE_ZERO_CORE_PART",
   "VALUE_ZERO_ADD_ON",
+  // K46: a TEST campaign (the mark, the hub, and its removal whole by an admin).
+  "TEST_MARK_LOCKED",
+  "TEST_NOT_SHARED",
+  "NOT_A_TEST_CAMPAIGN",
+  "CONFIRM_MISMATCH",
+  "TEST_REMOVAL_UNWIRED",
+  "TEST_REACHED_LEDGER",
   "LOT_TAKEN",
   "LOT_OUT_OF_REACH",
   "LOT_UNASSIGNED",

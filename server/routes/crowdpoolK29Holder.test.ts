@@ -87,7 +87,7 @@ describe("REC-17: a named holder's view of somebody else's offer", () => {
       { id: "d1", partId: "c1", dueOn: "2027-01-01", saidDelivered: false, confirmed: false, paused: false },
       { id: "d2", partId: "r1", dueOn: "2027-01-01", saidDelivered: false, confirmed: false, paused: false },
     ];
-    const view = holderViewOf({ id: "cp-1", slug: "seats", title: "Seats" }, rec, ["h2"], rows);
+    const view = holderViewOf({ id: "cp-1", slug: "seats", title: "Seats", test: false }, rec, ["h2"], rows);
     expect(view.parts.map((p) => p.id)).toEqual(["c1"]);
     expect(view.deliveries.map((d) => d.id)).toEqual(["d1"]);
     expect(view.holders).toEqual([{ ref: "h2", name: "Partner", verified: true }]);

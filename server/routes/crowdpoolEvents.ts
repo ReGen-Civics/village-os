@@ -50,6 +50,8 @@ export type CrowdpoolEvent =
       toMinor: number | null;
       currency: string;
     }
+  /** K46 (e): an admin removed a TEST campaign whole; what was removed, by name. Nothing of it is left to answer for. */
+  | { kind: "test-campaign-removed"; campaignId: string; slug: string; by: string | null; removed: Record<string, number> }
   /**
    * K16: a person named on an offer is asked to confirm their address. The link's token travels only here,
    * once; the store keeps its sha256. Lane FLOW's mail sends it through the one mail door.

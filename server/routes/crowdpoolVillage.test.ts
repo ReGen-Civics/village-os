@@ -26,9 +26,9 @@ import { adminGateWasConsulted, markAdminGate } from "../lib/adminGate";
 import { apiBehindEntrance, pageBehindEntrance } from "../../shared/entrance";
 import { acceptAll, carryRateKey, checkOffer, partValue, personKeyOf, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
-import { ackVersionOf, addAgreementVersion, campaignById, insertCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
+import { ackVersionOf, addAgreementVersion, addInterest, campaignById, insertCampaign, isTestCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, setTestMark, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
-import { agreePartValue, commitmentStillLive, offerById, offersOfCampaign, offerValueVersion, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
+import { agreePartValue, commitmentStillLive, insertOffer, offerById, offersOfCampaign, offerValueVersion, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
 import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
 import type { ModuleLifecycle } from "../../shared/modules";
@@ -59,6 +59,10 @@ const USERS: Record<string, any> = {
   "u-guest": { id: "u-guest", name: "Gale Guest", email: "gale@example.test", role: "member", belowMembers: true },
 };
 let holders = new Set<string>();
+/** K46: who holds the admin's repair power (`operator.recover`) in these tests. */
+const recoverers = new Set(["u-steward"]);
+/** K46: what lanes FLOW's and ECON's removal seams were asked, in order. */
+const seamLog: string[] = [];
 let clock = new Date("2026-12-12T15:00:00.000Z");
 const TODAY = "2026-12-12";
 const TODAY_NEXT = "2026-12-13";
@@ -232,9 +236,14 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       endLotLease: endLease,
       userById: async (id: string) => USERS[id] ?? null,
       liveHoldersOf: async () => Array.from(holders),
+      testCampaignSeams: {
+        flow: { reachedLedger: async () => (seamLog.push("flow.reachedLedger"), []), remove: async (_c, ids) => (seamLog.push(`flow.remove:${ids.length}`), { letters: 0, jobs: 0 }) },
+        econ: { reachedLedger: async () => (seamLog.push("econ.reachedLedger"), []), remove: async (_c, ids) => (seamLog.push(`econ.remove:${ids.length}`), { moneyIn: 0 }) },
+      },
       guardCapability: async (req: any, res: any, cap: string) => {
         markAdminGate(req);
         if (cap === "crowdpool.manage" && req.user && holders.has(req.user.id)) return true;
+        if (cap === "operator.recover" && req.user && recoverers.has(req.user.id)) return true;
         res.status(req.user ? 403 : 401).json({ error: req.user ? "forbidden" : "auth_required" });
         return false;
       },
@@ -1171,6 +1180,109 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const accepted = await acceptedOffer({ user: "u-ana" }, bodyOf([roleIn()]));
     const addOn = await call("POST", `/api/crowdpool/offers/${accepted}/add-ons`, { user: "u-ana", body: { part: cashIn(0, { id: "c9" }) } });
     expect([addOn.status, addOn.body]).toEqual([422, { error: "CASH_AMOUNT_ZERO", parts: ["c9"] }]);
+  });
+
+  it("K46: a TEST mark is set only before any offer, rides every read, and keeps the campaign off the hub", async () => {
+    expect(await setTestMark(pool, ids.seats, true, "u-steward")).toBe("set");
+    expect(await isTestCampaign(pool, ids.seats)).toBe(true);
+    const c = (await campaignById(pool, ids.seats))!;
+    expect([c.test, (c.settings as any).test]).toEqual([true, true]);
+    // The room's reads and the member's.
+    const room = await call("GET", `/api/admin/crowdpool/campaigns/${ids.seats}`, { user: "u-steward" });
+    expect([room.body.campaign.test, room.body.campaign.settings.test]).toEqual([true, true]);
+    expect((await call("GET", "/api/admin/crowdpool/campaigns", { user: "u-steward" })).body.campaigns.find((x: any) => x.id === ids.seats).test).toBe(true);
+    const page = await call("GET", "/api/crowdpool/village/seats");
+    expect([page.body.test, page.body.settings.test]).toEqual([true, true]);
+    expect((await call("GET", "/api/crowdpool/village")).body.campaigns.find((x: any) => x.slug === "seats").test).toBe(true);
+    // Never shared to the hub.
+    const share = await call("PUT", `/api/admin/crowdpool/campaigns/${ids.seats}/share`, { user: "u-steward", body: { shared: true } });
+    expect([share.status, share.body]).toEqual([409, { error: "TEST_NOT_SHARED" }]);
+    expect((await campaignById(pool, ids.seats))!.shared).toBe(false);
+    // Once an offer exists the mark is locked, either way; the maker's read carries it.
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    expect((await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" })).body.campaign.test).toBe(true);
+    expect(await setTestMark(pool, ids.seats, false, "u-steward")).toBe("locked");
+    expect(await setTestMark(pool, ids.lots, true, "u-steward")).toBe("set");
+    expect(await isTestCampaign(pool, ids.seats)).toBe(true);
+  });
+
+  it("K46: a mark being set and an offer being made never both pass the other: each waits for the other's lock", async () => {
+    const held = async () => {
+      const real = await pool.getConnection();
+      let open!: () => void;
+      const gate = new Promise<void>((r) => (open = r));
+      const conn: any = {
+        query: real.query.bind(real),
+        beginTransaction: real.beginTransaction.bind(real),
+        rollback: real.rollback.bind(real),
+        release: () => real.release(),
+        commit: async () => {
+          await gate;
+          await real.commit();
+        },
+      };
+      return { pool: { getConnection: async () => conn } as any, open };
+    };
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const body = { seatKind: "person", holders: [{ ref: "self", userId: "u-wren", name: "Wren" }], place: { kind: "seat" }, parts: [] } as any;
+    // An offer being made holds its lock until it commits: the mark waits, then counts it and is refused.
+    const making = await held();
+    const offer = insertOffer(making.pool, { campaignId: ids.seats, userId: "u-wren", emailKey: null, body });
+    await wait(200);
+    let marked: string | null = null;
+    const mark = setTestMark(pool, ids.seats, true, "u-steward").then((m) => (marked = m));
+    await wait(400);
+    expect(marked).toBeNull();
+    making.open();
+    await offer;
+    await mark;
+    expect(marked).toBe("locked");
+    // A mark being set holds the campaign row until it commits: the offer waits, and is made after the mark.
+    const marking = await held();
+    const setting = setTestMark(marking.pool, ids.lots, true, "u-steward");
+    await wait(200);
+    let made = false;
+    const second = insertOffer(pool, { campaignId: ids.lots, userId: "u-ana", emailKey: null, body: { ...body, place: { kind: "none" } } }).then((x) => ((made = true), x));
+    await wait(400);
+    expect(made).toBe(false);
+    marking.open();
+    expect(await setting).toBe("set");
+    await second;
+    expect(made).toBe(true);
+    expect(await setTestMark(pool, ids.lots, false, "u-steward")).toBe("locked");
+  });
+
+  it("K46 (e): an admin removes a TEST campaign whole, and one whose delivery issued is refused", async () => {
+    // The lots campaign: marked, with interest and an offer, removed whole through every lane's seam.
+    expect(await setTestMark(pool, ids.lots, true, "u-steward")).toBe("set");
+    expect(await addInterest(pool, { campaignId: ids.lots, emailKey: "wren@example.test", userId: "u-wren", categoryId: "cat-a" })).toBe(true);
+    await insertOffer(pool, { campaignId: ids.lots, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "self", userId: "u-wren", name: "Wren" }], place: { kind: "none" }, parts: [] } as any });
+    const lotsBefore = (await campaignById(pool, ids.lots))!.settings.lots.length;
+    seamLog.length = 0;
+    const wrong = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/remove-test`, { user: "u-steward", body: { confirm: "seats" } });
+    expect([wrong.status, wrong.body]).toEqual([400, { error: "CONFIRM_MISMATCH" }]);
+    const r = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/remove-test`, { user: "u-steward", body: { confirm: "lots" } });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.removed).toEqual({ offers: 1, lots: lotsBefore, deliveries: 0, letters: 0, jobs: 0, moneyIn: 0 });
+    expect(seamLog).toEqual(["flow.reachedLedger", "econ.reachedLedger", "flow.remove:1", "econ.remove:1"]);
+    expect(await campaignById(pool, ids.lots)).toBeNull();
+    expect(await isTestCampaign(pool, ids.lots)).toBe(false);
+    expect(await offersOfCampaign(pool, ids.lots, { withDrafts: true })).toEqual([]);
+    // Not an admin's repair power: refused at the gate.
+    recoverers.delete("u-steward");
+    try {
+      expect((await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/remove-test`, { user: "u-steward", body: { confirm: "seats" } })).status).toBe(403);
+    } finally {
+      recoverers.add("u-steward");
+    }
+    // The seats campaign: marked, and one of its deliveries issued. Nothing is removed, and the answer says why.
+    expect(await setTestMark(pool, ids.seats, true, "u-steward")).toBe("set");
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    await pool.query("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `confirmed_at`, `issued_at`) VALUES (?, ?, 'r1', '2027-01-01', 100, ?, ?)", ["d-issued", id, new Date(), new Date()]); // module-review-ok: fixture SQL, a delivery that issued
+    const refused = await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/remove-test`, { user: "u-steward", body: { confirm: "seats" } });
+    expect([refused.status, refused.body]).toEqual([409, { error: "TEST_REACHED_LEDGER", what: ["crowdpool_deliveries.issued"] }]);
+    expect(await campaignById(pool, ids.seats)).not.toBeNull();
+    expect(await offerById(pool, id)).not.toBeNull();
   });
 
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {

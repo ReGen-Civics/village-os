@@ -115,7 +115,10 @@ import {
   replaceLotTable,
   replaceNeeds,
   replaceValueGuides,
-  setCampaignShared,
+  campaignReachedLedger,
+  removeTestCampaign,
+  setTestMark,
+  shareCampaignIf,
   slugTaken,
   updateCampaign,
   updatesOf,
@@ -166,6 +169,8 @@ export interface CrowdpoolAdminDeps {
   endLotLease?(leaseId: string, endedBy: string): Promise<{ ok: boolean }>;
   /** A member's account, for the names the room shows beside each person (admin only). Absent: no account names. */
   userById?(id: string): Promise<any | null>;
+  /** K46 (e): lanes FLOW's and ECON's removal seams, injected at composition. A missing one refuses the removal. */
+  testCampaignSeams?: Partial<Record<TestRemovalLane, TestCampaignSeam>>;
   today(): string;
   now(): Date;
 }
@@ -353,10 +358,35 @@ function campaignSummary(c: CampaignRecord) {
     title: c.title,
     status: c.status,
     shared: c.shared,
+    // K46: the room draws the TEST banner from it.
+    test: c.test,
     mode: c.settings.mode,
     problems: settingsProblems(c.settings),
     updatedAt: c.updatedAt,
   };
+}
+
+/**
+ * K46 (e): what one lane removes of a TEST campaign, through the seam the removal route calls (lane FLOW: its letters
+ * waiting and its jobs; lane ECON: its money_in records). `reachedLedger` names what of the campaign reached a ledger
+ * (empty when nothing did); `remove` is called only once every lane answered empty, and answers what it removed, by
+ * name (FLOW: `letters`, `jobs`; ECON: `moneyIn`).
+ */
+export interface TestCampaignSeam {
+  reachedLedger(campaignId: string, offerIds: readonly string[]): Promise<string[]>;
+  remove(campaignId: string, offerIds: readonly string[]): Promise<Record<string, number>>;
+}
+
+/** K46 (e): the lanes whose seams the removal needs. A removal with any of them missing is refused, never half done. */
+export const TEST_REMOVAL_LANES = ["flow", "econ"] as const;
+export type TestRemovalLane = (typeof TEST_REMOVAL_LANES)[number];
+
+/** K46: the answer to a settings write's `test` field, when the mark could not change as asked. */
+export function testMarkRefusal(outcome: Awaited<ReturnType<typeof setTestMark>>): "TEST_MARK_LOCKED" | "TEST_NOT_SHARED" | "NO_CAMPAIGN" | null {
+  if (outcome === "locked") return "TEST_MARK_LOCKED";
+  if (outcome === "shared") return "TEST_NOT_SHARED";
+  if (outcome === "no-campaign") return "NO_CAMPAIGN";
+  return null;
 }
 
 /**
@@ -722,6 +752,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!read.ok) return no(res, 400, "BAD_BODY", { field: read.field });
     if (await slugTaken(pool(), read.write.slug)) return no(res, 409, "SLUG_TAKEN");
     const id = await insertCampaign(pool(), read.write, await actorId(req), deps.now());
+    // K46: a new campaign holds no offer, so the mark is set as asked.
+    if (req.body?.test === true) await setTestMark(pool(), id, true, await actorId(req), deps.now());
     const c = (await campaignById(pool(), id))!;
     res.status(201).json({ campaign: c, problems: settingsProblems(c.settings) });
   });
@@ -756,6 +788,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (await slugTaken(pool(), read.write.slug, c.id)) return no(res, 409, "SLUG_TAKEN");
     const sent = (await offersOfCampaign(pool(), c.id, { withDrafts: false })).length > 0;
     if (sent && (read.write.settings.mode !== c.settings.mode || read.write.settings.currency !== c.settings.currency)) return no(res, 409, "SETTINGS_LOCKED");
+    // K46: the TEST mark changes only while the campaign holds no offer, under its row's lock; first, so a refusal writes nothing.
+    if (req.body?.test !== undefined) {
+      if (typeof req.body.test !== "boolean") return no(res, 400, "BAD_BODY", { field: "test" });
+      const marked = testMarkRefusal(await setTestMark(pool(), c.id, req.body.test, await actorId(req), deps.now()));
+      if (marked) return no(res, marked === "NO_CAMPAIGN" ? 404 : 409, marked);
+    }
     await updateCampaign(pool(), c.id, read.write, deps.now());
     const back = (await campaignById(pool(), c.id))!;
     res.json({ campaign: back, problems: settingsProblems(back.settings) });
@@ -898,7 +936,10 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const c = await campaignOf(req, res);
     if (!c) return;
     if (typeof req.body?.shared !== "boolean") return no(res, 400, "BAD_BODY", { field: "shared" });
-    await setCampaignShared(pool(), c.id, req.body.shared, deps.now());
+    // K46 (d): a TEST campaign is never shared to the hub, judged under the campaign row's lock.
+    const shared = await shareCampaignIf(pool(), c.id, req.body.shared, deps.now());
+    if (shared === "test") return no(res, 409, "TEST_NOT_SHARED");
+    if (shared === "no-campaign") return no(res, 404, "NO_CAMPAIGN");
     res.json({ campaign: campaignSummary((await campaignById(pool(), c.id))!) });
   });
 
@@ -1062,6 +1103,34 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       }
     }
     res.json(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!));
+  });
+
+  // K46 (e): an admin removes a TEST campaign whole once the test is done. The admin's repair power and the crowdpool's
+  // own; the slug typed back; every lane's seam wired; nothing of it on any ledger (ENGINE's tables, FLOW's, ECON's), all
+  // asked before anything is removed. Then FLOW and ECON remove theirs, and ENGINE its own in one locked transaction.
+  app.post("/api/admin/crowdpool/campaigns/:id/remove-test", async (req, res) => {
+    if (!(await guardCapability(req, res, MANAGE))) return;
+    if (!(await guardCapability(req, res, "operator.recover"))) return;
+    const c = await campaignOf(req, res);
+    if (!c) return;
+    if (!c.test) return no(res, 409, "NOT_A_TEST_CAMPAIGN");
+    if (typeof req.body?.confirm !== "string" || req.body.confirm !== c.slug) return no(res, 400, "CONFIRM_MISMATCH");
+    const seams = deps.testCampaignSeams ?? {};
+    const unwired = TEST_REMOVAL_LANES.filter((lane) => !seams[lane]);
+    if (unwired.length > 0) return no(res, 409, "TEST_REMOVAL_UNWIRED", { lanes: unwired });
+    const offerIds = (await offersOfCampaign(pool(), c.id, { withDrafts: true })).map((o) => o.offer.id);
+    const what = [...(await campaignReachedLedger(pool(), c.id))];
+    for (const lane of TEST_REMOVAL_LANES) what.push(...(await seams[lane]!.reachedLedger(c.id, offerIds)));
+    if (what.length > 0) return no(res, 409, "TEST_REACHED_LEDGER", { what });
+    const removedBy: Record<string, number> = {};
+    for (const lane of TEST_REMOVAL_LANES) Object.assign(removedBy, await seams[lane]!.remove(c.id, offerIds));
+    const done = await removeTestCampaign(pool(), c.id);
+    if (done.outcome === "not-test") return no(res, 409, "NOT_A_TEST_CAMPAIGN");
+    if (done.outcome === "reached") return no(res, 409, "TEST_REACHED_LEDGER", { what: done.what });
+    if (done.outcome === "no-campaign") return no(res, 404, "NO_CAMPAIGN");
+    const removed = { offers: done.offers, lots: done.lots, deliveries: done.deliveries, letters: removedBy.letters ?? 0, jobs: removedBy.jobs ?? 0, moneyIn: removedBy.moneyIn ?? 0 };
+    await emitCrowdpoolEvent({ kind: "test-campaign-removed", campaignId: c.id, slug: c.slug, by: await actorId(req), removed });
+    res.json({ ok: true, removed });
   });
 
   // R4, R11, C7: accept all, by the contract's own verdict. The press carries the list its preview

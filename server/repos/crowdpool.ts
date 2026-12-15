@@ -51,6 +51,7 @@ import {
   type TokenRate,
 } from "../../shared/crowdpool";
 import { canonicalJson } from "../../shared/canonicalJson";
+import { readConfigDocument, writeConfigDocument } from "./appConfigDocs";
 
 export type Db = Pool | PoolConnection;
 
@@ -83,6 +84,12 @@ export interface CampaignRecord {
    */
   settings: CampaignSettings;
   table: ValueTable;
+  /**
+   * K46: a TEST campaign, tried on a live village: never shared to the hub, never issuing anything, and removable whole.
+   * Kept in ENGINE's own app_config document (`testMarkKey`) and merged into `settings.test` on every read, so no
+   * migration is needed and nothing reads it from a cache.
+   */
+  test: boolean;
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
@@ -308,6 +315,7 @@ async function recordOf(db: Db, r: RowDataPacket): Promise<CampaignRecord> {
   const id = String(r.id);
   const { categories, allLots, table } = await childRows(db, id);
   table.tokensPerUnit = rateOf(r);
+  const test = await isTestCampaign(db, id);
   return {
     id,
     slug: String(r.slug),
@@ -320,8 +328,10 @@ async function recordOf(db: Db, r: RowDataPacket): Promise<CampaignRecord> {
     ackText: r.ack_text == null ? null : String(r.ack_text),
     investorUrl: r.investor_url == null ? null : String(r.investor_url),
     answerWithinDays: num(r.answer_within_days),
-    settings: settingsOf(r, categories, allLots, await approvalsOf(db, id)),
+    // K46: the mark rides in the settings too (the contract's `test`, v1.2.14), so every reader of the settings sees it.
+    settings: Object.assign(settingsOf(r, categories, allLots, await approvalsOf(db, id)), { test }),
     table,
+    test,
     createdBy: r.created_by == null ? null : String(r.created_by),
     createdAt: iso(r.created_at) ?? "",
     updatedAt: iso(r.updated_at) ?? "",
@@ -390,6 +400,140 @@ export async function lockCampaignShared(conn: Db, id: string): Promise<void> {
 /** K39 c: the campaign row taken exclusively, first, by a settings write that runs in a transaction of its own. */
 async function lockCampaignForWrite(conn: Db, id: string): Promise<void> {
   await conn.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [id]);
+}
+
+// ── K46: a TEST campaign ────────────────────────────────────────────────────
+
+/**
+ * K46: the app_config key that marks one campaign TEST. One key per campaign (the document family
+ * `crowdpool-test-campaign:<id>`), written once and removed only with the campaign, so setting one mark never
+ * rewrites another's. Nothing caches these keys: every read goes to the table.
+ */
+export function testMarkKey(campaignId: string): string {
+  return `crowdpool-test-campaign:${campaignId}`;
+}
+
+/**
+ * K46: whether a campaign is marked TEST, read from the table every time (never a cache), on the caller's own pool or
+ * connection, so a read inside a transaction sees what that transaction sees. Lanes FLOW (no issue, no hub) and ECON
+ * read the mark through this or through the campaign's record, which calls it.
+ */
+export async function isTestCampaign(db: Db, campaignId: string): Promise<boolean> {
+  return (await readConfigDocument(db as Pool, testMarkKey(campaignId))) !== null;
+}
+
+/** How setting or clearing the mark ended. */
+export type TestMarkOutcome = "set" | "cleared" | "unchanged" | "locked" | "shared" | "no-campaign";
+
+/**
+ * K46: marks a campaign TEST, or clears the mark, only while the campaign holds no offer (any offer row ever made,
+ * drafts and withdrawn ones included): once one exists the mark is locked either way ("locked"). A shared campaign is
+ * never marked ("shared"). Under the campaign row's exclusive lock; every path that makes an offer takes that row's
+ * shared lock first (`insertOffer`), so no offer slips in beside the count. "unchanged" when the mark is already as
+ * asked.
+ */
+export async function setTestMark(pool: Pool, campaignId: string, test: boolean, by: string | null, now: Date = new Date()): Promise<TestMarkOutcome> {
+  return inTransaction(pool, async (conn) => {
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `shared` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
+    if (!rows[0]) return "no-campaign";
+    if ((await isTestCampaign(conn, campaignId)) === test) return "unchanged";
+    const [[n]] = await conn.query<RowDataPacket[]>("SELECT COUNT(*) AS `n` FROM `crowdpool_offers` WHERE `campaign_id` = ?", [campaignId]);
+    if (Number(n?.n ?? 0) > 0) return "locked";
+    if (test && Number(rows[0].shared) === 1) return "shared";
+    if (test) await writeConfigDocument(conn, testMarkKey(campaignId), { campaignId, markedAt: now.toISOString(), markedBy: by });
+    else await conn.query("DELETE FROM `app_config` WHERE `config_key` = ?", [testMarkKey(campaignId)]);
+    return test ? "set" : "cleared";
+  });
+}
+
+/**
+ * K46: the share switch under the campaign row's lock, so a TEST campaign is never shared to the hub, however the
+ * switch and the mark race: "test" when it is marked and sharing was asked, and nothing is written.
+ */
+export async function shareCampaignIf(pool: Pool, campaignId: string, shared: boolean, now: Date = new Date()): Promise<"ok" | "test" | "no-campaign"> {
+  return inTransaction(pool, async (conn) => {
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
+    if (!rows[0]) return "no-campaign";
+    if (shared && (await isTestCampaign(conn, campaignId))) return "test";
+    await setCampaignShared(conn, campaignId, shared, now);
+    return "ok";
+  });
+}
+
+/**
+ * K46 (e): what of a campaign reached a ledger in ENGINE's own tables: a delivery that issued or posted
+ * (`issued_at`, `posting_key`), and a token carry (only issuance keeps one). Empty when nothing did. Lanes FLOW and
+ * ECON answer for theirs through the removal's seams.
+ */
+export async function campaignReachedLedger(db: Db, campaignId: string): Promise<string[]> {
+  const what: string[] = [];
+  const [[d]] = await db.query<RowDataPacket[]>(
+    "SELECT COUNT(*) AS `n` FROM `crowdpool_deliveries` d JOIN `crowdpool_offers` o ON o.`id` = d.`offer_id` WHERE o.`campaign_id` = ? AND (d.`issued_at` IS NOT NULL OR d.`posting_key` IS NOT NULL)",
+    [campaignId],
+  );
+  if (Number(d?.n ?? 0) > 0) what.push("crowdpool_deliveries.issued");
+  const [[c]] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS `n` FROM `crowdpool_token_carry` WHERE `campaign_id` = ?", [campaignId]);
+  if (Number(c?.n ?? 0) > 0) what.push("crowdpool_token_carry");
+  return what;
+}
+
+/** How a removal ended: what it removed, or why it removed nothing. */
+export type TestRemoval =
+  | { outcome: "removed"; offers: number; lots: number; deliveries: number }
+  | { outcome: "not-test" }
+  | { outcome: "reached"; what: string[] }
+  | { outcome: "no-campaign" };
+
+/** K46 (e): ENGINE's tables keyed by the offer, child rows first. */
+const OFFER_CHILD_TABLES = ["crowdpool_offer_holders", "crowdpool_offer_parts", "crowdpool_offer_events", "crowdpool_deliveries", "crowdpool_lot_leases"] as const;
+/** K46 (e): ENGINE's tables keyed by the campaign, the campaign row last. */
+const CAMPAIGN_TABLES = [
+  "crowdpool_lots",
+  "crowdpool_lot_categories",
+  "crowdpool_value_guides",
+  "crowdpool_needs",
+  "crowdpool_interest",
+  "crowdpool_agreements",
+  "crowdpool_acknowledgements",
+  "crowdpool_approvals",
+  "crowdpool_updates",
+  "crowdpool_token_carry",
+] as const;
+
+/**
+ * K46 (e): removes a TEST campaign whole from ENGINE's tables in one transaction: its offers and everything under them
+ * (holders, parts, history, deliveries, leases), its lots, categories, guides, needs, interest, agreements,
+ * acknowledgements, approvals and updates, the campaign row, and last its mark. Under the campaign row's exclusive lock,
+ * which every offer's making and every settings write take too. Refused, and nothing removed, when the campaign is not
+ * marked TEST or anything of it reached a ledger (`campaignReachedLedger`, read again under the lock). The route asks
+ * lanes FLOW and ECON to remove theirs first, through its seams.
+ */
+export async function removeTestCampaign(pool: Pool, campaignId: string): Promise<TestRemoval> {
+  return inTransaction(pool, async (conn) => {
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
+    if (!rows[0]) return { outcome: "no-campaign" as const };
+    if (!(await isTestCampaign(conn, campaignId))) return { outcome: "not-test" as const };
+    const what = await campaignReachedLedger(conn, campaignId);
+    if (what.length > 0) return { outcome: "reached" as const, what };
+    const [offerRows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = ?", [campaignId]);
+    const offerIds = offerRows.map((o) => String(o.id));
+    let deliveries = 0;
+    if (offerIds.length > 0) {
+      for (const t of OFFER_CHILD_TABLES) {
+        const [r] = await conn.query<ResultSetHeader>(`DELETE FROM \`${t}\` WHERE \`offer_id\` IN (?)`, [offerIds]);
+        if (t === "crowdpool_deliveries") deliveries = r.affectedRows;
+      }
+    }
+    const [offers] = await conn.query<ResultSetHeader>("DELETE FROM `crowdpool_offers` WHERE `campaign_id` = ?", [campaignId]);
+    let lots = 0;
+    for (const t of CAMPAIGN_TABLES) {
+      const [r] = await conn.query<ResultSetHeader>(`DELETE FROM \`${t}\` WHERE \`campaign_id\` = ?`, [campaignId]);
+      if (t === "crowdpool_lots") lots = r.affectedRows;
+    }
+    await conn.query("DELETE FROM `crowdpool_campaigns` WHERE `id` = ?", [campaignId]);
+    await conn.query("DELETE FROM `app_config` WHERE `config_key` = ?", [testMarkKey(campaignId)]);
+    return { outcome: "removed" as const, offers: offers.affectedRows, lots, deliveries };
+  });
 }
 
 export async function replaceLotTable(
