@@ -29,7 +29,7 @@ import { WORLD, CARD, H1, LEDE, HINT, BTN_PRIMARY, BTN_SECONDARY, TICK } from "@
  */
 export type OfferedScope =
   | "moon.read" | "moon.write" | "tasks.write" | "moon.review" | "roles.read" | "roles.propose" | "letters.draft" | "applicants.read"
-  | "onboarding.write" | "settings.propose" | "listing.propose" | "pages.propose" | "map.propose" | "sessions.write" | "consent.answer"
+  | "onboarding.write" | "settings.propose" | "listing.propose" | "pages.propose" | "map.propose" | "sessions.write" | "consent.answer" | "applications.move"
   | "admin" | "sera.undoable";
 interface Offer { scope: OfferedScope; write: boolean; ticked: boolean }
 interface Request { clientName: string; redirectHost: string; scopes: Offer[] }
@@ -44,6 +44,7 @@ export const SCOPE_WORDS: Record<OfferedScope, MessageDescriptor> = {
   // The lead's words, 7 Dec 2026. Ticked by default (OAUTH_DEFAULT_SCOPES); each item still asks for your yes.
   "sessions.write": msg({ message: "Let my Claude add agenda items to my circles' library", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "consent.answer": msg({ message: "Answer a proposal sent to your circle for consent, in your words, each answer after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "applications.move": msg({ message: "Ask to move an application you name on to a later step, each move after your Yes in the app", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "roles.read": msg({ message: "Read the village's chart of roles: circles, open places and holders' first names, never pay or contact details", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "roles.propose": msg({ message: "Draft a change to a role's card, or propose seating someone in a role, for a person to decide, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "letters.draft": msg({ message: "Draft a reply to an application you look after, for you to read, change and send yourself, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),

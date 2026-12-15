@@ -103,6 +103,7 @@ export const AGENT_SCOPE_WORDS: Readonly<Record<string, string>> = {
   "map.propose": "Proposes a map change that waits for a person",
   "sessions.write": "Adds items to the agenda library, after a yes",
   "consent.answer": "Answers a consent ask between meetings as its holder, after a yes",
+  "applications.move": "Asks to move an application on to a later step; its holder presses Yes in the app, and only then does it move and its letter go",
   "live.view": "Reads the live game in a browser for QA, and changes nothing",
   "live.view.admin": "Reads the live game's Admin in a browser for QA, and changes nothing",
 };

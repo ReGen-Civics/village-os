@@ -13,6 +13,7 @@
  *   POST /api/governance/applications/:ref/references/:id/notes    the owner's follow-up notes
  *   POST /api/governance/applications/:ref/final-conversation      add the final conversation for the final-call role
  *   GET  /api/governance/applications/next-steps                   every open application with an act waiting on this reader
+ *   GET  /api/governance/applications/:ref/move-on?to=             what that move would do, in words; writes nothing
  *   POST /api/governance/applications/:ref/move-on                 move it on to a later step, done offline; that step's letter goes
  *   POST /api/application-status/:ref/references?token=            the applicant gives their references, by the emailed link
  *   POST /api/governance/applications/:ref/references              the same, signed in as the applicant
@@ -43,7 +44,10 @@ import multer from "multer";
 import { kindOfRef } from "../../shared/applicationReview";
 import { ONBOARDING_WORDS } from "../../shared/applicantOnboarding";
 import { isApplicant, statusByToken, type ReviewDeps } from "../lib/applicationReview";
-import { moveOn } from "../lib/applicationMoveOn";
+import { moveOn, previewMoveOn } from "../lib/applicationMoveOn";
+import { MOVE_ON_ASK_WORDS, moveOnEchoOf } from "../../shared/moveOnAsk";
+import { echoHash } from "../lib/agentTokens";
+import { confirmationById, decideConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
 import { isMoveOnTarget, MOVE_ON_WORDS } from "../../shared/moveOn";
 import { addFinalConversation, answerShortlist, directStartNow, nextStepsFor, reopenShortlist, askForReferences, claimReference, giveReferences, ownReferencesFor, saveFollowUp, saveGuideNote, walkthroughFor, type GiveOutcome } from "../lib/applicantOnboarding";
 import { addConversationFile, addConversationText, bookedByTeam, conversationFileFor, mayAddConversationFile, removeConversationNote } from "../lib/applicantOnboarding";
@@ -155,10 +159,47 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
   // ── The team's acts ───────────────────────────────────────────────────────
 
   /** Move it on to a later step, done offline, and send that step's letter (shared/moveOn.ts). */
+  /**
+   * WHAT A MOVE WOULD DO (the lead, 15 Dec 2026; shared/moveOnAsk.ts): the move's own checks for this reader, and the
+   * first name, the roles marked done offline, the role the letter books and the letter in words. Writes nothing. A
+   * person's own agent reads it before it asks them, through the connector, which reads here for its holder only.
+   */
+  app.get("/api/governance/applications/:ref/move-on", async (req, res) => {
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    if (await overLimit(`application-move-preview:${String(viewer.id)}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    if (!ref) return res.status(404).json(NOT_HERE);
+    if (!isMoveOnTarget(req.query?.to)) return res.status(400).json({ error: "to", message: MOVE_ON_WORDS.to });
+    const out = await previewMoveOn(work, ref, String(viewer.id), req.query.to);
+    if (!out.ok) return answer(res, out);
+    const { ok: _ok, ...preview } = out;
+    res.set("Cache-Control", "private, no-store").json({ preview });
+  });
+
   app.post("/api/governance/applications/:ref/move-on", letterAnswered, async (req, res) => {
     const a = await acting(req, res, "move-on");
     if (!a) return;
     if (!isMoveOnTarget(req.body?.to)) return res.status(400).json({ error: "to", message: MOVE_ON_WORDS.to });
+    // A MOVE THE PERSON'S AGENT ASKED FOR (shared/moveOnAsk.ts): run by the person's own Yes, only on their own waiting
+    // ask for exactly this application and this step, and only while the move still reads as the agent showed it.
+    const askId = typeof req.body?.confirmation === "string" ? req.body.confirmation.slice(0, 40) : null;
+    if (askId !== null) {
+      const ask = await confirmationById(work.getPool(), askId);
+      const move = ask?.detail?.move;
+      if (!ask || ask.holderUserId !== a.viewerId || ask.kind !== "move_on" || ask.status !== "waiting" || Date.parse(ask.expiresAt) <= Date.now() || move?.ref !== a.ref || move?.to !== req.body.to) {
+        return res.status(404).json({ error: "ask_not_found", message: MOVE_ON_ASK_WORDS.notYours });
+      }
+      const now = await previewMoveOn(work, a.ref, a.viewerId, req.body.to);
+      if (!now.ok) return answer(res, now);
+      if (echoHash(moveOnEchoOf(now)) !== ask.echoHash) return res.status(409).json({ error: "ask_changed", message: MOVE_ON_ASK_WORDS.changed });
+      // The press claims the ask first, so two presses move it once.
+      if (!(await decideConfirmation(work.getPool(), askId, a.viewerId, "confirmed"))) return res.status(404).json({ error: "ask_not_found", message: MOVE_ON_ASK_WORDS.notYours });
+      const out = await moveOn(work, a.ref, a.viewerId, req.body.to);
+      await spendConfirmation(work.getPool(), askId);
+      if (!out.ok) return answer(res, out);
+      return res.json({ success: true, to: out.plan.to, from: out.plan.from, skipped: out.skippedRoles, shortlisted: out.plan.shortlist, message: MOVE_ON_WORDS.moved });
+    }
     const out = await moveOn(work, a.ref, a.viewerId, req.body.to);
     if (!out.ok) return answer(res, out);
     res.json({ success: true, to: out.plan.to, from: out.plan.from, skipped: out.skippedRoles, shortlisted: out.plan.shortlist, message: MOVE_ON_WORDS.moved });

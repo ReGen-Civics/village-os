@@ -15,6 +15,7 @@
 import { FINAL_CALL_ROLE_VARIABLE } from "../../shared/applicantOnboarding";
 import { kindOfRef } from "../../shared/applicationReview";
 import { MOVE_ON_WORDS, moveOnPlan, type MoveOnPlan, type MoveOnTarget } from "../../shared/moveOn";
+import { moveOnLetterWords, type MoveOnPreview } from "../../shared/moveOnAsk";
 import * as review from "../repos/applicationReview";
 import * as proposals from "../repos/openProposals";
 import { inTransaction } from "../repos/liveSessions";
@@ -26,7 +27,10 @@ const refuse = (status: number, code: string, error: string): Refusal => ({ ok: 
 
 export type MoveOnOutcome = { ok: true; plan: MoveOnPlan; skippedRoles: string[] } | Refusal;
 
-export async function moveOn(deps: ReviewDeps, ref: string, viewerId: string, to: MoveOnTarget): Promise<MoveOnOutcome> {
+type Stored = Awaited<ReturnType<typeof review.interviewsOf>>[number];
+
+/** Who may move it, and what moving it would do: the checks every move and every preview of one share. */
+async function planFor(deps: ReviewDeps, ref: string, viewerId: string, to: MoveOnTarget): Promise<{ ok: true; plan: MoveOnPlan; stored: Stored[]; finalRole: string } | Refusal> {
   const pool = deps.getPool();
   if (kindOfRef(ref) !== "open") return refuse(404, "not_found", "This proposal is not here.");
   const read = await applicantTrackFactsOf(deps, ref);
@@ -37,6 +41,37 @@ export async function moveOn(deps: ReviewDeps, ref: string, viewerId: string, to
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
   const plan = moveOnPlan(read.facts, stored, to, !!finalRole);
   if ("refused" in plan) return refuse(409, plan.refused, MOVE_ON_WORDS[plan.refused]);
+  return { ok: true, plan, stored, finalRole };
+}
+
+/**
+ * WHAT A MOVE WOULD DO, WRITING NOTHING (the lead, 15 Dec 2026; shared/moveOnAsk.ts): the same checks as the move, for
+ * the person asking, with the first name, the roles marked done offline, the role the letter books and the letter in
+ * words. A person's own agent reads it before it asks them; the move route reads it again at their Yes.
+ */
+export async function previewMoveOn(deps: ReviewDeps, ref: string, viewerId: string, to: MoveOnTarget): Promise<({ ok: true } & MoveOnPreview) | Refusal> {
+  const p = await planFor(deps, ref, viewerId, to);
+  if (!p.ok) return p;
+  const pool = deps.getPool();
+  const skipIds = new Set(p.plan.skip.map((i) => i.id));
+  // The conversation the new step's letter books: References opens the first one still waiting after those marked
+  // done; Final books the final-call role.
+  const next = to === "references" ? (p.stored.find((i) => !i.final && i.state === "waiting" && !skipIds.has(i.id))?.roleId ?? null) : (p.stored.find((i) => i.final)?.roleId ?? p.finalRole) || null;
+  const roleIds = [...p.plan.skip.map((i) => p.stored.find((x) => x.id === i.id)?.roleId ?? ""), next ?? ""].filter(Boolean);
+  const names = await review.roleNamesById(pool, roleIds);
+  const skipped = p.plan.skip.map((i) => names.get(p.stored.find((x) => x.id === i.id)?.roleId ?? "") ?? "").filter(Boolean);
+  const bookWith = next ? (names.get(next) ?? null) : null;
+  const name = (await proposals.readOpenProposal(pool, ref))?.name ?? null;
+  const first = name ? (name.trim().split(/\s+/)[0] || null) : null;
+  return { ok: true, ref, first, from: p.plan.from, to, skipped, shortlisted: p.plan.shortlist, bookWith, letter: moveOnLetterWords(to, first, bookWith) };
+}
+
+export async function moveOn(deps: ReviewDeps, ref: string, viewerId: string, to: MoveOnTarget): Promise<MoveOnOutcome> {
+  const pool = deps.getPool();
+  const p = await planFor(deps, ref, viewerId, to);
+  if (!p.ok) return p;
+  const { plan, stored } = p;
+  const finalRole = p.finalRole;
 
   const at = deps.now();
   const steps = await review.stepsOf(pool, ref);

@@ -40,6 +40,9 @@ import { EMPTY_SECTIONS } from "../../shared/roleCardSections";
 import { scorecardHref } from "../lib/applicationReview";
 import { walkthroughHref } from "../lib/applicantOnboarding";
 import { ONBOARDING_WORDS } from "../../shared/applicantOnboarding";
+import { askConfirmation, decideConfirmation } from "../repos/agentWriteConfirmations";
+import { echoHash } from "../lib/agentTokens";
+import { moveOnAskSays, moveOnAskSummary, moveOnEchoOf, type MoveOnPreview } from "../../shared/moveOnAsk";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[applicantOnboarding] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -668,6 +671,103 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(r.status).toBe(409);
       expect(r.body.error).toBe("not_shortlisted");
       expect((await interviews(id))[0].state).toBe("open");
+    });
+  });
+
+  describe("a person's own agent asks to move an application on (the lead, 15 Dec 2026)", () => {
+    const preview = (id: string, as: string, to = "references") => call("GET", `${app(id)}/move-on?to=${to}`, undefined, as);
+    const stepKinds = async (id: string) => (await q("SELECT kind FROM application_steps WHERE application_ref = ?", [id])).map((r: any) => String(r.kind)).sort();
+    const stageLetters = (id: string) => state.sent.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:stage:`));
+    const askStatus = async (askId: string) => String((await q("SELECT status FROM agent_write_confirmations WHERE id = ?", [askId]))[0].status);
+    /** What ask_to_move_application_on files (server/lib/agentMcpMoveOn.ts), for `holder`, from the move as `reader` sees it. */
+    const ask = async (id: string, holder: string, to: "references" | "final_interview" = "references", reader: string = holder) => {
+      const p = (await preview(id, reader, to)).body.preview as MoveOnPreview;
+      const says = moveOnAskSays(p);
+      const { row } = await askConfirmation(pool, {
+        holderUserId: holder, tokenId: null, tool: "ask_to_move_application_on", kind: "move_on", method: "POST", path: `${app(id)}/move-on`,
+        echoHash: echoHash(moveOnEchoOf(p)), summary: moveOnAskSummary(p), platformSays: says,
+        detail: { move: { ref: id, first: p.first, from: p.from, to, says } }, agentSays: null, ttlMs: 60 * 60_000,
+      });
+      return row.id;
+    };
+    const yes = (id: string, askId: string, as: string, to = "references") => call("POST", `${app(id)}/move-on`, { to, confirmation: askId }, as);
+
+    it("the read and the ask write nothing and send nothing, and say in words which letter goes to whom", async () => {
+      const id = await confirmed("ask-quiet@example.test");
+      const kinds = await stepKinds(id);
+      const sent = state.sent.length;
+      const r = await preview(id, FOUNDER.id);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(r.body.preview).toMatchObject({ ref: id, first: "Rowan", from: "review", to: "references", skipped: ["Channel Role"], shortlisted: true });
+      expect(r.body.preview.letter).toBe("Rowan gets the References and proposal letter: it asks for their references.");
+      // A first name only: no address reaches the agent.
+      expect(JSON.stringify(r.body)).not.toContain("@");
+      const fin = (await preview(id, FOUNDER.id, "final_interview")).body.preview;
+      expect(fin.letter).toBe("Rowan gets the Final conversation letter, with the booking link for the conversation with the Final Call Role role, and that role is told.");
+      await ask(id, FOUNDER.id);
+      expect(await stepKinds(id)).toEqual(kinds);
+      expect(state.sent.length).toBe(sent);
+      expect((await interviews(id))[0].state).toBe("open");
+    });
+
+    it("the person's Yes moves it and sends exactly one letter, and spends the ask", async () => {
+      const id = await confirmed("ask-yes@example.test");
+      const askId = await ask(id, FOUNDER.id);
+      const r = await yes(id, askId, FOUNDER.id);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(r.body).toMatchObject({ to: "references", from: "review", shortlisted: true, skipped: ["Channel Role"] });
+      expect(stageLetters(id).map((m) => m.idempotencyKey)).toEqual([`open-proposal:${id}:stage:references`]);
+      expect(await askStatus(askId)).toBe("spent");
+      // The same ask again: gone, and no second letter.
+      expect((await yes(id, askId, FOUNDER.id)).status).toBe(404);
+      expect(stageLetters(id)).toHaveLength(1);
+    });
+
+    it("a No leaves it as it was, and nothing goes", async () => {
+      const id = await confirmed("ask-no@example.test");
+      const askId = await ask(id, FOUNDER.id);
+      expect(await decideConfirmation(pool, askId, FOUNDER.id, "declined")).toBe(true);
+      const r = await yes(id, askId, FOUNDER.id);
+      expect(r.status).toBe(404);
+      expect(r.body.error).toBe("ask_not_found");
+      expect((await interviews(id))[0].state).toBe("open");
+      expect(stageLetters(id)).toEqual([]);
+    });
+
+    it("refuses a member without the power, an unknown reference, and another member's ask", async () => {
+      const id = await confirmed("ask-refused@example.test");
+      // Without the power to move it: no read of the move, and an ask of their own moves nothing.
+      expect((await preview(id, HR.id)).status).toBe(403);
+      expect((await preview(id, OUTSIDER.id)).status).toBe(403);
+      const theirs = await ask(id, HR.id, "references", FOUNDER.id);
+      expect((await yes(id, theirs, HR.id)).status).toBe(403);
+      // An unknown reference: nothing to read, and no ask matches it.
+      expect((await preview("op-00000000000000000000", FOUNDER.id)).status).toBe(404);
+      const mine = await ask(id, FOUNDER.id);
+      expect((await yes("op-00000000000000000000", mine, FOUNDER.id)).status).toBe(404);
+      // An ask for this application, pressed on another one: refused, and the other is not moved.
+      const elsewhere = await confirmed("ask-elsewhere@example.test");
+      expect((await yes(elsewhere, mine, FOUNDER.id)).status).toBe(404);
+      expect((await interviews(elsewhere))[0].state).toBe("open");
+      // Another member's ask, pressed by somebody who could move it themselves: refused, and it still waits.
+      state.powerHolders = [FOUNDER.id, IB.id];
+      const other = await call("POST", `${app(id)}/move-on`, { to: "references", confirmation: mine }, IB.id);
+      expect(other.status).toBe(404);
+      expect(other.body.error).toBe("ask_not_found");
+      expect(await askStatus(mine)).toBe("waiting");
+      expect((await interviews(id))[0].state).toBe("open");
+      expect(stageLetters(id)).toEqual([]);
+    });
+
+    it("refuses an ask the application has moved past since it was asked, and the plain Yes never spends one", async () => {
+      const id = await confirmed("ask-changed@example.test");
+      const askId = await ask(id, FOUNDER.id);
+      expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
+      const r = await yes(id, askId, FOUNDER.id);
+      expect(r.status).toBe(409);
+      expect(r.body.error).toBe("ask_changed");
+      expect(await askStatus(askId)).toBe("waiting");
+      expect(stageLetters(id).some((m) => m.idempotencyKey.endsWith(":stage:references"))).toBe(false);
     });
   });
 
