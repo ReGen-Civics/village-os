@@ -68,7 +68,7 @@ export function kindOfRef(ref: unknown): ApplicationKind | null {
  * yes or no, in the detail), `refs_asked` (references were asked for) and
  * `refs_given` (the applicant gave them). Each fits the column's 16 characters.
  */
-export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "unbooked", "wrote", "reopened", "reissued", "ref_claimed", "to_village", "offline_to", "offline_undo", "roles_changed"] as const;
+export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "unbooked", "wrote", "reopened", "reissued", "ref_claimed", "to_village", "offline_to", "offline_undo", "roles_changed", "moved_on"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
 export const STEP_WORDS: Record<StepKind, string> = {
@@ -114,6 +114,9 @@ export const STEP_WORDS: Record<StepKind, string> = {
   offline_to: "Moved on, done offline",
   // That move undone (subject the round it undoes; actor: who). The steps before read as they really stand again.
   offline_undo: "Offline move undone",
+  // MOVED ON TO A LATER STEP (14 Dec 2026, shared/moveOn.ts): the conversations jumped over done offline, the shortlist
+  // answered, and that step's letter sent (subject the round; detail {from, to, skipped, shortlisted, referencesAsked}).
+  moved_on: "Moved on, letter sent",
 };
 
 /** The setting that puts our review before the conversations. Read at confirm and kept on the application. */

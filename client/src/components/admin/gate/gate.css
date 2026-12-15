@@ -48,6 +48,11 @@
 .gate-card[draggable="true"] { cursor: grab; }
 .gate-card-name { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .gate-card-line { margin: 0; font-size: 0.875rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); overflow-wrap: anywhere; }
+/* What waits on this reader, first on the card (MoveOn.tsx `MyStepLine`): a gold rule beside it so it is found at a glance. */
+.gate-your-step { color: var(--garden-ink, var(--color-foreground)); border-left: 3px solid var(--garden-gold, var(--color-notice)); padding-left: 0.5rem; }
+/* My next steps (MyNextSteps.tsx): one card a line, its acts beneath. */
+.gate-my-steps { display: grid; gap: 0.75rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.gate-my-steps-acts { display: grid; gap: 0.375rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
 .gate-card-acts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.25rem; }
 .gate-move { display: grid; gap: 0.25rem; }
 .gate-move > summary { cursor: pointer; list-style: none; }

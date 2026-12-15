@@ -46,6 +46,8 @@ export const PLACE: PlaceMeta = {
     // The board (Rye, 29 Nov 2026: "a kanban board for all the applicants"): every applicant in the column of their
     // step, with the total and each column's number. The one view that may count applicants (gate/boardModel.ts).
     { key: "board", label: msg({ message: "The board", context: "admin gate, the board of everyone applying" }) },
+    // MY NEXT STEPS (14 Dec 2026): every act waiting on the reader across open applications (gate/MyNextSteps.tsx).
+    { key: "next-steps", label: msg({ message: "My next steps", context: "admin gate, the screen of every act waiting on you across open applications" }) },
     { key: "application", label: msg({ message: "One proposal", context: "admin gate, one application's path" }), hidden: true },
   ],
   first: "board",

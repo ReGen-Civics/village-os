@@ -12,6 +12,8 @@
  *   POST /api/governance/applications/:ref/references/:id/owner    give a reference to a role or a member
  *   POST /api/governance/applications/:ref/references/:id/notes    the owner's follow-up notes
  *   POST /api/governance/applications/:ref/final-conversation      add the final conversation for the final-call role
+ *   GET  /api/governance/applications/next-steps                   every open application with an act waiting on this reader
+ *   POST /api/governance/applications/:ref/move-on                 move it on to a later step, done offline; that step's letter goes
  *   POST /api/application-status/:ref/references?token=            the applicant gives their references, by the emailed link
  *   POST /api/governance/applications/:ref/references              the same, signed in as the applicant
  *   GET  /api/governance/applications/:ref/references/mine         a member's own first-role application: asked, and a count once given
@@ -41,7 +43,9 @@ import multer from "multer";
 import { kindOfRef } from "../../shared/applicationReview";
 import { ONBOARDING_WORDS } from "../../shared/applicantOnboarding";
 import { isApplicant, statusByToken, type ReviewDeps } from "../lib/applicationReview";
-import { addFinalConversation, answerShortlist, directStartNow, reopenShortlist, askForReferences, claimReference, giveReferences, ownReferencesFor, saveFollowUp, saveGuideNote, walkthroughFor, type GiveOutcome } from "../lib/applicantOnboarding";
+import { moveOn } from "../lib/applicationMoveOn";
+import { isMoveOnTarget, MOVE_ON_WORDS } from "../../shared/moveOn";
+import { addFinalConversation, answerShortlist, directStartNow, nextStepsFor, reopenShortlist, askForReferences, claimReference, giveReferences, ownReferencesFor, saveFollowUp, saveGuideNote, walkthroughFor, type GiveOutcome } from "../lib/applicantOnboarding";
 import { addConversationFile, addConversationText, bookedByTeam, conversationFileFor, mayAddConversationFile, removeConversationNote } from "../lib/applicantOnboarding";
 import { CONVERSATION_FILE_MAX_BYTES, CONVERSATION_NOTES_PER_HOUR, NOTES_WORDS, isConversationNoteKind, storedExtension } from "../../shared/conversationNotes";
 import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume } from "../lib/uploads";
@@ -137,7 +141,29 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     res.set("Cache-Control", "private, no-store").json({ walkthrough: view, mail });
   });
 
+  /**
+   * MY NEXT STEPS (14 Dec 2026): the open applications with an act waiting on this reader, read through each
+   * walkthrough's own rules without marking anything read. Nothing for a reader with no act anywhere.
+   */
+  app.get("/api/governance/applications/next-steps", async (req, res) => {
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    if (await overLimit(`application-next-steps:${String(viewer.id)}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    res.set("Cache-Control", "private, no-store").json({ rows: await nextStepsFor(work, String(viewer.id)) });
+  });
+
   // ── The team's acts ───────────────────────────────────────────────────────
+
+  /** Move it on to a later step, done offline, and send that step's letter (shared/moveOn.ts). */
+  app.post("/api/governance/applications/:ref/move-on", letterAnswered, async (req, res) => {
+    const a = await acting(req, res, "move-on");
+    if (!a) return;
+    if (!isMoveOnTarget(req.body?.to)) return res.status(400).json({ error: "to", message: MOVE_ON_WORDS.to });
+    const out = await moveOn(work, a.ref, a.viewerId, req.body.to);
+    if (!out.ok) return answer(res, out);
+    res.json({ success: true, to: out.plan.to, from: out.plan.from, skipped: out.skippedRoles, shortlisted: out.plan.shortlist, message: MOVE_ON_WORDS.moved });
+  });
+
 
   app.post("/api/governance/applications/:ref/shortlist", letterAnswered, async (req, res) => {
     const a = await acting(req, res, "shortlist");

@@ -77,6 +77,8 @@ import CardBanner from "./CardBanner";
 import CompactCard from "./CompactCard";
 import DecidedSection from "./DecidedSection";
 import { OFFLINE_TO, OfflinePanel, useDropSaid, useOfflineMove } from "./OfflineMove";
+import { moveOnTargetsOf, MoveOnPanel, MyStepLine, useMoveOn, useMySteps, type MySteps } from "./MoveOn";
+import { isMoveOnTarget, type MoveOnTarget } from "@shared/moveOn";
 import { countLineOf, type DecidedCard, type DecidedRead, type LatestStep } from "@shared/gateBoard";
 
 /** `votes` is people's votes on the cards (server/routes/gateCards.ts), or null when that read failed: the board still works, unranked. */
@@ -305,6 +307,9 @@ export default function Board({
   }, [load]);
   // The offline move and its undo (OfflineMove.tsx), and what a refused drop says.
   const { offline, setOffline, confirmOffline } = useOfflineMove({ setLive, load });
+  // Move on to any later step, done offline, with that step's email (MoveOn.tsx), and what waits on this reader, per card.
+  const { moveOn, setMoveOn, confirmMoveOn } = useMoveOn({ setLive, load });
+  const mySteps = useMySteps(read);
   const dropSaid = useDropSaid();
   useEffect(() => {
     if (move?.phase === "confirm") confirmRef.current?.focus();
@@ -484,6 +489,9 @@ export default function Board({
     offlineTo: mayDecide && !c.conversation && TRACK.indexOf(c.stage) < TRACK.indexOf(OFFLINE_TO) ? OFFLINE_TO : null,
     mayBack: mayDecide && c.jumped,
     onOffline: (back: boolean) => { setMove(null); setOffline({ chip: c, back }); },
+    moveOnTo: c.conversation ? [] : moveOnTargetsOf(c.stage, mayDecide),
+    onMoveOn: (to: MoveOnTarget) => { setMove(null); setOffline(null); setMoveOn({ chip: c, to }); },
+    mine: mySteps.get(c.ref),
   });
   const latestOf = (ref: string): LatestStep | null => (votes?.latest?.[ref] as LatestStep | undefined) ?? null;
   const faceOf = (ref: string): CardFaceFacts | null => {
@@ -549,6 +557,9 @@ export default function Board({
       case "offline":
         setMove(null);
         return setOffline({ chip, back: false });
+      case "jump":
+        setMove(null);
+        return isMoveOnTarget(stage) ? setMoveOn({ chip, to: stage }) : undefined;
       case "back":
         setMove(null);
         return setOffline({ chip, back: true });
@@ -564,7 +575,7 @@ export default function Board({
     // Every other column takes the drop, so a refusal is said, never silent.
     e.preventDefault();
     if (over !== stage) setOver(stage);
-    setOverOk(d === "next" || d === "offline" || d === "back");
+    setOverOk(d === "next" || d === "offline" || d === "back" || d === "jump");
   };
 
   return (
@@ -663,7 +674,8 @@ export default function Board({
       ) : null}
 
       {offline ? <OfflinePanel offline={offline} stageWords={stageWords} onConfirm={() => confirmOffline(offline)} onKeep={() => setOffline(null)} /> : null}
-      {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} door={door} /> : null}
+      {moveOn ? <MoveOnPanel moveOn={moveOn} stageWords={stageWords} onConfirm={() => confirmMoveOn(moveOn)} onKeep={() => setMoveOn(null)} /> : null}
+      {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} door={door} onMoveOn={mayDecide && isMoveOnTarget(pending.to) && !pending.chip.conversation ? () => { const to = pending.to as MoveOnTarget; setMove(null); setMoveOn({ chip: pending.chip, to }); } : undefined} /> : null}
 
       {view === "ranked" && current !== "roles" ? (
         // Every other tab's Ranked is one list in people's vote order (layout A).
@@ -793,7 +805,7 @@ function RolesLine({ roles, inRole }: { roles: readonly string[]; inRole?: strin
   );
 }
 
-function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false, voice = null, note = null, inRole = null, portrait = null, latest = null, nowMs = Date.now(), offlineTo = null, mayBack = false, onOffline = () => undefined, compact = false, dragOK }: { /** The kanban's compact card (the lead, 11 Dec 2026). */ compact?: boolean; /** Whether this reader may drag it (boardModel.ts `draggableCard`); left out, the one-step move as before. */ dragOK?: boolean; /** The latest step (the status line). */ latest?: LatestStep | null; nowMs?: number; /** Where this reader may move it offline, or null. */ offlineTo?: TrackStage | null; /** Moved offline, and this reader may move it back. */ mayBack?: boolean; onOffline?: (back: boolean) => void; chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean; /** Their voice (CardVoice.tsx), when the desk serves this reader a recording. */ voice?: ReactNode; /** The neutral AI note (CardNote.tsx), where it is on for this reader: drawn inside the comments (CardVotes.tsx). */ note?: ReactNode; /** The role section it stands in, if any. */ inRole?: string | null; /** The big picture inside an opened role (CardPortrait.tsx). */ portrait?: ReactNode }) {
+function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false, voice = null, note = null, inRole = null, portrait = null, latest = null, nowMs = Date.now(), offlineTo = null, mayBack = false, onOffline = () => undefined, moveOnTo = [], onMoveOn = () => undefined, mine, compact = false, dragOK }: { /** The later steps this reader may move it on to, done offline, with that step's email (MoveOn.tsx). */ moveOnTo?: MoveOnTarget[]; onMoveOn?: (to: MoveOnTarget) => void; /** What waits on this reader here (shared/myNextStep.ts). */ mine?: MySteps extends ReadonlyMap<string, infer V> ? V : never; /** The kanban's compact card (the lead, 11 Dec 2026). */ compact?: boolean; /** Whether this reader may drag it (boardModel.ts `draggableCard`); left out, the one-step move as before. */ dragOK?: boolean; /** The latest step (the status line). */ latest?: LatestStep | null; nowMs?: number; /** Where this reader may move it offline, or null. */ offlineTo?: TrackStage | null; /** Moved offline, and this reader may move it back. */ mayBack?: boolean; onOffline?: (back: boolean) => void; chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean; /** Their voice (CardVoice.tsx), when the desk serves this reader a recording. */ voice?: ReactNode; /** The neutral AI note (CardNote.tsx), where it is on for this reader: drawn inside the comments (CardVotes.tsx). */ note?: ReactNode; /** The role section it stands in, if any. */ inRole?: string | null; /** The big picture inside an opened role (CardPortrait.tsx). */ portrait?: ReactNode }) {
   const { t } = useLingui();
   const next = nextStage(chip.stage);
   const movable = next !== null && mayDropOn(chip, next);
@@ -802,7 +814,8 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
   // Said whole on the card, so it wraps on a phone; the short form stays for the story's own line.
   const who = whoOnCard(chip.who) || chip.whoShort;
   const nextName = next ? stageWords[next] : "";
-  const banner = <CardBanner facts={{ firstName: first, who: chip.who, yours: chip.yours, primary: chip.primary, waits: chip.waits, latest, arrived: chip.arrived }} nowMs={nowMs} />;
+  // What waits on this reader, at the very top (14 Dec 2026), then the status line.
+  const banner = <><MyStepLine mine={mine} base={door.href} /><CardBanner facts={{ firstName: first, who: chip.who, yours: chip.yours, primary: chip.primary, waits: chip.waits, latest, arrived: chip.arrived }} nowMs={nowMs} /></>;
   const actions = (
     <>
         <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} roles={voteRolesOf(chip, inRole)} note={note} />
@@ -813,7 +826,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
   );
   const moveMenu = (
     <>
-        {movable || offlineTo || mayBack ? (
+        {movable || offlineTo || mayBack || moveOnTo.length ? (
           <details className="gate-move" data-gate-move="">
             <summary className="gate-open" aria-label={t({ message: `Move ${first} to another step`, context: "admin gate board, the card's move menu" })}><Trans context="admin gate board, the card's move menu, short">Move to</Trans></summary>
             {movable ? (
@@ -821,6 +834,12 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
                 {nextName}
               </button>
             ) : null}
+            {/* Any later step, the steps before done offline, with that step's email (14 Dec 2026). */}
+            {moveOnTo.map((to) => (
+              <button key={to} type="button" className="gate-open" data-gate-move-on={to} onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onMoveOn(to); }}>
+                {t({ message: `${stageWords[to]}, done offline`, context: "admin gate board, the move menu: straight to a later step because the steps before were done offline" })}
+              </button>
+            ))}
             {/* Straight to the decision, the steps before done offline (the lead, 11 Dec 2026). */}
             {offlineTo ? (
               <button type="button" className="gate-open" data-gate-move-offline={offlineTo} onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onOffline(false); }}>
@@ -915,7 +934,7 @@ function MemberCard({ chip, door, votes, inRole = null, portrait = null }: { chi
   );
 }
 
-function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door }: { move: Move; stageWords: Record<TrackStage, string>; confirmRef: RefObject<HTMLButtonElement | null>; onConfirm: () => void; onKeep: () => void; door: (c: AnyChip) => { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void } }) {
+function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door, onMoveOn }: { move: Move; stageWords: Record<TrackStage, string>; confirmRef: RefObject<HTMLButtonElement | null>; onConfirm: () => void; onKeep: () => void; door: (c: AnyChip) => { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; /** The same step, done offline with its email (MoveOn.tsx), offered when the step's act is not this one press. */ onMoveOn?: () => void }) {
   const first = move.chip.firstName;
   const to = stageWords[move.to];
   if (move.phase === "checking") {
@@ -937,6 +956,7 @@ function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door }: { 
         </p>
         <p className="gate-small">
           <a className="gate-open" {...door(move.chip)}><Trans context="admin gate board, open the application from the move panel">Open {first}'s proposal</Trans></a>{" "}
+          {onMoveOn && move.why !== "failed" ? <><button type="button" className="gate-retry gate-go" onClick={onMoveOn} data-gate-move-on-offer=""><Trans context="admin gate board, the move panel: move it on anyway, the step before done offline">Move {first} to {to}, done offline</Trans></button>{" "}</> : null}
           <button type="button" className="gate-retry" onClick={onKeep}><Trans context="admin gate board, close the move panel">Close</Trans></button>
         </p>
       </div>

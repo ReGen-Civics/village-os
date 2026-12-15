@@ -17,6 +17,7 @@
  * best. Its columns are in arrival order; the board then orders each one by PEOPLE'S votes, ties in arrival order (the
  * lead, 30 Nov 2026, layout B: "in vote order inside each column"), as its ranked list does.
  */
+import { isMoveOnTarget } from "@shared/moveOn";
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
 import { byArrival, comingInOf, type Chip, type ComingIn, type DeskApplication, type MemberChip } from "./comingInModel";
 import { rankedByVotes, votesForRole, type GateCardsRead } from "@shared/gateCards";
@@ -129,6 +130,8 @@ export type Drop =
   | "next"
   /** Straight to the decision, the steps before done offline: nothing is sent (shared/applicantOnboarding.ts OFFLINE_TARGETS). */
   | "offline"
+  /** A later step past the next, the steps before done offline, and that step's email goes (shared/moveOn.ts, 14 Dec 2026). */
+  | "jump"
   /** Back to where it stood: the undo of an offline move, the only way backwards. */
   | "back"
   /** Refused, each with its reason said on the board. */
@@ -155,6 +158,7 @@ export function dropOf(card: Pick<Chip, "kind" | "stage" | "jumped" | "jumpedFro
   if (at > from) {
     if (nextStage(card.stage) === to && mayDropOn(card, to)) return "next";
     if (to === DECISION) return "offline";
+    if (isMoveOnTarget(to)) return "jump";
     return "no-middle";
   }
   return card.jumped && card.jumpedFrom === to ? "back" : "no-back";
