@@ -628,9 +628,12 @@ describe("R51: choosing a lot from the campaign page", () => {
 describe("K46: the TEST mark and its words", () => {
   it("is the contract's isTestCampaign on the settings the page runs on, and only true marks it (v1.2.14, ENGINE 93e3faff)", () => {
     const read = (r: ReturnType<typeof fixtureEngineCampaign>) => toCampaignRead(r, "UTC");
-    // ENGINE serves both, always, and equal.
+    // As ENGINE serves them (b5f21686): a marked campaign's settings carry test: true beside a top-level true; a real
+    // campaign's settings carry no mark at all, beside a top-level false.
     expect(read({ ...fixtureEngineCampaign({ withSettings: true, settings: { test: true } }), test: true }).campaign.test).toBe(true);
-    expect(read({ ...fixtureEngineCampaign({ withSettings: true, settings: { test: false } }), test: false }).campaign.test).toBe(false);
+    const real = fixtureEngineCampaign({ withSettings: true });
+    expect(real.settings && "test" in real.settings).toBe(false);
+    expect(read({ ...real, test: false }).campaign.test).toBe(false);
     // Settings served whole decide; a read rebuilt without them carries the read's own mark.
     expect(read(fixtureEngineCampaign({ withSettings: true, settings: { test: true } })).campaign.test).toBe(true);
     expect(read({ ...fixtureEngineCampaign(), test: true }).campaign.test).toBe(true);
