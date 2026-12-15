@@ -44,7 +44,7 @@
  * among them may sign is `signoffVerdict` (shared/investorPath.ts).
  */
 import { createHash, randomUUID } from "node:crypto";
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import { canonicalJson } from "../../shared/canonicalJson";
 import { signoffRoute, signoffVerdict } from "../../shared/investorPath";
 import {
@@ -115,8 +115,24 @@ import {
   setMoneyInDebt,
   type CarryKey,
   type MoneyInRow,
+  carryRowsAt,
+  deleteEmptyCarry,
+  deleteNeverIssuedMoneyIn,
+  lockedMoneyInRowsByIds,
+  moneyInIdsForDeliveries,
 } from "../repos/moneyIn";
-import { lockedUnitsBackedBy, lockedUnitsNow, locksReleasedBy, releaseActiveLocksOfAccount, releaseLocksByIds } from "../repos/unitLocks";
+import {
+  backingRecordsOfLocks,
+  deleteLockBackingOfRecords,
+  deleteReleasedUnitLocks,
+  lockBackingOfRecords,
+  lockedUnitsBackedBy,
+  lockedUnitsNow,
+  locksReleasedBy,
+  releaseActiveLocksOfAccount,
+  releaseLocksByIds,
+} from "../repos/unitLocks";
+import { ledgerKeysAmong } from "../repos/tokenLedger";
 import { clawbacksToFaucet, mintedBySource, sourcesOfKeys } from "../repos/voiceLedger";
 import { cashTokensOn } from "./cashSwitch";
 import { EARNED_EQUITY, EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
@@ -1915,6 +1931,132 @@ async function amongInBatches<T>(ids: readonly string[], read: (batch: string[])
   const out: T[] = [];
   for (let i = 0; i < unique.length; i += ISSUED_READ_BATCH) out.push(...(await read(unique.slice(i, i + ISSUED_READ_BATCH))));
   return out;
+}
+
+// ── K46: a TEST campaign's money in, removed (the coordinator, 14 Dec 2026, under Rye's R53) ──
+
+/** How many deliveries one removal names at most; ask again for the rest. */
+export const REMOVAL_BATCH = 500;
+
+/**
+ * The receipt FLOW's seam writes for a delivery's records (`moneyInSeamFrom`, `crowdpool:delivery:<id>`). A delivery's
+ * standing record is found by its delivery key; an ended one's key is `ended:<id>` now, so it is found by this.
+ */
+export const deliveryReceipt = (deliveryId: string): string => `crowdpool:delivery:${deliveryId}`;
+
+export type RemovalRefusalCode = "invalid" | "other_campaign" | "issued" | "touched_ledger" | "lock_stands" | "busy";
+export type RemovalOutcome =
+  | { ok: true; removed: { recordIds: string[]; lockIds: string[]; backings: number; carries: number } }
+  | { ok: false; code: RemovalRefusalCode; error: string; recordIds: string[] };
+
+/** Every ledger key a record could have posted under: its issue, and the reversal of its issue. */
+export function ledgerKeysOfRecord(row: MoneyInRow): string[] {
+  return [row.postingKey, keys.reversal(villageId(), row.postingKey)];
+}
+
+/**
+ * REMOVE A TEST CAMPAIGN'S MONEY IN THAT NEVER ISSUED (K46). Until a staging site exists, the village tests on live
+ * Amora inside a campaign marked TEST, and FLOW refuses to issue anything for it, so its money_in records never reach
+ * a ledger. ENGINE's admin removal calls this with the campaign and its deliveries; whether the campaign is a TEST one
+ * is ENGINE's to know. This deletes every record those deliveries had (standing and ended), the backing rows that
+ * name them, the released locks only they backed, and the empty carry rows at their keys.
+ *
+ * ALL OR NOTHING. It refuses, and removes nothing, if any of the records:
+ *   - is earmarked to another campaign (`other_campaign`), checked before any lock and again under it;
+ *   - ever issued: status issued, or an issue time or issued units on it (`issued`), a reversed one that had issued
+ *     included;
+ *   - touched a ledger: a debt or a write-off on it, or any posting under its issue key or that key's reversal
+ *     (`touched_ledger`);
+ *   - backs a lock that still stands (`lock_stands`): a standing lock is a live hold on an account's units.
+ * A carry row that holds value belongs to records that issued elsewhere at that key, and is left as it is.
+ *
+ * One transaction: the records are locked by their primary key (found first with a plain read, so no scan is ever
+ * locked), every check is made again under the lock, and an issue for any of them waits on that lock, so nothing can
+ * issue between the check and the delete. The deletes say the rule again in their WHERE. No pool call while the
+ * connection is held. A lost race answers `busy`, with nothing removed.
+ */
+export async function removeNeverIssuedMoneyIn(pool: Pool, input: { campaignId: string; deliveryIds: readonly string[] }): Promise<RemovalOutcome> {
+  const refusal = (code: RemovalRefusalCode, error: string, recordIds: string[] = []): RemovalOutcome => ({ ok: false, code, error, recordIds });
+  const campaignId = String(input.campaignId ?? "").trim();
+  const earmarked = normalizeEarmark(`campaign:${campaignId}`);
+  if (campaignId === "" || !earmarked.ok || !isCampaignEarmark(earmarked.earmark)) {
+    return refusal("invalid", "a removal names the campaign its deliveries belong to");
+  }
+  const campaignEarmark = earmarked.earmark;
+  const refs = Array.from(new Set((input.deliveryIds ?? []).map((d) => normalDeliveryRef(String(d)))));
+  if (refs.some((r) => r === "" || r.length > 100)) return refusal("invalid", "a delivery is named by its id, 1 to 100 characters");
+  if (refs.length > REMOVAL_BATCH) return refusal("invalid", `one removal names at most ${REMOVAL_BATCH} deliveries; ask again for the rest`);
+  const nothing: RemovalOutcome = { ok: true, removed: { recordIds: [], lockIds: [], backings: 0, carries: 0 } };
+  if (refs.length === 0) return nothing;
+
+  const found = await moneyInIdsForDeliveries(pool, refs.map(moneyInDeliveryKey), refs.map(deliveryReceipt));
+  if (found.length === 0) return nothing;
+  const elsewhere = found.filter((f) => f.earmark !== campaignEarmark).map((f) => f.id);
+  if (elsewhere.length > 0) {
+    return refusal("other_campaign", `${elsewhere.length} of these deliveries' money-in records belong to another campaign; nothing was removed`, elsewhere);
+  }
+
+  const ids = found.map((f) => f.id);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const outcome = await removeLockedNeverIssued(conn, ids, campaignEarmark);
+    if (outcome.ok) await conn.commit();
+    else await conn.rollback();
+    return outcome;
+  } catch (e) {
+    await conn.rollback().catch(() => undefined);
+    if (lostConcurrencyRace(e)) {
+      return refusal("busy", `the removal lost a database race (${String((e as { code?: unknown }).code)}); nothing was removed, and asking again removes it`, ids);
+    }
+    throw e;
+  } finally {
+    conn.release();
+  }
+}
+
+/** The removal's checks and deletes, on the held connection only. Refuses before it deletes anything. */
+async function removeLockedNeverIssued(conn: PoolConnection, ids: readonly string[], earmark: string): Promise<RemovalOutcome> {
+  const refusal = (code: RemovalRefusalCode, error: string, recordIds: string[]): RemovalOutcome => ({ ok: false, code, error, recordIds });
+  const rows = await lockedMoneyInRowsByIds(conn, ids);
+  const elsewhere = rows.filter((r) => r.earmark !== earmark).map((r) => r.id);
+  if (elsewhere.length > 0) return refusal("other_campaign", "a record moved to another campaign while it was found; nothing was removed", elsewhere);
+  const issued = rows.filter((r) => r.status === "issued" || r.issuedAt !== null || r.issuedUnits !== null).map((r) => r.id);
+  if (issued.length > 0) return refusal("issued", `${issued.length} of these money-in records issued units; nothing was removed`, issued);
+  const owing = rows.filter((r) => r.debtUnits > 0 || r.writtenOffUnits > 0).map((r) => r.id);
+  if (owing.length > 0) return refusal("touched_ledger", `${owing.length} of these money-in records owe or had units written off; nothing was removed`, owing);
+  const posted = new Set((await ledgerKeysAmong(conn, rows.flatMap(ledgerKeysOfRecord))).map((k) => k.toLowerCase()));
+  const touched = rows.filter((r) => ledgerKeysOfRecord(r).some((k) => posted.has(k.toLowerCase()))).map((r) => r.id);
+  if (touched.length > 0) return refusal("touched_ledger", `${touched.length} of these money-in records have a posting on the ledger; nothing was removed`, touched);
+
+  const recordIds = rows.map((r) => r.id);
+  const backing = await lockBackingOfRecords(conn, recordIds);
+  const standing = Array.from(new Set(backing.filter((b) => b.releasedAt === null).map((b) => b.recordId)));
+  if (standing.length > 0) return refusal("lock_stands", `${standing.length} of these money-in records back a lock that still stands; nothing was removed`, standing);
+  const lockIds = Array.from(new Set(backing.map((b) => b.lockId)));
+  const mine = new Set(recordIds);
+  const allBacking = await backingRecordsOfLocks(conn, lockIds);
+  // A lock backed by any other record stays; only its link to these records goes.
+  const onlyThese = lockIds.filter((l) => allBacking.filter((b) => b.lockId === l).every((b) => mine.has(b.recordId)));
+
+  const carryKeys = new Map<string, CarryKey>();
+  for (const r of rows) {
+    const c = carryOf(r);
+    if (c) carryKeys.set(JSON.stringify(c.key), c.key);
+  }
+  const emptyCarries = (await carryRowsAt(conn, Array.from(carryKeys.values()))).filter((c) => c.paidMinor === 0 && c.issuedUnits === 0);
+
+  const backings = await deleteLockBackingOfRecords(conn, recordIds);
+  await deleteReleasedUnitLocks(conn, onlyThese);
+  let carries = 0;
+  for (const c of emptyCarries) {
+    if (await deleteEmptyCarry(conn, { userId: c.userId, tokenSlug: c.tokenSlug, currency: c.currency, rateKey: c.rateKey, campaignId: c.campaignId })) carries++;
+  }
+  const removed = await deleteNeverIssuedMoneyIn(conn, recordIds);
+  if (removed !== recordIds.length) {
+    return refusal("busy", `${recordIds.length - removed} of these money-in records changed under the lock; nothing was removed, and asking again checks them again`, recordIds);
+  }
+  return { ok: true, removed: { recordIds, lockIds: onlyThese, backings, carries } };
 }
 
 /** One person's records, newest first. Theirs to read; a members-wide surface shows none of it (E6). */

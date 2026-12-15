@@ -71,6 +71,7 @@ import {
   moneyInFor,
   moneyInRecord,
   recordMoneyIn,
+  removeNeverIssuedMoneyIn,
   reverseMoneyIn,
   reversedMoneyInAmong,
   signOffMoneyIn,
@@ -1277,6 +1278,44 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(await moneyInRecord(pool, first.id)).toMatchObject({ status: "disowned" });
       expect(await rowsUnder(first.postingKey)).toEqual([]);
       expect(await rowsUnder(again.record.postingKey)).toHaveLength(1);
+      await conserves();
+    });
+
+    it("removes a TEST campaign's never-issued money in for its deliveries, and refuses, removing nothing, while one of them issued (K46)", async () => {
+      flags.cashOn = true;
+      const campaign = `c-test-${randomUUID().slice(0, 8)}`;
+      const dlv = (n: string) => `dlv-${n}-${randomUUID().slice(0, 8)}`;
+      const [d1, d2, d3] = [dlv("a"), dlv("b"), dlv("c")];
+      const facts = (deliveryRef: string) => ({
+        kind: "contribution" as const,
+        form: "goods" as const,
+        channel: "other" as const,
+        earmark: `campaign:${campaign}`,
+        deliveryRef,
+        receiptRef: `crowdpool:delivery:${deliveryRef}`,
+      });
+      // d1 declined and recorded again (K41 c), d2 waiting for its yes, d3 issued.
+      const declined = await confirmed(facts(d1));
+      expect((await declineMoneyIn(pool, { id: declined.id, signerId: SIGNER, signoffHolders: HOLDERS, reason: "test" })).ok).toBe(true);
+      const again = await recorded({ ...facts(d1), userId: declined.userId });
+      const waiting = await recorded(facts(d2));
+      const issued = await confirmed(facts(d3));
+      expect(await signOffMoneyIn(pool, { id: issued.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+
+      expect(await removeNeverIssuedMoneyIn(pool, { campaignId: campaign, deliveryIds: [d1, d2, d3] })).toMatchObject({ ok: false, code: "issued", recordIds: [issued.id] });
+      for (const r of [declined, again, waiting, issued]) expect(await moneyInRecord(pool, r.id)).not.toBeNull();
+      // Another campaign's delivery is refused too, before anything is locked.
+      expect(await removeNeverIssuedMoneyIn(pool, { campaignId: `${campaign}-other`, deliveryIds: [d2] })).toMatchObject({ ok: false, code: "other_campaign", recordIds: [waiting.id] });
+
+      const out = await removeNeverIssuedMoneyIn(pool, { campaignId: campaign, deliveryIds: [d1, d2] });
+      expect(out.ok).toBe(true);
+      if (!out.ok) return;
+      expect([...out.removed.recordIds].sort()).toEqual([declined.id, again.id, waiting.id].sort());
+      for (const r of [declined, again, waiting]) expect(await moneyInRecord(pool, r.id)).toBeNull();
+      expect(await moneyInRecord(pool, issued.id)).toMatchObject({ status: "issued" });
+      expect(await rowsUnder(issued.postingKey)).toHaveLength(1);
+      // Asked again, nothing is left to remove.
+      expect(await removeNeverIssuedMoneyIn(pool, { campaignId: campaign, deliveryIds: [d1, d2] })).toEqual({ ok: true, removed: { recordIds: [], lockIds: [], backings: 0, carries: 0 } });
       await conserves();
     });
 
