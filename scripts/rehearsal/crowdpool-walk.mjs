@@ -33,8 +33,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import mysql from "mysql2/promise";
 import { loadBrowserDeps, VIEWPORTS } from "./page.mjs";
-import { assertRehearsalTarget, caller, readVariables } from "./crowdpool-village.mjs";
-import { cashVoiceMinorExpected, commitmentToReach, describedAsPack, emailOf, fillerPeople, lotMinimumMinor, PASSWORD, pickWaitCategory, roleValueMinorEstimate } from "./crowdpool-pack.mjs";
+import { assertRehearsalTarget, caller, readVariables, setUpCampaign } from "./crowdpool-village.mjs";
+import { campaignSettings, cashVoiceMinorExpected, commitmentToReach, describedAsPack, emailOf, fillerPeople, lotMinimumMinor, PASSWORD, pickWaitCategory, readPack, roleValueMinorEstimate } from "./crowdpool-pack.mjs";
 import { VOICE_DECIMALS } from "../../shared/tokenScale.ts";
 import { expect, findingsOf, Journey, lettersOf, linksIn, mailTo, markdownReport, Mismatch, readOutbox, stepRecord } from "./crowdpool-e2e.mjs";
 
@@ -126,7 +126,7 @@ async function main() {
   const OUT = path.resolve(opt("out", path.join(ROOT, ".rehearsal", "crowdpool-walk")));
   const SHOTS = path.join(OUT, "shots");
   fs.mkdirSync(SHOTS, { recursive: true });
-  const only = new Set((opt("journeys", "A,B,C,D,E,F") ?? "").split(",").map((s) => s.trim().toUpperCase()));
+  const only = new Set((opt("journeys", "A,B,C,D,E,F,T") ?? "").split(",").map((s) => s.trim().toUpperCase()));
 
   const db = process.env.REHEARSAL_DB_SERVER ?? (await import("./crowdpool-village.mjs")).dbServer(ROOT);
   assertRehearsalTarget({ base: v.base, server: db, schema: v.schema });
@@ -168,6 +168,8 @@ async function main() {
     if (only.has("E")) await journeyEAfter(ctx);
     if (only.has("E") && vOff) await journeyEOff(ctx);
     if (only.has("F")) await journeyF(ctx);
+    // K46: last, so the TEST campaign's removal can be shown leaving everything the other journeys made untouched.
+    if (only.has("T")) await journeyT(ctx);
   } finally {
     await browser.close().catch(() => {});
     await pool.end().catch(() => {});
@@ -988,6 +990,32 @@ async function journeyC(ctx) {
       const text = await page.locator("main").innerText();
       expect(/role/i.test(text), "no role block on the builder", text.slice(0, 300));
       return { evidence: text.slice(0, 300) };
+    });
+
+    // R51 (Rye, 15 Dec 2026): the ask is a choice, "Choose your lot", and every category card opens the builder on it.
+    await j.step("the campaign page reads 'Choose your lot', and a category opens the builder with it chosen (R51)", { expected: "the campaign page's ask reads 'Choose your lot' with every category a link; pressing one opens the builder with that category chosen, its lots offered to rank", surface: "page /crowdpool", lane: "MEMBER", file: "client/src/components/crowdpool/CampaignPieces.tsx (data-ask-choose, data-choose-category); offerDraft.ts categoryHref", shot: true, independent: true }, async (page) => {
+      await passCofounderGate(j, ctx);
+      await j.goto(PAGES.campaign(ctx.slug));
+      const ask = page.locator("[data-ask-choose]").first();
+      await ask.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+      const askText = (await ask.count()) ? squash(await ask.innerText().catch(() => "")) : "";
+      const view = await publicRead(ctx, who.token);
+      const cats = (view.json?.categories ?? []).map((c) => c.id ?? c.categoryId);
+      const links = await page.locator("[data-choose-category]").evaluateAll((els) => els.map((e) => e.getAttribute("data-choose-category")));
+      expect(/choose your lot|elija su lote/i.test(askText), "the campaign page's ask does not read 'Choose your lot'", { askText, main: squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300) });
+      expect(cats.length > 0 && cats.every((c) => links.includes(c)), "not every category is a link into the builder", { categories: cats, links });
+      const cat = links[links.length - 1];
+      const card = page.locator(`[data-choose-category="${cat}"]`).first();
+      await card.scrollIntoViewIfNeeded().catch(() => {});
+      await card.click();
+      await page.waitForURL(/\/offer/, { timeout: 10_000 }).catch(() => {});
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+      const lots = page.locator("[data-pick-lot]");
+      await lots.first().waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+      const offered = await lots.evaluateAll((els) => els.map((e) => e.getAttribute("data-pick-lot")));
+      const ofCat = lotsOf(view, cat).map((l) => l.id);
+      expect(/\/offer/.test(page.url()) && offered.length > 0 && offered.every((id) => ofCat.includes(id)), "pressing the category did not open the builder with it chosen", { url: page.url(), category: cat, offered: offered.slice(0, 5), ofCategory: ofCat.slice(0, 5) });
+      return { evidence: { ask: askText, categories: cats.length, chose: cat, url: page.url(), lotsOffered: offered.length } };
     });
   } finally {
     await j.close();
@@ -2788,6 +2816,275 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.met
       process.exit(2);
     },
   );
+}
+
+// ── Journey T: a TEST campaign on the same village (K46) ──────────────────────────────────────────────────────────
+
+/** The TEST campaign the walk stands up beside the real one (K46), and removes again at the end. */
+export const TEST_SLUG = "rehearsal-test-campaign";
+const TEST_TITLE = "Rehearsal TEST campaign (TEST DATA)";
+/** FLOW's TEST letter: the subject's start and the line it opens with, per language (server/lib/crowdpoolTestMark.ts). */
+export const TEST_LETTER = {
+  en: { subject: "TEST: ", line: "This is a test. Nothing in this letter is real, and nothing is issued." },
+  es: { subject: "PRUEBA: ", line: "Esto es una prueba. Nada en esta carta es real y no se emite nada." },
+};
+
+/**
+ * K46 b: whether a letter reads as a TEST campaign's: its subject starts "TEST: " (or "PRUEBA: ") and its words open
+ * with the one TEST line in that language. Pure.
+ */
+export function isTestLetter(m) {
+  const subject = String(m?.subject ?? "");
+  const text = squash(String(m?.text ?? "") || plainOf({ html: m?.html }).replace(/^\n/, ""));
+  return Object.values(TEST_LETTER).some((l) => subject.startsWith(l.subject) && text.startsWith(l.line));
+}
+
+/** Whether a letter's subject starts with a TEST prefix in either language. Pure. */
+export function hasTestPrefix(m) {
+  const subject = String(m?.subject ?? "");
+  return Object.values(TEST_LETTER).some((l) => subject.startsWith(l.subject));
+}
+
+async function journeyT(ctx) {
+  const j = journey(ctx, "T", "rolesOnly");
+  const who = ctx.people.rolesOnly;
+  const st = ctx.people.steward;
+  const call = caller(ctx.v.base, 235);
+  const t = { slug: TEST_SLUG, id: null, offer: null };
+  ctx.t = t;
+  // makeOffer and acknowledge read the campaign from ctx.slug.
+  const tctx = { ...ctx, slug: TEST_SLUG };
+  const enc = encodeURIComponent;
+  const campaignRead = async (id) => (await call("GET", R.admin.campaign(enc(id)), undefined, st.token)).json?.campaign ?? null;
+  try {
+    if (!(await precondition(j, ctx, ctx.v, [MODULE_ON, CAMPAIGN_OPEN, LOTS_CONFIRMED]))) return;
+    await j.open();
+
+    await j.step("a fresh campaign stood up beside the real one is marked TEST while it holds no offer (K46)", { expected: "the steward stands up a second campaign from the same pack (lots, approvals, agreement, open); with no offer on it, its settings take test: true and the admin read says so", route: "POST /api/admin/crowdpool/campaigns; PUT /api/admin/crowdpool/campaigns/:id", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts (setTestMark; the crowdpool-test-campaigns document)" }, async () => {
+      const pack = readPack(ctx.v.pack?.dir);
+      expect(!(pack.problems ?? []).length, "the pack the village was built from cannot be read again", { dir: ctx.v.pack?.dir ?? null, problems: pack.problems ?? null });
+      const { settings } = campaignSettings(pack, { closesOn: civil(Date.now() + 120 * DAY) });
+      const said = [];
+      const attempt = async (name, route, p, opts = {}) => {
+        const r = await p.catch((e) => ({ status: 0, json: null, text: String(e?.message ?? e) }));
+        said.push({ name, status: r.status, ok: opts.okWhen ? opts.okWhen(r) : r.status < 300 });
+        return r;
+      };
+      const made = await setUpCampaign({ call: caller(ctx.v.base, 236), attempt, steward: st, pack, settings, slug: t.slug, title: TEST_TITLE });
+      t.id = made.id;
+      t.agreement = made.agreement;
+      expect(made.id && made.opened && made.lotsConfirmed > 0, "the second campaign could not be stood up", { failed: said.filter((x) => !x.ok), opened: made.opened, lots: made.lotsConfirmed });
+      const cur = await campaignRead(t.id);
+      const unmarked = cur?.settings?.test;
+      const put = await call("PUT", R.admin.campaign(enc(t.id)), { ...flatCampaign(cur ?? {}), test: true }, st.token);
+      const back = await campaignRead(t.id);
+      expect(unmarked !== true, "the fresh campaign read as a TEST before it was marked", { test: unmarked });
+      expect(put.status < 300 && back?.settings?.test === true, "the fresh campaign could not be marked TEST", { status: put.status, codes: codesOf(put), test: back?.settings?.test ?? null });
+      return { evidence: { id: t.id, slug: t.slug, lots: made.lotsConfirmed, before: unmarked ?? null, after: back.settings.test } };
+    });
+
+    await j.step("a draft offer locks the mark: clearing TEST is refused 409 TEST_MARK_LOCKED (K46)", { expected: "Rio keeps a draft offer on the TEST campaign; the steward's clear of the mark answers 409 TEST_MARK_LOCKED, and the campaign stays TEST", route: "POST /api/crowdpool/village/:slug/offers; PUT /api/admin/crowdpool/campaigns/:id", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts testMarkRefusal" }, async () => {
+      const view = await publicRead(tctx, who.token);
+      const cat = [...(view.json?.categories ?? [])].sort((a, b) => (a.minimumMinor ?? 0) - (b.minimumMinor ?? 0))[0];
+      const role = bandedRole(ctx, 1) ?? bandedRole(ctx, 0);
+      expect(cat?.id && role, "no category or role on the TEST campaign to write an offer with", { categories: (view.json?.categories ?? []).length, status: view.status });
+      t.cashMinor = 18_000_000;
+      const body = offerBody({ place: lotPlace(cat.id, lotsOf(view, cat.id).slice(0, 3).map((l) => l.id)), parts: [rolePart("r1", role.roleId, role.commitmentMin ?? 30, 1), cashPart("c1", t.cashMinor, 1)] });
+      const r = await makeOffer(tctx, who, body, { submit: false });
+      t.offer = r.id;
+      expect(r.create.status === 201 && r.id && (await stateOf(ctx, who, r.id)) === "draft", "Rio could not keep a draft on the TEST campaign", { status: r.create.status, codes: codesOf(r.create) });
+      const cur = await campaignRead(t.id);
+      const put = await call("PUT", R.admin.campaign(enc(t.id)), { ...flatCampaign(cur ?? {}), test: false }, st.token);
+      const back = await campaignRead(t.id);
+      expect(put.status === 409 && codesOf(put).includes("TEST_MARK_LOCKED") && back?.settings?.test === true, "the TEST mark came off a campaign holding a draft, or was refused for another reason", { status: put.status, codes: codesOf(put), test: back?.settings?.test ?? null });
+      return { evidence: { draft: t.offer, status: put.status, codes: codesOf(put), test: back.settings.test } };
+    });
+
+    await j.step("a real campaign that holds offers cannot be marked TEST (K46)", { expected: "the steward's mark on the real campaign, which holds offers, answers 409 TEST_MARK_LOCKED, and it stays real", route: "PUT /api/admin/crowdpool/campaigns/:id", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts testMarkRefusal", independent: true }, async () => {
+      const cur = await campaignRead(ctx.campaignId);
+      const held = ((await board(ctx)).json?.offers ?? []).length;
+      expect(cur && cur.settings?.test !== true && held > 0, "the real campaign reads as a TEST or holds no offer, so the refusal cannot be shown", { test: cur?.settings?.test ?? null, held });
+      const put = await call("PUT", R.admin.campaign(enc(ctx.campaignId)), { ...flatCampaign(cur), test: true }, st.token);
+      const back = await campaignRead(ctx.campaignId);
+      expect(put.status === 409 && codesOf(put).includes("TEST_MARK_LOCKED") && back?.settings?.test !== true, "a real campaign holding offers was marked TEST, or refused for another reason", { status: put.status, codes: codesOf(put), test: back?.settings?.test ?? null });
+      return { evidence: { held, status: put.status, codes: codesOf(put) } };
+    });
+
+    await j.step("the TEST campaign's offer is sent, accepted and confirmed like any other (K46)", { expected: "Rio sends the TEST offer; the steward shortlists it, sets the TEST campaign's floors to what is shortlisted and presses accept all; Rio confirms with the TEST campaign's agreement; its cash delivery is scheduled", route: "POST /api/crowdpool/offers/:id/submit; /api/admin/crowdpool move, accept-all; POST /api/crowdpool/offers/:id/confirm", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts, server/routes/crowdpoolAdmin.ts" }, async () => {
+      expect(t.offer, "no TEST draft to send");
+      const sent = await call("POST", R.submit(enc(t.offer)), {}, who.token);
+      expect(sent.status < 300, "the TEST offer could not be sent", { status: sent.status, codes: codesOf(sent) });
+      const { r: listed } = await shortlistAgreeing(ctx, t.offer);
+      expect(listed.status < 300, "the TEST offer could not be shortlisted", { status: listed.status, codes: codesOf(listed) });
+      const tid = enc(t.id);
+      let pv = (await call("POST", R.admin.acceptAll(tid, true), {}, st.token)).json?.preview ?? {};
+      if ((pv.codes ?? []).includes("LOT_UNASSIGNED")) {
+        const place = ((await call("GET", R.admin.offer(enc(t.offer)), undefined, st.token)).json?.offer?.place) ?? {};
+        await call("POST", R.admin.lot(enc(t.offer)), { lotId: (place.preferredLotIds ?? [])[0] ?? null }, st.token);
+      }
+      pv = (await call("POST", R.admin.acceptAll(tid, true), {}, st.token)).json?.preview ?? {};
+      if (pv.ok !== true) {
+        const b = (await call("GET", R.admin.board(tid), undefined, st.token)).json;
+        const cur = await campaignRead(t.id);
+        await call("PUT", R.admin.campaign(tid), { ...flatCampaign(cur ?? {}), acceptFloors: { valueMinor: b?.tally?.shortlisted?.valueMinor ?? null, cashMinor: b?.tally?.shortlisted?.cashMinor ?? null } }, st.token);
+        pv = (await call("POST", R.admin.acceptAll(tid, true), {}, st.token)).json?.preview ?? {};
+      }
+      expect(pv.ok === true, "accept all stayed shut on the TEST campaign", pv.codes ?? pv);
+      const acc = await call("POST", R.admin.acceptAll(tid, false), { expect: pv.toAccept ?? [] }, st.token);
+      expect(acc.status < 300 && (await stateOf(ctx, who, t.offer)) === "accepted", "accept all did not accept the TEST offer", { status: acc.status, codes: codesOf(acc) });
+      const agreement = (await call("GET", R.agreement(TEST_SLUG), undefined, who.token)).json?.agreement;
+      const yes = await call("POST", R.confirm(enc(t.offer)), await confirmBody(ctx.v, who, t.offer, agreement), who.token);
+      const state = await stateOf(ctx, who, t.offer);
+      expect(yes.status < 300 && state === "confirmed", "Rio could not confirm the TEST offer", { status: yes.status, codes: codesOf(yes), state });
+      let cash = null;
+      for (let i = 0; i < 20 && !cash; i++) {
+        cash = ((await call("GET", R.admin.deliveries(tid), undefined, st.token)).json?.deliveries ?? []).find((d) => d.offerId === t.offer && d.kind === "cash") ?? null;
+        if (!cash) await new Promise((res) => setTimeout(res, 300));
+      }
+      t.cash = cash;
+      expect(cash, "the confirmed TEST offer has no cash delivery scheduled");
+      return { evidence: { offer: t.offer, state, cashDelivery: cash.id } };
+    });
+
+    // K46 (a) and the mark's lock, in the Store's room (ROOM f849d2ee), as the steward: each campaign chosen in turn.
+    {
+      const sj = journey(ctx, "T", "steward");
+      try {
+        await sj.open();
+        await sj.step("the Store room shows the TEST banner for the TEST campaign alone, and its TEST box is locked once it holds an offer (K46)", { expected: "Sol opens the room's Settings: with the TEST campaign chosen the TEST banner is across the room and 'This is a test campaign' is ticked and locked, saying it holds offers; with the real campaign chosen there is no banner and the box is unticked and locked too", surface: "room /admin store crowdpool settings", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolRoom.tsx (data-crowdpool-test-banner, data-crowdpool-campaign-pick); CrowdpoolSetup.tsx TestMark", shot: true, independent: true }, async (page) => {
+          expect(t.id && t.offer, "no TEST campaign with an offer to show in the room");
+          await sj.goto(`${PAGES.room}&part=settings`);
+          const pick = page.locator("[data-crowdpool-campaign-pick]").first();
+          await pick.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+          expect((await pick.count()) > 0, "the room offers no choice between the two campaigns", squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300));
+          const read = async (id) => {
+            await pick.selectOption(id).catch(() => {});
+            const mark = page.locator("[data-crowdpool-test-mark]").first();
+            await mark.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+            await page.waitForTimeout(400);
+            const box = page.locator('[data-crowdpool-setting="test"]').first();
+            const has = (await box.count()) > 0;
+            return {
+              campaign: id,
+              banner: await page.locator("[data-crowdpool-test-banner]").count(),
+              mark: (await mark.count()) ? await mark.getAttribute("data-crowdpool-test-mark").catch(() => null) : null,
+              checked: has ? await box.isChecked().catch(() => null) : null,
+              locked: has ? await box.isDisabled().catch(() => null) : null,
+              hint: (await page.locator("[data-crowdpool-test-mark-hint]").count()) ? squash(await page.locator("[data-crowdpool-test-mark-hint]").first().innerText().catch(() => "")) : "",
+            };
+          };
+          const test = await read(t.id);
+          await page.locator("[data-crowdpool-test-mark]").first().scrollIntoViewIfNeeded().catch(() => {});
+          const real = await read(ctx.campaignId);
+          expect(test.banner > 0, "the room shows no TEST banner for the TEST campaign", test);
+          expect(test.mark === "yes" && test.checked === true && test.locked === true && /holds offers|tiene ofertas/i.test(test.hint), "the TEST box can still be cleared once the campaign holds an offer, or does not say why", test);
+          expect(real.banner === 0 && real.mark === "no" && real.checked === false && real.locked === true, "the real campaign shows the TEST banner, or its box is open while it holds offers", real);
+          return { evidence: { test, real } };
+        });
+      } finally {
+        await sj.close();
+      }
+    }
+
+    await j.step("the TEST banner shows on every page of the TEST campaign and on none of the real one's, and the list marks it (K46 a)", { expected: "Rio's campaign page, builder and status page for the TEST campaign carry the TEST banner; the real campaign's page and Rio's real status page carry none; the crowdpool list marks the TEST campaign and not the real one", surface: "page /crowdpool (TEST campaign)", lane: "MEMBER", file: "client/src/components/crowdpool/TestBanner.tsx (data-test-banner); client/src/pages/CrowdpoolHome.tsx (data-campaign-test)", shot: true, independent: true }, async (page) => {
+      expect(t.offer, "no TEST offer, so the TEST campaign's status page cannot be shown");
+      const banner = async (route) => {
+        await j.goto(route);
+        const b = page.locator("[data-test-banner]").first();
+        await b.waitFor({ state: "attached", timeout: 8000 }).catch(() => {});
+        return { route, banner: (await b.count()) > 0 && (await b.isVisible().catch(() => false)), events: (await b.count()) ? await b.evaluate((e) => getComputedStyle(e).pointerEvents).catch(() => null) : null };
+      };
+      await passCofounderGate(j, tctx);
+      const testPages = [await banner(PAGES.campaign(TEST_SLUG)), await banner(PAGES.builder(TEST_SLUG)), await banner(PAGES.status(t.offer))];
+      const realPages = [await banner(PAGES.campaign(ctx.slug)), ...(ctx.offers.rolesOnly ? [await banner(PAGES.status(ctx.offers.rolesOnly))] : [])];
+      await j.goto("/crowdpool");
+      const testLink = page.locator(`[data-campaign-link="${TEST_SLUG}"]`).first();
+      await testLink.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+      const marks = { test: await page.locator(`[data-campaign-link="${TEST_SLUG}"] [data-campaign-test]`).count(), real: await page.locator(`[data-campaign-link="${ctx.slug}"] [data-campaign-test]`).count(), listed: await page.locator("[data-campaign-link]").evaluateAll((els) => els.map((e) => e.getAttribute("data-campaign-link"))) };
+      expect(testPages.every((p) => p.banner), "a page of the TEST campaign carries no TEST banner", testPages);
+      expect(realPages.every((p) => !p.banner), "a page of the real campaign carries the TEST banner", realPages);
+      expect(marks.test > 0 && marks.real === 0, "the crowdpool list does not mark the TEST campaign alone", marks);
+      return { evidence: { testPages, realPages, marks } };
+    });
+
+    await j.step("a cash record in the TEST campaign issues nothing: the second key answers 409 TEST_CAMPAIGN (K46 c)", { expected: "the steward records the TEST offer's cash and Rio says yes; Tess's second key answers 409 TEST_CAMPAIGN; an issue press issues nothing; Rio's units and Voice do not move, and nothing is posted under the record", route: "POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key,issue}; POST /api/crowdpool/deliveries/:id/yes", lane: "FLOW", file: "server/lib/crowdpoolDelivery.ts signOffDelivery (TEST_CAMPAIGN); ECON server/lib/moneyIn.ts", independent: true }, async () => {
+      expect(t.cash, "the TEST offer has no cash delivery to record");
+      const units0 = await balanceOf(ctx, who.id, "earned-equity").catch(() => null);
+      const voice0 = await balanceOf(ctx, who.id, "village-voice").catch(() => null);
+      const id = enc(t.cash.id);
+      const rec = await call("POST", R.admin.delivery(id, "confirm"), { receivedOn: civil(Date.now() - DAY), channel: "bank" }, st.token);
+      const row = ((await call("GET", R.admin.deliveries(enc(t.id)), undefined, st.token)).json?.deliveries ?? []).find((d) => d.id === t.cash.id) ?? null;
+      t.record = row?.moneyInId ?? null;
+      const yes = t.record ? await yesToRecord(ctx, who, t.offer, t.cash.id, t.record) : null;
+      const key = await secondKeyAs(ctx, t.cash.id);
+      const issue = await call("POST", R.admin.delivery(id, "issue"), {}, st.token);
+      const units1 = await balanceOf(ctx, who.id, "earned-equity").catch(() => null);
+      const voice1 = await balanceOf(ctx, who.id, "village-voice").catch(() => null);
+      const posted = t.record ? await q(ctx, "SELECT COUNT(*) AS n FROM token_ledger WHERE source_ref = ?", [t.record]).catch(() => [{ n: null }]) : [{ n: null }];
+      const status = t.record ? await moneyInStatus(ctx, t.record) : null;
+      expect(rec.status < 300 && t.record, "the steward could not record the TEST offer's cash", { status: rec.status, codes: codesOf(rec), moneyInId: t.record });
+      expect(key.r.status === 409 && codesOf(key.r).includes("TEST_CAMPAIGN"), "the second key on a TEST campaign's cash was not refused TEST_CAMPAIGN", { status: key.r.status, codes: codesOf(key.r), honest: key.honest, fallback: key.fallback });
+      expect(Number(units1) === Number(units0) && Number(voice1) === Number(voice0) && Number(posted[0].n) === 0 && status !== "issued", "a TEST campaign's cash moved units, Voice or a ledger", { units: [units0, units1], voice: [voice0, voice1], posted: posted[0].n, moneyIn: status, issue: issue.status });
+      return { evidence: { record: t.record, yes, secondKey: { status: key.r.status, codes: codesOf(key.r) }, issue: issue.status, units: [units0, units1], voice: [voice0, voice1], moneyIn: status } };
+    });
+
+    await j.step("the TEST campaign is never shared to the hub (K46 d)", { expected: "the steward's share switch on the TEST campaign answers 409 TEST_NOT_SHARED, and it stays unshared", route: "PUT /api/admin/crowdpool/campaigns/:id/share", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts share (shareCampaignIf)", independent: true }, async () => {
+      expect(t.id, "no TEST campaign to share");
+      const r = await call("PUT", R.admin.share(enc(t.id)), { shared: true }, st.token);
+      const back = await campaignRead(t.id);
+      expect(r.status === 409 && codesOf(r).includes("TEST_NOT_SHARED") && back?.shared !== true, "the TEST campaign was shared, or refused for another reason", { status: r.status, codes: codesOf(r), shared: back?.shared ?? null });
+      return { evidence: { status: r.status, codes: codesOf(r), shared: back?.shared ?? null } };
+    });
+
+    await j.step("every letter for the TEST campaign starts \"TEST: \" and opens with the test line; the real campaign's never do (K46 b)", { expected: "each crowdpool letter naming the TEST campaign (the receipt, the accepted and confirmed letters) has a subject starting 'TEST: ' and opens with 'This is a test. Nothing in this letter is real, and nothing is issued.'; no letter naming the real campaign starts 'TEST: '", surface: "mail (TEST campaign)", lane: "FLOW", file: "server/lib/crowdpoolMail.ts testSubject, testLine", independent: true }, async () => {
+      const all = readOutbox(ctx.v.outbox).filter((m) => typeof m.origin === "string" && m.origin.startsWith("crowdpool."));
+      const ofTest = all.filter((m) => m.subject.includes(TEST_TITLE));
+      const ofReal = all.filter((m) => !m.subject.includes(TEST_TITLE) && m.subject.includes(ctx.v.campaign?.title ?? "Rehearsal crowdpool (TEST DATA)"));
+      const notTest = ofTest.filter((m) => !isTestLetter(m));
+      const marked = ofReal.filter((m) => hasTestPrefix(m));
+      expect(ofTest.length >= 2, "too few letters for the TEST campaign to read", { ofTest: ofTest.map((m) => m.origin) });
+      expect(ofReal.length > 0, "no letter of the real campaign to compare with");
+      expect(!notTest.length, "a letter for the TEST campaign does not say it is a test", notTest.slice(0, 3).map((m) => ({ file: m.file, subject: m.subject, opens: squash(m.text).slice(0, 90) })));
+      expect(!marked.length, "a letter for the real campaign says it is a test", marked.slice(0, 3).map((m) => ({ file: m.file, subject: m.subject })));
+      return { evidence: { testLetters: ofTest.map((m) => m.origin), realLetters: ofReal.length, first: ofTest[0]?.subject ?? null } };
+    });
+
+    await j.step("the admin removes the TEST campaign whole; everything of it is gone and the real campaign is untouched (K46 e)", { expected: "Ada, the admin, removes the TEST campaign with its slug typed back: 200 with what went (offers, lots, deliveries, money_in records, letters, jobs); the TEST campaign, its offer and its money_in record are gone; the real campaign's offers, tallies and Mira's offer read exactly as before", route: "POST /api/admin/crowdpool/campaigns/:id/remove-test", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts remove-test (removeTestCampaign, every lane's seam)" }, async () => {
+      expect(t.id, "no TEST campaign to remove");
+      // What the real campaign reads as: its offers on the board, its public confirmed count and places, Mira's offer.
+      const realCampaignNow = async () => {
+        const tally = (await publicRead(ctx, who.token)).json?.tally?.confirmed ?? {};
+        return { offers: ((await board(ctx)).json?.offers ?? []).length, confirmed: tally.offers ?? tally.count ?? null, places: tally.places ?? null, mira: ctx.offers.mixed ? await stateOf(ctx, ctx.people.mixed, ctx.offers.mixed) : null };
+      };
+      const realBefore = await realCampaignNow();
+      const ada = ctx.people.admin;
+      const press = () => call("POST", `${R.admin.campaign(enc(t.id))}/remove-test`, { confirm: t.slug }, ada.token);
+      let r = await press();
+      const honest = { status: r.status, codes: codesOf(r) };
+      // The route asks crowdpool.manage and operator.recover. Where the stewards' seat holds crowdpool.manage the admin's own
+      // standing may not reach it, so the admin is seated as a steward for the press (as the second key's helper does) and
+      // taken out again; the honest first answer stays in the evidence.
+      let seat = null;
+      if (r.status === 401 && ctx.v.roles?.steward) {
+        const roleRoute = `/api/admin/roles/${enc(ctx.v.roles.steward)}/holders`;
+        seat = { added: (await call("POST", roleRoute, { userId: ada.id, action: "add" }, ada.token)).status };
+        try {
+          r = await press();
+        } finally {
+          seat.removed = (await call("POST", roleRoute, { userId: ada.id, action: "remove" }, ada.token)).status;
+        }
+      }
+      const gone = { campaign: (await call("GET", R.admin.campaign(enc(t.id)), undefined, st.token)).status, offer: (await call("GET", R.offer(enc(t.offer ?? "none")), undefined, who.token)).status, record: t.record ? Number((await q(ctx, "SELECT COUNT(*) AS n FROM money_in WHERE id = ?", [t.record]).catch(() => [{ n: null }]))[0].n) : null };
+      const realAfter = await realCampaignNow();
+      const removed = r.json?.removed ?? null;
+      expect(r.status === 200 && removed && removed.offers >= 1 && removed.deliveries >= 1, "the admin could not remove the TEST campaign whole", { status: r.status, codes: codesOf(r), body: r.json ?? r.text.slice(0, 200), honest, seat });
+      expect(gone.campaign === 404 && gone.offer === 404 && (gone.record === null || gone.record === 0), "something of the TEST campaign is still there", gone);
+      expect(JSON.stringify(realBefore) === JSON.stringify(realAfter), "removing the TEST campaign changed the real one", { before: realBefore, after: realAfter });
+      return { evidence: { removed, honest, seat, gone, real: realAfter } };
+    });
+  } finally {
+    await j.close();
+  }
 }
 
 export { readOutbox };

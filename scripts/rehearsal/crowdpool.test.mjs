@@ -544,6 +544,19 @@ test("K44 b and K41 b: a figure under one unit keeps its cents, and a move insid
   assert.equal(namesTheMove({ text: "- Your tractor: $7,999 to $7,999" }, "tractor", 799_999, 799_950, "USD"), false, "whole units would hide the move");
 });
 
+test("K46 b: a TEST letter starts its subject with the prefix and opens with the test line, in either language", async () => {
+  const { isTestLetter, hasTestPrefix, TEST_LETTER } = await import("./crowdpool-walk.mjs");
+  const en = { subject: "TEST: Your offer is received: Rehearsal TEST campaign", text: `${TEST_LETTER.en.line}\n\nHello Rio,\n\nThank you.` };
+  const es = { subject: "PRUEBA: Recibimos su oferta", text: `${TEST_LETTER.es.line}\n\nHola Rio,` };
+  assert.equal(isTestLetter(en), true);
+  assert.equal(isTestLetter(es), true);
+  assert.equal(isTestLetter({ subject: "TEST: Your offer", text: "Hello Rio,\n\nThank you." }), false, "the prefix without the opening line");
+  assert.equal(isTestLetter({ subject: "Your offer: Rehearsal TEST campaign", text: `${TEST_LETTER.en.line}` }), false, "the line without the prefix");
+  assert.equal(isTestLetter({ subject: "TEST: Your offer", text: "", html: `<p>${TEST_LETTER.en.line}</p><p>Hello</p>` }), true, "read from the HTML when there is no text part");
+  assert.equal(hasTestPrefix({ subject: "Your offer is confirmed: Rehearsal crowdpool (TEST DATA)" }), false, "a real campaign whose title says TEST DATA");
+  assert.equal(hasTestPrefix({ subject: "PRUEBA: Su oferta" }), true);
+});
+
 test("K36 a raises a minimum one whole unit past what the accepted offer brings, and says nothing without a check", async () => {
   const { minimumAbove } = await import("./crowdpool-walk.mjs");
   assert.equal(minimumAbove({ valueMinor: 22_591_300, heldMinor: 900_000 }), 23_491_400);
