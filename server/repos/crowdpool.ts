@@ -52,7 +52,7 @@ import {
   testMarkChange,
 } from "../../shared/crowdpool";
 import { canonicalJson } from "../../shared/canonicalJson";
-import { readConfigDocument, writeConfigDocument } from "./appConfigDocs";
+import { writeConfigDocument } from "./appConfigDocs";
 
 export type Db = Pool | PoolConnection;
 
@@ -420,7 +420,10 @@ export function testMarkKey(campaignId: string): string {
  * `settings.test`, which the contract's `isTestCampaign(settings)` (v1.2.14) and lanes FLOW and ECON read.
  */
 export async function readTestMark(db: Db, campaignId: string): Promise<boolean> {
-  return (await readConfigDocument(db as Pool, testMarkKey(campaignId))) !== null;
+  // Any row under the key marks the campaign, whatever its value holds (SPEC's edge): only this platform writes it,
+  // and a TEST mark must never read as real, so a row whose value is not a JSON object still marks it (fail closed).
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `config_key` FROM `app_config` WHERE `config_key` = ? LIMIT 1", [testMarkKey(campaignId)]);
+  return rows.length > 0;
 }
 
 /** How setting or clearing the mark ended. */

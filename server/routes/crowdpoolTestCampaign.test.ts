@@ -65,6 +65,7 @@ const { TEST_MARK_VOTE_PATH } = await import("../../shared/crowdpool");
 interface StandIn {
   campaign?: { id: string; shared: number } | null;
   marked?: boolean;
+  markValue?: unknown;
   offers?: number;
   offerIds?: string[];
   deliveryIds?: string[];
@@ -90,7 +91,8 @@ function standIn(o: StandIn) {
       // The campaign row, with or without a lock, so a control that drops a lock fails on the order, never on a throw.
       if (/FROM `crowdpool_campaigns` WHERE `id` = \?( FOR UPDATE| LOCK IN SHARE MODE)?$/.test(q)) return [o.campaign === null ? [] : [o.campaign ?? { id: "cp-1", slug: "trial", title: "A trial", status: "open", shared: 0, mode: "seats", currency: "EUR" }], []];
       if (/^SELECT .* FROM `crowdpool_(lot_categories|lots|value_guides|approvals)` WHERE `campaign_id` = \?/.test(q)) return [[], []];
-      if (/^SELECT value FROM app_config WHERE config_key = \?$/.test(q)) return [o.marked ? [{ value: JSON.stringify({ campaignId: "cp-1" }) }] : [], []];
+      // The mark's row, read either by its value or by its presence; `markValue` is what the row holds when marked.
+      if (/FROM `?app_config`? WHERE `?config_key`? = \?/.test(q) && /^SELECT/.test(q)) return [o.marked ? [{ config_key: "crowdpool-test-campaign:cp-1", value: o.markValue ?? JSON.stringify({ campaignId: "cp-1" }) }] : [], []];
       if (/COUNT\(\*\) AS `n` FROM `crowdpool_offers`/.test(q)) return [[{ n: o.offers ?? 0 }], []];
       if (/FROM `crowdpool_deliveries` d JOIN/.test(q)) return [[{ n: o.issuedDeliveries ?? 0 }], []];
       if (/COUNT\(\*\) AS `n` FROM `crowdpool_token_carry`/.test(q)) return [[{ n: o.carry ?? 0 }], []];
@@ -147,6 +149,11 @@ describe("K46: the mark is set only while the campaign holds no offer, under its
     expect([marked!.test, (marked!.settings as any).test]).toEqual([true, true]);
     const plain = await store.campaignById(standIn({}).conn, "cp-1");
     expect([plain!.test, (plain!.settings as any).test]).toEqual([false, false]);
+  });
+
+  it("any row under the mark's key marks the campaign, even one whose value is not a JSON object (fail closed)", async () => {
+    for (const markValue of ["not json", "[]", 7, "null"]) expect(await store.readTestMark(standIn({ marked: true, markValue }).conn, "cp-1"), String(markValue)).toBe(true);
+    expect(await store.readTestMark(standIn({}).conn, "cp-1")).toBe(false);
   });
 
   it("the mark is read from the table every time, never from a copy kept between reads", async () => {
