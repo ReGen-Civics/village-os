@@ -477,9 +477,22 @@ export async function campaignReachedLedger(db: Db, campaignId: string): Promise
   return what;
 }
 
+/**
+ * K46 (e): what one lane removes of a TEST campaign, called INSIDE ENGINE's removal transaction on its connection,
+ * after the campaign row's exclusive lock (lock order: the campaign, then each lane's rows, then ENGINE's offers and
+ * what is under them), so the removal is one atomic act across the lanes. `reachedLedger` names what of the lane's
+ * reached a ledger (empty when nothing did); `remove` is called only once ENGINE and every lane answered empty, and
+ * answers what it removed, by name. Lane FLOW (letters, jobs, lease postings) and lane ECON (money_in records) implement
+ * it; deliveries, lot leases and the token carry are ENGINE's tables and ENGINE removes them.
+ */
+export interface TestCampaignSeam {
+  reachedLedger(conn: PoolConnection, campaignId: string, offerIds: readonly string[]): Promise<string[]>;
+  remove(conn: PoolConnection, campaignId: string, offerIds: readonly string[]): Promise<Record<string, number>>;
+}
+
 /** How a removal ended: what it removed, or why it removed nothing. */
 export type TestRemoval =
-  | { outcome: "removed"; offers: number; lots: number; deliveries: number }
+  | { outcome: "removed"; offers: number; lots: number; deliveries: number; lanes: Record<string, number> }
   | { outcome: "not-test" }
   | { outcome: "reached"; what: string[] }
   | { outcome: "no-campaign" };
@@ -501,22 +514,25 @@ const CAMPAIGN_TABLES = [
 ] as const;
 
 /**
- * K46 (e): removes a TEST campaign whole from ENGINE's tables in one transaction: its offers and everything under them
- * (holders, parts, history, deliveries, leases), its lots, categories, guides, needs, interest, agreements,
- * acknowledgements, approvals and updates, the campaign row, and last its mark. Under the campaign row's exclusive lock,
- * which every offer's making and every settings write take too. Refused, and nothing removed, when the campaign is not
- * marked TEST or anything of it reached a ledger (`campaignReachedLedger`, read again under the lock). The route asks
- * lanes FLOW and ECON to remove theirs first, through its seams.
+ * K46 (e): removes a TEST campaign whole, in ONE transaction, under the campaign row's exclusive lock (which every
+ * offer's making and every settings write take too): first ENGINE and then every lane's seam is asked what of it reached
+ * a ledger, and on any answer nothing is removed; then each lane removes its own (`TestCampaignSeam.remove`, on this
+ * connection), and ENGINE its offers and everything under them (holders, parts, history, deliveries, leases), its lots,
+ * categories, guides, needs, interest, agreements, acknowledgements, approvals and updates, the campaign row, and last its
+ * mark. A lane that throws rolls the whole removal back. Refused, and nothing removed, when the campaign is not marked.
  */
-export async function removeTestCampaign(pool: Pool, campaignId: string): Promise<TestRemoval> {
+export async function removeTestCampaign(pool: Pool, campaignId: string, lanes: readonly TestCampaignSeam[] = []): Promise<TestRemoval> {
   return inTransaction(pool, async (conn) => {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
     if (!rows[0]) return { outcome: "no-campaign" as const };
     if (!(await isTestCampaign(conn, campaignId))) return { outcome: "not-test" as const };
-    const what = await campaignReachedLedger(conn, campaignId);
-    if (what.length > 0) return { outcome: "reached" as const, what };
     const [offerRows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = ?", [campaignId]);
     const offerIds = offerRows.map((o) => String(o.id));
+    const what = await campaignReachedLedger(conn, campaignId);
+    for (const lane of lanes) what.push(...(await lane.reachedLedger(conn, campaignId, offerIds)));
+    if (what.length > 0) return { outcome: "reached" as const, what };
+    const removedByLanes: Record<string, number> = {};
+    for (const lane of lanes) Object.assign(removedByLanes, await lane.remove(conn, campaignId, offerIds));
     let deliveries = 0;
     if (offerIds.length > 0) {
       for (const t of OFFER_CHILD_TABLES) {
@@ -532,7 +548,7 @@ export async function removeTestCampaign(pool: Pool, campaignId: string): Promis
     }
     await conn.query("DELETE FROM `crowdpool_campaigns` WHERE `id` = ?", [campaignId]);
     await conn.query("DELETE FROM `app_config` WHERE `config_key` = ?", [testMarkKey(campaignId)]);
-    return { outcome: "removed" as const, offers: offers.affectedRows, lots, deliveries };
+    return { outcome: "removed" as const, offers: offers.affectedRows, lots, deliveries, lanes: removedByLanes };
   });
 }
 

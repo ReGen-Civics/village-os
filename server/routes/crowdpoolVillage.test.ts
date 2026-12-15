@@ -237,8 +237,8 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       userById: async (id: string) => USERS[id] ?? null,
       liveHoldersOf: async () => Array.from(holders),
       testCampaignSeams: {
-        flow: { reachedLedger: async () => (seamLog.push("flow.reachedLedger"), []), remove: async (_c, ids) => (seamLog.push(`flow.remove:${ids.length}`), { letters: 0, jobs: 0 }) },
-        econ: { reachedLedger: async () => (seamLog.push("econ.reachedLedger"), []), remove: async (_c, ids) => (seamLog.push(`econ.remove:${ids.length}`), { moneyIn: 0 }) },
+        flow: { reachedLedger: async () => (seamLog.push("flow.reachedLedger"), []), remove: async (_conn, _c, ids) => (seamLog.push(`flow.remove:${ids.length}`), { letters: 0, jobs: 0 }) },
+        econ: { reachedLedger: async () => (seamLog.push("econ.reachedLedger"), []), remove: async (_conn, _c, ids) => (seamLog.push(`econ.remove:${ids.length}`), { moneyIn: 0 }) },
       },
       guardCapability: async (req: any, res: any, cap: string) => {
         markAdminGate(req);

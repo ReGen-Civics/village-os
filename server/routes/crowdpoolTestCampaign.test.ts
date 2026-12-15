@@ -15,8 +15,8 @@ const mem = vi.hoisted(() => ({
   offers: [] as Array<{ offer: { id: string } }>,
   mark: "set" as string,
   share: "ok" as string,
-  removal: { outcome: "removed", offers: 2, lots: 3, deliveries: 4 } as any,
-  engineReached: [] as string[],
+  removal: { outcome: "removed", offers: 2, lots: 3, deliveries: 4, lanes: {} } as any,
+  lanesHanded: [] as unknown[],
   calls: [] as string[],
 }));
 
@@ -30,8 +30,7 @@ vi.mock("../repos/crowdpool", async (importOriginal) => {
     insertCampaign: async () => (mem.calls.push("insertCampaign"), "cp-new"),
     setTestMark: async (_p: unknown, id: string, test: boolean) => (mem.calls.push(`setTestMark:${id}:${test}`), mem.mark),
     shareCampaignIf: async (_p: unknown, id: string, shared: boolean) => (mem.calls.push(`share:${id}:${shared}`), mem.share),
-    campaignReachedLedger: async () => (mem.calls.push("engine.reachedLedger"), mem.engineReached),
-    removeTestCampaign: async (_p: unknown, id: string) => (mem.calls.push(`engine.remove:${id}`), mem.removal),
+    removeTestCampaign: async (_p: unknown, id: string, lanes: unknown[]) => (mem.calls.push(`removeTestCampaign:${id}`), (mem.lanesHanded = lanes), mem.removal),
   };
 });
 vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
@@ -169,9 +168,41 @@ describe("K46 (e): the store removes a TEST campaign whole, or nothing", () => {
     for (const s of [plain, issued]) expect(s.said.some((q) => /^DELETE/.test(q))).toBe(false);
   });
 
+  it("asks ENGINE and then every lane inside the one transaction, on its connection, and removes nothing when one names a ledger", async () => {
+    const log: string[] = [];
+    // Each lane records whether it was handed the connection of the transaction it runs in (`own`).
+    const lane = (own: () => unknown, name: string, reached: string[], removed: Record<string, number>) => ({
+      reachedLedger: async (conn: unknown, id: string, ids: readonly string[]) => (log.push(`${name}.reachedLedger:${conn === own()}:${id}:${ids.join(",")}`), reached),
+      remove: async (conn: unknown) => (log.push(`${name}.remove:${conn === own()}`), removed),
+    });
+    const s = standIn({ marked: true, offerIds: ["co-1"] });
+    const refused = await store.removeTestCampaign(s.pool, "cp-1", [lane(() => s.conn, "flow", ["crowdpool_lot_leases.posted"], {}), lane(() => s.conn, "econ", ["money_in.issued"], {})]);
+    expect(refused).toEqual({ outcome: "reached", what: ["crowdpool_lot_leases.posted", "money_in.issued"] });
+    expect(log).toEqual(["flow.reachedLedger:true:cp-1:co-1", "econ.reachedLedger:true:cp-1:co-1"]);
+    expect(s.said.some((q) => /^DELETE/.test(q))).toBe(false);
+    // Nothing named: each lane removes its own on the same connection, before ENGINE's rows, and the counts come back.
+    log.length = 0;
+    const t = standIn({ marked: true, offerIds: ["co-1"] });
+    const done = await store.removeTestCampaign(t.pool, "cp-1", [lane(() => t.conn, "flow", [], { letters: 5, jobs: 1 }), lane(() => t.conn, "econ", [], { moneyIn: 2 })]);
+    expect(done).toMatchObject({ outcome: "removed", lanes: { letters: 5, jobs: 1, moneyIn: 2 } });
+    expect(log).toEqual(["flow.reachedLedger:true:cp-1:co-1", "econ.reachedLedger:true:cp-1:co-1", "flow.remove:true", "econ.remove:true"]);
+    // The lanes remove before ENGINE's own rows, inside the transaction.
+    const order = shape(t.said);
+    expect(order.indexOf("DELETE crowdpool_offer_holders")).toBeGreaterThan(0);
+    expect(order.at(-1)).toBe("COMMIT");
+  });
+
+  it("a lane that throws rolls the whole removal back", async () => {
+    const s = standIn({ marked: true, offerIds: ["co-1"] });
+    const broken = { reachedLedger: async () => [], remove: async () => Promise.reject(new Error("the lane is down")) };
+    await expect(store.removeTestCampaign(s.pool, "cp-1", [broken])).rejects.toThrow("the lane is down");
+    expect(s.said.at(-1)).toBe("ROLLBACK");
+    expect(s.said).not.toContain("COMMIT");
+  });
+
   it("removes the offers' rows first, then the campaign's, the campaign row, and the mark last, under the row's lock", async () => {
     const s = standIn({ marked: true, offerIds: ["co-1", "co-2"] });
-    expect(await store.removeTestCampaign(s.pool, "cp-1")).toEqual({ outcome: "removed", offers: 1, lots: 3, deliveries: 4 });
+    expect(await store.removeTestCampaign(s.pool, "cp-1")).toEqual({ outcome: "removed", offers: 1, lots: 3, deliveries: 4, lanes: {} });
     const order = shape(s.said);
     expect(order[0]).toBe("SELECT crowdpool_campaigns X");
     const deletes = order.filter((q) => q.startsWith("DELETE"));
@@ -232,11 +263,7 @@ async function call(method: string, path: string, body: unknown = {}) {
   await r.h({ user: { id: "u-admin" }, params, body, query: {}, headers: {} }, res);
   return out;
 }
-const seamCalls: string[] = [];
-const seam = (lane: string, reached: string[], removed: Record<string, number>) => ({
-  reachedLedger: async () => (seamCalls.push(`${lane}.reachedLedger`), reached),
-  remove: async () => (seamCalls.push(`${lane}.remove`), removed),
-});
+const seam = (lane: string) => ({ lane, reachedLedger: async () => [], remove: async () => ({}) });
 let seams: any = {};
 registerAdmin(app, {
   getPool: () => ({}) as any,
@@ -269,14 +296,13 @@ beforeEach(() => {
   mem.offers = [{ offer: { id: "co-1" } }, { offer: { id: "co-2" } }];
   mem.mark = "set";
   mem.share = "ok";
-  mem.removal = { outcome: "removed", offers: 2, lots: 3, deliveries: 4 };
-  mem.engineReached = [];
+  mem.removal = { outcome: "removed", offers: 2, lots: 3, deliveries: 4, lanes: { letters: 5, jobs: 1, moneyIn: 2 } };
+  mem.lanesHanded = [];
   mem.calls.length = 0;
   asked.length = 0;
   refuse = null;
-  seamCalls.length = 0;
   events.length = 0;
-  seams = { flow: seam("flow", [], { letters: 5, jobs: 1 }), econ: seam("econ", [], { moneyIn: 2 }) };
+  seams = { flow: seam("flow"), econ: seam("econ") };
 });
 
 describe("K46 through the steward's routes: the mark and the hub", () => {
@@ -328,36 +354,28 @@ describe("K46 (e) through the route: an admin removes a TEST campaign whole", ()
     mem.campaign = { ...CAMPAIGN };
     expect((await call("POST", REMOVE, { confirm: "Trial" })).body).toEqual({ error: "CONFIRM_MISMATCH" });
     expect((await call("POST", REMOVE, {})).body).toEqual({ error: "CONFIRM_MISMATCH" });
-    expect([...seamCalls, ...mem.calls]).toEqual([]);
+    expect(mem.calls).toEqual([]);
   });
 
   it("refuses, never half done, while a lane's seam is not wired", async () => {
     seams = { flow: seams.flow };
     const r = await call("POST", REMOVE, { confirm: "trial" });
     expect([r.status, r.body]).toEqual([409, { error: "TEST_REMOVAL_UNWIRED", lanes: ["econ"] }]);
-    expect([...seamCalls, ...mem.calls]).toEqual([]);
+    expect(mem.calls).toEqual([]);
   });
 
-  it("refuses with what reached a ledger, from any lane, after asking every lane and before removing anything", async () => {
-    mem.engineReached = ["crowdpool_deliveries.issued"];
-    seams = { flow: seam("flow", [], {}), econ: seam("econ", ["money_in.issued"], {}) };
+  it("hands the store FLOW's and then ECON's seam, for one transaction, and answers what reached a ledger", async () => {
+    mem.removal = { outcome: "reached", what: ["crowdpool_deliveries.issued", "money_in.issued"] };
     const r = await call("POST", REMOVE, { confirm: "trial" });
     expect([r.status, r.body]).toEqual([409, { error: "TEST_REACHED_LEDGER", what: ["crowdpool_deliveries.issued", "money_in.issued"] }]);
-    expect(seamCalls).toEqual(["flow.reachedLedger", "econ.reachedLedger"]);
-    expect(mem.calls).toEqual(["engine.reachedLedger"]);
+    expect(mem.calls).toEqual(["removeTestCampaign:cp-1"]);
+    expect((mem.lanesHanded as any[]).map((l) => l.lane)).toEqual(["flow", "econ"]);
+    expect(events).toEqual([]);
   });
 
-  it("removes: every lane asked first, then FLOW's and ECON's removed, then ENGINE's, answering the counts and telling", async () => {
+  it("removes: answers the counts, ENGINE's and the lanes', and tells", async () => {
     const r = await call("POST", REMOVE, { confirm: "trial" });
     expect([r.status, r.body]).toEqual([200, { ok: true, removed: { offers: 2, lots: 3, deliveries: 4, letters: 5, jobs: 1, moneyIn: 2 } }]);
-    expect(seamCalls).toEqual(["flow.reachedLedger", "econ.reachedLedger", "flow.remove", "econ.remove"]);
-    expect(mem.calls).toEqual(["engine.reachedLedger", "engine.remove:cp-1"]);
     expect(events).toEqual([{ kind: "test-campaign-removed", campaignId: "cp-1", slug: "trial", by: "u-admin", removed: r.body.removed }]);
-  });
-
-  it("answers the store's own refusal when the campaign changed under its lock", async () => {
-    mem.removal = { outcome: "reached", what: ["crowdpool_token_carry"] };
-    expect((await call("POST", REMOVE, { confirm: "trial" })).body).toEqual({ error: "TEST_REACHED_LEDGER", what: ["crowdpool_token_carry"] });
-    expect(events).toEqual([]);
   });
 });

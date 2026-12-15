@@ -112,11 +112,12 @@ once an offer exists either change answers 409 `TEST_MARK_LOCKED`. A TEST campai
 reads and the member's (the campaign page, the list, the maker's and the holder's views) carry `test: true` for the
 banner. `POST /api/admin/crowdpool/campaigns/:id/remove-test` with `{ confirm: "<slug>" }` (`crowdpool.manage` and
 the admin's `operator.recover`) removes it whole: refused unless it is marked (`NOT_A_TEST_CAMPAIGN`), the slug typed
-back (`CONFIRM_MISMATCH`), and lanes FLOW's and ECON's seams wired (`TEST_REMOVAL_UNWIRED`); every lane is asked what
-of it reached a ledger before anything is removed (`TEST_REACHED_LEDGER` with `what`: ENGINE's issued deliveries and
-token carry, FLOW's and ECON's own); then FLOW and ECON remove theirs (`TestCampaignSeam.remove`) and ENGINE its own in
-one transaction under the campaign row's lock (`removeTestCampaign`: offers and everything under them, lots,
-categories, guides, needs, interest, agreements, acknowledgements, approvals, updates, the campaign, the mark last).
+back (`CONFIRM_MISMATCH`), and lanes FLOW's and ECON's seams wired (`TEST_REMOVAL_UNWIRED`). Then it is ONE
+transaction under the campaign row's lock (`removeTestCampaign`): ENGINE and then each lane's seam, on that same
+connection, say what of it reached a ledger (`TEST_REACHED_LEDGER` with `what`: ENGINE's issued deliveries and token
+carry, FLOW's and ECON's own), and on any answer nothing is removed; then each lane removes its own
+(`TestCampaignSeam.remove`), and ENGINE its offers and everything under them, lots, categories, guides, needs, interest,
+agreements, acknowledgements, approvals, updates, the campaign, the mark last. A lane that throws rolls it all back.
 The answer counts `{ offers, lots, deliveries, letters, jobs, moneyIn }`, and `test-campaign-removed` is told.
 
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it

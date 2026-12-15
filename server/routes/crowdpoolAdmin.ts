@@ -115,7 +115,6 @@ import {
   replaceLotTable,
   replaceNeeds,
   replaceValueGuides,
-  campaignReachedLedger,
   removeTestCampaign,
   setTestMark,
   shareCampaignIf,
@@ -170,7 +169,7 @@ export interface CrowdpoolAdminDeps {
   /** A member's account, for the names the room shows beside each person (admin only). Absent: no account names. */
   userById?(id: string): Promise<any | null>;
   /** K46 (e): lanes FLOW's and ECON's removal seams, injected at composition. A missing one refuses the removal. */
-  testCampaignSeams?: Partial<Record<TestRemovalLane, TestCampaignSeam>>;
+  testCampaignSeams?: Partial<Record<TestRemovalLane, import("../repos/crowdpool").TestCampaignSeam>>;
   today(): string;
   now(): Date;
 }
@@ -366,16 +365,8 @@ function campaignSummary(c: CampaignRecord) {
   };
 }
 
-/**
- * K46 (e): what one lane removes of a TEST campaign, through the seam the removal route calls (lane FLOW: its letters
- * waiting and its jobs; lane ECON: its money_in records). `reachedLedger` names what of the campaign reached a ledger
- * (empty when nothing did); `remove` is called only once every lane answered empty, and answers what it removed, by
- * name (FLOW: `letters`, `jobs`; ECON: `moneyIn`).
- */
-export interface TestCampaignSeam {
-  reachedLedger(campaignId: string, offerIds: readonly string[]): Promise<string[]>;
-  remove(campaignId: string, offerIds: readonly string[]): Promise<Record<string, number>>;
-}
+/** K46 (e): a lane's removal seam (the store's type: it runs inside ENGINE's removal transaction). */
+export type { TestCampaignSeam } from "../repos/crowdpool";
 
 /** K46 (e): the lanes whose seams the removal needs. A removal with any of them missing is refused, never half done. */
 export const TEST_REMOVAL_LANES = ["flow", "econ"] as const;
@@ -1118,17 +1109,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const seams = deps.testCampaignSeams ?? {};
     const unwired = TEST_REMOVAL_LANES.filter((lane) => !seams[lane]);
     if (unwired.length > 0) return no(res, 409, "TEST_REMOVAL_UNWIRED", { lanes: unwired });
-    const offerIds = (await offersOfCampaign(pool(), c.id, { withDrafts: true })).map((o) => o.offer.id);
-    const what = [...(await campaignReachedLedger(pool(), c.id))];
-    for (const lane of TEST_REMOVAL_LANES) what.push(...(await seams[lane]!.reachedLedger(c.id, offerIds)));
-    if (what.length > 0) return no(res, 409, "TEST_REACHED_LEDGER", { what });
-    const removedBy: Record<string, number> = {};
-    for (const lane of TEST_REMOVAL_LANES) Object.assign(removedBy, await seams[lane]!.remove(c.id, offerIds));
-    const done = await removeTestCampaign(pool(), c.id);
+    // One transaction for every lane: asked in order (ENGINE, FLOW, ECON), removed only if none reached a ledger.
+    const done = await removeTestCampaign(pool(), c.id, TEST_REMOVAL_LANES.map((lane) => seams[lane]!));
     if (done.outcome === "not-test") return no(res, 409, "NOT_A_TEST_CAMPAIGN");
     if (done.outcome === "reached") return no(res, 409, "TEST_REACHED_LEDGER", { what: done.what });
     if (done.outcome === "no-campaign") return no(res, 404, "NO_CAMPAIGN");
-    const removed = { offers: done.offers, lots: done.lots, deliveries: done.deliveries, letters: removedBy.letters ?? 0, jobs: removedBy.jobs ?? 0, moneyIn: removedBy.moneyIn ?? 0 };
+    const removed = { offers: done.offers, lots: done.lots, deliveries: done.deliveries, letters: done.lanes.letters ?? 0, jobs: done.lanes.jobs ?? 0, moneyIn: done.lanes.moneyIn ?? 0 };
     await emitCrowdpoolEvent({ kind: "test-campaign-removed", campaignId: c.id, slug: c.slug, by: await actorId(req), removed });
     res.json({ ok: true, removed });
   });
