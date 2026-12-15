@@ -42,6 +42,7 @@ import {
   isEngineBoard,
   isProfile,
   isRoleMarks,
+  isTestCampaign,
   isVariables,
   roomReadOf,
   type BoardRead,
@@ -78,6 +79,8 @@ export interface PartProps {
   reload: () => void;
   /** Open another part, at a field or card when named. */
   go: (part: PartKey, anchor?: string) => void;
+  /** K46: after an admin removed this test campaign, back to the campaign list. */
+  onRemoved?: () => void;
 }
 
 /** The old admin page for the module's second mode: the hub campaigns this village reads (C1). */
@@ -160,14 +163,26 @@ function Campaigns({ token, params }: { token: string; params: Readonly<Record<s
   const { t } = useLingui();
   const [list, again] = useGot(CROWDPOOL_ROUTES.campaigns, token, isCampaignList);
   const [chosen, setChosen] = useState<string | null>(params.id ?? null);
+  const [removed, setRemoved] = useState(false);
   // K43: a reader the room refuses may still hold the second key's power; FLOW's read says whether anything waits for them.
   if (list.phase === "refused") return <SecondKeyDoor token={token} refused={<NotReady got={list} what={t({ message: "The campaigns", context: "the Store, Crowdpool: what is being read" })} again={again} />} />;
   if (list.phase !== "ready") return <NotReady got={list} what={t({ message: "The campaigns", context: "the Store, Crowdpool: what is being read" })} again={again} />;
   const campaigns = list.body.campaigns;
-  if (campaigns.length === 0) return <StartCampaign token={token} onStarted={again} />;
+  const gone = removed ? (
+    <p className="text-sm text-foreground" role="status" data-crowdpool-test-removed="">
+      {t({ message: "The test campaign and everything in it were removed.", context: "the Store, Crowdpool: after a test campaign was removed (K46)" })}
+    </p>
+  ) : null;
+  const afterRemoval = () => {
+    setRemoved(true);
+    setChosen(null);
+    again();
+  };
+  if (campaigns.length === 0) return <div className="space-y-4">{gone}<StartCampaign token={token} onStarted={again} /></div>;
   const current: CampaignSummary = campaigns.find((c) => c.id === chosen) ?? campaigns[0]!;
   return (
     <div className="space-y-6">
+      {gone}
       {campaigns.length > 1 ? (
         <label className="block max-w-md space-y-1">
           <span className={LABEL}>{t({ message: "Campaign", context: "the Store, Crowdpool: choosing which campaign to run" })}</span>
@@ -178,7 +193,7 @@ function Campaigns({ token, params }: { token: string; params: Readonly<Record<s
           </select>
         </label>
       ) : null}
-      <Board key={current.id} token={token} campaignId={current.id} firstPart={partOf(params.part)} />
+      <Board key={current.id} token={token} campaignId={current.id} firstPart={partOf(params.part)} onRemoved={afterRemoval} />
     </div>
   );
 }
@@ -187,7 +202,7 @@ function Campaigns({ token, params }: { token: string; params: Readonly<Record<s
  * The reads the room computes from: the campaign and the board (both required), and beside them the deliveries, who
  * is reading, the dials and the legal switch, each of which may not be served yet and then reads as unknown.
  */
-function Board({ token, campaignId, firstPart }: { token: string; campaignId: string; firstPart: PartKey | null }) {
+function Board({ token, campaignId, firstPart, onRemoved }: { token: string; campaignId: string; firstPart: PartKey | null; onRemoved?: () => void }) {
   const { t } = useLingui();
   const [read, again1] = useGot(CROWDPOOL_ROUTES.campaign(campaignId), token, isCampaignRead);
   const [board, again2] = useGot(CROWDPOOL_ROUTES.board(campaignId), token, isEngineBoard);
@@ -229,11 +244,11 @@ function Board({ token, campaignId, firstPart }: { token: string; campaignId: st
   if (read.phase !== "ready") return <NotReady got={read} what={t({ message: "The campaign", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
   if (board.phase !== "ready") return <NotReady got={board} what={t({ message: "The offers", context: "the Store, Crowdpool: what is being read" })} again={reload} />;
   if (!room) return null;
-  return <BoardReady token={token} board={room} reload={reload} firstPart={firstPart} />;
+  return <BoardReady token={token} board={room} reload={reload} firstPart={firstPart} onRemoved={onRemoved} />;
 }
 
 /** The room on one board read. Exported for the tests, which hand it a read directly. */
-export function BoardReady({ token, board, reload, firstPart = null }: { token: string; board: BoardRead; reload: () => void; firstPart?: PartKey | null }) {
+export function BoardReady({ token, board, reload, firstPart = null, onRemoved }: { token: string; board: BoardRead; reload: () => void; firstPart?: PartKey | null; onRemoved?: () => void }) {
   const fig = useMemo(() => boardFigures(board), [board]);
   const w = useCrowdpoolWords(board.settings.currency);
   const { t } = useLingui();
@@ -254,10 +269,12 @@ export function BoardReady({ token, board, reload, firstPart = null }: { token: 
     chase: t({ message: "Chase lists", context: "the Store, Crowdpool: a part of the room" }),
     share: t({ message: "Updates and sharing", context: "the Store, Crowdpool: a part of the room" }),
   };
-  const props: PartProps = { token, board, fig, w, reload, go };
+  const props: PartProps = { token, board, fig, w, reload, go, onRemoved };
+  const test = isTestCampaign(board.settings);
   const place = zonePlace(board.campaign.timeZone);
   return (
-    <div className="space-y-6" data-crowdpool-board="">
+    <div className="space-y-6" data-crowdpool-board="" data-crowdpool-test={test ? "yes" : undefined}>
+      {test ? <TestBanner /> : null}
       <section className="space-y-2" aria-labelledby="cp-campaign-h">
         <div className="flex flex-wrap items-center gap-2">
           <h3 id="cp-campaign-h" className="font-display text-xl text-card-foreground">{board.campaign.title}</h3>
@@ -515,5 +532,37 @@ function ChasePart({ board, fig, w, go }: PartProps) {
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * K46 (a): the word's size, from its length, so it stays whole once turned (MEMBER's `testBannerFontSize`, copied: the
+ * member pages and the room write the banner alike). "TEST" is min(30vw, 16rem); "PRUEBA" min(22vw, 16rem). PURE.
+ */
+export function testBannerFontSize(word: string): string {
+  const letters = Math.max(1, Array.from(word).length);
+  return `min(${Math.min(Math.floor(95 / (0.62 * letters + 0.5)), 30)}vw, 16rem)`;
+}
+
+/**
+ * K46 (a): the diagonal TEST banner across the centre of a test campaign's room, as MEMBER draws it on the member pages
+ * (`TestBanner.tsx`, copied): fixed to the screen and centred, ON TOP of the content and translucent, so an opaque card
+ * never hides it, and taking no press (`pointer-events-none`: a press reaches whatever is under it). It sits under the
+ * site's header and any dialog (z-40). Screen readers read one line instead of the word.
+ */
+function TestBanner() {
+  const { t } = useLingui();
+  const word = t({ message: "TEST", context: "the Store, Crowdpool: the banner across a test campaign (K46); PRUEBA in Spanish" });
+  return (
+    <>
+      <p className="sr-only" data-crowdpool-test-line="">
+        {t({ message: "This is a test campaign.", context: "the Store, Crowdpool: a test campaign, read aloud once (K46, MEMBER's words)" })}
+      </p>
+      <div aria-hidden="true" data-crowdpool-test-banner="" className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center overflow-hidden select-none">
+        <span className="font-display font-bold leading-none text-notice" style={{ fontWeight: 800, transform: "rotate(-30deg)", opacity: 0.3, whiteSpace: "nowrap", fontSize: testBannerFontSize(word) }}>
+          {word}
+        </span>
+      </div>
+    </>
   );
 }

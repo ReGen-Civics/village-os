@@ -88,6 +88,12 @@ msgid "the lot is unconfirmed, missing, or in another category"
 msgstr "el lote no está confirmado, no existe o es de otra categoría"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: the test mark, locked on (K46)"
+msgid "It holds offers, so it stays a test campaign."
+msgstr "Tiene ofertas, así que sigue siendo una campaña de prueba."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 msgctxt "the Store, Crowdpool: what posting an update does"
 msgid "Posts the update on the campaign page, with its date. It stays there for everyone who reads the page."
@@ -623,6 +629,18 @@ msgid "Value target"
 msgstr "Meta de valor"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: who removing a test campaign tells (K46)"
+msgid "The room tells nobody."
+msgstr "La sala no avisa a nadie."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: a heading (K46)"
+msgid "Remove this test campaign and everything in it"
+msgstr "Quitar esta campaña de prueba y todo lo que contiene"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a money-in act refused (ECON)"
 msgid "Something in the press could not be read: a write-off's first press needs a note, and a restated value must sit within the village's band."
@@ -687,6 +705,12 @@ msgstr "Registrar que las aprobaciones están en regla"
 msgctxt "the Store, Crowdpool: where a lot came from"
 msgid "drafted by the founder's agent"
 msgstr "borrador del agente de quien funda"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, the removal's confirmation (K46)"
+msgid "The name typed does not match the campaign's, so nothing was removed."
+msgstr "El nombre escrito no coincide con el de la campaña, así que no se quitó nada."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -843,6 +867,12 @@ msgstr "Un valor de esta oferta cambió después de leerla, así que ese sí se 
 msgctxt "the Store, Crowdpool: why a lot lease is not recorded (R19)"
 msgid "Another press holds this lot's place right now. Nothing was written; record it again in a moment."
 msgstr "Otra acción tiene ahora el lugar de este lote. No se escribió nada; regístrelo de nuevo en un momento."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolRoom.tsx
+msgctxt "the Store, Crowdpool: after a test campaign was removed (K46)"
+msgid "The test campaign and everything in it were removed."
+msgstr "La campaña de prueba y todo lo que contenía se quitaron."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
@@ -1079,6 +1109,18 @@ msgid "A person"
 msgstr "Una persona"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)"
+msgid "a part of a unit left over from an issue"
+msgstr "una parte de una unidad que sobró de una emisión"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, the test mark and the hub (K46)"
+msgid "A test campaign is never shared to the hub, and a shared campaign cannot become a test."
+msgstr "Una campaña de prueba nunca se comparte en el hub, y una campaña compartida no puede volverse una prueba."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
 msgctxt "the Store, Crowdpool: the approvals route not built yet"
 msgid "This village's server does not record approvals yet. Nothing changed."
@@ -1248,6 +1290,12 @@ msgid "Three letters, as banks write it. Every figure is in this currency. It ho
 msgstr "Tres letras, como la escriben los bancos. Todas las cifras van en esta moneda. Queda fija una vez que se envía una oferta."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)"
+msgid "money in posted to a ledger"
+msgstr "dinero recibido asentado en un libro contable"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
 msgctxt "the Store, Crowdpool: the reason for a money-in act (ECON)"
 msgid "Your reason, which the person reads"
@@ -1294,6 +1342,12 @@ msgstr "No toma lugar: un aliado que aporta cosas."
 msgctxt "the Store, Crowdpool: a meter's value"
 msgid "{0} of {1}"
 msgstr "{0} de {1}"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: under the test mark (K46)"
+msgid "A test campaign never moves value and never reaches the hub, and an admin can remove it whole when the test is done. It can be set only before the campaign holds an offer; then it stays as it is."
+msgstr "Una campaña de prueba nunca mueve valor ni llega al hub, y un administrador puede quitarla entera cuando termine la prueba. Solo se puede marcar antes de que la campaña tenga una oferta; después queda como está."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
@@ -1477,6 +1531,12 @@ msgid "Confirms someone else's record of this delivery, as the second key."
 msgstr "Confirma el registro que otra persona hizo de esta entrega, como segunda llave."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: removing a test campaign refused for want of admin (K46)"
+msgid "Only an admin removes a test campaign."
+msgstr "Solo un administrador quita una campaña de prueba."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 msgctxt "the Store, Crowdpool: a delivery's date"
 msgid "due {0}"
@@ -1627,6 +1687,12 @@ msgid "{0}, as the village raised it. The formula would give {1}."
 msgstr "{0}, según lo subió la aldea. La fórmula daría {1}."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: a setting (K46)"
+msgid "This is a test campaign"
+msgstr "Esta es una campaña de prueba"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: a lot's queue"
 msgid "Wanted by, in order: {0}"
@@ -1694,6 +1760,12 @@ msgid "Done"
 msgstr "Hecho"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)"
+msgid "money in that has issued its units"
+msgstr "dinero recibido que ya emitió sus unidades"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 #: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
 msgctxt "the Store, Crowdpool: the one token a delivery earns (R18)"
@@ -1723,6 +1795,12 @@ msgstr "{0} pendiente de valoración"
 msgctxt "the Store, Crowdpool: an answer"
 msgid "Waitlist"
 msgstr "Lista de espera"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: the test mark, locked off (K46)"
+msgid "It holds offers, so it cannot become a test campaign. A test is a fresh campaign."
+msgstr "Tiene ofertas, así que no puede volverse una campaña de prueba. Una prueba es una campaña nueva."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
@@ -1783,6 +1861,12 @@ msgstr "Cero permite venir sin efectivo. La página de miembros sigue mostrando 
 msgctxt "the Store, Crowdpool: under the behind point"
 msgid "Behind starts a talk: one task for a steward and one kind note. Nothing else changes."
 msgstr "Atrasado abre una conversación: una tarea para un custodio y una nota amable. Nada más cambia."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolRoom.tsx
+msgctxt "the Store, Crowdpool: the banner across a test campaign (K46); PRUEBA in Spanish"
+msgid "TEST"
+msgstr "PRUEBA"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLease.tsx
@@ -1970,6 +2054,12 @@ msgstr "El acuerdo de cofundadores está escrito: versión {0}, {1}."
 msgctxt "the Store, Crowdpool: a group"
 msgid "Lot conflicts"
 msgstr "Conflictos de lotes"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, the test mark after an offer (K46)"
+msgid "The campaign holds offers, so its test mark stays as it is. A test is a fresh campaign."
+msgstr "La campaña tiene ofertas, así que su marca de prueba queda como está. Una prueba es una campaña nueva."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
@@ -2221,6 +2311,12 @@ msgid "Choose the lot first."
 msgstr "Elija primero el lote."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)"
+msgid "another record"
+msgstr "otro registro"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
 msgctxt "the Store, Crowdpool: a lot held on the shortlist"
 msgid "Shortlisted"
@@ -2255,6 +2351,12 @@ msgstr "La fecha de cierre ya pasó, así que la campaña no recibe ofertas nuev
 msgctxt "the Store, Crowdpool: money in's state for a delivery"
 msgid "signed off, in its seven-day member notice, which a village vote can stop"
 msgstr "firmado, en su aviso de siete días a los miembros, que una votación de la aldea puede detener"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)"
+msgid "units still locked on the strength of that money in"
+msgstr "unidades todavía bloqueadas sobre la base de ese dinero recibido"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -2305,6 +2407,12 @@ msgid "Waiting for {0} to confirm their address. Until then no steward shortlist
 msgstr "Esperando a que {0} confirme su dirección. Hasta entonces ningún custodio preselecciona, valora, asigna ni acepta esta oferta."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, a removal not wired yet (K46)"
+msgid "It was not removed: part of the village is not ready to remove a test campaign yet, so nothing was removed."
+msgstr "No se quitó: una parte de la aldea todavía no está lista para quitar una campaña de prueba, así que no se quitó nada."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
 msgctxt "the Store, Crowdpool: what is being read"
 msgid "The offers"
@@ -2352,6 +2460,12 @@ msgstr "Esta aldea todavía no tiene ningún rol propio activo. Los roles se cre
 msgctxt "the Store, Crowdpool: why a lot cannot be held for an offer (K10)"
 msgid "the offer does not reach the lot's own minimum"
 msgstr "la oferta no llega al mínimo propio del lote"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: what removing a test campaign takes (K46)"
+msgid "What goes: every offer, delivery, money-in record, letter waiting, job and lot of this campaign. It cannot be undone, and it is refused if anything from it ever reached a ledger."
+msgstr "Qué se va: cada oferta, entrega, registro de dinero que entra, carta en espera, tarea y lote de esta campaña. No se puede deshacer, y se rechaza si algo de ella llegó alguna vez a un libro contable."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
@@ -2702,6 +2816,12 @@ msgid "No campaign yet"
 msgstr "Todavía no hay campaña"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: what kept a test campaign from removal, listed (K46)"
+msgid "What stands: {list}."
+msgstr "Lo que sigue en pie: {list}."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
 msgctxt "the Store, Crowdpool: a group"
 msgid "The masterplan"
@@ -2754,6 +2874,12 @@ msgstr "retenida: el rol está completo"
 msgctxt "the Store, Crowdpool: a button (REC-18)"
 msgid "Decline the add-on"
 msgstr "Rechazar el añadido"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, a removal that lost a race; pressing again is safe (K46)"
+msgid "It was not removed: the village was busy with it just then, so nothing was removed. Press again."
+msgstr "No se quitó: la aldea estaba ocupada con ella en ese momento, así que no se quitó nada. Pulsa otra vez."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -2916,6 +3042,12 @@ msgstr "Versión {0}, escrita el {1}. Quien confirma acepta la versión vigente 
 msgctxt "the Store, Crowdpool: a setting (K20)"
 msgid "The most one part may count for"
 msgstr "Lo máximo que puede contar una parte"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, a test campaign that reached a ledger (K46)"
+msgid "It was not removed: something from it reached a ledger, so it stays on record."
+msgstr "No se quitó: algo de ella llegó a un libro contable, así que queda registrada."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
@@ -3405,6 +3537,12 @@ msgstr "Las ofertas confirmadas"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)"
+msgid "a lot's lease"
+msgstr "el arriendo de un lote"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: how lots are given out"
 msgid "By the stewards' published criteria, with first come as the tie-break"
 msgstr "Por los criterios publicados de los custodios, con el orden de llegada como desempate"
@@ -3516,6 +3654,12 @@ msgstr "Su registro de dinero que entra"
 msgctxt "the Store, Crowdpool: a press refused"
 msgid "Money in refused the second key. Nothing issued."
 msgstr "El registro de dinero que entra rechazó la segunda llave. No se emitió nada."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)"
+msgid "a delivery that has issued its units"
+msgstr "una entrega que ya emitió sus unidades"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
@@ -3824,6 +3968,12 @@ msgid "Hold this lot"
 msgstr "Reservar este lote"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: what removing a test campaign does (K46)"
+msgid "Removes this test campaign and everything in it. It cannot be undone."
+msgstr "Quita esta campaña de prueba y todo lo que contiene. No se puede deshacer."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: the door to a blank setting"
 msgid "Set the cash target"
@@ -3930,6 +4080,12 @@ msgstr "El añadido no se aceptó: su valor es 0. Un añadido que no vale nada s
 msgctxt "the Store, Crowdpool: accepted, not yet confirmed"
 msgid "Waiting on the person: {0}"
 msgstr "Esperando a la persona: {0}"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, removing a real campaign (K46)"
+msgid "Only a test campaign can be removed. This one is real, so it stays."
+msgstr "Solo se puede quitar una campaña de prueba. Esta es real, así que se queda."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
@@ -4225,6 +4381,12 @@ msgstr "Todavía no contiene nada."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)"
+msgid "money in that still owes units or had units written off"
+msgstr "dinero recibido que todavía debe unidades o al que se le dieron unidades por perdidas"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a money-in act refused (ECON)"
 msgid "The ledger refused it. Nothing moved."
 msgstr "El libro contable lo rechazó. Nada se movió."
@@ -4381,6 +4543,18 @@ msgid "Keeps these words as a new version of the agreement. Each version is kept
 msgstr "Guarda estas palabras como una versión nueva del acuerdo. Cada versión se guarda para siempre; quienes confirmen desde ahora aceptan esta."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: the test mark on a shared campaign (K46)"
+msgid "It is shared on the hub, so it cannot become a test campaign."
+msgstr "Está compartida en el hub, así que no puede volverse una campaña de prueba."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: a button (K46)"
+msgid "Remove this test campaign and everything in it"
+msgstr "Quitar esta campaña de prueba y todo lo que contiene"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolValue.tsx
 msgctxt "the Store, Crowdpool: a button (K18)"
 msgid "Propose it"
@@ -4499,6 +4673,12 @@ msgstr "{name} reconoció las palabras de cofundadores el {0}."
 msgctxt "the Store, Crowdpool: a decline already on record (ECON)"
 msgid "It was already declined. Nothing changed."
 msgstr "Ya estaba rechazado. Nada cambió."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: the removal's confirmation (K46)"
+msgid "Type {slug} to confirm"
+msgstr "Escriba {slug} para confirmar"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -4979,6 +5159,12 @@ msgstr "La campaña recibe ofertas."
 msgctxt "the Store, Crowdpool: a tally's line"
 msgid "Every offer sent and still live"
 msgstr "Todas las ofertas enviadas y aún vigentes"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolRoom.tsx
+msgctxt "the Store, Crowdpool: a test campaign, read aloud once (K46, MEMBER's words)"
+msgid "This is a test campaign."
+msgstr "Esta es una campaña de prueba."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx

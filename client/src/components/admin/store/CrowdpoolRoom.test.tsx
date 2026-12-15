@@ -46,7 +46,7 @@ vi.mock("@/lib/myCapabilities", async (orig) => {
   return { ...real, heldCapabilities: () => Promise.resolve(caps.held) };
 });
 
-import CrowdpoolRoom, { BoardReady, sharesByCategory, tallyPart, type PartKey } from "./CrowdpoolRoom";
+import CrowdpoolRoom, { BoardReady, sharesByCategory, tallyPart, testBannerFontSize, type PartKey } from "./CrowdpoolRoom";
 import { lastAcceptAll } from "./CrowdpoolBoard";
 import { boardFigures } from "./CrowdpoolFigures";
 import { PLACE, storeView } from "./place";
@@ -562,6 +562,9 @@ const K35_CODES = ["OFFER_CHANGED", "VALUE_NOT_AGREED"];
 const K36_CODES = ["VALUE_REQUIRED_AFTER_ACCEPT"];
 // ENGINE (K41 a): 0 on a core part before acceptance, and an add-on accepted at 0.
 const K41_CODES = ["VALUE_ZERO_CORE_PART", "VALUE_ZERO_ADD_ON"];
+// ENGINE 7f052314 (K46): the test mark and a test campaign's removal.
+// ENGINE 39a0dd99, then bc31a99b (TEST_REMOVAL_REFUSED withdrawn): one more after TEST_REACHED_LEDGER, 409 { error, what }.
+const K46_CODES = ["TEST_MARK_LOCKED", "TEST_NOT_SHARED", "NOT_A_TEST_CAMPAIGN", "CONFIRM_MISMATCH", "TEST_REMOVAL_UNWIRED", "TEST_REACHED_LEDGER", "TEST_REMOVAL_BUSY"];
 const engineRoutes = import.meta.glob("../../../../../shared/crowdpoolRoutes.ts", { eager: true }) as Record<string, { CROWDPOOL_ADMIN_CODES?: readonly string[] }>;
 
 describe("the coordinator's walk (13 Dec): W3 and W8", () => {
@@ -678,7 +681,7 @@ describe("every code a press can meet has words of its own", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
     const fallback = w.pressRefused("A_CODE_NO_ROUTE_ANSWERS", null);
     const admin = Object.values(engineRoutes)[0]?.CROWDPOOL_ADMIN_CODES ?? ADMIN_CODES_AT_2025B33F;
-    const unworded = [...admin, ...FLOW_PRESS_CODES_AT_294136D9, ...K35_CODES, ...K36_CODES, ...K41_CODES].filter((code) => w.pressRefused(code, null) === fallback);
+    const unworded = [...admin, ...FLOW_PRESS_CODES_AT_294136D9, ...K35_CODES, ...K36_CODES, ...K41_CODES, ...K46_CODES].filter((code) => w.pressRefused(code, null) === fallback);
     expect(unworded).toEqual([]);
   });
 });
@@ -2187,9 +2190,9 @@ describe("K42: Decline is the second key's no, offered beside it to exactly whoe
 
   it("the room reads the viewer's cash.pay from their own keys", async () => {
     const read = (held: ReadonlySet<string> | null) => roomReadOf(fixtureCampaignRead(), fixtureEngineBoard(), { deliveries: null, youId: "u-other", variables: null, cashTokens: null, now: new Date("2026-12-14T12:00:00.000Z"), held }).you;
-    expect(read(new Set(["crowdpool.manage", "cash.pay"]))).toEqual({ id: "u-other", cashPay: true });
-    expect(read(new Set(["crowdpool.manage"]))).toEqual({ id: "u-other", cashPay: false });
-    expect(read(null)).toEqual({ id: "u-other", cashPay: null });
+    expect(read(new Set(["crowdpool.manage", "cash.pay"]))).toEqual({ id: "u-other", cashPay: true, admin: false });
+    expect(read(new Set(["crowdpool.manage"]))).toEqual({ id: "u-other", cashPay: false, admin: false });
+    expect(read(null)).toEqual({ id: "u-other", cashPay: null, admin: null });
     // In the room as served: a steward without cash.pay reading a delivery someone else recorded sees neither press.
     caps.held = new Set(["crowdpool.manage"]);
     answering((u, m) => m === "GET" && u.endsWith("/campaigns/camp/deliveries"), 200, { deliveries: fixtureDeliveries().map((d) => (d.id === "d3" ? { ...d, recordedBy: "u-steward" } : d)) });
@@ -2300,5 +2303,153 @@ describe("K44 b: a figure above 0 and under one whole unit shows its cents", () 
     const b = fixtureBoard();
     room({ ...b, deliveries: b.deliveries!.map((d) => (d.id === "d3" ? { ...d, valueMinor: 40 } : d)) }, "deliveries");
     expect(document.querySelector('[data-crowdpool-delivery="d3"]')!.textContent).toContain("€0.40");
+  });
+});
+
+describe("K46: a test campaign is safe on a live village (under R53)", () => {
+  const asTest = (b: BoardRead, over: Partial<BoardRead> = {}): BoardRead => ({ ...b, settings: { ...b.settings, test: true } as BoardRead["settings"], ...over });
+
+  it("the diagonal TEST banner shows across a test campaign's room as MEMBER draws it: on top, translucent, taking no press", () => {
+    room(asTest(fixtureBoard()), "shortlist");
+    const banner = document.querySelector("[data-crowdpool-test-banner]") as HTMLElement;
+    expect(banner.getAttribute("aria-hidden")).toBe("true");
+    // Fixed and centred over the screen, under the header and any dialog, and a press goes through it.
+    for (const c of ["pointer-events-none", "fixed", "inset-0", "z-40", "flex", "items-center", "justify-center", "overflow-hidden", "select-none"]) expect(banner.classList.contains(c)).toBe(true);
+    const word = banner.querySelector("span") as HTMLElement;
+    expect(word.textContent).toBe("TEST");
+    expect(word.classList.contains("text-notice")).toBe(true);
+    expect(word.style.transform).toBe("rotate(-30deg)");
+    expect(word.style.opacity).toBe("0.3");
+    expect(word.style.fontSize).toBe("min(30vw, 16rem)");
+    expect(document.querySelector("[data-crowdpool-test-line]")!.textContent).toBe("This is a test campaign.");
+    expect(document.querySelector("[data-crowdpool-board]")!.getAttribute("data-crowdpool-test")).toBe("yes");
+    // The word's size from its length, as MEMBER's: the Spanish word stays whole once turned.
+    expect(testBannerFontSize("TEST")).toBe("min(30vw, 16rem)");
+    expect(testBannerFontSize("PRUEBA")).toBe("min(22vw, 16rem)");
+    cleanup();
+    room(fixtureBoard(), "shortlist");
+    expect(document.querySelector("[data-crowdpool-test-banner]")).toBeNull();
+    expect(document.querySelector("[data-crowdpool-test-line]")).toBeNull();
+  });
+
+  it("the test mark can be set only while the campaign holds no offer, and is saved with the settings", async () => {
+    // Offers on record: locked, either way.
+    room(fixtureBoard(), "settings");
+    let box = document.querySelector('[data-crowdpool-setting="test"]') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(box.disabled).toBe(true);
+    expect(document.querySelector("[data-crowdpool-test-mark-hint]")!.textContent).toBe("It holds offers, so it cannot become a test campaign. A test is a fresh campaign.");
+    cleanup();
+    room(asTest(fixtureBoard()), "settings");
+    box = document.querySelector('[data-crowdpool-setting="test"]') as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(box.disabled).toBe(true);
+    expect(document.querySelector("[data-crowdpool-test-mark-hint]")!.textContent).toBe("It holds offers, so it stays a test campaign.");
+    cleanup();
+    // Shared on the hub (ENGINE: TEST_NOT_SHARED): a real campaign cannot become a test.
+    room({ ...fixtureBoard(), offers: [], facts: [], campaign: { ...fixtureBoard().campaign, shared: true } }, "settings");
+    box = document.querySelector('[data-crowdpool-setting="test"]') as HTMLInputElement;
+    expect(box.disabled).toBe(true);
+    expect(document.querySelector("[data-crowdpool-test-mark-hint]")!.textContent).toBe("It is shared on the hub, so it cannot become a test campaign.");
+    cleanup();
+    // No offer yet: it can be set, and the save carries it.
+    room({ ...fixtureBoard(), offers: [], facts: [] }, "settings");
+    box = document.querySelector('[data-crowdpool-setting="test"]') as HTMLInputElement;
+    expect(box.disabled).toBe(false);
+    fireEvent.click(box);
+    fireEvent.click(document.querySelector("[data-crowdpool-save-settings]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.method).toBe("PUT");
+    expect((posts()[0]!.body as { test: boolean }).test).toBe(true);
+  });
+
+  it("an admin removes a test campaign, its slug typed to confirm; nobody else, and never a real one", async () => {
+    const onRemoved = vi.fn();
+    const b = fixtureBoard();
+    const admin = asTest(b, { you: { id: "u-you", admin: true } });
+    render(<BoardReady token="tok" board={admin} reload={() => {}} firstPart="settings" onRemoved={onRemoved} />);
+    const panel = document.querySelector("[data-crowdpool-remove-test]") as HTMLElement;
+    expect(panel.querySelector("h4")!.textContent).toBe("Remove this test campaign and everything in it");
+    expect(panel.textContent).toContain("every offer, delivery, money-in record, letter waiting, job and lot");
+    const press = panel.querySelector("[data-crowdpool-remove-test-press]") as HTMLButtonElement;
+    expect(press.disabled).toBe(true);
+    fireEvent.change(panel.querySelector("[data-crowdpool-remove-test-confirm]")!, { target: { value: "something else" } });
+    expect(press.disabled).toBe(true);
+    fireEvent.change(panel.querySelector("[data-crowdpool-remove-test-confirm]")!, { target: { value: b.campaign.slug } });
+    expect(press.disabled).toBe(false);
+    fireEvent.click(press);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain(`/api/admin/crowdpool/campaigns/${b.campaign.id}/remove-test`);
+    expect(posts()[0]!.body).toEqual({ confirm: b.campaign.slug });
+    await waitFor(() => expect(onRemoved).toHaveBeenCalledTimes(1));
+    cleanup();
+    // Not an admin, or not a test campaign: no removal at all.
+    room(asTest(b, { you: { id: "u-you", admin: false } }), "settings");
+    expect(document.querySelector("[data-crowdpool-remove-test]")).toBeNull();
+    cleanup();
+    room({ ...b, you: { id: "u-you", admin: true } }, "settings");
+    expect(document.querySelector("[data-crowdpool-remove-test]")).toBeNull();
+  });
+
+  it("ENGINE's refusals read in words: something reached a ledger, the confirmation, a real campaign, the locked mark, not an admin", async () => {
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const fallback = w.pressRefused("A_CODE_NO_ROUTE_ANSWERS", null);
+    for (const code of K46_CODES) expect(w.pressRefused(code, null)).not.toBe(fallback);
+    expect(w.pressRefused("TEST_REMOVAL_BUSY", null)).toBe("It was not removed: the village was busy with it just then, so nothing was removed. Press again.");
+    expect(w.pressRefused("TEST_REMOVAL_UNWIRED", null)).toBe("It was not removed: part of the village is not ready to remove a test campaign yet, so nothing was removed.");
+    expect(w.pressRefused("TEST_NOT_SHARED", null)).toBe("A test campaign is never shared to the hub, and a shared campaign cannot become a test.");
+    const b = fixtureBoard();
+    // What stood, by the part before ":", each said once; a kind the room has no words for reads "another record".
+    expect(w.removalStood(["money_in.issued:r1", "money_in.issued:r2", "crowdpool_lot_leases", "crowdpool_token_carry"])).toBe("What stands: money in that has issued its units, a lot's lease, and a part of a unit left over from an issue.");
+    expect(w.removalStood(["money_in.debt_or_write_off:r3", "money_in.ledger_posting:r4", "money_in.lock_stands:r5", "crowdpool_deliveries.issued"])).toBe("What stands: money in that still owes units or had units written off, money in posted to a ledger, units still locked on the strength of that money in, and a delivery that has issued its units.");
+    expect(w.removalStood(["a_new_lane.kind:x"])).toBe("What stands: another record.");
+    for (const none of [[], ["", "  "], "money_in.issued", null, undefined, [7]]) expect(w.removalStood(none)).toBeNull();
+    answering((u, m) => m === "POST" && u.endsWith("/remove-test"), 409, { error: "TEST_REACHED_LEDGER", what: ["money_in.issued:r1", "crowdpool_lot_leases"] });
+    render(<BoardReady token="tok" board={asTest(b, { you: { id: "u-you", admin: true } })} reload={() => {}} firstPart="settings" />);
+    const panel = document.querySelector("[data-crowdpool-remove-test]") as HTMLElement;
+    fireEvent.change(panel.querySelector("[data-crowdpool-remove-test-confirm]")!, { target: { value: b.campaign.slug } });
+    fireEvent.click(panel.querySelector("[data-crowdpool-remove-test-press]")!);
+    await waitFor(() => expect(panel.querySelector('[role="alert"]')).toBeTruthy());
+    expect(panel.querySelector('[role="alert"]')!.textContent).toBe("It was not removed: something from it reached a ledger, so it stays on record. What stands: money in that has issued its units and a lot's lease.");
+    cleanup();
+    // A race lost names no ledger: its `what` is the race's own code, never listed.
+    answering((u, m) => m === "POST" && u.endsWith("/remove-test"), 409, { error: "TEST_REMOVAL_BUSY", what: ["ER_CHECKREAD"] });
+    render(<BoardReady token="tok" board={asTest(b, { you: { id: "u-you", admin: true } })} reload={() => {}} firstPart="settings" />);
+    const raced = document.querySelector("[data-crowdpool-remove-test]") as HTMLElement;
+    fireEvent.change(raced.querySelector("[data-crowdpool-remove-test-confirm]")!, { target: { value: b.campaign.slug } });
+    fireEvent.click(raced.querySelector("[data-crowdpool-remove-test-press]")!);
+    await waitFor(() => expect(raced.querySelector('[role="alert"]')).toBeTruthy());
+    expect(raced.querySelector('[role="alert"]')!.textContent).toBe("It was not removed: the village was busy with it just then, so nothing was removed. Press again.");
+    cleanup();
+    answering((u, m) => m === "POST" && u.endsWith("/remove-test"), 403, { error: "forbidden" });
+    render(<BoardReady token="tok" board={asTest(b, { you: { id: "u-you", admin: true } })} reload={() => {}} firstPart="settings" />);
+    const again = document.querySelector("[data-crowdpool-remove-test]") as HTMLElement;
+    fireEvent.change(again.querySelector("[data-crowdpool-remove-test-confirm]")!, { target: { value: b.campaign.slug } });
+    fireEvent.click(again.querySelector("[data-crowdpool-remove-test-press]")!);
+    await waitFor(() => expect(again.querySelector('[role="alert"]')).toBeTruthy());
+    expect(again.querySelector('[role="alert"]')!.textContent).toBe("Only an admin removes a test campaign.");
+  });
+
+  it("the room reads who may remove from the viewer's own keys, and returns to the list once it is gone", async () => {
+    // ENGINE 7f052314: the removal asks `operator.recover`, the admin's repair power.
+    const read = (held: ReadonlySet<string> | null) => roomReadOf(fixtureCampaignRead(), fixtureEngineBoard(), { deliveries: null, youId: "u-you", variables: null, cashTokens: null, now: new Date("2026-12-14T12:00:00.000Z"), held }).you.admin;
+    expect(read(new Set(["crowdpool.manage", "operator.recover"]))).toBe(true);
+    expect(read(new Set(["crowdpool.manage"]))).toBe(false);
+    expect(read(null)).toBe(null);
+    // In the room as served: a viewer holding operator.recover, a test campaign, the removal, then the list with the note.
+    caps.held = new Set(["crowdpool.manage", "operator.recover"]);
+    answering((u, m) => m === "GET" && u.endsWith("/admin/crowdpool/campaigns/camp"), 200, (() => {
+      const r = fixtureCampaignRead();
+      return { ...r, campaign: { ...r.campaign, settings: { ...r.campaign.settings, test: true } } };
+    })());
+    render(<CrowdpoolRoom token="tok" />);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-test-banner]")).toBeTruthy());
+    fireEvent.click(document.querySelector('[data-kit-rooms] a[href$="part=settings"]')!);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-remove-test]")).toBeTruthy());
+    const slug = fixtureCampaignRead().campaign.slug;
+    fireEvent.change(document.querySelector("[data-crowdpool-remove-test-confirm]")!, { target: { value: slug } });
+    fireEvent.click(document.querySelector("[data-crowdpool-remove-test-press]")!);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-test-removed]")).toBeTruthy());
+    expect(document.querySelector("[data-crowdpool-test-removed]")!.textContent).toBe("The test campaign and everything in it were removed.");
   });
 });

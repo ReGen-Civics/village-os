@@ -354,6 +354,13 @@ export function useCrowdpoolWords(currency: string) {
       NO_CATEGORY: t({ message: "That category is not in this campaign any more. Read the lots again.", context: "the Store, Crowdpool: a press refused (K34)" }),
       BAD_DESCRIPTION: t({ message: "The description was refused as it stands. Read it again, and write prices and dates in words.", context: "the Store, Crowdpool: a press refused (K34)" }),
       VALUE_LOCKED_AT_CONFIRM: t({ message: "Its person confirmed against these values, so they hold. A change is a new offer, or an add-on valued on its own.", context: "the Store, Crowdpool: a press refused (K32)" }),
+      TEST_MARK_LOCKED: t({ message: "The campaign holds offers, so its test mark stays as it is. A test is a fresh campaign.", context: "the Store, Crowdpool: a press refused, the test mark after an offer (K46)" }),
+      TEST_NOT_SHARED: t({ message: "A test campaign is never shared to the hub, and a shared campaign cannot become a test.", context: "the Store, Crowdpool: a press refused, the test mark and the hub (K46)" }),
+      TEST_REMOVAL_UNWIRED: t({ message: "It was not removed: part of the village is not ready to remove a test campaign yet, so nothing was removed.", context: "the Store, Crowdpool: a press refused, a removal not wired yet (K46)" }),
+      NOT_A_TEST_CAMPAIGN: t({ message: "Only a test campaign can be removed. This one is real, so it stays.", context: "the Store, Crowdpool: a press refused, removing a real campaign (K46)" }),
+      CONFIRM_MISMATCH: t({ message: "The name typed does not match the campaign's, so nothing was removed.", context: "the Store, Crowdpool: a press refused, the removal's confirmation (K46)" }),
+      TEST_REACHED_LEDGER: t({ message: "It was not removed: something from it reached a ledger, so it stays on record.", context: "the Store, Crowdpool: a press refused, a test campaign that reached a ledger (K46)" }),
+      TEST_REMOVAL_BUSY: t({ message: "It was not removed: the village was busy with it just then, so nothing was removed. Press again.", context: "the Store, Crowdpool: a press refused, a removal that lost a race; pressing again is safe (K46)" }),
       VALUE_ZERO_CORE_PART: t({ message: "A part that counts is never valued at 0, so nothing changed. If it is worth nothing, the person takes it out of the offer.", context: "the Store, Crowdpool: a press refused, 0 on a core part (K41 a)" }),
       VALUE_ZERO_ADD_ON: t({ message: "The add-on was not accepted: its value is 0. An add-on worth nothing is declined, never accepted.", context: "the Store, Crowdpool: a press refused, an add-on accepted at 0 (K41 a)" }),
       VALUE_REQUIRED_AFTER_ACCEPT: t({ message: "This offer is accepted, so a value it counts can be changed to another figure above 0, and never emptied or set to 0: the person's yes needs every part valued. Nothing changed.", context: "the Store, Crowdpool: a press refused, a value cleared after acceptance (K36 b)" }),
@@ -482,7 +489,35 @@ export function useCrowdpoolWords(currency: string) {
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, wholeUp, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, moneyInState, moneyInStateOther, issueBusy, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
+  /**
+   * K46 (ENGINE bc31a99b): what kept a test campaign from removal, from TEST_REACHED_LEDGER's `what` (items like
+   * "money_in.issued:<recordId>"), worded by the part before ":", each said once, in the order first met; anything this
+   * room has no words for reads "another record". Null when there is nothing to say. PURE but for the words.
+   */
+  const removalStood = (what: unknown): string | null => {
+    if (!Array.isArray(what)) return null;
+    const known: Record<string, string> = {
+      "money_in.issued": t({ message: "money in that has issued its units", context: "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)" }),
+      "money_in.debt_or_write_off": t({ message: "money in that still owes units or had units written off", context: "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)" }),
+      "money_in.ledger_posting": t({ message: "money in posted to a ledger", context: "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)" }),
+      "money_in.lock_stands": t({ message: "units still locked on the strength of that money in", context: "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)" }),
+      "crowdpool_lot_leases": t({ message: "a lot's lease", context: "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)" }),
+      "crowdpool_deliveries.issued": t({ message: "a delivery that has issued its units", context: "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)" }),
+      "crowdpool_token_carry": t({ message: "a part of a unit left over from an issue", context: "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)" }),
+    };
+    const said: string[] = [];
+    for (const item of what) {
+      if (typeof item !== "string" || item.trim() === "") continue;
+      const kind = item.split(":")[0].trim();
+      const words = Object.prototype.hasOwnProperty.call(known, kind) ? known[kind] : t({ message: "another record", context: "the Store, Crowdpool: what kept a test campaign from removal (K46, ENGINE's `what`)" });
+      if (!said.includes(words)) said.push(words);
+    }
+    if (said.length === 0) return null;
+    const list = listOf(said);
+    return t({ message: `What stands: ${{list}}.`, context: "the Store, Crowdpool: what kept a test campaign from removal, listed (K46)" });
+  };
+
+  return { removalStood, locale, money, wholeUp, count, day, noName, nameJoin, listOf, place, lease, roleMark, moneyIn, moneyInFact, moneyInFactOther, moneyInState, moneyInStateOther, issueBusy, open, assignment, source, lotProblem, descriptionRefused, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;
