@@ -70,6 +70,8 @@ export const LEDGER_SOURCE_PAYS_A_CONTRIBUTION: Readonly<Record<string, boolean>
   investment: true,
   crowdpool_cash: true,
   crowdpool_goods: true,
+  // A confirmed crowdpool role period (coordinator ruling K5): role work, as `role_cycle` is.
+  crowdpool_role: true,
 
   // Buying something for yourself.
   stay_purchase: false,

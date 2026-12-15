@@ -28,6 +28,7 @@ vi.mock("./lib/variables", async (importOriginal) => {
   };
 });
 
+import { writeConfigDocument } from "./repos/appConfigDocs";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import {
   checkLedgerInvariants,
@@ -82,7 +83,7 @@ import {
   writeOffMoneyInDebt,
   pressMoneyInWriteOff,
 } from "./lib/moneyIn";
-import { createExit, sweepBalances, type ExitSplitPolicy } from "./lib/exit";
+import { createExit, setExitLeaseEnder, sweepBalances, type ExitSplitPolicy } from "./lib/exit";
 
 const configured = testDbConfigured();
 if (!configured) {
@@ -102,6 +103,8 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 6 });
     await loadTokenRegistry(pool);
+    // The village counts in dollars, the currency these records arrive in, so no cash here names an X6 value.
+    await writeConfigDocument(pool, "brand", { project: { fiatCurrency: "USD" } });
   }, 180_000);
 
   afterAll(async () => {
@@ -409,6 +412,8 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
 
     it("makes the person a Contributor: money and goods count the same as work (Rye, 2026-09-08)", async () => {
       for (const s of MONEY_IN_SOURCES) expect(LEDGER_SOURCE_PAYS_A_CONTRIBUTION[s], s).toBe(true);
+      // A crowdpool role period is role work, as `role_cycle` is (K5).
+      expect(LEDGER_SOURCE_PAYS_A_CONTRIBUTION.crowdpool_role).toBe(true);
       const rec = await confirmed();
       expect(await hasBeenPaidByVillage(pool, rec.userId, contributionTokens())).toBe(false);
       await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
@@ -1395,7 +1400,7 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect((await releaseUnits(pool, { lockRef: ref, releasedBy: "steward" })).duplicate).toBe(false);
       expect((await releaseUnits(pool, { lockRef: ref, releasedBy: "steward" })).duplicate).toBe(true);
       expect(await lockUnits(pool, { account, tokenType: EARNED_EQUITY, units: 50, lockRef: ref, reason: "t", lockedBy: "steward" })).toMatchObject({ ok: false });
-      expect(await releaseUnits(pool, { lockRef: `lease:${randomUUID()}`, releasedBy: "steward" })).toMatchObject({ ok: false });
+      expect(await releaseUnits(pool, { lockRef: `lease:${randomUUID()}`, releasedBy: "steward" })).toMatchObject({ ok: false, notFound: true });
     });
 
     it("refuses a pair whose sender would cut into a lock", async () => {
@@ -1408,6 +1413,34 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       ]);
       expect(r.ok).toBe(false);
       expect(r.error).toMatch(/locked/);
+    });
+
+    it("ends a leaver's leases through the registered ender before the sweep, so their units settle too", async () => {
+      const who = await holderOf(100);
+      await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+        "INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'h')",
+        [who, who, `${who}@example.test`],
+      );
+      const lease = `lease:${randomUUID()}`;
+      await lockUnits(pool, { account: memberAccount(who), tokenType: EARNED_EQUITY, units: 60, lockRef: lease, reason: "Lease on lot 9", lockedBy: "steward" });
+      const ended: string[] = [];
+      setExitLeaseEnder(async (p, e) => {
+        ended.push(e.userId);
+        await releaseUnits(p, { lockRef: lease, releasedBy: `exit:${e.exitId}` });
+      });
+      try {
+        const made = await createExit(pool, { userId: who, kind: "voluntary", openedBy: "admin", noticeDays: 0 });
+        if (!made.ok) throw new Error(made.error);
+        const policy: ExitSplitPolicy = { keepPct: { credit: 100, voice: 100, recognition: 0, equity: 0 }, remainderAccount: "burn", coolingDays: 0, voiceOnExit: "keep", voiceConvertRate: "0" };
+        const result = await sweepBalances(pool, { exitId: made.exit.id, userId: who, policy });
+        expect(result.errors).toEqual([]);
+        expect(ended).toEqual([who]);
+        expect(await equityOf(who)).toBe(0);
+        expect(result.swept[EARNED_EQUITY]).toBe(100);
+      } finally {
+        setExitLeaseEnder(null);
+      }
+      await conserves();
     });
 
     /** A leaver: the users row an exit needs, an exit with no notice, and the policy the sweep runs on. */

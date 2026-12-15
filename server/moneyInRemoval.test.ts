@@ -132,6 +132,7 @@ function seed(id: string, over: Record<string, unknown> = {}): void {
     tokenSlug: EARNED_EQUITY,
     rateSnapshot: RATE,
     postingKey: keys.moneyIn(villageId(), id),
+    voicePostingKey: keys.moneyInVoice(villageId(), id),
     issuedAt: null,
     issuedUnits: null,
     debtUnits: 0,
@@ -185,6 +186,9 @@ describe("ENGINE's removal of a TEST campaign, money_in's part (K46 e), no datab
       { name: "a write-off", set: (id) => (h.box.state.rows.get(id)!.writtenOffUnits = 40), reach: "money_in.debt_or_write_off" },
       { name: "a posting under its key", set: (id) => h.box.state.ledger.add(keys.moneyIn(villageId(), id)), reach: "money_in.ledger_posting" },
       { name: "a posting under its reversal", set: (id) => h.box.state.ledger.add(keys.reversal(villageId(), keys.moneyIn(villageId(), id))), reach: "money_in.ledger_posting" },
+      // On this branch a record posts its Voice under its own key (X6).
+      { name: "its Voice posting", set: (id) => h.box.state.ledger.add(keys.moneyInVoice(villageId(), id)), reach: "money_in.ledger_posting" },
+      { name: "its Voice's reversal", set: (id) => h.box.state.ledger.add(keys.reversal(villageId(), keys.moneyInVoice(villageId(), id))), reach: "money_in.ledger_posting" },
       {
         name: "a lock that stands",
         set: (id) => {

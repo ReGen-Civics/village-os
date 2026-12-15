@@ -8,6 +8,7 @@
  *   POST /api/admin/crowdpool/money-in/:id/reverse        {reason}: the money never arrived (K17 when a lock stands)
  *   POST /api/admin/crowdpool/money-in/:id/decline        {reason}: a sign-off holder's no, before it issues
  *   POST /api/admin/crowdpool/money-in/:id/write-off      {note}: K24, the first or the second steward's press
+ *   POST /api/admin/crowdpool/money-in/:id/restate-voice  {basisMinor}: K25, the first or the second steward's press
  *   POST /api/crowdpool/money-in/not-mine                 {fingerprint, reason?}: K41 d, the person's own "not mine"
  *
  * The last is the person's door, not a steward's: signed in, on their own record only, found by the fingerprint they
@@ -21,12 +22,12 @@
  * sign, the people who sign are the people who can decline. The record's own rule then refuses the person it pays, its
  * recorder while another holder could act, and anyone the sign-off holders do not name. Nobody acts on their OWN record: not the record's
  * account, and no address of theirs (the one their device proved at the entrance, or their account's) naming the
- * record's person by K26's key (`personKeyOf` from the crowdpool contract). A write-off's second press must come from
- * another person by the same key.
+ * record's person by K26's key (`personKeyOf` from the crowdpool contract). A write-off's or a restatement's second
+ * press must come from another person by the same key, and a restatement's at the same value.
  *
  * THE CHECK ORDER, which the permission matrix reads: the gate, then the id's shape, then the body (reverse and
- * decline need a reason before anything is looked up), then the record. A write-off looks its record up first,
- * because its second press may carry no note.
+ * decline need a reason before anything is looked up), then the record. A write-off and a restatement look their
+ * record up first: a write-off's second press may carry no note, and a restatement's value is judged by money_in.
  *
  * K13: the cash-tokens door only reads. The legal switch, `crowdpool.cash_tokens_on`, changes only through its own
  * dial path; nothing here writes it.
@@ -44,6 +45,7 @@ import {
   moneyInDebts,
   moneyInFor,
   moneyInRecord,
+  pressMoneyInRestatement,
   pressMoneyInWriteOff,
   reverseMoneyIn,
   type MoneyInRefusalCode,
@@ -64,6 +66,7 @@ export interface MoneyInRouteSeam {
   reverseMoneyIn: typeof reverseMoneyIn;
   declineMoneyIn: typeof declineMoneyIn;
   pressMoneyInWriteOff: typeof pressMoneyInWriteOff;
+  pressMoneyInRestatement: typeof pressMoneyInRestatement;
   moneyInFor: typeof moneyInFor;
   disownMoneyIn: typeof disownMoneyIn;
 }
@@ -76,6 +79,7 @@ export const MONEY_IN_SEAM: MoneyInRouteSeam = {
   reverseMoneyIn,
   declineMoneyIn,
   pressMoneyInWriteOff,
+  pressMoneyInRestatement,
   moneyInFor,
   disownMoneyIn,
 };
@@ -113,6 +117,8 @@ const STATUS: Record<MoneyInRefusalCode, number> = {
   held: 409,
   ledger_refused: 409,
   writeoff_needs_two: 403,
+  currency_unset: 409,
+  needs_two_stewards: 403,
   busy: 503,
   test_campaign: 409,
 };
@@ -266,6 +272,24 @@ export function registerCrowdpoolMoneyInRoutes(app: Express, deps: CrowdpoolMone
       const note = typeof req.body?.note === "string" ? req.body.note : "";
       const stewardHolders = await deps.liveHoldersOf(MANAGE);
       const r = await seam.pressMoneyInWriteOff(deps.getPool(), { id, by: me.id, byKeys: me.keys, note, stewardHolders, now: deps.now() });
+      return r.ok ? res.json({ ok: true, stage: r.stage, duplicate: r.duplicate, record: r.record }) : refusal(res, r);
+    }),
+  );
+
+  // ── K25's restatement: the first steward's press, or the second, different person's at the same value ──
+  app.post(
+    "/api/admin/crowdpool/money-in/:id/restate-voice",
+    withModule(async (req, res) => {
+      const me = await steward(req, res);
+      if (!me) return;
+      const id = String(req.params.id ?? "");
+      if (!ID.test(id)) return res.status(404).json({ error: "not_found" });
+      const record = await seam.moneyInRecord(deps.getPool(), id);
+      if (!record) return res.status(404).json({ error: "not_found" });
+      if (await ownRecord(me, record.userId)) return res.status(403).json({ error: "own_record" });
+      const basisMinor = req.body?.basisMinor;
+      const stewardHolders = await deps.liveHoldersOf(MANAGE);
+      const r = await seam.pressMoneyInRestatement(deps.getPool(), { id, by: me.id, byKeys: me.keys, basisMinor, stewardHolders, now: deps.now() });
       return r.ok ? res.json({ ok: true, stage: r.stage, duplicate: r.duplicate, record: r.record }) : refusal(res, r);
     }),
   );

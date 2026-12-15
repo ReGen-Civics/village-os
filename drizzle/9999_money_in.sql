@@ -46,6 +46,20 @@
 --   written_off_*   a debt two stewards wrote off with a note (K24): only so
 --                   may a remainder go. writeoff_first_* is the first steward's
 --                   press, waiting for a second, different person's (K26 keys)
+--   voice_*         cash only (R36): voice_basis_minor is the value in the
+--                   currency Voice is scaled in when the cash came in another
+--                   (X6); voice_posting_key is the one Voice key, fixed at
+--                   record; voice_minor what it earns, worked out when its units
+--                   issue; voice_status none, zero, held (unsigned, II.18),
+--                   issued or reversed. K25: voice_currency, the basis and,
+--                   when a model was saved, voice_price (its voicePerUnit and the
+--                   cash percent) are frozen at recording, and voice_ref keeps the
+--                   X6 reference rate the basis was checked against. A record
+--                   recorded before any model, whose first model counts in
+--                   another currency, has its basis restated by two stewards
+--                   (voice_restated_*), and keeps both bases. restate_first_* is
+--                   the first steward's press and value, waiting for a second,
+--                   different person's press at the same value (K26 keys)
 --   posting_key     the one ledger idempotency key the record issues under,
 --                   fixed when it is recorded. The ledger finds the record by
 --                   this key and refuses an issuing posting under any other
@@ -114,6 +128,24 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `signed_by` varchar(64) NULL,
   `signed_at` datetime NULL,
   `posting_key` varchar(191) NOT NULL,
+  `voice_basis_minor` bigint NULL,
+  `voice_posting_key` varchar(191) NOT NULL,
+  `voice_minor` bigint NULL,
+  `voice_status` varchar(16) NOT NULL DEFAULT 'none',
+  `voice_rate_snapshot` text NULL,
+  `voice_issued_at` datetime NULL,
+  `voice_currency` char(3) NULL,
+  `voice_price` text NULL,
+  `voice_ref` text NULL,
+  `voice_restated_basis_minor` bigint NULL,
+  `voice_restated_currency` char(3) NULL,
+  `voice_restated_ref` text NULL,
+  `voice_restated_by` varchar(140) NULL,
+  `voice_restated_at` datetime NULL,
+  `restate_first_by` varchar(64) NULL,
+  `restate_first_keys` text NULL,
+  `restate_first_basis_minor` bigint NULL,
+  `restate_first_at` datetime NULL,
   `notice_ends_at` datetime NULL,
   `issued_at` datetime NULL,
   `ended_at` datetime NULL,
@@ -122,6 +154,8 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `money_in_dedupe` (`dedupe_key`),
   UNIQUE KEY `money_in_posting` (`posting_key`),
+  UNIQUE KEY `money_in_voice_posting` (`voice_posting_key`),
+  KEY `money_in_voice_status` (`voice_status`),
   KEY `money_in_user` (`user_id`),
   KEY `money_in_status` (`status`)
 );

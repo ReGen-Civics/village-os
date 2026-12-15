@@ -140,6 +140,8 @@ vi.mock("./repos/moneyIn", async (importOriginal) => ({
   moneyInRowById: h.fns.moneyInRowById,
   moneyInIdsInStatus: h.fns.moneyInIdsInStatus,
   moneyInIdsWithDebt: h.fns.moneyInIdsWithDebt,
+  // This branch's hourly job also asks after issued records' Voice (X6); none of these tests' records has any.
+  issuedIdsWithVoiceStatus: async () => [] as string[],
   lockedMoneyInRowById: h.fns.lockedMoneyInRowById,
   moveMoneyIn: h.fns.moveMoneyIn,
   lockedCarry: h.fns.lockedCarry,
@@ -191,8 +193,25 @@ const RATE = canonicalJson({ currencyDigits: 2, tokenDecimals: 0, tokensPerUnit:
  * What a branch adds to a record: to the fields its fingerprint covers, and to the rest of its row. Empty on #2493;
  * #2500 sets its Voice fields here, so this file is otherwise the same on both branches.
  */
-const BRANCH_FIELDS = {};
-const BRANCH_ROW = {};
+const BRANCH_FIELDS = { voiceBasisMinor: null, voiceCurrency: null };
+const BRANCH_ROW = {
+  voicePostingKey: "",
+  voiceMinor: null,
+  voiceStatus: "none",
+  voiceRateSnapshot: null,
+  voiceIssuedAt: null,
+  voicePrice: null,
+  voiceRef: null,
+  voiceRestatedBasisMinor: null,
+  voiceRestatedCurrency: null,
+  voiceRestatedRef: null,
+  voiceRestatedBy: null,
+  voiceRestatedAt: null,
+  restateFirstBy: null,
+  restateFirstKeys: null,
+  restateFirstBasisMinor: null,
+  restateFirstAt: null,
+};
 
 /** A confirmed goods contribution (goods are never held), waiting for its sign-off. */
 function seed(n: number, status = "awaiting_signoff", earmark = "campaign:c-burst"): MoneyInRow {

@@ -438,6 +438,12 @@ export const keys = {
    * repayment of one record has its own key and a retry is the duplicate.
    */
   moneyInRepay: (v: string, recordId: string, owedBefore: number) => `money-in-repay:${esc(v)}:${esc(recordId)}:${esc(owedBefore)}`,
+  /**
+   * The ONE Voice posting a cash money-in record makes (crowdpool ruling R36), fixed
+   * on the record when it is recorded. The ledger binds the money-in Voice sources
+   * to this namespace both ways, as it binds the unit sources to `money-in:`.
+   */
+  moneyInVoice: (v: string, recordId: string) => `money-in-voice:${esc(v)}:${esc(recordId)}`,
   /** The intent an earned equity claim is dispatched under. Same row, same rule, its own prefix. */
   equityClaim: (v: string, claimRowId: string) => `equity-claim:${esc(v)}:${esc(claimRowId)}`,
   /**

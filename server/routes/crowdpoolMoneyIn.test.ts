@@ -54,6 +54,10 @@ const seam: Partial<MoneyInRouteSeam> = {
     calls.push({ fn: "writeOff", args: input });
     return { ok: true, stage: "first", duplicate: false, record: record(recordPerson) };
   },
+  pressMoneyInRestatement: async (_pool, input) => {
+    calls.push({ fn: "restate", args: input });
+    return { ok: true, stage: "first", duplicate: false, record: record(recordPerson) };
+  },
   // K41 d: the person's own records, each with the fingerprint they are shown; u-person has two.
   moneyInFor: async (_pool, userId) => {
     calls.push({ fn: "mine", args: userId });
@@ -229,6 +233,20 @@ describe("money in's steward doors", () => {
     expect(r).toMatchObject({ status: 200, body: { ok: true, stage: "first" } });
     expect(calls).toEqual([
       { fn: "writeOff", args: { id: "rec-1", by: "u-steward", byKeys: ["steward@example.com"], note: "gone", stewardHolders: MANAGE_HOLDERS, now: new Date("2026-12-13T10:00:00Z") } },
+    ]);
+  });
+
+  it("hands a restatement press the steward's K26 person keys and the live stewards, never on their own record", async () => {
+    expect((await send("POST", "/api/admin/crowdpool/money-in/rec-1/restate-voice", "u-plain", { basisMinor: 100000 })).status).toBe(403);
+    expect((await send("POST", "/api/admin/crowdpool/money-in/missing/restate-voice", "u-steward", { basisMinor: 100000 })).status).toBe(404);
+    recordPerson = "u-alias";
+    expect(await send("POST", "/api/admin/crowdpool/money-in/rec-1/restate-voice", "u-steward", { basisMinor: 100000 })).toMatchObject({ status: 403, body: { error: "own_record" } });
+    expect(calls).toEqual([]);
+    recordPerson = "u-stranger";
+    const r = await send("POST", "/api/admin/crowdpool/money-in/rec-1/restate-voice", "u-other", { basisMinor: 100000 });
+    expect(r).toMatchObject({ status: 200, body: { ok: true, stage: "first" } });
+    expect(calls).toEqual([
+      { fn: "restate", args: { id: "rec-1", by: "u-other", byKeys: ["other@example.com"], basisMinor: 100000, stewardHolders: MANAGE_HOLDERS, now: new Date("2026-12-13T10:00:00Z") } },
     ]);
   });
 
