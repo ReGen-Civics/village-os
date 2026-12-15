@@ -12,7 +12,7 @@ import type { EditKey } from "@shared/proposalEdits";
 /** After a save: what changed, in words, and the way back. */
 export function EditSaved({ changed, back, onMore }: { changed: readonly EditKey[]; back: string; onMore: () => void }) {
   const { t } = useLingui();
-  const words = useEditKeyWords();
+  const words = useEditKeyWords(true);
   return (
     <EndScreen title={t({ message: "Your changes are saved", context: "application edit: saved" })}>
       <div className="grid gap-3" data-edit-saved={changed.join(" ")}>

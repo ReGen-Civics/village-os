@@ -9,9 +9,38 @@ import { EYEBROW, H2, HINT, LABEL, TILE } from "@/components/journey/look";
 import type { EditKey, ProposalEdit } from "@shared/proposalEdits";
 import { useWhenWords } from "@/components/openProposal/ProposalVersions";
 
-/** What each answer is called, in the reader's language. Keyed by the union, so a new answer cannot go unnamed. */
-export function useEditKeyWords(): Record<EditKey, string> {
+/**
+ * What each answer is called, in the reader's language. Keyed by the union, so a new answer cannot go unnamed.
+ * `own`: the applicant reading their own record says "you" ("Your photo", "What you bring to each role"); the people
+ * reviewing it keep the third person (the lead, 14 Dec 2026). An answer that names nobody ("Files") reads the same in both.
+ */
+export function useEditKeyWords(own = false): Record<EditKey, string> {
   const { t } = useLingui();
+  if (own) {
+    return {
+      name: t({ message: "Your name", context: "proposal edits: an answer's name, the applicant's own" }),
+      kind: t({ message: "The full proposal", context: "proposal edits: an answer's name" }),
+      appliedFor: t({ message: "The roles you applied for", context: "proposal edits: an answer's name, the applicant's own" }),
+      roles: t({ message: "What you bring to each role", context: "proposal edits: an answer's name, the applicant's own" }),
+      why: t({ message: "Why you", context: "proposal edits: an answer's name, the applicant's own" }),
+      aim: t({ message: "Your aim in the role", context: "proposal edits: an answer's name, the applicant's own" }),
+      card: t({ message: "Your role card", context: "proposal edits: an answer's name, the applicant's own" }),
+      knowUs: t({ message: "How you got to know us", context: "proposal edits: an answer's name, the applicant's own" }),
+      about: t({ message: "About you", context: "proposal edits: an answer's name, the applicant's own" }),
+      references: t({ message: "References", context: "proposal edits: an answer's name" }),
+      backgroundCheck: t({ message: "Background check", context: "proposal edits: an answer's name" }),
+      selfKnowledge: t({ message: "Human Design or Gene Keys", context: "proposal edits: an answer's name" }),
+      pieceSuggestions: t({ message: "Suggestions on the role card", context: "proposal edits: an answer's name" }),
+      links: t({ message: "Links to your work", context: "proposal edits: an answer's name, the applicant's own" }),
+      socials: t({ message: "Your social links", context: "proposal edits: an answer's name, the applicant's own" }),
+      photo: t({ message: "Your photo", context: "proposal edits: an answer's name, the applicant's own" }),
+      files: t({ message: "Files", context: "proposal edits: an answer's name" }),
+      voice: t({ message: "Voice note", context: "proposal edits: an answer's name" }),
+      payAsk: t({ message: "Pay ask", context: "proposal edits: an answer's name" }),
+      paySplit: t({ message: "Pay split", context: "proposal edits: an answer's name" }),
+      rampUp: t({ message: "Ramp-up", context: "proposal edits: an answer's name" }),
+    };
+  }
   return {
     name: t({ message: "Their name", context: "proposal edits: an answer's name" }),
     kind: t({ message: "The full proposal", context: "proposal edits: an answer's name" }),
@@ -74,7 +103,7 @@ function beforeWords(key: EditKey, value: unknown, voiceWords: string, longWords
 export default function ProposalEdits({ edits, own = false }: { edits: readonly ProposalEdit[]; own?: boolean }) {
   const { t } = useLingui();
   const when = useWhenWords(edits.map((e) => e.at));
-  const words = useEditKeyWords();
+  const words = useEditKeyWords(own);
   if (!edits.length) return null;
   const voiceWords = t({ message: "A voice note, since replaced or taken off", context: "proposal edits: an earlier voice note" });
   const longWords = t({ message: "Too long to keep here", context: "proposal edits: an earlier answer too long to keep" });
