@@ -117,7 +117,13 @@ transaction under the campaign row's lock (`removeTestCampaign`): ENGINE and the
 connection, say what of it reached a ledger (`TEST_REACHED_LEDGER` with `what`: ENGINE's issued deliveries and token
 carry, FLOW's and ECON's own), and on any answer nothing is removed; then each lane removes its own
 (`TestCampaignSeam.remove`), and ENGINE its offers and everything under them, lots, categories, guides, needs, interest,
-agreements, acknowledgements, approvals, updates, the campaign, the mark last. A lane that throws rolls it all back.
+agreements, acknowledgements, approvals, updates, the campaign, the mark last. A lane that throws rolls it all back;
+a lane's own refusal (`TestRemovalRefused`) is answered by its kind: `TEST_REACHED_LEDGER`, `TEST_REMOVAL_BUSY` (ask
+again) or `TEST_REMOVAL_REFUSED`, with `what`. Each lane is handed the campaign's offer and delivery ids. The
+composition wires FLOW's pool-built seam through `laneSeamFromPool` and ECON's money_in removal
+(`removeNeverIssuedMoneyIn`, all or nothing per call, its own transaction) through `moneyInRemovalSeam`, which asks it
+in batches of 500 and turns its refusals (issued, touched_ledger, lock_stands as the ledger; busy; the rest) into the
+removal's own.
 The answer counts `{ offers, lots, deliveries, letters, jobs, moneyIn }`, and `test-campaign-removed` is told.
 
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it

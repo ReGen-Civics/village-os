@@ -116,6 +116,7 @@ import {
   replaceNeeds,
   replaceValueGuides,
   removeTestCampaign,
+  TestRemovalRefused,
   setTestMark,
   shareCampaignIf,
   slugTaken,
@@ -1110,7 +1111,14 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const unwired = TEST_REMOVAL_LANES.filter((lane) => !seams[lane]);
     if (unwired.length > 0) return no(res, 409, "TEST_REMOVAL_UNWIRED", { lanes: unwired });
     // One transaction for every lane: asked in order (ENGINE, FLOW, ECON), removed only if none reached a ledger.
-    const done = await removeTestCampaign(pool(), c.id, TEST_REMOVAL_LANES.map((lane) => seams[lane]!));
+    let done: Awaited<ReturnType<typeof removeTestCampaign>>;
+    try {
+      done = await removeTestCampaign(pool(), c.id, TEST_REMOVAL_LANES.map((lane) => seams[lane]!));
+    } catch (e) {
+      // A lane refused from inside: everything was rolled back. Its kind decides the answer.
+      if (!(e instanceof TestRemovalRefused)) throw e;
+      return no(res, 409, e.kind === "ledger" ? "TEST_REACHED_LEDGER" : e.kind === "busy" ? "TEST_REMOVAL_BUSY" : "TEST_REMOVAL_REFUSED", { what: e.what });
+    }
     if (done.outcome === "not-test") return no(res, 409, "NOT_A_TEST_CAMPAIGN");
     if (done.outcome === "reached") return no(res, 409, "TEST_REACHED_LEDGER", { what: done.what });
     if (done.outcome === "no-campaign") return no(res, 404, "NO_CAMPAIGN");
