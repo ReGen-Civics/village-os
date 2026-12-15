@@ -598,6 +598,7 @@ export default function Board({
             ) : null}
           </p>
         ) : null}
+        {isDeskTab(current) ? <p className="gate-small"><a className="gate-open" href={viewAddress("gate", "next-steps")} onClick={(e) => { if (!onOpenView || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onOpenView("next-steps"); }} data-gate-my-steps-link="">{t({ message: "My next steps", context: "admin gate, the screen of every act waiting on you across open applications" })}</a></p> : null}
         {/* The board's explanation folds away after its first read (the lead, 30 Nov 2026): open the first time, then
             folded under its summary; the choice is this browser's alone, and a page with no storage simply opens it.
             On a phone it starts folded every time, so the tabs and filters come first. */}
