@@ -53,7 +53,7 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x')", [who, who, `${who}@examples.invalid`]);
     const cash: OfferPart = { id: "p-cash", kind: "cash", years: 1, amountMinor: 12_000, instalments: TWELVE.map((i) => ({ dueOn: `2027-03-${String(i + 1).padStart(2, "0")}`, amountMinor: 1_000 })) };
     const body: OfferBody = { seatKind: "person", holders: [{ ref: "h1", userId: who, name: null }], place: { kind: "seat" }, parts: [{ id: "p-role", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }, cash] };
-    const id = await insertOffer(pool, { campaignId, userId: who, emailKey: `${who}@examples.invalid`, body });
+    const id = (await insertOffer(pool, { campaignId, userId: who, emailKey: `${who}@examples.invalid`, body }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2027-02-20T12:00:00Z"), id]);
     expect(await scheduleOffer(pool, id, { timeZone: () => "UTC", now })).toMatchObject({ ok: true });
     const [rows] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ? AND `part_id` = 'p-cash' ORDER BY `due_on`", [id])) as any;
@@ -140,10 +140,10 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
       await replaceLotTable(pool, lots, [{ id: "cat", label: "Lots", minimumMinor: 10_000 }], TWELVE.map((i) => ({ id: `fz-lot-${i}`, label: `F${i}`, categoryId: "cat", minimumMinor: null, placeRef: null, source: "hand" as const, confirmed: true })), "st-1");
       offers = [];
       for (const i of TWELVE) {
-        const id = await insertOffer(pool, {
+        const id = (await insertOffer(pool, {
           campaignId: lots, userId: "fz-lessee", emailKey: "fz-lessee@examples.invalid",
           body: { seatKind: "person", holders: [{ ref: "h1", userId: "fz-lessee", name: null }], place: { kind: "lot", categoryId: "cat", preferredLotIds: [`fz-lot-${i}`], assignedLotId: `fz-lot-${i}` }, parts: [] },
-        });
+        }))!;
         await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3), `assigned_lot_id` = ? WHERE `id` = ?", [`fz-lot-${i}`, id]);
         offers.push(id);
       }

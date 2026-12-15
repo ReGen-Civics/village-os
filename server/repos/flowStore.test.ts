@@ -177,7 +177,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
   it("a delivery read under lock earns for its part's holder, posts once, and records what it did on ENGINE's row", async () => {
     const u = await member("fs-holder", "holder@examples.invalid");
     const camp = await campaign("fs-deliver", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody(u) });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody(u) }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
     await delivery("fd-1", offerId, "p1", "2027-01-31", 100_000);
     const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
@@ -252,7 +252,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
 
   it("K35 d on ENGINE's row: money_in's units and what differed are stored, the stewards' list names each, and the maker's holds stay clean", async () => {
     const camp = await campaign("fs-differs", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") }))!;
     await delivery("fd-diff", offerId, "p1", "2027-01-31", 10_000);
     const conn = await pool.getConnection();
     try {
@@ -272,7 +272,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
 
   it("ADV round 3, finding 5: the heal's candidates come a page at a time after the last id read, and a stamped delivery is never one", async () => {
     const camp = await campaign("fs-heal-pages", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") }))!;
     const ids = Array.from({ length: LEASE_SWEEP_MAX + 2 }, (_, i) => `mi-page-${String(i).padStart(4, "0")}`);
     // One row per part per due day (ENGINE's unique key), so each takes its own day.
     for (const [i, mi] of ids.entries()) {
@@ -297,7 +297,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
 
   it("K36 c and K38: a delivery set aside as reversed keeps what differed, reads reversed with no reader, and is never again a heal candidate; an issued one is set aside with its stamp kept", async () => {
     const camp = await campaign("fs-reversed", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") }))!;
     await delivery("fd-rev", offerId, "p1", "2029-01-31", 10_000);
     await delivery("fd-rev-wait", offerId, "p1", "2029-02-28", 10_000);
     await delivery("fd-rev-done", offerId, "p1", "2029-03-31", 10_000);
@@ -371,7 +371,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
 
   it("K39 e: a delivery whose record was declined is set aside as declined, keeps what differed, and is never again a heal candidate", async () => {
     const camp = await campaign("fs-declined", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") }))!;
     await delivery("fd-dec", offerId, "p1", "2032-01-31", 10_000);
     await delivery("fd-own", offerId, "p1", "2032-02-29", 10_000);
     const conn = await pool.getConnection();
@@ -409,7 +409,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
 
   it("K41 c: a declined delivery reopens for a new first key: its keys and arrival day cleared, the earlier record in the offer's history; never an issued one", async () => {
     const camp = await campaign("fs-again", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") }))!;
     await delivery("fd-ag-1", offerId, "p1", "2034-01-31", 10_000);
     await delivery("fd-ag-2", offerId, "p1", "2034-02-28", 10_000);
     await delivery("fd-ag-3", offerId, "p1", "2034-03-31", 10_000);
@@ -465,7 +465,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
 
   it("K39 f: every write that stamps a delivery issued drops its awaiting-money-in hold, and keeps what differed", async () => {
     const camp = await campaign("fs-stamp", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody("fs-maker") }))!;
     const waiting = { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: 100, holds: ["awaiting-money-in"], postingKey: null, issuedAt: null, countsFrom: "2033-02-01", refusal: null, moneyInDiffers: ["rate"] };
     for (const [id, day] of [["fd-st-1", "2033-01-31"], ["fd-st-2", "2033-02-28"], ["fd-st-3", "2033-03-31"]] as const) await delivery(id, offerId, "p1", day, 10_000);
     const holdsOf = async (id: string) => {
@@ -494,7 +494,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
   it("the carry on ENGINE's tables: none kept without its table, then 15 and 16 units for two periods of $15.50 once it exists", async () => {
     const u = await member("fs-carry", "carry@examples.invalid");
     const camp = await campaign("fs-carry", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
     const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
     // ENGINE's migration makes the table. A database without it (an older store) reads an empty carry and keeps
@@ -539,7 +539,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
   it("v1.2.5: a role period whose carry would pass a safe integer stays owed, never stamped issued, and its carry is untouched", async () => {
     const u = await member("fs-huge", "huge@examples.invalid");
     const camp = await campaign("fs-huge", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
     const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
     const rateKey = carryRateKey(1) as string;
@@ -558,7 +558,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const u = await member("fs-rate", "rate@examples.invalid");
     const camp = await campaign("fs-rate", false);
     await q("UPDATE `crowdpool_campaigns` SET `tokens_per_unit` = 16.06 WHERE `id` = ?", [camp]);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
     const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
     await delivery("fr-1", offerId, "p1", "2027-01-31", 10_000);
@@ -574,7 +574,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
   it("a part named under a holder with no account earns for nobody yet, never for the offer's maker", async () => {
     const maker = await member("fs-maker2", "maker2@examples.invalid");
     const camp = await campaign("fs-noacct", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: maker, emailKey: null, body: roleBody(null) });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: maker, emailKey: null, body: roleBody(null) }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'delivering', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
     await delivery("fd-2", offerId, "p1", "2027-01-31", 100_000);
     const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
@@ -594,7 +594,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     }
     expect(await pressDeliveryKey(deps, { deliveryId: "fd-2", by: "fs-steward" })).toMatchObject({ ok: true, outcome: { holds: ["no-account"], issuedAt: null } });
     // L13: an offer that never reached confirmation earns nothing, whatever its schedule says.
-    const never = await insertOffer(pool, { campaignId: camp, userId: maker, emailKey: null, body: roleBody(null) });
+    const never = (await insertOffer(pool, { campaignId: camp, userId: maker, emailKey: null, body: roleBody(null) }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'lapsed' WHERE `id` = ?", [never]);
     await delivery("fd-never", never, "p1", "2027-01-31", 100_000);
     expect(await pressDeliveryKey(deps, { deliveryId: "fd-never", by: "fs-steward" })).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
@@ -605,7 +605,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
   it("the lapse job moves an accepted offer past its window on ENGINE's row, logs it, and writes to the person's own address", async () => {
     const u = await member("fs-lapser", "lapser@examples.invalid");
     const camp = await campaign("fs-lapse", false);
-    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: "lapser@examples.invalid", body: roleBody(u) });
+    const offerId = (await insertOffer(pool, { campaignId: camp, userId: u, emailKey: "lapser@examples.invalid", body: roleBody(u) }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'submitted' WHERE `id` = ?", [offerId]);
     expect(await moveOffer(pool, offerId, "submitted", "shortlisted")).toBe(true);
     expect(await moveOffer(pool, offerId, "shortlisted", "accepted", { acceptedAt: new Date("2027-03-01T20:00:00Z") })).toBe(true);
@@ -635,7 +635,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const ids: string[] = [];
     for (const n of [1, 2, 3]) {
       const u = await member(`fs-share-${n}`, `share${n}@examples.invalid`);
-      const id = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+      const id = (await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) }))!;
       await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed' WHERE `id` = ?", [id]);
       ids.push(id);
     }

@@ -103,7 +103,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     }
     const { categories: _c, lots: _l, approvals: _a, ...settings } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 } };
     campaignId = await insertCampaign(pool, { slug: "deliveries", title: "Deliveries", summary: null, status: "open", shared: false, disclaimer: null, ackText: null, investorUrl: null, answerWithinDays: null, settings, tokensPerUnit: 1 }, null);
-    offerId = await insertOffer(pool, { campaignId, userId: "maker", emailKey: "maker@examples.invalid", body: body("holder") });
+    offerId = (await insertOffer(pool, { campaignId, userId: "maker", emailKey: "maker@examples.invalid", body: body("holder") }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
     for (const [id, part, due] of [["dv-role", "p1", "2027-01-31"], ["dv-role2", "p1", "2027-02-28"], ["dv-cash", "p2", "2027-01-15"]] as const) {
       await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", [id, offerId, part, due, 100_000]);
@@ -269,8 +269,8 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       place: { kind: "lot", categoryId: "cat-a", preferredLotIds: [lotId], assignedLotId: lotId },
       parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 2, band: { amount: 1000, currency: "USD", per: "month" }, commitmentMin: null }],
     });
-    lotOffer = await insertOffer(pool, { campaignId: lots, userId: "lessee-a", emailKey: "lessee-a@examples.invalid", body: lotBody("lessee-a", "lot-a") });
-    shortOffer = await insertOffer(pool, { campaignId: lots, userId: "lessee-b", emailKey: "lessee-b@examples.invalid", body: lotBody("lessee-b", "lot-b") });
+    lotOffer = (await insertOffer(pool, { campaignId: lots, userId: "lessee-a", emailKey: "lessee-a@examples.invalid", body: lotBody("lessee-a", "lot-a") }))!;
+    shortOffer = (await insertOffer(pool, { campaignId: lots, userId: "lessee-b", emailKey: "lessee-b@examples.invalid", body: lotBody("lessee-b", "lot-b") }))!;
     // A steward assigns each its lot (ENGINE's act, never the offer's insert) and the person confirms.
     for (const [id, lotId] of [[lotOffer, "lot-a"], [shortOffer, "lot-b"]]) {
       await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3), `assigned_lot_id` = ? WHERE `id` = ?", [lotId, id]);
@@ -407,10 +407,10 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
 
   it("from a confirmed offer (ADV, finding 1): ENGINE's act schedules it, the stewards' list shows its rows, and a key on a role period issues it", async () => {
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('sched-person', 'sched-person', 'sched-person@examples.invalid', 'x')");
-    const id = await insertOffer(pool, {
+    const id = (await insertOffer(pool, {
       campaignId, userId: "sched-person", emailKey: "sched-person@examples.invalid",
       body: { seatKind: "person", holders: [{ ref: "h1", userId: "sched-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }] },
-    });
+    }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2026-12-31T15:00:00Z"), id]);
     await crowdpoolScheduleListener({ pool, timeZone: () => "UTC", now: () => new Date("2027-02-10T15:00:00Z") })({ kind: "offer-confirmed", campaignId, offerId: id });
     const list = await call("GET", `/api/admin/crowdpool/campaigns/${campaignId}/deliveries`, "st-1");
@@ -427,10 +427,10 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
   it("ADV round 2, L3: a delivery money_in issued while its listener's call was lost is stamped by the next morning's heal, once", async () => {
     // K7: cash rides only on an offer that brings a role, or the contract refuses its route and money_in is never asked.
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('heal-person', 'heal-person', 'heal-person@examples.invalid', 'x')");
-    const id = await insertOffer(pool, {
+    const id = (await insertOffer(pool, {
       campaignId, userId: "heal-person", emailKey: "heal-person@examples.invalid",
       body: { seatKind: "person", holders: [{ ref: "h1", userId: "heal-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }, { id: "p-cash", kind: "cash", years: 1, amountMinor: 30_000, instalments: [{ dueOn: "2027-01-15", amountMinor: 30_000 }] }] },
-    });
+    }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2026-12-31T15:00:00Z"), id]);
     await crowdpoolScheduleListener({ pool, timeZone: () => "UTC", now: () => new Date("2027-02-10T15:00:00Z") })({ kind: "offer-confirmed", campaignId, offerId: id });
     const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ? AND `part_id` = 'p-cash'", [id])) as any;
@@ -465,10 +465,10 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
   it("E2E phase 2: the second key's door is the sign-off power: a cash.pay holder who is no steward signs, a steward without it never does", async () => {
     // K7: the offer brings a role, so its cash goes through money_in and reaches the second key.
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('signoff-person', 'signoff-person', 'signoff-person@examples.invalid', 'x'), ('tess', 'Tess', 'tess@examples.invalid', 'x'), ('st-only', 'st-only', 'st-only@examples.invalid', 'x')");
-    const id = await insertOffer(pool, {
+    const id = (await insertOffer(pool, {
       campaignId, userId: "signoff-person", emailKey: "signoff-person@examples.invalid",
       body: { seatKind: "person", holders: [{ ref: "h1", userId: "signoff-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }, { id: "p-cash", kind: "cash", years: 1, amountMinor: 75_000, instalments: [{ dueOn: "2027-01-20", amountMinor: 75_000 }] }] },
-    });
+    }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2026-12-31T15:00:00Z"), id]);
     await crowdpoolScheduleListener({ pool, timeZone: () => "UTC", now: () => new Date("2027-02-10T15:00:00Z") })({ kind: "offer-confirmed", campaignId, offerId: id });
     const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ? AND `part_id` = 'p-cash'", [id])) as any;
@@ -494,10 +494,10 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
 
   it("K43 a: a cash key holder who is no steward reads the records waiting for their second key; a steward without cash.pay never does; nobody reads their own", async () => {
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('k43-person', 'Mira K', 'k43-person@examples.invalid', 'x'), ('k43-recorder', 'Sol K', 'k43-recorder@examples.invalid', 'x') ON DUPLICATE KEY UPDATE `name` = VALUES(`name`)");
-    const id = await insertOffer(pool, {
+    const id = (await insertOffer(pool, {
       campaignId, userId: "k43-person", emailKey: "k43-person@examples.invalid",
       body: { seatKind: "person", holders: [{ ref: "h1", userId: "k43-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }, { id: "p-cash", kind: "cash", years: 1, amountMinor: 75_000 }] },
-    });
+    }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [id]);
     for (const [dl, mi, day] of [["k43-a", "mi-k43-a", "2027-01-25"], ["k43-b", "mi-k43-b", "2027-01-20"], ["k43-own", "mi-k43-own", "2027-01-22"]] as const) {
       await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `money_in_id`, `confirmed_at`, `confirmed_by`, `received_on`, `holds_json`) VALUES (?,?,?,?,?,?,NOW(3),?,?,?)", [

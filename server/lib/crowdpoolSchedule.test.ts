@@ -131,7 +131,7 @@ describe.skipIf(!configured)("a confirmed offer's schedule on ENGINE's tables", 
   });
 
   it("ENGINE's offer-confirmed writes every counted part's rows, once however often it is told", async () => {
-    const id = await insertOffer(pool, { campaignId, userId: "sched-a", emailKey: "sched-a@examples.invalid", body: body("sched-a") });
+    const id = (await insertOffer(pool, { campaignId, userId: "sched-a", emailKey: "sched-a@examples.invalid", body: body("sched-a") }))!;
     const listen = crowdpoolScheduleListener({ pool, ...deps });
     // Before confirmation nothing is due, whatever the act says.
     await listen({ kind: "offer-confirmed", offerId: id });
@@ -147,7 +147,7 @@ describe.skipIf(!configured)("a confirmed offer's schedule on ENGINE's tables", 
   });
 
   it("the daily backfill schedules a confirmed offer whose act was missed, once, and then leaves it", async () => {
-    const id = await insertOffer(pool, { campaignId, userId: "sched-b", emailKey: "sched-b@examples.invalid", body: body("sched-b") });
+    const id = (await insertOffer(pool, { campaignId, userId: "sched-b", emailKey: "sched-b@examples.invalid", body: body("sched-b") }))!;
     await confirm(id);
     const store = jobStore(pool);
     expect(await store.offersAwaitingSchedule()).toContain(id);
@@ -197,7 +197,7 @@ describe.skipIf(!configured)("a confirmed offer's schedule on ENGINE's tables", 
 
   it("K47 (ADV T4): the schedule's write waits behind a removal held open, then writes nothing and says the campaign is gone", async () => {
     const camp = await newCampaign("schedule-t4");
-    const id = await insertOffer(pool, { campaignId: camp, userId: "sched-t4", emailKey: "sched-t4@examples.invalid", body: body("sched-t4") });
+    const id = (await insertOffer(pool, { campaignId: camp, userId: "sched-t4", emailKey: "sched-t4@examples.invalid", body: body("sched-t4") }))!;
     await confirm(id);
     const { waited, outcome } = await behindAnOpenRemoval(camp, id, true);
     expect(waited).toBe(true);
@@ -210,14 +210,14 @@ describe.skipIf(!configured)("a confirmed offer's schedule on ENGINE's tables", 
 
   it("K47: an offer taken from a campaign that stands answers OFFER_GONE, and its write leaves nothing", async () => {
     const camp = await newCampaign("schedule-t4-offer");
-    const id = await insertOffer(pool, { campaignId: camp, userId: "sched-t4", emailKey: "sched-t4@examples.invalid", body: body("sched-t4") });
+    const id = (await insertOffer(pool, { campaignId: camp, userId: "sched-t4", emailKey: "sched-t4@examples.invalid", body: body("sched-t4") }))!;
     await confirm(id);
     const { waited, outcome } = await behindAnOpenRemoval(camp, id, false);
     expect(waited).toBe(true);
     expect(outcome).toEqual({ ok: false, code: "OFFER_GONE" });
     expect(await rowsOf(id)).toEqual([]);
     // The control: an offer of the same campaign with nothing in its way is scheduled as before.
-    const other = await insertOffer(pool, { campaignId: camp, userId: "sched-t4", emailKey: "sched-t4@examples.invalid", body: body("sched-t4") });
+    const other = (await insertOffer(pool, { campaignId: camp, userId: "sched-t4", emailKey: "sched-t4@examples.invalid", body: body("sched-t4") }))!;
     await confirm(other);
     expect(await scheduleOffer(pool, other, deps)).toMatchObject({ ok: true, written: 14 });
   });
