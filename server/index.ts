@@ -290,6 +290,7 @@ import { register as registerMapOrgRoutes } from "./routes/mapOrg";
 import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan";
 import { registerCrowdpoolHolderConfirm, registerCrowdpoolVillage, serveMakerDeliveries } from "./routes/crowdpoolVillage"; // crowdpool lane ENGINE: the village's own campaign
 import { answerCommitmentLive, createTaggedApplication, createTaggedOpenProposal, crowdpoolRoleLibrary, crowdpoolSeederListener } from "./lib/crowdpoolRoles"; // crowdpool lane ROLES: the tag, the library, the season turn's live check (wired at composition)
+import { readTestMark } from "./repos/crowdpool"; // crowdpool lane ENGINE: whether a campaign is marked TEST (K46)
 import { commitmentStillLive, offerById as crowdpoolOfferById } from "./repos/crowdpoolOffers"; // crowdpool lane ENGINE: whether a tagged role's commitment still holds
 import { rolesMarkedForCrowdpool } from "./repos/crowdpoolRoles"; // crowdpool lane ROLES: the roles a steward marked for the crowdpool library (K29)
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
@@ -303,9 +304,9 @@ import { crowdpoolLanguageOf, crowdpoolLetterListener } from "./lib/crowdpoolMai
 import { onCrowdpoolEvent } from "./routes/crowdpoolEvents"; // crowdpool lane ENGINE: the acts its routes announce, for FLOW's letters
 import { askLeaseForOffer, endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short; the daily sweep asks for those due
 import { holdingLeasesOf as crowdpoolLeasesHeldBy } from "./repos/placeHolds"; // crowdpool lane FLOW: the leases a leaver holds
-import { deliveriesOfOffer as crowdpoolMakerDeliveries, deliveryStore as crowdpoolDeliveryStore, jobStore as crowdpoolJobStore, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
+import { deliveriesOfOffer as crowdpoolMakerDeliveries, deliveryStore as crowdpoolDeliveryStore, jobStore as crowdpoolJobStore, flowTestCampaignSeam, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
 import { healMoneyInIssued, moneyInIssued, moneyInSeamFrom } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in; an issue stamps its delivery
-import { confirmMoneyIn, issueMoneyIn, declinedMoneyInAmong, disownedMoneyInAmong, issuedMoneyInAmong, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, reversedMoneyInAmong, setLeaseShortListener, setMoneyInIssuedListener, signOffMoneyIn } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17, K30), wired at composition
+import { confirmMoneyIn, issueMoneyIn, declinedMoneyInAmong, disownedMoneyInAmong, issuedMoneyInAmong, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, reversedMoneyInAmong, setLeaseShortListener, setMoneyInIssuedListener, signOffMoneyIn, moneyInLedgerReachOfCampaign, removeCampaignMoneyIn, setTestCampaignCheck } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17, K30), wired at composition
 import { crowdpoolScheduleListener, scheduleOffer } from "./lib/crowdpoolSchedule"; // crowdpool lane FLOW: a confirmed offer's delivery schedule, and its daily backfill
 import { crowdpoolLeaseDeps, crowdpoolLeaseLedger } from "./lib/crowdpoolLeaseLedger"; // crowdpool lane FLOW: ECON's lock and release for a lease, as one value
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
@@ -5264,6 +5265,9 @@ async function startServer() {
   // job), so the delivery a record made is stamped issued once and its lot's lease is asked for. ECON's event carries
   // `recordId` and `issuedAt` (not the record's `id`, as FLOW's sketch assumed); a duplicate call stamps nothing twice.
   setMoneyInIssuedListener((pool, e) => moneyInIssued({ pool, store: crowdpoolDeliveryStore, now: () => new Date(), afterIssue: (x) => askLeaseForOffer(pool, { offerId: x.offerId, userId: x.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(pool, () => new Date())) }, { moneyInId: e.recordId, issuedAt: e.issuedAt ?? null }));
+  // K46 c: money_in reads ENGINE's TEST mark fresh on the pool or connection it holds, so a TEST campaign's money never
+  // reaches a ledger. Without this line no campaign reads as TEST to money_in.
+  setTestCampaignCheck((db, campaignId) => readTestMark(db, campaignId));
   // ECON's exit ends the leaver's leases through FLOW's endLotLease before the sweep reads balances; K24 then releases any
   // lock still standing and pays K17 debts down, and a debt left over never stops the exit (server/lib/exit.ts).
   // The release is the lease ledger's, the same door FLOW's lapse job and delivery routes use (FLOW-wiring.md 3).
@@ -13216,6 +13220,9 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     endLotLease: (leaseId, endedBy) => endLotLease(getPool(), { leaseId, endedBy }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() }).then((r) => ({ ok: r.ok })),
     // K29 (ENGINE-handover-final): ROLES' mark. Without it every role an offer names is refused UNKNOWN_ROLE (fail closed).
     markedForCrowdpool: async () => new Set((await rolesMarkedForCrowdpool(getPool())).map((r) => r.id)),
+    // K46 (the follow-up): FLOW's and ECON's halves of removing a TEST campaign whole, each on ENGINE's connection inside its
+    // transaction. Without them the removal answers TEST_REMOVAL_UNWIRED and removes nothing.
+    testCampaignSeams: { flow: flowTestCampaignSeam, econ: { reachedLedger: (conn, id) => moneyInLedgerReachOfCampaign(conn, id), remove: (conn, id) => removeCampaignMoneyIn(conn, id) } },
   }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
   answerCommitmentLive((terms) => commitmentStillLive(getPool(), terms)); // ROLES: until this is registered the season turn opens no crowdpool renewal
   // ROLES: a confirmed offer that takes a lot puts its people on the resident path, the Founding Seeder (Q25). No second record.
