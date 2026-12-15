@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { acceptAll } from "./tally";
-import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderReachable, holderVerified, needsAcknowledgement, personKeyOf, settingsProblems, shortlistCheck, unverifiedHolders } from "./checks";
+import { CASH_REFUSAL_WORDS, REFUSALS, TEST_MARK_VOTE_PATH, canPlace, checkOffer, holderReachable, holderVerified, isTestCampaign, needsAcknowledgement, personKeyOf, settingsProblems, shortlistCheck, testMarkChange, unverifiedHolders } from "./checks";
 import { defaultCampaignSettings, emptyValueTable } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -551,5 +551,65 @@ describe("a category's description, when there is one, passes the plain-text rul
     for (const bad of ["", "   ", "Built\u200Bcondo", "Call 8888 1234", "a".repeat(281)]) {
       expect(settingsProblems(withDescription(bad)), JSON.stringify(bad)).toEqual(["categories"]);
     }
+  });
+});
+
+describe("a TEST campaign, for testing on a live village (K46) [SPEC-C217 to C223]", () => {
+  const real = {};
+  const test = { test: true };
+
+  it("only an explicit true makes a test; a campaign written before v1.2.14 is real [SPEC-C217]", () => {
+    expect(isTestCampaign(defaultCampaignSettings())).toBe(false);
+    expect(isTestCampaign(lotSettings())).toBe(false);
+    expect(isTestCampaign({ test: true })).toBe(true);
+    expect(isTestCampaign({ test: false })).toBe(false);
+    for (const odd of ["true", "false", 1, null, {}]) expect(isTestCampaign({ test: odd as unknown as boolean }), JSON.stringify(odd)).toBe(false);
+  });
+
+  it("the mark is no settings problem: a test campaign takes offers like any other", () => {
+    expect(settingsProblems(lotSettings({ test: true }))).toEqual([]);
+    expect(settingsProblems(settings({ test: true }))).toEqual([]);
+  });
+
+  it("a write that leaves the mark as it was always passes, whatever the campaign holds [SPEC-C218]", () => {
+    for (const held of [0, 1, 40, Number.NaN]) {
+      expect(testMarkChange(real, real, held)).toEqual({ ok: true });
+      expect(testMarkChange(test, test, held)).toEqual({ ok: true });
+      expect(testMarkChange({ test: false }, real, held)).toEqual({ ok: true });
+    }
+  });
+
+  it("with no offer at all, a campaign may become a test and a test may become real [SPEC-C220]", () => {
+    expect(testMarkChange(real, test, 0)).toEqual({ ok: true });
+    expect(testMarkChange(test, real, 0)).toEqual({ ok: true });
+    expect(testMarkChange(test, { test: false }, 0)).toEqual({ ok: true });
+  });
+
+  it("once it holds an offer, a test never turns real [SPEC-C219]", () => {
+    expect(testMarkChange(test, real, 1)).toEqual({ ok: false, code: "TEST_MARK_LOCKED", votePath: TEST_MARK_VOTE_PATH });
+    expect(testMarkChange(test, { test: false }, 12)).toMatchObject({ ok: false, code: "TEST_MARK_LOCKED" });
+  });
+
+  it("once it holds an offer, a real campaign never turns into a test [SPEC-C221]", () => {
+    expect(testMarkChange(real, test, 1)).toMatchObject({ ok: false, code: "TEST_MARK_LOCKED" });
+    expect(testMarkChange({ test: false }, test, 3)).toMatchObject({ ok: false, code: "TEST_MARK_LOCKED" });
+  });
+
+  it("a count that is not a whole 0 counts as holding an offer (fail closed) [SPEC-C223]", () => {
+    for (const held of [Number.NaN, -1, 0.5, Number.POSITIVE_INFINITY, undefined as unknown as number]) {
+      expect(testMarkChange(test, real, held), String(held)).toMatchObject({ ok: false, code: "TEST_MARK_LOCKED" });
+      expect(testMarkChange(real, test, held), String(held)).toMatchObject({ ok: false, code: "TEST_MARK_LOCKED" });
+    }
+  });
+
+  it("the refusal names its vote, at the highest tier (constitution 0.4) [SPEC-C222]", () => {
+    const v = testMarkChange(test, real, 1);
+    expect(v.ok).toBe(false);
+    if (v.ok) return;
+    expect(v.votePath.tier).toBe("highest");
+    expect(v.votePath.subject).toContain("K46");
+    expect(v.votePath.where.length).toBeGreaterThan(0);
+    v.votePath.subject = "changed";
+    expect(TEST_MARK_VOTE_PATH.subject).toContain("K46");
   });
 });
