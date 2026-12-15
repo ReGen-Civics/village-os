@@ -411,8 +411,8 @@ describe("why the confirm waits (K36 a)", () => {
 
   it("the five codes sit in ENGINE's place in the route codes (9546d8fe), each with the wait's own sentence", () => {
     const at = ROUTE_CODES.indexOf("OFFER_CHANGED");
-    // K44 a (ENGINE 077ca67c) puts CASH_AMOUNT_ZERO between the five and WINDOW_PASSED.
-    expect(ROUTE_CODES.slice(at, at + 8)).toEqual(["OFFER_CHANGED", "HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM", "CASH_AMOUNT_ZERO", "WINDOW_PASSED"]);
+    // K44 a (ENGINE 077ca67c) puts CASH_AMOUNT_ZERO between the five and WINDOW_PASSED; K47 (6957d758) the two "gone".
+    expect(ROUTE_CODES.slice(at, at + 10)).toEqual(["OFFER_CHANGED", "HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM", "CASH_AMOUNT_ZERO", "CAMPAIGN_GONE", "OFFER_GONE", "WINDOW_PASSED"]);
     const en = setupI18n({ locale: "en", messages: { en: {} } });
     for (const code of ["HOLDER_UNVERIFIED", "VALUE_ABOVE_CAP", "BAD_PART", "VALUE_NOT_AGREED", "VALUE_BELOW_MINIMUM"] as const) {
       expect(routeCodeWords(en, code), code).toBe(confirmWaitWords(en, { code, count: null, ids: [] }, "lots", null).says);
@@ -655,5 +655,28 @@ describe("K46: the TEST mark and its words", () => {
     expect(said("TEST", "crowdpool: the word across a TEST campaign's pages, K46")).toBe("PRUEBA");
     expect(said("TEST", "crowdpool list: the mark beside a TEST campaign, K46")).toBe("PRUEBA");
     expect(said("This is a test campaign.", "crowdpool: said once to screen readers on a TEST campaign's pages, K46")).toBe("Esta es una campaña de prueba.");
+  });
+});
+
+describe("K47: ENGINE's CAMPAIGN_GONE and OFFER_GONE (6957d758)", () => {
+  it("are ENGINE's codes, each with its sentence and where to go next", () => {
+    const en = setupI18n({ locale: "en", messages: { en: {} } });
+    en.activate("en");
+    expect(routeCodeOf("CAMPAIGN_GONE")).toBe("CAMPAIGN_GONE");
+    expect(routeCodeOf("OFFER_GONE")).toBe("OFFER_GONE");
+    expect(routeWordsFor(en, "CAMPAIGN_GONE")).toBe("This campaign is no longer here, so nothing was saved. Go back to the campaigns to see what is open.");
+    expect(routeWordsFor(en, "OFFER_GONE")).toBe("This offer is no longer here, so nothing was saved. Go back to the campaign to make a new one.");
+  });
+  it("read in Spanish from the catalog fragment", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    const said = (message: string, context: string) => catalog[generateMessageId(message, context)]?.translation;
+    expect(said("This campaign is no longer here, so nothing was saved. Go back to the campaigns to see what is open.", "crowdpool: server answer, the campaign was removed while the press waited, K47")).toBe(
+      "Esta campaña ya no está aquí, así que no se guardó nada. Vuelva a las campañas para ver cuáles están abiertas.",
+    );
+    expect(said("This offer is no longer here, so nothing was saved. Go back to the campaign to make a new one.", "crowdpool: server answer, the offer was removed while the press waited, K47")).toBe(
+      "Esta oferta ya no está aquí, así que no se guardó nada. Vuelva a la campaña para hacer una nueva.",
+    );
+    expect(said("See the campaigns", "crowdpool builder: after the campaign was removed, K47")).toBe("Ver las campañas");
   });
 });

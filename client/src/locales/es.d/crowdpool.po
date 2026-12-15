@@ -2325,3 +2325,18 @@ msgstr "PRUEBA"
 msgctxt "crowdpool list: the mark beside a TEST campaign, K46"
 msgid "TEST"
 msgstr "PRUEBA"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, K47
+msgctxt "crowdpool: server answer, the campaign was removed while the press waited, K47"
+msgid "This campaign is no longer here, so nothing was saved. Go back to the campaigns to see what is open."
+msgstr "Esta campaña ya no está aquí, así que no se guardó nada. Vuelva a las campañas para ver cuáles están abiertas."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, K47
+msgctxt "crowdpool: server answer, the offer was removed while the press waited, K47"
+msgid "This offer is no longer here, so nothing was saved. Go back to the campaign to make a new one."
+msgstr "Esta oferta ya no está aquí, así que no se guardó nada. Vuelva a la campaña para hacer una nueva."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, K47
+msgctxt "crowdpool builder: after the campaign was removed, K47"
+msgid "See the campaigns"
+msgstr "Ver las campañas"
