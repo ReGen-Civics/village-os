@@ -2946,6 +2946,46 @@ async function journeyT(ctx) {
       return { evidence: { offer: t.offer, state, cashDelivery: cash.id } };
     });
 
+    // K46 (a) and the mark's lock, in the Store's room (ROOM f849d2ee), as the steward: each campaign chosen in turn.
+    {
+      const sj = journey(ctx, "T", "steward");
+      try {
+        await sj.open();
+        await sj.step("the Store room shows the TEST banner for the TEST campaign alone, and its TEST box is locked once it holds an offer (K46)", { expected: "Sol opens the room's Settings: with the TEST campaign chosen the TEST banner is across the room and 'This is a test campaign' is ticked and locked, saying it holds offers; with the real campaign chosen there is no banner and the box is unticked and locked too", surface: "room /admin store crowdpool settings", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolRoom.tsx (data-crowdpool-test-banner, data-crowdpool-campaign-pick); CrowdpoolSetup.tsx TestMark", shot: true, independent: true }, async (page) => {
+          expect(t.id && t.offer, "no TEST campaign with an offer to show in the room");
+          await sj.goto(`${PAGES.room}&part=settings`);
+          const pick = page.locator("[data-crowdpool-campaign-pick]").first();
+          await pick.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+          expect((await pick.count()) > 0, "the room offers no choice between the two campaigns", squash(await page.locator("main").innerText().catch(() => "")).slice(0, 300));
+          const read = async (id) => {
+            await pick.selectOption(id).catch(() => {});
+            const mark = page.locator("[data-crowdpool-test-mark]").first();
+            await mark.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
+            await page.waitForTimeout(400);
+            const box = page.locator('[data-crowdpool-setting="test"]').first();
+            const has = (await box.count()) > 0;
+            return {
+              campaign: id,
+              banner: await page.locator("[data-crowdpool-test-banner]").count(),
+              mark: (await mark.count()) ? await mark.getAttribute("data-crowdpool-test-mark").catch(() => null) : null,
+              checked: has ? await box.isChecked().catch(() => null) : null,
+              locked: has ? await box.isDisabled().catch(() => null) : null,
+              hint: (await page.locator("[data-crowdpool-test-mark-hint]").count()) ? squash(await page.locator("[data-crowdpool-test-mark-hint]").first().innerText().catch(() => "")) : "",
+            };
+          };
+          const test = await read(t.id);
+          await page.locator("[data-crowdpool-test-mark]").first().scrollIntoViewIfNeeded().catch(() => {});
+          const real = await read(ctx.campaignId);
+          expect(test.banner > 0, "the room shows no TEST banner for the TEST campaign", test);
+          expect(test.mark === "yes" && test.checked === true && test.locked === true && /holds offers|tiene ofertas/i.test(test.hint), "the TEST box can still be cleared once the campaign holds an offer, or does not say why", test);
+          expect(real.banner === 0 && real.mark === "no" && real.checked === false && real.locked === true, "the real campaign shows the TEST banner, or its box is open while it holds offers", real);
+          return { evidence: { test, real } };
+        });
+      } finally {
+        await sj.close();
+      }
+    }
+
     await j.step("the TEST banner shows on every page of the TEST campaign and on none of the real one's, and the list marks it (K46 a)", { expected: "Rio's campaign page, builder and status page for the TEST campaign carry the TEST banner; the real campaign's page and Rio's real status page carry none; the crowdpool list marks the TEST campaign and not the real one", surface: "page /crowdpool (TEST campaign)", lane: "MEMBER", file: "client/src/components/crowdpool/TestBanner.tsx (data-test-banner); client/src/pages/CrowdpoolHome.tsx (data-campaign-test)", shot: true, independent: true }, async (page) => {
       expect(t.offer, "no TEST offer, so the TEST campaign's status page cannot be shown");
       const banner = async (route) => {
