@@ -1229,29 +1229,37 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     };
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const body = { seatKind: "person", holders: [{ ref: "self", userId: "u-wren", name: "Wren" }], place: { kind: "seat" }, parts: [] } as any;
+    // Every held transaction is let go in `finally`, so a failing check never leaves one open on its connection.
     // An offer being made holds its lock until it commits: the mark waits, then counts it and is refused.
     const making = await held();
-    const offer = insertOffer(making.pool, { campaignId: ids.seats, userId: "u-wren", emailKey: null, body });
-    await wait(200);
     let marked: string | null = null;
-    const mark = setTestMark(pool, ids.seats, true, "u-steward").then((m) => (marked = m));
-    await wait(400);
-    expect(marked).toBeNull();
-    making.open();
-    await offer;
-    await mark;
+    const offer = insertOffer(making.pool, { campaignId: ids.seats, userId: "u-wren", emailKey: null, body });
+    let mark: Promise<unknown> = Promise.resolve();
+    try {
+      await wait(200);
+      mark = setTestMark(pool, ids.seats, true, "u-steward").then((m) => (marked = m));
+      await wait(400);
+      expect(marked).toBeNull();
+    } finally {
+      making.open();
+      await Promise.allSettled([offer, mark]);
+    }
     expect(marked).toBe("locked");
     // A mark being set holds the campaign row until it commits: the offer waits, and is made after the mark.
     const marking = await held();
-    const setting = setTestMark(marking.pool, ids.lots, true, "u-steward");
-    await wait(200);
     let made = false;
-    const second = insertOffer(pool, { campaignId: ids.lots, userId: "u-ana", emailKey: null, body: { ...body, place: { kind: "none" } } }).then((x) => ((made = true), x));
-    await wait(400);
-    expect(made).toBe(false);
-    marking.open();
+    const setting = setTestMark(marking.pool, ids.lots, true, "u-steward");
+    let second: Promise<unknown> = Promise.resolve();
+    try {
+      await wait(200);
+      second = insertOffer(pool, { campaignId: ids.lots, userId: "u-ana", emailKey: null, body: { ...body, place: { kind: "none" } } }).then((x) => ((made = true), x));
+      await wait(400);
+      expect(made).toBe(false);
+    } finally {
+      marking.open();
+      await Promise.allSettled([setting, second]);
+    }
     expect(await setting).toBe("set");
-    await second;
     expect(made).toBe(true);
     expect(await setTestMark(pool, ids.lots, false, "u-steward")).toBe("locked");
   });
