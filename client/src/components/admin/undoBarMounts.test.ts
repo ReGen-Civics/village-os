@@ -45,6 +45,8 @@ const BAR_FOR: Record<string, string> = {
   "components/admin/gate/DecidedSection.tsx": "pages/Admin.tsx",
   // The board's offline move and its undo (the lead, 11 Dec 2026), on the same bar.
   "components/admin/gate/OfflineMove.tsx": "pages/Admin.tsx",
+  // Moving an application on to a later step, its email held ten seconds for Undo (14 Dec 2026), on the same bar.
+  "components/admin/gate/MoveOn.tsx": "pages/Admin.tsx",
   // An application's decide panel (accept, decline): the member route draws its own bar; inside the Gate (`bare`) the
   // garden's header draws it.
   "components/openProposal/decideHold.ts": "pages/OpenProposal.tsx",

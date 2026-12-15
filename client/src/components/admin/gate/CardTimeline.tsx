@@ -189,6 +189,11 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
           : t({ message: `${by} moved ${name} to ${stage}, done offline. Nothing was sent.`, context: "admin gate story, an application moved on because the steps before were done offline" });
       },
       offline_undone: () => t({ message: `${by} undid the offline move. Nothing was sent.`, context: "admin gate story, an offline move undone" }),
+      moved_on: () => {
+        const stage = (TRACK as readonly string[]).includes(e.stage ?? "") ? stageWords[e.stage as TrackStage] : "";
+        return t({ message: `${by} moved ${name} on to ${stage}. The step's letter went to them.`, context: "admin gate story, a reviewer moved an application on to a later step and that step's letter went" });
+      },
+      conversation_offline: () => t({ message: `Conversation ${n} was marked done offline, with no scorecard.`, context: "admin gate story, a conversation jumped over when the application was moved on" }),
     };
     return SAY[e.event]();
   };

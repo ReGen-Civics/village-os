@@ -50,6 +50,7 @@ import { REFERENCE_QUESTIONS_VARIABLE } from "../../shared/referenceQuestions";
 import { finalFreezes, mayRefine, PROPOSAL_VERSIONS_MAX, readRefined, readVersions, REFINE_ERRORS, type ProposalVersion, type RefineView } from "../../shared/proposalRefine";
 import { changedKeys, changedSince, editEntry, editLock, EDIT_REFUSALS, keysAcross, readEdits, withEdit, type EditKey, type EditRefusal, type ProposalEdit } from "../../shared/proposalEdits";
 import { counterOfferOf } from "../../shared/counterOffer";
+import { myStepsOf, type MyAct, type MyNextStepsRow } from "../../shared/myNextStep";
 import { lastReadOf, markRead } from "../repos/applicationReads";
 import { kindOfRef, parseCriteria, reviewStageOf } from "../../shared/applicationReview";
 import * as review from "../repos/applicationReview";
@@ -552,6 +553,10 @@ export interface Walkthrough {
   proposalEdits: ProposalEdit[];
   /** The answers changed since this reader last read the application; empty the first time they read it. */
   changedSinceRead: EditKey[];
+  /** The acts waiting on this reader now, in order (shared/myNextStep.ts): the top of the card and "My next steps". */
+  yourSteps: MyAct[];
+  /** The conversation the reader writes up, by role, when `score` is one of `yourSteps`. */
+  scoreRole: string | null;
   you: { mayFirstReply: boolean; /** A letter to the applicant from this reader, at any step (the write route's rule). */ mayWrite: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean; /** A shortlist "no" this reader may reopen (`reopenShortlist`). */ mayReopenShortlist: boolean };
 }
 
@@ -561,7 +566,10 @@ export interface Walkthrough {
  * interviews on it: they get the same 404 as a stranger. The applicant always
  * gets null.
  */
-export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean; interviewer?: boolean } = {}): Promise<Walkthrough | null> {
+export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean; interviewer?: boolean; peek?: boolean } = {}): Promise<Walkthrough | null> {
+  // `peek` ("My next steps", `nextStepsFor`): the stage and the reader's acts alone. It never marks the application read,
+  // so the page's "changed since you last read" stays true, and it skips the notes, guide and versions nobody shows there.
+  const peek = !!opts.peek;
   const pool = deps.getPool();
   const steps = await review.stepsOf(pool, ref);
   // A member's own application walks only its references here, and only when it asks for them: a first long-term
@@ -644,6 +652,40 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     followedUp: !!r.followedUpAt,
     mine: !s.recused && ownsReference(s, r, viewerId),
   }));
+  const scorecards = await scorecardsFor(deps, ref, viewerId, { guide: s.guide, interviewer: s.guide && !!opts.interviewer });
+  const you = {
+    // D1: the first reply's own gate, mirrored (server/routes/applicationReview.ts `first-reply`): the role named in
+    // `org.onboarding_role`, or the power to fill roles, and never the applicant. Offered only while it is the act.
+    // Never the community role for deciding beside them (Rye, 29 Nov 2026): the first reply stays the welcoming role's.
+    mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
+    // A person's own letter to the applicant, at any step: the write route's own rule, mirrored (server/routes/
+    // applicationReview.ts `write`): the welcoming role or the power to fill roles, never the applicant, an open
+    // proposal only. Read by the guide, so a letter she drafts is offered only to a person who may send it (Rye, 11 Dec 2026).
+    mayWrite: !member && kindOfRef(ref) === "open" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
+    mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
+    // The same people, the same rule as `reopenShortlist`: a "no", nothing decided.
+    mayReopenShortlist: !member && open && s.holdsPower && !s.recused && !s.isApplicant && shortlist === "no" && !steps.some((x) => x.kind === "decided"),
+    mayAskReferences: open && s.holdsPower && !s.recused && (member ? member.firstRole : shortlist === "yes" && kindOfRef(ref) === "open") && !steps.some((x) => x.kind === "refs_asked"),
+    // The older path (QA round 2): a final the role's own list named, waiting, needs no final-call role or shortlist to move to.
+    mayAddFinal:
+      !member &&
+      open &&
+      (s.holdsPower || s.isFinalCall) &&
+      !s.recused &&
+      !interviews.some((i) => i.final && i.state !== "waiting") &&
+      // Only when the page offers the move: the same readiness the door requires (QA round 4).
+      track.primary === "add_final" &&
+      (interviews.some((i) => i.final && i.state === "waiting") || (shortlist === "yes" && !!finalRole)),
+    // Ruling 8: Ops directs "start now", once, until they start.
+    mayStartNow: !member && how !== "declined" && how !== "withdrawn" && !steps.some((x) => x.kind === "start_now") && !s.isApplicant && !s.recused && (await holdsOps(deps, viewerId)),
+    startNow: steps.some((x) => x.kind === "start_now"),
+    // Ruling 7: Ops or the Visionary (or a placer) may send the written-up proposal on to the anchor circle.
+    maySendToCircle: !member && open && !s.recused && track.primary === "send_to_circle" && (await mayTeamSend(deps, s, viewerId)),
+    isFinalCall: s.isFinalCall,
+    holdsPower: s.holdsPower,
+  };
+  const yourSteps = s.recused || s.guide ? [] : myStepsOf({ primary: track.primary, mayScore: !!scorecards?.mayScore, ownsOpenReference: list.some((r) => r.mine && !r.followedUp), you });
+  const scoreRole = scorecards?.mayScore ? (names.get(interviews.find((i) => i.id === scorecards.mayScore!.interviewId)?.roleId ?? "") ?? null) : null;
   return {
     track,
     shortlist,
@@ -658,44 +700,18 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     },
     roles: mayAssign ? await review.activeRoles(pool) : [],
     members: s.holdsPower && !s.recused && open ? await review.membersHoldingRoles(pool) : [],
-    scorecards: await scorecardsFor(deps, ref, viewerId, { guide: s.guide, interviewer: s.guide && !!opts.interviewer }),
-    guide: await guideFor(deps, ref, s, viewerId),
-    conversations: await conversationNotesFor(deps, ref, s, viewerId, interviews),
-    reflections: await reflectionsFor(deps, ref, s, interviews),
-    ...(await versionsView(deps, ref, s.isReviewer || s.isFinalCall || s.guide)),
-    ...(await editsView(deps, ref, viewerId, s.isReviewer || s.isFinalCall || s.guide)),
+    scorecards,
+    guide: peek ? null : await guideFor(deps, ref, s, viewerId),
+    conversations: peek ? [] : await conversationNotesFor(deps, ref, s, viewerId, interviews),
+    reflections: peek ? [] : await reflectionsFor(deps, ref, s, interviews),
+    ...(peek ? { proposalVersions: [], proposalNow: null } : await versionsView(deps, ref, s.isReviewer || s.isFinalCall || s.guide)),
+    ...(await editsView(deps, ref, viewerId, !peek && (s.isReviewer || s.isFinalCall || s.guide))),
     roleNames: { followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool) },
-    you: {
-      // D1: the first reply's own gate, mirrored (server/routes/applicationReview.ts `first-reply`): the role named in
-      // `org.onboarding_role`, or the power to fill roles, and never the applicant. Offered only while it is the act.
-      // Never the community role for deciding beside them (Rye, 29 Nov 2026): the first reply stays the welcoming role's.
-      mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
-      // A person's own letter to the applicant, at any step: the write route's own rule, mirrored (server/routes/
-      // applicationReview.ts `write`): the welcoming role or the power to fill roles, never the applicant, an open
-      // proposal only. Read by the guide, so a letter she drafts is offered only to a person who may send it (Rye, 11 Dec 2026).
-      mayWrite: !member && kindOfRef(ref) === "open" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
-      mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
-      // The same people, the same rule as `reopenShortlist`: a "no", nothing decided.
-      mayReopenShortlist: !member && open && s.holdsPower && !s.recused && !s.isApplicant && shortlist === "no" && !steps.some((x) => x.kind === "decided"),
-      mayAskReferences: open && s.holdsPower && !s.recused && (member ? member.firstRole : shortlist === "yes" && kindOfRef(ref) === "open") && !steps.some((x) => x.kind === "refs_asked"),
-      // The older path (QA round 2): a final the role's own list named, waiting, needs no final-call role or shortlist to move to.
-      mayAddFinal:
-        !member &&
-        open &&
-        (s.holdsPower || s.isFinalCall) &&
-        !s.recused &&
-        !interviews.some((i) => i.final && i.state !== "waiting") &&
-        // Only when the page offers the move: the same readiness the door requires (QA round 4).
-        track.primary === "add_final" &&
-        (interviews.some((i) => i.final && i.state === "waiting") || (shortlist === "yes" && !!finalRole)),
-      // Ruling 8: Ops directs "start now", once, until they start.
-      mayStartNow: !member && how !== "declined" && how !== "withdrawn" && !steps.some((x) => x.kind === "start_now") && !s.isApplicant && !s.recused && (await holdsOps(deps, viewerId)),
-      startNow: steps.some((x) => x.kind === "start_now"),
-      // Ruling 7: Ops or the Visionary (or a placer) may send the written-up proposal on to the anchor circle.
-      maySendToCircle: !member && open && !s.recused && track.primary === "send_to_circle" && (await mayTeamSend(deps, s, viewerId)),
-      isFinalCall: s.isFinalCall,
-      holdsPower: s.holdsPower,
-    },
+    you,
+    // What waits on this reader (shared/myNextStep.ts): the same flags as the buttons above, so the top of the card
+    // and "My next steps" never offer what a button would refuse.
+    yourSteps,
+    scoreRole,
   };
 }
 
@@ -756,6 +772,25 @@ export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly
     out.set(ref, { now: t.now, who: t.who, next: t.next, primary: t.primary, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
   }
   return out;
+}
+
+/**
+ * MY NEXT STEPS (14 Dec 2026): every open application with an act waiting on this reader, and the acts, read through
+ * the walkthrough's own rules (`walkthroughFor`, peeking: nothing is marked read). Open proposals still in review only;
+ * a member's own first-role application keeps its own page. Ordered by stage, then by the day it came in. A first name,
+ * the roles and the stage: never a note, a score, a contact or a reference.
+ */
+export async function nextStepsFor(deps: ReviewDeps, viewerId: string): Promise<MyNextStepsRow[]> {
+  const pool = deps.getPool();
+  const open = await proposals.listOpenProposals(pool, ["confirmed"]);
+  const rows: Array<MyNextStepsRow & { at: number }> = [];
+  for (const p of open) {
+    const w = await walkthroughFor(deps, p.id, viewerId, { peek: true }).catch(() => null);
+    if (!w || !w.yourSteps.length) continue;
+    rows.push({ ref: p.id, firstName: String(p.name ?? "").trim().split(/\s+/)[0] ?? "", roles: await roleNamesOfApplication(pool, p.id), stage: w.track.now, acts: w.yourSteps, scoreRole: w.scoreRole, at: p.confirmedAt ? new Date(p.confirmedAt).getTime() : 0 });
+  }
+  rows.sort((a, b) => TRACK.indexOf(a.stage as TrackStage) - TRACK.indexOf(b.stage as TrackStage) || a.at - b.at);
+  return rows.map(({ at: _at, ...r }) => r);
 }
 
 // ── The conversations' notes (0444) ─────────────────────────────────────────
