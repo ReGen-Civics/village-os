@@ -20,7 +20,7 @@ import { MY_ACT_ANCHOR, MY_ACTS, type MyAct } from "@shared/myNextStep";
 import { holdUndo } from "@/components/admin/adminUndo";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch } from "@/lib/gameApi";
-import { myStepWords } from "./myStepWords";
+import { myStepWords } from "@/components/openProposal/myStepWords";
 import type { Chip } from "./comingInModel";
 
 export type MoveOn = { chip: Chip; to: MoveOnTarget };

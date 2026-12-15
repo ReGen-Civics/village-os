@@ -9,7 +9,7 @@
 import type { ReactNode } from "react";
 import { LABEL } from "@/components/journey/look";
 import { MY_ACT_ANCHOR, type MyAct } from "@shared/myNextStep";
-import { myStepsHeading, myStepWords } from "@/components/admin/gate/myStepWords";
+import { myStepsHeading, myStepWords } from "./myStepWords";
 
 /** Where each act's link lands on the application's page: the walkthrough's act tile, the scorecard, the references, the decision. */
 const hrefOf = (a: MyAct): string => `#${MY_ACT_ANCHOR[a]}`;

@@ -15,7 +15,7 @@ import { MY_ACT_ANCHOR, type MyAct } from "@shared/myNextStep";
 import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch } from "@/lib/gameApi";
-import { myStepWords } from "./myStepWords";
+import { myStepWords } from "@/components/openProposal/myStepWords";
 import { shortRole } from "./CompactCard";
 
 export interface NextStepsRow {
