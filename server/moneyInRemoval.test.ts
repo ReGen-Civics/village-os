@@ -174,6 +174,7 @@ function seed(id: string, deliveryId: string, over: Record<string, unknown> = {}
     tokenSlug: EARNED_EQUITY,
     rateSnapshot: RATE,
     postingKey: keys.moneyIn(villageId(), id),
+    voicePostingKey: keys.moneyInVoice(villageId(), id),
     issuedAt: null,
     issuedUnits: null,
     debtUnits: 0,
@@ -249,6 +250,18 @@ describe("removing a TEST campaign's money in that never issued (K46), no databa
       expect(out).toMatchObject({ ok: false, code: "touched_ledger", recordIds: ["r-x"] });
       expect(Array.from(h.box.state.rows.keys()).sort()).toEqual(["r-ok", "r-x"]);
       expect(h.box.state.carries.size).toBe(1);
+    }
+  });
+
+  it("refuses and removes nothing when the ledger holds a record's Voice posting or its reversal (X6, this branch)", async () => {
+    for (const key of [(id: string) => keys.moneyInVoice(villageId(), id), (id: string) => keys.reversal(villageId(), keys.moneyInVoice(villageId(), id))]) {
+      h.box.state = h.fresh();
+      seed("r-ok", "d-ok");
+      seed("r-x", "d-x");
+      h.box.state.ledger.add(key("r-x"));
+      const out = await removeNeverIssuedMoneyIn(pool, { campaignId: TEST, deliveryIds: ["d-ok", "d-x"] });
+      expect(out).toMatchObject({ ok: false, code: "touched_ledger", recordIds: ["r-x"] });
+      expect(h.box.state.rows.size).toBe(2);
     }
   });
 

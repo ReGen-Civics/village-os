@@ -1949,9 +1949,13 @@ export type RemovalOutcome =
   | { ok: true; removed: { recordIds: string[]; lockIds: string[]; backings: number; carries: number } }
   | { ok: false; code: RemovalRefusalCode; error: string; recordIds: string[] };
 
-/** Every ledger key a record could have posted under: its issue, and the reversal of its issue. */
+/**
+ * Every ledger key a record could have posted under: its issue and the reversal of its issue, and on this branch its
+ * Voice (X6: `money-in-voice:<v>:<id>`) and the reversal of that.
+ */
 export function ledgerKeysOfRecord(row: MoneyInRow): string[] {
-  return [row.postingKey, keys.reversal(villageId(), row.postingKey)];
+  const voice = row.voicePostingKey ? [row.voicePostingKey, keys.reversal(villageId(), row.voicePostingKey)] : [];
+  return [row.postingKey, keys.reversal(villageId(), row.postingKey), ...voice];
 }
 
 /**
