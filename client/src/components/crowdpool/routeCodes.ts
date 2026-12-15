@@ -32,6 +32,10 @@ export const ROUTE_CODES = [
   "VALUE_BELOW_MINIMUM",
   // K44 a (ENGINE 077ca67c): cash of 0, refused at Send, at an edit of a sent offer and as an add-on, with the parts.
   "CASH_AMOUNT_ZERO",
+  // K47 (ENGINE 6957d758): a write whose campaign (a TEST one, removed) or offer was gone once its locks were granted;
+  // nothing was written. `{ error }` only.
+  "CAMPAIGN_GONE",
+  "OFFER_GONE",
   "WINDOW_PASSED",
   "NAME_NOT_PUBLISHABLE",
   "NO_ROLE_LIBRARY",

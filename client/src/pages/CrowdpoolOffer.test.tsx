@@ -67,9 +67,12 @@ function view(statusToken?: string) {
 
 /** K46: whether the stand-in serves the campaign marked TEST. */
 let campaignIsTest = false;
+/** K47: a door that answers ENGINE's "gone" (404 `{ error }` only), or none. */
+let goneOn: { door: "create" | "save"; code: "CAMPAIGN_GONE" | "OFFER_GONE" } | null = null;
 beforeEach(() => {
   AUTOSAVE.delayMs = 0;
   campaignIsTest = false;
+  goneOn = null;
   stored = null;
   submitAnswer = null;
   shown = null;
@@ -89,10 +92,12 @@ beforeEach(() => {
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: FIXTURE_ROLES });
       if (url === "/api/crowdpool/village/test-campaign/mine") return json({ offers: stored ? [view()] : [] });
       if (url === "/api/crowdpool/village/test-campaign/offers" && method === "POST") {
+        if (goneOn?.door === "create") return json({ error: goneOn.code }, 404);
         stored = { body: JSON.parse(String(init?.body)), state: "draft" };
         return json(view(), 201);
       }
       if (url === "/api/crowdpool/offers/o-9" && method === "PUT") {
+        if (goneOn?.door === "save") return json({ error: goneOn.code }, 404);
         stored = { body: JSON.parse(String(init?.body)), state: stored?.state ?? "draft" };
         return json(view());
       }
@@ -339,5 +344,46 @@ describe("K46: the builder of a TEST campaign says so across the centre", () => 
   it("shows nothing for a campaign not marked TEST", async () => {
     await build();
     expect(q("[data-test-banner]")).toBeNull();
+  });
+});
+
+describe("K47: the campaign or the offer removed while a press waited (ENGINE 6957d758)", () => {
+  const pointer = () => window.localStorage.getItem("crowdpool-offer:test-campaign");
+
+  it("a save answered OFFER_GONE: says nothing was saved, shows no form, forgets the offer and leads back to the campaign", async () => {
+    await build();
+    expect(pointer()).toBe("o-9");
+    goneOn = { door: "save", code: "OFFER_GONE" };
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "3" } });
+    await waitFor(() => expect(q('[data-offer-gone="OFFER_GONE"]')).not.toBeNull());
+    expect(q("[data-offer-gone]")?.getAttribute("role")).toBe("alert");
+    expect(q("[data-offer-gone]")?.textContent).toContain("This offer is no longer here, so nothing was saved. Go back to the campaign to make a new one.");
+    expect(q("[data-offer-gone-next]")?.getAttribute("href")).toBe("/crowdpool/test-campaign");
+    expect(q("[data-builder]")).toBeNull();
+    expect(pointer()).toBeNull();
+  });
+
+  it("Send answered CAMPAIGN_GONE: says so, shows no form, and leads to the campaigns", async () => {
+    submitAnswer = { status: 404, body: { error: "CAMPAIGN_GONE" } };
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q('[data-offer-gone="CAMPAIGN_GONE"]')).not.toBeNull());
+    expect(q("[data-offer-gone]")?.textContent).toContain("This campaign is no longer here, so nothing was saved. Go back to the campaigns to see what is open.");
+    expect(q("[data-offer-gone-next]")?.getAttribute("href")).toBe("/crowdpool");
+    expect(q("[data-builder]")).toBeNull();
+    expect(q("[data-server-route]")).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(pointer()).toBeNull();
+  });
+
+  it("making the offer answered CAMPAIGN_GONE: no offer is kept, and the form goes", async () => {
+    goneOn = { door: "create", code: "CAMPAIGN_GONE" };
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+    fireEvent.click(q(`[data-category-option="${CAT_A}"] input`) as HTMLElement);
+    await waitFor(() => expect(q('[data-offer-gone="CAMPAIGN_GONE"]')).not.toBeNull());
+    expect(q("[data-builder]")).toBeNull();
+    expect(pointer()).toBeNull();
+    expect(stored).toBeNull();
   });
 });

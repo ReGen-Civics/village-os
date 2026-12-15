@@ -64,6 +64,9 @@ export default function CrowdpoolOffer() {
   const [serverRoute, setServerRoute] = useState<RouteCode | null>(null);
   const [serverField, setServerField] = useState<string | null>(null);
   const [serverCheck, setServerCheck] = useState<OfferCheck | null>(null);
+  // K47: the campaign or the offer was removed while a press waited (ENGINE 6957d758). Nothing was written, there is
+  // no offer to build any more, and the pointer to it goes.
+  const [gone, setGone] = useState<GoneCode | null>(null);
   const idRef = useRef<string | null>(null);
   const draftRef = useRef<OfferDraft | null>(null);
 
@@ -113,12 +116,26 @@ export default function CrowdpoolOffer() {
     };
   }, [crowdpool?.id, slug, attempt]);
 
+  /** K47: no offer to build any more; this browser forgets its pointer, so a return starts afresh. */
+  const forget = useCallback(
+    (code: GoneCode) => {
+      idRef.current = null;
+      writePointer(slug, null);
+      setGone(code);
+    },
+    [slug],
+  );
+
   const send = useCallback(async (): Promise<SaveResult> => {
     const d = draftRef.current;
     if (!d) return { ok: true };
     const r = idRef.current ? await crowdpoolApi.saveOffer(idRef.current, d) : await crowdpoolApi.createOffer(slug, d);
     if (!r.ok) {
       const code = routeCodeOf(r.refusal?.error);
+      if (isGone(code)) {
+        forget(code);
+        return { ok: false, error: routeWordsFor(i18n, code) };
+      }
       return { ok: false, error: code ? routeWordsFor(i18n, code, r.refusal?.field) : "" };
     }
     if (!idRef.current) {
@@ -139,7 +156,7 @@ export default function CrowdpoolOffer() {
       }
     }
     return { ok: true };
-  }, [slug, i18n]);
+  }, [slug, i18n, forget]);
 
   // One group: the whole offer is saved together. `useAutosave` keeps the role proposals' four groups; this page
   // borrows one of their names and sends the whole draft whichever it is.
@@ -190,8 +207,10 @@ export default function CrowdpoolOffer() {
         navigate(`/crowdpool/offer/${encodeURIComponent(r.data.id)}?sent=1`);
         return;
       }
+      const code = routeCodeOf(r.refusal?.error);
+      if (isGone(code)) return forget(code);
       setServerRefusals(r.refusal?.codes ?? []);
-      setServerRoute(routeCodeOf(r.refusal?.error));
+      setServerRoute(code);
       setServerField(r.refusal?.field ?? null);
     } finally {
       setSending(false);
@@ -234,7 +253,21 @@ export default function CrowdpoolOffer() {
               </Link>
             </p>
           )}
-          {read && draft && !sentAlready && (
+          {gone && (
+            <div className="flex flex-col gap-2" role="alert" data-offer-gone={gone}>
+              <p className={NOTE}>{routeWordsFor(i18n, gone)}</p>
+              {gone === "CAMPAIGN_GONE" ? (
+                <Link href="/crowdpool" className={`${LINK_DOOR} self-start`} data-offer-gone-next="">
+                  {t({ message: "See the campaigns", context: "crowdpool builder: after the campaign was removed, K47" })}
+                </Link>
+              ) : (
+                <Link href={`/crowdpool/${encodeURIComponent(slug)}`} className={`${LINK_DOOR} self-start`} data-offer-gone-next="">
+                  {t({ message: "Back to the campaign", context: "crowdpool builder: back link" })}
+                </Link>
+              )}
+            </div>
+          )}
+          {read && draft && !sentAlready && !gone && (
             <CofounderGate slug={read.campaign.slug} disclaimer={read.campaign.disclaimer}>
             <AskedCategory settings={read.settings} draft={draft} onChange={onChange} />
             <Builder
@@ -287,4 +320,10 @@ function AskedCategory({ settings, draft, onChange }: { settings: CampaignRead["
     if (next !== draft) onChange(next);
   }, [settings, draft, onChange]);
   return null;
+}
+
+/** K47: ENGINE's two answers for a write whose campaign or offer was removed while the press waited. */
+type GoneCode = "CAMPAIGN_GONE" | "OFFER_GONE";
+function isGone(code: RouteCode | null): code is GoneCode {
+  return code === "CAMPAIGN_GONE" || code === "OFFER_GONE";
 }

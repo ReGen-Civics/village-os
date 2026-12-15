@@ -370,6 +370,8 @@ export function routeCodeWords(i18n: I18n, code: RouteCode): string {
     AGREEMENT_CHANGED: msg({ message: "The co-founder agreement changed since this page opened. Reload to read the new version, then confirm.", context: "crowdpool: server answer, the agreement changed" }),
     OFFER_CHANGED: msg({ message: "A steward changed a value on your offer since this page opened. Your offer below now shows it. Read it again, then confirm.", context: "crowdpool status: server answer, a steward changed a value before the confirm, K35 a" }),
     ...CONFIRM_WAIT_SAYS,
+    CAMPAIGN_GONE: msg({ message: "This campaign is no longer here, so nothing was saved. Go back to the campaigns to see what is open.", context: "crowdpool: server answer, the campaign was removed while the press waited, K47" }),
+    OFFER_GONE: msg({ message: "This offer is no longer here, so nothing was saved. Go back to the campaign to make a new one.", context: "crowdpool: server answer, the offer was removed while the press waited, K47" }),
     CASH_AMOUNT_ZERO: msg({ message: "Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash.", context: "crowdpool: server answer, cash of 0, K44 a" }),
     WINDOW_PASSED: msg({ message: "The time to confirm has passed, so the place goes to the next person on the waitlist.", context: "crowdpool: server answer, confirm window passed" }),
     NAME_NOT_PUBLISHABLE: msg({ message: "That name cannot be shown publicly. Try a shorter name with letters and spaces.", context: "crowdpool: server answer, a name that cannot be published" }),
