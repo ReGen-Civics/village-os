@@ -97,7 +97,7 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
     onlyCalls: ["giveNotice", "askToEnd", "takeBack"],
   },
   // The crowdpool's delivery routes (lane FLOW, K15), read at composition (wt/crowdpool-integration, 12 Dec 2026). Each
-  // handler builds deliveryDeps, whose `moneyIn` (server/routes/crowdpoolDeliveries.ts:144) is an injected hook the scan cannot follow; server/index.ts
+  // handler builds deliveryDeps, whose `moneyIn` (server/routes/crowdpoolDeliveries.ts:147) is an injected hook the scan cannot follow; server/index.ts
   // wires it to `moneyInSeamFrom` over ECON's money_in. Before that wiring the hook was `() => null` and the scan decided
   // all four by itself.
   {
