@@ -55,12 +55,15 @@ export function PhotoAndSocialsFields({
   onPhoto,
   socials,
   onSocials,
+  kept = null,
   invalid,
 }: {
   photo: File | null;
   onPhoto: (next: File | null) => void;
   socials: string[];
   onSocials: (next: string[]) => void;
+  /** A sent application's own photo, being changed (the lead, 8 Dec 2026): kept, or to come off when they save. */
+  kept?: { off: boolean; onOff: (off: boolean) => void } | null;
   /** The server's refusal, when it is about these fields. */
   invalid?: { field: "photo" | "socials"; message: string } | null;
 }) {
@@ -103,7 +106,7 @@ export function PhotoAndSocialsFields({
             <Camera className="h-4 w-4" aria-hidden="true" />
             {busy
               ? t({ message: "Getting it ready…", context: "open proposal photo: shrinking the photo" })
-              : photo
+              : photo || (kept && !kept.off)
                 ? t({ message: "Choose another", context: "open proposal photo" })
                 : t({ message: "Choose a photo", context: "open proposal photo" })}
           </label>
@@ -126,6 +129,20 @@ export function PhotoAndSocialsFields({
             </button>
           ) : null}
         </div>
+        {kept && !photo ? (
+          <div className="flex flex-wrap items-center gap-3" data-photo-kept={kept.off ? "off" : "kept"}>
+            <p className="text-sm text-foreground">
+              {kept.off
+                ? t({ message: "Your photo comes off when you save.", context: "open proposal photo: changing a sent application, the photo taken off" })
+                : t({ message: "The photo you sent stays. Choose another to put in its place.", context: "open proposal photo: changing a sent application" })}
+            </p>
+            <button type="button" className={SMALL_BUTTON} onClick={() => kept.onOff(!kept.off)} data-photo-kept-toggle="">
+              {kept.off
+                ? t({ message: "Keep it", context: "open proposal photo: changing a sent application, undo taking it off" })
+                : t({ message: "Take it off", context: "open proposal photo: changing a sent application" })}
+            </button>
+          </div>
+        ) : null}
         {problem || invalid?.field === "photo" ? (
           <p className="text-sm text-destructive" role="alert" data-photo-problem="">
             {problem || invalid?.message}

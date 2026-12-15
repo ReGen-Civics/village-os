@@ -171,7 +171,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
   /** Links to their work and files, for the deciders only (Rye, 10 Nov 2026). Files are never saved in the draft. */
   const [links, setLinks] = useState<ProposalLink[]>([]);
   const [files, setFiles] = useState<File[]>([]);
-  const faces = useApplicantFaces(); // their photo and social links, both optional (the lead, 8 Dec 2026)
+  const faces = useApplicantFaces(edit.editing ? (edit.own?.faces ?? null) : undefined); // their photo and social links, both optional (the lead, 8 Dec 2026); a sent one opens on its own
   const [voice, setVoice] = useState<VoiceState>(EMPTY_VOICE); // Their voice note, sent only with their tick (components/voice/VoiceInvite.tsx).
   /** About you: facts, references and the consent (components/openProposal/AboutYou.tsx). */
   const [about, setAbout] = useState<AboutYouValue>(EMPTY_ABOUT_YOU);
@@ -488,7 +488,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
         ...faces.body,
         ...aboutYouBody(about, anyAlwaysChecked), ...(pieceSuggestions.length ? { pieceSuggestions } : {}), ...splitBody(termsStep), ...(termsStep.payAsk && (termsStep.payAsk.kind === "negotiate" || termsStep.payAsk.monthly > 0) ? { payAsk: termsStep.payAsk } : {}),
       };
-      const refused = editing ? await edit.save(proposal, files, voice, stop.signal) : undefined; // changing a sent one (fireflyPath/useEditSent.ts)
+      const refused = editing ? await edit.save(proposal, files, voice, stop.signal, faces.photo) : undefined; // changing a sent one (fireflyPath/useEditSent.ts)
       if (refused) { const p = { field: refused.field, message: refused.message ?? notSentWords(), target: targetFor(refused.field) }; setProblems([p]); show(p); }
       if (editing) return;
       // Each file, take and clip goes first in a request of its own, inside the host's five minutes, and then the
@@ -881,7 +881,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
                   together={{ voiceBytes: attachedBytes([], voice), room: attachmentRoom(form.clips.max) }}
                   invalid={error && (error.field === "links" || error.field === "files") ? { field: error.field, message: error.message } : null}
                 />
-                {!editing && faces.fields(error)}
+                {faces.fields(error)}
               </div>
               <div hidden={pane !== 2} data-about-pane="2" className="grid gap-6">
                 <ReferencesBlock value={about} onChange={setAbout} idPrefix="propose-about" alwaysChecked={anyAlwaysChecked} invalid={problems.some((p) => p.field === "checkConsent" || p.field === "references")} />
