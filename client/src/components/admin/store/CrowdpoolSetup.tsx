@@ -23,7 +23,7 @@ import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL, LINK_DOOR, TICK } from "@/components/journey/look";
 import { minorDigits } from "@shared/seatSettings";
 import { CAMPAIGN_MODES, CASH_VOICE_PCT_DEFAULT, LOT_ASSIGNMENTS, TALLY_TIERS, type TokenRate, type CampaignMode, type CampaignSettings, type LotAssignment, type PublicBasis, type TallyTier } from "@shared/crowdpool/model";
-import { settingsProblems } from "@shared/crowdpool/checks";
+import { settingsProblems, testMarkChange } from "@shared/crowdpool/checks";
 import { effectiveTargets, partValueCapMinor } from "@shared/crowdpool/value";
 import { rateFraction } from "@shared/crowdpool/tokens";
 import {
@@ -31,8 +31,10 @@ import {
   CASH_VOICE_DIAL,
   dayIn,
   dialDoor,
+  isTestCampaign,
   moveCampaign,
   recordApprovals,
+  removeTestCampaign,
   saveCampaign,
   startCampaign,
   writeAgreement,
@@ -162,6 +164,8 @@ export interface Draft {
   tokensPerUnit: string;
   disclaimer: string;
   ackText: string;
+  /** K46: the test mark. */
+  test: boolean;
 }
 
 export function draftOf(board: BoardRead): Draft {
@@ -196,6 +200,7 @@ export function draftOf(board: BoardRead): Draft {
     tokensPerUnit: rateText(board.table.tokensPerUnit),
     disclaimer: board.campaign.disclaimer ?? "",
     ackText: board.campaign.ackText ?? "",
+    test: isTestCampaign(s),
   };
 }
 
@@ -279,6 +284,7 @@ export function bodyOf(d: Draft, board: BoardRead): CampaignBody {
     disclaimer: d.disclaimer.trim() || null,
     ackText: d.ackText.trim() || null,
     investorUrl: board.campaign.investorUrl,
+    test: d.test,
   };
 }
 
@@ -519,6 +525,10 @@ export function SettingsPart(props: PartProps) {
         </KitAct>
         <SaidLine said={said} />
       </div>
+
+      <TestMark d={d} set={set} offersHeld={board.offers.length} shared={board.campaign.shared === true} />
+      {/* K46 (e): offered to whoever holds `operator.recover` (ENGINE's route asks it); unknown keys hide nothing. */}
+      {board.you.admin !== false && isTestCampaign(board.settings) ? <RemoveTestCampaign {...props} /> : null}
 
       <AgreementBox {...props} />
     </section>
@@ -828,5 +838,84 @@ function AgreementBox({ token, board, w, reload }: PartProps) {
       </KitAct>
       <SaidLine said={said} />
     </div>
+  );
+}
+
+/**
+ * K46: "This is a test campaign". It can be set only while the campaign holds no offer, and then it stays as it is: a
+ * test never turns into a real campaign, and a real one is a fresh campaign. Saved with the settings (ENGINE refuses it
+ * again with `TEST_MARK_LOCKED`).
+ */
+function TestMark({ d, set, offersHeld, shared }: { d: Draft; set: <K extends keyof Draft>(k: K, v: Draft[K]) => void; offersHeld: number; shared: boolean }) {
+  const { t } = useLingui();
+  // The contract's own rule (`testMarkChange`, v1.2.14): the mark moves only while the campaign holds no offer. The room
+  // counts the offers it reads (sent ones); ENGINE counts drafts too and refuses with TEST_MARK_LOCKED, worded below.
+  const locked = !testMarkChange({ test: d.test }, { test: !d.test }, offersHeld).ok;
+  // ENGINE 7f052314: a shared campaign cannot be marked (`TEST_NOT_SHARED`), as a test one is never shared.
+  const sharedLock = shared && !d.test;
+  return (
+    <label className="flex items-start gap-3" data-crowdpool-test-mark={d.test ? "yes" : "no"}>
+      <input type="checkbox" className="mt-1" checked={d.test} disabled={locked || sharedLock} onChange={(e) => set("test", e.target.checked)} data-crowdpool-setting="test" />
+      <span className="space-y-1">
+        <span className={`${LABEL} block`}>{t({ message: "This is a test campaign", context: "the Store, Crowdpool: a setting (K46)" })}</span>
+        <span className={`${HINT} block`} data-crowdpool-test-mark-hint="">
+          {sharedLock && !locked
+            ? t({ message: "It is shared on the hub, so it cannot become a test campaign.", context: "the Store, Crowdpool: the test mark on a shared campaign (K46)" })
+            : locked
+            ? d.test
+              ? t({ message: "It holds offers, so it stays a test campaign.", context: "the Store, Crowdpool: the test mark, locked on (K46)" })
+              : t({ message: "It holds offers, so it cannot become a test campaign. A test is a fresh campaign.", context: "the Store, Crowdpool: the test mark, locked off (K46)" })
+            : t({ message: "A test campaign never moves value and never reaches the hub, and an admin can remove it whole when the test is done. It can be set only before the campaign holds an offer; then it stays as it is.", context: "the Store, Crowdpool: under the test mark (K46)" })}
+        </span>
+      </span>
+    </label>
+  );
+}
+
+/**
+ * K46 (e): an admin removes a test campaign and everything in it, its slug typed to confirm, on ENGINE's route. ENGINE
+ * refuses if anything from it ever reached a ledger (`TEST_REACHED_LEDGER`), and the room says so in words.
+ */
+function RemoveTestCampaign({ token, board, w, onRemoved }: PartProps) {
+  const { t } = useLingui();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<Said>(null);
+  const slug = board.campaign.slug;
+  const press = async () => {
+    setBusy(true);
+    setSaid(null);
+    const r = await removeTestCampaign(token, board.campaign.id, typed.trim());
+    setBusy(false);
+    if (r.ok) onRemoved?.();
+    else if (r.status === 403) setSaid({ text: t({ message: "Only an admin removes a test campaign.", context: "the Store, Crowdpool: removing a test campaign refused for want of admin (K46)" }), alert: true });
+    else {
+      // ENGINE bc31a99b: a ledger refusal says what stood, by the part of each `what` item before ":".
+      const stood = r.code === "TEST_REACHED_LEDGER" ? w.removalStood(r.extra.what) : null;
+      const refused = w.pressRefused(r.code, r.message);
+      setSaid({ text: stood === null ? refused : `${refused} ${stood}`, alert: true });
+    }
+  };
+  return (
+    <section className={`${CARD} space-y-3`} aria-labelledby="cp-remove-test-h" data-crowdpool-remove-test="">
+      <h4 id="cp-remove-test-h" className="font-semibold text-foreground">{t({ message: "Remove this test campaign and everything in it", context: "the Store, Crowdpool: a heading (K46)" })}</h4>
+      <p className="text-sm text-foreground">
+        {t({ message: "What goes: every offer, delivery, money-in record, letter waiting, job and lot of this campaign. It cannot be undone, and it is refused if anything from it ever reached a ledger.", context: "the Store, Crowdpool: what removing a test campaign takes (K46)" })}
+      </p>
+      <label className="block max-w-md space-y-1">
+        <span className={LABEL}>{t({ message: `Type ${slug} to confirm`, context: "the Store, Crowdpool: the removal's confirmation (K46)" })}</span>
+        <input /* textbox-ok: the campaign's slug, typed exactly to confirm a removal; voice would not spell it */ className={FIELD} autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} data-crowdpool-remove-test-confirm="" />
+      </label>
+      <KitAct
+        kind="cannot-undo"
+        does={t({ message: "Removes this test campaign and everything in it. It cannot be undone.", context: "the Store, Crowdpool: what removing a test campaign does (K46)" })}
+        told={[t({ message: "The room tells nobody.", context: "the Store, Crowdpool: who removing a test campaign tells (K46)" })]}
+      >
+        <button type="button" className={BTN_SECONDARY} disabled={busy || typed.trim() !== slug} onClick={() => void press()} data-crowdpool-remove-test-press="">
+          {t({ message: "Remove this test campaign and everything in it", context: "the Store, Crowdpool: a button (K46)" })}
+        </button>
+      </KitAct>
+      <SaidLine said={said} />
+    </section>
   );
 }

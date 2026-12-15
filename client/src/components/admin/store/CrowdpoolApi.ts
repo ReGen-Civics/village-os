@@ -24,6 +24,8 @@ const c = encodeURIComponent;
 export const CROWDPOOL_ROUTES = {
   campaigns: "/admin/crowdpool/campaigns",
   campaign: (id: string) => `/admin/crowdpool/campaigns/${c(id)}`,
+  /** K46 (e): an admin removes a test campaign and everything in it (ENGINE). */
+  removeTest: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/remove-test`,
   board: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/board`,
   lots: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/lots`,
   /** K34: one category's description, `{ description: string | null }` (the room's default; ENGINE asked, 13 Dec). */
@@ -559,7 +561,8 @@ export interface BoardRead {
    * (`/api/me/capabilities`); null or absent when those could not be read, and then nothing is hidden: every route still
    * guards itself.
    */
-  you: { id: string | null; cashPay?: boolean | null };
+  /** K46: `admin` says whether they hold `operator.recover`, the admin's repair power a test campaign's removal asks. */
+  you: { id: string | null; cashPay?: boolean | null; admin?: boolean | null };
   dials: { cashTokensOn: boolean | null; cashVoicePct: number | null; heldRecords: number | null; heldUnits: number | null; campaignHeld: { records: number; units: number } | null };
   /** Walk 3 (W18): each role's name by its id, from ROLES' list; absent or null until it is read. */
   roleNames?: Record<string, string> | null;
@@ -656,7 +659,7 @@ export function roomReadOf(
     today: read.today ?? dayIn(zone ?? "UTC", extra.now),
     commentWindowOpen: false,
     // K42: whether the viewer holds `cash.pay`, the second key's power, from their own keys; null when they could not be read.
-    you: { id: extra.youId, cashPay: extra.held ? extra.held.has("cash.pay") : null },
+    you: { id: extra.youId, cashPay: extra.held ? extra.held.has("cash.pay") : null, admin: extra.held ? extra.held.has("operator.recover") : null },
     dials: {
       cashTokensOn: extra.cashTokens ? extra.cashTokens.on : cashOn === undefined ? null : cashOn === true || String(cashOn) === "true",
       cashVoicePct: voice === undefined || voice === null || !Number.isFinite(Number(voice)) ? null : Number(voice),
@@ -752,7 +755,7 @@ export interface SecondKeyWait {
   recordedByName: string | null;
 }
 export const isSecondKeyWaits = (b: unknown): b is { waiting: SecondKeyWait[] } => isObj(b) && Array.isArray(b.waiting);
-export const isProfile = (b: unknown): b is { id: string | number } => isObj(b) && (typeof b.id === "string" || typeof b.id === "number");
+export const isProfile = (b: unknown): b is { id: string | number; role?: string | null; adminAccess?: unknown } => isObj(b) && (typeof b.id === "string" || typeof b.id === "number");
 export const isVariables = (b: unknown): b is { categories: unknown[] } => isObj(b) && Array.isArray(b.categories);
 export const isCashTokens = (b: unknown): b is CashTokens => isObj(b) && typeof b.on === "boolean" && typeof b.heldRecords === "number";
 export const isRoleMarks = (b: unknown): b is { roles: RoleMarkRow[] } => isObj(b) && Array.isArray(b.roles);
@@ -800,6 +803,8 @@ export interface CampaignBody {
   disclaimer: string | null;
   ackText: string | null;
   investorUrl: string | null;
+  /** K46: the test mark, in the stored settings; it changes only while the campaign holds no offer. */
+  test: boolean;
 }
 
 /** A steward's answer: shortlist (with a lot, by lots), waitlist or decline, each with a reason (`canMove`). */
@@ -811,6 +816,13 @@ export interface MoveBody {
   /** By lots: the lot the steward holds it for when shortlisting; absent leaves it to first come. */
   lotId?: string;
 }
+
+/** K46: whether a campaign is marked TEST, the contract's own reading (v1.2.14): true only for `test === true`. */
+export { isTestCampaign } from "@shared/crowdpool/checks";
+
+/** K46 (e): remove a test campaign and everything in it, its slug typed to confirm (ENGINE, admin only). */
+export const removeTestCampaign = (token: string, id: string, confirm: string) =>
+  send<{ removed?: Record<string, number> }>(CROWDPOOL_ROUTES.removeTest(id), token, "POST", { confirm });
 
 export const saveCampaign = (token: string, id: string, body: CampaignBody) => send<{ campaign: CampaignRecord; problems: string[] }>(CROWDPOOL_ROUTES.campaign(id), token, "PUT", body);
 export const startCampaign = (token: string, body: { slug: string; title: string; mode: CampaignSettings["mode"] }) => send<{ campaign: CampaignRecord }>(CROWDPOOL_ROUTES.campaigns, token, "POST", body);
