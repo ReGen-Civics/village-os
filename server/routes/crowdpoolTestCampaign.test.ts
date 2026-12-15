@@ -412,7 +412,7 @@ describe("K46: the holder's confirm link names the campaign and its mark, for th
 
 // ── K46 (e) with ECON's own removal and FLOW's pool-built seam ──
 
-describe("K46 (e): ECON's money_in removal and FLOW's seam, as the composition wires them", () => {
+describe("K46 (e): ECON's money_in removal, as the composition wires it", () => {
   const ids = (n: number) => Array.from({ length: n }, (_x, i) => `d-${String(i).padStart(4, "0")}`);
   const ok = (recordIds: string[]) => ({ ok: true as const, removed: { recordIds, lockIds: [], backings: 0, carries: 0 } });
 
@@ -443,14 +443,6 @@ describe("K46 (e): ECON's money_in removal and FLOW's seam, as the composition w
     expect(err).toBeInstanceOf(store.TestRemovalRefused);
     expect(seen).toEqual([["d-1", "d-2"]]);
     expect(s.said.at(-1)).toBe("ROLLBACK");
-  });
-
-  it("FLOW's pool-built seam answers through the adapter, the connection left out", async () => {
-    const calls: unknown[][] = [];
-    const flow = store.laneSeamFromPool({ reachedLedger: async (...a) => (calls.push(a), ["crowdpool_lot_leases"]), remove: async (...a) => (calls.push(a), { letters: 0, jobs: 0 }) });
-    expect(await flow.reachedLedger({} as any, "cp-1", ["co-1"], ["d-1"])).toEqual(["crowdpool_lot_leases"]);
-    expect(await flow.remove({} as any, "cp-1", ["co-1"], ["d-1"])).toEqual({ letters: 0, jobs: 0 });
-    expect(calls).toEqual([["cp-1", ["co-1"]], ["cp-1", ["co-1"]]]);
   });
 
   it("the route answers a lane's refusal by its kind, everything rolled back", async () => {

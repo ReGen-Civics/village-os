@@ -120,7 +120,7 @@ carry, FLOW's and ECON's own), and on any answer nothing is removed; then each l
 agreements, acknowledgements, approvals, updates, the campaign, the mark last. A lane that throws rolls it all back;
 a lane's own refusal (`TestRemovalRefused`) is answered by its kind: `TEST_REACHED_LEDGER`, `TEST_REMOVAL_BUSY` (ask
 again) or `TEST_REMOVAL_REFUSED`, with `what`. Each lane is handed the campaign's offer and delivery ids. The
-composition wires FLOW's pool-built seam through `laneSeamFromPool` and ECON's money_in removal
+composition wires FLOW's seam as it is (`flowTestCampaignSeam`, connection first) and ECON's money_in removal
 (`removeNeverIssuedMoneyIn`, all or nothing per call, its own transaction) through `moneyInRemovalSeam`, which asks it
 in batches of 500 and turns its refusals (issued, touched_ledger, lock_stands as the ledger; busy; the rest) into the
 removal's own.

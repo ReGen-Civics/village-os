@@ -517,25 +517,6 @@ export type MoneyInRemovalOutcome =
 /** ECON's most deliveries per call. */
 export const MONEY_IN_REMOVAL_BATCH = 500;
 
-/** A lane's seam built on its own pool, as lane FLOW's `flowTestCampaignSeam(pool)` is (server/repos/flowStore.ts). */
-export interface PoolTestCampaignSeam {
-  reachedLedger(campaignId: string, offerIds: readonly string[]): Promise<string[]>;
-  remove(campaignId: string, offerIds: readonly string[]): Promise<Record<string, number>>;
-}
-
-/**
- * K46 (e): a lane seam that works on its own pool, as a `TestCampaignSeam`, so the composition wires it in one line:
- * `flow: laneSeamFromPool(flowTestCampaignSeam(getPool()))`. Fit for a lane whose reads take no lock and whose remove
- * writes nothing of ENGINE's (FLOW's reads ENGINE's lease table plainly and removes nothing); a lane that writes on
- * ENGINE's rows must take ENGINE's connection instead.
- */
-export function laneSeamFromPool(seam: PoolTestCampaignSeam): TestCampaignSeam {
-  return {
-    reachedLedger: (_conn, campaignId, offerIds) => seam.reachedLedger(campaignId, offerIds),
-    remove: (_conn, campaignId, offerIds) => seam.remove(campaignId, offerIds),
-  };
-}
-
 /**
  * K46 (e): lane ECON's money_in removal as a `TestCampaignSeam`, so the composition wires it in one line:
  * `econ: moneyInRemovalSeam((campaignId, deliveryIds) => removeNeverIssuedMoneyIn(getPool(), { campaignId, deliveryIds }))`.
