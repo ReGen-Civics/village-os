@@ -114,6 +114,9 @@ const STATUS: Record<string, number> = {
   LEASE_RACED: 409,
   // K46 (c): a TEST campaign issues, leases and posts nothing; the press is refused, never an error.
   TEST_CAMPAIGN: 409,
+  // K47: a write under a campaign or an offer that a removal took meanwhile writes nothing and says which is gone.
+  CAMPAIGN_GONE: 404,
+  OFFER_GONE: 404,
 };
 
 function refusal(res: Response, r: { code: string; moneyInCode?: string; error?: string }): Response {

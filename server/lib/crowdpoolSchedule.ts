@@ -151,7 +151,7 @@ export function deliverySchedule(
 
 export type ScheduleOutcome =
   | { ok: true; written: number; unscheduled: Array<{ partId: string; reason: UnscheduledReason }> }
-  | { ok: false; code: "OFFER_NOT_FOUND" | "NOT_CONFIRMED" | "CAMPAIGN_NOT_FOUND" };
+  | { ok: false; code: "OFFER_NOT_FOUND" | "NOT_CONFIRMED" | "CAMPAIGN_NOT_FOUND" | "CAMPAIGN_GONE" | "OFFER_GONE" };
 
 /** States whose parts are scheduled: confirmed, and delivering. A completed offer has delivered what it will. */
 const SCHEDULED_STATES = new Set(["confirmed", "delivering"]);
@@ -169,8 +169,12 @@ export async function scheduleOffer(pool: Pool, offerId: string, deps: { timeZon
   const confirmedOn = civilDateKey(rec.confirmedAt ? new Date(rec.confirmedAt) : deps.now(), deps.timeZone());
   const done = await scheduledPartsOf(pool, offerId);
   const plan = deliverySchedule(offerId, rec.offer.parts.filter((p) => !done.has(p.id)), c.settings, c.table, confirmedOn);
-  const written = plan.rows.length === 0 ? 0 : await insertScheduleRows(pool, offerId, plan.rows);
-  return { ok: true, written, unscheduled: plan.unscheduled };
+  if (plan.rows.length === 0) return { ok: true, written: 0, unscheduled: plan.unscheduled };
+  // K47: the write waits behind a removal held open and writes nothing once it has gone; never a throw, so the act whose
+  // listener this is, and the daily backfill, carry on.
+  const write = await insertScheduleRows(pool, { campaignId: c.id, offerId }, plan.rows);
+  if (!write.ok) return { ok: false, code: write.code };
+  return { ok: true, written: write.added, unscheduled: plan.unscheduled };
 }
 
 /**
