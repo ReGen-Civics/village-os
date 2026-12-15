@@ -16,6 +16,7 @@ export const ROLE_NOTICE_KEYS = {
   "role.agentDeclined": { type: "open_role_proposal_decided", values: { agent: "text", roles: "commaList" } },
   "role.appointed": { type: "role_appointed", values: { name: "text" } },
   "role.proposalAdviceAsk": { type: "role_proposal_advice_ask", values: { roles: "list" } },
+  "role.applicationConsentAsk": { type: "open_role_proposal_consent_ask", values: { roles: "list", closesOn: "day" } },
   "role.proposalConsentAsk": { type: "role_proposal_consent_ask", values: { roles: "list", closesOn: "day" } },
   "role.proposalFeedback": { type: "role_proposal_feedback", values: {} },
   "role.proposalObjection": { type: "role_proposal_objection", values: { roles: "list" } },
@@ -53,6 +54,10 @@ export const ROLE_NOTICE_MESSAGES = {
   "role.proposalAdviceAsk": {
     title: { message: "You are asked to advise on a role proposal: {roles}", context: "notice role, title" },
     body: { message: "Read it and leave your advice. Advice is shared with the circle and the member; it does not count toward consent.", context: "notice role, body" },
+  },
+  "role.applicationConsentAsk": {
+    title: { message: "Your circle is asked about a role proposal: {roles}", context: "notice role, title" },
+    body: { message: "Consent or object by {closesOn}. It waits under Tasks on your profile too.", context: "notice role, body" },
   },
   "role.proposalConsentAsk": {
     title: { message: "Your circle is asked about a role proposal: {roles}", context: "notice role, title" },

@@ -43,6 +43,112 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.98 (2026-12-14)
+
+### What changed for your village
+
+- **An applicant can change the roles they applied for after sending,** on the same edit form: add a role, take one off, or put another in place of the first. A new role must be open for applications, as on a first send. Changing roles is refused while a counter-offer is open, when another application from the same address already waits for that role, and above the limit of roles per application.
+- **The review follows the change.** Conversations not yet booked follow the new roles; ones already booked, held or scored stay on the record and are never asked for again. Where the circle was asked when the application was confirmed, a removed role's circle stops being asked and the new role's circle is asked. Access to the applicant's files follows the same asks. The application's closing day stays as it was when first confirmed.
+- **Notices in the app only:** the holders of a newly named role hear that an application now names their role, and holders of a removed role with a booked conversation or an open ask hear that it no longer does. The applicant gets no letter; the change is in their record of edits, under "The roles applied for".
+- **A role that stays keeps its note and card** when the roles change, and a removed role's card entries go with it.
+- **An older application with no time zone keeps it blank when edited,** so a save that changes nothing records nothing.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; role changes already saved stay in the record of edits.
+
+---
+
+## 1.4.97 (2026-12-14)
+
+### What changed for your village
+
+- **Changing a sent application keeps every answer the form does not show.** A save used to empty answers that today's form no longer asks for, on applications sent through an older form: each role's note, the love-letter tick, the card's hours, the terms' note, each role's and goal's moves and dates, and every role after the first. Those answers now stay exactly as they were unless the applicant changes them, and a save that changes nothing records nothing. Earlier values that were emptied are still in each application's record of edits.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.96 (2026-12-14)
+
+### What changed for your village
+
+- **Nobody votes or comments on their own application, however the application is named.** The Gate's refusal now checks every form an application's reference can take.
+- **The erasure promise can name how long backups keep an earlier copy.** A village that knows its backup period sets it once (`BACKUP_COPY_DAYS` in `shared/backupRetention.ts`), and the line appears beside "Erase my details" on an applicant's page and "Delete my account" in a member's settings. Until it is set, nothing on any page changes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.95 (2026-12-14)
+
+### What changed for your village
+
+- **An applicant follows every offer and counter-offer from their profile.** "Offers and replies" opens from their next-step card and from each confirmed application on the visitor page. Newest first, it shows what they proposed, each offer the village made (with what each setting said before it), and each reply they gave. Above the list it says what waits on whom: on them (with a link to answer), on the village, agreed, or decided. No decider's name appears, and amounts reach only the applicant's own doors.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. It reads what the application already holds.
+
+---
+
+## 1.4.94 (2026-12-14)
+
+### What changed for your village
+
+- **On a phone, an applicant's card comes before the profile's plate,** so their application is the first thing they see. On a wide screen it stays beside the plate.
+- **The factual note on an applicant uses only the village's own AI key.** It never falls back to the platform's key or a member's. With no village key set, no note is written and the card says it is not available.
+- **A factual note is written only for the applicant someone opens.** Opening one card no longer writes notes for others; the comparison reads the notes already written and shows "not written yet" for the rest. `gate.ai_note` still ships off.
+- **A correction to 1.4.81's entry:** 1.4.81 also carried the credits that expire each month, switched off (migration 0465), described under Unreleased above.
+
+### What you must do
+
+Nothing. If you turn on `gate.ai_note`, set your village's own AI key first.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.93 (2026-12-14)
+
+### What changed for your village
+
+- **A newly adopted applicant who is not a member yet opens their profile cleanly.** Their profile, menu and welcome pages no longer ask for members-only things (companions, consent, tensions, what waits on them, the beyond-the-role prompts), so nothing fails and the console stays clear. Nothing is opened up on the server.
+- **The adoption letter names the welcoming role in the newcomer's language,** in its start line and its buddy line.
+- **The ledger can no longer freeze the database under a burst of identical transfers.** A rare case where many identical pairs posted at once could hold every connection waiting for another; each one now finishes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.92 (2026-12-12)
 
 ### What changed for your village

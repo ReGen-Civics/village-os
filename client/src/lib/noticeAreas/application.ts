@@ -61,4 +61,20 @@ export const APPLICATION_NOTICE_WORDS = {
     title: msg({ message: "An applicant is waiting to talk with you for {minutes} minutes", context: "notice application, title" }),
     body: msg({ message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
   },
+  "application.rolesAdded": {
+    title: msg({ message: "{applicant} now applies for {roles}", context: "notice application, title" }),
+    body: msg({ message: "They changed the roles on their application. Its conversations and the circle's asks now follow the roles it names.", context: "notice application, body" }),
+  },
+  "application.rolesAddedAnon": {
+    title: msg({ message: "An applicant now applies for {roles}", context: "notice application, title" }),
+    body: msg({ message: "They changed the roles on their application. Its conversations and the circle's asks now follow the roles it names.", context: "notice application, body" }),
+  },
+  "application.rolesRemoved": {
+    title: msg({ message: "{applicant} no longer applies for {roles}", context: "notice application, title" }),
+    body: msg({ message: "They changed the roles on their application. A conversation already booked or held stays on the record; an open ask for your circle is closed.", context: "notice application, body" }),
+  },
+  "application.rolesRemovedAnon": {
+    title: msg({ message: "An applicant no longer applies for {roles}", context: "notice application, title" }),
+    body: msg({ message: "They changed the roles on their application. A conversation already booked or held stays on the record; an open ask for your circle is closed.", context: "notice application, body" }),
+  },
 } as const satisfies Readonly<Record<keyof typeof APPLICATION_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

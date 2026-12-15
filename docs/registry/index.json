@@ -28,7 +28,7 @@
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1768,
+   "count": 1770,
    "withoutWords": 968
   },
   "setting": {
@@ -56,7 +56,7 @@
    "file": "notices.json",
    "idForm": "notice:<type>",
    "source": "NOTIFICATION_KINDS in shared/notificationKinds.ts, with words from shared/notificationKindWords.ts",
-   "count": 143,
+   "count": 144,
    "withoutWords": 0
   },
   "vote": {

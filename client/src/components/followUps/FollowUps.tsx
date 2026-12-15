@@ -30,6 +30,7 @@ import { ASKS_URL, type AsksPayload } from "@shared/memberAsks";
 import { RAISED_ASKS_API, readRaisedAsks, type RaisedAsk } from "@shared/priorities";
 import { readerToday } from "@/components/profile/TasksWaitingCard";
 import { followUpRows, type FollowRow } from "./followUpRows";
+import { useMemberReads } from "@/lib/memberReads";
 
 /** A read's outcome: the payload, closed to this member (null), or failed. */
 type Read<T> = T | null | "failed";
@@ -80,12 +81,14 @@ export default function FollowUps({ sessionsOn, onGo, action, week, also }: Foll
   const [error, setError] = useState("");
   const [weekOpen, setWeekOpen] = useState(false);
 
+  // The tensions a member raised: not asked of an account the village has not admitted (rehearsal finding 14).
+  const member = useMemberReads();
   const load = useCallback(() => {
     let live = true;
     void Promise.all([
       sessionsOn ? read(TASKS_MINE_URL, (b) => b as TaskBoardPayload) : Promise.resolve(null),
       read(ASKS_URL, (b) => b as AsksPayload),
-      read(RAISED_ASKS_API, (b) => readRaisedAsks((b as { asks?: unknown })?.asks)),
+      member ? read(RAISED_ASKS_API, (b) => readRaisedAsks((b as { asks?: unknown })?.asks)) : Promise.resolve(null),
     ]).then(([b, a, r]) => {
       if (!live) return;
       setBoard(b);
@@ -97,7 +100,7 @@ export default function FollowUps({ sessionsOn, onGo, action, week, also }: Foll
     return () => {
       live = false;
     };
-  }, [sessionsOn]);
+  }, [sessionsOn, member]);
   useEffect(() => load(), [load]);
   useEffect(() => onProfileRefresh(() => void load()), [load]);
 

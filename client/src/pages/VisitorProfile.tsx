@@ -20,6 +20,7 @@ import { INTERESTS, type Interest } from "@shared/entrance";
 import { DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type VisitorApplication, type VisitorProfile as Profile } from "@shared/visitorProfile";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { editPath } from "@/components/fireflyPath/editDoors";
+import OfferTrail from "@/components/openProposal/OfferTrail";
 import MicInput from "@/components/form/MicInput";
 import VisitorAboutYou from "@/components/visitor/VisitorAboutYou";
 // Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
@@ -250,6 +251,8 @@ export default function VisitorProfile() {
                         {t({ message: "Each step, and what to do at it, is on the status page linked in the email we sent you.", context: "visitor profile: where the detailed status of an application is" })}
                       </p>
                     )}
+                    {/* Every offer and counter-offer, and what waits on whom (the lead, 8 Dec 2026, 59a); this visit proves it is theirs. */}
+                    {a.status === "confirmed" && <OfferTrail applicationRef={a.id} signedIn={false} />}
                     {a.open && (
                       <div className="flex flex-wrap gap-2">
                         {/* Changed in place on its own form, every change noted (the lead, 8 Dec 2026); a confirmed one only. */}

@@ -115,3 +115,12 @@ export async function writeApplicantNote(applicant: NoteApplicant, card: NoteRol
   if (judging.length) return { ok: false, why: "judging", words: judging };
   return { ok: true, note, version: noteVersion(applicant, card) };
 }
+
+/**
+ * THE VILLAGE'S OWN KEY ONLY (the lead, 14 Dec 2026, Technical Operations' note 106): from whatever the assistant's key
+ * order found, the factual note takes the village's own key and nothing else. A platform key (`PLATFORM_ASSISTANT_KEY`)
+ * or a member's key is never borrowed for applicants' words: with no village key, there is no note.
+ */
+export function villageOnlyKey(found: { key: string; source: string } | null): string | null {
+  return found && found.source === "village" && found.key.trim() ? found.key : null;
+}

@@ -439,6 +439,23 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(other.some((e) => e.event === "voted")).toBe(false);
   });
 
+  it("nobody votes or comments on their own application, whichever spelling of its reference is used", async () => {
+    const sa = "sa-gcownref00000001";
+    await q(
+      "INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, settings_json, settings_hash, term_ends_at, status, created_at, answers) VALUES (?, ?, ?, ?, '{}', REPEAT('0', 64), '2029-01-01 00:00:00', 'awaiting-holder', '2026-11-01 10:00:00', '{}')",
+      [sa, MOD.id, MOD.id, JSON.stringify([gate])],
+    );
+    for (const ref of [sa, `sa-${sa}`]) {
+      expect((await vote(ref, "up", MOD.id, {}, gate)).status, ref).toBe(403);
+      expect((await comment(ref, "TEST: my own.", MOD.id)).status, ref).toBe(403);
+    }
+    // CONTROL: another reader of the cards votes on it.
+    expect((await vote(sa, "up", FOUNDER.id, {}, gate)).status).toBe(200);
+    // Gone again, so the cases after this one read only their own applications.
+    await q("DELETE FROM gate_card_votes WHERE application_ref = ?", [sa]);
+    await q("DELETE FROM seat_applications WHERE id = ?", [sa]);
+  });
+
   it("a member's application tells its story too: who offered terms, the reply, and who put it to the village's vote", async () => {
     const sa = "sa-gcstory0000000001";
     const counterOffer = {
