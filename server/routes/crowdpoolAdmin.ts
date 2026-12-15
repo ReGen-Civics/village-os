@@ -117,7 +117,6 @@ import {
   replaceNeeds,
   replaceValueGuides,
   removeTestCampaign,
-  TestRemovalRefused,
   setTestMark,
   shareCampaignIf,
   slugTaken,
@@ -369,6 +368,9 @@ function campaignSummary(c: CampaignRecord) {
 
 /** K46 (e): a lane's removal seam (the store's type: it runs inside ENGINE's removal transaction). */
 export type { TestCampaignSeam } from "../repos/crowdpool";
+
+/** K46 (e): the database's answers to a lost race (a deadlock, a lock wait, MariaDB's snapshot check): asking again is safe. */
+export const TEST_REMOVAL_RACES: ReadonlySet<string> = new Set(["ER_LOCK_DEADLOCK", "ER_LOCK_WAIT_TIMEOUT", "ER_CHECKREAD"]);
 
 /** K46 (e): the lanes whose seams the removal needs. A removal with any of them missing is refused, never half done. */
 export const TEST_REMOVAL_LANES = ["flow", "econ"] as const;
@@ -1115,10 +1117,11 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     let done: Awaited<ReturnType<typeof removeTestCampaign>>;
     try {
       done = await removeTestCampaign(pool(), c.id, TEST_REMOVAL_LANES.map((lane) => seams[lane]!));
-    } catch (e) {
-      // A lane refused from inside: everything was rolled back. Its kind decides the answer.
-      if (!(e instanceof TestRemovalRefused)) throw e;
-      return no(res, 409, e.kind === "ledger" ? "TEST_REACHED_LEDGER" : e.kind === "busy" ? "TEST_REMOVAL_BUSY" : "TEST_REMOVAL_REFUSED", { what: e.what });
+    } catch (e: any) {
+      // A lost database race anywhere in the one transaction (a lane's or ENGINE's): everything was rolled back, and
+      // pressing again is safe, so the steward reads that, never a raw database error.
+      if (!TEST_REMOVAL_RACES.has(e?.code)) throw e;
+      return no(res, 409, "TEST_REMOVAL_BUSY", { what: [String(e.code)] });
     }
     if (done.outcome === "not-test") return no(res, 409, "NOT_A_TEST_CAMPAIGN");
     if (done.outcome === "reached") return no(res, 409, "TEST_REACHED_LEDGER", { what: done.what });

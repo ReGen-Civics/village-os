@@ -419,45 +419,26 @@ describe("K46: the holder's confirm link names the campaign and its mark, for th
 
 // ── K46 (e) with ECON's own removal and FLOW's pool-built seam ──
 
-describe("K46 (e): ECON's money_in removal, as the composition wires it", () => {
-  const ids = (n: number) => Array.from({ length: n }, (_x, i) => `d-${String(i).padStart(4, "0")}`);
-  const ok = (recordIds: string[]) => ({ ok: true as const, removed: { recordIds, lockIds: [], backings: 0, carries: 0 } });
-
-  it("asks ECON in batches of 500, and nothing at all for an offer with no delivery", async () => {
-    const asked: number[] = [];
-    const seamE = store.moneyInRemovalSeam(async (_c, deliveryIds) => (asked.push(deliveryIds.length), ok(deliveryIds.slice(0, 2))));
-    expect(await seamE.remove({} as any, "cp-1", ["co-1"], [])).toEqual({ moneyIn: 0 });
-    expect(asked).toEqual([]);
-    expect(await seamE.remove({} as any, "cp-1", ["co-1"], ids(1200))).toEqual({ moneyIn: 6 });
-    expect(asked).toEqual([500, 500, 200]);
-    expect(await seamE.reachedLedger({} as any, "cp-1", ["co-1"], ids(3))).toEqual([]);
-  });
-
-  it("turns ECON's refusals into the removal's own: ledger, busy, or refused", async () => {
-    const refusing = (code: any) => store.moneyInRemovalSeam(async () => ({ ok: false, code, error: "no", recordIds: ["mi-1"] }));
-    for (const [code, kind] of [["issued", "ledger"], ["touched_ledger", "ledger"], ["lock_stands", "ledger"], ["busy", "busy"], ["other_campaign", "refused"], ["invalid", "refused"]] as const) {
-      const err = await refusing(code).remove({} as any, "cp-1", ["co-1"], ["d-1"]).catch((e) => e);
-      expect(err, code).toBeInstanceOf(store.TestRemovalRefused);
-      expect([err.kind, err.what], code).toEqual([kind, [`money_in.${code}`]]);
-    }
-  });
+describe("K46 (e): the lanes inside the one transaction, and a lost race", () => {
 
   it("the store hands every lane the campaign's deliveries, and a lane's refusal rolls everything back", async () => {
     const seen: string[][] = [];
     const s = standIn({ marked: true, offerIds: ["co-1"], deliveryIds: ["d-1", "d-2"] });
-    const lane = { reachedLedger: async (_c: unknown, _id: string, _o: readonly string[], d: readonly string[]) => (seen.push([...d]), []), remove: async () => Promise.reject(new store.TestRemovalRefused("ledger", ["money_in.issued"])) };
+    const lane = { reachedLedger: async (_c: unknown, _id: string, _o: readonly string[], d: readonly string[]) => (seen.push([...d]), []), remove: async () => Promise.reject(new Error("money_in.issued:mi-1")) };
     const err = await store.removeTestCampaign(s.pool, "cp-1", [lane]).catch((e) => e);
-    expect(err).toBeInstanceOf(store.TestRemovalRefused);
+    expect(err.message).toBe("money_in.issued:mi-1");
     expect(seen).toEqual([["d-1", "d-2"]]);
     expect(s.said.at(-1)).toBe("ROLLBACK");
   });
 
-  it("the route answers a lane's refusal by its kind, everything rolled back", async () => {
-    for (const [kind, code] of [["ledger", "TEST_REACHED_LEDGER"], ["busy", "TEST_REMOVAL_BUSY"], ["refused", "TEST_REMOVAL_REFUSED"]] as const) {
-      mem.removal = new store.TestRemovalRefused(kind, [`money_in.${kind}`]);
+  it("the route answers a lost database race as TEST_REMOVAL_BUSY, and lets any other error through", async () => {
+    for (const code of ["ER_CHECKREAD", "ER_LOCK_DEADLOCK", "ER_LOCK_WAIT_TIMEOUT"]) {
+      mem.removal = Object.assign(new Error("a race"), { code });
       const r = await call("POST", REMOVE, { confirm: "trial" });
-      expect([r.status, r.body], kind).toEqual([409, { error: code, what: [`money_in.${kind}`] }]);
+      expect([r.status, r.body], code).toEqual([409, { error: "TEST_REMOVAL_BUSY", what: [code] }]);
     }
+    mem.removal = new Error("money_in.issued:mi-1");
+    await expect(call("POST", REMOVE, { confirm: "trial" })).rejects.toThrow("money_in.issued:mi-1");
     expect(events).toEqual([]);
   });
 });

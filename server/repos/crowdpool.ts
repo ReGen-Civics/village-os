@@ -496,57 +496,6 @@ export interface TestCampaignSeam {
   remove(conn: PoolConnection, campaignId: string, offerIds: readonly string[], deliveryIds: readonly string[]): Promise<Record<string, number>>;
 }
 
-/**
- * K46 (e): a lane's refusal raised from inside the removal: the whole transaction rolls back and the route answers it.
- * "ledger": something of the campaign reached a ledger (TEST_REACHED_LEDGER); "busy": the lane lost a database race and
- * asking again is safe (TEST_REMOVAL_BUSY); "refused": anything else (TEST_REMOVAL_REFUSED). `what` names it.
- */
-export class TestRemovalRefused extends Error {
-  constructor(
-    readonly kind: "ledger" | "busy" | "refused",
-    readonly what: string[],
-  ) {
-    super(`the TEST campaign's removal was refused (${kind}): ${what.join(", ")}`);
-  }
-}
-
-/**
- * What lane ECON's money_in removal answers (`removeNeverIssuedMoneyIn`, server/lib/moneyIn.ts, ECON #2493 and #2500):
- * all or nothing per call, at most `MONEY_IN_REMOVAL_BATCH` deliveries, refused with what blocked it.
- */
-export type MoneyInRemovalOutcome =
-  | { ok: true; removed: { recordIds: string[]; lockIds: string[]; backings: number; carries: number } }
-  | { ok: false; code: "invalid" | "other_campaign" | "issued" | "touched_ledger" | "lock_stands" | "busy"; error: string; recordIds: string[] };
-/** ECON's most deliveries per call. */
-export const MONEY_IN_REMOVAL_BATCH = 500;
-
-/**
- * K46 (e): lane ECON's money_in removal as a `TestCampaignSeam`, so the composition wires it in one line:
- * `econ: moneyInRemovalSeam((campaignId, deliveryIds) => removeNeverIssuedMoneyIn(getPool(), { campaignId, deliveryIds }))`.
- * ECON judges inside its own all-or-nothing transaction (on its own connection: it locks its records and checks them
- * again under the lock), so `reachedLedger` answers nothing and `remove` asks it, batch by batch; a refusal raises
- * `TestRemovalRefused` (issued, touched_ledger and lock_stands as "ledger", busy as "busy", the rest as "refused"),
- * which rolls ENGINE's transaction and every lane's part on it back. ECON's own commit is apart from ENGINE's: if ENGINE
- * then fails, asking again finds nothing of ECON's left and finishes.
- */
-export function moneyInRemovalSeam(removeTestMoneyIn: (campaignId: string, deliveryIds: readonly string[]) => Promise<MoneyInRemovalOutcome>): TestCampaignSeam {
-  return {
-    reachedLedger: async () => [],
-    remove: async (_conn, campaignId, _offerIds, deliveryIds) => {
-      let moneyIn = 0;
-      for (let i = 0; i < deliveryIds.length; i += MONEY_IN_REMOVAL_BATCH) {
-        const out = await removeTestMoneyIn(campaignId, deliveryIds.slice(i, i + MONEY_IN_REMOVAL_BATCH));
-        if (!out.ok) {
-          const kind = out.code === "busy" ? "busy" : out.code === "issued" || out.code === "touched_ledger" || out.code === "lock_stands" ? "ledger" : "refused";
-          throw new TestRemovalRefused(kind, [`money_in.${out.code}`]);
-        }
-        moneyIn += out.removed.recordIds.length;
-      }
-      return { moneyIn };
-    },
-  };
-}
-
 /** How a removal ended: what it removed, or why it removed nothing. */
 export type TestRemoval =
   | { outcome: "removed"; offers: number; lots: number; deliveries: number; lanes: Record<string, number> }
