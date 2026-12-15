@@ -12,7 +12,7 @@ import { generateMessageId } from "@lingui/message-utils/generateMessageId";
 import { mergedPoText } from "../../../../scripts/lib/poFragments.mjs";
 import { PREFERRED_LOTS_MAX, REFUSALS, lotMinimumMinor, type Lot, type RefusalCode } from "@shared/crowdpool";
 import { lotSettings } from "@shared/crowdpool/__fixtures__/campaign";
-import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, roleUnchosen, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
+import { addHolder, askedCategory, categoryHref, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, roleUnchosen, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
 import { crowdpoolIsOn, portalDestination } from "./doors";
 import { ROUTE_CODES } from "./routeCodes";
 import { confirmCheckFromEngine, offerBody } from "./api";
@@ -604,5 +604,22 @@ describe("K44 a: ENGINE's CASH_AMOUNT_ZERO (077ca67c)", () => {
     expect(catalog[generateMessageId("Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash.", "crowdpool: server answer, cash of 0, K44 a")]?.translation).toBe(
       "El efectivo de 0 no se puede enviar, así que nada cambió. Escriba un monto mayor que 0, o quite el efectivo.",
     );
+  });
+});
+
+describe("R51: choosing a lot from the campaign page", () => {
+  it("the builder's address asks for a category, and only one the campaign lists, by lots, is taken", () => {
+    expect(categoryHref("/crowdpool/v/offer", "cat a/1")).toBe("/crowdpool/v/offer?category=cat%20a%2F1");
+    expect(askedCategory("?category=cat-b", lots)).toBe("cat-b");
+    expect(askedCategory("?category=cat-nowhere", lots)).toBeNull();
+    expect(askedCategory("", lots)).toBeNull();
+    expect(askedCategory("?category=cat-b", { ...lots, mode: "seats" })).toBeNull();
+  });
+  it("reads in Spanish from the catalog fragment", async () => {
+    const dir = path.resolve(__dirname, "../../locales");
+    const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
+    const said = (message: string, context: string) => catalog[generateMessageId(message, context)]?.translation;
+    expect(said("Choose your lot", "crowdpool campaign: the ask by lots, each category a choice, R51")).toBe("Elija su lote");
+    expect(said("Choose {0}, {figure}", "crowdpool campaign: a category card's name, opens the builder with it chosen, R51")).toBe("Elija {0}, {figure}");
   });
 });

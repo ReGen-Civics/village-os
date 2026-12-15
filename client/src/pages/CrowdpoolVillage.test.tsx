@@ -175,6 +175,35 @@ describe("the ask (research REC-04, REC-05)", () => {
     }
   });
 
+  it("R51: by lots, while offers are taken, the ask is \"Choose your lot\" and each category opens the builder with it chosen", async () => {
+    await open();
+    const ask = q("[data-ask-panel]") as HTMLElement;
+    expect(q("#cp-ask-heading")?.textContent).toBe("Choose your lot");
+    expect(ask.textContent).not.toContain("The ask");
+    expect(ask.textContent).not.toContain("Each lot asks a minimum value.");
+    const asksMore = (c: (typeof raw.categories)[number]) => raw.lots.some((l) => l.categoryId === c.id && l.minimumMinor > c.minimumMinor);
+    for (const c of raw.categories) {
+      const card = q(`[data-ask-category="${c.id}"] [data-choose-category="${c.id}"]`) as HTMLElement;
+      expect(card.tagName).toBe("A");
+      expect(card.getAttribute("href")).toBe(`/crowdpool/test-campaign/offer?category=${encodeURIComponent(c.id)}`);
+      const figure = asksMore(c) ? `from ${moneyNeeded(c.minimumMinor, "EUR")}` : moneyNeeded(c.minimumMinor, "EUR");
+      // Named for what it does, with its visible words inside the name (label in name).
+      expect(card.getAttribute("aria-label")).toBe(`Choose ${c.label}, ${figure}`);
+      expect(card.querySelector("[data-category-figure]")?.textContent).toBe(figure);
+      // The shared button's focus ring and 44px floor (client/src/index.css, .jw-btn).
+      expect(card.className.split(" ")).toContain("jw-btn");
+    }
+    expect(screen.getByRole("link", { name: `Choose ${raw.categories[0].label}, from ${moneyNeeded(raw.categories[0].minimumMinor, "EUR")}` })).toBe(q(`[data-choose-category="${raw.categories[0].id}"]`));
+  });
+
+  it("R51: while offers are not taken the ask keeps its words, and no card is a link", async () => {
+    serve({ ...fixtureEngineCampaign(), takesOffers: false });
+    await open();
+    expect(q("#cp-ask-heading")?.textContent).toBe("Each lot asks a minimum value.");
+    expect(q("[data-choose-category]")).toBeNull();
+    for (const c of raw.categories) expect(q(`[data-ask-category="${c.id}"]`)?.textContent).toContain(c.label);
+  });
+
   it("reads the village's zone from the season while the campaign read carries none", async () => {
     serve(fixtureEngineCampaign({ noZone: true }));
     await open();

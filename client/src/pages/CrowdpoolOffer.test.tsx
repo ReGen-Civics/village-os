@@ -270,3 +270,48 @@ describe("the name sent is the one the name rule publishes (v1.2.5)", () => {
     expect(shown).toBeNull();
   });
 });
+
+describe("R51: a category chosen on the campaign page", () => {
+  const at = (search: string) => window.history.replaceState(null, "", `/crowdpool/test-campaign/offer${search}`);
+  afterEach(() => window.history.replaceState(null, "", "/"));
+  const chosen = () => (q('[data-category-option="cat-b"] input') as HTMLInputElement | null)?.checked;
+
+  it("opens the builder with it chosen, saves the choice, and takes it off the address", async () => {
+    at("?category=cat-b");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+    await waitFor(() => expect(chosen()).toBe(true));
+    await waitFor(() => expect(JSON.stringify(stored?.body ?? {})).toContain('"categoryId":"cat-b"'));
+    expect(window.location.search).toBe("");
+  });
+
+  it("moves an offer in another category to it, as choosing it in the builder would", async () => {
+    await build();
+    cleanup();
+    at("?category=cat-b");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(chosen()).toBe(true));
+    await waitFor(() => expect(JSON.stringify(stored?.body ?? {})).toContain('"categoryId":"cat-b"'));
+    expect(document.querySelectorAll("[data-ranked-lot]")).toHaveLength(0);
+    expect(q("[data-role-block]")).not.toBeNull();
+  });
+
+  it("a category the campaign does not list changes nothing, and leaves the address", async () => {
+    at("?category=cat-nowhere");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(document.querySelectorAll('[data-category-option] input:checked')).toHaveLength(0);
+    expect(calls).not.toContain("POST /api/crowdpool/village/test-campaign/offers");
+  });
+
+  it("waits behind the co-founder gate: nothing is saved, and the choice stays asked, until the gate is passed", async () => {
+    window.localStorage.removeItem("crowdpool-gate:test-campaign");
+    at("?category=cat-b");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-cofounder-gate]")).not.toBeNull());
+    expect(q("[data-builder]")).toBeNull();
+    expect(calls).not.toContain("POST /api/crowdpool/village/test-campaign/offers");
+    expect(window.location.search).toBe("?category=cat-b");
+  });
+});

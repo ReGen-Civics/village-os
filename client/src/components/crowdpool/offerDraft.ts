@@ -26,6 +26,24 @@ export function categoryChosen(place: OfferPlace): boolean {
   return place.kind !== "lot" || place.categoryId !== "";
 }
 
+/**
+ * R51 (Rye, 15 Dec 2026): each category on the campaign page opens the builder with it chosen. The campaign page links
+ * to the builder with this parameter; the builder applies it once the co-founder gate is passed, then takes it off.
+ */
+export const ASKED_CATEGORY_PARAM = "category";
+
+/** The builder's address with a category asked for (R51). */
+export function categoryHref(builderHref: string, categoryId: string): string {
+  return `${builderHref}?${ASKED_CATEGORY_PARAM}=${encodeURIComponent(categoryId)}`;
+}
+
+/** The category the address asks for, when it is one of the campaign's (by lots only); null otherwise. */
+export function askedCategory(search: string, settings: Pick<CampaignSettings, "mode" | "categories">): string | null {
+  const asked = new URLSearchParams(search).get(ASKED_CATEGORY_PARAM);
+  if (asked === null || settings.mode !== "lots") return null;
+  return settings.categories.some((c) => c.id === asked) ? asked : null;
+}
+
 export function chooseCategory(d: OfferDraft, categoryId: string): OfferDraft {
   if (d.place.kind === "lot" && d.place.categoryId === categoryId) return d;
   // A new category clears the ranked lots: a lot is ranked inside its own category only.
