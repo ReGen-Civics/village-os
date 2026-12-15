@@ -165,7 +165,8 @@ describe("K46: the mark is set only while the campaign holds no offer, under its
   });
 
   it("K47: a person's write takes the campaign's shared lock, then the offer's, and runs only when both are still there", async () => {
-    const write = (conn: any) => conn.query("UPDATE `crowdpool_offers` SET `state` = ? WHERE `id` = ?", ["submitted", "co-1"]).then(() => "wrote");
+    // A write the store makes on the offer row (any one does): it runs only once both locks are granted.
+    const write = (conn: any) => offersStore.setStatusTokenHash(conn, "co-1", "a-hash").then(() => "wrote");
     const ok = standIn({});
     expect(await offersStore.underCampaignLock(ok.pool, "cp-1", "co-1", write)).toEqual({ ok: true, value: "wrote" });
     expect(shape(ok.said)).toEqual(["SELECT crowdpool_campaigns S", "SELECT crowdpool_offers X", "UPDATE crowdpool_offers", "COMMIT"]);
