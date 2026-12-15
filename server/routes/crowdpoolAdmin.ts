@@ -87,6 +87,7 @@ import {
   type OfferState,
   type PartKind,
   type ValueTable,
+  TEST_MARK_VOTE_PATH,
 } from "../../shared/crowdpool";
 import type { Capability } from "../../shared/capabilities";
 import { emitCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
@@ -784,7 +785,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (req.body?.test !== undefined) {
       if (typeof req.body.test !== "boolean") return no(res, 400, "BAD_BODY", { field: "test" });
       const marked = testMarkRefusal(await setTestMark(pool(), c.id, req.body.test, await actorId(req), deps.now()));
-      if (marked) return no(res, marked === "NO_CAMPAIGN" ? 404 : 409, marked);
+      if (marked) return no(res, marked === "NO_CAMPAIGN" ? 404 : 409, marked, marked === "TEST_MARK_LOCKED" ? { votePath: { ...TEST_MARK_VOTE_PATH } } : {});
     }
     await updateCampaign(pool(), c.id, read.write, deps.now());
     const back = (await campaignById(pool(), c.id))!;

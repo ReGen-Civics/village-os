@@ -1,7 +1,7 @@
 /**
  * K46 (R53): a TEST campaign, tried on the live village. Held without a database:
  *   - the store's own functions (`setTestMark`, `shareCampaignIf`, `removeTestCampaign`, `campaignReachedLedger`,
- *     `isTestCampaign`, `insertOffer`'s lock, `campaignById`'s merge) on a stand-in pool that records every statement,
+ *     `readTestMark`, `insertOffer`'s lock, `campaignById`'s merge) on a stand-in pool that records every statement,
  *     so the lock order is seen and each refusal is seen writing nothing;
  *   - the steward's routes (the mark in the settings write, the share switch, the removal), mounted as the other route
  *     tests mount them, on stores that answer from memory.
@@ -58,6 +58,7 @@ const { register: registerAdmin, testMarkRefusal } = await import("./crowdpoolAd
 const { registerCrowdpoolHolderConfirm } = await import("./crowdpoolVillage");
 const { onCrowdpoolEvent } = await import("./crowdpoolEvents");
 const { settings: seatSettings, table: valueTable } = await import("../../shared/crowdpool/__fixtures__/campaign");
+const { TEST_MARK_VOTE_PATH } = await import("../../shared/crowdpool");
 
 // ── A stand-in pool for the store's own SQL ─────────────────────────────────
 
@@ -150,8 +151,8 @@ describe("K46: the mark is set only while the campaign holds no offer, under its
 
   it("the mark is read from the table every time, never from a copy kept between reads", async () => {
     const s = standIn({ marked: true });
-    expect(await store.isTestCampaign(s.conn, "cp-1")).toBe(true);
-    expect(await store.isTestCampaign(s.conn, "cp-1")).toBe(true);
+    expect(await store.readTestMark(s.conn, "cp-1")).toBe(true);
+    expect(await store.readTestMark(s.conn, "cp-1")).toBe(true);
     expect(s.said.filter((q) => /app_config/.test(q))).toHaveLength(2);
     expect(store.testMarkKey("cp-1")).toBe("crowdpool-test-campaign:cp-1");
   });
@@ -330,7 +331,8 @@ describe("K46 through the steward's routes: the mark and the hub", () => {
     mem.calls.length = 0;
     mem.mark = "locked";
     const r = await call("PUT", "/api/admin/crowdpool/campaigns/cp-1", { ...BODY, test: false });
-    expect([r.status, r.body]).toEqual([409, { error: "TEST_MARK_LOCKED" }]);
+    // The contract's answer (v1.2.14): the code, and the vote path that could change it.
+    expect([r.status, r.body]).toEqual([409, { error: "TEST_MARK_LOCKED", votePath: { ...TEST_MARK_VOTE_PATH } }]);
     expect(mem.calls).toEqual(["setTestMark:cp-1:false"]);
   });
 

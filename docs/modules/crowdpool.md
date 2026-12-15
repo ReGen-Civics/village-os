@@ -104,7 +104,7 @@ offer belongs to the account or the proved address that made it, and to nobody e
 campaign marked TEST. The mark lives in ENGINE's own app_config documents, one per campaign
 (`crowdpool-test-campaign:<id>`, `testMarkKey`), so no migration is needed; every campaign read merges it into
 `CampaignRecord.test` and `settings.test` (the contract's field from v1.2.14), read from the table every time and never
-from a cache (`isTestCampaign`, which lanes FLOW and ECON read too). The settings write takes `test`: the mark changes
+from a cache (`readTestMark`; the contract's `isTestCampaign(settings)` reads the merged field). The settings write takes `test`: the mark changes
 only while the campaign holds no offer (any offer row ever made), under the campaign row's exclusive lock
 (`setTestMark`), and every offer is made under that row's shared lock (`insertOffer`), so neither slips past the other;
 once an offer exists either change answers 409 `TEST_MARK_LOCKED`. A TEST campaign is never shared to the hub

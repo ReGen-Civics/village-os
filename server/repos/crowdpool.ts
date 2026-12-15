@@ -49,6 +49,7 @@ import {
   type TallyTier,
   type ValueTable,
   type TokenRate,
+  testMarkChange,
 } from "../../shared/crowdpool";
 import { canonicalJson } from "../../shared/canonicalJson";
 import { readConfigDocument, writeConfigDocument } from "./appConfigDocs";
@@ -315,7 +316,7 @@ async function recordOf(db: Db, r: RowDataPacket): Promise<CampaignRecord> {
   const id = String(r.id);
   const { categories, allLots, table } = await childRows(db, id);
   table.tokensPerUnit = rateOf(r);
-  const test = await isTestCampaign(db, id);
+  const test = await readTestMark(db, id);
   return {
     id,
     slug: String(r.slug),
@@ -415,10 +416,10 @@ export function testMarkKey(campaignId: string): string {
 
 /**
  * K46: whether a campaign is marked TEST, read from the table every time (never a cache), on the caller's own pool or
- * connection, so a read inside a transaction sees what that transaction sees. Lanes FLOW (no issue, no hub) and ECON
- * read the mark through this or through the campaign's record, which calls it.
+ * connection, so a read inside a transaction sees what that transaction sees. Every campaign read merges it into
+ * `settings.test`, which the contract's `isTestCampaign(settings)` (v1.2.14) and lanes FLOW and ECON read.
  */
-export async function isTestCampaign(db: Db, campaignId: string): Promise<boolean> {
+export async function readTestMark(db: Db, campaignId: string): Promise<boolean> {
   return (await readConfigDocument(db as Pool, testMarkKey(campaignId))) !== null;
 }
 
@@ -436,9 +437,11 @@ export async function setTestMark(pool: Pool, campaignId: string, test: boolean,
   return inTransaction(pool, async (conn) => {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `shared` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
     if (!rows[0]) return "no-campaign";
-    if ((await isTestCampaign(conn, campaignId)) === test) return "unchanged";
+    const before = await readTestMark(conn, campaignId);
+    if (before === test) return "unchanged";
+    // The contract's own rule (v1.2.14), on every offer record ever made in the campaign, drafts included.
     const [[n]] = await conn.query<RowDataPacket[]>("SELECT COUNT(*) AS `n` FROM `crowdpool_offers` WHERE `campaign_id` = ?", [campaignId]);
-    if (Number(n?.n ?? 0) > 0) return "locked";
+    if (!testMarkChange({ test: before }, { test }, Number(n?.n ?? 0)).ok) return "locked";
     if (test && Number(rows[0].shared) === 1) return "shared";
     if (test) await writeConfigDocument(conn, testMarkKey(campaignId), { campaignId, markedAt: now.toISOString(), markedBy: by });
     else await conn.query("DELETE FROM `app_config` WHERE `config_key` = ?", [testMarkKey(campaignId)]);
@@ -454,7 +457,7 @@ export async function shareCampaignIf(pool: Pool, campaignId: string, shared: bo
   return inTransaction(pool, async (conn) => {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
     if (!rows[0]) return "no-campaign";
-    if (shared && (await isTestCampaign(conn, campaignId))) return "test";
+    if (shared && (await readTestMark(conn, campaignId))) return "test";
     await setCampaignShared(conn, campaignId, shared, now);
     return "ok";
   });
@@ -595,7 +598,7 @@ export async function removeTestCampaign(pool: Pool, campaignId: string, lanes: 
   return inTransaction(pool, async (conn) => {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
     if (!rows[0]) return { outcome: "no-campaign" as const };
-    if (!(await isTestCampaign(conn, campaignId))) return { outcome: "not-test" as const };
+    if (!(await readTestMark(conn, campaignId))) return { outcome: "not-test" as const };
     const [offerRows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = ?", [campaignId]);
     const offerIds = offerRows.map((o) => String(o.id));
     let deliveryIds: string[] = [];

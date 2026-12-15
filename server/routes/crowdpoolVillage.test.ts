@@ -26,7 +26,7 @@ import { adminGateWasConsulted, markAdminGate } from "../lib/adminGate";
 import { apiBehindEntrance, pageBehindEntrance } from "../../shared/entrance";
 import { acceptAll, carryRateKey, checkOffer, partValue, personKeyOf, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
-import { ackVersionOf, addAgreementVersion, addInterest, campaignById, insertCampaign, isTestCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, setTestMark, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
+import { ackVersionOf, addAgreementVersion, addInterest, campaignById, insertCampaign, readTestMark, recordAcknowledgement, recordApprovals, replaceLotTable, setTestMark, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
 import { agreePartValue, commitmentStillLive, insertOffer, offerById, offersOfCampaign, offerValueVersion, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
@@ -1184,7 +1184,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
 
   it("K46: a TEST mark is set only before any offer, rides every read, and keeps the campaign off the hub", async () => {
     expect(await setTestMark(pool, ids.seats, true, "u-steward")).toBe("set");
-    expect(await isTestCampaign(pool, ids.seats)).toBe(true);
+    expect(await readTestMark(pool, ids.seats)).toBe(true);
     const c = (await campaignById(pool, ids.seats))!;
     expect([c.test, (c.settings as any).test]).toEqual([true, true]);
     // The room's reads and the member's.
@@ -1203,7 +1203,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" })).body.campaign.test).toBe(true);
     expect(await setTestMark(pool, ids.seats, false, "u-steward")).toBe("locked");
     expect(await setTestMark(pool, ids.lots, true, "u-steward")).toBe("set");
-    expect(await isTestCampaign(pool, ids.seats)).toBe(true);
+    expect(await readTestMark(pool, ids.seats)).toBe(true);
   });
 
   it("K46: a mark being set and an offer being made never both pass the other: each waits for the other's lock", async () => {
@@ -1266,7 +1266,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(r.body.removed).toEqual({ offers: 1, lots: lotsBefore, deliveries: 0, letters: 0, jobs: 0, moneyIn: 0 });
     expect(seamLog).toEqual(["flow.reachedLedger", "econ.reachedLedger", "flow.remove:1", "econ.remove:1"]);
     expect(await campaignById(pool, ids.lots)).toBeNull();
-    expect(await isTestCampaign(pool, ids.lots)).toBe(false);
+    expect(await readTestMark(pool, ids.lots)).toBe(false);
     expect(await offersOfCampaign(pool, ids.lots, { withDrafts: true })).toEqual([]);
     // Not an admin's repair power: refused at the gate.
     recoverers.delete("u-steward");
