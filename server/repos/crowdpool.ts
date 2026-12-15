@@ -330,7 +330,8 @@ async function recordOf(db: Db, r: RowDataPacket): Promise<CampaignRecord> {
     investorUrl: r.investor_url == null ? null : String(r.investor_url),
     answerWithinDays: num(r.answer_within_days),
     // K46: the mark rides in the settings too (the contract's `test`, v1.2.14), so every reader of the settings sees it.
-    settings: Object.assign(settingsOf(r, categories, allLots, await approvalsOf(db, id)), { test }),
+    // Only when marked: the contract reads a missing mark as real, and a real campaign's settings read back as written.
+    settings: Object.assign(settingsOf(r, categories, allLots, await approvalsOf(db, id)), test ? { test: true } : {}),
     table,
     test,
     createdBy: r.created_by == null ? null : String(r.created_by),

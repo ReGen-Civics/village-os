@@ -148,7 +148,8 @@ describe("K46: the mark is set only while the campaign holds no offer, under its
     const marked = await store.campaignById(standIn({ marked: true }).conn, "cp-1");
     expect([marked!.test, (marked!.settings as any).test]).toEqual([true, true]);
     const plain = await store.campaignById(standIn({}).conn, "cp-1");
-    expect([plain!.test, (plain!.settings as any).test]).toEqual([false, false]);
+    // A real campaign's settings carry no mark (the contract reads a missing one as real) and read back as written.
+    expect([plain!.test, "test" in plain!.settings]).toEqual([false, false]);
   });
 
   it("any row under the mark's key marks the campaign, even one whose value is not a JSON object (fail closed)", async () => {
