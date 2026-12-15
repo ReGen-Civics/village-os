@@ -2310,3 +2310,13 @@ msgstr "Elija su lote"
 msgctxt "crowdpool campaign: a category card's name, opens the builder with it chosen, R51"
 msgid "Choose {0}, {figure}"
 msgstr "Elija {0}, {figure}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, K46
+msgctxt "crowdpool: said once to screen readers on a TEST campaign's pages, K46"
+msgid "This is a test campaign."
+msgstr "Esta es una campaña de prueba."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, K46 (the coordinator's word)
+msgctxt "crowdpool: the word across a TEST campaign's pages, K46"
+msgid "TEST"
+msgstr "PRUEBA"

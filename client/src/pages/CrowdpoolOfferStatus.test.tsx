@@ -55,6 +55,8 @@ let offerReads = 0;
 let agreementAnswer: typeof FIXTURE_AGREEMENT = FIXTURE_AGREEMENT;
 /** ECON's answer to the person's "not mine" (K41 d, #2500 1731e0bb). */
 let notMineReply: { status: number; body: unknown } = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
+/** K46: whether the stand-in serves the campaign marked TEST. */
+let campaignIsTest = false;
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
   route = "id";
@@ -65,6 +67,7 @@ beforeEach(() => {
   offerReads = 0;
   agreementAnswer = FIXTURE_AGREEMENT;
   notMineReply = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
+  campaignIsTest = false;
   signAnswer = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
   vi.stubGlobal(
     "fetch",
@@ -85,7 +88,7 @@ beforeEach(() => {
         return json(offer);
       }
       if (url === `/api/crowdpool/status/${STATUS_LINK_FIXTURE}`) return json(offer);
-      if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
+      if (url === "/api/crowdpool/village/test-campaign") return json({ ...fixtureEngineCampaign(), ...(campaignIsTest ? { test: true } : {}) });
       if (url === "/api/crowdpool/village/test-campaign/agreement") return json(agreementAnswer);
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: [{ roleId: ROLE_A, name: "Garden lead", circleId: null, aim: null, band: null, bandHidden: false, commitmentMin: null, comingSoon: false }] });
       return new Response("{}", { status: 404 });
@@ -862,5 +865,28 @@ describe("the person's \"not mine\" beside their yes (K41 d, ECON #2500 1731e0bb
     await open("delivering", { deliveries: [awaiting({ moneyIn: null })] });
     expect(q("[data-not-mine]")).toBeNull();
     expect(q("[data-delivery-disowned]")).toBeNull();
+  });
+});
+/** K46: the banner is there, drawn as the app's own layer, never pressed, hidden from screen readers, with one line read. */
+function expectTestBanner(word = "TEST") {
+  const layer = document.querySelector("[data-test-banner]") as HTMLElement | null;
+  expect(layer).not.toBeNull();
+  expect(layer?.getAttribute("aria-hidden")).toBe("true");
+  for (const cls of ["pointer-events-none", "fixed", "inset-0", "z-40"]) expect(layer?.className.split(" ")).toContain(cls);
+  expect(layer?.textContent).toBe(word);
+  expect(document.querySelectorAll("[data-test-campaign-said]")).toHaveLength(1);
+  expect(document.querySelector("[data-test-campaign-said]")?.className).toBe("sr-only");
+}
+
+describe("K46: the status page of a TEST campaign's offer says so across the centre", () => {
+  it("shows the banner, and the confirm still opens", async () => {
+    campaignIsTest = true;
+    await open("accepted");
+    expectTestBanner();
+    expect((q("[data-confirm-button]") as HTMLButtonElement).disabled).toBe(false);
+  });
+  it("shows nothing for a campaign not marked TEST", async () => {
+    await open("accepted");
+    expect(q("[data-test-banner]")).toBeNull();
   });
 });

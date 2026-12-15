@@ -23,6 +23,7 @@ import { CHIP_SOFT, EYEBROW, H1, HINT, LEDE, LINK, LINK_DOOR, NOTE, QUIET, WORLD
 import { crowdpoolApi, type CampaignRead } from "@/components/crowdpool/api";
 import { CofounderGate, CofounderLine } from "@/components/crowdpool/Cofounder";
 import NamedOffers from "@/components/crowdpool/NamedOffers";
+import { TestBanner } from "@/components/crowdpool/TestBanner";
 import { AskPanel, CashLine, LotTable, NeedsList, TallyPanel } from "@/components/crowdpool/CampaignPieces";
 import { campaignStatusWord } from "@/components/crowdpool/words";
 import { villageMoment, zonePlace } from "@/components/crowdpool/format";
@@ -76,6 +77,7 @@ export default function CrowdpoolVillage() {
     <Layout>
       <div className={WORLD}>
         <div className="container flex max-w-3xl flex-col gap-6 py-8 sm:py-12">
+          {read && <TestBanner test={read.campaign.test} />}
           <Link href="/crowdpool" className={`${LINK_DOOR} gap-2 self-start`}>
             <ArrowLeft className="size-4" aria-hidden="true" />
             {t({ message: "All campaigns", context: "crowdpool campaign: back to the list" })}

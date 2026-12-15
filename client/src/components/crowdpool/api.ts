@@ -80,6 +80,8 @@ export interface EngineCampaign {
   generatedAt: string;
   /** Asked of ENGINE; used when present. */
   settings?: CampaignSettings;
+  /** K46: the TEST mark, when ENGINE sends it beside the settings rather than in them. */
+  test?: boolean;
   table?: ValueTable;
   timezone?: string;
   lastUpdateAt?: string | null;
@@ -258,6 +260,12 @@ export interface CampaignRead {
     answerWithinDays: number | null;
     lastUpdateAt: string | null;
     disclaimer: { text: string | null; investorUrl: string | null };
+    /**
+     * K46 (under R53): the campaign is marked TEST, so every crowdpool page for it shows the TEST banner. Read from the
+     * campaign's settings (`test`, merged in by ENGINE on every read; contract v1.2.14) or the read's own `test`; only
+     * `true` marks it.
+     */
+    test: boolean;
   };
   settings: CampaignSettings;
   table: ValueTable;
@@ -383,7 +391,8 @@ export interface OfferRead {
 export interface HolderConfirmed {
   ok: true;
   name?: string | null;
-  campaign?: { slug: string; title: string } | null;
+  /** K46: `test` marks the campaign TEST, so the page shows the banner once the answer says so. */
+  campaign?: { slug: string; title: string; test?: boolean } | null;
 }
 
 export interface ServerRefusal {
@@ -436,6 +445,11 @@ export function settingsFromRead(r: EngineCampaign): CampaignSettings {
   };
 }
 
+/** K46: whether the read marks the campaign TEST, in the settings ENGINE merges it into or on the read itself. */
+export function testMarkOf(r: Pick<EngineCampaign, "settings"> & { test?: unknown }): boolean {
+  return (r.settings as { test?: unknown } | undefined)?.test === true || r.test === true;
+}
+
 export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
   return {
     campaign: {
@@ -452,6 +466,7 @@ export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
       answerWithinDays: r.terms.answerWithinDays,
       lastUpdateAt: r.lastUpdateAt ?? null,
       disclaimer: { text: r.disclaimer.text && r.disclaimer.text.trim() ? r.disclaimer.text : null, investorUrl: r.disclaimer.investorUrl },
+      test: testMarkOf(r),
     },
     settings: r.settings ?? settingsFromRead(r),
     table: r.table ?? emptyValueTable(),

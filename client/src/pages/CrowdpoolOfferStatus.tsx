@@ -26,6 +26,7 @@ import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
 import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/crowdpool/Cofounder";
 import { DISOWNED_HOLD, DisownedLine, NotMineDoor } from "@/components/crowdpool/NotMineDoor";
+import { TestBanner } from "@/components/crowdpool/TestBanner";
 import OfferSummary, { NameField, partTitle } from "@/components/crowdpool/OfferSummary";
 import { moneyMinor, moneyNeeded, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
@@ -610,6 +611,7 @@ export default function CrowdpoolOfferStatus() {
     <Layout>
       <div className={WORLD}>
         <div className="container flex max-w-3xl flex-col gap-6 py-8 sm:py-12">
+          {read && <TestBanner test={read.campaign.test} />}
           <Link href={read ? `/crowdpool/${encodeURIComponent(read.campaign.slug)}` : "/crowdpool"} className={`${LINK_DOOR} gap-2 self-start`}>
             <ArrowLeft className="size-4" aria-hidden="true" />
             {t({ message: "Back to the campaign", context: "crowdpool builder: back link" })}

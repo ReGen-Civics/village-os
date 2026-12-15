@@ -488,3 +488,41 @@ describe("each category's own line (K34, contract v1.2.13)", () => {
     expect(about(r.categories[1].id)).toBeNull();
   });
 });
+/** K46: the banner is there, drawn as the app's own layer, never pressed, hidden from screen readers, with one line read. */
+function expectTestBanner(word = "TEST") {
+  const layer = document.querySelector("[data-test-banner]") as HTMLElement | null;
+  expect(layer).not.toBeNull();
+  expect(layer?.getAttribute("aria-hidden")).toBe("true");
+  for (const cls of ["pointer-events-none", "fixed", "inset-0", "z-40"]) expect(layer?.className.split(" ")).toContain(cls);
+  expect(layer?.textContent).toBe(word);
+  expect(document.querySelectorAll("[data-test-campaign-said]")).toHaveLength(1);
+  expect(document.querySelector("[data-test-campaign-said]")?.className).toBe("sr-only");
+}
+
+describe("K46: a TEST campaign's page says so across the centre", () => {
+  it("shows the banner when the settings mark the campaign TEST, and the page's doors still work", async () => {
+    serve(fixtureEngineCampaign({ withSettings: true, settings: { test: true } as never }));
+    await open();
+    expectTestBanner();
+    expect(document.querySelector("[data-test-campaign-said]")?.textContent).toBe("This is a test campaign.");
+    // The banner takes no press: the category cards and the doors are still links.
+    expect(q("[data-choose-category]")?.tagName).toBe("A");
+    expect(q("[data-ask-panel] [data-start-offer]")?.getAttribute("href")).toBe("/crowdpool/test-campaign/offer");
+  });
+
+  it("shows it when the read carries the mark beside the settings too", async () => {
+    serve({ ...fixtureEngineCampaign(), test: true });
+    await open();
+    expectTestBanner();
+  });
+
+  it("shows nothing for a campaign not marked TEST, or marked with anything but true", async () => {
+    await open();
+    expect(q("[data-test-banner]")).toBeNull();
+    expect(q("[data-test-campaign-said]")).toBeNull();
+    cleanup();
+    serve({ ...fixtureEngineCampaign(), test: "true" as never });
+    await open();
+    expect(q("[data-test-banner]")).toBeNull();
+  });
+});

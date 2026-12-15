@@ -65,8 +65,11 @@ function view(statusToken?: string) {
   };
 }
 
+/** K46: whether the stand-in serves the campaign marked TEST. */
+let campaignIsTest = false;
 beforeEach(() => {
   AUTOSAVE.delayMs = 0;
+  campaignIsTest = false;
   stored = null;
   submitAnswer = null;
   shown = null;
@@ -82,7 +85,7 @@ beforeEach(() => {
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       calls.push(`${method} ${url}`);
-      if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
+      if (url === "/api/crowdpool/village/test-campaign") return json({ ...fixtureEngineCampaign(), ...(campaignIsTest ? { test: true } : {}) });
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: FIXTURE_ROLES });
       if (url === "/api/crowdpool/village/test-campaign/mine") return json({ offers: stored ? [view()] : [] });
       if (url === "/api/crowdpool/village/test-campaign/offers" && method === "POST") {
@@ -313,5 +316,28 @@ describe("R51: a category chosen on the campaign page", () => {
     expect(q("[data-builder]")).toBeNull();
     expect(calls).not.toContain("POST /api/crowdpool/village/test-campaign/offers");
     expect(window.location.search).toBe("?category=cat-b");
+  });
+});
+/** K46: the banner is there, drawn as the app's own layer, never pressed, hidden from screen readers, with one line read. */
+function expectTestBanner(word = "TEST") {
+  const layer = document.querySelector("[data-test-banner]") as HTMLElement | null;
+  expect(layer).not.toBeNull();
+  expect(layer?.getAttribute("aria-hidden")).toBe("true");
+  for (const cls of ["pointer-events-none", "fixed", "inset-0", "z-40"]) expect(layer?.className.split(" ")).toContain(cls);
+  expect(layer?.textContent).toBe(word);
+  expect(document.querySelectorAll("[data-test-campaign-said]")).toHaveLength(1);
+  expect(document.querySelector("[data-test-campaign-said]")?.className).toBe("sr-only");
+}
+
+describe("K46: the builder of a TEST campaign says so across the centre", () => {
+  it("shows the banner over the builder, which still builds and saves", async () => {
+    campaignIsTest = true;
+    await build();
+    expectTestBanner();
+    expect(calls).toContain("POST /api/crowdpool/village/test-campaign/offers");
+  });
+  it("shows nothing for a campaign not marked TEST", async () => {
+    await build();
+    expect(q("[data-test-banner]")).toBeNull();
   });
 });
