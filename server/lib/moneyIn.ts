@@ -1247,6 +1247,10 @@ export async function issueMoneyInVoice(pool: Pool, id: string, now: Date = new 
   const status = row.voiceStatus as MoneyInVoiceStatus;
   if (row.form !== "cash" || row.status !== "issued") return { ok: true, status, duplicate: true };
   if (status !== "none" && status !== "held") return { ok: true, status, duplicate: true };
+  // K46 c: a record of a campaign marked TEST never issues Voice, one that issued before the mark included.
+  if (await inTestCampaign(pool, row.earmark)) {
+    return refuse("test_campaign", `money-in record ${id} belongs to a campaign marked TEST, which never issues Voice (K46 c)`);
+  }
   let voiceMinor = row.voiceMinor ?? 0;
   if (status === "none") {
     const priced = await voicePricing(pool, row);

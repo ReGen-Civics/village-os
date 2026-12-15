@@ -16,7 +16,7 @@ import type { MoneyInRow } from "./repos/moneyIn";
 import { canonicalJson } from "../shared/canonicalJson";
 import { fingerprintInput } from "../shared/moneyIn";
 import { EARNED_EQUITY, keys, villageId } from "./lib/economy";
-import { ISSUE_ATTEMPTS, issuePendingMoneyIn, setMembershipSignedCheck, signOffMoneyIn } from "./lib/moneyIn";
+import { ISSUE_ATTEMPTS, issueMoneyInVoice, issuePendingMoneyIn, setMembershipSignedCheck, setTestCampaignCheck, signOffMoneyIn } from "./lib/moneyIn";
 
 const h = vi.hoisted(() => {
   type Row = Record<string, any>;
@@ -257,4 +257,21 @@ describe("cash Voice after the units, under lost races (ADV round 3, F3), no dat
     expect(h.state.rows.get(r.id)).toMatchObject({ voiceStatus: "issued" });
     expect(h.state.postings.get(r.voicePostingKey)).toBe(25_00);
   }, 20_000);
+});
+
+describe("a campaign marked TEST never issues Voice (K46 c), no database", () => {
+  it("refuses the Voice of a record whose campaign was marked TEST after its units issued, and the hourly run leaves it held", async () => {
+    const r = seed(0);
+    h.state.rows.set(r.id, { ...h.state.rows.get(r.id)!, status: "issued", earmark: "campaign:c-test", issuedAt: new Date("2026-12-14T09:00:00Z"), issuedUnits: 500 });
+    setTestCampaignCheck(async (_db, id) => id === "c-test");
+    try {
+      const pool = fakePool() as unknown as Pool;
+      expect(await issueMoneyInVoice(pool, r.id)).toMatchObject({ ok: false, code: "test_campaign" });
+      await issuePendingMoneyIn(pool);
+      expect(h.state.rows.get(r.id)).toMatchObject({ voiceStatus: "held" });
+      expect(h.state.postings.has(r.voicePostingKey)).toBe(false);
+    } finally {
+      setTestCampaignCheck(null);
+    }
+  });
 });
