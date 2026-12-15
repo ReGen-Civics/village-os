@@ -15,15 +15,17 @@
  * THE ONE READ. Every gate above asks `campaignIsTest` of a campaign as ENGINE reads it (`campaignById`,
  * `campaignBySlug`, `listCampaigns`): ENGINE keeps the mark in its own app_config document (`testMarkKey`, ENGINE
  * `7f052314`) and merges it into the contract's `CampaignSettings.test` (SPEC v1.2.14) on every read, with no cache, so
- * the mark is read where every gate stands, every time. The rule is the contract's: only `test === true` is a test;
- * absent, false, "true", 1 or null is an ordinary campaign, which is how every campaign made before K46 reads.
+ * the mark is read where every gate stands, every time. The rule is the contract's own `isTestCampaign` (v1.2.14):
+ * only `test === true` is a test; absent, false, "true", 1 or null is an ordinary campaign, which is how every
+ * campaign made before K46 reads.
  */
+import { isTestCampaign, type CampaignSettings } from "../../shared/crowdpool";
 
 /** Whether a campaign, as ENGINE reads it, is marked TEST: its settings hold `test: true`. Null (no such campaign) is not. */
 export function campaignIsTest(c: unknown): boolean {
   if (c === null || typeof c !== "object") return false;
   const settings = (c as { settings?: unknown }).settings;
-  return settings !== null && typeof settings === "object" && (settings as { test?: unknown }).test === true;
+  return settings !== null && typeof settings === "object" && isTestCampaign(settings as Pick<CampaignSettings, "test">);
 }
 
 /** The refusal a press, a sign-off or a lease meets on a TEST campaign. */
