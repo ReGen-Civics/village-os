@@ -580,6 +580,12 @@ msgctxt "map masterplan card, remove failed to connect"
 msgid "The village could not be reached."
 msgstr "No se pudo contactar a la aldea."
 
+# needs-native-review: changing the photo and social links on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application"
+msgid "Take it off"
+msgstr "Quitarla"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/GameMechanics.tsx
 #~ msgctxt "GameMechanics, h1"
@@ -2820,6 +2826,12 @@ msgstr "Quitando esta solicitud."
 msgctxt "Admin, stays, button to re-rate an active stay"
 msgid "Re-rate"
 msgstr "Recalcular tarifa"
+
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Links to your work"
+msgstr "Enlaces a su trabajo"
 
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/pay/PaySteps.tsx
@@ -21202,6 +21214,12 @@ msgctxt "NeedsPanel, p"
 msgid "Choosing few is the honest move. Every need you take on is work somebody has to do, so a village that names all ten and staffs two has told its members something untrue."
 msgstr "Elegir pocas es lo honesto. Cada necesidad que se asume es trabajo que alguien tiene que hacer, así que una aldea que nombra las diez y atiende dos les ha dicho a sus miembros algo falso."
 
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "About you"
+msgstr "Sobre usted"
+
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/GameRolesTab.tsx
 msgctxt "GameRolesTab, toast when the stage rose and the appointment went through"
@@ -24385,6 +24403,12 @@ msgctxt "SpringPackets, li"
 msgid "On <0>resend.com/api-keys</0>, press Create API Key."
 msgstr "En <0>resend.com/api-keys</0>, presione Create API Key."
 
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Your name"
+msgstr "Su nombre"
+
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/setupGame/SpringPackets.tsx
 msgctxt "Spring plot packet, delivery reports did not connect"
@@ -24518,6 +24542,12 @@ msgstr ""
 msgctxt "journey outcomes, footnote: how the first step is counted"
 msgid "The first step is counted as it stands today."
 msgstr "El primer paso se cuenta tal como está hoy."
+
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Your aim in the role"
+msgstr "Su propósito en el rol"
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/SaberraBridgeBoard.tsx
@@ -57880,6 +57910,12 @@ msgctxt "handover, reason taking a power back was refused"
 msgid "That did not go through"
 msgstr "Eso no se concretó"
 
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Why you"
+msgstr "Por qué usted"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/WordsEditor.tsx
 msgctxt "WordsEditor, button"
@@ -60077,6 +60113,12 @@ msgstr "Quién propone participar en una temporada: cada círculo, por el que pr
 msgctxt "moon recap: ADMIN_WORDS: payers.invoiceCc"
 msgid "Copy invoices to (email addresses, comma separated, up to 5)"
 msgstr "Copiar facturas a (correos, separados por comas, hasta 5)"
+
+# needs-native-review: changing the photo and social links on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application, undo taking it off"
+msgid "Keep it"
+msgstr "Mantenerla"
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/SetupWizard.tsx
@@ -62615,6 +62657,12 @@ msgstr "El correo aún no está conectado, así que no se puede enviar ni progra
 msgctxt "founding application carried over"
 msgid "We filled in what you wrote in your earlier proposal: your name, contact, about you, what you bring and your voice note's words. Change anything you like. Answers for this role, your price, references, consent and recordings start fresh."
 msgstr "Rellenamos lo que escribió en su propuesta anterior: su nombre, su contacto, lo que contó sobre usted, lo que aporta y las palabras de su nota de voz. Cambie lo que quiera. Las respuestas para este rol, su precio, las referencias, el consentimiento y las grabaciones empiezan de cero."
+
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Your social links"
+msgstr "Sus redes sociales"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/FailuresTab.tsx
@@ -77418,6 +77466,12 @@ msgctxt "calendar layer chip: your own layer"
 msgid "Mine"
 msgstr "Mío"
 
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "What you bring to each role"
+msgstr "Lo que aporta a cada rol"
+
 # needs-native-review: hard-coded English made translatable (m09), 7 Dec 2026
 #: client/src/lib/canvasFramesCopy.ts
 msgctxt "governance canvas, a read refused because nobody is signed in"
@@ -81121,6 +81175,12 @@ msgstr "Nada todavía. Los miembros lo envían desde el panel de la guía en la 
 msgctxt "TransferCeremony, p"
 msgid "This build has no sentence for what {0} opens. The vote and the record below are unaffected."
 msgstr "Esta versión no tiene una frase para lo que abre {0}. La votación y el registro de abajo no se ven afectados."
+
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Your role card"
+msgstr "Su tarjeta de rol"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/canvas/CanvasFrameSay.tsx
@@ -91568,6 +91628,12 @@ msgstr "Proponiendo…"
 msgctxt "canvas workbook, Markdown file title"
 msgid "Governance Canvas workbook for {villageName}"
 msgstr "Cuaderno de trabajo del Lienzo de Gobernanza de {villageName}"
+
+# needs-native-review: changing the photo and social links on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application, the photo taken off"
+msgid "Your photo comes off when you save."
+msgstr "Su foto se quitará al guardar."
 
 #: client/src/components/admin/store/PayView.tsx
 msgctxt "the Store, pay: a holder"
@@ -106100,6 +106166,12 @@ msgstr "Abrir el registro"
 #~ msgid "My roles"
 #~ msgstr "Mis roles"
 
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "The roles you applied for"
+msgstr "Los roles a los que se postuló"
+
 # needs-native-review: player card signs, 26 Nov 2026
 #: client/src/components/playerCard/roleSignMessages.ts
 msgctxt "role sign sheet, full card and a term"
@@ -113155,6 +113227,12 @@ msgstr "Solo administradores"
 msgctxt "quest page: the strip for a member whose work is turned in"
 msgid "You turned this in. A steward will read it soon."
 msgstr "Usted entregó esto. Un custodio lo leerá pronto."
+
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Your photo"
+msgstr "Su foto"
 
 # needs-native-review: a module's reach, visitors and members, 8 Dec 2026
 #: client/src/components/admin/greenhouse/leafSwitch.ts
@@ -128806,6 +128884,12 @@ msgctxt "open a notebook document"
 msgid "Open {0}"
 msgstr "Abrir {0}"
 
+# needs-native-review: changing the photo and social links on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Their photo"
+msgstr "Su foto"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/Places.tsx
 #~ msgctxt "Places, p"
@@ -144034,6 +144118,12 @@ msgctxt "the Store, pay: read back"
 msgid "The invoice: {0}"
 msgstr ""
 
+# needs-native-review: the applicant's own record of edits says "you", 14 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "How you got to know us"
+msgstr "Cómo nos conoció"
+
 # needs-native-review: visitor pages, 26 Nov 2026
 #: client/src/pages/GameMechanics.tsx
 msgctxt "a proposal's state chip"
@@ -157419,6 +157509,12 @@ msgstr "Tomen un bloque a la vez, en conjunto. Lean la pregunta y la descripció
 msgctxt "ConsentQueue, a decided consent with an amount"
 msgid "{0} on {1}: consented at {2}"
 msgstr "{0} el {1}: consintió a {2}"
+
+# needs-native-review: changing the photo and social links on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application"
+msgid "The photo you sent stays. Choose another to put in its place."
+msgstr "La foto que envió se mantiene. Elija otra para ponerla en su lugar."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/power/SetupWalk.tsx

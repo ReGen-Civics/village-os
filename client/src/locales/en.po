@@ -484,6 +484,11 @@ msgctxt "map masterplan card, remove failed to connect"
 msgid "The village could not be reached."
 msgstr "The village could not be reached."
 
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application"
+msgid "Take it off"
+msgstr "Take it off"
+
 #: client/src/pages/GameMechanics.tsx
 #~ msgctxt "GameMechanics, h1"
 #~ msgid "Game Mechanics"
@@ -2374,6 +2379,11 @@ msgstr "Removing this request."
 msgctxt "Admin, stays, button to re-rate an active stay"
 msgid "Re-rate"
 msgstr "Re-rate"
+
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Links to your work"
+msgstr "Links to your work"
 
 #: client/src/components/pay/PaySteps.tsx
 msgctxt "pay page, an amount converted into the reader's currency"
@@ -17889,6 +17899,11 @@ msgctxt "NeedsPanel, p"
 msgid "Choosing few is the honest move. Every need you take on is work somebody has to do, so a village that names all ten and staffs two has told its members something untrue."
 msgstr "Choosing few is the honest move. Every need you take on is work somebody has to do, so a village that names all ten and staffs two has told its members something untrue."
 
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "About you"
+msgstr "About you"
+
 #: client/src/components/admin/GameRolesTab.tsx
 msgctxt "GameRolesTab, toast when the stage rose and the appointment went through"
 msgid "{name} is at {target} now, and appointed"
@@ -20580,6 +20595,11 @@ msgctxt "SpringPackets, li"
 msgid "On <0>resend.com/api-keys</0>, press Create API Key."
 msgstr "On <0>resend.com/api-keys</0>, press Create API Key."
 
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Your name"
+msgstr "Your name"
+
 #: client/src/components/setupGame/SpringPackets.tsx
 msgctxt "Spring plot packet, delivery reports did not connect"
 msgid "Delivery reports did not connect."
@@ -20693,6 +20713,11 @@ msgstr "Each agent. No key values."
 msgctxt "journey outcomes, footnote: how the first step is counted"
 msgid "The first step is counted as it stands today."
 msgstr "The first step is counted as it stands today."
+
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Your aim in the role"
+msgstr "Your aim in the role"
 
 #: client/src/components/admin/SaberraBridgeBoard.tsx
 msgctxt "sera bridge board, agreement card, when it starts"
@@ -48843,6 +48868,11 @@ msgctxt "handover, reason taking a power back was refused"
 msgid "That did not go through"
 msgstr "That did not go through"
 
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Why you"
+msgstr "Why you"
+
 #: client/src/components/admin/comms/WordsEditor.tsx
 msgctxt "WordsEditor, button"
 msgid "Save as a new version"
@@ -50700,6 +50730,11 @@ msgstr "Who proposes to take part in a season: each circle, which a live holder 
 msgctxt "moon recap: ADMIN_WORDS: payers.invoiceCc"
 msgid "Copy invoices to (email addresses, comma separated, up to 5)"
 msgstr "Copy invoices to (email addresses, comma separated, up to 5)"
+
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application, undo taking it off"
+msgid "Keep it"
+msgstr "Keep it"
 
 #: client/src/components/admin/SetupWizard.tsx
 msgctxt "setup wizard, map step link"
@@ -52835,6 +52870,11 @@ msgstr "Mail is not connected yet, so nothing can be sent or scheduled. Your dra
 msgctxt "founding application carried over"
 msgid "We filled in what you wrote in your earlier proposal: your name, contact, about you, what you bring and your voice note's words. Change anything you like. Answers for this role, your price, references, consent and recordings start fresh."
 msgstr "We filled in what you wrote in your earlier proposal: your name, contact, about you, what you bring and your voice note's words. Change anything you like. Answers for this role, your price, references, consent and recordings start fresh."
+
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Your social links"
+msgstr "Your social links"
 
 #: client/src/components/admin/FailuresTab.tsx
 msgctxt "failures report, a length of time in days"
@@ -65318,6 +65358,11 @@ msgctxt "calendar layer chip: your own layer"
 msgid "Mine"
 msgstr "Mine"
 
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "What you bring to each role"
+msgstr "What you bring to each role"
+
 #: client/src/lib/canvasFramesCopy.ts
 msgctxt "governance canvas, a read refused because nobody is signed in"
 msgid "Sign in to read {noun}."
@@ -68450,6 +68495,11 @@ msgstr "Nothing yet. Members send it from the guide's panel in the corner (Share
 msgctxt "TransferCeremony, p"
 msgid "This build has no sentence for what {0} opens. The vote and the record below are unaffected."
 msgstr "This build has no sentence for what {0} opens. The vote and the record below are unaffected."
+
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Your role card"
+msgstr "Your role card"
 
 #: client/src/components/canvas/CanvasFrameSay.tsx
 msgctxt "heading in the Say frame of the conflict block"
@@ -77253,6 +77303,11 @@ msgstr "Proposing…"
 msgctxt "canvas workbook, Markdown file title"
 msgid "Governance Canvas workbook for {villageName}"
 msgstr "Governance Canvas workbook for {villageName}"
+
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application, the photo taken off"
+msgid "Your photo comes off when you save."
+msgstr "Your photo comes off when you save."
 
 #: client/src/components/admin/store/PayView.tsx
 msgctxt "the Store, pay: a holder"
@@ -89524,6 +89579,11 @@ msgstr "Open the record"
 #~ msgid "My roles"
 #~ msgstr "My roles"
 
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "The roles you applied for"
+msgstr "The roles you applied for"
+
 #: client/src/components/playerCard/roleSignMessages.ts
 msgctxt "role sign sheet, full card and a term"
 msgid "{role}: full card and a term"
@@ -95476,6 +95536,11 @@ msgstr "Admins only"
 msgctxt "quest page: the strip for a member whose work is turned in"
 msgid "You turned this in. A steward will read it soon."
 msgstr "You turned this in. A steward will read it soon."
+
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "Your photo"
+msgstr "Your photo"
 
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
@@ -108659,6 +108724,11 @@ msgctxt "open a notebook document"
 msgid "Open {0}"
 msgstr "Open {0}"
 
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Their photo"
+msgstr "Their photo"
+
 #: client/src/pages/Places.tsx
 #~ msgctxt "Places, p"
 #~ msgid "<0>Sign in</0> to see the places this village has photographed."
@@ -121491,6 +121561,11 @@ msgctxt "the Store, pay: read back"
 msgid "The invoice: {0}"
 msgstr "The invoice: {0}"
 
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "How you got to know us"
+msgstr "How you got to know us"
+
 #: client/src/pages/GameMechanics.tsx
 msgctxt "a proposal's state chip"
 msgid "open for support"
@@ -132777,6 +132852,11 @@ msgstr "Take one block at a time, together. Read the canvas's question and descr
 msgctxt "ConsentQueue, a decided consent with an amount"
 msgid "{0} on {1}: consented at {2}"
 msgstr "{0} on {1}: consented at {2}"
+
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: changing a sent application"
+msgid "The photo you sent stays. Choose another to put in its place."
+msgstr "The photo you sent stays. Choose another to put in its place."
 
 #: client/src/components/power/SetupWalk.tsx
 msgctxt "SetupWalk, button"
