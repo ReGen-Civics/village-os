@@ -752,14 +752,33 @@ export async function scheduledPartsOf(pool: Pool, offerId: string): Promise<Set
   return new Set(rows.map((r) => String(r.part_id)));
 }
 
+/** What the schedule's write came to: the rows it added, or which of the two it writes under was gone (K47). */
+export type ScheduleWrite = { ok: true; added: number } | { ok: false; code: "CAMPAIGN_GONE" | "OFFER_GONE" };
+
 /**
  * An offer's schedule rows, all or none, in one transaction. A row whose offer, part and day already stand is left as
- * it is (the unique key refuses it, and only that statement rolls back), so two writers at once write it once. Returns
+ * it is (the unique key refuses it, and only that statement rolls back), so two writers at once write it once. Answers
  * the rows this call added. Not `ON DUPLICATE KEY UPDATE`: the pool connects with FOUND_ROWS, so a duplicate would
  * count as added.
+ *
+ * K47 (ADV `3d19e3e`, T4: a TEST campaign's removal held open, and the daily backfill left 61 deliveries with no offer):
+ * the write first takes the campaign's row under a shared lock, then the offer's, the order the removal (the campaign
+ * row exclusively, first) and the person's yes take, so it waits behind a removal and a removal waits behind it. Once
+ * the locks are granted it writes only if both still stand: after a removal commits, the campaign is gone and nothing is
+ * written (CAMPAIGN_GONE); an offer gone from a campaign that stands answers OFFER_GONE. The two lock reads are the
+ * transaction's first, so MariaDB holds no earlier snapshot to refuse them against.
  */
-export async function insertScheduleRows(pool: Pool, offerId: string, rows: ReadonlyArray<{ id: string; partId: string; dueOn: string; valueMinor: number }>): Promise<number> {
-  return inTransaction(pool, async (conn) => {
+export async function insertScheduleRows(
+  pool: Pool,
+  target: { campaignId: string; offerId: string },
+  rows: ReadonlyArray<{ id: string; partId: string; dueOn: string; valueMinor: number }>,
+): Promise<ScheduleWrite> {
+  const { campaignId, offerId } = target;
+  return inTransaction<ScheduleWrite>(pool, async (conn) => {
+    const [campaign] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", [campaignId]);
+    if (campaign.length === 0) return { ok: false, code: "CAMPAIGN_GONE" };
+    const [offer] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? AND `campaign_id` = ? LOCK IN SHARE MODE", [offerId, campaignId]);
+    if (offer.length === 0) return { ok: false, code: "OFFER_GONE" };
     let added = 0;
     for (const r of rows) {
       try {
@@ -769,7 +788,7 @@ export async function insertScheduleRows(pool: Pool, offerId: string, rows: Read
         if (e?.code !== "ER_DUP_ENTRY") throw e;
       }
     }
-    return added;
+    return { ok: true, added };
   });
 }
 

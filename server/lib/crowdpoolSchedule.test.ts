@@ -113,13 +113,16 @@ describe.skipIf(!configured)("a confirmed offer's schedule on ENGINE's tables", 
     return (rows as any[]).map((r) => [String(r.part_id), String(r.due), Number(r.value_minor)] as const);
   };
   const deps = { timeZone: () => "UTC", now: () => new Date("2027-02-01T00:00:00Z") };
+  const newCampaign = (slug: string) => {
+    const { categories: _c, lots: _l, approvals: _a, ...settings } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 } };
+    return insertCampaign(pool, { slug, title: "Schedule", summary: null, status: "open", shared: false, disclaimer: null, ackText: null, investorUrl: null, answerWithinDays: null, settings, tokensPerUnit: 1 }, null);
+  };
 
   beforeAll(async () => {
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 8 }); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
-    for (const id of ["sched-a", "sched-b"]) await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x')", [id, id, `${id}@examples.invalid`]);
-    const { categories: _c, lots: _l, approvals: _a, ...settings } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 } };
-    campaignId = await insertCampaign(pool, { slug: "schedule", title: "Schedule", summary: null, status: "open", shared: false, disclaimer: null, ackText: null, investorUrl: null, answerWithinDays: null, settings, tokensPerUnit: 1 }, null);
+    for (const id of ["sched-a", "sched-b", "sched-t4"]) await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x')", [id, id, `${id}@examples.invalid`]);
+    campaignId = await newCampaign("schedule");
   });
 
   afterAll(async () => {
@@ -158,5 +161,64 @@ describe.skipIf(!configured)("a confirmed offer's schedule on ENGINE's tables", 
     const both = await Promise.all([scheduleOffer(pool, id, deps), scheduleOffer(pool, id, deps)]);
     expect(both.map((r) => (r.ok ? r.written : -1)).reduce((a, b) => a + b, 0)).toBe(14);
     expect(await rowsOf(id)).toHaveLength(14);
+  });
+
+  /**
+   * K47, ADV's T4 (`3d19e3e`): a removal held open, as ENGINE's takes it (the campaign row exclusively, first, then the
+   * offer's children, the offers and the campaign deleted), while the schedule's write for a confirmed offer starts. The
+   * write must wait on the campaign's lock, then write nothing once the removal commits, and answer which was gone.
+   */
+  async function behindAnOpenRemoval(campaign: string, offerId: string, removeCampaign: boolean) {
+    const removal = await pool.getConnection();
+    let settled = false;
+    let write: ReturnType<typeof scheduleOffer> | null = null;
+    try {
+      await removal.beginTransaction();
+      await removal.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaign]);
+      for (const t of ["crowdpool_offer_holders", "crowdpool_offer_parts", "crowdpool_offer_events", "crowdpool_deliveries", "crowdpool_lot_leases"]) {
+        await removal.query(`DELETE FROM \`${t}\` WHERE \`offer_id\` = ?`, [offerId]);
+      }
+      await removal.query("DELETE FROM `crowdpool_offers` WHERE `id` = ?", [offerId]);
+      if (removeCampaign) await removal.query("DELETE FROM `crowdpool_campaigns` WHERE `id` = ?", [campaign]);
+      write = scheduleOffer(pool, offerId, deps).finally(() => {
+        settled = true;
+      });
+      await new Promise((r) => setTimeout(r, 750));
+      const waited = !settled;
+      await removal.commit();
+      return { waited, outcome: await write };
+    } catch (err) {
+      await removal.rollback().catch(() => undefined);
+      throw err;
+    } finally {
+      removal.release();
+    }
+  }
+
+  it("K47 (ADV T4): the schedule's write waits behind a removal held open, then writes nothing and says the campaign is gone", async () => {
+    const camp = await newCampaign("schedule-t4");
+    const id = await insertOffer(pool, { campaignId: camp, userId: "sched-t4", emailKey: "sched-t4@examples.invalid", body: body("sched-t4") });
+    await confirm(id);
+    const { waited, outcome } = await behindAnOpenRemoval(camp, id, true);
+    expect(waited).toBe(true);
+    expect(outcome).toEqual({ ok: false, code: "CAMPAIGN_GONE" });
+    // Nothing of the campaign is left behind: no delivery names the offer the removal took.
+    expect(await rowsOf(id)).toEqual([]);
+    const [[orphans]] = (await q("SELECT COUNT(*) AS n FROM `crowdpool_deliveries` d LEFT JOIN `crowdpool_offers` o ON o.`id` = d.`offer_id` WHERE o.`id` IS NULL")) as any;
+    expect(Number(orphans.n)).toBe(0);
+  });
+
+  it("K47: an offer taken from a campaign that stands answers OFFER_GONE, and its write leaves nothing", async () => {
+    const camp = await newCampaign("schedule-t4-offer");
+    const id = await insertOffer(pool, { campaignId: camp, userId: "sched-t4", emailKey: "sched-t4@examples.invalid", body: body("sched-t4") });
+    await confirm(id);
+    const { waited, outcome } = await behindAnOpenRemoval(camp, id, false);
+    expect(waited).toBe(true);
+    expect(outcome).toEqual({ ok: false, code: "OFFER_GONE" });
+    expect(await rowsOf(id)).toEqual([]);
+    // The control: an offer of the same campaign with nothing in its way is scheduled as before.
+    const other = await insertOffer(pool, { campaignId: camp, userId: "sched-t4", emailKey: "sched-t4@examples.invalid", body: body("sched-t4") });
+    await confirm(other);
+    expect(await scheduleOffer(pool, other, deps)).toMatchObject({ ok: true, written: 14 });
   });
 });
