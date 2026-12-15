@@ -45,11 +45,11 @@ describe("K46: a TEST campaign in the village's list", () => {
   it("is marked TEST beside its status, and a real campaign beside it is not", async () => {
     campaigns = [
       { slug: "north-field", title: "The north field", status: "open", test: false },
-      { slug: "try-it", title: "Try it out", status: "open", test: true },
+      { slug: "tryout", title: "Try it out", status: "open", test: true },
     ];
     render(<CrowdpoolHome />);
     await waitFor(() => expect(q("[data-campaign-list]")).not.toBeNull());
-    expect(q('[data-campaign-link="try-it"] [data-campaign-test]')?.textContent).toBe("TEST");
+    expect(q('[data-campaign-link="tryout"] [data-campaign-test]')?.textContent).toBe("TEST");
     expect(q('[data-campaign-link="north-field"] [data-campaign-test]')).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
   });
