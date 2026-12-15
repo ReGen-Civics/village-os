@@ -97,32 +97,32 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
     onlyCalls: ["giveNotice", "askToEnd", "takeBack"],
   },
   // The crowdpool's delivery routes (lane FLOW, K15), read at composition (wt/crowdpool-integration, 12 Dec 2026). Each
-  // handler builds deliveryDeps, whose `moneyIn` (server/routes/crowdpoolDeliveries.ts:142) is an injected hook the scan cannot follow; server/index.ts
+  // handler builds deliveryDeps, whose `moneyIn` (server/routes/crowdpoolDeliveries.ts:144) is an injected hook the scan cannot follow; server/index.ts
   // wires it to `moneyInSeamFrom` over ECON's money_in. Before that wiring the hook was `() => null` and the scan decided
   // all four by itself.
   {
     route: "POST /api/admin/crowdpool/deliveries/:id/second-key",
     moves: true,
-    at: "server/lib/crowdpoolDelivery.ts:937",
+    at: "server/lib/crowdpoolDelivery.ts:951",
     why: "The second key is money_in's own sign-off (E2): signOffDelivery calls the seam's signOff, which is ECON's signOffMoneyIn, and that issues the record's units at once unless a hold stands (server/lib/moneyIn.ts). Pressed again on a record signed off and not issued, the seam's issue (ECON's issueMoneyIn) issues it (fix wave 4, F3).",
   },
   {
     route: "POST /api/crowdpool/deliveries/:id/yes",
     moves: true,
-    at: "server/lib/crowdpoolDelivery.ts:1010",
+    at: "server/lib/crowdpoolDelivery.ts:1024",
     why: "The person's own yes (E1, K30 b): personSaysYes calls the seam's personYes, which is ECON's confirmMoneyIn. It posts nothing itself, but it is the person's consent that lets their record's units issue at the second key, so it counts as moving value and is never an agent's act (the coordinator, 13 Dec 2026).",
   },
   {
     route: "POST /api/crowdpool/deliveries/:id/said",
     moves: false,
-    at: "server/lib/crowdpoolDelivery.ts:1022",
+    at: "server/lib/crowdpoolDelivery.ts:1036",
     why: "\"I've delivered this\" (L14): saySaidDelivered stamps the delivery said and never uses the money_in seam; building the seam calls nothing.",
     onlyCalls: ["moneyInSeamFrom"],
   },
   {
     route: "POST /api/admin/crowdpool/deliveries/:id/pause",
     moves: false,
-    at: "server/lib/crowdpoolDelivery.ts:1176",
+    at: "server/lib/crowdpoolDelivery.ts:1190",
     why: "Pausing or resuming a delivery's chase: setDeliveryPaused writes the pause and never uses the money_in seam; building the seam calls nothing.",
     onlyCalls: ["moneyInSeamFrom"],
   },
@@ -131,7 +131,7 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
   {
     route: "POST /api/admin/crowdpool/money-in/:id/reverse",
     moves: true,
-    at: "server/routes/crowdpoolMoneyIn.ts:214",
+    at: "server/routes/crowdpoolMoneyIn.ts:215",
     why: "The seam's reverseMoneyIn (server/lib/moneyIn.ts) claws an issued record's units back through economy.reverse, so the route moves value.",
   },
 ];
