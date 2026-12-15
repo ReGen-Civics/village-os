@@ -48,7 +48,7 @@ import {
   partValue,
 } from "../../shared/crowdpool";
 import type { PayCeiling } from "../../shared/crowdpool";
-import { inTransaction, jsonOf, lockCampaignShared, newCrowdpoolId, type Db } from "./crowdpool";
+import { inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
 
 /** Someone on the offer who may hold a role, with what only the maker and the stewards read. */
 export interface StoredHolder {
@@ -203,14 +203,48 @@ export interface NewOffer {
   body: OfferBody;
 }
 
-/** A new offer, as a draft. Returns its id. */
-export async function insertOffer(pool: Pool, n: NewOffer, now: Date = new Date()): Promise<string> {
+/** K47: the row a person's write found gone once its locks were granted. */
+export type GoneRow = "campaign" | "offer";
+
+/**
+ * K47: a person's write to a campaign's rows, in ONE transaction that takes the campaign row's shared lock first and
+ * then, where there is one, the offer row's (campaign before offer: the order the removal, the TEST mark and accept-all
+ * take), and that reads both again once the locks are granted. A TEST campaign's removal takes the campaign row
+ * exclusively before it deletes anything, so the write lands wholly before it (and is removed with the rest) or wholly
+ * after it, finds the row gone and writes nothing: `{ ok: false, gone }` names the first row missing. Everything the
+ * write leaves (its history event included) goes inside `fn`, on its connection, or it could land after a removal.
+ * On a pool this is its own transaction; on a connection it is the caller's, which must be open for the locks to hold.
+ */
+export async function underCampaignLock<T>(
+  db: Db,
+  campaignId: string,
+  offerId: string | null,
+  fn: (conn: Db) => Promise<T>,
+): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> {
+  const run = async (conn: Db): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> => {
+    // Both locks before any plain read, so no read view predates a lock (MariaDB's snapshot isolation refuses a locking
+    // read of a row changed since). A locking read reads the row as committed now: gone once a removal committed.
+    const [c] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", [campaignId]);
+    if (c.length === 0) return { ok: false, gone: "campaign" };
+    if (offerId !== null) {
+      const [o] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? AND `campaign_id` = ? FOR UPDATE", [offerId, campaignId]);
+      if (o.length === 0) return { ok: false, gone: "offer" };
+    }
+    return { ok: true, value: await fn(conn) };
+  };
+  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
+}
+
+/**
+ * A new offer, as a draft. Returns its id, or null when its campaign is gone (K47: nothing is written). `also` writes
+ * what goes with the offer (its "created" event) in the same transaction, so none of it can land after a removal.
+ */
+export async function insertOffer(db: Db, n: NewOffer, now: Date = new Date(), also?: (conn: Db, id: string) => Promise<unknown>): Promise<string | null> {
   const id = newCrowdpoolId("co");
   const place = placeColumns(n.body.place);
-  await inTransaction(pool, async (conn) => {
-    // K46: the campaign row's shared lock first, so an offer never slips in beside a TEST mark being set (which takes it
-    // exclusively and counts the campaign's offers), and none is made in a campaign being removed.
-    await lockCampaignShared(conn, n.campaignId);
+  // K46: the campaign row's shared lock first, so an offer never slips in beside a TEST mark being set (which takes it
+  // exclusively and counts the campaign's offers). K47: and none is made in a campaign removed while it waited.
+  const made = await underCampaignLock(db, n.campaignId, null, async (conn) => {
     await conn.query(
       "INSERT INTO `crowdpool_offers` (`id`, `campaign_id`, `user_id`, `email_key`, `seat_kind`, `place_kind`, `category_id`, `preferred_lot_ids`, `assigned_lot_id`, " +
         "`state`, `state_reason`, `state_alternative`, `waitlist_position`, `waitlisted_at`, `submitted_at`, `committed_at`, `completed_at`, `accepted_at`, `confirmed_at`, " +
@@ -219,8 +253,9 @@ export async function insertOffer(pool: Pool, n: NewOffer, now: Date = new Date(
       [id, n.campaignId, n.userId, n.emailKey, n.body.seatKind, place.placeKind, place.categoryId, place.preferred, now, now],
     );
     await writeChildren(conn, id, n.body, now);
+    if (also) await also(conn, id);
   });
-  return id;
+  return made.ok ? id : null;
 }
 
 /**
@@ -230,7 +265,7 @@ export async function insertOffer(pool: Pool, n: NewOffer, now: Date = new Date(
  * never written by an edit. False when the offer moved on.
  */
 export async function replaceOfferBody(
-  pool: Pool,
+  db: Db,
   offerId: string,
   body: OfferBody,
   now: Date = new Date(),
@@ -241,7 +276,8 @@ export async function replaceOfferBody(
   // written in the same update as the edit, so the place and the body never disagree; undefined leaves it as it is.
   const movesPlace = opts.committedAt !== undefined;
   const placeAt = movesPlace && opts.committedAt !== null ? new Date(opts.committedAt as string) : null;
-  return inTransaction(pool, async (conn) => {
+  // K47: on a connection it runs in the caller's transaction (the door's, under its campaign lock); on a pool, its own.
+  const run = async (conn: Db): Promise<boolean> => {
     const [r] = await conn.query<ResultSetHeader>(
       "UPDATE `crowdpool_offers` SET `seat_kind` = ?, `place_kind` = ?, `category_id` = ?, `preferred_lot_ids` = ?, `updated_at` = ?" +
         (movesPlace ? ", `committed_at` = ?" : "") +
@@ -258,7 +294,8 @@ export async function replaceOfferBody(
     await conn.query("DELETE FROM `crowdpool_offer_parts` WHERE `offer_id` = ? AND `add_on` IS NULL", [offerId]);
     await writeChildren(conn, offerId, body, now, kept);
     return true;
-  });
+  };
+  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
 }
 
 /**
@@ -286,7 +323,10 @@ export const VALUE_CLEARABLE =
  */
 export const VALUE_NONZERO_CORE = "AND `add_on` IS NOT NULL";
 
-/** A part added after acceptance, waiting for a steward's answer (research REC-18). False when its id is taken. */
+/**
+ * A part added after acceptance, waiting for a steward's answer (research REC-18). False when its id is taken. K47: the
+ * door runs it inside `underCampaignLock`, so no part lands on an offer removed while it waited.
+ */
 export async function addOnPart(db: Db, offerId: string, part: OfferPart, now: Date = new Date()): Promise<boolean> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM `crowdpool_offer_parts` WHERE `offer_id` = ?", [offerId]);
   try {

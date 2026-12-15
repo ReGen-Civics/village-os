@@ -69,6 +69,8 @@ interface StandIn {
   offers?: number;
   offerIds?: string[];
   deliveryIds?: string[];
+  /** K47: the offer row a person's door locks is gone. */
+  offerGone?: boolean;
   issuedDeliveries?: number;
   carry?: number;
 }
@@ -97,6 +99,7 @@ function standIn(o: StandIn) {
       if (/FROM `crowdpool_deliveries` d JOIN/.test(q)) return [[{ n: o.issuedDeliveries ?? 0 }], []];
       if (/COUNT\(\*\) AS `n` FROM `crowdpool_token_carry`/.test(q)) return [[{ n: o.carry ?? 0 }], []];
       if (/^SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = \?$/.test(q)) return [(o.offerIds ?? []).map((id) => ({ id })), []];
+      if (/^SELECT `id` FROM `crowdpool_offers` WHERE `id` = \? AND `campaign_id` = \? FOR UPDATE$/.test(q)) return [o.offerGone ? [] : [{ id: "co-1" }], []];
       if (/^SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` IN \(\?\)/.test(q)) return [(o.deliveryIds ?? []).map((id) => ({ id })), []];
       if (/^(INSERT|DELETE|UPDATE)\b/.test(q)) return [{ affectedRows: /crowdpool_lots`/.test(q) ? 3 : /crowdpool_deliveries`/.test(q) ? 4 : 1 }, []];
       throw new Error(`the stand-in was not told about: ${q}`);
@@ -142,6 +145,40 @@ describe("K46: the mark is set only while the campaign holds no offer, under its
     const id = await offersStore.insertOffer(s.pool, { campaignId: "cp-1", userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [], place: { kind: "seat" }, parts: [] } as any });
     expect(id).toMatch(/^co-/);
     expect(shape(s.said).slice(0, 2)).toEqual(["SELECT crowdpool_campaigns S", "INSERT crowdpool_offers"]);
+  });
+
+  it("K47: an offer in a campaign gone once the lock is granted is not made: null, and nothing written", async () => {
+    const s = standIn({ campaign: null });
+    let also = 0;
+    const id = await offersStore.insertOffer(s.pool, { campaignId: "cp-1", userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [], place: { kind: "seat" }, parts: [] } as any }, new Date(), async () => void also++);
+    expect([id, also]).toEqual([null, 0]);
+    expect(shape(s.said)).toEqual(["SELECT crowdpool_campaigns S", "COMMIT"]);
+  });
+
+  it("K47: what goes with a new offer (its event) is written in the offer's own transaction, under the same lock", async () => {
+    const s = standIn({});
+    const id = await offersStore.insertOffer(s.pool, { campaignId: "cp-1", userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [], place: { kind: "seat" }, parts: [] } as any }, new Date(), (conn, offerId) =>
+      offersStore.appendOfferEvent(conn, { offerId, kind: "created", toState: "draft", actorRole: "the person" }),
+    );
+    expect(id).toMatch(/^co-/);
+    expect(shape(s.said)).toEqual(["SELECT crowdpool_campaigns S", "INSERT crowdpool_offers", "INSERT crowdpool_offer_events", "COMMIT"]);
+  });
+
+  it("K47: a person's write takes the campaign's shared lock, then the offer's, and runs only when both are still there", async () => {
+    const write = (conn: any) => conn.query("UPDATE `crowdpool_offers` SET `state` = ? WHERE `id` = ?", ["submitted", "co-1"]).then(() => "wrote");
+    const ok = standIn({});
+    expect(await offersStore.underCampaignLock(ok.pool, "cp-1", "co-1", write)).toEqual({ ok: true, value: "wrote" });
+    expect(shape(ok.said)).toEqual(["SELECT crowdpool_campaigns S", "SELECT crowdpool_offers X", "UPDATE crowdpool_offers", "COMMIT"]);
+    const noCampaign = standIn({ campaign: null });
+    expect(await offersStore.underCampaignLock(noCampaign.pool, "cp-1", "co-1", write)).toEqual({ ok: false, gone: "campaign" });
+    expect(shape(noCampaign.said)).toEqual(["SELECT crowdpool_campaigns S", "COMMIT"]);
+    const noOffer = standIn({ offerGone: true });
+    expect(await offersStore.underCampaignLock(noOffer.pool, "cp-1", "co-1", write)).toEqual({ ok: false, gone: "offer" });
+    expect(shape(noOffer.said)).toEqual(["SELECT crowdpool_campaigns S", "SELECT crowdpool_offers X", "COMMIT"]);
+    // On a connection it is the caller's transaction: no BEGIN or COMMIT of its own.
+    const onConn = standIn({});
+    expect(await offersStore.underCampaignLock(onConn.conn, "cp-1", null, write)).toEqual({ ok: true, value: "wrote" });
+    expect(onConn.said.some((q) => q === "BEGIN" || q === "COMMIT")).toBe(false);
   });
 
   it("every campaign read carries the mark, on the record and in its settings", async () => {

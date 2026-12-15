@@ -124,6 +124,15 @@ composition wires FLOW's `flowTestCampaignSeam` and ECON's `moneyInLedgerReachOf
 `removeCampaignMoneyIn` as they are.
 The answer counts `{ offers, lots, deliveries, letters, jobs, moneyIn }`, and `test-campaign-removed` is told.
 
+**Nothing lands after a removal (K47, ADV's T4 on K46).** The removal takes the campaign row exclusively before it
+deletes anything, so a person's write that takes the same row's shared lock first lands wholly before it (and is
+removed with the rest) or wholly after it. Making an offer, saving an edit, sending, and sending an add-on each run as
+ONE transaction (`underCampaignLock`): the campaign row's shared lock, then the offer row's, both read again once
+granted, then every row the door writes, its history event included. A campaign gone by then answers 404
+`CAMPAIGN_GONE`, an offer gone 404 `OFFER_GONE`, and nothing is written; an offer removed after its write committed
+answers the same 404 when the door reads it back, never a 500. The person's other doors and the stewards' still write
+their history event after the move, in a transaction of their own.
+
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
 carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,
 server/routes/crowdpoolVillage.ts). Confirmed, it would count 0 with nothing to schedule. A draft may hold one while it
