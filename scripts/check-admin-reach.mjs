@@ -170,7 +170,7 @@ const ALLOWED = {
   /*
    * THE VILLAGE'S OWN CROWDPOOL (crowdpool program, lane ENGINE). The routes were built server slice first, and
    * the Crowdpool room in the Store (lane ROOM, client/src/components/admin/store/Crowdpool*) landed beside them
-   * at composition (wt/crowdpool-integration). The room calls fifteen of these eighteen, through the path table
+   * at composition (wt/crowdpool-integration). The room calls sixteen of these nineteen, through the path table
    * in CrowdpoolApi.ts, which this scanner cannot read (it reads a call's first argument, and the room's first
    * argument is a call). Removing the lines reports all of them as orphans, so they stay, each saying why.
    */
@@ -178,7 +178,7 @@ const ALLOWED = {
   "PUT /api/admin/crowdpool/campaigns/:id": "The crowdpool, its settings. Its door is the Store's Crowdpool room, which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written at the call.",
   "PUT /api/admin/crowdpool/campaigns/:id/lots": "The crowdpool, its categories and lots. No control calls it yet: the room keeps lots through the CSV import and the confirm press, never this whole-list write. Delete this line when the room gets one.",
   "PUT /api/admin/crowdpool/campaigns/:id/categories/:categoryId/description": "The crowdpool, one category's description (K34). Its door is the Store's Crowdpool room (the Lots part, beside each category's minimum), which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written out.",
-  "POST /api/admin/crowdpool/campaigns/:id/remove-test": "The crowdpool, removing a TEST campaign whole (K46, under R53). Its door is the Store's Crowdpool room (the campaign's TEST box), which ROOM builds against this route; the server slice lands first. Delete this line when the room's call lands where this scanner reads it.",
+  "POST /api/admin/crowdpool/campaigns/:id/remove-test": "The crowdpool, removing a TEST campaign whole (K46, under R53). Its door is the Store's Crowdpool room (the campaign's TEST box), which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written at the call.",
   "PUT /api/admin/crowdpool/campaigns/:id/needs": "The crowdpool, its needs. No control calls it yet: the Crowdpool room has no editor for the campaign's needs. Delete this line when the room gets one.",
   "PUT /api/admin/crowdpool/campaigns/:id/guides": "The crowdpool, its value guides. No control calls it yet: the Crowdpool room has no editor for the value guides. Delete this line when the room gets one.",
   "POST /api/admin/crowdpool/campaigns/:id/status": "The crowdpool, open or close it. Its door is the Store's Crowdpool room, which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written at the call.",
