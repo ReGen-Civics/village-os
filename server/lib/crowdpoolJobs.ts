@@ -120,7 +120,7 @@ export interface JobCampaign {
   behindAfterDays: number | null;
   disclaimer: string | null;
   investorUrl: string | null;
-  /** K46: the campaign is marked TEST, so its letters say so (`isTestCampaign`). */
+  /** K46: the campaign is marked TEST, so its letters say so (`campaignIsTest`). */
   test: boolean;
 }
 
@@ -298,11 +298,12 @@ export async function runLapse(deps: CrowdpoolJobDeps): Promise<string> {
         await deps.notify({
           userId: s,
           type: "crowdpool.place_free",
-          title: `A place came free in ${c.title}`,
+          // K46: a TEST campaign's notices say so first, in the reader's language, so no steward mistakes one for real.
+          title: c.test ? `TEST: A place came free in ${c.title}` : `A place came free in ${c.title}`,
           body: "The person did not confirm in time. The next offer on the waitlist can be offered the place from the Crowdpool room.",
           link: roomLink,
           dedupeKey: `cp:${o.id}:lapsed:${s}`,
-          words: { key: "crowdpool.placeCameFree", params: { title: c.title } },
+          words: c.test ? { key: "crowdpool.placeCameFreeTest", params: { title: c.title } } : { key: "crowdpool.placeCameFree", params: { title: c.title } },
         });
       }
     }
@@ -355,13 +356,25 @@ export async function runBehind(deps: CrowdpoolJobDeps): Promise<string> {
         await deps.notify({
           userId: s,
           type: "crowdpool.behind",
-          title: `A delivery in ${c.title} is behind`,
-          body: unit
-            ? `The ${unit} was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`
-            : `A delivery was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`,
+          // K46: a TEST campaign's notice says so first. The gate pairs each branch of the words with the same branch of
+          // the title and body, so the body names its two sentences under each side of the mark.
+          title: c.test ? `TEST: A delivery in ${c.title} is behind` : `A delivery in ${c.title} is behind`,
+          body: c.test
+            ? unit
+              ? `The ${unit} was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`
+              : `A delivery was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`
+            : unit
+              ? `The ${unit} was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`
+              : `A delivery was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`,
           link: roomLink,
           dedupeKey: `cp:${d.offerId}:behind:${d.id}:${s}`,
-          words: unit ? { key: "crowdpool.deliveryBehind", params: { title: c.title, unit, dueOn: d.dueOn } } : { key: "crowdpool.deliveryBehindDeliveryDue", params: { title: c.title, dueOn: d.dueOn } },
+          words: c.test
+            ? unit
+              ? { key: "crowdpool.deliveryBehindTest", params: { title: c.title, unit, dueOn: d.dueOn } }
+              : { key: "crowdpool.deliveryBehindDeliveryDueTest", params: { title: c.title, dueOn: d.dueOn } }
+            : unit
+              ? { key: "crowdpool.deliveryBehind", params: { title: c.title, unit, dueOn: d.dueOn } }
+              : { key: "crowdpool.deliveryBehindDeliveryDue", params: { title: c.title, dueOn: d.dueOn } },
         });
       }
       if (d.to) {
@@ -574,7 +587,15 @@ export async function runDigest(deps: CrowdpoolJobDeps & { submittedCount(campai
       `${counts.behind} delivery(ies) behind`,
     ].join("\n");
     for (const s of await deps.stewards()) {
-      const r = await deps.notify({ userId: s, type: "crowdpool.digest", title: `This week in ${c.title}`, body, link: roomLink, dedupeKey: `cp:digest:${c.id}:${week}:${s}`, words: { key: "crowdpool.week", params: { title: c.title } } });
+      const r = await deps.notify({
+        userId: s,
+        type: "crowdpool.digest",
+        title: c.test ? `TEST: This week in ${c.title}` : `This week in ${c.title}`,
+        body,
+        link: roomLink,
+        dedupeKey: `cp:digest:${c.id}:${week}:${s}`,
+        words: c.test ? { key: "crowdpool.weekTest", params: { title: c.title } } : { key: "crowdpool.week", params: { title: c.title } },
+      });
       if (r.fresh) sent += 1;
     }
   }

@@ -12,18 +12,17 @@
  *   (d) its share document is never served to the hub (`shareSource`, `shareDocFor`);
  *   (e) everything of FLOW's for it can be removed by ENGINE's admin removal (`removeFlowOfTestCampaign`).
  *
- * THE ONE READ. Every gate above asks `isTestCampaign` of the campaign ENGINE's `campaignById` returns, so where the
- * mark lives is said here once. SPEC adds the mark to the contract (v1.2.14); until FLOW vendors that, the field is
- * read by shape: the campaign's settings, or the record itself, holding `test: true`. Anything else, absent or not
- * exactly true, is an ordinary campaign, which is how every campaign made before K46 reads.
+ * THE ONE READ. Every gate above asks `campaignIsTest` of a campaign as ENGINE reads it (`campaignById`,
+ * `campaignBySlug`, `listCampaigns`): ENGINE keeps the mark in its own app_config document (`testMarkKey`, ENGINE
+ * `7f052314`) and merges it into the contract's `CampaignSettings.test` (SPEC v1.2.14) on every read, with no cache, so
+ * the mark is read where every gate stands, every time. The rule is the contract's: only `test === true` is a test;
+ * absent, false, "true", 1 or null is an ordinary campaign, which is how every campaign made before K46 reads.
  */
 
-/** Whether a campaign, as ENGINE's `campaignById` returns it, is marked TEST. Null (no such campaign) is not. */
-export function isTestCampaign(c: unknown): boolean {
+/** Whether a campaign, as ENGINE reads it, is marked TEST: its settings hold `test: true`. Null (no such campaign) is not. */
+export function campaignIsTest(c: unknown): boolean {
   if (c === null || typeof c !== "object") return false;
-  const rec = c as { test?: unknown; settings?: unknown };
-  if (rec.test === true) return true;
-  const settings = rec.settings;
+  const settings = (c as { settings?: unknown }).settings;
   return settings !== null && typeof settings === "object" && (settings as { test?: unknown }).test === true;
 }
 

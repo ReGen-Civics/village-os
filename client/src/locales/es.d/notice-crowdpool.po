@@ -56,3 +56,21 @@ msgstr "La persona no confirmó a tiempo. Desde la sala del fondo colectivo se p
 msgctxt "notice crowdpool, title"
 msgid "This week in {title}"
 msgstr "Esta semana en {title}"
+
+# needs-native-review: crowdpool steward notices for a TEST campaign (lane FLOW, K46), 15 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "TEST: A delivery in {title} is behind"
+msgstr "PRUEBA: Una entrega de {title} está atrasada"
+
+# needs-native-review: crowdpool steward notices for a TEST campaign (lane FLOW, K46), 15 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "TEST: A place came free in {title}"
+msgstr "PRUEBA: Se liberó un lugar en {title}"
+
+# needs-native-review: crowdpool steward notices for a TEST campaign (lane FLOW, K46), 15 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "TEST: This week in {title}"
+msgstr "PRUEBA: Esta semana en {title}"

@@ -54,7 +54,7 @@ import { letterParagraphs, type LetterAction } from "./letterHtml";
 import { emailShell } from "./notify";
 import { languageForAddress } from "./mailLanguage";
 import { deliverySchedule } from "./crowdpoolSchedule";
-import { TEST_LINE, TEST_SUBJECT, isTestCampaign } from "./crowdpoolTestMark";
+import { TEST_LINE, TEST_SUBJECT, campaignIsTest } from "./crowdpoolTestMark";
 
 /**
  * The platform's co-founder line (R16, R28), in each language, when the village wrote none. The English is ENGINE's
@@ -801,7 +801,7 @@ export function crowdpoolLetter(i: CrowdpoolLetterInput): OutgoingEmail {
  * route, and (K46 b) whether the campaign is marked TEST.
  */
 export function campaignLetterBase(c: CampaignRecord, v: { villageName: string; timeZone: string }): Pick<CrowdpoolLetterInput, "villageName" | "campaignTitle" | "timeZone" | "disclaimer" | "test"> {
-  return { villageName: v.villageName, campaignTitle: c.title, timeZone: v.timeZone, disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl }, test: isTestCampaign(c) };
+  return { villageName: v.villageName, campaignTitle: c.title, timeZone: v.timeZone, disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl }, test: campaignIsTest(c) };
 }
 
 /** K46 (b): the start of a TEST campaign's subject in this language, else nothing. */

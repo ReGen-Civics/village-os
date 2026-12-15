@@ -3,7 +3,7 @@
  * job store carries the mark, and the removal seam takes its deliveries and refuses anything that reached a ledger.
  *
  * ENGINE does not store the mark yet, so this file marks chosen campaigns by wrapping ENGINE's own campaign reads, the
- * one place FLOW's gates read it (`isTestCampaign`): the wrap adds exactly the settings field SPEC names, `test: true`,
+ * one place FLOW's gates read it (`campaignIsTest`): the wrap adds exactly the settings field SPEC names, `test: true`,
  * and passes every other campaign through untouched.
  */
 import mysql from "mysql2/promise";
@@ -31,7 +31,7 @@ import { TEST_REFUSAL } from "../lib/crowdpoolTestMark";
 import { shareDocFor } from "../routes/crowdpoolShare";
 import { insertCampaign, setCampaignShared } from "./crowdpool";
 import { insertOffer, type OfferBody } from "./crowdpoolOffers";
-import { campaignRate, deliveryStore, flowTraceOfTestCampaign, jobStore, removeFlowOfTestCampaign, shareSource } from "./flowStore";
+import { campaignRate, deliveryStore, flowTestCampaignSeam, jobStore, shareSource } from "./flowStore";
 import { defaultCampaignSettings, deliveryKey, type CampaignSettings } from "../../shared/crowdpool";
 
 const configured = testDbConfigured();
@@ -80,22 +80,6 @@ async function delivery(id: string, offerId: string, dueOn: string): Promise<voi
 async function deliveriesOf(offerId: string): Promise<string[]> {
   const [rows] = await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ? ORDER BY `id`", [offerId]) as any;
   return rows.map((r: { id: string }) => String(r.id));
-}
-
-/** ENGINE's removal, in small: one transaction, FLOW's seam inside it. */
-async function removeOnATransaction(campaignId: string) {
-  const conn = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    const r = await removeFlowOfTestCampaign(conn, campaignId);
-    await conn.commit();
-    return r;
-  } catch (err) {
-    await conn.rollback();
-    throw err;
-  } finally {
-    conn.release();
-  }
 }
 
 describe.skipIf(!configured)("K46 on ENGINE's tables: a TEST campaign", () => {
@@ -159,42 +143,27 @@ describe.skipIf(!configured)("K46 on ENGINE's tables: a TEST campaign", () => {
     expect(jobs.find((j) => j.id === realCamp)?.test).toBe(false);
   });
 
-  it("e: removal takes a TEST campaign's deliveries and nothing else, and refuses a campaign not marked TEST", async () => {
-    const u = await member("k46-remove");
-    const testCamp = await campaign("k46-remove-test", { test: true });
-    const realCamp = await campaign("k46-remove-real", { test: false });
-    const testOffer = await confirmedOffer(testCamp, u);
-    const realOffer = await confirmedOffer(realCamp, u);
-    await delivery("k46-r1", testOffer, "2027-01-31");
-    await delivery("k46-r2", testOffer, "2027-02-28");
-    await delivery("k46-r3", realOffer, "2027-01-31");
-    expect(await flowTraceOfTestCampaign(pool, testCamp)).toEqual({ deliveries: 2, carried: 0, leases: 0, reachedLedger: [] });
-    expect(await removeOnATransaction(realCamp)).toEqual({ ok: false, code: "NOT_A_TEST_CAMPAIGN" });
-    expect(await deliveriesOf(realOffer)).toEqual(["k46-r3"]);
-    expect(await removeOnATransaction(testCamp)).toEqual({ ok: true, deliveries: 2 });
-    expect(await deliveriesOf(testOffer)).toEqual([]);
-    expect(await deliveriesOf(realOffer)).toEqual(["k46-r3"]);
-  });
-
-  it("e: removal refuses a TEST campaign where anything of FLOW's reached a ledger, and removes nothing", async () => {
-    const u = await member("k46-reached");
-    const camp = await campaign("k46-reached", { test: true });
+  it("e: FLOW's seam for ENGINE's removal names a lease on the campaign or any of its offers, and nothing else; its remove has nothing to take", async () => {
+    const u = await member("k46-seam");
+    const camp = await campaign("k46-seam", { test: true });
     const offerId = await confirmedOffer(camp, u);
-    await delivery("k46-x1", offerId, "2027-01-31");
-    await delivery("k46-x2", offerId, "2027-02-28");
-    await q("UPDATE `crowdpool_deliveries` SET `issued_at` = NOW(3), `posting_key` = 'k46-key' WHERE `id` = 'k46-x1'");
-    await q("INSERT INTO `crowdpool_token_carry` (`campaign_id`, `user_id`, `rate_key`, `paid_minor`, `issued_units`) VALUES (?,?,?,?,?)", [camp, u, "1", 50, 0]);
-    await q("INSERT INTO `crowdpool_lot_leases` (`id`, `campaign_id`, `lot_id`, `offer_id`, `user_id`, `units`, `holds`) VALUES (?,?,?,?,?,?,1)", ["k46-lease", camp, "lot-1", offerId, u, 10]);
-    const trace = await flowTraceOfTestCampaign(pool, camp);
-    expect(trace).toEqual({ deliveries: 2, carried: 1, leases: 1, reachedLedger: ["issued", "posted", "carried", "leased"] });
-    expect(await removeOnATransaction(camp)).toEqual({ ok: false, code: "REACHED_LEDGER", reachedLedger: ["issued", "posted", "carried", "leased"] });
-    expect(await deliveriesOf(offerId)).toEqual(["k46-x1", "k46-x2"]);
-    // Each one alone refuses it.
-    await q("DELETE FROM `crowdpool_lot_leases` WHERE `id` = 'k46-lease'");
-    await q("DELETE FROM `crowdpool_token_carry` WHERE `campaign_id` = ?", [camp]);
-    await q("UPDATE `crowdpool_deliveries` SET `posting_key` = NULL WHERE `id` = 'k46-x1'");
-    expect((await flowTraceOfTestCampaign(pool, camp)).reachedLedger).toEqual(["issued"]);
-    await q("UPDATE `crowdpool_deliveries` SET `issued_at` = NULL WHERE `id` = 'k46-x1'");
-    expect(await removeOnATransaction(camp)).toEqual({ ok: true, deliveries: 2 });
+    await delivery("k46-s1", offerId, "2027-01-31");
+    const seam = flowTestCampaignSeam(pool);
+    // Deliveries, issued or not, are ENGINE's to name (its `campaignReachedLedger`): FLOW names only what it alone knows.
+    expect(await seam.reachedLedger(camp, [offerId])).toEqual([]);
+    expect(await seam.reachedLedger(camp, [])).toEqual([]);
+    await q("INSERT INTO `crowdpool_lot_leases` (`id`, `campaign_id`, `lot_id`, `offer_id`, `user_id`, `units`, `holds`) VALUES (?,?,?,?,?,?,1)", ["k46-lease-1", camp, "lot-1", offerId, u, 10]);
+    expect(await seam.reachedLedger(camp, [offerId])).toEqual(["crowdpool_lot_leases"]);
+    expect(await seam.reachedLedger(camp, [])).toEqual(["crowdpool_lot_leases"]);
+    // An ended lease counts too: its units were held on the ledger once.
+    await q("UPDATE `crowdpool_lot_leases` SET `holds` = 0, `ended_at` = NOW(3) WHERE `id` = 'k46-lease-1'");
+    expect(await seam.reachedLedger(camp, [offerId])).toEqual(["crowdpool_lot_leases"]);
+    // A lease found by its offer alone (a row whose campaign was written otherwise) is named all the same.
+    await q("UPDATE `crowdpool_lot_leases` SET `campaign_id` = 'cp-elsewhere' WHERE `id` = 'k46-lease-1'");
+    expect(await seam.reachedLedger(camp, [offerId])).toEqual(["crowdpool_lot_leases"]);
+    expect(await seam.reachedLedger(camp, [])).toEqual([]);
+    // FLOW holds no letters waiting and no job rows: its remove takes nothing, and leaves ENGINE's rows to ENGINE.
+    expect(await seam.remove(camp, [offerId])).toEqual({ letters: 0, jobs: 0 });
+    expect(await deliveriesOf(offerId)).toEqual(["k46-s1"]);
   });
 });

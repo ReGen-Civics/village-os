@@ -562,3 +562,28 @@ describe("K46 b: the jobs' letters for a TEST campaign say so", () => {
     expect(plain.letters[0]!.subject.startsWith("TEST")).toBe(false);
   });
 });
+
+describe("K46: a TEST campaign's steward notices say so first", () => {
+  it("the place-free, behind and weekly notices start TEST: and name the TEST keys; an ordinary campaign's do neither", async () => {
+    const t = world({ campaigns: [{ ...CAMPAIGN, test: true }], accepted: [offer("of-late")], deliveries: [delivery()] });
+    await runLapse(t.deps);
+    await runBehind(t.deps);
+    await runDigest(t.deps);
+    expect(new Set(t.notices.map((n) => n.type))).toEqual(new Set(["crowdpool.place_free", "crowdpool.behind", "crowdpool.digest"]));
+    for (const n of t.notices) {
+      expect(n.title.startsWith("TEST: "), n.dedupeKey).toBe(true);
+      expect(n.words?.key.endsWith("Test"), n.dedupeKey).toBe(true);
+      // The same title the key's words say, with the campaign's own: the bell and the stored English agree.
+      expect(n.words?.params).toMatchObject({ title: "Founding" });
+    }
+    const o = world({ accepted: [offer("of-late")], deliveries: [delivery()] });
+    await runLapse(o.deps);
+    await runBehind(o.deps);
+    await runDigest(o.deps);
+    expect(o.notices.length).toBe(t.notices.length);
+    for (const n of o.notices) {
+      expect(n.title.startsWith("TEST"), n.dedupeKey).toBe(false);
+      expect(n.words?.key.endsWith("Test"), n.dedupeKey).toBe(false);
+    }
+  });
+});

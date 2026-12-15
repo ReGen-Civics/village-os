@@ -34,4 +34,19 @@ export const CROWDPOOL_NOTICE_WORDS = {
   "crowdpool.week": {
     title: msg({ message: "This week in {title}", context: "notice crowdpool, title" }),
   },
+  "crowdpool.deliveryBehindTest": {
+    title: msg({ message: "TEST: A delivery in {title} is behind", context: "notice crowdpool, title" }),
+    body: msg({ message: "The {unit} was due on {dueOn}. Talk it through with the person; nothing about their offer changes on its own.", context: "notice crowdpool, body" }),
+  },
+  "crowdpool.deliveryBehindDeliveryDueTest": {
+    title: msg({ message: "TEST: A delivery in {title} is behind", context: "notice crowdpool, title" }),
+    body: msg({ message: "A delivery was due on {dueOn}. Talk it through with the person; nothing about their offer changes on its own.", context: "notice crowdpool, body" }),
+  },
+  "crowdpool.placeCameFreeTest": {
+    title: msg({ message: "TEST: A place came free in {title}", context: "notice crowdpool, title" }),
+    body: msg({ message: "The person did not confirm in time. The next offer on the waitlist can be offered the place from the Crowdpool room.", context: "notice crowdpool, body" }),
+  },
+  "crowdpool.weekTest": {
+    title: msg({ message: "TEST: This week in {title}", context: "notice crowdpool, title" }),
+  },
 } as const satisfies Readonly<Record<keyof typeof CROWDPOOL_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

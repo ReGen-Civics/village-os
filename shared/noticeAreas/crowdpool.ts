@@ -16,6 +16,11 @@ export const CROWDPOOL_NOTICE_KEYS = {
   "crowdpool.lotLeaseShortRecordBacked": { type: "crowdpool.lease_short", values: {} },
   "crowdpool.placeCameFree": { type: "crowdpool.place_free", values: { title: "text" } },
   "crowdpool.week": { type: "crowdpool.digest", values: { title: "text" } },
+  // K46: the same notices for a campaign marked TEST, which say so first.
+  "crowdpool.deliveryBehindTest": { type: "crowdpool.behind", values: { title: "text", unit: "text", dueOn: "day" } },
+  "crowdpool.deliveryBehindDeliveryDueTest": { type: "crowdpool.behind", values: { title: "text", dueOn: "day" } },
+  "crowdpool.placeCameFreeTest": { type: "crowdpool.place_free", values: { title: "text" } },
+  "crowdpool.weekTest": { type: "crowdpool.digest", values: { title: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const CROWDPOOL_NOTICE_MESSAGES = {
@@ -41,5 +46,20 @@ export const CROWDPOOL_NOTICE_MESSAGES = {
   },
   "crowdpool.week": {
     title: { message: "This week in {title}", context: "notice crowdpool, title" },
+  },
+  "crowdpool.deliveryBehindTest": {
+    title: { message: "TEST: A delivery in {title} is behind", context: "notice crowdpool, title" },
+    body: { message: "The {unit} was due on {dueOn}. Talk it through with the person; nothing about their offer changes on its own.", context: "notice crowdpool, body" },
+  },
+  "crowdpool.deliveryBehindDeliveryDueTest": {
+    title: { message: "TEST: A delivery in {title} is behind", context: "notice crowdpool, title" },
+    body: { message: "A delivery was due on {dueOn}. Talk it through with the person; nothing about their offer changes on its own.", context: "notice crowdpool, body" },
+  },
+  "crowdpool.placeCameFreeTest": {
+    title: { message: "TEST: A place came free in {title}", context: "notice crowdpool, title" },
+    body: { message: "The person did not confirm in time. The next offer on the waitlist can be offered the place from the Crowdpool room.", context: "notice crowdpool, body" },
+  },
+  "crowdpool.weekTest": {
+    title: { message: "TEST: This week in {title}", context: "notice crowdpool, title" },
   },
 } as const satisfies Readonly<Record<keyof typeof CROWDPOOL_NOTICE_KEYS, NoticeKeyMessages>>;

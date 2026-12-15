@@ -29,14 +29,14 @@ vi.mock("../repos/crowdpool", async (importOriginal) => ({
 }));
 
 import { leaseForOffer } from "./crowdpoolLots";
-import { TEST_CAMPAIGN, TEST_REFUSAL, isTestCampaign } from "./crowdpoolTestMark";
+import { TEST_CAMPAIGN, TEST_REFUSAL, campaignIsTest } from "./crowdpoolTestMark";
 
 describe("K46: which campaign is a test", () => {
-  it("only a mark of exactly true, on the campaign's settings or on the record, is a test; anything else is an ordinary campaign", () => {
-    expect(isTestCampaign({ settings: { test: true } })).toBe(true);
-    expect(isTestCampaign({ test: true, settings: {} })).toBe(true);
-    for (const c of [null, undefined, "x", 1, {}, { settings: null }, { settings: {} }, { settings: { test: false } }, { settings: { test: "true" } }, { settings: { test: 1 } }, { test: "yes" }]) {
-      expect(isTestCampaign(c), JSON.stringify(c)).toBe(false);
+  it("only a mark of exactly true on the campaign's settings is a test (the contract's rule); anything else is an ordinary campaign", () => {
+    expect(campaignIsTest({ settings: { test: true } })).toBe(true);
+    // ENGINE merges its mark into the settings on every read, so a mark anywhere else is none.
+    for (const c of [null, undefined, "x", 1, {}, { settings: null }, { settings: {} }, { settings: { test: false } }, { settings: { test: "true" } }, { settings: { test: 1 } }, { settings: { test: null } }, { test: true, settings: {} }, { test: "yes" }]) {
+      expect(campaignIsTest(c), JSON.stringify(c)).toBe(false);
     }
   });
 });
