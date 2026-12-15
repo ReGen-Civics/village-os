@@ -16,6 +16,7 @@
  */
 import { randomUUID } from "node:crypto";
 import mysql from "mysql2/promise";
+import type { PoolConnection } from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const flags = vi.hoisted(() => ({ cashOn: false }));
@@ -71,7 +72,9 @@ import {
   moneyInFor,
   moneyInRecord,
   recordMoneyIn,
-  removeNeverIssuedMoneyIn,
+  moneyInLedgerReachOfCampaign,
+  removeCampaignMoneyIn,
+  setTestCampaignCheck,
   reverseMoneyIn,
   reversedMoneyInAmong,
   signOffMoneyIn,
@@ -1281,11 +1284,10 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       await conserves();
     });
 
-    it("removes a TEST campaign's never-issued money in for its deliveries, and refuses, removing nothing, while one of them issued (K46)", async () => {
+    it("removes a TEST campaign's money in on ENGINE's connection, and names and refuses what reached a ledger, removing nothing (K46 e)", async () => {
       flags.cashOn = true;
       const campaign = `c-test-${randomUUID().slice(0, 8)}`;
       const dlv = (n: string) => `dlv-${n}-${randomUUID().slice(0, 8)}`;
-      const [d1, d2, d3] = [dlv("a"), dlv("b"), dlv("c")];
       const facts = (deliveryRef: string) => ({
         kind: "contribution" as const,
         form: "goods" as const,
@@ -1294,29 +1296,73 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
         deliveryRef,
         receiptRef: `crowdpool:delivery:${deliveryRef}`,
       });
-      // d1 declined and recorded again (K41 c), d2 waiting for its yes, d3 issued.
+      const d1 = dlv("a");
+      // d1 declined and recorded again (K41 c), d2 waiting for its yes, d3 issued (as no TEST campaign may: the case).
       const declined = await confirmed(facts(d1));
       expect((await declineMoneyIn(pool, { id: declined.id, signerId: SIGNER, signoffHolders: HOLDERS, reason: "test" })).ok).toBe(true);
       const again = await recorded({ ...facts(d1), userId: declined.userId });
-      const waiting = await recorded(facts(d2));
-      const issued = await confirmed(facts(d3));
+      const waiting = await recorded(facts(dlv("b")));
+      const issued = await confirmed(facts(dlv("c")));
       expect(await signOffMoneyIn(pool, { id: issued.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
 
-      expect(await removeNeverIssuedMoneyIn(pool, { campaignId: campaign, deliveryIds: [d1, d2, d3] })).toMatchObject({ ok: false, code: "issued", recordIds: [issued.id] });
+      const inEngines = async <T>(fn: (conn: PoolConnection) => Promise<T>): Promise<T> => {
+        const conn = await pool.getConnection();
+        try {
+          await conn.beginTransaction();
+          const out = await fn(conn);
+          await conn.commit();
+          return out;
+        } catch (e) {
+          await conn.rollback();
+          throw e;
+        } finally {
+          conn.release();
+        }
+      };
+      expect(await inEngines((conn) => moneyInLedgerReachOfCampaign(conn, campaign))).toEqual(
+        expect.arrayContaining([`money_in.issued:${issued.id}`, `money_in.ledger_posting:${issued.id}`]),
+      );
+      await expect(inEngines((conn) => removeCampaignMoneyIn(conn, campaign))).rejects.toThrow(`money_in.issued:${issued.id}`);
       for (const r of [declined, again, waiting, issued]) expect(await moneyInRecord(pool, r.id)).not.toBeNull();
-      // Another campaign's delivery is refused too, before anything is locked.
-      expect(await removeNeverIssuedMoneyIn(pool, { campaignId: `${campaign}-other`, deliveryIds: [d2] })).toMatchObject({ ok: false, code: "other_campaign", recordIds: [waiting.id] });
 
-      const out = await removeNeverIssuedMoneyIn(pool, { campaignId: campaign, deliveryIds: [d1, d2] });
-      expect(out.ok).toBe(true);
-      if (!out.ok) return;
-      expect([...out.removed.recordIds].sort()).toEqual([declined.id, again.id, waiting.id].sort());
-      for (const r of [declined, again, waiting]) expect(await moneyInRecord(pool, r.id)).toBeNull();
-      expect(await moneyInRecord(pool, issued.id)).toMatchObject({ status: "issued" });
-      expect(await rowsUnder(issued.postingKey)).toHaveLength(1);
-      // Asked again, nothing is left to remove.
-      expect(await removeNeverIssuedMoneyIn(pool, { campaignId: campaign, deliveryIds: [d1, d2] })).toEqual({ ok: true, removed: { recordIds: [], lockIds: [], backings: 0, carries: 0 } });
+      // Reversed, the issued record still reached a ledger: refused all the same.
+      expect((await reverseMoneyIn(pool, { id: issued.id, by: SIGNER, reason: "test" })).ok).toBe(true);
+      await expect(inEngines((conn) => removeCampaignMoneyIn(conn, campaign))).rejects.toThrow(`money_in.issued:${issued.id}`);
+
+      // A campaign whose money in never reached a ledger is removed whole.
+      const clean = `c-test-${randomUUID().slice(0, 8)}`;
+      const cleanFacts = { ...facts(dlv("d")), earmark: `campaign:${clean}` };
+      const one = await confirmed(cleanFacts);
+      const two = await recorded({ ...facts(dlv("e")), earmark: `campaign:${clean}` });
+      expect(await inEngines((conn) => moneyInLedgerReachOfCampaign(conn, clean))).toEqual([]);
+      expect(await inEngines((conn) => removeCampaignMoneyIn(conn, clean))).toMatchObject({ moneyIn: 2 });
+      for (const r of [one, two]) expect(await moneyInRecord(pool, r.id)).toBeNull();
+      expect(await moneyInRecord(pool, waiting.id)).not.toBeNull();
       await conserves();
+    });
+
+    it("never signs off or issues a TEST campaign's record, through the hourly job or any press (K46 c)", async () => {
+      flags.cashOn = true;
+      const campaign = `c-test-${randomUUID().slice(0, 8)}`;
+      const marked = new Set([campaign]);
+      setTestCampaignCheck(async (_db, id) => marked.has(id));
+      try {
+        const facts = { kind: "contribution" as const, form: "goods" as const, channel: "other" as const, earmark: `campaign:${campaign}` };
+        const waiting = await confirmed(facts);
+        expect(await signOffMoneyIn(pool, { id: waiting.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: false, code: "test_campaign" });
+        // Signed off by hand, as nothing in money_in would: the hourly job passes it over and a press refuses it.
+        const signed = await confirmed(facts);
+        await pool.query("UPDATE money_in SET status = 'signed_off', signed_by = ?, signed_at = NOW() WHERE id = ?", [SIGNER, signed.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+        const out = await issuePendingMoneyIn(pool);
+        expect(out.test).toEqual(expect.arrayContaining([signed.id]));
+        expect(out.issued).not.toContain(signed.id);
+        expect(await issueMoneyIn(pool, signed.id)).toMatchObject({ ok: false, code: "test_campaign" });
+        expect(await rowsUnder(signed.postingKey)).toEqual([]);
+        expect(await moneyInRecord(pool, signed.id)).toMatchObject({ status: "signed_off" });
+        await conserves();
+      } finally {
+        setTestCampaignCheck(null);
+      }
     });
 
     it("records a delivery again after its record issued and was reversed, and the new record issues as any other (K44 c)", async () => {

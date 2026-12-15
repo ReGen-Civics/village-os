@@ -16,7 +16,19 @@ import type { MoneyInRow } from "./repos/moneyIn";
 import { canonicalJson } from "../shared/canonicalJson";
 import { fingerprintInput } from "../shared/moneyIn";
 import { EARNED_EQUITY, keys, villageId } from "./lib/economy";
-import { ISSUE_ATTEMPTS, ISSUED_READ_BATCH, declinedMoneyInAmong, disownedMoneyInAmong, issuedMoneyInAmong, reversedMoneyInAmong, signOffMoneyIn } from "./lib/moneyIn";
+import {
+  ISSUE_ATTEMPTS,
+  ISSUED_READ_BATCH,
+  declinedMoneyInAmong,
+  disownedMoneyInAmong,
+  issueMoneyIn,
+  issuePendingMoneyIn,
+  issuedMoneyInAmong,
+  openDueSignoffNotices,
+  reversedMoneyInAmong,
+  setTestCampaignCheck,
+  signOffMoneyIn,
+} from "./lib/moneyIn";
 
 const h = vi.hoisted(() => {
   type Row = Record<string, any>;
@@ -60,6 +72,12 @@ const h = vi.hoisted(() => {
       conn.view.clear();
       conn.posts.clear();
       for (const u of conn.unlock.splice(0)) u();
+    },
+    async moneyInIdsInStatus(_db: any, statuses: readonly string[]) {
+      return Array.from(state.rows.values()).filter((r) => statuses.includes(r.status)).map((r) => String(r.id)).sort();
+    },
+    async moneyInIdsWithDebt() {
+      return [] as string[];
     },
     async moneyInRowById(db: any, id: string) {
       const r = view(db, id);
@@ -120,6 +138,10 @@ const h = vi.hoisted(() => {
 vi.mock("./repos/moneyIn", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./repos/moneyIn")>()),
   moneyInRowById: h.fns.moneyInRowById,
+  moneyInIdsInStatus: h.fns.moneyInIdsInStatus,
+  moneyInIdsWithDebt: h.fns.moneyInIdsWithDebt,
+  // This branch's hourly job also asks after issued records' Voice (X6); none of these tests' records has any.
+  issuedIdsWithVoiceStatus: async () => [] as string[],
   lockedMoneyInRowById: h.fns.lockedMoneyInRowById,
   moveMoneyIn: h.fns.moveMoneyIn,
   lockedCarry: h.fns.lockedCarry,
@@ -192,7 +214,7 @@ const BRANCH_ROW = {
 };
 
 /** A confirmed goods contribution (goods are never held), waiting for its sign-off. */
-function seed(n: number, status = "awaiting_signoff"): MoneyInRow {
+function seed(n: number, status = "awaiting_signoff", earmark = "campaign:c-burst"): MoneyInRow {
   const id = `rec-${n}`;
   const fields = {
     id,
@@ -204,7 +226,7 @@ function seed(n: number, status = "awaiting_signoff"): MoneyInRow {
     channel: "other" as const,
     receiptRef: `crowdpool:delivery:d-${n}`,
     agreementRef: null,
-    earmark: "campaign:c-burst",
+    earmark,
     commitmentId: null,
     receivedOn: "2026-12-01",
     tokenSlug: EARNED_EQUITY,
@@ -247,7 +269,10 @@ function seed(n: number, status = "awaiting_signoff"): MoneyInRow {
 const account = (r: MoneyInRow) => `mem:${r.userId}`;
 const statusOf = (r: MoneyInRow) => h.state.rows.get(r.id)?.status;
 
-beforeEach(() => h.fns.reset());
+beforeEach(() => {
+  h.fns.reset();
+  setTestCampaignCheck(null);
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe("money_in's issue under a burst of second keys (ADV round 3, F3), no database", () => {
@@ -440,5 +465,59 @@ describe("which of these their person disowned: the twin reader for FLOW's heal 
     expect(out[0]).toEqual({ id: "r-9", endedAt: "2026-12-14T08:40:00.000Z" });
     expect(await disownedMoneyInAmong(pool as unknown as Pool, [])).toEqual([]);
     expect(asked).toHaveLength(3);
+  });
+});
+
+describe("a campaign marked TEST never signs off or issues in money_in (K46 c), no database", () => {
+  const TEST = "campaign:c-test";
+  const wire = (pool: unknown, asked: Array<[boolean, string]>) =>
+    setTestCampaignCheck(async (db, campaignId) => {
+      asked.push([db === pool, campaignId]);
+      return campaignId === "c-test";
+    });
+
+  it("refuses the issue and the sign-off of a TEST campaign's record, opening no connection, and issues another campaign's", async () => {
+    const pool = fakePool();
+    const asked: Array<[boolean, string]> = [];
+    wire(pool, asked);
+    const signed = seed(1, "signed_off", TEST);
+    expect(await issueMoneyIn(pool as unknown as Pool, signed.id)).toMatchObject({ ok: false, code: "test_campaign" });
+    expect(statusOf(signed)).toBe("signed_off");
+    const waiting = seed(2, "awaiting_signoff", TEST);
+    expect(await signOffMoneyIn(pool as unknown as Pool, { id: waiting.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: false, code: "test_campaign" });
+    expect(statusOf(waiting)).toBe("awaiting_signoff");
+    expect(h.state.postings.size).toBe(0);
+    expect(pool.out).toBe(0);
+    expect(asked).toEqual([[true, "c-test"], [true, "c-test"]]);
+    // Another campaign's record issues as ever: the check names one campaign, not all of them.
+    const real = seed(3, "signed_off");
+    expect(await issueMoneyIn(pool as unknown as Pool, real.id)).toMatchObject({ ok: true, record: { status: "issued" } });
+    expect(h.state.postings.size).toBe(1);
+  });
+
+  it("opens no member notice for a TEST record, and the hourly job neither moves nor issues one, held, signed off or past its notice", async () => {
+    const pool = fakePool();
+    wire(pool, []);
+    const testWaiting = seed(4, "awaiting_signoff", TEST);
+    const realWaiting = seed(5, "awaiting_signoff");
+    // No sign-off holder at all, so every record waiting is due its member notice.
+    expect(await openDueSignoffNotices(pool as unknown as Pool, { signoffHolders: [] })).toEqual([realWaiting.id]);
+    expect(statusOf(testWaiting)).toBe("awaiting_signoff");
+
+    const noticeOver = seed(6, "in_notice", TEST);
+    h.state.rows.set(noticeOver.id, { ...h.state.rows.get(noticeOver.id), noticeEndsAt: new Date(Date.now() - 60_000) });
+    const signed = seed(7, "signed_off", TEST);
+    const held = seed(8, "held", TEST);
+    const out = await issuePendingMoneyIn(pool as unknown as Pool);
+    expect([...out.test].sort()).toEqual([noticeOver.id, signed.id, held.id].sort());
+    expect(out.issued).not.toEqual(expect.arrayContaining([signed.id]));
+    expect([statusOf(noticeOver), statusOf(signed), statusOf(held)]).toEqual(["in_notice", "signed_off", "held"]);
+    expect(h.state.postings.size).toBe(0);
+  });
+
+  it("reads no campaign as TEST until composition hands it ENGINE's check", async () => {
+    const pool = fakePool();
+    const r = seed(9, "signed_off", TEST);
+    expect(await issueMoneyIn(pool as unknown as Pool, r.id)).toMatchObject({ ok: true, record: { status: "issued" } });
   });
 });

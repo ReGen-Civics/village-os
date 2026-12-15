@@ -120,6 +120,7 @@ const STATUS: Record<MoneyInRefusalCode, number> = {
   currency_unset: 409,
   needs_two_stewards: 403,
   busy: 503,
+  test_campaign: 409,
 };
 
 function refusal(res: Response, r: { code: MoneyInRefusalCode; error: string }): Response {

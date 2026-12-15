@@ -529,24 +529,12 @@ export async function moveMoneyInVoice(
 // ── K46: a TEST campaign's money in that never issued, removed ──────────────
 
 /**
- * The records a delivery has had (K46): its standing record by its delivery key (`delivery:<ref>`), and every record by
- * the receipt it was recorded with, ended ones included, whose key is `ended:<id>` now. A plain read, taken before any
- * lock: `receipt_ref` has no index, and a locking read over a scan would lock every row it passed.
+ * Every money-in record earmarked to a campaign (K46 e), by its stored earmark. A plain read, taken before any lock:
+ * `earmark` has no index, and a locking read over a scan would lock every row it passed.
  */
-export async function moneyInIdsForDeliveries(db: Db, dedupeKeys: readonly string[], receiptRefs: readonly string[]): Promise<Array<{ id: string; earmark: string }>> {
-  const where: string[] = [];
-  const args: unknown[] = [];
-  if (dedupeKeys.length > 0) {
-    where.push(`dedupe_key IN (${dedupeKeys.map(() => "?").join(",")})`);
-    args.push(...dedupeKeys);
-  }
-  if (receiptRefs.length > 0) {
-    where.push(`receipt_ref IN (${receiptRefs.map(() => "?").join(",")})`);
-    args.push(...receiptRefs);
-  }
-  if (where.length === 0) return [];
-  const [rows] = await db.query<RowDataPacket[]>(`SELECT id, earmark FROM money_in WHERE ${where.join(" OR ")} ORDER BY id`, args);
-  return rows.map((r) => ({ id: String(r.id), earmark: String(r.earmark ?? "") }));
+export async function moneyInIdsByEarmark(db: Db, earmark: string): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM money_in WHERE earmark = ? ORDER BY id", [earmark]);
+  return rows.map((r) => String(r.id));
 }
 
 /** These records, locked for the transaction by their primary key, in id order (K46). */
