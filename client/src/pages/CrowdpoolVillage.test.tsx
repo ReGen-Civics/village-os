@@ -501,7 +501,7 @@ function expectTestBanner(word = "TEST") {
 
 describe("K46: a TEST campaign's page says so across the centre", () => {
   it("shows the banner when the settings mark the campaign TEST, and the page's doors still work", async () => {
-    serve(fixtureEngineCampaign({ withSettings: true, settings: { test: true } as never }));
+    serve(fixtureEngineCampaign({ withSettings: true, settings: { test: true } }));
     await open();
     expectTestBanner();
     expect(document.querySelector("[data-test-campaign-said]")?.textContent).toBe("This is a test campaign.");

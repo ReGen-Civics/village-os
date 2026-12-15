@@ -2320,3 +2320,8 @@ msgstr "Esta es una campaña de prueba."
 msgctxt "crowdpool: the word across a TEST campaign's pages, K46"
 msgid "TEST"
 msgstr "PRUEBA"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 15 Dec 2026, K46
+msgctxt "crowdpool list: the mark beside a TEST campaign, K46"
+msgid "TEST"
+msgstr "PRUEBA"

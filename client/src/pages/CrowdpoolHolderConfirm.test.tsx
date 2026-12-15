@@ -139,15 +139,19 @@ function expectTestBanner(word = "TEST") {
 
 describe("K46: a TEST campaign on the confirm page", () => {
   it("shows the banner once ENGINE's answer marks the campaign TEST (the link carries no campaign before)", async () => {
-    answer = { status: 200, body: { ok: true, name: "Sam", campaign: { slug: "test-campaign", title: "The north field", test: true } } };
+    // ENGINE's answer as served (93e3faff): no name, ever (the route names nobody), and the campaign with its mark.
+    answer = { status: 200, body: { ok: true, campaign: { slug: "test-campaign", title: "The north field", test: true } } };
     openAt(`?token=${LINK_FIXTURE}`);
     expect(q("[data-test-banner]")).toBeNull();
     fireEvent.click(q("[data-holder-confirm-button]") as HTMLElement);
     await waitFor(() => expect(q('[data-holder-confirm="done"]')).not.toBeNull());
     expectTestBanner();
+    // No name is served, so the thanks needs none; the campaign is named.
+    expect(q('[data-holder-confirm="done"]')?.textContent).toContain("Thank you. Your address is confirmed.");
+    expect(q('[data-holder-confirm="done"]')?.textContent).toContain("in The north field.");
   });
   it("shows nothing when the answer does not mark it", async () => {
-    answer = { status: 200, body: { ok: true, campaign: { slug: "test-campaign", title: "The north field" } } };
+    answer = { status: 200, body: { ok: true, campaign: { slug: "test-campaign", title: "The north field", test: false } } };
     openAt(`?token=${LINK_FIXTURE}`);
     fireEvent.click(q("[data-holder-confirm-button]") as HTMLElement);
     await waitFor(() => expect(q('[data-holder-confirm="done"]')).not.toBeNull());

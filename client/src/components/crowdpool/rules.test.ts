@@ -15,11 +15,11 @@ import { lotSettings } from "@shared/crowdpool/__fixtures__/campaign";
 import { addHolder, askedCategory, categoryHref, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, roleUnchosen, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
 import { crowdpoolIsOn, portalDestination } from "./doors";
 import { ROUTE_CODES } from "./routeCodes";
-import { confirmCheckFromEngine, offerBody, testMarkOf } from "./api";
+import { confirmCheckFromEngine, offerBody, toCampaignRead } from "./api";
 import { testBannerFontSize } from "./TestBanner";
 import { PLATFORM_DISCLAIMER_TEXTS, disclaimerIn, categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeOf, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, moneyNeeded, moneyRate, villageToday, zonePlace } from "./format";
-import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
+import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A, fixtureEngineCampaign } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
 
 const lots = lotSettings();
@@ -626,13 +626,19 @@ describe("R51: choosing a lot from the campaign page", () => {
 });
 
 describe("K46: the TEST mark and its words", () => {
-  it("is read from the settings or the read itself, and only true marks it", () => {
-    expect(testMarkOf({ settings: { test: true } as never })).toBe(true);
-    expect(testMarkOf({ test: true })).toBe(true);
-    for (const v of [false, "true", 1, null, undefined, {}]) {
-      expect(testMarkOf({ settings: { test: v } as never, test: v as never })).toBe(false);
+  it("is the contract's isTestCampaign on the settings the page runs on, and only true marks it (v1.2.14, ENGINE 93e3faff)", () => {
+    const read = (r: ReturnType<typeof fixtureEngineCampaign>) => toCampaignRead(r, "UTC");
+    // ENGINE serves both, always, and equal.
+    expect(read({ ...fixtureEngineCampaign({ withSettings: true, settings: { test: true } }), test: true }).campaign.test).toBe(true);
+    expect(read({ ...fixtureEngineCampaign({ withSettings: true, settings: { test: false } }), test: false }).campaign.test).toBe(false);
+    // Settings served whole decide; a read rebuilt without them carries the read's own mark.
+    expect(read(fixtureEngineCampaign({ withSettings: true, settings: { test: true } })).campaign.test).toBe(true);
+    expect(read({ ...fixtureEngineCampaign(), test: true }).campaign.test).toBe(true);
+    expect(read({ ...fixtureEngineCampaign(), test: true }).settings.test).toBe(true);
+    for (const v of [false, "true", 1, null, undefined]) {
+      expect(read({ ...fixtureEngineCampaign(), test: v as never }).campaign.test).toBe(false);
+      expect(read(fixtureEngineCampaign({ withSettings: true, settings: { test: v as never } })).campaign.test).toBe(false);
     }
-    expect(testMarkOf({})).toBe(false);
   });
   it("sizes the word by its length so it stays whole once turned: TEST at 30vw, PRUEBA at 22vw, never over 16rem", () => {
     expect(testBannerFontSize("TEST")).toBe("min(30vw, 16rem)");
@@ -644,6 +650,7 @@ describe("K46: the TEST mark and its words", () => {
     const catalog = await formatter({ lineNumbers: false }).parse(mergedPoText(dir, "es"), { locale: "es", sourceLocale: "en", filename: path.join(dir, "es.po") });
     const said = (message: string, context: string) => catalog[generateMessageId(message, context)]?.translation;
     expect(said("TEST", "crowdpool: the word across a TEST campaign's pages, K46")).toBe("PRUEBA");
+    expect(said("TEST", "crowdpool list: the mark beside a TEST campaign, K46")).toBe("PRUEBA");
     expect(said("This is a test campaign.", "crowdpool: said once to screen readers on a TEST campaign's pages, K46")).toBe("Esta es una campaña de prueba.");
   });
 });
