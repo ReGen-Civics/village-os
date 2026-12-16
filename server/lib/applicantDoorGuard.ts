@@ -14,6 +14,15 @@
  *
  * Each module that registers these routes mounts this guard on its own path prefixes first (`app.use`), so its routes
  * are guarded whatever order the modules register in. The doors' own gates still decide everything else.
+ *
+ * ONE NAMED OPENING (`QUOTED_APPROVAL_WRITES`): the lead changed the second rule for two acts on 15 Dec 2026 (item 116:
+ * "me telling you here is my permission, so if you get a confirmation from me here, you copy that over and use it to do
+ * it directly - no need for a second confirmation"), and the lane's own person approved it on 16 Dec 2026 ("YEs to them
+ * all you have permission to make a connector for these three"). A person's own agent may, through the connector, move
+ * an application on and add notes to one conversation, and only when the call carries `approvedBy` and a non-empty
+ * `approvalNote`: the person's confirmation quoted from the chat. The route's own gates still decide whether that person
+ * could make the write themselves. Every other write through the connector stays refused, and an agent ACCOUNT still
+ * reads and writes nothing.
  */
 import type { NextFunction, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
@@ -50,6 +59,33 @@ export const APPLICANT_DOOR_WORDS = {
 
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+/** The only writes the connector may make on these doors, each by exact shape: an outside applicant's move, and one conversation's notes. */
+export const QUOTED_APPROVAL_WRITES: readonly RegExp[] = [
+  /^\/api\/governance\/applications\/op-[0-9a-f]{20}\/move-on$/,
+  /^\/api\/governance\/applications\/op-[0-9a-f]{20}\/interviews\/[1-9][0-9]{0,9}\/notes$/,
+];
+
+/** How long the quoted approval may be: who said it, and their words. */
+export const QUOTED_APPROVAL_MAX = { by: 200, note: 1200 } as const;
+
+/** The person's confirmation as a call carries it, or null when either part is missing, empty or too long. */
+export function quotedApproval(body: unknown): { approvedBy: string; approvalNote: string } | null {
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const by = typeof b.approvedBy === "string" ? b.approvedBy.trim() : "";
+  const note = typeof b.approvalNote === "string" ? b.approvalNote.trim() : "";
+  if (!by || !note || by.length > QUOTED_APPROVAL_MAX.by || note.length > QUOTED_APPROVAL_MAX.note) return null;
+  return { approvedBy: by, approvalNote: note };
+}
+
+/** Whether this connector write is one of the opening's two, carrying the person's quoted approval. */
+export function opensOnQuotedApproval(req: { method?: string; originalUrl?: string; url?: string; headers?: Record<string, unknown>; body?: unknown }): boolean {
+  if (req.method !== "POST") return false;
+  const path = String(req.originalUrl ?? req.url ?? "").split("?")[0] ?? "";
+  if (!QUOTED_APPROVAL_WRITES.some((re) => re.test(path))) return false;
+  if (!String(req.headers?.["content-type"] ?? "").startsWith("application/json")) return false;
+  return quotedApproval(req.body) !== null;
+}
+
 /**
  * The refusal a door gives a SIGNED-IN person it does not let read applications: 403 with a sentence. The capability
  * gate's own default is 401 auth_required, which tells somebody who is signed in to sign in (applications drive,
@@ -66,7 +102,7 @@ export function notTheTeam(signedIn: boolean): { status: number; body: Record<st
  */
 export function applicantDoorGuard(deps: { getPool(): Pool; authedUser(req: any): Promise<any | null> }) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    if (!READS.has(req.method) && cameThroughAnAgent(req)) {
+    if (!READS.has(req.method) && cameThroughAnAgent(req) && !opensOnQuotedApproval(req)) {
       res.status(403).json({ error: "person_only", message: APPLICANT_DOOR_WORDS.personOnly });
       return;
     }

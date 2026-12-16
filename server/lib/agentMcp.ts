@@ -66,6 +66,7 @@ import { adminBatchTool } from "./agentMcpBatch";
 import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
 import { PROPOSAL_TOOLS } from "./agentMcpProposals";
 import { CONSENT_TOOLS } from "./agentMcpConsent";
+import { MOVE_ON_TOOLS } from "./agentMcpMoveOn";
 import { refusalWords } from "./refuse";
 
 /** The protocol revisions this server speaks, newest first. */
@@ -1216,6 +1217,8 @@ export const MCP_TOOLS: readonly ToolDef[] = [
   ...PROPOSAL_TOOLS,
   // Consent between meetings: the person's own asks, and their answer after their yes (server/lib/agentMcpConsent.ts).
   ...CONSENT_TOOLS,
+  // Moving applications on: the holder's next steps, and an ask their own Yes in the app runs (server/lib/agentMcpMoveOn.ts).
+  ...MOVE_ON_TOOLS,
   ...SERA_TOOL_DEFS.map((d): ToolDef => ({
     name: d.name,
     scope: "sera.undoable",

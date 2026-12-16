@@ -43,6 +43,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.5.1 (2026-12-16)
+
+### What changed for your village
+
+- **A member's own agent can move named applications on.** Through the connector, a person who could press the move themselves names the applications (up to ten at a time) and the step, References and proposal or Final conversation. The first call changes nothing and shows each move and each letter that will go, and says a letter cannot be taken back. By default the agent then files one waiting ask per application, which the person answers with Yes in the app. Only when the person has given express permission in their chat does the agent make the move on their quoted words. Each move done this way is stamped on the application's timeline with the agent, the person and the words quoted, and kept in the audit.
+- **A member's own agent can add notes and transcripts to a conversation.** It lists the conversations on an application the person may read, then adds either written notes (marked as drafted by the person's agent, with any read of fit marked as the agent's own for people to judge) or a private transcript file of up to an hour's talk. Only the conversation's own readers may add one, each needs the person's quoted approval, and the applicant never sees them.
+- **Everything else on applications stays a person's act in the app.** Through the connector, only these two writes are open, and only with the person's approval quoted. These tools also stay closed until the village's AI approval for applicant data is on.
+
+### What you must do
+
+Nothing. A member who wants their agent to use these makes a token with the new scopes in the Macaw Nest.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; moves and notes already made stay in the record.
+
+---
+
 ## 1.5.0 (2026-12-15)
 
 ### What changed for your village

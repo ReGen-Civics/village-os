@@ -1,0 +1,130 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "server message: agent mcp move on"
+msgid "Applicant data stays closed to agents until the Anchor records its approval of AI agents."
+msgstr "Los datos de quienes postulan siguen cerrados para los agentes hasta que el Anchor registre su aprobación de los agentes de IA."
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "server message: agent mcp move on"
+msgid "Applications are not open in this village."
+msgstr "Las solicitudes no están abiertas en esta aldea."
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "server message: agent mcp move on"
+msgid "No open application by that reference is yours to move. Check the reference in my_next_steps."
+msgstr "No hay ninguna solicitud abierta con esa referencia que puedas mover. Revisa la referencia en my_next_steps."
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "server message: agent mcp move on"
+msgid "Only a person who could press this move themselves can ask for it, and the person who holds this agent cannot move this one."
+msgstr "Solo una persona que pueda hacer este paso por sí misma puede pedirlo, y la persona que tiene este agente no puede mover esta."
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "server message: agent mcp move on"
+msgid "to is references (References and proposal) or final_interview (Final conversation)."
+msgstr "to es references (Referencias y propuesta) o final_interview (Conversación final)."
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "your work: agent asks to move an application, after the move"
+msgid "Moved. The letter went to {first}."
+msgstr "Listo. La carta le llegó a {first}."
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "your work: agent asks to move an application, no first name"
+msgid "the applicant"
+msgstr "la persona que postula"
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "your work: agent asks to move an application, refused"
+msgid "It was not moved. Reload and look again."
+msgstr "No se movió. Recarga la página y vuelve a mirar."
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "your work: agent asks to move an application, the Undo button"
+msgid "Undo"
+msgstr "Deshacer"
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "your work: agent asks to move an application, the Yes button"
+msgid "Yes, move {first} and send the letter"
+msgstr "Sí, mueve a {first} y envía la carta"
+
+# needs-native-review: an agent asks to move an application on, 2026-12-15
+msgctxt "your work: agent asks to move an application, the wait before it moves"
+msgid "Moving {first} in ten seconds. Undo stops it, and nothing goes."
+msgstr "Moviendo a {first} en diez segundos. Deshacer lo detiene, y no sale nada."
+
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "Move an application you name on to a later step, after your Yes in the app, or on your express permission in the chat"
+msgstr "Mover a un paso posterior una solicitud que nombres, después de tu Sí en la app, o con tu permiso expreso en el chat"
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "Add notes or a transcript to a conversation of an application, on your permission in the chat"
+msgstr "Agregar notas o una transcripción a una conversación de una solicitud, con tu permiso en el chat"
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "move an application you name on to a later step: it asks, and you press Yes in Your work; or, when you give it express permission in the chat, it shows you the move and makes it on your quoted word, and the letter goes"
+msgstr "mover a un paso posterior una solicitud que nombres: lo pide, y tú presionas Sí en Tu trabajo; o, cuando le das permiso expreso en el chat, te muestra el paso y lo hace con tus palabras citadas, y sale la carta"
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "add cleaned notes or a transcript to one conversation of an application, on your permission quoted from the chat, marked as your agent's for you to check"
+msgstr "agregar notas limpias o una transcripción a una conversación de una solicitud, con tu permiso citado del chat, marcadas como de tu agente para que las revises"
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "admin gate story, a person's own AI agent moved an application on with their approval quoted from the chat"
+msgid "{by}'s agent moved {name} on to {stage}, on {approvedBy}'s word as the agent quoted it: \"{quote}\". The step's letter went to them."
+msgstr "El agente de {by} movió a {name} a {stage}, con la palabra de {approvedBy} tal como el agente la citó: \"{quote}\". La carta del paso le llegó."
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "server message: agent mcp move on"
+msgid "The move could not be read. Nothing was asked or moved."
+msgstr "No se pudo leer el paso. No se pidió ni se movió nada."
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "server message: agent mcp move on"
+msgid "refs lists the references of the applications the person named, each once, as My next steps gives them (op- and twenty characters), up to ten. Move only the applications the person named."
+msgstr "refs enumera las referencias de las solicitudes que la persona nombró, cada una una vez, tal como las da Mis próximos pasos (op- y veinte caracteres), hasta diez. Mueve solo las solicitudes que la persona nombró."
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "server message: agent mcp move on"
+msgid "ref is one application's reference, as My next steps gives it (op- and twenty characters)."
+msgstr "ref es la referencia de una solicitud, tal como la da Mis próximos pasos (op- y veinte caracteres)."
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "server message: agent mcp move on"
+msgid "This needs the person's own confirmation from this chat: approvedBy, who gave it (up to 200 characters), and approvalNote, their words quoted exactly (up to 1200). Without both, nothing is done."
+msgstr "Esto necesita la confirmación de la propia persona en este chat: approvedBy, quién la dio (hasta 200 caracteres), y approvalNote, sus palabras citadas tal cual (hasta 1200). Sin ambas, no se hace nada."
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "server message: agent mcp move on"
+msgid "Notes cannot be added to that conversation now: it has not opened yet, or the application is decided."
+msgstr "No se pueden agregar notas a esa conversación ahora: todavía no se abrió, o la solicitud ya está decidida."
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "server message: agent mcp move on"
+msgid "No conversation of that application is one the person who holds this agent may read."
+msgstr "Ninguna conversación de esa solicitud es una que pueda leer la persona que tiene este agente."
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "server message: agent mcp move on"
+msgid "That conversation is not one of this application's that the person who holds this agent may read."
+msgstr "Esa conversación no es una de las de esta solicitud que pueda leer la persona que tiene este agente."
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "server message: agent mcp move on"
+msgid "conversationId is one conversation's id, from list_application_conversations."
+msgstr "conversationId es el id de una conversación, de list_application_conversations."
+
+# needs-native-review: a person's own agent moves applications on and adds conversation notes on their quoted word, 2026-12-16
+msgctxt "server message: agent mcp move on"
+msgid "kind is notes (the agent's cleaned notes, kept as a written note for the person to check) or transcript (the whole text, kept privately beside the notes)."
+msgstr "kind es notes (las notas limpias del agente, guardadas como nota escrita para que la persona las revise) o transcript (el texto completo, guardado en privado junto a las notas)."
