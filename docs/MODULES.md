@@ -50,8 +50,8 @@ Read as the widest thing in the module's own tables: `none`, `village-content`, 
 | Data class | Modules |
 | --- | --- |
 | `none` | none |
-| `village-content` | seven: `resources`, `health`, `network`, `crowdpool`, `places`, `hypha`, `saberra` |
-| `member-pii` | 32: `quests`, `gratitude`, `progression`, `profiles`, `map`, `forum`, `feed`, `messaging`, `stays`, `automation`, `library`, `badges`, `exchange`, `redemption`, `commerce`, `tools`, `events`, `introductions`, `journal`, `gene-keys`, `rites`, `protocols`, `funding-rounds`, `hidden-map`, `season-places`, `session-card`, `moon-review`, `sessions`, `governance`, `canvas`, `conflict-evolution`, `comms` |
+| `village-content` | six: `resources`, `health`, `network`, `places`, `hypha`, `saberra` |
+| `member-pii` | 33: `quests`, `gratitude`, `progression`, `profiles`, `map`, `forum`, `feed`, `messaging`, `stays`, `automation`, `library`, `badges`, `exchange`, `redemption`, `commerce`, `crowdpool`, `tools`, `events`, `introductions`, `journal`, `gene-keys`, `rites`, `protocols`, `funding-rounds`, `hidden-map`, `season-places`, `session-card`, `moon-review`, `sessions`, `governance`, `canvas`, `conflict-evolution`, `comms` |
 
 ### What standing one up looks like
 
@@ -93,7 +93,7 @@ Read as the widest thing in the module's own tables: `none`, `village-content`, 
 | Redemption | `redemption` | Host and earn | no | included | member-pii | required | [redemption.md](modules/redemption.md) |
 | Payments & Donations | `commerce` | Host and earn | no | included | member-pii | required | none yet |
 | Village Network | `network` | Connect | no | included | village-content | none | none yet |
-| Crowdpool | `crowdpool` | Connect | no | included | village-content | optional | [crowdpool.md](modules/crowdpool.md) |
+| Crowdpool | `crowdpool` | Connect | no | included | member-pii | optional | [crowdpool.md](modules/crowdpool.md) |
 | Tools Hub | `tools` | Coordinate | no | included | member-pii | optional | [tools-hub.md](modules/tools-hub.md) |
 | Village Calendar | `events` | Coordinate | no | included | member-pii | required | [events.md](modules/events.md) |
 | Introductions | `introductions` | Connect | no | included | member-pii | none | none yet |
@@ -873,13 +873,13 @@ The village's hub crowdpool, told in the living map's own language: a gold fundi
 | Shelf | Connect (`connect`) |
 | A village can switch it off | yes, and it ships off. An admin moves it to `preview`, `members`, `public` |
 | Tier | `included` |
-| Data it holds | `village-content` |
+| Data it holds | `member-pii` |
 | Standing it up | `optional`, better with content, honest without it. |
 | Requires | nothing |
 | Recommends | `map` |
-| Capabilities it adds | none |
-| Variable keys it owns | none |
-| API prefixes | `/api/crowdpool` |
+| Capabilities it adds | `crowdpool.manage` |
+| Variable keys it owns | `crowdpool.cash_tokens_on`, `crowdpool.part_value_cap_whole` |
+| API prefixes | `/api/crowdpool`, `/api/admin/crowdpool` |
 | What a village plants | nothing beyond the platform's own layers |
 | What it needs from you | Link one hub campaign (`content`, `before-enable`) |
 | Contract doc | [crowdpool.md](modules/crowdpool.md) |
@@ -1032,7 +1032,7 @@ Read the other way: `map` cannot be switched off while `resources` is on, `forum
 
 ## The dials a module owns
 
-Game variables are namespaced, and Admin hides a namespace while its module is off. Between them the 39 modules own 118 keys. A key here is a DEFAULT: the database stores changed values only, and a village that has never touched a dial inherits the platform's answer.
+Game variables are namespaced, and Admin hides a namespace while its module is off. Between them the 39 modules own 120 keys. A key here is a DEFAULT: the database stores changed values only, and a village that has never touched a dial inherits the platform's answer.
 
 Ten keys are claimed by more than one module, so switching one module off leaves the dial owned by the other:
 
@@ -1051,7 +1051,7 @@ Ten keys are claimed by more than one module, so switching one module off leaves
 
 ## Capabilities
 
-A module ADDS capability keys to the one gate in `shared/capabilities.ts`, which holds 60 keys in total. It never becomes a second permission mechanism. The order of the one gate is admin, then badge denies, then role, then badge grants, then stage: a badge deny beats role and stage, and only admin outranks it. Eighteen modules add keys:
+A module ADDS capability keys to the one gate in `shared/capabilities.ts`, which holds 61 keys in total. It never becomes a second permission mechanism. The order of the one gate is admin, then badge denies, then role, then badge grants, then stage: a badge deny beats role and stage, and only admin outranks it. Nineteen modules add keys:
 
 | Module | Capabilities |
 | --- | --- |
@@ -1065,6 +1065,7 @@ A module ADDS capability keys to the one gate in `shared/capabilities.ts`, which
 | `health` | `health.record` |
 | `exchange` | `exchange.buy`, `exchange.swap`, `exchange.manage` |
 | `redemption` | `redemption.confirm` |
+| `crowdpool` | `crowdpool.manage` |
 | `events` | `event.rsvp`, `event.manage` |
 | `funding-rounds` | `pot.steward` |
 | `places` | `place.tend`, `place.permit` |
@@ -1556,17 +1557,23 @@ The same facts, for anything that would rather parse than read. Regenerated with
       "description": "The village's hub crowdpool, told in the living map's own language: a gold funding ring, a star lantern counting toward build day, a needs shelf with claim links to the hub, partner funders, and a ledger of arrivals. The game server reads the hub's public data and shows aggregates; every pledge happens on the hub itself.",
       "core": false,
       "tier": "included",
-      "dataClass": "village-content",
+      "dataClass": "member-pii",
       "group": "connect",
       "setup": "optional",
       "requires": [],
       "recommends": [
         "map"
       ],
-      "capabilities": [],
-      "variableKeys": [],
+      "capabilities": [
+        "crowdpool.manage"
+      ],
+      "variableKeys": [
+        "crowdpool.cash_tokens_on",
+        "crowdpool.part_value_cap_whole"
+      ],
       "apiPrefixes": [
-        "/api/crowdpool"
+        "/api/crowdpool",
+        "/api/admin/crowdpool"
       ],
       "contractDoc": "docs/modules/crowdpool.md"
     },

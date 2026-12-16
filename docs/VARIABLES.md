@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 336 open and 88 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 338 open and 89 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 397 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 400 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-424 dials in 41 categories. 205 carry a minimum and a maximum. By type: 166 integer, 21 decimal, 19 percentage, 66 boolean, 42 choice, 97 text, 13 longtext.
+427 dials in 41 categories. 207 carry a minimum and a maximum. By type: 167 integer, 21 decimal, 20 percentage, 67 boolean, 42 choice, 97 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -45,8 +45,8 @@ Each dial also says WHEN a change lands. 397 of them as soon as it is saved, and
 | Governance | 63 | 53 | 10 |
 | Village | 14 | 13 | 1 |
 | Gratitude | 12 | 12 | 0 |
-| Ledger | 31 | 19 | 12 |
-| The Mint | 7 | 6 | 1 |
+| Ledger | 33 | 20 | 13 |
+| The Mint | 8 | 7 | 1 |
 | Progression | 36 | 36 | 0 |
 | Quests | 3 | 3 | 0 |
 | Tokens | 4 | 1 | 3 |
@@ -191,6 +191,8 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Credits marked to expire do expire at month end | `ledger.usage_expiry_on` | Ledger | boolean | `false` | the whole village |
 | A venture keeps the seat fees for its own gatherings | `ledger.org_service_routing` | Ledger | boolean | `false` | the whole village |
 | Ventures can redeem their credits | `ledger.org_redemption_open` | Ledger | boolean | `false` | the founder or an admin |
+| Cash brought to the crowdpool earns its tokens | `crowdpool.cash_tokens_on` | Ledger | boolean | `false` | the founder or an admin |
+| Raise the most one crowdpool part may be worth | `crowdpool.part_value_cap_whole` | Ledger | integer | blank, which is ten times the largest place minimum | the whole village |
 | Most credits ventures may redeem per cycle | `ledger.org_redemption_moon_cap` | Ledger | decimal | `100` | the founder or an admin |
 | What one credit is worth when a venture redeems | `ledger.org_redemption_rate` | Ledger | decimal | `1` | the founder or an admin |
 | Currencies a venture may be paid in | `ledger.org_redemption_currencies` | Ledger | text | `USD` | the founder or an admin |
@@ -218,6 +220,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Most recognition Game Builder gives in a moon | `feedback.thanks_gratitude_moon_cap` | Ledger | integer | `200` | the whole village |
 | Voice needed before a member can claim | `economy.voice_claim_threshold` | The Mint | integer | `100` | the whole village |
 | Earned equity needed before a member can claim | `economy.equity_claim_threshold` | The Mint | integer | `1` | the whole village |
+| Voice for cash, as a share of the work rate | `voice.cash_pct` | The Mint | percentage | `10` | the whole village |
 | How many days Claims Week stays open | `economy.claims_week_days` | The Mint | integer | `7` | the whole village |
 | When each Claims Week begins | `economy.claims_week_starts` | The Mint | text | `03-21,06-21,09-23,12-21` | the whole village |
 | Your Hypha space | `economy.hypha_space` | The Mint | text | blank | the founder or an admin |
@@ -2015,7 +2018,7 @@ How many separate taps of appreciation one member can leave for another in a cyc
 
 ## Ledger
 
-31 dials. 19 for the whole village, 12 for the founder or an admin.
+33 dials. 20 for the whole village, 13 for the founder or an admin.
 
 ### Issuance cap per lunar cycle
 
@@ -2100,6 +2103,35 @@ When on, the people seated in a venture's role can ask to turn credits the ventu
 | Default | `false` |
 | Range | on or off |
 | Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Cash brought to the crowdpool earns its tokens
+
+Off, cash a co-founder brings is recorded on the day it arrives, and the tokens it earns are counted from that day and held as owed. On, every held amount is issued, each dated to the day its cash arrived, and new cash earns as it arrives. Leave this off until your legal review says cash may earn the village's tokens. Roles and other help earn on delivery either way.
+
+| Fact | Value |
+| --- | --- |
+| Key | `crowdpool.cash_tokens_on` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Raise the most one crowdpool part may be worth
+
+No single part of a co-founder's offer may be worth more than ten times the campaign's largest place minimum, in the campaign's own currency. Set a higher figure here, in whole units, to let an unusual offer through. A figure at or below that ceiling changes nothing, so the ceiling can be raised and never lowered. Leave it blank to keep ten times the largest place minimum. Stewards cannot change it.
+
+| Fact | Value |
+| --- | --- |
+| Key | `crowdpool.part_value_cap_whole` |
+| Type | integer, a whole number |
+| Default | blank, which is ten times the largest place minimum |
+| Range | 0 to 1000000000000 |
+| Left blank | ten times the largest place minimum, and 0 is the number zero |
+| Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
@@ -2476,7 +2508,7 @@ The most of the recognition token Game Builder gives in one moon, across the who
 
 ## The Mint
 
-7 dials. 6 for the whole village, 1 for the founder or an admin.
+8 dials. 7 for the whole village, 1 for the founder or an admin.
 
 ### Voice needed before a member can claim
 
@@ -2506,6 +2538,21 @@ How much earned equity someone gathers before they can carry it across to Hypha.
 | Counted in | equity |
 | Who may change it | the whole village |
 | A change takes effect | at the next cycle close |
+| What it costs to change | a routine vote |
+
+### Voice for cash, as a share of the work rate
+
+How much Voice one unit of cash earns, as a percent of what one unit of paid work earns. It applies to cash from the investor path and to a co-founder's crowdpool cash alike; goods and other help earn no Voice from it. The Voice issues when the cash's own units issue, and waits with them while the village's legal switch for cash holds them. Only a member who has signed the membership agreement earns Voice, so a member who has not signed keeps it waiting until they do. At the default of 10, cash earns a tenth of what the same value of work earns. Set it to 0 and cash earns no Voice.
+
+| Fact | Value |
+| --- | --- |
+| Key | `voice.cash_pct` |
+| Type | percentage, a percentage |
+| Default | `10` |
+| Range | 0 to 100 |
+| Counted in | % of the work rate |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
 ### How many days Claims Week stays open

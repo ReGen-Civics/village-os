@@ -108,7 +108,7 @@ subtlety in this system; see section 7.
 <!-- generated:triggers start -->
 A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is UNIQUE, so the shape of the key is what decides whether a second attempt pays again.
 
-`keys` in `server/lib/economy.ts` builds 17 of them. The angle brackets are that builder's own parameter names.
+`keys` in `server/lib/economy.ts` builds 20 of them. The angle brackets are that builder's own parameter names.
 
 | Builder | What the builder returns |
 | --- | --- |
@@ -123,6 +123,9 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `keys.transfer` | `transfer:<esc(v)>:<esc(transferRowId)>` |
 | `keys.reversal` | `reversal:<esc(v)>:<eventKey>` |
 | `keys.voiceClaim` | `voice-claim:<esc(v)>:<esc(claimRowId)>` |
+| `keys.moneyIn` | `money-in:<esc(v)>:<esc(recordId)>` |
+| `keys.moneyInRepay` | `money-in-repay:<esc(v)>:<esc(recordId)>:<esc(owedBefore)>` |
+| `keys.moneyInVoice` | `money-in-voice:<esc(v)>:<esc(recordId)>` |
 | `keys.equityClaim` | `equity-claim:<esc(v)>:<esc(claimRowId)>` |
 | `keys.redemptionHold` | `redemption:<esc(v)>:<esc(redemptionId)>:hold` |
 | `keys.redemptionBurn` | `redemption:<esc(v)>:<esc(redemptionId)>:burn` |
@@ -143,6 +146,7 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `circle_treasury:dormant:<circleId.slice(0, 40)>:<tokenSlug>:<day>:<balanceMinor>:<accountRows>` | `server/lib/circleTreasury.ts` |
 | `circle-bonus:<recordId>:<unit>` | `server/lib/circleBonus.ts` |
 | `comp-<Date.now()>-<Math.random().toString(36).slice(2, 6)>` | `server/routes/stays.ts` |
+| `crowdpool:delivery:<offerId>:<partId>:<id>` | `server/lib/crowdpoolDelivery.ts` |
 | `dues.dividend:<esc(v)>:<esc(cycleKey)>:<esc(userId)>:<esc(tokenSlug)>` | `server/lib/economy.ts` |
 | `equity-claim-debit:<villageId()>:<claimId>` | `server/lib/voiceClaim.ts` |
 | `equity-claim-settled:<villageId()>:<claimId>` | `server/lib/voiceClaim.ts` |
@@ -160,6 +164,9 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `loan:<loanId>:settle:pool` | `server/lib/library.ts` |
 | `loan:<loanId>:settle:release` | `server/lib/library.ts` |
 | `loan:loan-<Date.now()>-<Math.random().toString(36).slice(2, 6)>:escrow` | `server/lib/library.ts` |
+| `money-in-repay:<esc(v)>:<esc(recordId)>:<esc(owedBefore)>` | `server/lib/moneyIn.ts` |
+| `money-in-voice:<esc(v)>:<esc(recordId)>` | `server/lib/moneyIn.ts` |
+| `money-in:<esc(v)>:<esc(recordId)>` | `server/lib/moneyIn.ts` |
 | `moon_invoice_reward:<cycleId>:<lineKey>:<userId>:<token>` | `server/lib/moonReward.ts` |
 | `ord:<id>:leg1` | `server/lib/exchange.ts` |
 | `ord:<id>:leg2` | `server/lib/exchange.ts` |
@@ -197,7 +204,7 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `xstock-<Date.now()>-<Math.random().toString(36).slice(2, 8)>` | `server/index.ts` |
 | `xstock:<slug>:<body>` | `server/index.ts` |
 
-62 distinct shapes across 70 posting site(s), plus 9 site(s) that forward a key their caller decided (`mint()` and `mintStayCredits` hand on what they were given, and every caller of those is read above). A shape ending in a timestamp and a random suffix is a key the caller did not make idempotent: the admin mint and the exchange stocking route both fall back to one when no client nonce is sent, so a retried request there is a second posting rather than a no-op.
+66 distinct shapes across 75 posting site(s), plus 9 site(s) that forward a key their caller decided (`mint()` and `mintStayCredits` hand on what they were given, and every caller of those is read above). A shape ending in a timestamp and a random suffix is a key the caller did not make idempotent: the admin mint and the exchange stocking route both fall back to one when no client nonce is sent, so a retried request there is a second posting rather than a no-op.
 <!-- generated:triggers end -->
 
 ---

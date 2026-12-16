@@ -21,35 +21,35 @@
    "file": "pages.json",
    "idForm": "page:<pattern>",
    "source": "the Route patterns in client/src/App.tsx, named by shared/pageTitles.ts and described by shared/findPages.ts",
-   "count": 166,
+   "count": 172,
    "withoutWords": 0
   },
   "route": {
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1774,
+   "count": 1840,
    "withoutWords": 968
   },
   "setting": {
    "file": "settings.json",
    "idForm": "setting:<plane>.<key>, plane one of dial, key, doc, module",
    "source": "dials (shared/gameVariables.ts), sealed keys (the setup seeds in shared/guilds.ts), app_config documents and module configuration (named by literal in the server)",
-   "count": 502,
+   "count": 505,
    "withoutWords": 0
   },
   "power": {
    "file": "powers.json",
    "idForm": "power:<capability key>",
    "source": "ALL_CAPABILITIES in shared/capabilities.ts, with each power's consequence line (shared/draftKinds.ts)",
-   "count": 60,
+   "count": 61,
    "withoutWords": 0
   },
   "act": {
    "file": "acts.json",
    "idForm": "act:<admin act id>",
    "source": "ADMIN_ACTS in shared/adminActs.ts",
-   "count": 890,
+   "count": 893,
    "withoutWords": 0
   },
   "notice": {
@@ -70,7 +70,7 @@
    "file": "jobs.json",
    "idForm": "job:<name>",
    "source": "every registerJob(...) in the server",
-   "count": 87,
+   "count": 92,
    "withoutWords": 0
   },
   "tool": {
@@ -84,7 +84,7 @@
    "file": "rules.json",
    "idForm": "rule:<id>",
    "source": "scripts/registry/words/rule.json (hand-written, each tied to code and a test)",
-   "count": 16,
+   "count": 18,
    "withoutWords": 0
   },
   "stone": {
@@ -176,7 +176,7 @@
   }
  ],
  "warnings": [
-  "75 route(s) can move value (shared/valueRoutes.ts). 8 are closed now: the connector's money rule names them, so each is a person's act. 5 were opened to an agent by a dated ruling, each with the founder's question where nothing keeps the value branch shut. 62 await the recorded-instruction check, which is not built: each is kept as the connector had it, and 32 of those read \"prepares\" today. The registry describes and gates nothing.",
+  "80 route(s) can move value (shared/valueRoutes.ts). 13 are closed now: the connector's money rule names them, so each is a person's act. 5 were opened to an agent by a dated ruling, each with the founder's question where nothing keeps the value branch shut. 62 await the recorded-instruction check, which is not built: each is kept as the connector had it, and 32 of those read \"prepares\" today. The registry describes and gates nothing.",
   "0 read(s) (GET) also show a path to the ledger. A read that posts value would be a defect; each chain is in value.chain for a person to check."
  ]
 }
