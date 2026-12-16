@@ -11681,6 +11681,11 @@ msgstr "Everybody the village writes to, what each person agreed to receive, and
 #~ msgid "Schedule a one-on-one investment call with our team."
 #~ msgstr "Schedule a one-on-one investment call with our team."
 
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "move an application you name on to a later step: it asks, and you press Yes in Your work; or, when you give it express permission in the chat, it shows you the move and makes it on your quoted word, and the letter goes"
+msgstr "move an application you name on to a later step: it asks, and you press Yes in Your work; or, when you give it express permission in the chat, it shows you the move and makes it on your quoted word, and the letter goes"
+
 #: client/src/components/governance/voteBars.ts
 msgctxt "vote agreement bar, spoken reading, vote at or above the line"
 msgid "Agreement is at or above the {needs} this vote needs"
@@ -16914,6 +16919,11 @@ msgstr "Closed on your account"
 #~ msgid "{0} Make one in <0>the portrait studio</0>, the same one your characters use, then choose it here."
 #~ msgstr "{0} Make one in <0>the portrait studio</0>, the same one your characters use, then choose it here."
 
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, a person's own AI agent moved an application on with their approval quoted from the chat"
+msgid "{by}'s agent moved {name} on to {stage}, on {approvedBy}'s word as the agent quoted it: \"{quote}\". The step's letter went to them."
+msgstr "{by}'s agent moved {name} on to {stage}, on {approvedBy}'s word as the agent quoted it: \"{quote}\". The step's letter went to them."
+
 #: client/src/components/openWork/ExampleStamp.tsx
 #: client/src/components/QuestCard.tsx
 msgctxt "the example stamp, read aloud"
@@ -17291,6 +17301,11 @@ msgctxt "server message: feedback"
 msgid "Only a report the judge called green is accepted this way."
 msgstr "Only a report the judge called green is accepted this way."
 
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "Applications are not open in this village."
+msgstr "Applications are not open in this village."
+
 #: client/src/components/admin/TokensTab.tsx
 msgctxt "TokensTab, what the save bar saves"
 msgid "the token's new name"
@@ -17323,6 +17338,11 @@ msgstr "set {0}"
 msgctxt "server message: journal"
 msgid "That is a lot of drafts for one hour. Try again in a little while."
 msgstr "That is a lot of drafts for one hour. Try again in a little while."
+
+#: client/src/pages/OAuthAuthorize.tsx
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "Add notes or a transcript to a conversation of an application, on your permission in the chat"
+msgstr "Add notes or a transcript to a conversation of an application, on your permission in the chat"
 
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: copy"
@@ -21228,6 +21248,11 @@ msgstr "Full card"
 msgctxt "admin venture accounts"
 msgid "Close"
 msgstr "Close"
+
+#: client/src/components/governance/work/MoveOnAskCard.tsx
+msgctxt "your work: agent asks to move an application, no first name"
+msgid "the applicant"
+msgstr "the applicant"
 
 #: client/src/pages/StructureReview.tsx
 msgctxt "StructureReview, span"
@@ -28814,6 +28839,11 @@ msgstr "Sense: readings of {name}"
 #: client/src/components/admin/RoleDiscoverTab.tsx
 msgid "Saved. The role draft board now uses this."
 msgstr "Saved. The role draft board now uses this."
+
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "ref is one application's reference, as My next steps gives it (op- and twenty characters)."
+msgstr "ref is one application's reference, as My next steps gives it (op- and twenty characters)."
 
 #: client/src/components/launch/StartTheGame.tsx
 msgctxt "launch vote card, items still block the vote"
@@ -39508,6 +39538,11 @@ msgctxt "the bell: several notices of one kind batched into a line, kind session
 msgid "{n} live session records are ready to read."
 msgstr "{n} live session records are ready to read."
 
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "This needs the person's own confirmation from this chat: approvedBy, who gave it (up to 200 characters), and approvalNote, their words quoted exactly (up to 1200). Without both, nothing is done."
+msgstr "This needs the person's own confirmation from this chat: approvedBy, who gave it (up to 200 characters), and approvalNote, their words quoted exactly (up to 1200). Without both, nothing is done."
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, drafts queue, accept button when some escalations are unticked"
 msgid "Accept without the unticked"
@@ -42800,6 +42835,11 @@ msgctxt "open work: the one card chosen for the reader"
 msgid "Fits you"
 msgstr "Fits you"
 
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "to is references (References and proposal) or final_interview (Final conversation)."
+msgstr "to is references (References and proposal) or final_interview (Final conversation)."
+
 #: client/src/components/fireflyPath/StartConversation.tsx
 msgctxt "start a conversation: a coming-soon role"
 msgid "Not open yet. Choosing it makes this an early proposal."
@@ -44092,6 +44132,11 @@ msgctxt "Admin, th"
 msgid "When"
 msgstr "When"
 
+#: client/src/components/governance/work/MoveOnAskCard.tsx
+msgctxt "your work: agent asks to move an application, the Yes button"
+msgid "Yes, move {first} and send the letter"
+msgstr "Yes, move {first} and send the letter"
+
 #: client/src/components/governance/AboutYouField.tsx
 msgctxt "role proposal, review step, About you summary line"
 msgid "References: {given}"
@@ -45216,6 +45261,11 @@ msgstr "Credits"
 msgctxt "browser tab: a page's name"
 msgid "Your printed code"
 msgstr "Your printed code"
+
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "add cleaned notes or a transcript to one conversation of an application, on your permission quoted from the chat, marked as your agent's for you to check"
+msgstr "add cleaned notes or a transcript to one conversation of an application, on your permission quoted from the chat, marked as your agent's for you to check"
 
 #: client/src/components/admin/store/InvestorsRoom.tsx
 msgctxt "the Store, Investors: a section"
@@ -50789,6 +50839,11 @@ msgstr "Copy invoices to (email addresses, comma separated, up to 5)"
 msgctxt "open proposal photo: changing a sent application, undo taking it off"
 msgid "Keep it"
 msgstr "Keep it"
+
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "No open application by that reference is yours to move. Check the reference in my_next_steps."
+msgstr "No open application by that reference is yours to move. Check the reference in my_next_steps."
 
 #: client/src/components/admin/SetupWizard.tsx
 msgctxt "setup wizard, map step link"
@@ -58895,6 +58950,11 @@ msgctxt "companion welcome"
 msgid "Goals guide. Tasks show the truth."
 msgstr "Goals guide. Tasks show the truth."
 
+#: client/src/components/governance/work/MoveOnAskCard.tsx
+msgctxt "your work: agent asks to move an application, after the move"
+msgid "Moved. The letter went to {first}."
+msgstr "Moved. The letter went to {first}."
+
 #: client/src/components/admin/comms/CommsSetupEditors.tsx
 msgctxt "mail settings, API key: a key is saved, with where it comes from"
 msgid "A key is set, {keyDetails}. It is never shown again once saved."
@@ -62507,6 +62567,11 @@ msgstr "No village goals named yet"
 msgctxt "AgentsPanel, button"
 msgid "Add a path"
 msgstr "Add a path"
+
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "Notes cannot be added to that conversation now: it has not opened yet, or the application is decided."
+msgstr "Notes cannot be added to that conversation now: it has not opened yet, or the application is decided."
 
 #: client/src/components/today/WeekStrip.tsx
 msgctxt "week strip, the door when the week is empty"
@@ -68368,6 +68433,7 @@ msgid "Powers handed to this role, shared"
 msgstr "Powers handed to this role, shared"
 
 #: client/src/components/governance/work/AgentConfirmations.tsx
+#: client/src/components/governance/work/MoveOnAskCard.tsx
 msgctxt "your work: agent's yes, the No button"
 msgid "No"
 msgstr "No"
@@ -93358,6 +93424,11 @@ msgstr "Show less"
 #~ msgid "Keep my voice recordings with my application. The people who decide it and the village's admins will listen to them."
 #~ msgstr "Keep my voice recordings with my application. The people who decide it and the village's admins will listen to them."
 
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "No conversation of that application is one the person who holds this agent may read."
+msgstr "No conversation of that application is one the person who holds this agent may read."
+
 #: client/src/components/power/ResourcesPanel.tsx
 msgctxt "ResourcesPanel, p"
 msgid "The decision is open. <0>Read the proposal</0>"
@@ -95125,6 +95196,11 @@ msgstr "Ask what blocks the launch."
 msgid "Minting to your own account is refused."
 msgstr "Minting to your own account is refused."
 
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "That conversation is not one of this application's that the person who holds this agent may read."
+msgstr "That conversation is not one of this application's that the person who holds this agent may read."
+
 #. placeholder {0}: data.cycle
 #. placeholder {1}: num(data.activeMembers)
 #: client/src/components/modules/PoolStatement.tsx
@@ -96494,6 +96570,11 @@ msgstr "a person confirms"
 msgctxt "role card front: a token share of the pay mix"
 msgid "{credits}% {usage}"
 msgstr "{credits}% {usage}"
+
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "Only a person who could press this move themselves can ask for it, and the person who holds this agent cannot move this one."
+msgstr "Only a person who could press this move themselves can ask for it, and the person who holds this agent cannot move this one."
 
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, the ask: the front door"
@@ -98580,6 +98661,11 @@ msgstr "Done, by you."
 msgctxt "site menu"
 msgid "Photographs"
 msgstr "Photographs"
+
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "conversationId is one conversation's id, from list_application_conversations."
+msgstr "conversationId is one conversation's id, from list_application_conversations."
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module library, benefit 2"
@@ -114444,6 +114530,11 @@ msgctxt "admin bottom bar, fallback label for the menu button"
 msgid "Sections"
 msgstr "Sections"
 
+#: client/src/pages/OAuthAuthorize.tsx
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "Move an application you name on to a later step, after your Yes in the app, or on your express permission in the chat"
+msgstr "Move an application you name on to a later step, after your Yes in the app, or on your express permission in the chat"
+
 #: client/src/components/journey/StewardQuestionForm.tsx
 msgctxt "steward question form: sent"
 msgid "Your question is with us"
@@ -116450,6 +116541,11 @@ msgctxt "portal entrance: what draws you, curiosity"
 msgid "Just curious"
 msgstr "Just curious"
 
+#: client/src/components/governance/work/MoveOnAskCard.tsx
+msgctxt "your work: agent asks to move an application, the wait before it moves"
+msgid "Moving {first} in ten seconds. Undo stops it, and nothing goes."
+msgstr "Moving {first} in ten seconds. Undo stops it, and nothing goes."
+
 #: client/src/components/admin/store/commandWords.ts
 msgctxt "the Store, a vital: the first currency and how many more"
 msgid "{first} and {more} more"
@@ -118198,6 +118294,11 @@ msgstr "{firstName} already sits in {roleName}. There is nothing for the village
 msgctxt "role card rows: a label"
 msgid "Budget line"
 msgstr "Budget line"
+
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "refs lists the references of the applications the person named, each once, as My next steps gives them (op- and twenty characters), up to ten. Move only the applications the person named."
+msgstr "refs lists the references of the applications the person named, each once, as My next steps gives them (op- and twenty characters), up to ten. Move only the applications the person named."
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable assistant.account_day_share_floor, label"
@@ -130403,6 +130504,11 @@ msgstr "Approved, issues at launch"
 #~ msgid "Member to mint to"
 #~ msgstr "Member to mint to"
 
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "Applicant data stays closed to agents until the Anchor records its approval of AI agents."
+msgstr "Applicant data stays closed to agents until the Anchor records its approval of AI agents."
+
 #: client/src/components/map/MapMembersDoor.tsx
 msgctxt "map members only: sign in"
 msgid "I am a member: sign in"
@@ -131093,6 +131199,11 @@ msgstr "Show my first name to visitors"
 msgctxt "governance now: stage"
 msgid "Sent"
 msgstr "Sent"
+
+#: client/src/components/governance/work/MoveOnAskCard.tsx
+msgctxt "your work: agent asks to move an application, refused"
+msgid "It was not moved. Reload and look again."
+msgstr "It was not moved. Reload and look again."
 
 #: client/src/pages/Journal.tsx
 msgctxt "journal, sync note when some pages are kept"
@@ -133433,6 +133544,11 @@ msgstr "Nothing outside your roles this moon."
 msgctxt "game variable words.edit_in_place, label"
 msgid "Let admins change the app's words in place"
 msgstr "Let admins change the app's words in place"
+
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "kind is notes (the agent's cleaned notes, kept as a written note for the person to check) or transcript (the whole text, kept privately beside the notes)."
+msgstr "kind is notes (the agent's cleaned notes, kept as a written note for the person to check) or transcript (the whole text, kept privately beside the notes)."
 
 #: client/src/components/admin/adminNavGroups.ts
 msgctxt "admin menu, page row"
@@ -141959,6 +142075,11 @@ msgstr "Routine changes: quorum floor"
 msgctxt "library shelf, the Spanish house rule, brief"
 msgid "Usted, for everyone."
 msgstr "Usted, for everyone."
+
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp move on"
+msgid "The move could not be read. Nothing was asked or moved."
+msgstr "The move could not be read. Nothing was asked or moved."
 
 #: client/src/components/admin/comms/CommsOverview.tsx
 msgctxt "comms overview, what became of an email: it went to the rehearsal inbox"
@@ -152406,6 +152527,11 @@ msgstr "See the card of {name}"
 msgctxt "CarryAcross, p"
 msgid "These old roles stay until their people have a role on the new chart."
 msgstr "These old roles stay until their people have a role on the new chart."
+
+#: client/src/components/governance/work/MoveOnAskCard.tsx
+msgctxt "your work: agent asks to move an application, the Undo button"
+msgid "Undo"
+msgstr "Undo"
 
 #: client/src/components/admin/dock/ActCards.tsx
 msgctxt "guide dock, run the act she prepared, as you"
