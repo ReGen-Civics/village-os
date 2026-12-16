@@ -103,7 +103,7 @@ export const MOVE_ON_TOOLS: readonly ToolDef[] = [
     kind: "read",
     title: "My next steps on open applications",
     description:
-      "The open applications with an act waiting on this person, in the order of the process: each one's reference, the applicant's first name, the roles applied for, the step it is at, and the acts waiting on this person (such as score, shortlist, ask_references, decide). No contact details, no answers, no notes, no scores. It touches applicant data, so it stays closed until the Anchor records its approval of AI agents. Read only. To move one on, the person names it and you call ask_to_move_application_on.",
+      "The open applications with an act waiting on this person, in the order of the process: each one's reference, the applicant's first name, the roles applied for, the step it is at, and the acts waiting on this person (such as score, shortlist, ask_references, decide). No contact details, no answers, no notes, no scores. It touches applicant data, so it stays closed until the Anchor records its approval of AI agents. Read only. To move one on, the person names it and you call move_applications_on.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     routes: [`GET ${NEXT_STEPS}`],
     async run(_args, ctx) {

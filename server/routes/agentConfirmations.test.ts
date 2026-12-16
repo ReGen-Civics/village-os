@@ -121,7 +121,7 @@ describe.skipIf(!configured)("a person's yes, on a real schema", () => {
   it("a move on is never pressed here: its own card's Yes runs it, and its No is the same No (the lead, 15 Dec 2026)", async () => {
     const move = (hash: string) =>
       askConfirmation(pool, {
-        holderUserId: ANA.id, tokenId: "t-1", tool: "ask_to_move_application_on", kind: "move_on", method: "POST", path: "/api/governance/applications/op-0123456789abcdef0123/move-on", echoHash: hash,
+        holderUserId: ANA.id, tokenId: "t-1", tool: "move_applications_on", kind: "move_on", method: "POST", path: "/api/governance/applications/op-0123456789abcdef0123/move-on", echoHash: hash,
         summary: "Move Rowan on to References and proposal", platformSays: "Rowan gets the References and proposal letter: it asks for their references.",
         detail: { move: { ref: "op-0123456789abcdef0123", first: "Rowan", from: "review", to: "references", says: "Rowan gets the References and proposal letter: it asks for their references." } }, agentSays: null, ttlMs: 10 * 60_000,
       });
@@ -131,7 +131,7 @@ describe.skipIf(!configured)("a person's yes, on a real schema", () => {
     const plain = await call("POST", `/api/agent/confirmations/${row.id}/confirm`, ANA.id);
     expect(plain.status).toBe(409);
     expect(plain.body.error).toBe("press_on_card");
-    expect((await liveConfirmation(pool, ANA.id, "ask_to_move_application_on", "e".repeat(64)))?.status).toBe("waiting");
+    expect((await liveConfirmation(pool, ANA.id, "move_applications_on", "e".repeat(64)))?.status).toBe("waiting");
     expect((await call("POST", `/api/agent/confirmations/${row.id}/decline`, ANA.id)).status).toBe(200);
   });
 

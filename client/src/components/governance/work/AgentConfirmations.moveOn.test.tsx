@@ -18,7 +18,7 @@ import { MOVE_ON_HOLD_MS } from "./MoveOnAskCard";
 
 const SAYS = "The conversation with Channel Role is marked done offline, with no scorecard and the notes kept. The shortlist is answered yes. Rowan gets the References and proposal letter: it asks for their references and carries the booking link for the conversation with the CRM & Hiring role. The letter cannot be taken back once it goes.";
 const ASK = {
-  id: "awc_7", kind: "move_on", tool: "ask_to_move_application_on", method: "POST", path: "/api/governance/applications/op-0123456789abcdef0123/move-on",
+  id: "awc_7", kind: "move_on", tool: "move_applications_on", method: "POST", path: "/api/governance/applications/op-0123456789abcdef0123/move-on",
   summary: "Move Rowan on to References and proposal", platformSays: SAYS,
   detail: { move: { ref: "op-0123456789abcdef0123", first: "Rowan", from: "review", to: "references", says: SAYS } }, agentSays: null,
   createdAt: "2026-12-15T19:00:00.000Z", expiresAt: "2026-12-15T20:00:00.000Z",
