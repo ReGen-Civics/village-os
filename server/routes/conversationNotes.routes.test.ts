@@ -89,7 +89,8 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
     await variable("org.final_call_role", roleFinal);
 
     const app = express();
-    app.use(express.json());
+    // As server/index.ts mounts it: a transcript from a person's agent is up to 150,000 characters.
+    app.use(express.json({ limit: "1mb" }));
     register(app, {
       getPool: () => pool,
       overLimit: async () => false,
@@ -521,6 +522,9 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       // Every write through it is refused: a note, and a scorecard.
       // main's applicant door refuses a write through the connector before the route (person_only).
       expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { body: "From my agent." }, GUIDE.id)).status).toBe(403);
+      // Even quoting her approval (the lead, 15 Dec 2026, item 116): the badge is never the connector's, so her agent
+      // passes the door and the route refuses it as it refuses a stranger.
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "From my agent.", approvedBy: "Gale", approvalNote: "Yes, add my notes." }, GUIDE.id)).status).toBe(404);
       expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), GUIDE.id)).status).toBe(403);
       // An agent account with the badge is refused at the applicant door (agent_account), read or write.
       expect((await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: "An agent's note." }, BADGED_AGENT.id)).status).toBe(403);
@@ -576,6 +580,121 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       expect(rec?.fileHref, "the recording is listed to her").toBeTruthy();
       expect((await call("GET", rec.fileHref, undefined, GUIDE.id)).status).toBe(200);
       expect((await viaConnector("GET", rec.fileHref, undefined, GUIDE.id)).status).toBe(200);
+    });
+  });
+
+  /**
+   * NOTES OR A TRANSCRIPT FROM THE PERSON'S OWN AGENT (the lead, 15 Dec 2026, items 116, 121 to 123; the lane's person,
+   * 16 Dec 2026: "YEs to them all you have permission to make a connector for these three"; shared/agentNotes.ts). Through
+   * the connector, on the person's confirmation quoted in approvedBy and approvalNote, for a person who may write on the
+   * conversation themselves. Each control below fails if the rule it names is taken away.
+   */
+  describe("a person's own agent adds notes or a transcript on their quoted word", () => {
+    const APPROVAL = { approvedBy: "Iva", approvalNote: "Yes, add your cleaned notes and the transcript of my call with Rowan." };
+    const viaConnector = async (method: string, p: string, body: unknown, as: string) => {
+      state.viewer = as;
+      try {
+        const res = await fetch(`${base}${p}`, { method, headers: body === undefined ? { "x-village-connector": "1" } : { "x-village-connector": "1", "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); // module-review-ok: a test calling its own local server, never an outside host
+        const text = await res.text();
+        let json: any = null;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          json = null;
+        }
+        return { status: res.status, body: json, text };
+      } finally {
+        state.viewer = null;
+      }
+    };
+    const audits = (id: string) => q("SELECT kind, text, actor_user_id, actor_kind, audience FROM health_events WHERE entity_ref = ? AND kind = 'application.note_by_agent'", [id]);
+
+    it("lists the conversations the person may read, a first name and no note's words; anybody else gets the stranger's 404", async () => {
+      const id = await confirmed("agent-notes-list@example.test");
+      const iv = await interviewOf(id);
+      await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: SECRET }, IA.id);
+      const r = await viaConnector("GET", `${app(id)}/conversations`, undefined, IA.id);
+      expect(r.status, r.text).toBe(200);
+      expect(r.body).toMatchObject({ ref: id, first: "Rowan", conversations: [{ id: iv, position: 1, role: "Operations Role", final: false, notes: 1, mayAddNotes: true }] });
+      for (const leak of ["@", "seed library", "Field"]) expect(r.text).not.toContain(leak);
+      for (const who of [OUTSIDER.id, IB.id]) expect((await viaConnector("GET", `${app(id)}/conversations`, undefined, who)).status, who).toBe(404);
+    });
+
+    it("saves exactly one written note, opening with the line that says it came through the agent, and keeps the quote in the audit", async () => {
+      const id = await confirmed("agent-notes-one@example.test");
+      const iv = await interviewOf(id);
+      const r = await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "Rowan spoke about the seed library. My read: a strong fit for holding the money.", ...APPROVAL }, IA.id);
+      expect(r.status, r.text).toBe(200);
+      const rows = await notesOf(id);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ author_user_id: IA.id, kind: "text" });
+      expect(String(rows[0].body)).toMatch(/^Drafted by Iva's own agent, on their word as the agent quoted it: "Yes, add your cleaned notes/);
+      expect(String(rows[0].body)).toContain("the people who hold this conversation make every judgement");
+      expect(String(rows[0].body)).toContain("My read: a strong fit");
+      const a = await audits(id);
+      expect(a).toHaveLength(1);
+      expect(a[0]).toMatchObject({ actor_user_id: IA.id, actor_kind: "agent", audience: "admin" });
+      expect(String(a[0].text)).toContain(APPROVAL.approvalNote);
+      // The other readers hear of it as of any note.
+      expect(state.notices.filter((n) => n.type === "application_conversation_notes").map((n) => n.userId)).toContain(FINAL.id);
+    });
+
+    it("keeps a transcript privately as a file beside the notes, read only through the notes' door", async () => {
+      const id = await confirmed("agent-notes-transcript@example.test");
+      const iv = await interviewOf(id);
+      const hour = `Iva: Welcome, Rowan.\nRowan: ${"I keep the books with care. ".repeat(2000)}`;
+      const r = await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "transcript", body: hour, ...APPROVAL }, IA.id);
+      expect(r.status, r.text).toBe(200);
+      const rows = await notesOf(id);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ kind: "transcript", body: null, original_name: "Transcript, added through the agent.txt" });
+      const onDisk = fs.readFileSync(path.join(notesDir, String(rows[0].file_name)), "utf8");
+      expect(onDisk).toMatch(/^Transcript added by Iva's own agent/);
+      expect(onDisk).toContain("Rowan: I keep the books with care.");
+      // Never in the public uploads volume.
+      expect(String(rows[0].file_name)).not.toContain("/");
+    });
+
+    it("refuses with no approval, half of one, or a file, and saves nothing (the door's control)", async () => {
+      const id = await confirmed("agent-notes-none@example.test");
+      const iv = await interviewOf(id);
+      for (const body of [{ kind: "notes", body: "x" }, { kind: "notes", body: "x", approvedBy: "Iva" }, { kind: "notes", body: "x", approvedBy: "Iva", approvalNote: "  " }]) {
+        const r = await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, body, IA.id);
+        expect(r.status, JSON.stringify(body)).toBe(403);
+        expect(r.body.error).toBe("person_only");
+      }
+      expect(await notesOf(id)).toEqual([]);
+      expect(await audits(id)).toEqual([]);
+    });
+
+    it("refuses an agent whose person may not write on the conversation, a closed conversation, a wrong kind and an overlong body, saving nothing", async () => {
+      const id = await confirmed("agent-notes-refused@example.test");
+      const iv = await interviewOf(id);
+      // A member outside the application, and one holding an unrelated role: the stranger's 404, quote or not.
+      for (const who of [OUTSIDER.id, IB.id]) expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "x", ...APPROVAL }, who)).status, who).toBe(404);
+      // Another application's conversation id under this reference.
+      const other = await confirmed("agent-notes-other@example.test");
+      expect((await viaConnector("POST", `${app(id)}/interviews/${await interviewOf(other)}/notes`, { kind: "notes", body: "x", ...APPROVAL }, IA.id)).status).toBe(404);
+      // A kind the agent does not send, and bodies past their limits.
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "recording", body: "x", ...APPROVAL }, IA.id)).status).toBe(400);
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "x".repeat(18_001), ...APPROVAL }, IA.id)).status).toBe(400);
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "transcript", body: "x".repeat(150_001), ...APPROVAL }, IA.id)).status).toBe(400);
+      // A decided application takes no note.
+      await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, detail_json) VALUES (?, 'decided', '', NOW(), ?)", [id, JSON.stringify({ how: "declined" })]);
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "x", ...APPROVAL }, IA.id)).status).toBe(409);
+      expect(await notesOf(id)).toEqual([]);
+      expect(await audits(id)).toEqual([]);
+    });
+
+    it("the applicant never reads what the agent added", async () => {
+      const id = await confirmed("agent-notes-applicant@example.test");
+      const iv = await interviewOf(id);
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "The agent's private read of the call.", ...APPROVAL }, IA.id)).status).toBe(200);
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "transcript", body: "Every spoken word of the call.", ...APPROVAL }, IA.id)).status).toBe(200);
+      const token = signLink("application_status", { ref: id }, 1);
+      const status = await call("GET", `/api/application-status/${id}?token=${encodeURIComponent(token)}`);
+      expect(status.status, status.text).toBe(200);
+      for (const leak of ["private read", "Every spoken word", "added through the agent", "own agent", APPROVAL.approvalNote]) expect(status.text).not.toContain(leak);
     });
   });
 });

@@ -118,6 +118,23 @@ describe.skipIf(!configured)("a person's yes, on a real schema", () => {
     expect(await spendConfirmation(pool, two.id)).toBe(false);
   });
 
+  it("a move on is never pressed here: its own card's Yes runs it, and its No is the same No (the lead, 15 Dec 2026)", async () => {
+    const move = (hash: string) =>
+      askConfirmation(pool, {
+        holderUserId: ANA.id, tokenId: "t-1", tool: "move_applications_on", kind: "move_on", method: "POST", path: "/api/governance/applications/op-0123456789abcdef0123/move-on", echoHash: hash,
+        summary: "Move Rowan on to References and proposal", platformSays: "Rowan gets the References and proposal letter: it asks for their references.",
+        detail: { move: { ref: "op-0123456789abcdef0123", first: "Rowan", from: "review", to: "references", says: "Rowan gets the References and proposal letter: it asks for their references." } }, agentSays: null, ttlMs: 10 * 60_000,
+      });
+    const { row } = await move("e".repeat(64));
+    const listed = await call("GET", "/api/agent/confirmations", ANA.id);
+    expect(listed.body.waiting[0]).toMatchObject({ kind: "move_on", detail: { move: { first: "Rowan", to: "references" } } });
+    const plain = await call("POST", `/api/agent/confirmations/${row.id}/confirm`, ANA.id);
+    expect(plain.status).toBe(409);
+    expect(plain.body.error).toBe("press_on_card");
+    expect((await liveConfirmation(pool, ANA.id, "move_applications_on", "e".repeat(64)))?.status).toBe("waiting");
+    expect((await call("POST", `/api/agent/confirmations/${row.id}/decline`, ANA.id)).status).toBe(200);
+  });
+
   it("a Yes stays good for an hour from the press, however long it waited, and the agent's fresh ask finds the same yes", async () => {
     const { row } = await ask();
     // It waited fifty minutes for the press: still pressable, and good for an hour from the press, not from the ask.

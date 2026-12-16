@@ -121,6 +121,8 @@ export interface TimelineEntry {
   guide?: string;
   /** An offline move: the stages it marked done offline, in order (TRACK keys). */
   stages?: string[];
+  /** A move the person's own agent made on their word: who the agent says approved it, and their words as it quoted them. */
+  agent?: { approvedBy: string; note: string };
   /** The same person's other application, by its ref: the member application an open proposal led to, or the open proposal a member arrived by. */
   other?: string;
 }
