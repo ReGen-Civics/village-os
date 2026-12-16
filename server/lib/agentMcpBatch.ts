@@ -94,6 +94,7 @@ async function planAll(adminRequest: ToolDef, writes: Planned["write"][], ctx: T
         path: w.path,
         summary: typeof r.summary === "string" ? r.summary : w.summary,
         platformSays: typeof r.platformSays === "string" ? r.platformSays : null,
+        target: r.targetRead === "seen" || r.targetRead === "unreadable" ? r.targetRead : "none",
         body: w.body ? withoutApproval(w.body) : null,
         agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null,
       },

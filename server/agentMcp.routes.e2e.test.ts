@@ -269,10 +269,13 @@ describe.skipIf(!DB_CONFIGURED)("the Operations agent (B6)", () => {
     expect(still.status).toBe(200);
     const done = await tool(agentVat, "admin_request", { ...args, confirmToken: asked.json.result.structuredContent.confirmToken });
     expect(done.json.result.isError, done.text).toBe(false);
-    // The same token again writes nothing, though nothing about the echo moved.
+    // The same token again writes nothing. Since 9 Dec 2026 the echo carries the target as it was read
+    // (server/lib/agentTargetRead.ts), and this write moved it (Ben's board is now off), so the replay is refused as
+    // a changed target before the spent check is reached. The spent check, with nothing moved, is pinned in
+    // server/lib/agentMcp.test.ts ("writes once per confirm token").
     const replay = await tool(agentVat, "admin_request", { ...args, confirmToken: asked.json.result.structuredContent.confirmToken });
     expect(replay.json.result.isError, replay.text).toBe(true);
-    expect(replay.json.result.structuredContent.detail.reason).toBe("spent");
+    expect(replay.json.result.structuredContent.detail.reason).toBe("echo_mismatch");
     const off = await call("GET", "/api/member-tasks/me", undefined, ben.token);
     expect(off.json?.on === false || off.status === 403, off.text).toBe(true);
 

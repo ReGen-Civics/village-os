@@ -64,4 +64,17 @@ describe("the Yes for a batch", () => {
     expect(exact.textContent).toContain("Water Steward");
     expect(screen.queryByTestId("agent-confirmation-writes")).toBeNull();
   });
+  it("says whether the platform read what each write changes", async () => {
+    stub([{
+      id: "awc_3", kind: "batch", tool: "admin_batch", method: null, path: null,
+      summary: "Replace two pathways' questions.", platformSays: null,
+      detail: { writes: [{ ...write(1, "Water Steward"), target: "seen" }, { ...write(2, "Seed Keeper"), target: "none" }] }, agentSays: null,
+      createdAt: "2026-12-09T15:00:00.000Z", expiresAt: "2026-12-09T16:00:00.000Z",
+    }]);
+    render(<AgentConfirmations headers={() => ({})} />);
+    const lines = await screen.findAllByTestId("agent-confirmation-target");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]!.textContent).toContain("If it is edited first, nothing is written and your agent asks again.");
+    expect(lines[1]!.textContent).toContain("does not read what this changes first");
+  });
 });
