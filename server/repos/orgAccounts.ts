@@ -114,6 +114,20 @@ export async function liveSeatedRoleIds(pool: Pool | PoolConnection, userId: str
   return rows.map((r) => String(r.org_role_id));
 }
 
+/**
+ * Whether this account is seated, as a member, in a role that is on and not an example, right now: the seat question
+ * of server/lib/gateSeatReaders.ts (anyone seated in a role reads the Gate). A lapsed term still counts, as above.
+ */
+export async function seatedInALiveRole(db: Pool | PoolConnection, userId: string): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT 1 FROM org_role_assignments a JOIN org_roles r ON r.id = a.org_role_id " +
+      "WHERE a.user_id = ? AND a.holder_kind = 'member' AND a.ended_at IS NULL AND a.is_example = 0 " +
+      "AND r.active = 1 AND r.is_example = 0 LIMIT 1",
+    [userId],
+  );
+  return rows.length > 0;
+}
+
 /** The members seated in this role right now, by the same rule as `liveSeatedRoleIds`. */
 export async function liveSeatedUserIds(pool: Pool | PoolConnection, orgRoleId: string): Promise<string[]> {
   const [rows] = await pool.query<RowDataPacket[]>(

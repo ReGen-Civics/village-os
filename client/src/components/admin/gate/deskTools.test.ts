@@ -13,7 +13,10 @@ describe("the desk's link and voice tools (deskTools.ts)", () => {
     const tools = deskToolsOf({ publicLink: true, term: "moon", publicPath: "/propose-a-role", links: [{ id: "l1", label: "For Ana", createdAt: "2026-11-01", on: true }, { broken: true }], proposals: [] });
     expect(tools.links).toEqual({ publicLink: true, term: "moon", publicPath: "/propose-a-role", links: [{ id: "l1", label: "For Ana", createdAt: "2026-11-01", on: true }] });
     expect(deskToolsOf({ proposals: [] }).links).toBeNull();
-    expect(deskToolsOf(null)).toEqual({ links: null, voices: new Map(), transcribeOn: false, aiNote: false });
+    expect(deskToolsOf(null)).toEqual({ links: null, voices: new Map(), transcribeOn: false, aiNote: false, readsOnly: false });
+    // A reader in by their seat alone (server/lib/gateSeatReaders.ts): said by the desk, never assumed.
+    expect(deskToolsOf({ readsOnly: true }).readsOnly).toBe(true);
+    expect(deskToolsOf({ readsOnly: "yes" }).readsOnly).toBe(false);
   });
 
   it("keeps a proposal's voice only when it carries a recording, main recordings before clips", () => {

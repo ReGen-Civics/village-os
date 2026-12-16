@@ -3093,6 +3093,19 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // The lead, 14 Dec 2026: "anyone in a role can see the gate and upvote and downvote a card, see their applications
+    // and listen to voice notes, etc, and leave comments. But nothing else for now." (server/lib/gateSeatReaders.ts).
+    // It ships off; a village turns it on.
+    key: "gate.role_holders_read",
+    category: "The village's people",
+    label: "Anyone seated in a role reads the Gate, votes and comments",
+    criticality: "structural",
+    description:
+      "On, every person seated in a live role opens the Gate: they see the board, each application and the Questions and Joining cards, read an application's answers, hear its voice notes, see the photo and links the applicant gave, vote up or down, for each role on an application, and write comments, removing only their own. They never move a step or a form, decide, book or score a conversation, write to an applicant, open a form's own page or the Investors tab, export, see an applicant's email or read the factual AI note. Nobody votes or comments on their own application or form, and an agent never reads through this. Off, the Gate opens only to the people it opened to before.",
+    type: "boolean",
+    default: "false",
+  },
+  {
     // The lead, 1 Dec 2026: the role proposal form's one tick for the village's letters (shared/proposalLettersYes.ts).
     key: "proposals.letters_tick",
     category: "The village's people",
