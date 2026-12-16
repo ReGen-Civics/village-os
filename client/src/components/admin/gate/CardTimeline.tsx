@@ -191,6 +191,11 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       offline_undone: () => t({ message: `${by} undid the offline move. Nothing was sent.`, context: "admin gate story, an offline move undone" }),
       moved_on: () => {
         const stage = (TRACK as readonly string[]).includes(e.stage ?? "") ? stageWords[e.stage as TrackStage] : "";
+        if (e.agent) {
+          const quote = e.agent.note;
+          const approvedBy = e.agent.approvedBy;
+          return t({ message: `${by}'s agent moved ${name} on to ${stage}, on ${approvedBy}'s word as the agent quoted it: "${quote}". The step's letter went to them.`, context: "admin gate story, a person's own AI agent moved an application on with their approval quoted from the chat" });
+        }
         return t({ message: `${by} moved ${name} on to ${stage}. The step's letter went to them.`, context: "admin gate story, a reviewer moved an application on to a later step and that step's letter went" });
       },
       conversation_offline: () => t({ message: `Conversation ${n} was marked done offline, with no scorecard.`, context: "admin gate story, a conversation jumped over when the application was moved on" }),

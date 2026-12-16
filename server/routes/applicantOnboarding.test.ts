@@ -43,6 +43,7 @@ import { ONBOARDING_WORDS } from "../../shared/applicantOnboarding";
 import { askConfirmation, decideConfirmation } from "../repos/agentWriteConfirmations";
 import { echoHash } from "../lib/agentTokens";
 import { moveOnAskSays, moveOnAskSummary, moveOnEchoOf, type MoveOnPreview } from "../../shared/moveOnAsk";
+import { timelineFor } from "../lib/applicantTimeline";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[applicantOnboarding] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -679,12 +680,12 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
     const stepKinds = async (id: string) => (await q("SELECT kind FROM application_steps WHERE application_ref = ?", [id])).map((r: any) => String(r.kind)).sort();
     const stageLetters = (id: string) => state.sent.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:stage:`));
     const askStatus = async (askId: string) => String((await q("SELECT status FROM agent_write_confirmations WHERE id = ?", [askId]))[0].status);
-    /** What ask_to_move_application_on files (server/lib/agentMcpMoveOn.ts), for `holder`, from the move as `reader` sees it. */
+    /** What move_applications_on files, by default, (server/lib/agentMcpMoveOn.ts), for `holder`, from the move as `reader` sees it. */
     const ask = async (id: string, holder: string, to: "references" | "final_interview" = "references", reader: string = holder) => {
       const p = (await preview(id, reader, to)).body.preview as MoveOnPreview;
       const says = moveOnAskSays(p);
       const { row } = await askConfirmation(pool, {
-        holderUserId: holder, tokenId: null, tool: "ask_to_move_application_on", kind: "move_on", method: "POST", path: `${app(id)}/move-on`,
+        holderUserId: holder, tokenId: null, tool: "move_applications_on", kind: "move_on", method: "POST", path: `${app(id)}/move-on`,
         echoHash: echoHash(moveOnEchoOf(p)), summary: moveOnAskSummary(p), platformSays: says,
         detail: { move: { ref: id, first: p.first, from: p.from, to, says } }, agentSays: null, ttlMs: 60 * 60_000,
       });
@@ -768,6 +769,97 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(r.body.error).toBe("ask_changed");
       expect(await askStatus(askId)).toBe("waiting");
       expect(stageLetters(id).some((m) => m.idempotencyKey.endsWith(":stage:references"))).toBe(false);
+    });
+  });
+
+  /**
+   * ON THE PERSON'S EXPRESS PERMISSION, QUOTED (the lead, 15 Dec 2026, items 116 and 125: "A with B - as as a fallback
+   * unless I give express permission to do it, which I have for this round, then it's option B"; the lane's person,
+   * 16 Dec 2026: "YEs to them all"). Through the connector, move_applications_on's second call posts the move with
+   * approvedBy, approvalNote and what it showed. Each control fails if the rule it names is taken away.
+   */
+  describe("a person's own agent moves an application on, on their quoted word", () => {
+    const APPROVAL = { approvedBy: "Fern", approvalNote: "Yes, move Rowan on to references and send the letter." };
+    const viaConnector = async (method: string, p: string, body: unknown, as: string) => {
+      state.viewer = as;
+      try {
+        const res = await fetch(`${base}${p}`, { method, headers: { "x-village-connector": "1", "content-type": "application/json" }, body: JSON.stringify(body) }); // module-review-ok: a test calling its own local server, never an outside host
+        return { status: res.status, body: (await res.json().catch(() => null)) as any };
+      } finally {
+        state.viewer = null;
+      }
+    };
+    const shownOf = async (id: string, as: string, to = "references") => echoHash(moveOnEchoOf((await call("GET", `${app(id)}/move-on?to=${to}`, undefined, as)).body.preview as MoveOnPreview));
+    const stageLetters = (id: string) => state.sent.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:stage:`));
+    const movedOn = async (id: string) => (await q("SELECT detail_json FROM application_steps WHERE application_ref = ? AND kind = 'moved_on'", [id])).map((r: any) => (typeof r.detail_json === "string" ? JSON.parse(r.detail_json) : r.detail_json));
+    const audits = (id: string) => q("SELECT text, actor_user_id, actor_kind, audience FROM health_events WHERE entity_ref = ? AND kind = 'application.moved_by_agent'", [id]);
+
+    it("moves it and sends exactly one letter, and the step, the timeline and the audit keep the quoted words", async () => {
+      const id = await confirmed("agent-move@example.test");
+      const r = await viaConnector("POST", `${app(id)}/move-on`, { to: "references", ...APPROVAL, shown: await shownOf(id, FOUNDER.id) }, FOUNDER.id);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(r.body).toMatchObject({ to: "references", from: "review", shortlisted: true });
+      expect(stageLetters(id).map((m) => m.idempotencyKey)).toEqual([`open-proposal:${id}:stage:references`]);
+      expect(await movedOn(id)).toEqual([expect.objectContaining({ to: "references", agent: APPROVAL })]);
+      const a = await audits(id);
+      expect(a).toHaveLength(1);
+      expect(a[0]).toMatchObject({ actor_user_id: FOUNDER.id, actor_kind: "agent", audience: "admin" });
+      expect(String(a[0].text)).toContain(APPROVAL.approvalNote);
+      const t = await timelineFor({ getPool: () => pool, nameOf: async () => "Fern" } as any, id, { withVotes: false });
+      expect(t!.entries.find((e) => e.event === "moved_on")).toMatchObject({ stage: "references", agent: { approvedBy: "Fern", note: APPROVAL.approvalNote } });
+      // Again with the same words: it is already there, and no second letter goes.
+      expect((await viaConnector("POST", `${app(id)}/move-on`, { to: "references", ...APPROVAL, shown: "x" }, FOUNDER.id)).status).not.toBe(200);
+      expect(stageLetters(id)).toHaveLength(1);
+    });
+
+    it("refuses with no approval, half of one, or an empty one, at the door, and nothing moves", async () => {
+      const id = await confirmed("agent-move-none@example.test");
+      const shown = await shownOf(id, FOUNDER.id);
+      for (const body of [{ to: "references", shown }, { to: "references", shown, approvedBy: "Fern" }, { to: "references", shown, approvedBy: "Fern", approvalNote: " " }]) {
+        const r = await viaConnector("POST", `${app(id)}/move-on`, body, FOUNDER.id);
+        expect(r.status, JSON.stringify(body)).toBe(403);
+        expect(r.body.error).toBe("person_only");
+      }
+      expect((await interviews(id))[0].state).toBe("open");
+      expect(stageLetters(id)).toEqual([]);
+      expect(await audits(id)).toEqual([]);
+    });
+
+    it("refuses without what was shown, or when it has changed since, and nothing moves", async () => {
+      const id = await confirmed("agent-move-shown@example.test");
+      const shown = await shownOf(id, FOUNDER.id);
+      const none = await viaConnector("POST", `${app(id)}/move-on`, { to: "references", ...APPROVAL }, FOUNDER.id);
+      expect(none.status).toBe(400);
+      expect(none.body.error).toBe("shown");
+      expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
+      const stale = await viaConnector("POST", `${app(id)}/move-on`, { to: "references", ...APPROVAL, shown }, FOUNDER.id);
+      expect(stale.status).toBe(409);
+      expect(stale.body.error).toBe("shown_changed");
+      expect(stageLetters(id).some((m) => m.idempotencyKey.endsWith(":stage:references"))).toBe(false);
+      expect(await movedOn(id)).toEqual([]);
+    });
+
+    it("refuses a member without the power and an unknown reference, quote or not", async () => {
+      const id = await confirmed("agent-move-refused@example.test");
+      const shown = await shownOf(id, FOUNDER.id);
+      for (const who of [HR.id, OUTSIDER.id]) expect((await viaConnector("POST", `${app(id)}/move-on`, { to: "references", ...APPROVAL, shown }, who)).status, who).toBe(403);
+      expect((await viaConnector("POST", `${app("op-00000000000000000000")}/move-on`, { to: "references", ...APPROVAL, shown }, FOUNDER.id)).status).toBe(404);
+      expect((await interviews(id))[0].state).toBe("open");
+      expect(stageLetters(id)).toEqual([]);
+    });
+
+    it("never presses the person's waiting ask: a connector call carrying it moves only by what it showed, and the ask still waits", async () => {
+      const id = await confirmed("agent-move-ask@example.test");
+      const p = (await call("GET", `${app(id)}/move-on?to=references`, undefined, FOUNDER.id)).body.preview as MoveOnPreview;
+      const { row } = await askConfirmation(pool, {
+        holderUserId: FOUNDER.id, tokenId: null, tool: "move_applications_on", kind: "move_on", method: "POST", path: `${app(id)}/move-on`,
+        echoHash: echoHash(moveOnEchoOf(p)), summary: moveOnAskSummary(p), platformSays: moveOnAskSays(p),
+        detail: { move: { ref: id, first: p.first, from: p.from, to: "references", says: moveOnAskSays(p) } }, agentSays: null, ttlMs: 60 * 60_000,
+      });
+      const r = await viaConnector("POST", `${app(id)}/move-on`, { to: "references", confirmation: row.id, ...APPROVAL }, FOUNDER.id);
+      expect(r.status).toBe(400);
+      expect(String((await q("SELECT status FROM agent_write_confirmations WHERE id = ?", [row.id]))[0].status)).toBe("waiting");
+      expect(stageLetters(id)).toEqual([]);
     });
   });
 

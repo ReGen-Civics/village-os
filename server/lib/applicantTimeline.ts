@@ -231,7 +231,12 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         break;
       case "moved_on":
         // Moved on to a later step: who, to which stage. The conversations it marked done offline say so each; its letter is in the post office's record.
-        push({ at, event: "moved_on", actor: by.actor, by: null, ...(typeof d.to === "string" ? { stage: d.to } : {}) }, by.id);
+        // A move the person's own agent made on their quoted approval says so, with the words it quoted.
+        {
+          const ag = d.agent && typeof d.agent === "object" ? (d.agent as Record<string, unknown>) : null;
+          const agent = ag && typeof ag.approvedBy === "string" && typeof ag.approvalNote === "string" ? { approvedBy: ag.approvedBy, note: ag.approvalNote } : null;
+          push({ at, event: "moved_on", actor: by.actor, by: null, ...(typeof d.to === "string" ? { stage: d.to } : {}), ...(agent ? { agent } : {}) }, by.id);
+        }
         break;
       default:
         // stage_mail is a letter's attempt: the letter itself comes from the post office's record above.

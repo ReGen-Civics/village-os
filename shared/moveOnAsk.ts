@@ -89,4 +89,12 @@ export const MOVE_ON_ASK_WORDS = {
   pressHere: "A move your agent asked for runs from its own Yes, on its card in Your work.",
   asked: (where: string) => `Nothing was moved and no letter went. This waits for the person who holds this agent to press Yes in the app, at ${where}. Their Yes moves it and sends the letter; a No sends nothing.`,
   closed: "Applicant data stays closed to agents until the Anchor records its approval of AI agents.",
+  /** A move the person's agent makes on their quoted word (the lead, 15 Dec 2026, item 116). */
+  shownNeeded: "A move through the person's agent carries what it showed them. Read the move again, show it, and send it with their quoted approval.",
+  shownChanged: "This application has changed since the agent showed the move, so nothing was moved. Read it again and show the person the move as it is now.",
 } as const;
+
+/** The audit line a move through the person's agent leaves: what moved, and the approval as the agent quoted it. */
+export function moveOnAgentAuditText(ref: string, to: string, approvedBy: string, approvalNote: string): string {
+  return `A person's own agent moved ${ref} on to ${to}, on ${approvedBy}'s word as the agent quoted it: "${approvalNote}"`;
+}

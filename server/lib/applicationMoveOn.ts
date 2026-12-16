@@ -66,7 +66,16 @@ export async function previewMoveOn(deps: ReviewDeps, ref: string, viewerId: str
   return { ok: true, ref, first, from: p.plan.from, to, skipped, shortlisted: p.plan.shortlist, bookWith, letter: moveOnLetterWords(to, first, bookWith) };
 }
 
-export async function moveOn(deps: ReviewDeps, ref: string, viewerId: string, to: MoveOnTarget): Promise<MoveOnOutcome> {
+/**
+ * A move the person's own agent made on their quoted approval (the lead, 15 Dec 2026, item 116; server/lib/applicantDoorGuard.ts):
+ * who the agent says approved it and their words, as the agent quoted them. Its statement, never a fact the code checked.
+ */
+export interface MoveOnAgentApproval {
+  approvedBy: string;
+  approvalNote: string;
+}
+
+export async function moveOn(deps: ReviewDeps, ref: string, viewerId: string, to: MoveOnTarget, agent?: MoveOnAgentApproval): Promise<MoveOnOutcome> {
   const pool = deps.getPool();
   const p = await planFor(deps, ref, viewerId, to);
   if (!p.ok) return p;
@@ -78,7 +87,7 @@ export async function moveOn(deps: ReviewDeps, ref: string, viewerId: string, to
   const round = String(steps.filter((x) => x.kind === "moved_on").length + 1);
   const names = await review.roleNamesById(pool, plan.skip.map((i) => stored.find((x) => x.id === i.id)?.roleId ?? "").filter(Boolean));
   const skippedRoles = plan.skip.map((i) => names.get(stored.find((x) => x.id === i.id)?.roleId ?? "") ?? "").filter(Boolean);
-  if (!(await review.stampStep(pool, { ref, kind: "moved_on", subject: round, at, actorUserId: viewerId, detail: { from: plan.from, to: plan.to, skipped: plan.skip.map((i) => i.position), shortlisted: plan.shortlist, referencesAsked: plan.askReferences } })))
+  if (!(await review.stampStep(pool, { ref, kind: "moved_on", subject: round, at, actorUserId: viewerId, detail: { from: plan.from, to: plan.to, skipped: plan.skip.map((i) => i.position), shortlisted: plan.shortlist, referencesAsked: plan.askReferences, ...(agent ? { agent: { approvedBy: agent.approvedBy, approvalNote: agent.approvalNote } } : {}) } })))
     return refuse(409, "raced", "Somebody moved it a moment ago. Reload to see where it stands.");
 
   // 2. The conversations jumped over: done offline, no scorecard. Their notes stay on the application.

@@ -103,7 +103,8 @@ export const AGENT_SCOPE_WORDS: Readonly<Record<string, string>> = {
   "map.propose": "Proposes a map change that waits for a person",
   "sessions.write": "Adds items to the agenda library, after a yes",
   "consent.answer": "Answers a consent ask between meetings as its holder, after a yes",
-  "applications.move": "Asks to move an application on to a later step; its holder presses Yes in the app, and only then does it move and its letter go",
+  "applications.move": "Moves an application its holder names on to a later step: by default it asks, and the holder's Yes in the app moves it and sends its letter; on the holder's express permission, quoted from the chat, it moves it itself after showing what would happen",
+  "applications.notes": "Adds cleaned notes or a transcript to one conversation of an application, on its holder's permission quoted from the chat, after showing what would be saved; marked as the agent's, for the people who hold the conversation to check",
   "live.view": "Reads the live game in a browser for QA, and changes nothing",
   "live.view.admin": "Reads the live game's Admin in a browser for QA, and changes nothing",
 };

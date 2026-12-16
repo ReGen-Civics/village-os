@@ -89,6 +89,9 @@ import { ALL_HANDS_VARIABLES, START_RULE_WORDS, startOf, weekdayIndex, weekdayNa
 import { numberVar, stringVar } from "./variables";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { applicationDeciders, isOnboardingPerson } from "./onboardingRole";
+import { AGENT_TRANSCRIPT_NAME, agentNoteAuditText, agentNoteHeader, AGENT_NOTES_WORDS, readAgentNoteBody, type AgentConversations, type AgentNoteKind } from "../../shared/agentNotes";
+import { writeNoteFile } from "./conversationNoteFiles";
+import { recordEvent } from "./events";
 
 type Db = Pool | PoolConnection;
 
@@ -933,6 +936,63 @@ export async function addConversationFile(
   const id = await notesRepo.addConversationNote(deps.getPool(), { ref, interviewId, authorUserId: viewerId, kind: f.kind, body: null, fileName: f.fileName, originalName: f.originalName.slice(0, 255), at: deps.now() });
   await tellNotesAdded(deps, ref, at.interview, viewerId, id);
   return { ok: true, id };
+}
+
+/**
+ * NOTES OR A TRANSCRIPT FROM THE PERSON'S OWN AGENT, on their word quoted from the chat (shared/agentNotes.ts; the
+ * opening is server/lib/applicantDoorGuard.ts). The same people as any note: whoever may write on this conversation
+ * themselves, the interviewer badge excepted, since that is never the connector's. The note is the person's, opening
+ * with the line that says it came through their agent; the audit keeps the quoted approval. One item a call.
+ */
+export async function addConversationNoteFromAgent(
+  deps: ReviewDeps,
+  ref: string,
+  viewerId: string,
+  interviewId: number,
+  input: { kind: AgentNoteKind; body: unknown; approvedBy: string; approvalNote: string },
+): Promise<{ ok: true; id: number } | Refusal> {
+  const at = await writableConversation(deps, ref, viewerId, interviewId);
+  if (!at.ok) return at;
+  const read = readAgentNoteBody(input.kind, input.body);
+  if (!read.ok) return refuse(400, read.error, read.error === "empty" ? AGENT_NOTES_WORDS.empty : AGENT_NOTES_WORDS.tooLong(input.kind));
+  const text = `${agentNoteHeader(input.kind, input.approvedBy, input.approvalNote)}\n\n${read.body}`;
+  const pool = deps.getPool();
+  const id =
+    input.kind === "transcript"
+      ? await notesRepo.addConversationNote(pool, { ref, interviewId, authorUserId: viewerId, kind: "transcript", body: null, fileName: writeNoteFile(Buffer.from(text, "utf8"), ".txt"), originalName: AGENT_TRANSCRIPT_NAME, at: deps.now() })
+      : await notesRepo.addConversationNote(pool, { ref, interviewId, authorUserId: viewerId, kind: "text", body: text, fileName: null, originalName: null, at: deps.now() });
+  await recordEvent(pool, { kind: "application.note_by_agent", text: agentNoteAuditText(ref, at.interview.position, input.kind, input.approvedBy, input.approvalNote), actorUserId: viewerId, actorKind: "agent", entityType: "open_proposal", entityRef: ref, audience: "admin" });
+  await tellNotesAdded(deps, ref, at.interview, viewerId, id);
+  return { ok: true, id };
+}
+
+/**
+ * AN APPLICATION'S CONVERSATIONS, AS A PERSON'S OWN AGENT READS THEM (shared/agentNotes.ts): only those the person may
+ * read, each one's role, state, dates and how many notes it holds, and whether notes can be added now. Never a note's
+ * words, an answer, a score or an address. Null for anybody who may read none of them, the applicant and a person who
+ * stepped out included: the same 404 as a stranger.
+ */
+export async function conversationsForAgent(deps: ReviewDeps, ref: string, viewerId: string): Promise<AgentConversations | null> {
+  if (kindOfRef(ref) !== "open") return null;
+  const pool = deps.getPool();
+  if (!(await proposals.readOpenProposal(pool, ref))) return null;
+  const s = await standingOf(deps, ref, viewerId);
+  if (s.isApplicant || s.recused) return null;
+  const readable = (await review.interviewsOf(pool, ref)).filter((i) => readsConversation(s, i.roleId));
+  if (!readable.length) return null;
+  const decided = (await review.stepsOf(pool, ref)).some((x) => x.kind === "decided");
+  const counts = new Map<number, number>();
+  for (const n of await notesRepo.conversationNotesOf(pool, ref)) counts.set(n.interviewId, (counts.get(n.interviewId) ?? 0) + 1);
+  const names = await review.roleNamesById(pool, Array.from(new Set(readable.map((i) => i.roleId))));
+  const name = (await proposals.readOpenProposal(pool, ref))?.name ?? null;
+  const iso = (d: Date | null) => (d ? d.toISOString() : null);
+  return {
+    ref,
+    first: name ? (name.trim().split(/\s+/)[0] || null) : null,
+    conversations: readable
+      .sort((a, b) => a.position - b.position)
+      .map((i) => ({ id: i.id, position: i.position, role: names.get(i.roleId) ?? null, final: i.final, state: i.state, bookedAt: iso(i.bookedAt), heldAt: iso(i.heldAt), notes: counts.get(i.id) ?? 0, mayAddNotes: !decided && i.state !== "waiting" })),
+  };
 }
 
 /** The author takes their note or file off. */
