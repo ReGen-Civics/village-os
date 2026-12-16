@@ -39,6 +39,7 @@ const FULL: { [K in keyof Required<OpenProposalBody> | keyof StoredOnly]: unknow
   photo: { id: "ph-0123456789abcdef", kind: "webp", size: 10, sha256: "a".repeat(64) },
   socials: ["https://social.example.test/ana"],
   facesDeclined: { photo: "2099-01-05T00:00:00.000Z" },
+  photoToProfile: "2099-01-06T00:00:00.000Z",
   references: [{ name: "Ref Person", contact: "ref@example.test", how: "neighbour" }],
   backgroundCheck: { consent: true },
   about: { based: "Up the road", languages: "English", story: "My story." },
@@ -57,7 +58,7 @@ const FULL: { [K in keyof Required<OpenProposalBody> | keyof StoredOnly]: unknow
   edits: [{ at: "2099-01-03T00:00:00.000Z", by: "applicant", changes: [{ key: "why", before: "An earlier answer of mine." }] }],
 };
 
-const PERSONAL_WORDS = ["Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666", "ph-0123456789abcdef", "2099-01-05", "Kept wells eleven", "An earlier answer"];
+const PERSONAL_WORDS = ["Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666", "ph-0123456789abcdef", "2099-01-05", "Kept wells eleven", "An earlier answer", "2099-01-06"];
 
 describe("anonymising an open proposal", () => {
   it("names every field of the body as removed or kept, and none as both", () => {
