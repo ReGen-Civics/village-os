@@ -147,6 +147,8 @@ export const OPEN_PAGES: readonly string[] = [
   // An applicant's own links: confirming an application, and its status.
   "/propose-a-role/confirm",
   "/application-status",
+  // A person named on a crowdpool offer confirming their address (K16): they may have no account.
+  "/crowdpool/holders/confirm",
   // The legal pages.
   "/privacy",
   "/terms",

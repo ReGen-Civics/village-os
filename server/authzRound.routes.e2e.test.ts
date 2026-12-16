@@ -847,6 +847,11 @@ describe.skipIf(!DB_CONFIGURED)("an admin route of a module that is off (R102)",
     ["GET", "/api/admin/products", "commerce"],
     ["POST", "/api/admin/products/purchases/p-none/confirm", "commerce"],
     ["GET", "/api/admin/crowdpool/status", "crowdpool"],
+    // The village's own campaign (crowdpool lane ENGINE): its steward and co-founder routes sit behind the same mounts.
+    ["POST", "/api/admin/crowdpool/campaigns", "crowdpool"],
+    ["POST", "/api/admin/crowdpool/campaigns/cp-none/accept-all", "crowdpool"],
+    ["GET", "/api/crowdpool/village/any-slug", "crowdpool"],
+    ["POST", "/api/crowdpool/offers/co-none/submit", "crowdpool"],
     ["GET", "/api/admin/network/peers", "network"],
     ["POST", "/api/admin/network/sync", "network"],
     ["POST", "/api/admin/exchange/reconcile", "exchange"],
@@ -856,5 +861,12 @@ describe.skipIf(!DB_CONFIGURED)("an admin route of a module that is off (R102)",
     expect(r.status, `${method} ${route}: ${r.text.slice(0, 200)}`).toBe(404);
     expect(r.json?.error).toBe("module_disabled");
     expect(r.json?.module).toBe(module);
+  });
+  it("the crowdpool holder's confirm link answers before the module gate, and still hides while the module is off", async () => {
+    // K16: a holder may have no account, so the link mounts BEFORE requireModule("crowdpool") (which answers 401 to
+    // anybody signed out at members) and reads the lifecycle itself. Its own 404, never the gate's, proves the order.
+    const r = await call("POST", "/api/crowdpool/holders/confirm", { token: "x".repeat(32) }, "");
+    expect(r.status, r.text).toBe(404);
+    expect(r.json?.error).toBe("not_found");
   });
 });

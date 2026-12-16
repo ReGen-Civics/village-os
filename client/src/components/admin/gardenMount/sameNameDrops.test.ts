@@ -16,6 +16,9 @@ import { viewsOf } from "./placeKit";
 const KNOWN: Record<string, string> = {
   // greenhouse/SeasonView.tsx: "Change the seasons" opens ?tab=season, loaded or not (SeasonView.door.test.tsx).
   "greenhouse:season": "greenhouse:seasons",
+  // store/CrowdpoolRoom.tsx: "Campaigns on the hub this village reads" opens ?tab=crowdpool-admin in every state, the
+  // module off and every read failed (CrowdpoolRoom.test.tsx, "the old Crowdpool page").
+  "store:crowdpool-admin": "store:crowdpool",
 };
 
 describe("rooms the row drops because a view carries their name", () => {

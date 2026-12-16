@@ -45,6 +45,7 @@
  * recognition and Amora is equity. Nothing here may ever quietly turn one into
  * the other, and no surface should let a member read one number as the other.
  */
+import { CROWDPOOL_TAG } from "../../shared/crowdpool/model";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { lostConcurrencyRace } from "../db/concurrency";
 import {
@@ -424,6 +425,26 @@ export const keys = {
    */
   reversal: (v: string, eventKey: string) => `reversal:${esc(v)}:${eventKey}`,
   voiceClaim: (v: string, claimRowId: string) => `voice-claim:${esc(v)}:${esc(claimRowId)}`,
+  /**
+   * The ONE posting a money-in record issues under (server/lib/moneyIn.ts).
+   * Fixed on the record when it is recorded, and the ledger finds the record
+   * by it: a posting with a money-in source under any other key is refused
+   * (`moneyInRefusal` in server/lib/ledger.ts). The record id is the
+   * occurrence, so a retry is the duplicate and never a second issue.
+   */
+  moneyIn: (v: string, recordId: string) => `money-in:${esc(v)}:${esc(recordId)}`,
+  /**
+   * One repayment of a reversed record's debt (coordinator ruling K17). `owedBefore`
+   * is the debt outstanding before this posting, which only ever falls, so each
+   * repayment of one record has its own key and a retry is the duplicate.
+   */
+  moneyInRepay: (v: string, recordId: string, owedBefore: number) => `money-in-repay:${esc(v)}:${esc(recordId)}:${esc(owedBefore)}`,
+  /**
+   * The ONE Voice posting a cash money-in record makes (crowdpool ruling R36), fixed
+   * on the record when it is recorded. The ledger binds the money-in Voice sources
+   * to this namespace both ways, as it binds the unit sources to `money-in:`.
+   */
+  moneyInVoice: (v: string, recordId: string) => `money-in-voice:${esc(v)}:${esc(recordId)}`,
   /** The intent an earned equity claim is dispatched under. Same row, same rule, its own prefix. */
   equityClaim: (v: string, claimRowId: string) => `equity-claim:${esc(v)}:${esc(claimRowId)}`,
   /**
@@ -3302,7 +3323,7 @@ export async function runSettlement(
   // The adopted application's terms ride along too: a seat held through one is
   // paid its Earned Equity and Credits by its End of Moon invoice (below).
   const [seats] = await pool.query<RowDataPacket[]>(
-    "SELECT a.`id`, a.`org_role_id`, a.`user_id`, r.`value_tokens`, sa.`id` AS `adopted_application_id`, sa.`settings_json` AS `application_terms` " +
+    "SELECT a.`id`, a.`org_role_id`, a.`user_id`, r.`value_tokens`, sa.`id` AS `adopted_application_id`, sa.`settings_json` AS `application_terms`, sa.`tag` AS `application_tag` " +
       "FROM `org_role_assignments` a " +
       "LEFT JOIN `org_roles` r ON r.`id` = a.`org_role_id` " +
       "LEFT JOIN `seat_applications` sa ON sa.`id` = a.`application_id` AND sa.`status` = 'adopted' " +
@@ -3370,8 +3391,10 @@ export async function runSettlement(
    * (`seatsOnCashRoles`). Every other token on the role's list is still paid
    * here, since the invoice pays none of it.
    */
+  // K5, one period, one posting (crowdpool): a seat held on a crowdpooling-tagged application is paid its Earned
+  // Equity by the crowdpool's own delivery postings and no Credits (S2), so this mint pays it neither.
   const byInvoice = (seat: RowDataPacket, token: string): boolean =>
-    INVOICE_PAID_TOKENS.has(token) && seat.adopted_application_id != null && termsPayByInvoice(seat.application_terms);
+    INVOICE_PAID_TOKENS.has(token) && seat.adopted_application_id != null && (seat.application_tag === CROWDPOOL_TAG || termsPayByInvoice(seat.application_terms));
   const paid = new Set<string>();
   for (const { seat, quote } of quoted) {
     const userId = String(seat.user_id);

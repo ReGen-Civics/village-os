@@ -253,6 +253,12 @@ export interface ApplyOptions {
    * whole application rolls back with it.
    */
   alsoWrite?: (conn: PoolConnection, applicationId: string) => Promise<void>;
+  /**
+   * False: nobody aligns on the candidate's behalf, because they were not shown these words (the crowdpool's renewal
+   * opened by the season turn, or a confirm that did not show them; server/lib/crowdpoolRoles.ts). They align from the
+   * application's page, as a person whose open proposal was adopted does. Absent: the candidate aligns, as always.
+   */
+  candidateAligns?: boolean;
 }
 
 export type ApplyDoor = (user: any, body: unknown, opts?: ApplyOptions) => Promise<DoorAnswer>;
@@ -792,7 +798,7 @@ export function register(app: Express, deps: Deps): void {
      * without a lock; `writeApplicationOn` asks again under it (red team G6).
      */
     const writeAll = async (conn: PoolConnection, status: "awaiting-holder" | "voting") => {
-      await writeApplicationOn(conn, made.app, status, { candidateAligns: true });
+      await writeApplicationOn(conn, made.app, status, { candidateAligns: opts.candidateAligns !== false });
       // A proposal stamps itself submitted in the same transaction, so the two never disagree.
       if (opts.alsoWrite) await opts.alsoWrite(conn, id);
     };

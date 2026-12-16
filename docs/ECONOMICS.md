@@ -876,6 +876,107 @@ member holds on Base, read from the `onchain_balances` cache and never dialled.
 Gratitude appears there as giving left and thanks received, with no price and no
 claim. A token shows a money figure only when the exchange posted one.
 
+### Money in issues the same equity token, and says how it was got (R18, 12 Dec 2026)
+
+Rye, 2026-12-12: "Invested equity and earned equity both give the same Amora tokens in
+Amora, right? They should just have this behind the scenes distinction for how they got
+it." So there is **no second equity token**. Cash and goods a person brings are a
+`money_in` record (`server/lib/moneyIn.ts`), and the units it issues are `earned-equity`
+out of `sys:equity-mint`, the token and faucet the role and quest rules pay. How the
+units were got is the ledger row's `source`, exactly as work Voice and money Voice share
+`village-voice` and differ only by source:
+
+| How it was got | Ledger `source` | Key |
+|---|---|---|
+| The investor path (cash or goods) | `investment` | `money-in:<village>:<record>` |
+| A co-founder's crowdpool cash | `crowdpool_cash` | the same |
+| A co-founder's crowdpool goods | `crowdpool_goods` | the same |
+| Work (roles, quests, a crowdpool delivery) | `role_cycle`, `quest_consent`, `crowdpool_delivery`, ... | the rule's own |
+
+`equityProvenance` reads it back per member, net of reversals, over the same three
+statements `workEarnedVoice` uses. One balance means the lease check, the exit sweep, the
+claim lane above and the closing distribution need no second token to add up.
+
+**A record issues once, and only after two people said yes.** It is recorded once per
+receipt (`<channel>:<receipt>`, UNIQUE), the person confirms that exact record by its
+fingerprint (voice-from-money E1), and a holder of the sign-off power who is neither the
+person nor, while another holder exists, the recorder signs it off (E2). Then it issues
+under the one posting key fixed when it was recorded. The recorder may sign only when no
+other holder can, and then the record waits a seven-day member notice that a village vote
+can stop (`in_notice`, investor path R2; coordinator ruling K6). **The ledger checks this
+again itself** (`moneyInRefusal` in `server/lib/ledger.ts`): a posting carrying a money-in
+source must be keyed in the `money-in:` namespace, anything keyed there must carry one,
+and the record it names must be `signed_off`, pay its own person exactly the units its
+issue wrote in its own token under its own door's source, out of a faucet, with no hold
+standing at that moment. A money-in source is never a pair leg.
+
+**Nothing is lost to rounding (the carry).** Money in keeps no arithmetic of its own: its
+units and its carry are the crowdpool contract's (`tokenUnitsFor`, `tokensWithCarry`;
+coordinator ruling K22), so a delivery and the record it becomes agree to the unit. A
+person's carry is one row per token, currency, exact rate (`carryRateKey`) and campaign
+(`money_in_carry`; K23: the campaign is the id in a `campaign:<id>` earmark, empty outside a
+campaign, so it is FLOW's carry for that campaign one to one) holding the value paid in and
+the units issued against it, and each issue
+posts the floor of all the value at that rate less what already issued. So 84 monthly
+instalments of 2,380.95 issue 199,999 units, the floor of the total; seven receipts of 3.00
+at 5/7 issue 15; and an instalment worth less than a unit is accepted and carried. A
+fraction never pools across rates, currencies or campaigns, so for crowdpool cash a
+campaign's owed units equal what money in issues for it. A reversal takes its record's value and
+units back off its carry.
+
+**Cash for a campaign waits on the legal switch (R35).** While `crowdpool.cash_tokens_on` is
+off, cash given toward a crowdpool campaign waits `held`, whichever kind it was recorded
+under, read when it would issue and again by the ledger; when the switch goes on it issues
+once, dated on the record to the day it arrived (R24; the ledger row's own time is the
+moment of issue, K8). A record that has not issued can always end (declined, disowned,
+reversed), so bounced cash never mints. Earmarks and receipts are stored in one spelling
+each.
+
+**Cash earns Voice, at a village's own percent (R36).** When a cash record's units issue,
+it earns `voice.cash_pct` (default 10, II.18's "investment and dues 1/10") of the village
+model's `voicePerUnit` on its value in the village's Voice currency. Every cash record
+freezes that currency when it is recorded (coordinator ruling K25): the saved model's, else
+the one Make This Yours sets, and with neither, cash is refused; the site's default never
+stands in. Its value is its own amount, or, for cash in another currency, the value the record
+names (`voiceBasisMinor`, the bank's credit or the day's rate; question X6), which must sit
+within 10% of the reference rate dated on or before the day the cash arrived and no more
+than seven days earlier, refused with none, so no named value can multiply the cash. When a
+model is saved, its `voicePerUnit` and the cash percent are frozen into the record too, and a
+later model never re-prices it. Cash recorded before any model waits (#995) for the first
+model in its own currency; if that model counts in another, two stewards restate the value
+in it under the same band and window (`restateMoneyInVoiceBasis`), and the record keeps both.
+Goods and other help earn none (S3).
+It posts once under the record's own Voice key (`money-in-voice:`), as `investment_voice`
+or `crowdpool_cash_voice`, both MONEY sources, so the per-source cash cap reads them and a
+work-only count never does; the ledger binds them to that namespace the way it binds the
+unit sources. **Only a member who has signed earns it (II.18).** `hasSignedMembership`
+(`server/lib/membershipSigned.ts`) asks for a current, in-force alignment on the member's
+own membership letter; for anyone else the Voice waits `held` at the amount it earned, and
+`issuePendingMoneyIn` issues it once they sign. A reversal takes issued Voice back and
+cancels Voice still waiting. A crowdpool role period (`crowdpool_role`) is work, on the
+work Voice list (K5).
+
+**Units a lease backs are locked (R19).** `lockUnits` holds N units of a member's token in
+place under a reference (`lease:<id>`, stored in one spelling), naming the money-in records
+that back it, and the unit-lock law in `postTransfer` and `postTransferPair` refuses any
+debit of a non-faucet account that would leave it holding less than its standing locks: a
+claim to the bridge, a redemption hold, a send, an exit sweep, a payment reversal. The
+units stay the member's, in every balance and every right. The one debit that may cut into
+a lock is the reversal of a record that lock names (the money never arrived): it releases
+that lock in the same transaction, and money in tells the lease's owner so the lease is
+marked short (`setLeaseShortListener`). Reversing any OTHER record takes back only what is
+free above the locks it does not back (`money_in_repay`), and the rest stands on the record as
+`debt_units`, the locks standing; units that later land above the locks pay it down
+(coordinator ruling K17). The person sees the debt on their own records and a steward sees
+every one (`moneyInDebts`). At an exit the leaver's locks release first, because their
+leases end with them; K17's pay-down then takes their debts back from the units that freed,
+and only then does the sweep split what is left (coordinator ruling K24). A debt still owed
+never stops the exit: it stays on its record, which stewards see, until two stewards write it
+off together with a note (`writeOffMoneyInDebt`); the record keeps the units, both names, the
+note and the moment.
+A lock that somehow stands at the sweep is left out of the split and counted as kept.
+`releaseUnits` ends a lock; the row stays as the record.
+
 ### Caps on what a ballot counts, by source, and resting Voice (0407)
 
 A village weighing votes by a token can cap how much of one member's balance a
@@ -4667,13 +4768,12 @@ mechanics from a read path**:
    still theirs to state, and this side now draws the meter against what was
    wanted and says out loud when more arrived than that.
 
-**One more thing belongs on the seam, because it is where the boundary would
-move.** The commitments module (D7, designed in
-`docs/modules/crowdpool-dashboard.md`) is the deferred piece that would WRITE:
-post-campaign pledge tracking, fulfillment fanning out into the library and
-quests, pledge linking by email. **That module does not exist in this build.** If
-it is built, the flat answer at the top of this section stops being flat, and
-this section is where the new answer goes.
+**One more thing belongs on the seam, because it is where the boundary moved.**
+The commitments module (D7) was never built: the crowdpool program (12 Dec 2026)
+replaced it with the village's OWN campaign in the same module, which WRITES
+offers and their schedules and issues tokens on delivery, never on pledge
+(`docs/modules/crowdpool.md`). The hub bridge this section describes is still
+read-only; the village campaign's token routes are in `shared/crowdpool/tokens.ts`.
 
 One presentation decision is worth stating because it looks like an omission and
 is not. Each need's `capitalType` IS used here: it tints the need's tile and is

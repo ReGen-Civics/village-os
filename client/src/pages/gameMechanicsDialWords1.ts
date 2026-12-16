@@ -95,6 +95,14 @@ export const DIAL_WORDS_1: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Ventures can redeem their credits", context: "game variable ledger.org_redemption_open, label" }),
     description: msg({ message: "When on, the people seated in a venture's role can ask to turn credits the venture holds into money. The credits are held at once, the Treasury pays the venture outside the platform and then confirms with the payment's reference, and only then are the credits destroyed. Nobody who runs the venture can confirm its redemption. Leave this off until your legal review says the village may pay out. Turning it off stops new requests; anything already waiting can still be confirmed, refused or cancelled.", context: "game variable ledger.org_redemption_open, description" }),
   },
+  "crowdpool.cash_tokens_on": {
+    label: msg({ message: "Cash brought to the crowdpool earns its tokens", context: "game variable crowdpool.cash_tokens_on, label" }),
+    description: msg({ message: "Off, cash a co-founder brings is recorded on the day it arrives, and the tokens it earns are counted from that day and held as owed. On, every held amount is issued, each dated to the day its cash arrived, and new cash earns as it arrives. Leave this off until your legal review says cash may earn the village's tokens. Roles and other help earn on delivery either way.", context: "game variable crowdpool.cash_tokens_on, description" }),
+  },
+  "crowdpool.part_value_cap_whole": {
+    label: msg({ message: "Raise the most one crowdpool part may be worth", context: "game variable crowdpool.part_value_cap_whole, label" }),
+    description: msg({ message: "No single part of a co-founder's offer may be worth more than ten times the campaign's largest place minimum, in the campaign's own currency. Set a higher figure here, in whole units, to let an unusual offer through. A figure at or below that ceiling changes nothing, so the ceiling can be raised and never lowered. Leave it blank to keep ten times the largest place minimum. Stewards cannot change it.", context: "game variable crowdpool.part_value_cap_whole, description" }),
+  },
   "ledger.org_redemption_moon_cap": {
     label: msg({ message: "Most credits ventures may redeem per cycle", context: "game variable ledger.org_redemption_moon_cap, label" }),
     description: msg({ message: "Counted across every venture together, in whole credits, for each cycle: requests still waiting and confirmed ones count, refused and cancelled ones give their credits back and count for nothing. The count starts again at the new cycle. 0 means zero: no venture redeems anything. Start low while the village tries this out, and let whoever holds the village's legal and financial structure set the real number.", context: "game variable ledger.org_redemption_moon_cap, description" }),

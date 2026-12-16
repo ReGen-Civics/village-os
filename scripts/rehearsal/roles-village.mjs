@@ -194,7 +194,10 @@ export async function seedFromSnapshot({ base, dbUrl, snap, log: say = log }) {
   circles.forEach((c) => visit(c));
   for (const c of order) {
     const parent = c.parentCircleId ?? c.parentId ?? null;
-    await must(`circle ${c.name}`, call("POST", "/api/admin/circles", { id: c.id, name: c.name, ...(parent ? { parentCircleId: parent } : {}) }, F));
+    // A circle's purpose changes only by consent once it exists (server/routes/circles.ts, purpose_by_consent), so it
+    // is laid at creation; the PUT below then sends the same purpose back, which is no change.
+    const purpose = typeof c.purpose === "string" && c.purpose ? { purpose: c.purpose } : {};
+    await must(`circle ${c.name}`, call("POST", "/api/admin/circles", { id: c.id, name: c.name, ...purpose, ...(parent ? { parentCircleId: parent } : {}) }, F));
     const extra = {};
     for (const k of ["purpose", "domain", "description", "aim"]) if (typeof c[k] === "string" && c[k]) extra[k] = c[k];
     if (Object.keys(extra).length) await must(`circle words ${c.name}`, call("PUT", `/api/admin/circles/${encodeURIComponent(c.id)}`, { name: c.name, ...extra }, F));

@@ -1,0 +1,76 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: crowdpool steward notices (lane FLOW), 12 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "A delivery in {title} is behind"
+msgstr "Una entrega de {title} está atrasada"
+
+# needs-native-review: crowdpool steward notices (lane FLOW), 12 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, body"
+msgid "The {unit} was due on {dueOn}. Talk it through with the person; nothing about their offer changes on its own."
+msgstr "La entrega ({unit}) vencía el {dueOn}. Convérselo con la persona; nada de su oferta cambia por sí solo."
+
+# needs-native-review: crowdpool steward notices (lane FLOW), 12 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, body"
+msgid "A delivery was due on {dueOn}. Talk it through with the person; nothing about their offer changes on its own."
+msgstr "Una entrega vencía el {dueOn}. Convérselo con la persona; nada de su oferta cambia por sí solo."
+
+# needs-native-review: crowdpool steward notices (lane FLOW), 12 Dec 2026; "arriendo" for a lot's lease has no earlier use
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "A lot's lease is short"
+msgstr "Al arriendo de un lote le faltan unidades"
+
+# needs-native-review: crowdpool steward notices (lane FLOW), 12 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, body"
+msgid "{reason} The lease no longer counts as held until its units are met again."
+msgstr "{reason} El arriendo deja de contar como vigente hasta que vuelva a reunir sus unidades."
+
+# needs-native-review: crowdpool steward notices (lane FLOW), 12 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, body"
+msgid "The record that backed this lease was reversed. The lease no longer counts as held until its units are met again."
+msgstr "Se revirtió el registro que respaldaba este arriendo. El arriendo deja de contar como vigente hasta que vuelva a reunir sus unidades."
+
+# needs-native-review: crowdpool steward notices (lane FLOW), 12 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "A place came free in {title}"
+msgstr "Se liberó un lugar en {title}"
+
+# needs-native-review: crowdpool steward notices (lane FLOW), 12 Dec 2026; "la sala del fondo colectivo" for the Crowdpool room
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, body"
+msgid "The person did not confirm in time. The next offer on the waitlist can be offered the place from the Crowdpool room."
+msgstr "La persona no confirmó a tiempo. Desde la sala del fondo colectivo se puede ofrecer el lugar a la siguiente oferta de la lista de espera."
+
+# needs-native-review: crowdpool steward notices (lane FLOW), 12 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "This week in {title}"
+msgstr "Esta semana en {title}"
+
+# needs-native-review: crowdpool steward notices for a TEST campaign (lane FLOW, K46), 15 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "TEST: A delivery in {title} is behind"
+msgstr "PRUEBA: Una entrega de {title} está atrasada"
+
+# needs-native-review: crowdpool steward notices for a TEST campaign (lane FLOW, K46), 15 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "TEST: A place came free in {title}"
+msgstr "PRUEBA: Se liberó un lugar en {title}"
+
+# needs-native-review: crowdpool steward notices for a TEST campaign (lane FLOW, K46), 15 Dec 2026
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "TEST: This week in {title}"
+msgstr "PRUEBA: Esta semana en {title}"

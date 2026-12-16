@@ -137,7 +137,10 @@ describe("every route that can move value has a place, and a new one cannot arri
   it("closes the six now, as Rye ruled (28 Nov 2026), and a ballot's vote, and names nothing else", () => {
     // The vote was found in composition with train 150: voting is a person's own act, and no ruling lets an agent vote.
     // Thanks for fixes (4 Dec 2026) was born closed: it exists only to move value, by a person's press.
-    expect([...CLOSED_NOW].sort()).toEqual([...FOUND_ON_28_NOV, "POST /api/governance/ballots/:id/vote", "POST /api/admin/fix-thanks/send"].sort());
+    // The crowdpool's second key closed with its sibling keys once money_in was wired into FLOW's seam (composition, 12 Dec 2026).
+    // Money in's reverse (lane ECON, 13 Dec 2026) was born closed: it claws units back, by a steward's press.
+    // E1, the person's own yes (K30 b, 13 Dec 2026), closed under every setting like a vote.
+    expect([...CLOSED_NOW].sort()).toEqual([...FOUND_ON_28_NOV, "POST /api/governance/ballots/:id/vote", "POST /api/admin/fix-thanks/send", "POST /api/admin/crowdpool/deliveries/:id/confirm", "POST /api/admin/crowdpool/deliveries/:id/issue", "POST /api/admin/crowdpool/deliveries/:id/second-key", "POST /api/admin/crowdpool/money-in/:id/reverse", "POST /api/crowdpool/deliveries/:id/yes"].sort());
     expect(valueRoutesNamed()).toEqual([...CLOSED_NOW].sort());
   });
 });

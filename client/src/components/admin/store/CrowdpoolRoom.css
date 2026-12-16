@@ -1,0 +1,6 @@
+/*
+ * The Crowdpool room's one rule of its own: its row of parts wraps. The kit's rooms row scrolls sideways, which is
+ * right for a place's rooms and hid two of the room's eight parts on a desktop with no sign they were there.
+ * Loaded with the room only, so no member page carries it.
+ */
+.cp-parts .kit-rooms-line { flex-wrap: wrap; overflow-x: visible; }
