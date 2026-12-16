@@ -96,6 +96,7 @@ import { announceReview, beginReview, reviewFirstOn, type ReviewDeps, type Revie
 import { agentRoleNamesInCircles, stampStep } from "../repos/applicationReview";
 import * as review from "../repos/applicationReview";
 import { REVIEW_WORDS } from "../../shared/applicationReview";
+import { openProposalTagOf, tagApplication } from "../repos/crowdpoolRoles";
 
 type Db = Pool | PoolConnection;
 
@@ -623,11 +624,14 @@ export async function placeOnRoles(
   // application, with its own commitment, price and split. Every one is prepared before any is written, and all are
   // written in one transaction, so a role that cannot be placed leaves none placed.
   const parts = agreementParts(p.proposal.body);
+  // A role offered through the crowdpool (R3, server/lib/crowdpoolRoles.ts): its application carries the same tag, and no
+  // cash price, since its value is the co-founder's contribution and earns through the crowdpool (S2).
+  const crowdpool = await openProposalTagOf(pool, p.proposal.id);
   const prepared: Array<Extract<Awaited<ReturnType<typeof prepareApplication>>, { ok: true }>> = [];
   for (const part of parts) {
     // What was agreed is what is signed (audit B2): the offer, the latest revision, their answers and the commitment.
     const agreed = await agreedOf(pool, p.proposal, parts.length > 1 ? part : undefined);
-    const price = await contractPriceFor(pool, p.proposal, agreed, parts.length > 1 ? part : undefined);
+    const price = crowdpool ? null : await contractPriceFor(pool, p.proposal, agreed, parts.length > 1 ? part : undefined);
     const only = parts.length > 1 ? part.roleIds : undefined;
     // The goals are the proposal's and count for every role (the lead, 18 Nov 2026): an agreement whose role has none
     // of its own carries them all, as its own role's. A card written with goals under each role keeps each role's own.
@@ -680,6 +684,7 @@ export async function placeOnRoles(
     await inApplicationTransaction(pool, async (conn) => {
       for (const made of prepared) {
         await writeApplicationOn(conn, made.app, "awaiting-holder", { candidateAligns: false });
+        if (crowdpool?.terms) await tagApplication(conn, made.app.row.id, crowdpool.terms);
         // The deciders' stamps ride onto the application made for those roles (the lead, 20 Nov 2026): a choice to go
         // above a role's limit, and the deliverables a saved split gives this person.
         const roles = new Set(made.app.row.seatIds);

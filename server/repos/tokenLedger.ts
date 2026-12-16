@@ -243,6 +243,18 @@ export async function ledgerAccountRows(conn: Pool | PoolConnection, id: string)
   return rows;
 }
 
+/**
+ * A member's account row (`mem:<user>`), made when absent: `INSERT IGNORE`, so a second maker finds the first one's
+ * row. The same statement `postTransferOn` (server/lib/ledger.ts) runs on its own connection; `ensureMemberAccount`
+ * runs it on the pool, before a transaction locks the account (ADV round 3, F3).
+ */
+export async function insertMemberLedgerAccount(db: Pool | PoolConnection, acct: string): Promise<void> {
+  await db.query(
+    "INSERT IGNORE INTO ledger_accounts (id, kind, user_id, label, faucet) VALUES (?,?,?,?,0)",
+    [acct, "member", acct.slice(4), acct.slice(4)],
+  );
+}
+
 /** Funded and returned per source_ref since an instant, for refs matching `refPattern`. */
 export async function circleFundingRows(conn: Pool | PoolConnection, faucet: string, tokenSlug: string, since: Date, refPattern: string): Promise<RowDataPacket[]> {
   const [rows] = await conn.query<RowDataPacket[]>(
@@ -520,4 +532,17 @@ export async function accountsReceivedFromVillage(
   );
   for (const r of rows) paid.add(String(r.to_account));
   return paid;
+}
+
+/**
+ * Which of these keys the ledger holds a posting under (K46: whether a money-in record ever touched it). One plain
+ * read by the unique key, so no gap lock; the caller already holds the records whose postings these keys would be.
+ */
+export async function ledgerKeysAmong(db: Pool | PoolConnection, keys: readonly string[]): Promise<string[]> {
+  if (keys.length === 0) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT DISTINCT idempotency_key FROM token_ledger WHERE idempotency_key IN (${keys.map(() => "?").join(",")})`,
+    [...keys],
+  );
+  return rows.map((r) => String(r.idempotency_key));
 }

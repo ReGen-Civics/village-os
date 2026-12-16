@@ -1,0 +1,19 @@
+# needs-native-review: the crowdpool dials (lane ENGINE, integration gap wave), 13 Dec 2026
+msgctxt "game variable crowdpool.cash_tokens_on, label"
+msgid "Cash brought to the crowdpool earns its tokens"
+msgstr "El efectivo aportado al fondo colectivo gana sus tokens"
+
+# needs-native-review: the crowdpool dials (lane ENGINE, integration gap wave), 13 Dec 2026
+msgctxt "game variable crowdpool.cash_tokens_on, description"
+msgid "Off, cash a co-founder brings is recorded on the day it arrives, and the tokens it earns are counted from that day and held as owed. On, every held amount is issued, each dated to the day its cash arrived, and new cash earns as it arrives. Leave this off until your legal review says cash may earn the village's tokens. Roles and other help earn on delivery either way."
+msgstr "Apagado, el efectivo que aporta un cofundador se registra el día en que llega, y los tokens que gana se cuentan desde ese día y quedan retenidos como pendientes. Encendido, se emite cada monto retenido, cada uno con la fecha del día en que llegó su efectivo, y el efectivo nuevo gana al llegar. Déjelo apagado hasta que su revisión legal diga que el efectivo puede ganar los tokens de la aldea. Los roles y otras ayudas ganan al entregarse en cualquier caso."
+
+# needs-native-review: the crowdpool dials (lane ENGINE, integration gap wave), 13 Dec 2026
+msgctxt "game variable crowdpool.part_value_cap_whole, label"
+msgid "Raise the most one crowdpool part may be worth"
+msgstr "Subir lo máximo que puede valer una parte del fondo colectivo"
+
+# needs-native-review: the crowdpool dials (lane ENGINE, integration gap wave), 13 Dec 2026
+msgctxt "game variable crowdpool.part_value_cap_whole, description"
+msgid "No single part of a co-founder's offer may be worth more than ten times the campaign's largest place minimum, in the campaign's own currency. Set a higher figure here, in whole units, to let an unusual offer through. A figure at or below that ceiling changes nothing, so the ceiling can be raised and never lowered. Leave it blank to keep ten times the largest place minimum. Stewards cannot change it."
+msgstr "Ninguna parte de la oferta de un cofundador puede valer más de diez veces el mínimo de lugar más alto de la campaña, en la moneda de la propia campaña. Ponga aquí una cifra mayor, en unidades enteras, para dejar pasar una oferta poco común. Una cifra igual o menor que ese tope no cambia nada, así que el tope se puede subir y nunca bajar. Déjelo en blanco para mantener diez veces el mínimo de lugar más alto. Los custodios no pueden cambiarlo."

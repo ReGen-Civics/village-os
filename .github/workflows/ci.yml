@@ -648,6 +648,19 @@ jobs:
         # self-test runs with the others.
         run: node scripts/check-server-dates.mjs
 
+      - name: Crowdpool source holds no hidden character
+        if: ${{ env.VERSION_ONLY != 'true' }}
+        # The crowdpool name rule (K28) refuses text a viewer cannot see, and
+        # the same class typed into source is worse: an identifier made of a
+        # Hangul filler is a variable nobody can read, a blank in a string is
+        # data nobody reviews. ADV planted both against contract v1.2.9 and the
+        # contract's own sourceText test let them through. This refuses
+        # controls other than tab, LF and CR, format and default-ignorable
+        # characters, the characters that draw nothing, and every space but
+        # the plain one, in each crowdpool or money-in file. Watched RED before
+        # wiring on ADV's planted file; its self-test runs with the others.
+        run: node scripts/check-crowdpool-source.mjs
+
       - name: Dash guard
         if: ${{ env.VERSION_ONLY != 'true' }}
         # A hyphen standing in for a dash. check-voice structurally cannot see
@@ -1449,9 +1462,15 @@ jobs:
           # retired (scripts/admin-shell-step-down.json; review 12 Dec 2026). The
           # total is the two added, Rye's approved interim raise from 8000.
           # docs/DIST_SPLIT.md has the measurement and the formula.
-          MAX_MEMBER_DIST_KB: 7777
+          # Rye, 2026-12-12: 'Raise it.' The crowdpool module's members' pages (R41). Measured on
+          # main ff7baae9 with the crowdpool member and room branches merged: members 7796 against
+          # main's own 7688, so the module costs 108; the members' ceiling rises by that plus the
+          # 12 KB margin, 120, and the total by the same, so it stays the two added. Admin-only is
+          # unchanged (2128 measured with the room). The pages are lazy: MAX_MAIN_JS_KB and
+          # MAX_BOOT_JS_KB above do not move.
+          MAX_MEMBER_DIST_KB: 7897
           MAX_ADMIN_DIST_KB: 2222
-          MAX_TOTAL_DIST_KB: 9999
+          MAX_TOTAL_DIST_KB: 10119
           MAX_SINGLE_IMAGE_KB: 400
         run: |
           echo "## Bundle sizes" >> "$GITHUB_STEP_SUMMARY"

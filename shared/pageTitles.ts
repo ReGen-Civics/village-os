@@ -101,6 +101,10 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   // page, so the pair costs two lines and no route can fall through them.
   "/campaigns": "Crowd pooling",
   "/campaign": "Crowdpool",
+  // The village's own crowdpooling (lane MEMBER): one line names the list, the campaign, the builder and the status
+  // pages by longest prefix; a person named on an offer confirms their address from their own letter.
+  "/crowdpool": "Crowd pooling",
+  "/crowdpool/holders/confirm": "Confirm your address",
   // One line covers the shelf and every place, by the same longest-prefix
   // rule the module library uses above.
   "/places": "Places",

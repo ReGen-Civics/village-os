@@ -96,6 +96,44 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
     why: "The call is one of the three acts in ENDING_ACTS, which write an ending and what the other parties hear (server/lib/alignmentEndings.ts).",
     onlyCalls: ["giveNotice", "askToEnd", "takeBack"],
   },
+  // The crowdpool's delivery routes (lane FLOW, K15), read at composition (wt/crowdpool-integration, 12 Dec 2026). Each
+  // handler builds deliveryDeps, whose `moneyIn` (server/routes/crowdpoolDeliveries.ts:147) is an injected hook the scan cannot follow; server/index.ts
+  // wires it to `moneyInSeamFrom` over ECON's money_in. Before that wiring the hook was `() => null` and the scan decided
+  // all four by itself.
+  {
+    route: "POST /api/admin/crowdpool/deliveries/:id/second-key",
+    moves: true,
+    at: "server/lib/crowdpoolDelivery.ts:951",
+    why: "The second key is money_in's own sign-off (E2): signOffDelivery calls the seam's signOff, which is ECON's signOffMoneyIn, and that issues the record's units at once unless a hold stands (server/lib/moneyIn.ts). Pressed again on a record signed off and not issued, the seam's issue (ECON's issueMoneyIn) issues it (fix wave 4, F3).",
+  },
+  {
+    route: "POST /api/crowdpool/deliveries/:id/yes",
+    moves: true,
+    at: "server/lib/crowdpoolDelivery.ts:1024",
+    why: "The person's own yes (E1, K30 b): personSaysYes calls the seam's personYes, which is ECON's confirmMoneyIn. It posts nothing itself, but it is the person's consent that lets their record's units issue at the second key, so it counts as moving value and is never an agent's act (the coordinator, 13 Dec 2026).",
+  },
+  {
+    route: "POST /api/crowdpool/deliveries/:id/said",
+    moves: false,
+    at: "server/lib/crowdpoolDelivery.ts:1036",
+    why: "\"I've delivered this\" (L14): saySaidDelivered stamps the delivery said and never uses the money_in seam; building the seam calls nothing.",
+    onlyCalls: ["moneyInSeamFrom"],
+  },
+  {
+    route: "POST /api/admin/crowdpool/deliveries/:id/pause",
+    moves: false,
+    at: "server/lib/crowdpoolDelivery.ts:1190",
+    why: "Pausing or resuming a delivery's chase: setDeliveryPaused writes the pause and never uses the money_in seam; building the seam calls nothing.",
+    onlyCalls: ["moneyInSeamFrom"],
+  },
+  // Money in's steward doors (lane ECON, 13 Dec 2026): each handler calls money_in through a seam object a test can stand
+  // in for (server/routes/crowdpoolMoneyIn.ts MONEY_IN_SEAM), which the scan cannot follow. A person read them.
+  {
+    route: "POST /api/admin/crowdpool/money-in/:id/reverse",
+    moves: true,
+    at: "server/routes/crowdpoolMoneyIn.ts:215",
+    why: "The seam's reverseMoneyIn (server/lib/moneyIn.ts) claws an issued record's units back through economy.reverse, so the route moves value.",
+  },
 ];
 
 /** A route that moves value on one branch and that a dated ruling opened to an agent. */
@@ -173,6 +211,21 @@ export const CLOSED_NOW: readonly string[] = [
   // exists only to move value. Rye: "1. Only send tokens when confirmed, token sending is in the store". A person's
   // press, holding the mint power; born closed to every agent setting.
   "POST /api/admin/fix-thanks/send",
+  // The crowdpool's delivery keys (lane FLOW, K15, 12 Dec 2026): a steward's confirm posts a role period or other
+  // help as Earned Equity, and the issue press settles what a confirmed delivery still owes. A person's press behind
+  // crowdpool.manage, never the person the delivery pays; born closed to every agent setting.
+  "POST /api/admin/crowdpool/deliveries/:id/confirm",
+  "POST /api/admin/crowdpool/deliveries/:id/issue",
+  // The second key on crowdpool cash and goods, which is money_in's sign-off and issues the record's units (composition,
+  // 12 Dec 2026, once money_in was wired into FLOW's seam). Closed like its sibling keys: a steward's press, never an agent's.
+  "POST /api/admin/crowdpool/deliveries/:id/second-key",
+  // Money in's reverse (lane ECON, K17, 13 Dec 2026): taking back money that never arrived claws its units back,
+  // or records what was spent as a debt. A steward's press behind crowdpool.manage and the cash key, never on their own
+  // record; born closed to every agent setting, like the crowdpool's delivery keys.
+  "POST /api/admin/crowdpool/money-in/:id/reverse",
+  // E1, the person's own yes to a money_in record (K30 b, the coordinator, 13 Dec 2026): it is never given by an agent
+  // acting for them, like a vote. Closed under every setting.
+  "POST /api/crowdpool/deliveries/:id/yes",
 ];
 
 /**

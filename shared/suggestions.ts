@@ -90,6 +90,7 @@ export const SUGGESTION_ROUTE: Record<Capability, SuggestionRoute> = {
   "role.pay": "holders",
   "token.mint": "holders",
   "pot.steward": "holders",
+  "crowdpool.manage": "holders",
   "place.tend": "holders",
   "place.permit": "holders",
   "hiddenmap.keep": "holders",

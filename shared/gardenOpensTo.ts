@@ -30,4 +30,8 @@ export const PLACE_OPENS_TO: Partial<Record<AdminPlace, PlaceOpening>> = {
   // which answers each person only the rows they may decide, which may be none; then Today offers the way to ask for a
   // power or a role. The six powers stay named for the record of Q12; `everyone` is what opens it.
   fire: { powers: ["org.seat", "power.assign", "operator.accounts", "intake.moderate", "org.decide", "operator.config"], everyone: true, door: "/admin?place=fire&view=today" },
+  // THE STORE'S CROWDPOOL ROOM, for a steward who keeps the crowdpool and is not an admin (the crowdpool coordinator,
+  // 13 Dec 2026, E2E phase 2: without this a `crowdpool.manage` holder saw "The Store, Closed to you" and the room never
+  // drew for them). Its door is the room itself; every crowdpool route keeps its own gate.
+  store: { powers: ["crowdpool.manage"], door: "/admin?place=store&view=crowdpool" },
 };

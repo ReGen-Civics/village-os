@@ -9,9 +9,15 @@ import { ArrowRight } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { LINK, TILE } from "@/components/journey/look";
 import { OTHER_WAYS_DEFAULTS, type OtherWays } from "@shared/otherWays";
+import { useModule } from "@/modules/ModuleProvider";
+import { CROWDPOOL_HOME, crowdpoolIsOn } from "@/components/crowdpool/doors";
 
 export default function OtherWaysTiles({ otherWays, newcomer, shown: storyShown }: { otherWays: OtherWays; newcomer: boolean; shown: (href: string) => boolean }) {
   const { t } = useLingui();
+  // With crowdpooling on, the Founding Seeder tile leads to it: a lot-taking co-founder IS the village's Founding
+  // Seeder (MEMBER-9, Q25, R27). Off, the tile is exactly what it was.
+  const crowdpoolOn = crowdpoolIsOn(useModule("crowdpool"));
+  const seederHref = crowdpoolOn ? CROWDPOOL_HOME : otherWays.seeder.href;
   return (
         <ul className="grid gap-3 sm:grid-cols-2">
           {/* The member's door for a new role: a newcomer could not open it (the five-reviewer QA pass, 25 Nov 2026). */}
@@ -33,14 +39,18 @@ export default function OtherWaysTiles({ otherWays, newcomer, shown: storyShown 
           {/* QA2-07: the resident path and the gifts tile, the village's own words (shared/otherWays.ts). */}
           {/* Each tile only while its page is served here: a village that switched the page off gets no tile, never a
               404 (the five-reviewer QA pass, 25 Nov 2026). */}
-          {storyShown(otherWays.seeder.href) && (
+          {(crowdpoolOn || storyShown(otherWays.seeder.href)) && (
           <li className={TILE} data-other-way="seeder">
-            <Link href={otherWays.seeder.href} className={`inline-flex min-h-11 items-center gap-2 ${LINK}`}>
+            <Link href={seederHref} className={`inline-flex min-h-11 items-center gap-2 ${LINK}`} data-seeder-href={seederHref}>
               {otherWays.seeder.title === OTHER_WAYS_DEFAULTS.seederTitle ? t({ message: "Become a Founding Seeder", context: "roles page, other ways to join" }) : otherWays.seeder.title}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <p className="mt-1 text-sm text-muted-foreground">
-              {otherWays.seeder.line === OTHER_WAYS_DEFAULTS.seederLine ? t({ message: "Live here one day? Start on the resident path.", context: "roles page, other ways to join" }) : otherWays.seeder.line}
+              {otherWays.seeder.line !== OTHER_WAYS_DEFAULTS.seederLine
+                ? otherWays.seeder.line
+                : crowdpoolOn
+                  ? t({ message: "Live here one day? Co-found the village through its crowdpooling.", context: "roles page, other ways to join, with crowdpooling on" })
+                  : t({ message: "Live here one day? Start on the resident path.", context: "roles page, other ways to join" })}
             </p>
           </li>
           )}

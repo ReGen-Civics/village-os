@@ -121,6 +121,12 @@ const PAGES = [
   "client/src/pages/RoleProgress.tsx",
   // How we work together with the game mechanics folded in (26 Nov 2026): into the night world beside its sibling views.
   "client/src/pages/Governance.tsx",
+  // The village's own crowdpooling (crowdpool program, lane MEMBER, 12 Dec 2026): born inside the rule.
+  "client/src/pages/CrowdpoolHome.tsx",
+  "client/src/pages/CrowdpoolVillage.tsx",
+  "client/src/pages/CrowdpoolOffer.tsx",
+  "client/src/pages/CrowdpoolOfferStatus.tsx",
+  "client/src/pages/CrowdpoolHolderConfirm.tsx",
 ];
 
 /** Every file the joining journey draws with, pages included. */
@@ -280,6 +286,17 @@ const JOURNEY = [
   // Find anything (#1879): the site search's door and its dialog, born inside the rule.
   "client/src/components/search/FindAnything.tsx",
   "client/src/components/search/FindAnythingDialog.tsx",
+  // What the crowdpool pages draw with (lane MEMBER, 12 Dec 2026): born inside the rule.
+  "client/src/components/crowdpool/Builder.tsx",
+  "client/src/components/crowdpool/BuilderPlace.tsx",
+  "client/src/components/crowdpool/BuilderParts.tsx",
+  "client/src/components/crowdpool/BuilderSend.tsx",
+  "client/src/components/crowdpool/CampaignPieces.tsx",
+  "client/src/components/crowdpool/Cofounder.tsx",
+  "client/src/components/crowdpool/OfferSummary.tsx",
+  "client/src/components/crowdpool/NamedOffers.tsx",
+  "client/src/components/crowdpool/NotMineDoor.tsx",
+  "client/src/components/crowdpool/TestBanner.tsx",
 ];
 
 const listFlag = (name) => flag(name)?.split(",").filter(Boolean);

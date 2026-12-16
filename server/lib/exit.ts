@@ -32,6 +32,7 @@ import { CREDITS, faucetFor, fromLedgerUnits, toLedgerUnits } from "./economy";
 import {
   balancesFor,
   CYCLE_POOL_FAUCET,
+  lockedUnits,
   memberAccount,
   postTransfer,
   postTransferPair,
@@ -50,6 +51,7 @@ import { stripeConfigured } from "./payments";
 import { cashWords, leftTheVillage, unpaidCashOf } from "./formerMember";
 import { usersRepo } from "../repos/users";
 import { refusalWords } from "./refuse";
+import { settleMoneyInForExit } from "./moneyIn";
 
 /*
  * UNITS IN THIS FILE, stated once so no future sweep has to guess.
@@ -698,6 +700,8 @@ export interface ExitSplitLine {
   /** Convert only: the credits paid to the member for the converted share. */
   converted?: number;
   convertedTo?: string;
+  /** Units a lock held in place (a lease, R19): never swept, and counted in `kept`. */
+  locked?: number;
 }
 
 /** The policy that APPLIED, written onto the exit row at the moment it did. */
@@ -870,6 +874,19 @@ function keepPctFor(policy: ExitSplitPolicy, kind: string): number {
  * it to a person. The two are deliberately different, and a change that makes
  * them the same is a bug in one direction or the other.
  */
+/**
+ * WHAT ENDS A LEAVER'S LEASES BEFORE THE SWEEP (crowdpool program, coordinator 7a). The crowdpool's lot code
+ * registers its `endLotLease` here at composition: called once per settle, before balances are read, it ends
+ * every lease the leaver holds and releases each lease's unit lock (`releaseUnits`). It must be safe to call
+ * twice: a retried settle calls it again.
+ */
+export type ExitLeaseEnder = (pool: Pool, input: { userId: string; exitId: string }) => Promise<unknown>;
+let exitLeaseEnder: ExitLeaseEnder | null = null;
+
+export function setExitLeaseEnder(ender: ExitLeaseEnder | null): void {
+  exitLeaseEnder = ender;
+}
+
 export async function sweepBalances(
   pool: Pool,
   input: { exitId: string; userId: string; policy?: ExitSplitPolicy; now?: Date },
@@ -897,6 +914,17 @@ export async function sweepBalances(
       `This member has ${openRedemptions} open redemption(s). Each is withdrawn, confirmed or refused before their balances settle.`,
     );
   }
+
+  // A leaver's leases end before their balances settle (crowdpool program, coordinator 7a): the lease's owner ends
+  // each one and releases its lock, so the sweep then reads what the leaver holds with nothing locked behind a
+  // lease that no longer stands. Registered at composition (`setExitLeaseEnder`); with none, K24's release just
+  // below ends the locks.
+  if (exitLeaseEnder) await exitLeaseEnder(pool, { userId: input.userId, exitId: input.exitId });
+
+  // K24: the leaver's locks release (their leases end with them) and K17 debts are paid down from the units that
+  // freed. A debt still owed after that never stops the exit: it stays on its record, which stewards see, until two
+  // of them write it off with a note (`writeOffMoneyInDebt`).
+  await settleMoneyInForExit(pool, { userId: input.userId, exitId: input.exitId, now });
 
   const account = memberAccount(input.userId);
   const balances = await balancesFor(pool, account);
@@ -937,7 +965,18 @@ export async function sweepBalances(
     // a whole number of minor units, so multiplying it back is exact.
     const frozen = earlier?.lines?.find((l) => l.token === token);
     const held = frozen ? toLedgerUnits(token, frozen.held) : amount;
-    const share = Math.floor((held * keepPctFor(applied, kind)) / 100);
+    /*
+     * UNITS A LOCK HOLDS ARE NOT SWEPT (crowdpool ruling R19: the units backing
+     * a lease are not taken at exit while the lease holds). They stay in the
+     * account, outside the split, and count as kept. The ledger would refuse a
+     * sweep that cut into them anyway (the unit-lock law in ledger.ts); reading
+     * the lock here is what lets the rest of the split settle instead of the
+     * whole token erroring. A retry finishes the first split with the lock it
+     * captured, for the reason the capture exists at all.
+     */
+    const lockedMinor = frozen ? toLedgerUnits(token, frozen.locked ?? 0) : Math.min(await lockedUnits(pool, account, token), held);
+    const free = held - lockedMinor;
+    const share = Math.floor((free * keepPctFor(applied, kind)) / 100);
 
     // Voice is the one holding that is also standing in the village, so the
     // share it keeps has a second dial deciding its fate. `keep`, the default
@@ -950,7 +989,7 @@ export async function sweepBalances(
     const forfeits = voice && applied.voiceOnExit === "forfeit";
     const converts = voice && applied.voiceOnExit === "convert" && share > 0;
     const kept = forfeits || converts ? 0 : share;
-    const moved = held - kept;
+    const moved = free - kept;
 
     const to = destinationFor(applied.remainderAccount, token);
     if (!to) {
@@ -964,9 +1003,10 @@ export async function sweepBalances(
       token,
       kind,
       held: fromLedgerUnits(token, held),
-      kept: fromLedgerUnits(token, kept),
+      kept: fromLedgerUnits(token, kept + lockedMinor),
       moved: fromLedgerUnits(token, moved),
       to,
+      ...(lockedMinor > 0 ? { locked: fromLedgerUnits(token, lockedMinor) } : {}),
     };
 
     // The remainder: everything that leaves except a converted Voice share.

@@ -288,10 +288,27 @@ import { freezeLaunchSelection, powerInPlainWords, readLaunchSelection } from ".
 import { register as registerRoleGuideRoutes } from "./routes/roleGuide";
 import { register as registerMapOrgRoutes } from "./routes/mapOrg";
 import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan";
+import { registerCrowdpoolHolderConfirm, registerCrowdpoolVillage, serveMakerDeliveries } from "./routes/crowdpoolVillage"; // crowdpool lane ENGINE: the village's own campaign
+import { answerCommitmentLive, createTaggedApplication, createTaggedOpenProposal, crowdpoolRoleLibrary, crowdpoolSeederListener } from "./lib/crowdpoolRoles"; // crowdpool lane ROLES: the tag, the library, the season turn's live check (wired at composition)
+import { readTestMark } from "./repos/crowdpool"; // crowdpool lane ENGINE: whether a campaign is marked TEST (K46)
+import { commitmentStillLive, offerById as crowdpoolOfferById } from "./repos/crowdpoolOffers"; // crowdpool lane ENGINE: whether a tagged role's commitment still holds
+import { rolesMarkedForCrowdpool } from "./repos/crowdpoolRoles"; // crowdpool lane ROLES: the roles a steward marked for the crowdpool library (K29)
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
 import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
 import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
 import { register as registerAgentNestRoutes } from "./routes/agentNest";
+import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } from "./routes/crowdpoolShare"; // crowdpool lane FLOW: the signed share document
+import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
+import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
+import { crowdpoolLanguageOf, crowdpoolLetterListener } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
+import { onCrowdpoolEvent } from "./routes/crowdpoolEvents"; // crowdpool lane ENGINE: the acts its routes announce, for FLOW's letters
+import { askLeaseForOffer, endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short; the daily sweep asks for those due
+import { holdingLeasesOf as crowdpoolLeasesHeldBy } from "./repos/placeHolds"; // crowdpool lane FLOW: the leases a leaver holds
+import { deliveriesOfOffer as crowdpoolMakerDeliveries, deliveryStore as crowdpoolDeliveryStore, jobStore as crowdpoolJobStore, flowTestCampaignSeam, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
+import { healMoneyInIssued, moneyInIssued, moneyInSeamFrom } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in; an issue stamps its delivery
+import { confirmMoneyIn, issueMoneyIn, declinedMoneyInAmong, disownedMoneyInAmong, issuedMoneyInAmong, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, reversedMoneyInAmong, setLeaseShortListener, setMoneyInIssuedListener, signOffMoneyIn, moneyInLedgerReachOfCampaign, removeCampaignMoneyIn, setTestCampaignCheck } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17, K30), wired at composition
+import { crowdpoolScheduleListener, scheduleOffer } from "./lib/crowdpoolSchedule"; // crowdpool lane FLOW: a confirmed offer's delivery schedule, and its daily backfill
+import { crowdpoolLeaseDeps, crowdpoolLeaseLedger } from "./lib/crowdpoolLeaseLedger"; // crowdpool lane FLOW: ECON's lock and release for a lease, as one value
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
 import { register as registerApprovalInboxRoutes } from "./routes/approvalInbox";
@@ -349,6 +366,9 @@ import { register as registerRedemptionRoutes } from "./routes/redemption";
 import { register as registerOrgRedemptionRoutes } from "./routes/orgRedemptions";
 import { register as registerPayRoutes } from "./routes/pay";
 import { register as registerCashOwedRoutes } from "./routes/cashOwed";
+import { registerCrowdpoolMoneyInRoutes } from "./routes/crowdpoolMoneyIn"; // crowdpool lane ECON: money_in's steward doors (cash-tokens, debts, reverse, decline, K24 write-off, K25 restatement)
+import { registerCrowdpoolMembershipRoutes } from "./routes/crowdpoolMembership"; // crowdpool lane ECON: the crowdpool page's membership read and signing (II.18)
+import { setMembershipSignedCheck } from "./lib/moneyIn"; import { hasSignedMembership } from "./lib/membershipSigned"; // crowdpool lane ECON: money_in's Voice gate, injected (K31)
 import { register as registerStoreMoonFlowRoutes } from "./routes/storeMoonFlow";
 import { register as registerMemberTimeZoneRoutes } from "./routes/memberTimeZone"; // role journey L6
 import { register as registerMyCardRoutes } from "./routes/myCard"; // today's card for yourself (profile overhaul)
@@ -675,7 +695,7 @@ import {
   staysOpenState,
 } from "./lib/stays";
 import { baseRpcUrl, createWalletChallenge, readOnchainBalance, readTokenIdentity, verifyWalletSignature } from "./lib/base-reads";
-import { blockingStates, exitOpenState } from "./lib/exit";
+import { blockingStates, exitOpenState, setExitLeaseEnder } from "./lib/exit";
 import {
   DEFAULT_EXIT_POLICY,
   exitLeverRefusal,
@@ -848,6 +868,7 @@ import {
   type CrowdpoolConfig,
   type CrowdpoolDeps,
 } from "./lib/crowdpool";
+import { registerCrowdpoolRoleRoutes } from "./routes/crowdpoolRoles"; // crowdpool lane ROLES: the steward's role mark and the seats read
 import {
   loadShelves, modulesWithoutContracts, relevantSections, sectionCitation, shelfDocs,
 } from "./lib/knowledge";
@@ -5228,6 +5249,31 @@ async function startServer() {
     return `${r.users} member(s), ${r.rows} notification(s)`;
   });
   registerJob("retention-sweep", 24 * 60 * 60 * 1000, async () => runRetentionSweep());
+  // crowdpool lane FLOW (server/lib/crowdpoolJobs.ts): the lapse is the only timer, and no job releases value.
+  const crowdpoolJobs = crowdpoolJobStore(getPool());
+  registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, endLeasesOf: async (offerId) => void (await endLeasesOfOffer(getPool(), { offerId, endedBy: "the village" }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() })), leaseDue: (offerId) => askLeaseForOffer(getPool(), { offerId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())), scheduleDue: (offerId) => scheduleOffer(getPool(), offerId, { timeZone: () => villageTimezone(), now: () => new Date() }), issuedDue: (moneyInId) => healMoneyInIssued({ pool: getPool(), store: crowdpoolDeliveryStore, now: () => new Date(), moneyInOf: moneyInOfFrom(getPool(), moneyInRecord), afterIssue: (e) => askLeaseForOffer(getPool(), { offerId: e.offerId, userId: e.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())) }, moneyInId), issuedAmong: (ids) => issuedMoneyInAmong(getPool(), ids), reversedAmong: (ids) => reversedMoneyInAmong(getPool(), ids), declinedAmong: (ids) => declinedMoneyInAmong(getPool(), ids), disownedAmong: (ids) => disownedMoneyInAmong(getPool(), ids), submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to), accent: () => brandColour(getBrand().theme) }, notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
+  // K17 (ECON, FLOW 9b0eb4d1): reversing the record that backed a lease's units marks the lease short and tells the stewards
+  // once per reversal. `notify` goes by reference so the notice-keys gate reads it; the stewards are the jobs' own list.
+  setLeaseShortListener((pool, e) => markLeaseShort(pool, e, { notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])) }));
+  // ECON's money_in on a schedule (ECON's seams note): a hold lifted (R35, once crowdpool.cash_tokens_on is on, R33), a
+  // member notice run out (K6), K17 debts paid down, and cash Voice waiting on a signature. Every move is compare-and-set.
+  registerJob("money-in-pending", 60 * 60 * 1000, async () => {
+    const r = await issuePendingMoneyIn(getPool());
+    return `${r.issued.length} issued, ${r.released.length} released, ${r.noticeEnded.length} notice(s) ended, ${r.debtsPaid.length} debt(s) paid, ${r.voiceIssued.length} Voice, ${r.refused.length} refused`;
+  });
+  // FLOW-wiring.md 4b (ADV finding 4): ECON tells FLOW after ANY money_in issue commits (a press, the second key, the hourly
+  // job), so the delivery a record made is stamped issued once and its lot's lease is asked for. ECON's event carries
+  // `recordId` and `issuedAt` (not the record's `id`, as FLOW's sketch assumed); a duplicate call stamps nothing twice.
+  setMoneyInIssuedListener((pool, e) => moneyInIssued({ pool, store: crowdpoolDeliveryStore, now: () => new Date(), afterIssue: (x) => askLeaseForOffer(pool, { offerId: x.offerId, userId: x.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(pool, () => new Date())) }, { moneyInId: e.recordId, issuedAt: e.issuedAt ?? null }));
+  // K46 c: money_in reads ENGINE's TEST mark fresh on the pool or connection it holds, so a TEST campaign's money never
+  // reaches a ledger. Without this line no campaign reads as TEST to money_in.
+  setTestCampaignCheck((db, campaignId) => readTestMark(db, campaignId));
+  // ECON's exit ends the leaver's leases through FLOW's endLotLease before the sweep reads balances; K24 then releases any
+  // lock still standing and pays K17 debts down, and a debt left over never stops the exit (server/lib/exit.ts).
+  // The release is the lease ledger's, the same door FLOW's lapse job and delivery routes use (FLOW-wiring.md 3).
+  setExitLeaseEnder(async (pool, { userId, exitId }) => {
+    for (const lease of await crowdpoolLeasesHeldBy(pool, userId)) await endLotLease(pool, { leaseId: lease.id, endedBy: `exit:${exitId}` }, { releaseUnits: crowdpoolLeaseLedger(pool)?.releaseUnits ?? null, now: () => new Date() });
+  });
   // The hidden map keeps who-looked rows for a dial's worth of days and lets stale export asks lapse.
   registerJob("hidden-map-sweep", 24 * 60 * 60 * 1000, async () => sweepHiddenMap(getPool()));
   // Sera's agent, B7: once a day the people who approve moons (live holders of moon.approve or
@@ -7100,7 +7146,9 @@ async function startServer() {
     registerAgentMapRoutes(app, { resolveAgent, capabilityCtx, getPool, confirmSecret: AUTH_TOKEN_SECRET });
     registerAgentMcpRoutes(app, { resolveAgent, getPool, notify, confirmSecret: AUTH_TOKEN_SECRET, villageName: () => mergedConfig().project.name, port: () => parseInt(String(process.env.PORT || 3000), 10), listDefault: () => boolVar("memberTasks.listDefault"), today: () => villageDayKey(new Date(), getSeasonConfig().timezone), clientIp, isAdmin, notifyAdmins, powerGroups: () => rolesRepo.all() });
     registerAgentConfirmationRoutes(app, { authedUser, getPool, overLimit }); // a person's yes, pressed in the app, for an agent's approved write (shared/agentWriteConfirm.ts)
-    registerAgentNestRoutes(app, { authedUser, getPool }); // the Macaw Nest for every member: your own agents' acts, and the profile door's summary (server/routes/agentNest.ts)
+    registerAgentNestRoutes(app, { authedUser, getPool });
+    registerCrowdpoolShareRoutes(app, { lifecycle: () => effectiveLifecycle("crowdpool"), ...crowdpoolShareSource(getPool()), instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: deploymentOrigin, canSign, sign: (doc, signedAt) => signDocument(doc, signingKey(), signedAt), now: () => new Date() }); // crowdpool lane FLOW: the signed share document (server/routes/crowdpoolShare.ts) // the Macaw Nest for every member: your own agents' acts, and the profile door's summary (server/routes/agentNest.ts)
+    registerCrowdpoolDeliveryRoutes(app, { getPool, guardCapability: (req, res, cap) => guardCapability(req, res, cap), authedUser, liveHoldersOf, verifiedAddress: (req) => entrance.verifiedAddress(req), signoffHolders: () => liveHoldersOf("cash.pay"), moneyIn: () => moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn, moneyInRecord }), moneyInOf: moneyInOfFrom(getPool(), moneyInRecord), leaseLedger: crowdpoolLeaseLedger(getPool()), today: () => civilDateKey(new Date(), villageTimezone()), now: () => new Date() }); // crowdpool lane FLOW: the delivery routes (server/routes/crowdpoolDeliveries.ts); cash and goods record through ECON's money_in, and the steward read shows its status and units (FLOW-wiring.md 1)
     registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
     registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members, endAgentReach: async (id) => (await endAgentReach(getPool(), id, { notify })).agentTokens }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
@@ -13091,6 +13139,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   // the module ships off. The proxy itself lives in server/lib/crowdpool.ts;
   // these handlers only pick the ref out of config and serve what the cache
   // answers. Nothing here writes anything anywhere.
+  registerCrowdpoolHolderConfirm(app, { getPool, overLimit, clientIp, lifecycle: () => effectiveLifecycle("crowdpool"), now: () => new Date() }); // K16: a holder's link works signed out, so it mounts BEFORE the gate below and reads the lifecycle itself (server/routes/crowdpoolVillage.ts)
   app.use("/api/crowdpool", requireModule("crowdpool"));
   app.use("/api/admin/crowdpool", requireModule("crowdpool")); // R102
 
@@ -13147,6 +13196,10 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     res.json({ campaign: served.data, stale: served.stale, lastSyncAt: served.lastSyncAt });
   });
 
+  // Lane ROLES: the steward marks which roles the crowdpool offers (without a mark the role library is empty and no
+  // offer can be sent, R5, K7), and reads where an offer's roles stand (S1). Behind crowdpool.manage; 404 with the module off.
+  registerCrowdpoolRoleRoutes(app, { getPool, guardCapability, moduleOn: () => effectiveLifecycle("crowdpool") !== "off" });
+
   /** The admin's last-sync line: per-key stamps and the last refusal, raw. */
   app.get("/api/admin/crowdpool/status", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
@@ -13156,6 +13209,32 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       campaigns: crowdpoolStatus(),
     });
   });
+  registerCrowdpoolVillage(app, { getPool, authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(),
+    // Lane ROLES' seams (server/lib/crowdpoolRoles.ts), wired at composition per ENGINE's final hand-over note.
+    // The library route carries no request, so it reads as a visitor reads: a band shows when the village or the card shows it.
+    roleLibrary: () => crowdpoolRoleLibrary(getPool(), { villageShows: boolVar("org.show_pay_ranges"), readsTerms: false, edits: false }),
+    tagRole: ({ offer, part, candidate, confirmedOn }) => createTaggedApplication({ getPool, capabilityCtx }, { offer: offer.offer, makerAccountId: offer.userId, part, candidate, confirmedOn }), // ROLES: the holder is resolved through offer.holders (E2E phase 2)
+    // The decision's work: the parts of server/routes/openProposals.ts's own `decide` that confirmAndAsk and tellTheCircle read.
+    tagOpenProposal: ({ offer, part, holder, confirmedOn }) => createTaggedOpenProposal({ decide: { getPool, notify, notifyAdmins, members, liveHoldersOf, calendar: seatCalendar, consentAfterInterviews: () => boolVar("org.consent_after_interviews"), now: () => new Date() } }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, holder, confirmedOn }),
+    // ENGINE ends an offer's leases on withdrawal, completion and reassignment through FLOW's endLotLease (R19, ADV K-9), releasing through the lease ledger.
+    endLotLease: (leaseId, endedBy) => endLotLease(getPool(), { leaseId, endedBy }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() }).then((r) => ({ ok: r.ok })),
+    // K29 (ENGINE-handover-final): ROLES' mark. Without it every role an offer names is refused UNKNOWN_ROLE (fail closed).
+    markedForCrowdpool: async () => new Set((await rolesMarkedForCrowdpool(getPool())).map((r) => r.id)),
+    // K46 (the follow-up): FLOW's and ECON's halves of removing a TEST campaign whole, each on ENGINE's connection inside its
+    // transaction. Without them the removal answers TEST_REMOVAL_UNWIRED and removes nothing.
+    testCampaignSeams: { flow: flowTestCampaignSeam, econ: { reachedLedger: (conn, id) => moneyInLedgerReachOfCampaign(conn, id), remove: (conn, id) => removeCampaignMoneyIn(conn, id) } },
+  }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
+  answerCommitmentLive((terms) => commitmentStillLive(getPool(), terms)); // ROLES: until this is registered the season turn opens no crowdpool renewal
+  // ROLES: a confirmed offer that takes a lot puts its people on the resident path, the Founding Seeder (Q25). No second record.
+  onCrowdpoolEvent(crowdpoolSeederListener({ getPool, members, offerOf: async (id) => { const r = await crowdpoolOfferById(getPool(), id); return r ? { place: r.offer.place, state: r.offer.state, holders: r.holders.map((h) => ({ userId: h.userId, email: h.emailKey ?? null, name: h.name })) } : null; } }));
+  // FLOW's schedule on ENGINE's acts (FLOW-wiring.md 4a, ADV finding 1): a confirmed offer, and an accepted add-on, get their
+  // delivery rows before the act answers. Nothing else writes crowdpool_deliveries; the daily job backfills a missed act.
+  onCrowdpoolEvent(crowdpoolScheduleListener({ pool: getPool(), timeZone: () => villageTimezone(), now: () => new Date() }));
+  // FLOW's letters on ENGINE's acts (FLOW-wiring.md 4): the receipt, the moves, accept all, a freed place, and K16's link to
+  // each person named on an offer. Unwired, no letter went out at all, and no named holder could confirm, so every steward move waited.
+  onCrowdpoolEvent(crowdpoolLetterListener({ pool: getPool(), postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, accent: () => brandColour(getBrand().theme) })); // W6: every letter wears the village's colour
+  // FLOW's maker shape on ENGINE's maker view (FLOW-wiring.md 1), with money_in's fingerprint where MEMBER's status page reads it (`moneyIn`).
+  serveMakerDeliveries(async (offerId) => (await crowdpoolMakerDeliveries(getPool(), offerId, { moneyInOf: moneyInOfFrom(getPool(), moneyInRecord) })).map((d) => ({ ...d, moneyIn: d.fingerprint ? { fingerprint: d.fingerprint, awaitingYes: true } : null })));
   // ── End crowdpool zone ─────────────────────────────────────────────────────
 
   app.use("/api/network", requireModule("network"));
@@ -18102,6 +18181,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerMemberTimeZoneRoutes(app, { authedUser, getPool, overLimit });
   registerMyCardRoutes(app, { authedUser, getPool, overLimit, members, villageName: () => mergedConfig().project.name, guideName: () => guidePromptName(getWorkWithUs().assistantName) });
   registerCashOwedRoutes(app, { authedUser, getPool, guardCapability, members, notify, overLimit, cashKeyHolders: () => liveHoldersOf("cash.pay"), rolesCarrying, roleHolders: loadRoleHolders });
+  registerCrowdpoolMoneyInRoutes(app, { getPool, guardCapability, authedUser, liveHoldersOf, verifiedAddress: (req) => entrance.verifiedAddress(req), userById: (id) => members.byId(id), now: () => new Date() }); // crowdpool lane ECON (fleet 27c, 13 Dec)
+  registerCrowdpoolMembershipRoutes(app, { getPool, authedUser, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), now: () => new Date() }); // crowdpool lane ECON (fleet 27c, 13 Dec)
+  setMembershipSignedCheck(hasSignedMembership); // crowdpool lane ECON: only a member who signed earns Voice (II.18), injected so money code reaches no governance module (K31)
   registerStoreMoonFlowRoutes(app, { authedUser, getPool, isAdmin, mayAct, overLimit }); // the Store's money in and out this moon, read-only, admin or cash.pay (server/routes/storeMoonFlow.ts)
   registerBudgetRoutes(app, { authedUser, capabilityCtx, getPool, overLimit, seasonState, guardCapability, liveHoldersOf, projectCurrency: () => String(mergedConfig().project.fiatCurrency ?? ""), commitmentName: () => String(mergedConfig().project.commitmentName ?? "").trim(), rolesCarrying, roleHolders: loadRoleHolders, revisionSecret: AUTH_TOKEN_SECRET }); // the cash budget (0360): every write through one door, role.pay (server/routes/budgets.ts)
   registerValuationRoutes(app, { authedUser, getPool, guardCapability, capabilityCtx, overLimit, liveHoldersOf, projectCurrency: () => mergedConfig().project.fiatCurrency, eeMeaningWritten: earnedEquityMeaningWritten, tokenName: (s: string) => tokenDef(s)?.name ?? s, quests: questsRepo, claims: claimsRepo }); // 0336, 0342
@@ -25240,7 +25322,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
    *
    * `/api/platform/info` keeps answering forever as the v0 fallback.
    */
-  app.get("/.well-known/village.json", (_req, res) => {
+  app.get("/.well-known/village.json", async (_req, res) => {
     publicDoc(res);
     // Discovery is the document peers pin a key from, so an unsigned one is
     // the worst possible thing to serve. See `ensureSigningKey`: this is only
@@ -25248,6 +25330,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!canSign()) return refuse(res, 503, "common.villageCannotSignPublishedDocuments", NO_SIGNING_KEY_SENTENCE);
     const cfg = mergedConfig();
     const live = orgExportLive();
+    // crowdpool lane FLOW: `crowdpool-share/1` only while a campaign is shared; a fault here never costs discovery.
+    const crowdpoolShares = await crowdpoolShareDiscovery({ lifecycle: () => effectiveLifecycle("crowdpool"), sharedSlugs: () => crowdpoolShareSource(getPool()).sharedSlugs() }).catch(() => ({ supports: [] as string[], links: {} as Record<string, string> }));
     const doc = {
       protocol: EXPORT_PROTOCOL,
       kind: "village",
@@ -25273,12 +25357,13 @@ Send an empty drafts array when you are still listening. A role payload is {name
        * report, and learns both the numbers and who built each module without
        * holding a list of its own.
        */
-      supports: [...(live ? ["org/1"] : []), MODULE_USAGE_PROTOCOL],
+      supports: [...(live ? ["org/1"] : []), MODULE_USAGE_PROTOCOL, ...crowdpoolShares.supports],
       links: {
         humanHome: "/",
         platformInfo: "/api/platform/info",
         moduleUsage: "/api/platform/module-usage",
         ...(live ? { org: "/api/public/org.json", orgMarkdown: "/org/index.md" } : {}),
+        ...crowdpoolShares.links,
       },
       // Same lifecycle floor as /api/platform/info: a module in `preview` is
       // one a founder is still looking at, and announcing it to the open

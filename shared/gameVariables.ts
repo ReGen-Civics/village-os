@@ -592,6 +592,42 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
     ring: "founder",
   },
+  /*
+   * THE CROWDPOOL'S CASH TOKENS (crowdpool program R5, R24; plan.md section 6). Cash a co-founder
+   * brings is recorded on the day it arrives, and the tokens it earns are counted from that day and
+   * held as owed until the village's legal review rules on them. Turning this on issues the held
+   * tokens, each dated to its receipt. Read by the crowdpool's delivery path (`routeFor`'s
+   * `cashTokensOn`, shared/crowdpool/tokens.ts). The village's highest vote decides it.
+   */
+  {
+    key: "crowdpool.cash_tokens_on",
+    category: "Ledger",
+    label: "Cash brought to the crowdpool earns its tokens",
+    description:
+      "Off, cash a co-founder brings is recorded on the day it arrives, and the tokens it earns are counted from that day and held as owed. On, every held amount is issued, each dated to the day its cash arrived, and new cash earns as it arrives. Leave this off until your legal review says cash may earn the village's tokens. Roles and other help earn on delivery either way.",
+    type: "boolean",
+    default: "false",
+    ring: "founder",
+  },
+  /**
+   * K20 (d), K21: the village's raise of the crowdpool's per-part cap, in whole units of the campaign's currency.
+   * The contract's own cap is ten times the largest live place minimum (`partValueCapMinor`), and a figure below it
+   * changes nothing. A village-tier rule (`crowdpool.part_value_cap`), so the village governs it (ring open) and no
+   * steward route writes it. Blank keeps the formula; the campaign store reads it into `partValueCapWhole`.
+   */
+  {
+    key: "crowdpool.part_value_cap_whole",
+    category: "Ledger",
+    label: "Raise the most one crowdpool part may be worth",
+    description:
+      "No single part of a co-founder's offer may be worth more than ten times the campaign's largest place minimum, in the campaign's own currency. Set a higher figure here, in whole units, to let an unusual offer through. A figure at or below that ceiling changes nothing, so the ceiling can be raised and never lowered. Leave it blank to keep ten times the largest place minimum. Stewards cannot change it.",
+    type: "integer",
+    default: "",
+    min: 0,
+    max: 1000000000000,
+    blank: "ten times the largest place minimum",
+    ring: "open",
+  },
   {
     key: "ledger.org_redemption_moon_cap",
     category: "Ledger",
@@ -988,6 +1024,24 @@ export const VARIABLES: VariableDef[] = [
     // Earned Equity matches the base pay 1:1, in the village's own currency.
     max: 100000000,
     unit: "equity",
+  },
+  {
+    // R36 (Rye, 2026-12-12): "build a switch to set at what % voice is issued
+    // for cash". A percent of the village model's `voicePerUnit`, the same
+    // scale work Voice reads, so the two never drift. 10 is constitution
+    // II.18's "investment and dues 1/10" (`CASH_VOICE_PCT_DEFAULT`,
+    // shared/voiceFromMoney.ts). Read by server/lib/moneyIn.ts when a cash
+    // record's units issue.
+    key: "voice.cash_pct",
+    category: "The Mint",
+    label: "Voice for cash, as a share of the work rate",
+    description:
+      "How much Voice one unit of cash earns, as a percent of what one unit of paid work earns. It applies to cash from the investor path and to a co-founder's crowdpool cash alike; goods and other help earn no Voice from it. The Voice issues when the cash's own units issue, and waits with them while the village's legal switch for cash holds them. Only a member who has signed the membership agreement earns Voice, so a member who has not signed keeps it waiting until they do. At the default of 10, cash earns a tenth of what the same value of work earns. Set it to 0 and cash earns no Voice.",
+    type: "percentage",
+    default: "10",
+    min: 0,
+    max: 100,
+    unit: "% of the work rate",
   },
   {
     key: "economy.claims_week_days",

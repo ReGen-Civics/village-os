@@ -79,6 +79,7 @@ export const POWER_KIND_OF: Record<Capability, PowerKind> = {
   "role.pay": "value",
   "token.mint": "value",
   "pot.steward": "value",
+  "crowdpool.manage": "value",
   "moon.approve": "value",
   "moon.approve_alone": "value",
   "moon.approve_own": "value",

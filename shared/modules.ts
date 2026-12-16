@@ -1286,9 +1286,11 @@ export const MODULES: ModuleDef[] = [
       },
     ],
     tier: "included",
-    // The cache holds hub-public campaign content and the public names its
-    // feed already shows. No member of THIS village appears in it at all.
-    dataClass: "village-content",
+    // The hub cache holds hub-public content only, but the village's OWN
+    // campaign (crowdpool program, 2026-12-12) keeps offers that name people:
+    // holders, the address an offer was made with, a chosen display name.
+    // The widest thing in the module's tables decides, so it is member-pii.
+    dataClass: "member-pii",
     group: "connect",
     setup: "optional",
     name: "Crowdpool",
@@ -1296,9 +1298,9 @@ export const MODULES: ModuleDef[] = [
       "The village's hub crowdpool, told in the living map's own language: a gold funding ring, a star lantern counting toward build day, a needs shelf with claim links to the hub, partner funders, and a ledger of arrivals. The game server reads the hub's public data and shows aggregates; every pledge happens on the hub itself.",
     requires: [],
     recommends: ["map"],
-    capabilities: [],
-    variableKeys: [],
-    apiPrefixes: ["/api/crowdpool"],
+    capabilities: ["crowdpool.manage"],
+    variableKeys: ["crowdpool.cash_tokens_on", "crowdpool.part_value_cap_whole"],
+    apiPrefixes: ["/api/crowdpool", "/api/admin/crowdpool"],
     defaultConfig: { villageCampaigns: [] },
     validateConfig: (c: any) => {
       if (!c || typeof c !== "object") return "config must be an object";

@@ -43,6 +43,34 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.0 (2026-12-16)
+
+### What changed for your village
+
+- **Crowdpooling for a village's own co-founders.** A village can run its own crowdpool. It lists its lots, each with a minimum value, and people offer to join as co-founders. Every offer carries a role, and the person can add cash, equipment, land, materials, connections or know-how. Cash alone is pointed to the investor route.
+  - The stewards shortlist offers, then accept them all together once the village's value and cash floors are met.
+  - Each person confirms with the co-founder agreement in front of them.
+  - Deliveries then run over the years. A role counts each moon at its pay. Things count when a steward confirms them. Cash counts when it arrives and a second key holder signs it off.
+- **The Store's Crowdpool room** runs it all: settings, lots, offers, the shortlist, confirmations, deliveries, the cash still needed and the chase lists. A cash key holder who is not a steward sees only "Waiting for your second key".
+- **Choose your lot.** On the campaign page, each lot category opens the offer builder with that category chosen.
+- **A TEST mode.** A campaign marked TEST:
+  - shows a large TEST banner across its pages;
+  - sends letters that start "TEST:";
+  - never issues units, equity or Voice;
+  - is never shared to the hub;
+  - can be removed whole by an admin when the test is done.
+- **Sharing a campaign on ReGen Civics** is a switch on each campaign, off unless a steward turns it on.
+
+### What you must do
+
+Nothing. Crowdpooling stays quiet until a steward sets up a campaign and opens it. Opening one needs its settings complete, its lots confirmed, its approvals recorded and a co-founder agreement written. Members see nothing new before that. Nothing issues units, equity or Voice until the village sets its valuation in the room's settings.
+
+### Does it touch your data
+
+Yes, by adding. Migrations 0470 to 0472 add the money-in, crowdpool campaign and role-tag tables and some empty columns, and change or remove nothing that exists. Going back one release is safe: the earlier version ignores the new tables.
+
+---
+
 ## 1.5.1 (2026-12-16)
 
 ### What changed for your village
