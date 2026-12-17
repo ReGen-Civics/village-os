@@ -40,7 +40,8 @@ export interface ConnectionLineProps {
   failed: boolean;
   apply: (d: SettingsPayload) => void;
   reload: () => void;
-  onOpenConnection: () => void;
+  /** Opens Connection. Null (a viewer who may not open it): the line says the state with no door. */
+  onOpenConnection: (() => void) | null;
   /** On Connection: the test, Pause all and the sender's editor. Elsewhere: the state in one line and its door. */
   full?: boolean;
 }
@@ -106,7 +107,7 @@ export default function ConnectionLine({ password, words, data, failed, apply, r
         data-tower-line-warn={warn ? "" : undefined}
       >
         <p role="status" aria-live="polite" className="text-sm text-foreground">{shortLineOf(state, words)}</p>
-        <button type="button" onClick={onOpenConnection} className={`${LINK} inline-flex min-h-11 items-center text-sm`}>{words.openConnection}</button>
+        {onOpenConnection && <button type="button" onClick={onOpenConnection} className={`${LINK} inline-flex min-h-11 items-center text-sm`}>{words.openConnection}</button>}
       </section>
     );
   }

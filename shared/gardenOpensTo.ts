@@ -20,6 +20,12 @@ export interface PlaceOpening {
   everyone?: true;
   /** Where its door leads: the place's own view, inside /admin. */
   door: string;
+  /**
+   * The place's own views this opening reaches, for a person without an admin sign-in. Left out: every view the place
+   * declares. Named when one of its views is an admin's alone, so it stays out of their row and its address draws the
+   * door instead.
+   */
+  views?: readonly string[];
 }
 
 export const PLACE_OPENS_TO: Partial<Record<AdminPlace, PlaceOpening>> = {
@@ -34,4 +40,19 @@ export const PLACE_OPENS_TO: Partial<Record<AdminPlace, PlaceOpening>> = {
   // 13 Dec 2026, E2E phase 2: without this a `crowdpool.manage` holder saw "The Store, Closed to you" and the room never
   // drew for them). Its door is the room itself; every crowdpool route keeps its own gate.
   store: { powers: ["crowdpool.manage"], door: "/admin?place=store&view=crowdpool" },
+  // THE TOWER, for a member who runs the village's mail and is not an admin (the lead, 17 Dec 2026: "So Via just got the
+  // comms and onboarding powergroup but the comms tower isn't open to her, what's going on here?"). Every Tower act was
+  // an Admin tab, so nothing opened it. Its door is the desk. Four of its five views read and write only routes that
+  // take `comms.manage`; Connection is left out, because it holds the mail provider's key, its domain and the delivery
+  // reports' signing secret, which are an admin's to set.
+  tower: { powers: ["comms.manage"], door: "/admin?place=tower&view=desk", views: ["desk", "week", "automatic", "record"] },
 };
+
+/**
+ * Whether a person without an admin sign-in may open this view of a place that is open to them: every view, unless the
+ * place's opening names the views it reaches. An admin is never asked this.
+ */
+export function memberMayOpenView(place: AdminPlace, view: string): boolean {
+  const views = PLACE_OPENS_TO[place]?.views;
+  return !views || views.includes(view);
+}
