@@ -15,7 +15,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Suspense, useEffect, useState } from "react";
 import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, GroundsBack, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import { VIEW_HOMES } from "@shared/gardenHomes";
-import { lazyPart, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
+import { memberMayOpenView } from "@shared/gardenOpensTo";
+import type { AdminPlace } from "@shared/adminTabs";
+import { lazyPart, viewAddress, viewFromSearch, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 
 /** The raised-hand path: asking to hold a power. */
 export const ASK_TO_HOLD = "/powers";
@@ -29,6 +31,20 @@ export function memberOpenView(place: GardenPlaceKey, go: (url: string) => void 
   return (next: string, params?: Readonly<Record<string, string>>) => go(viewAddress(place, next, params ?? {}));
 }
 
+/** Whether a person without an admin sign-in may open this view of a place open to them (shared/gardenOpensTo.ts). */
+const mayOpenHere = (place: GardenPlaceKey, view: string): boolean => memberMayOpenView(place as AdminPlace, view);
+
+/**
+ * The view drawn for this person: the one asked for, or, when the place keeps that view for an admin, the place's door
+ * (the Tower's Connection, typed or followed from an old link, opens the desk). Null when nothing is asked.
+ */
+export function memberViewOf(view: OpenView | null, doors: Partial<Record<GardenPlaceKey, string>>): OpenView | null {
+  if (!view || mayOpenHere(view.place, view.view)) return view;
+  const door = doors[view.place];
+  const atDoor = door ? viewFromSearch(door.replace(/^[^?]*/, "")) : null;
+  return atDoor && atDoor.place === view.place && mayOpenHere(atDoor.place, atDoor.view) ? atDoor : null;
+}
+
 /**
  * THE PLACE'S OWN PAGES, FOR A HOLDER WHO IS NOT AN ADMIN (applications drive, 30 Nov 2026). The member garden drew a
  * place's view with no row of its views, so a holder of the onboarding role opened the Gate on "Coming in" and had no
@@ -40,7 +56,10 @@ export function MemberPlaceViews({ view }: { view: OpenView }) {
   const { t, i18n } = useLingui();
   // A view hidden because it moved to a place this person cannot open yet (the Hall's review views, now the Fire's:
   // 6B step 4, until Rye's Q12 opens the Fire to them) keeps its button here, so a holder keeps every press they had.
-  const views = viewsOf(view.place, true).filter((v) => !v.hidden || VIEW_HOMES.some((r) => r.from === `${view.place}:${v.key}`));
+  // A view the place's opening keeps for an admin (the Tower's Connection, shared/gardenOpensTo.ts) has no button here.
+  const views = viewsOf(view.place, true)
+    .filter((v) => !v.hidden || VIEW_HOMES.some((r) => r.from === `${view.place}:${v.key}`))
+    .filter((v) => mayOpenHere(view.place, v.key));
   if (views.length < 2) return null;
   const words = (w: PlaceWords): string => (typeof w === "string" ? w : i18n._(w));
   return (
@@ -98,8 +117,9 @@ export function useGateMoves(enabled: boolean, token: string): number | null {
   return n;
 }
 
-export default function MemberGarden({ personKey, villageName, places, doors, onSignIn, onAsk, view = null, token = "" }: MemberGardenProps) {
+export default function MemberGarden({ personKey, villageName, places, doors, onSignIn, onAsk, view: asked = null, token = "" }: MemberGardenProps) {
   const { t } = useLingui();
+  const view = memberViewOf(asked, doors);
   const open = new Set(places);
   const ask = onAsk ?? (() => window.location.assign(ASK_TO_HOLD));
   const gateOpen = open.has("gate") && !!doors.gate;
@@ -133,7 +153,7 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
               <GroundsBack href="/admin" />
               <MemberPlaceViews view={view} />
               <Suspense fallback={null}>
-                <View view={view.view} params={view.params} token={token} onOpenTab={(tab) => window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`)} onOpenView={memberOpenView(view.place)} />
+                <View view={view.view} params={view.params} token={token} onOpenTab={(tab) => window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`)} onOpenView={memberOpenView(view.place)} mayOpen={(v) => mayOpenHere(view.place, v)} />
               </Suspense>
             </section>
           ) : (

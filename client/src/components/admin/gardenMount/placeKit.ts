@@ -93,6 +93,11 @@ export interface PlaceViewProps {
   token: string;
   onOpenTab: (tab: string) => void;
   onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
+  /**
+   * Whether this viewer may open another of the place's views. Left out (an admin): every view. The member garden passes
+   * it, so a view can leave out a door to a page the place keeps for an admin (shared/gardenOpensTo.ts `views`).
+   */
+  mayOpen?: (view: string) => boolean;
 }
 
 const VIEW_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
