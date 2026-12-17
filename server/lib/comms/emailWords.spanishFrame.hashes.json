@@ -2,7 +2,7 @@
  "note": "SHA-256 of what a Spanish-language recipient gets when the BODY is Spanish: the one case in which the frame is Spanish (the footer's link, its reason line, the document's lang, and the dates and clocks in merge fields), because the renderer decides one language per email and Spanish only when the body composed in Spanish. Reached ONLY through a test-only Spanish table (stubSpanish in server/lib/comms/emailWordsProof.ts: the English behind a [es] marker), since the platform's own table is empty until the defaults are translated; with no Spanish body, a Spanish reader's email is exactly the English fixture (emailWords.english.hashes.json, unchanged). Recorded in the email-words work, PR 2. Read by emailWords.spanishFrame.test.ts.",
  "templates": {
   "gathering.confirm": {
-   "es": "17f15fb562675a7ff1c5085fc47fbf0727e0d3ef930a6fd8a914aa50bc2e5f92",
+   "es": "20c74234a7fa356060cf08bbb505a856319fb3f9bf0a50ec491b80bd13490b39",
    "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
   },
   "gathering.guest_confirm": {
@@ -210,7 +210,7 @@
  "villageRows": {
   "gathering.confirm": {
    "case": "adopted-unedited",
-   "out": "0f7be20584088d5ec1777c7fd8486be9eaad914144c209c8b841a46913888b2b"
+   "out": "4df459070ff6f248e12b9f542a553a866ae8bff259009d475c1f00c1fbbca629"
   },
   "gathering.reminder_day": {
    "case": "edited",
