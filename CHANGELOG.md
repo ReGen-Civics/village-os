@@ -43,6 +43,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.1 (2026-12-17)
+
+### What changed for your village
+
+- **The Tower opens to the people who run the village's mail.** A member who holds `comms.manage` through a seat or a power group, and is not an admin, now finds the Tower lit on the garden map, with its door to the desk. They reach the desk, This week, Automatic and Record, which already answered to that power.
+- **Connection stays an admin's place.** The mail provider's key, the sending domain and the delivery reports' setup are out of a non-admin's row, and an old link to Connection draws the desk instead.
+- Admins see the Tower exactly as before.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.6.0 (2026-12-16)
 
 ### What changed for your village
