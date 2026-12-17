@@ -20,13 +20,15 @@ import { useRead } from "./towerReads";
 import { useTowerWords } from "./towerWords";
 
 /** One of the Tower's own pages. */
-export function View({ view, token, onOpenTab, onOpenView, params }: PlaceViewProps) {
-  return <TowerPlace password={token} view={towerView(view)} params={params} onOpenTab={onOpenTab} onOpenView={onOpenView} />;
+export function View({ view, token, onOpenTab, onOpenView, params, mayOpen }: PlaceViewProps) {
+  return <TowerPlace password={token} view={towerView(view)} params={params} onOpenTab={onOpenTab} onOpenView={onOpenView} connection={mayOpen ? mayOpen("connection") : true} />;
 }
 
 export interface RailProps {
   onOpenTab?: (tab: string) => void;
   onOpenView?: (view: string) => void;
+  /** Whether this viewer may open Connection. False (a member who runs the mail, not an admin): no door to it. */
+  connection?: boolean;
 }
 
 /** Open an address inside Admin, through Admin's own back-and-forward handling (it asks first over unsaved edits). */
@@ -36,7 +38,7 @@ function openAdminAddress(search: string): void {
 }
 
 /** The Tower's rail: Needs you, only what needs a person. It reads as the signed-in person, through the same routes. */
-export function Rail({ onOpenTab, onOpenView }: RailProps = {}) {
+export function Rail({ onOpenTab, onOpenView, connection = true }: RailProps = {}) {
   const words = useTowerWords();
   const token = authToken() ?? "";
   const [settings] = useRead<SettingsPayload>("/admin/comms/settings", token);
@@ -51,5 +53,5 @@ export function Rail({ onOpenTab, onOpenView }: RailProps = {}) {
     : loading
       ? ("loading" as const)
       : towerNeeds(settings.phase === "ready" ? settings.body : null, overview.phase === "ready" ? overview.body : null, Math.floor(Date.now() / 1000));
-  return <NeedsYou rows={rows} words={words} onOpenTab={open} onOpenConnection={openConnection} />;
+  return <NeedsYou rows={rows} words={words} onOpenTab={open} onOpenConnection={connection ? openConnection : null} />;
 }

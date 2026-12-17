@@ -78,8 +78,8 @@ export interface WriteDeskProps {
   /** What the mail settings read says around the press: rehearsing to whom, paused, and who runs comms. */
   mail?: { rehearsingTo: string | null; paused: boolean; holders: readonly string[] } | null;
   onOpenTab?: (tab: string) => void;
-  /** Opens the Tower's Connection. Left out, the Mail settings room. */
-  onOpenConnection?: () => void;
+  /** Opens the Tower's Connection. Left out, the Mail settings room. Null: no door (a viewer who may not open it). */
+  onOpenConnection?: (() => void) | null;
   /** A letter taken off the schedule to change it (This week, Change it): it opens on the desk with its words. */
   initial?: { id: string; fields: DeskFields; audience: AudienceValue; note: string; picked?: ApplicantPicked } | null;
 }
@@ -205,7 +205,7 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
       words={words}
       holders={mail?.holders ?? []}
       onOpenTab={onOpenTab}
-      onOpenConnection={onOpenConnection ?? (() => onOpenTab("comms-settings"))}
+      onOpenConnection={onOpenConnection === undefined ? () => onOpenTab("comms-settings") : onOpenConnection}
       onChooseAgain={() => audienceRef.current?.focus()}
       onScheduleInstead={() => {
         setWhen("at");
