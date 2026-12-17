@@ -188,6 +188,20 @@ and pay are exactly as they were.
   a door that leads to the vote or the round, shown only when the server says the reader is asked
   and has not answered. **Never on an answer:** a light on Yes, Consent or Accept leans the reader
   toward it. On a phone the door is a bar under the thumb; from `lg` up it sits beside the words.
+- **One exception: a value prepared for review (28 Nov 2026).** Where the guide has PREPARED a
+  value for a person to look over, which means a figure prefilled into a pay control or anything
+  she put on the save bar or in a card, the UI takes the person to it and fireflies mark the
+  prepared value and the control that accepts it. Rye, on Sera's prefill of a pay figure: "with the
+  UI taking the person there and the firefly's flying around the pay amount and acceptance buttons
+  on the visible screen". On what the guide prepares, money included, she can suggest, the source
+  is recorded, she "never picks the 'send' button", and it "follows steps of #2 with the firefly's
+  highlighting the key parts for review". The only way to draw these lights is
+  `<PreparedForReview prepared={{ value, source }} target="value" | "accept">`
+  (`client/src/components/review/PreparedValue.tsx`). It lights its children only when a
+  non-empty value and a named source (the role or person it came from) are present, brings the
+  marked control into view once when the value arrives, and otherwise renders the children
+  untouched. Everywhere else the rule above stands: no light sits on Accept, Consent or Yes, and a
+  guard test fails on any other `Fireflies` that does.
 - **Two circles meet once, for a consent reached.** A `Vesica` on a decision the village made by
   consent and on a circle that consented, never on a vote still open or a majority count.
 - **Arrival order only.** What waits on a decider reads oldest first (`byArrival`,
