@@ -68,7 +68,7 @@
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
     "tailwindcss-animate": "^1.0.7",
-    "unpdf": "2.2.3",
+    "unpdf": "3.0.0",
     "viem": "^2.58.10",
     "wouter": "^3.3.5",
     "zod": "^4.6.7"
