@@ -442,6 +442,31 @@ export function safeMediaUrl(v: unknown): string {
   return /^https:\/\/[^\s]+$/i.test(s) ? s : "";
 }
 
+/**
+ * THE ENTRANCE STARTS WITH THE PAGE (page speed, 18 Dec 2026).
+ *
+ * A first-time visitor's page is the entrance, and the browser used to learn that late: the shell ran, asked
+ * `/api/entrance`, fetched the entrance's own script, drew it, and only then met the still image behind it, which is
+ * the largest thing on the screen. The server knows most of it while it writes the page: the village keeps an
+ * entrance, the path is behind it, and the request carries no entry. So it says so on `<html>`, as attributes
+ * (never script, so the shell's CSP hashes hold): `ENTRANCE_HINT_ATTR="outside"`, and the still image's address in
+ * `ENTRANCE_POSTER_ATTR` when there is one. A small script in client/index.html reads them, and for a device with no
+ * stored sign-in it asks for the status and the image at once, into `ENTRANCE_EARLY_READ`.
+ *
+ * A hint, like the cookie above: a member who never filled the form carries no entry either, and only the browser
+ * knows they are signed in, which is why the script and not the server decides. The gate itself is unchanged.
+ */
+export const ENTRANCE_HINT_ATTR = "data-entrance";
+export const ENTRANCE_HINT_OUTSIDE = "outside";
+export const ENTRANCE_POSTER_ATTR = "data-entrance-poster";
+/** The window property the shell's script leaves the status read in: a promise of the status, or of null. */
+export const ENTRANCE_EARLY_READ = "__villageEntrance";
+/**
+ * Where the browser keeps a member's sign-in, as the shell's script and the route preload read it. Neither can import
+ * the client, so the name is repeated here; client/src/lib/entranceStatus.test.ts holds it to `TOKEN_KEY`.
+ */
+export const SIGN_IN_STORE_KEY = "village-auth-token";
+
 /** The backdrop from the three dials, or null when there is no video to play. */
 export function backdropOf(video: unknown, mobile: unknown, poster: unknown): EntranceBackdrop | null {
   const v = safeMediaUrl(video);

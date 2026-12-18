@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { EntranceBackdrop as Backdrop } from "@shared/entrance";
+import { afterFirstDraw, holdFirstView } from "@/lib/afterFirstView";
 
 /** Whether the device asks for less motion, read once and kept current. */
 export function useReducedMotion(): boolean {
@@ -106,23 +107,70 @@ export function startBackgroundVideo(v: HTMLVideoElement): () => void {
   };
 }
 
+/**
+ * THE STILL IMAGE FIRST, THE VIDEO ONCE THE PAGE IS UP (page speed, 18 Dec 2026).
+ *
+ * The video is megabytes and it used to start downloading the moment the entrance drew, on the same connection the
+ * page's own scripts, words and still image were coming down. The still image is what a visitor sees first either
+ * way, so the element is drawn with it alone, and the video's sources are added once the first view is done
+ * (lib/afterFirstView.ts). Sources added to an element that is already on the page are not picked up by themselves:
+ * `load()` asks the browser to choose again. A village with no still image starts its video at once, as before, so
+ * its first screen is never left dark waiting.
+ */
 export default function EntranceBackdrop({ backdrop }: { backdrop: Backdrop }) {
   const reduce = useReducedMotion();
   const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(!backdrop.poster);
+  // The still image is this screen's main picture, and it comes from the village's own address, which may answer
+  // after the page has loaded. The shell's extras, and the video below, wait until it is on the screen.
   useEffect(() => {
-    if (reduce || !video.current) return;
-    return startBackgroundVideo(video.current);
-  }, [reduce, backdrop.video, backdrop.mobile]);
+    if (!backdrop.poster || typeof Image !== "function") return;
+    const release = holdFirstView();
+    const still = new Image();
+    still.onload = () => requestAnimationFrame(() => requestAnimationFrame(release));
+    still.onerror = release;
+    still.src = backdrop.poster;
+    return release;
+  }, [backdrop.poster]);
+  useEffect(() => {
+    if (reduce || playing) return;
+    let live = true;
+    afterFirstDraw(() => live && setPlaying(true));
+    return () => {
+      live = false;
+    };
+  }, [reduce, playing]);
+  useEffect(() => {
+    const v = video.current;
+    if (reduce || !playing || !v) return;
+    // The sources arrived after the element did: without this the browser never looks at them.
+    if (backdrop.poster) {
+      try {
+        v.load();
+      } catch {
+        /* The still image stays. */
+      }
+    }
+    return startBackgroundVideo(v);
+  }, [reduce, playing, backdrop.video, backdrop.mobile, backdrop.poster]);
   return (
     <div className="pointer-events-none absolute inset-0 overflow-clip" aria-hidden="true" data-entrance-backdrop="">
-      {reduce ? (
-        backdrop.poster ? <img src={backdrop.poster} alt="" className="sticky top-0 h-svh w-full object-cover" /> : null
-      ) : (
-        <video ref={video} className="entrance-video sticky top-0 h-svh w-full object-cover" autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback preload="auto" poster={backdrop.poster || undefined} tabIndex={-1}>
-          {backdrop.mobile && <source src={backdrop.mobile} media="(max-width: 768px)" />}
-          <source src={backdrop.video} />
-        </video>
-      )}
+      <div className="sticky top-0 h-svh w-full">
+        {/*
+          The still image as an image of its own, under the video. The page asks for this file as it starts
+          (client/index.html), and an <img> is drawn from that same answer the moment it is here. A video's
+          `poster` is asked for again, by the video, after the page has drawn, and the first screen's main
+          picture waited for that second answer. The video keeps its poster, so nothing changes where a browser
+          will not play it.
+        */}
+        {backdrop.poster ? <img src={backdrop.poster} alt="" fetchPriority="high" className="absolute inset-0 size-full object-cover" data-entrance-still="" /> : null}
+        {reduce ? null : (
+          <video ref={video} className="entrance-video absolute inset-0 size-full object-cover" autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback preload={playing ? "auto" : "none"} poster={backdrop.poster || undefined} tabIndex={-1}>
+            {playing && backdrop.mobile && <source src={backdrop.mobile} media="(max-width: 768px)" />}
+            {playing && <source src={backdrop.video} />}
+          </video>
+        )}
+      </div>
     </div>
   );
 }

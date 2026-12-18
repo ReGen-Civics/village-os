@@ -18,6 +18,8 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ScrollToTop from "./components/ScrollToTop";
 import EntranceGate from "./components/EntranceGate";
+import { entranceLikely } from "./lib/entranceStatus";
+import { firstViewDone } from "./lib/afterFirstView";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ModuleProvider } from "./modules/ModuleProvider";
@@ -136,8 +138,10 @@ function PageTitle() {
     // HTML (server/lib/pageMeta.ts), and every route's first view is at its
     // budget (scripts/route-first-view.json). A failed fetch keeps that title.
     // In the reader's language (client/src/i18n/pageTitleWords.ts; Rye, 10 Dec 2026).
+    // And after the first view (lib/afterFirstView.ts): the table's file shares a chunk with pieces no
+    // first view draws, and the tab already reads right. Once that moment has passed this goes straight on.
     let live = true;
-    import("@/i18n/pageTitleWords").then(
+    firstViewDone().then(() => import("@/i18n/pageTitleWords")).then(
       ({ documentTitle }) => {
         if (live) document.title = documentTitle(storyPageShown(switches, location) ? location : "/", village, { commitment, names });
       },
@@ -179,7 +183,8 @@ function PageTitle() {
  * fetch starts at boot on "/" so it runs in parallel with that config request.
  */
 const loadHome = () => import("./pages/Home");
-if (typeof window !== "undefined" && window.location.pathname === "/") void loadHome();
+// Never for a visitor the entrance stands in front of: their page is the entrance, and Home would only compete with it.
+if (typeof window !== "undefined" && window.location.pathname === "/" && !entranceLikely()) void loadHome();
 const Home = lazy(loadHome);
 import Login from "./pages/Login";
 
@@ -377,7 +382,9 @@ function NavVisits() {
   return null;
 }
 
-const ArrivalHighlight = lazy(() => import("@/hooks/useArrivalHighlight"));
+// A page opened at an anchor asks for it at once; every other first view asks after it is drawn (lib/afterFirstView.ts),
+// because the hook's file shares a chunk with the search dialog and all that dialog reaches.
+const ArrivalHighlight = lazy(() => (window.location.hash.length > 1 ? Promise.resolve() : firstViewDone()).then(() => import("@/hooks/useArrivalHighlight")));
 
 /**
  * The routes, with every page and its shell reading the address through usePageLocation: a role card opened on /roles

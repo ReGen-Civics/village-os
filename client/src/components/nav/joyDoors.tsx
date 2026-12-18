@@ -4,8 +4,10 @@
  */
 import { Suspense, lazy, useContext } from "react";
 import { MenuFirefly } from "@/components/nav/menuFolders";
+import { firstViewDone } from "@/lib/afterFirstView";
 
-const MenuJoy = lazy(() => import("@/components/nav/menuJoys"));
+// After the first view (lib/afterFirstView.ts): a joy is never what a page is waiting to show, and its file brings a chunk along.
+const MenuJoy = lazy(() => firstViewDone().then(() => import("@/components/nav/menuJoys")));
 
 /** The village's season, a small ring before a menu eyebrow. `hang`: it sits in the gutter before the words. */
 export function SeasonMark({ hang = true }: { hang?: boolean }) {

@@ -29,7 +29,7 @@
  * way to ask for deletion). The words the visitor saw are posted with the form and kept beside the
  * entry, so the record shows what each person agreed to.
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes } from "react";
 import { ArrowRight, DoorOpen, Mail } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
@@ -41,7 +41,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H1, HINT, LA
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { suggestEmail } from "@shared/emailCheck";
 import { INTERESTS, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
-import MicInput from "@/components/form/MicInput";
+import { firstDrawDone } from "@/lib/afterFirstView";
 import { useModule } from "@/modules/ModuleProvider";
 import { crowdpoolIsOn, portalDestination } from "@/components/crowdpool/doors";
 
@@ -53,6 +53,48 @@ declare global {
       remove(id?: string): void;
     };
   }
+}
+
+type MicField = typeof import("@/components/form/MicInput").default;
+
+/**
+ * THE NAME FIELD, AND ITS VOICE BUTTON A MOMENT LATER. The entrance is the first thing a first visitor
+ * sees, and the standard one-line field (components/form/MicInput.tsx) shares a file with the long
+ * box and everything that box reaches. So the page draws a plain field at once, and the standard field
+ * takes its place after the first view (lib/afterFirstView.ts): the same props, the same look, the same
+ * height. A field somebody is typing in is never swapped under them: it changes when they leave it.
+ */
+function NameField(props: InputHTMLAttributes<HTMLInputElement>) {
+  const [Mic, setMic] = useState<MicField | null>(null);
+  const plain = useRef<HTMLInputElement | null>(null);
+  const waiting = useRef<MicField | null>(null);
+  useEffect(() => {
+    let live = true;
+    void firstDrawDone()
+      .then(() => import("@/components/form/MicInput"))
+      .then((m) => {
+        if (!live) return;
+        if (plain.current && document.activeElement === plain.current) waiting.current = m.default;
+        else setMic(() => m.default);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (Mic) return <Mic {...props} />;
+  return (
+    // textbox-ok: stands in for MicInput until the first view is drawn, then MicInput takes its place
+    <input
+      ref={plain}
+      {...props}
+      onBlur={(e) => {
+        props.onBlur?.(e);
+        const arrived = waiting.current;
+        if (arrived) setMic(() => arrived);
+      }}
+    />
+  );
 }
 
 const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
@@ -72,12 +114,60 @@ function loadTurnstile(): Promise<void> {
   });
 }
 
+/**
+ * WHEN THE HUMAN CHECK IS FETCHED (page speed, 18 Dec 2026). The check is Cloudflare's script, a frame and a challenge:
+ * about a megabyte and a half and a second of a phone's one thread, and it used to start with the page, in front of a
+ * visitor still reading the welcome a screen above the form. It starts now at the visitor's first touch, key or focus,
+ * or when the form is near the screen and the first view is drawn (lib/afterFirstView.ts), whichever is first. The
+ * check takes a moment to settle and a person takes longer than that to type a name and an address, so it is ready
+ * before Enter. With no IntersectionObserver it starts at once, as it did.
+ */
+const CHECK_WAKE_EVENTS = ["pointerdown", "keydown", "focusin", "touchstart"] as const;
+/** How far below the screen the form may be when the check starts: about a screen, so a scroll never outruns it. */
+const CHECK_NEAR_MARGIN = "100% 0px";
+
+export function whenCheckNeeded(el: Element, start: () => void, win: Window & { IntersectionObserver?: typeof IntersectionObserver } = window, drawn: () => Promise<void> = firstDrawDone): () => void {
+  let done = false;
+  let seen: IntersectionObserver | null = null;
+  const stop = () => {
+    for (const e of CHECK_WAKE_EVENTS) win.removeEventListener(e, go, true);
+    seen?.disconnect();
+  };
+  function go() {
+    if (done) return;
+    done = true;
+    stop();
+    start();
+  }
+  const Observer = win.IntersectionObserver;
+  if (typeof Observer !== "function") {
+    go();
+    return stop;
+  }
+  for (const e of CHECK_WAKE_EVENTS) win.addEventListener(e, go, { capture: true, passive: true });
+  const watching = new Observer((entries) => {
+    if (entries.some((x) => x.isIntersecting)) void drawn().then(go);
+  }, { rootMargin: CHECK_NEAR_MARGIN });
+  seen = watching;
+  watching.observe(el);
+  return () => {
+    done = true;
+    stop();
+  };
+}
+
 /** The Turnstile widget, rendered once the script arrives. Answers its token through `onToken`. */
 function HumanCheck({ siteKey, onToken, locale }: { siteKey: string; onToken: (token: string) => void; locale: string }) {
   const { t } = useLingui();
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  const [wanted, setWanted] = useState(false);
   useEffect(() => {
+    if (!box.current) return;
+    return whenCheckNeeded(box.current, () => setWanted(true));
+  }, []);
+  useEffect(() => {
+    if (!wanted) return;
     let id: string | undefined;
     let live = true;
     loadTurnstile()
@@ -97,7 +187,7 @@ function HumanCheck({ siteKey, onToken, locale }: { siteKey: string; onToken: (t
       live = false;
       if (id && window.turnstile) window.turnstile.remove(id);
     };
-  }, [siteKey, onToken, locale]);
+  }, [wanted, siteKey, onToken, locale]);
   return (
     <div className="flex flex-col gap-2">
       <div ref={box} className="min-h-16" />
@@ -271,7 +361,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
               <label htmlFor={fieldId("name")} className={LABEL}>
                 {t({ message: "Name or Nickname", context: "portal entrance: name field" })}
               </label>
-              <MicInput id={fieldId("name")} name="name" autoComplete="name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className={`${FIELD} min-h-11`} {...invalid("name")} />
+              <NameField id={fieldId("name")} name="name" autoComplete="name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className={`${FIELD} min-h-11`} {...invalid("name")} />
             </div>
 
             <div className="flex flex-col gap-2">

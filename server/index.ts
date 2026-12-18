@@ -26327,7 +26327,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     let html = spliceMeta(shellWithTheme(shell, getBrand), meta);
     // `/` draws the brochure landing page, and its hero photograph, only while the story pages are on (client/src/App.tsx, LandingRoute).
     if (req.path === "/" && brochureConfig().brochurePages) html = spliceHeroPreload(html, config.images.hero, uploadSrcSet(config.images.hero));
-    res.type("html").set("Cache-Control", "no-cache").send(withShellLocale(html, req, res));
+    res.type("html").set("Cache-Control", "no-cache").send(withShellLocale(entrance.shellHint(html, req), req, res)); // and whether the entrance stands in front of it (shared/entrance.ts)
   });
 
   /** `<html lang dir>` for this visitor (spec i18n R16): the cookie, their browser, the village default. */

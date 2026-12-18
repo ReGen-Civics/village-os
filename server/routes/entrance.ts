@@ -45,7 +45,7 @@ import { EVENT_PASS_COOKIE, ENTRIES_PER_HOUR, isInterest, isUpdatesAnswer, LINK_
 import { ipBucket } from "../../shared/openProposals";
 import { ensureContact } from "../lib/comms/contacts";
 import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
-import { carriesPass, cookieValue, entranceMiddleware, entrancePasses, entryChecker, entryCookieHeader, eventPassCookieHeader, fallbackHuman, readEntry, readEventPass, signEntry, useEventPassSecret, verifyTurnstile, type HumanVerdict } from "../lib/entrance";
+import { carriesPass, cookieValue, entranceMiddleware, entrancePasses, entryChecker, entryCookieHeader, eventPassCookieHeader, fallbackHuman, readEntry, readEventPass, signEntry, useEventPassSecret, verifyTurnstile, withEntranceHint, type HumanVerdict } from "../lib/entrance";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import { registerJob } from "../lib/scheduler";
 import { entryLook, markEntryInvited, markEntryVerified, type EntryLook } from "../repos/portalEntries";
@@ -144,6 +144,8 @@ export interface EntranceHandle {
    * as it is sent (server/routes/openProposals.ts).
    */
   verifiedAddress(req: Request): Promise<string | null>;
+  /** The page shell with the entrance's hint on `<html>`, for a request that stands outside it (server/lib/entrance.ts, `withEntranceHint`). */
+  shellHint(html: string, req: Request): string;
 }
 
 export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle {
@@ -185,7 +187,15 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     const e = id ? await entryLook(deps.getPool(), id) : null;
     return e && e.verified && !e.isTest && e.emailKey ? e.emailKey : null;
   };
-  const handle: EntranceHandle = { passes: entrancePasses(gateDeps, entered), verifiedAddress };
+  const shellHint = (html: string, req: Request): string => {
+    try {
+      return withEntranceHint(html, { required: deps.boolVar("entrance.required"), path: req.path, hasEntry: !!cookieValue(req) || !!cookieValue(req, EVENT_PASS_COOKIE), poster: deps.stringVar("entrance.background_video").trim() ? deps.stringVar("entrance.background_poster") : "" });
+    } catch {
+      // Dials not loaded yet: the page goes out as it always did.
+      return html;
+    }
+  };
+  const handle: EntranceHandle = { passes: entrancePasses(gateDeps, entered), verifiedAddress, shellHint };
   const secureOf = (req: Request) => req.secure || String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim() === "https";
 
   const siteKey = (): string | null => {

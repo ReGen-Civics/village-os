@@ -1,6 +1,6 @@
 import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { activateLocale, copyGet, copyReady, drainInlineCopy, i18n, loadCopy } from "./i18n";
+import { activateLocale, copyGet, copyReady, drainInlineCopy, i18n, loadCopy, PARTS_PER_TASK } from "./i18n";
 
 /**
  * The runtime side of moving long English out of the lazy chunks: the preload
@@ -27,6 +27,51 @@ describe("copyReady and copyGet", () => {
     expect(copyGet("partKKKKKKKK")).toEqual(["texts of partKKKKKKKK"]);
   });
 
+  it("asks for a long list in eights, a task apart, and for a short one all at once", async () => {
+    const asked: string[] = [];
+    const fetchPart = async (name: string) => {
+      asked.push(name);
+      return { messages: {}, texts: [name] };
+    };
+    const pauses: Array<() => void> = [];
+    const pause = () => new Promise<void>((r) => pauses.push(r));
+    const turn = () => new Promise<void>((r) => setTimeout(r, 0));
+
+    const short = Array.from({ length: PARTS_PER_TASK }, (_, i) => `partShort${String(i).padStart(3, "0")}`);
+    await copyReady(short, fetchPart, pause);
+    expect(asked).toEqual(short);
+    expect(pauses).toHaveLength(0);
+
+    // Parts already here cost nothing, so they do not count toward a task's eight.
+    const long = [...short, ...Array.from({ length: PARTS_PER_TASK * 2 + 3 }, (_, i) => `partLong${String(i).padStart(4, "0")}`)];
+    asked.length = 0;
+    let done = false;
+    const all = copyReady(long, fetchPart, pause).then(() => {
+      done = true;
+    });
+    expect(asked).toHaveLength(PARTS_PER_TASK);
+    for (const more of [PARTS_PER_TASK * 2, PARTS_PER_TASK * 2 + 3]) {
+      await turn();
+      expect(done).toBe(false);
+      pauses.shift()!();
+      await turn();
+      expect(asked).toHaveLength(more);
+    }
+    await all;
+    expect(pauses).toHaveLength(0);
+    expect(asked).toEqual(long.slice(short.length));
+    for (const name of long) expect(copyGet(name)).toEqual([name]);
+  });
+
+  it("fails the import when a part in a later group cannot be fetched", async () => {
+    const names = Array.from({ length: PARTS_PER_TASK + 2 }, (_, i) => `partFail${String(i).padStart(4, "0")}`);
+    const fetchPart = async (name: string) => {
+      if (name === names[PARTS_PER_TASK + 1]) throw new Error(`copy part ${name}: 404`);
+      return { messages: {}, texts: [name] };
+    };
+    await expect(copyReady(names, fetchPart, () => Promise.resolve())).rejects.toThrow("404");
+  });
+
   it("throws a named error for a part nobody fetched, so the import fails loudly", () => {
     expect(() => copyGet("partNEVERSEEN")).toThrow("copy part partNEVERSEEN was not loaded before its chunk ran");
   });
@@ -35,6 +80,66 @@ describe("copyReady and copyGet", () => {
     const g = globalThis as unknown as { __villageCopyGet: unknown; __villageCopyReady: unknown };
     expect(g.__villageCopyGet).toBe(copyGet);
     expect(typeof g.__villageCopyReady).toBe("function");
+  });
+});
+
+describe("activateLocale and the page", () => {
+  /** How often the page was told to draw every message again while `run` ran. */
+  function told(run: () => void): number {
+    let n = 0;
+    const stop = i18n.on("change", () => {
+      n += 1;
+    });
+    run();
+    stop();
+    return n;
+  }
+
+  it("tells nobody when the language, its words and its formats are what they already were", () => {
+    activateLocale("en", {});
+    expect(told(() => activateLocale("en", {}))).toBe(0);
+    expect(told(() => activateLocale("en", {}, "en"))).toBe(0);
+    const spanish = part({ cpyS01: "Hola" }).messages;
+    activateLocale("es", spanish, "es-CR");
+    expect(told(() => activateLocale("es", spanish, "es-CR"))).toBe(0);
+  });
+
+  it("control: tells the page for a new language, new words or new formats", () => {
+    activateLocale("en", {});
+    const spanish = part({ cpyS02: "Hola" }).messages;
+    expect(told(() => activateLocale("es", spanish))).toBeGreaterThan(0);
+    expect(told(() => activateLocale("es", part({ cpyS02: "Buenas" }).messages))).toBeGreaterThan(0);
+    expect(i18n._({ id: "cpyS02" })).toBe("Buenas");
+    activateLocale("en", {});
+    expect(told(() => activateLocale("en", {}, "en-GB"))).toBeGreaterThan(0);
+  });
+});
+
+describe("loadCopy and the page", () => {
+  /** How often the page was told to draw every message again while `run` ran. */
+  async function toldWhile(run: () => Promise<unknown>): Promise<number> {
+    let told = 0;
+    const stop = i18n.on("change", () => {
+      told += 1;
+    });
+    await run();
+    stop();
+    return told;
+  }
+
+  it("does not draw the page again for a part whose words nothing has asked for yet", async () => {
+    const told = await toldWhile(() => loadCopy("partQQQQQQQQ", async () => part({ cpyQ01: "Words for a chunk that has not run." })));
+    expect(told).toBe(0);
+    expect(i18n._({ id: "cpyQ01" })).toBe("Words for a chunk that has not run.");
+  });
+
+  it("draws the page again when an arriving word is one it already asked for and found nothing under", async () => {
+    expect(i18n._({ id: "cpyR01" })).toBe("cpyR01");
+    const told = await toldWhile(() => loadCopy("partRRRRRRRR", async () => part({ cpyR01: "Asked for before its part arrived.", cpyR02: "And one nobody asked for." })));
+    expect(told).toBe(1);
+    expect(i18n._({ id: "cpyR01" })).toBe("Asked for before its part arrived.");
+    // Told once: the same word arriving again is already there.
+    expect(await toldWhile(() => loadCopy("partSSSSSSSS", async () => part({ cpyR01: "Asked for before its part arrived." })))).toBe(0);
   });
 });
 

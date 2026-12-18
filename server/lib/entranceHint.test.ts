@@ -1,0 +1,64 @@
+/**
+ * The page says the entrance stands in front of it (server/lib/entrance.ts, `withEntranceHint`): two attributes on
+ * `<html>`, written only for a request that stands outside a kept entrance, on a page behind it.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_ATTR, pageBehindEntrance } from "../../shared/entrance";
+import { withEntranceHint } from "./entrance";
+
+const SHELL = '<!doctype html>\n<html lang="en" class="dark">\n<head><title>x</title></head><body><div id="root"></div></body></html>';
+const outside = { required: true, path: "/roles", hasEntry: false, poster: "https://media.example.test/still.webp" };
+const HINT = `${ENTRANCE_HINT_ATTR}="${ENTRANCE_HINT_OUTSIDE}"`;
+
+describe("withEntranceHint", () => {
+  it("writes the hint and the still image on <html>, and keeps what was there", () => {
+    const out = withEntranceHint(SHELL, outside);
+    expect(out).toContain(`<html lang="en" class="dark" ${HINT} ${ENTRANCE_POSTER_ATTR}="https://media.example.test/still.webp">`);
+    expect(out.replace(/<html[^>]*>/, "")).toBe(SHELL.replace(/<html[^>]*>/, ""));
+  });
+
+  it("writes nothing while the village keeps no entrance", () => {
+    expect(withEntranceHint(SHELL, { ...outside, required: false })).toBe(SHELL);
+  });
+
+  it("writes nothing for a request that carries an entry", () => {
+    expect(withEntranceHint(SHELL, { ...outside, hasEntry: true })).toBe(SHELL);
+  });
+
+  it("writes nothing on a page in front of the entrance", () => {
+    // The control: the path used above is behind it, and this one is not.
+    expect(pageBehindEntrance("/roles")).toBe(true);
+    expect(pageBehindEntrance("/login")).toBe(false);
+    expect(withEntranceHint(SHELL, { ...outside, path: "/login" })).toBe(SHELL);
+  });
+
+  it("leaves the image out when the village has none, or its address is not https", () => {
+    for (const poster of [null, undefined, "", "http://media.example.test/still.webp", "javascript:alert(1)"]) {
+      const out = withEntranceHint(SHELL, { ...outside, poster });
+      expect(out).toContain(HINT);
+      expect(out).not.toContain(ENTRANCE_POSTER_ATTR);
+    }
+  });
+
+  it("escapes an address, so no attribute or tag can be closed from a dial", () => {
+    const out = withEntranceHint(SHELL, { ...outside, poster: 'https://media.example.test/a"><script>x</script>&b' });
+    const tag = /<html[^>]*>/.exec(out)![0];
+    expect(tag).toContain("&quot;&gt;&lt;script&gt;x&lt;/script&gt;&amp;b");
+    expect(out.match(/<script/g)).toBeNull();
+  });
+
+  it("does not write it twice", () => {
+    const once = withEntranceHint(SHELL, outside);
+    expect(withEntranceHint(once, outside)).toBe(once);
+  });
+
+  it("finds the <html> of the real shell", () => {
+    const real = fs.readFileSync(path.resolve(__dirname, "../../client/index.html"), "utf8");
+    const out = withEntranceHint(real, outside);
+    expect(out).not.toBe(real);
+    expect(out.match(new RegExp(HINT, "g"))).toHaveLength(1);
+    expect(/<html[^>]*>/.exec(out)![0]).toContain(HINT);
+  });
+});

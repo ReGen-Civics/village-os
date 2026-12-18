@@ -13,8 +13,10 @@
  *
  * Reduced motion needs no check here: the CSS that draws the light sits inside
  * prefers-reduced-motion: no-preference, so with it the attribute changes and
- * nothing is drawn. main.tsx imports this lazily, so the first page pays only
- * for the import call.
+ * nothing is drawn. main.tsx asks for this once the first view is drawn
+ * (lib/afterFirstView.ts): its file is shared with the search dialog, and asked
+ * for at boot it brought that whole chunk in front of every page (page speed,
+ * 18 Dec 2026).
  */
 export function installTouchLight(doc: Document = document): () => void {
   const onDown = (e: PointerEvent) => {

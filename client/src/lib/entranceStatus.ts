@@ -6,18 +6,43 @@
  * page, which asks again.
  */
 import { useEffect, useState } from "react";
-import { GATE_HINT_COOKIE, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
+import { ENTRANCE_EARLY_READ, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, GATE_HINT_COOKIE, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
+import { authToken } from "@/lib/gameApi";
 
 let statusRead: Promise<EntranceStatus | null> | null = null;
+
+const askStatus = (): Promise<EntranceStatus | null> =>
+  fetch("/api/entrance", { credentials: "same-origin" })
+    .then((r) => (r.ok ? (r.json() as Promise<EntranceStatus>) : null))
+    .catch(() => null);
+
+/**
+ * The read the page's own script started before the bundle ran (client/index.html, shared/entrance.ts), taken once.
+ * Null when the page started none: a member, a village with no entrance, an older shell.
+ */
+function earlyRead(): Promise<EntranceStatus | null> | undefined {
+  const w = globalThis as unknown as Record<string, Promise<EntranceStatus | null> | undefined>;
+  const p = w[ENTRANCE_EARLY_READ];
+  w[ENTRANCE_EARLY_READ] = undefined;
+  return p;
+}
 
 /** The entrance's status, or null when it could not be read. */
 export function readEntranceStatus(): Promise<EntranceStatus | null> {
   if (!statusRead) {
-    statusRead = fetch("/api/entrance", { credentials: "same-origin" })
-      .then((r) => (r.ok ? (r.json() as Promise<EntranceStatus>) : null))
-      .catch(() => null);
+    const early = earlyRead();
+    // An early read that failed is asked once more, the ordinary way.
+    statusRead = early ? early.then((s) => s ?? askStatus(), askStatus) : askStatus();
   }
   return statusRead;
+}
+
+/**
+ * Whether the page itself said the entrance stands in front of it for this device, and no sign-in is stored: the
+ * entrance is very likely this visit's page. A hint for what to fetch first, never the gate (shared/entrance.ts).
+ */
+export function entranceLikely(): boolean {
+  return typeof document !== "undefined" && document.documentElement.getAttribute(ENTRANCE_HINT_ATTR) === ENTRANCE_HINT_OUTSIDE && !authToken();
 }
 
 /** Whether the server said, on this page's own response, that the village keeps an entrance. */
