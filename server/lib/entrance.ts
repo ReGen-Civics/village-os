@@ -30,7 +30,7 @@
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { guardedFetchJson } from "./toolcheck";
-import { apiBehindEntrance, brochureKeysFor, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_PASS_HEADER, ENTRANCE_POSTER_ATTR, GATE_HINT_COOKIE, ENTRY_COOKIE, ENTRY_DAYS, EVENT_PASS_COOKIE, EVENT_PASS_DAYS, EVENT_PASS_PARAM, pageBehindEntrance, safeMediaUrl } from "../../shared/entrance";
+import { apiBehindEntrance, brochureKeysFor, ENTRANCE_HELD_ATTR, ENTRANCE_HELD_SIZES_ATTR, ENTRANCE_HELD_SRCSET_ATTR, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_PASS_HEADER, ENTRANCE_POSTER_ATTR, GATE_HINT_COOKIE, ENTRY_COOKIE, ENTRY_DAYS, EVENT_PASS_COOKIE, EVENT_PASS_DAYS, EVENT_PASS_PARAM, pageBehindEntrance, safeMediaUrl } from "../../shared/entrance";
 
 export const ENTRY_MS = ENTRY_DAYS * 24 * 60 * 60 * 1000;
 const KNOWN_TTL_MS = 5 * 60 * 1000;
@@ -237,13 +237,24 @@ export function entrancePasses(deps: EntranceGateDeps, entered: (req: Request) =
  *
  * Written on `<html>` for a request that carries no entry and no gathering pass, to a page behind the entrance,
  * while the village keeps one. A cookie that is there but stale writes nothing: its holder is rare, and the status
- * read answers for them as it always did. Pure, so the splice is tested without a server.
+ * read answers for them as it always did. The page's own image preload leaves with the hint, kept in attributes
+ * for the shell's script to write back for a signed-in member. Pure, so the splice is tested without a server.
  */
 export function withEntranceHint(html: string, o: { required: boolean; path: string; hasEntry: boolean; poster?: string | null }): string {
   if (typeof html !== "string" || !o.required || o.hasEntry || !pageBehindEntrance(o.path)) return html;
   const poster = safeMediaUrl(o.poster);
   const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const attrs = ` ${ENTRANCE_HINT_ATTR}="${ENTRANCE_HINT_OUTSIDE}"` + (poster ? ` ${ENTRANCE_POSTER_ATTR}="${esc(poster)}"` : "");
+  let attrs = ` ${ENTRANCE_HINT_ATTR}="${ENTRANCE_HINT_OUTSIDE}"` + (poster ? ` ${ENTRANCE_POSTER_ATTR}="${esc(poster)}"` : "");
+  // The page's own picture is held back for whoever is shown the page (shared/entrance.ts, ENTRANCE_HELD_ATTR). Its
+  // values are already escaped for an attribute, and an attribute is where they go.
+  html = html.replace(/[ \t]*<link rel="preload" as="image"([^>]*)>\n?[ \t]*/, (whole, rest: string) => {
+    const value = (name: string) => new RegExp(`\\s${name}="([^"]*)"`).exec(rest)?.[1] ?? "";
+    const href = value("href");
+    if (!href) return whole;
+    attrs += ` ${ENTRANCE_HELD_ATTR}="${href}"`;
+    if (value("imagesrcset")) attrs += ` ${ENTRANCE_HELD_SRCSET_ATTR}="${value("imagesrcset")}" ${ENTRANCE_HELD_SIZES_ATTR}="${value("imagesizes")}"`;
+    return "";
+  });
   return html.replace(new RegExp(`<html(?![^>]*\\b${ENTRANCE_HINT_ATTR}=)([^>]*)>`, "i"), (_m, rest: string) => `<html${rest}${attrs}>`);
 }
 

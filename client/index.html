@@ -96,20 +96,30 @@
       (function () {
         var d = document.documentElement;
         if (d.getAttribute("data-entrance") !== "outside") return;
-        try { if (localStorage.getItem("village-auth-token")) return; } catch (e) {}
+        function picture(href, srcset, sizes) {
+          var l = document.createElement("link");
+          l.rel = "preload";
+          l.as = "image";
+          l.href = href;
+          if (srcset) { l.setAttribute("imagesrcset", srcset); l.setAttribute("imagesizes", sizes || "100vw"); }
+          l.setAttribute("fetchpriority", "high");
+          document.head.appendChild(l);
+        }
+        // Signed in: this visit is shown the page, so its own picture starts now (shared/entrance.ts, ENTRANCE_HELD_ATTR).
+        var signedIn = false;
+        try { signedIn = !!localStorage.getItem("village-auth-token"); } catch (e) {}
+        if (signedIn) {
+          var h = d.getAttribute("data-entrance-held");
+          if (h) picture(h, d.getAttribute("data-entrance-held-srcset"), d.getAttribute("data-entrance-held-sizes"));
+          return;
+        }
         try {
           window.__villageEntrance = fetch("/api/entrance", { credentials: "same-origin" })
             .then(function (r) { return r.ok ? r.json() : null; })
             .catch(function () { return null; });
         } catch (e) {}
         var p = d.getAttribute("data-entrance-poster");
-        if (!p) return;
-        var l = document.createElement("link");
-        l.rel = "preload";
-        l.as = "image";
-        l.href = p;
-        l.setAttribute("fetchpriority", "high");
-        document.head.appendChild(l);
+        if (p) picture(p);
       })();
     </script>
 

@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ENTRANCE_EARLY_READ, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_ATTR, SIGN_IN_STORE_KEY, type EntranceStatus } from "@shared/entrance";
+import { ENTRANCE_EARLY_READ, ENTRANCE_HELD_ATTR, ENTRANCE_HELD_SIZES_ATTR, ENTRANCE_HELD_SRCSET_ATTR, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_ATTR, SIGN_IN_STORE_KEY, type EntranceStatus } from "@shared/entrance";
 import { TOKEN_KEY } from "@/lib/gameApi";
 import { entranceLikely, forgetEntranceStatusRead, readEntranceStatus } from "./entranceStatus";
 
@@ -34,6 +34,7 @@ describe("the names the shell's script uses", () => {
   it("reads the attributes the server writes, and leaves the read where the client takes it", () => {
     expect(shell).toContain(`getAttribute("${ENTRANCE_HINT_ATTR}") !== "${ENTRANCE_HINT_OUTSIDE}"`);
     expect(shell).toContain(`getAttribute("${ENTRANCE_POSTER_ATTR}")`);
+    for (const held of [ENTRANCE_HELD_ATTR, ENTRANCE_HELD_SRCSET_ATTR, ENTRANCE_HELD_SIZES_ATTR]) expect(shell, held).toContain(`getAttribute("${held}")`);
     expect(shell).toContain(`window.${ENTRANCE_EARLY_READ} = fetch("/api/entrance"`);
   });
 });

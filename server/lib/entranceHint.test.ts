@@ -5,7 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_ATTR, pageBehindEntrance } from "../../shared/entrance";
+import { ENTRANCE_HELD_ATTR, ENTRANCE_HELD_SIZES_ATTR, ENTRANCE_HELD_SRCSET_ATTR, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_ATTR, pageBehindEntrance } from "../../shared/entrance";
+import { spliceHeroPreload } from "./pageMeta";
 import { withEntranceHint } from "./entrance";
 
 const SHELL = '<!doctype html>\n<html lang="en" class="dark">\n<head><title>x</title></head><body><div id="root"></div></body></html>';
@@ -60,5 +61,36 @@ describe("withEntranceHint", () => {
     expect(out).not.toBe(real);
     expect(out.match(new RegExp(HINT, "g"))).toHaveLength(1);
     expect(/<html[^>]*>/.exec(out)![0]).toContain(HINT);
+  });
+  describe("the page's own picture", () => {
+    // The real writer's own link, so a change to its shape fails here.
+    const withPicture = spliceHeroPreload(SHELL, "/api/uploads/hero.webp?a=1&b=2", "/api/uploads/hero.webp?w=480 480w, /api/uploads/hero.webp?w=800 800w");
+
+    it("is taken out of the page for a request that stands outside, and kept on <html> with its three values", () => {
+      expect(withPicture).toContain('<link rel="preload" as="image"');
+      const out = withEntranceHint(withPicture, { ...outside, path: "/" });
+      expect(out).not.toContain('<link rel="preload" as="image"');
+      expect(out).toContain(`${ENTRANCE_HELD_ATTR}="/api/uploads/hero.webp?a=1&amp;b=2"`);
+      expect(out).toContain(`${ENTRANCE_HELD_SRCSET_ATTR}="/api/uploads/hero.webp?w=480 480w, /api/uploads/hero.webp?w=800 800w"`);
+      expect(out).toContain(`${ENTRANCE_HELD_SIZES_ATTR}="100vw"`);
+      // Nothing else in the page moved.
+      expect(out.replace(/<html[^>]*>/, "")).toBe(SHELL.replace(/<html[^>]*>/, ""));
+    });
+
+    it("stays in the page for a request that carries an entry, and while the village keeps no entrance", () => {
+      expect(withEntranceHint(withPicture, { ...outside, path: "/", hasEntry: true })).toBe(withPicture);
+      expect(withEntranceHint(withPicture, { ...outside, path: "/", required: false })).toBe(withPicture);
+    });
+
+    it("keeps a picture with no srcset by its address alone", () => {
+      const out = withEntranceHint(spliceHeroPreload(SHELL, "https://cdn.example.test/hero.webp"), { ...outside, path: "/" });
+      expect(out).toContain(`${ENTRANCE_HELD_ATTR}="https://cdn.example.test/hero.webp"`);
+      expect(out).not.toContain(ENTRANCE_HELD_SRCSET_ATTR);
+      expect(out).not.toContain('<link rel="preload" as="image"');
+    });
+
+    it("writes no held attribute for a page with no picture of its own", () => {
+      expect(withEntranceHint(SHELL, outside)).not.toContain(ENTRANCE_HELD_ATTR);
+    });
   });
 });
