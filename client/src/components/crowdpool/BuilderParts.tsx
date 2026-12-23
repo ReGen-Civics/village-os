@@ -386,8 +386,8 @@ function WordsField({ id, value, onChange, placeholder }: { id: string; value: s
       <MicInput id={id} className={`${FIELD}${over ? " border-destructive" : ""}`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-invalid={over || undefined} aria-describedby={state === "room" ? undefined : `${id}-count`} />
       {state !== "room" && (
         <p id={`${id}-count`} className={over ? "text-sm font-medium text-foreground" : HINT} data-words-count={state}>
-          {`${n(value.length)} / ${n(OFFER_WORDS_MAX)}`}
-          {over && ` ${trimWords(overBy(value, OFFER_WORDS_MAX), i18n)}`}
+          <span className="block tabular-nums">{`${n(value.length)} / ${n(OFFER_WORDS_MAX)}`}</span>
+          {over && <span className="block">{trimWords(overBy(value, OFFER_WORDS_MAX), i18n)}</span>}
         </p>
       )}
     </>
