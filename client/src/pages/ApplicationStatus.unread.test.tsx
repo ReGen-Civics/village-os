@@ -27,7 +27,7 @@ vi.mock("@/lib/gameApi", () => ({
   gameFetch: (url: string, init?: RequestInit) => {
     if (init?.method === "POST") return net.post!(url);
     // The page's other reads (the paths' own words) are not what is counted here.
-    if (!url.startsWith("/api/application-status/")) return Promise.resolve(new Response("{}", { status: 404 }));
+    if (!/^\/api\/(application-status|governance\/applications)\//.test(url)) return Promise.resolve(new Response("{}", { status: 404 }));
     reads.push(url);
     return net.read[Math.min(reads.length, net.read.length) - 1](init?.signal);
   },
