@@ -8,7 +8,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
-import { checkOffer, lotMinimumMinor, nameVerdict, needsValuation, partValue, type CampaignSettings, type OfferPart, type ValueTable } from "@shared/crowdpool";
+import { checkOffer, isCountedKind, lotMinimumMinor, nameVerdict, needsValuation, partValue, type CampaignSettings, type OfferPart, type ValueTable } from "@shared/crowdpool";
 import MicInput from "@/components/form/MicInput";
 import { EYEBROW, FIELD, HINT, LABEL, NOTE, QUIET } from "@/components/journey/look";
 import type { OfferDraft } from "./api";
@@ -19,7 +19,9 @@ import { NAME_REFUSAL_WORDS, partKindWord, rankWord, withdrawRule } from "./word
 export function partTitle(i18n: Parameters<typeof partKindWord>[0], part: OfferPart, roleTitles: Record<string, string>): string {
   if (part.kind === "role") return roleTitles[part.roleId] ?? partKindWord(i18n, "role");
   if (part.kind === "cash") return partKindWord(i18n, "cash");
-  return part.unit.trim() ? `${partKindWord(i18n, part.kind)}: ${part.quantity} ${part.unit.trim()}` : partKindWord(i18n, part.kind);
+  const words = part.unit.trim();
+  if (words === "") return partKindWord(i18n, part.kind);
+  return isCountedKind(part.kind) ? `${partKindWord(i18n, part.kind)}: ${part.quantity} ${words}` : `${partKindWord(i18n, part.kind)}: ${words}`;
 }
 
 export default function OfferSummary({
@@ -122,7 +124,7 @@ export default function OfferSummary({
                     {p.kind === "role"
                       ? t({ message: `${p.commitmentPct}% for ${plural(p.years, { one: "# year", other: "# years" })}`, context: "crowdpool summary: a role's commitment and years" })
                       : t({ message: `Delivered within ${plural(p.years, { one: "# year", other: "# years" })}`, context: "crowdpool summary: when a part is delivered" })}
-                    {p.kind !== "role" && p.kind !== "cash" && ` · ${p.mode === "lend" ? t({ message: "lent", context: "crowdpool summary: goods lent" }) : t({ message: "given", context: "crowdpool summary: goods given" })}`}
+                    {p.kind !== "role" && p.kind !== "cash" && isCountedKind(p.kind) && ` · ${p.mode === "lend" ? t({ message: "lent", context: "crowdpool summary: goods lent" }) : t({ message: "given", context: "crowdpool summary: goods given" })}`}
                   </p>
                   {p.kind === "cash" && p.instalments && p.instalments.length > 0 && (
                     <ul className="grid gap-0.5" data-summary-instalments="">

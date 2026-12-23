@@ -3,7 +3,8 @@
  * person may do next is testable without a page. Figures are never computed here; the builder asks the contract
  * (`checkOffer`, `partValue`, `offerValue`) for every number it shows.
  */
-import { PREFERRED_LOTS_MAX, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type Offer, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
+import { PREFERRED_LOTS_MAX, roleTakesFigure, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type Offer, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
+import { OFFER_WORDS_MAX } from "@shared/crowdpoolRoutes";
 import { sendableEmail, type CrowdpoolRole, type OfferDraft } from "./api";
 
 /** The maker's own holder ref on every offer, as ENGINE reads it (`self`). Household and organisation members get `h2`, `h3`... */
@@ -151,10 +152,35 @@ export function roleUnchosen(part: { kind: string; roleId?: string }): boolean {
   return part.kind === "role" && part.roleId === "";
 }
 
-/** The same role part moved to another role card: the band and minimum come with the new card. */
+/**
+ * R55 (Rye, 22 Dec 2026: "Members propose a figure"): whether this role is worth what its person proposes, because its
+ * card lists no pay in the campaign's currency. A role whose pay this reader may not read (`bandHidden`) is priced by
+ * the server, so the page never asks a figure for it.
+ */
+export function roleByFigure(part: OfferPart, settings: Pick<CampaignSettings, "currency">, hiddenRoleIds: readonly string[]): boolean {
+  return part.kind === "role" && !roleUnchosen(part) && !hiddenRoleIds.includes(part.roleId) && roleTakesFigure(part, settings);
+}
+
+/** L3: more words about a part than an offer keeps. Nothing is cut: Send waits until the person trims them. */
+export function wordsTooLong(part: OfferPart): boolean {
+  return part.kind !== "role" && part.kind !== "cash" && part.unit.length > OFFER_WORDS_MAX;
+}
+
+/**
+ * A part the person puts the value on, with none put yet. A steward values down and never up (K18), so a thing sent
+ * at 0 could never count, and a role sent with no figure needs two stewards to value it. Send waits for the figure.
+ */
+export function figureMissing(part: OfferPart, settings: Pick<CampaignSettings, "currency">, hiddenRoleIds: readonly string[]): boolean {
+  if (part.kind === "cash") return false;
+  if (part.kind === "role" && !roleByFigure(part, settings, hiddenRoleIds)) return false;
+  return (part.statedValueMinor ?? 0) === 0;
+}
+
+/** The same role part moved to another role card: the band and minimum come with the new card, and a figure proposed
+ * for the role before goes with it. */
 export function switchRole(part: RolePart, role: CrowdpoolRole): RolePart {
   const fresh = newRolePart(role, part.holderRef, { maxYears: part.years });
-  return { ...part, roleId: role.roleId, band: role.band, commitmentMin: role.commitmentMin, commitmentPct: Math.max(part.commitmentPct, fresh.commitmentPct) };
+  return { ...part, roleId: role.roleId, band: role.band, statedValueMinor: null, commitmentMin: role.commitmentMin, commitmentPct: Math.max(part.commitmentPct, fresh.commitmentPct) };
 }
 
 export function newCashPart(): CashPart {
