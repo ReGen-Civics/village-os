@@ -13,7 +13,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { LAUNCH_SUBJECT_REF, VILLAGE_LAUNCH } from "../../shared/ballotSubjects";
 import { LAUNCH_CONTRIBUTION_SOURCE } from "../../shared/launchContributions";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
-import { register, sendAndTell } from "../routes/launchContributions";
+import { register } from "../routes/launchContributions";
+import { sendAndTell } from "./launchContributionNotices";
 import { usersRepo } from "../repos/users";
 import { openBallot } from "./ballots";
 import { toLedgerUnits } from "./economy";
@@ -30,6 +31,9 @@ import {
   founderView,
   importSheet,
   LOCKED,
+  memberNamed,
+  readAmount,
+  removeLine,
   sendLaunchContributions,
   stampForVote,
   type Deps,
@@ -57,7 +61,7 @@ const q = async (sql: string, p: unknown[] = []) => (await pool.query<any[]>(sql
 
 /** Open the launch vote the way the propose route does: count, then stamp inside the ballot's transaction. */
 async function openVote(counted?: string): Promise<string> {
-  const c = await contributionsForVote(pool);
+  const c = await contributionsForVote(deps());
   const r = await openBallot(pool, {
     subjectType: VILLAGE_LAUNCH,
     subjectRef: LAUNCH_SUBJECT_REF,
@@ -107,7 +111,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
 
   beforeEach(async () => {
     notices = [];
-    for (const t of ["launch_contributions", "quest_owed_postings", "ballot_electorate", "ballots", "token_ledger", "token_balances", "users"]) await q(`DELETE FROM ${t}`);
+    for (const t of ["health_events", "launch_contributions", "quest_owed_postings", "ballot_electorate", "ballots", "token_ledger", "token_balances", "users"]) await q(`DELETE FROM ${t}`);
     await q("DELETE FROM app_config WHERE config_key IN ('launch-contributions', 'launch-state', 'game-start')");
     for (const [id, role] of [["f1", "founder"], ["f2", "founder"], ["f3", "founder"], ["a1", "admin"], ["m1", "member"], ["m2", "member"]]) {
       await usersRepo(pool).add({ id, name: `Person ${id}`, email: `${id}@example.test`, passwordHash: "x", paths: [] } as any);
@@ -119,7 +123,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     await addLine(deps(), "f1", line("m1", 40, { given: 5 }));
     await addLine(deps(), "f2", line("m2", 10));
     const ballotId = await openVote();
-    expect(await sendLaunchContributions(pool)).toEqual([]);
+    expect(await sendLaunchContributions(deps())).toEqual({ lines: [], posted: 0, refused: 0 });
     expect(await held("m1")).toBe(0);
     await carry(ballotId);
 
@@ -140,16 +144,16 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     await addLine(deps(), "f1", line("m2", 8));
     const ballotId = await openVote();
     await carry(ballotId);
-    await sendLaunchContributions(pool);
+    await sendLaunchContributions(deps());
     await q("UPDATE quest_owed_postings SET state = 'owed' WHERE to_user_id = 'm2'");
     await q("DELETE FROM token_ledger WHERE to_account = ?", [memberAccount("m2")]); // module-review-ok: undoing one posting in the scratch schema, to stand where a half run stopped
     await q("DELETE FROM token_balances WHERE account_id = ?", [memberAccount("m2")]); // module-review-ok: the balance that posting made, in the same scratch schema
-    await sendLaunchContributions(pool);
+    await sendLaunchContributions(deps());
     expect(await held("m1")).toBe(units(7));
     expect(await held("m2")).toBe(units(8));
   });
 
-  it("keeps a line it cannot send with its reason, tells the founders, and sends the rest", async () => {
+  it("keeps a line it cannot send with its reason, and sends the rest", async () => {
     await addLine(deps(), "f1", line("m1", 7));
     await addLine(deps(), "f1", line("m2", 8));
     const ballotId = await openVote();
@@ -161,7 +165,8 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     const [kept] = await q("SELECT state, last_error FROM quest_owed_postings WHERE to_user_id = 'm2'");
     expect(kept.state).toBe("refused");
     expect(kept.last_error).toBeTruthy();
-    expect(notices.filter((n) => n.type === "governance").map((n) => n.userId).sort()).toEqual(["f1", "f2", "f3"]);
+    // Somebody erased is spoken of to nobody.
+    expect(notices.filter((n) => n.userId === "m2" || n.type === "governance")).toEqual([]);
   });
 
   it("shuts the list while the vote is open, opens it after a miss, and shuts it for good once carried", async () => {
@@ -179,7 +184,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
 
   it("opens no vote when the list moved after the document counted it", async () => {
     await addLine(deps(), "f1", line("m1", 5));
-    const counted = (await contributionsForVote(pool)).fingerprint;
+    const counted = (await contributionsForVote(deps())).fingerprint;
     await addLine(deps(), "f2", line("m2", 5));
     await expect(openVote(counted)).rejects.toThrow(ContributionsMoved);
     expect(await q("SELECT id FROM ballots")).toHaveLength(0);
@@ -198,6 +203,74 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     expect(await importSheet(deps(), "f1", { rows: sheet, dryRun: false, revision: preview.revision })).toEqual(CHANGED);
   });
 
+  it("reads amounts the way the village types them, and never guesses", () => {
+    expect([readAmount("12,50"), readAmount("12.5"), readAmount("1250"), readAmount(7)]).toEqual([12.5, 12.5, 1250, 7]);
+    for (const no of ["1.000", "1,000", "1.250,50", "0x10", "1e3", "12,505", "", "1 250"]) expect(readAmount(no), no).toBeNull();
+    const ana = { id: "1", handle: "ana", name: "Ana Solano" };
+    const other = { id: "2", handle: "a2", name: "Ana" };
+    expect(memberNamed([ana, other], "Ana")).toBe("several");
+    expect(memberNamed([ana, other], "Ana Solano")).toBe(ana);
+  });
+
+  it("refuses a save that was asked for while the vote was open and reaches the list after it carried", async () => {
+    const made = (await addLine(deps(), "f1", line("m1", 40))) as { id: string };
+    const ballotId = await openVote();
+    // Hold the gate, so the save waits behind it, then let the vote pass while it waits.
+    const holder = await pool.getConnection();
+    await holder.beginTransaction();
+    await holder.query("SELECT * FROM app_config WHERE config_key = 'launch-contributions' FOR UPDATE"); // module-review-ok: holding the gate in the scratch schema to order the two acts
+    const save = editLine(deps(), "f1", made.id, 1, line("m1", 4000));
+    await new Promise((done) => setTimeout(done, 200));
+    await carry(ballotId);
+    await holder.rollback();
+    holder.release();
+    expect(await save).toEqual(CARRIED);
+    await sendLaunchContributions(deps());
+    expect(await held("m1")).toBe(units(40));
+  });
+
+  it("sends no line that changed after the vote stamped it", async () => {
+    await addLine(deps(), "f1", line("m1", 40));
+    const ballotId = await openVote();
+    await q("UPDATE launch_contributions SET total_units = ?, revision = revision + 1", [units(4000)]); // module-review-ok: a change that slipped past every door
+    await carry(ballotId);
+    await sendLaunchContributions(deps());
+    expect(await held("m1")).toBe(0);
+  });
+
+  it("keeps what a sheet leaves out, writes nothing for a row that changes nothing, and says who and how much", async () => {
+    await addLine(deps(), "f1", line("m1", 40, { given: 5, kind: "cash" }));
+    const sheet = [{ member: "m1@example.test", token: TOKEN, amount: "40" }];
+    const preview = (await importSheet(deps(), "f2", { rows: sheet })) as any;
+    expect(preview).toMatchObject({ added: 0, changed: 0, unchanged: 1, rows: [{ userId: "m1", before: 40, after: 40, send: 35, change: "same" }] });
+    const saved = (await importSheet(deps(), "f2", { rows: [{ ...sheet[0], amount: "50,5" }], dryRun: false, revision: preview.revision })) as any;
+    expect(saved).toMatchObject({ changed: 1, rows: [{ before: 40, after: 50.5, send: 45.5 }] });
+    const [row] = await q("SELECT kind, entered_by, changed_by FROM launch_contributions");
+    expect(row).toEqual({ kind: "cash", entered_by: "f1", changed_by: "f2" });
+  });
+
+  it("shuts a change and a removal during the vote, and opens the list again when the vote is held", async () => {
+    const made = (await addLine(deps(), "f1", line("m1", 5))) as { id: string };
+    const ballotId = await openVote();
+    expect(await editLine(deps(), "f1", made.id, 1, line("m1", 6))).toEqual(LOCKED);
+    expect(await removeLine(deps(), "f1", made.id, 1)).toEqual(LOCKED);
+    await closeVote(ballotId, "passed");
+    await q("INSERT INTO app_config (config_key, value) VALUES (?, ?)", [`launch-held:${ballotId}`, JSON.stringify({ ballotId, sentence: "The season moved." })]);
+    expect(await removeLine(deps(), "f1", made.id, 1)).toEqual({ id: made.id });
+    await q("DELETE FROM app_config WHERE config_key = ?", [`launch-held:${ballotId}`]);
+  });
+
+  it("speaks of a line for a day and never again", async () => {
+    await addLine(deps(), "f1", line("m1", 5));
+    await carry(await openVote());
+    await sendAndTell(deps() as any);
+    expect(notices.filter((n) => n.type === "wallet")).toHaveLength(1);
+    await q("UPDATE quest_owed_postings SET settled_at = settled_at - INTERVAL 2 DAY");
+    notices = [];
+    await sendAndTell(deps() as any);
+    expect(notices).toEqual([]);
+  });
+
   it("refuses what a hand mint refuses", async () => {
     expect(await addLine(deps(), "f1", line("m1", 5, { tokenSlug: "gratitude" }))).toMatchObject({ code: "launch.contributionsThanksToken" });
     expect(await addLine(deps(), "f1", line("m1", 0.000001))).toMatchObject({ code: "launch.contributionsTooFine" });
@@ -208,13 +281,22 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
   it("leaves these lines, and nothing else, out of the moon's issuance count", async () => {
     await addLine(deps(), "f1", line("m1", 500));
     await carry(await openVote());
-    await sendLaunchContributions(pool);
+    await sendLaunchContributions(deps());
     const since = new Date(Date.now() - 86_400_000);
     expect((await readCycleIssuance(pool, TOKEN, since)).issued).toBe(0);
     for (const source of ["admin_mint", "moon_invoice_reward"]) {
       await postTransfer(pool, { from: "sys:mint", to: memberAccount("m2"), tokenType: TOKEN, amount: units(2), source, idempotencyKey: `count:${source}` });
     }
     expect((await readCycleIssuance(pool, TOKEN, since)).issued).toBe(units(4));
+  });
+
+  it("keeps the list from a founder's agent account and from a read marked as a plain member's", async () => {
+    await addLine(deps(), "f1", line("m1", 5));
+    const read = async (headers: Record<string, string>) => (await fetch(`${base}/api/launch/contributions`, { headers })).status; // module-review-ok: a request to this suite's own server
+    expect(await read({ "x-user": "f1" })).toBe(200);
+    expect(await read({ "x-user": "f1", "x-village-read-as": "member" })).toBe(403);
+    await q("UPDATE users SET is_agent = 1 WHERE id = 'f2'");
+    expect(await read({ "x-user": "f2" })).toBe(403);
   });
 
   it("gives the whole list to a founder alone, and a member only their own", async () => {

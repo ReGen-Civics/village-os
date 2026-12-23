@@ -330,7 +330,7 @@ import { register as registerMessagingRoutes } from "./routes/messaging";
 import { register as registerStaysRoutes } from "./routes/stays";
 import { retryOwedLineRewards, settleOwedLineRewards } from "./lib/moonReward";
 import { register as registerLaunchContributionRoutes, sendAndTell as sendLaunchContributions } from "./routes/launchContributions";
-import { CHANGED as CONTRIBUTIONS_CHANGED, ContributionsMoved, contributionsForVote, stampForVote } from "./lib/launchContributions";
+import { ContributionsMoved, contributionsForVote, launchStillLanding, MOVED_AT_OPEN, stampForVote } from "./lib/launchContributions";
 import { register as registerSitePullRoutes } from "./routes/sitePull";
 import { register as registerBrandPreviewRoutes } from "./routes/brandPreview";
 import { register as registerBrandUploadRoutes } from "./routes/brandUploads";
@@ -5423,8 +5423,8 @@ async function startServer() {
   registerJob("exchange-reconcile", 60 * 60 * 1000, runExchangeReconcile);
   // End of Moon token shares still owed after the launch: the closer pays them once, this retries (server/lib/moonReward.ts).
   registerJob("moon-reward-owed", 60 * 60 * 1000, async () => retryOwedLineRewards(getPool()));
-  // What people gave before the Game began: the closer sends it once, this finishes a run that stopped (server/routes/launchContributions.ts).
-  registerJob("launch-contributions", 60 * 60 * 1000, async () => sendLaunchContributions({ getPool, members, notify }));
+  // What people gave before the Game began: the closer sends it, this finishes a run that stopped (server/lib/launchContributionNotices.ts).
+  registerJob("launch-contributions", 5 * 60 * 1000, async () => sendLaunchContributions({ getPool, members, notify }));
   // An unanswered redemption ends itself and the held tokens go back in full,
   // through the same door a human uses, so an expiry is never a second way to
   // move value. `redemption.expires_after_days` at 0 means never expire.
@@ -13992,6 +13992,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const blocked = await launchVoteBlocked(getPool(), launchDeps);
     if (blocked) return refuseWith(res, 409, blocked, { open: blocked.open });
 
+    const landing = await launchStillLanding(getPool());
+    if (landing) return refuseWith(res, landing.status, landing);
     const running = await openBallotFor(getPool(), VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF);
     if (running) {
       return refuse(res,
@@ -14044,7 +14046,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const seasonsNow = getSeasonConfig().seasons;
     const seasonToday = seasonState().today;
     // What people gave before the Game began, read once: the document counts it and the ballot stamps exactly that.
-    const contributions = await contributionsForVote(getPool());
+    const contributions = await contributionsForVote({ getPool, members });
     const doc = launchProposalDoc({
       villageName,
       quorumPct: dials.quorumPct,
@@ -14064,7 +14066,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
       ratifying: ratifying ? { issuingSince: ratify.issuingSince } : undefined,
       // Which season the carry begins, from the calendar as it stands now (server/lib/launchSeasonTurn.ts).
       season: seasonTurnLines(seasonsNow, seasonToday),
-      contributions: { ...contributions.summary, weighted: stringVar("governance.weight_mode") === "token" ? contributions.voiceSlugs.filter((s) => s === stringVar("governance.weight_token")) : [] },
+      // A line in the token this village weighs votes by changes a vote, whatever kind of token it is.
+      contributions: { ...contributions.summary, weighted: contributions.summary.totals.map((t) => t.tokenSlug).filter((s) => s === weightModeNow().token) },
     });
 
     const result = await openBallot(getPool(), {
@@ -14092,7 +14095,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       },
     }).catch((e) => {
       if (!(e instanceof ContributionsMoved)) throw e;
-      return { ok: false as const, code: CONTRIBUTIONS_CHANGED.code, error: CONTRIBUTIONS_CHANGED.error, alreadyOpen: undefined };
+      return { ok: false as const, code: MOVED_AT_OPEN.code, error: MOVED_AT_OPEN.error, alreadyOpen: undefined };
     });
     if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
@@ -22123,7 +22126,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
      *
      * The rarest close a village will ever run, and the only one that turns a
      * power on for everybody at once. What it does is small on purpose: it
-     * records two facts and issues nothing itself.
+     * records two facts, and the only value it moves is what the vote carried as owed (moon shares, and the founders' list).
      *
      *   `recordGameStart`      token issuance opens (server/lib/gameStart.ts)
      *   `recordLaunchCarried`  the launch journey has its answer, and the
@@ -22239,8 +22242,6 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // End of Moon shares approved before this vote are paid now; nothing else comes back for them (server/lib/moonReward.ts).
       // A ratifying vote held nothing back: issuance was open, and the hourly retry has been paying them.
       if (!ratifying) await settleOwedLineRewards(getPool()).catch((e) => console.error("[launch] could not pay the moon rewards owed before launch", e));
-      // What people gave before the Game began, as the vote stamped it, on a first launch and a ratifying one alike.
-      await sendLaunchContributions({ getPool, members, notify }).catch((e) => console.error("[launch] could not send what people gave before the Game began", e));
 
       /*
        * `applied` STAYS EMPTY, and that is a decision rather than an omission.
@@ -22324,6 +22325,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
         entityRef: b.id,
         audience: "admin",
       });
+      // What people gave before the Game began, as the vote stamped it, on a first launch and a ratifying one alike.
+      // Last, because nothing above repeats if this process stops here, and the job repeats this.
+      await sendLaunchContributions({ getPool, members, notify }).catch((e) => console.error("[launch] could not send what people gave before the Game began", e));
       return out;
     }),
     /*

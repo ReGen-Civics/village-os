@@ -2662,7 +2662,7 @@ async function owedPreflight(db: Pool | PoolConnection, row: OwedPosting): Promi
   // issued only once the village has written what it is a share of. The source
   // is `MOON_REWARD_SOURCE` (server/lib/moonReward.ts), spelled here so this
   // file does not import the module that imports it.
-  if (row.source === "moon_invoice_reward" && row.tokenSlug === EARNED_EQUITY && !String(tokenDef(EARNED_EQUITY)?.description ?? "").trim()) {
+  if ((row.source === "moon_invoice_reward" || LAUNCH_CONTRIBUTION_SOURCES.includes(row.source)) && row.tokenSlug === EARNED_EQUITY && !String(tokenDef(EARNED_EQUITY)?.description ?? "").trim()) {
     return { outcome: "refused", reason: "equity_meaning", message: EQUITY_MEANING_UNWRITTEN };
   }
   return null;

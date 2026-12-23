@@ -758,9 +758,10 @@ token the village issues, never Gratitude, never an example, the scale it was wr
 has not left. One that cannot be sent stays refused with its reason, the founders are told, and the launch
 stands.
 
-Two sources carry it. `launch_contribution` is work, as the hand mint for past work is. A Voice line marked
-as cash given posts `launch_contribution_cash`, which is money to a work-only count and to the cap on cash
-Voice. **These two sources alone are left out of the moon's issuance count**, because the village voted the
+Two sources carry it. `launch_contribution` is classed with work, as the hand mint for past work is. A line
+marked as cash given posts `launch_contribution_cash`, classed with money, so a cap on weight that came from
+cash sees it. A count of work-earned Voice reads `sys:voice-mint` only (`server/lib/voiceProvenance.ts`), so it
+sees neither these lines nor a hand mint. **These two sources alone are left out of the moon's issuance count**, because the village voted the
 amounts in with the launch and the launch document states the totals. Every other way of issuing still
 counts.
 

@@ -211,3 +211,34 @@ describe("the launch proposal's frozen document", () => {
     expect(doc).not.toContain("\n\n\n");
   });
 });
+
+describe("what people gave before the Game began, in the frozen document", () => {
+  const token = (people: number, slug = "credits") => ({ tokenSlug: slug, tokenName: slug === "credits" ? "Credits" : "Earned Equity", amount: 45, people });
+  const read = (contributions: Parameters<typeof launchProposalDoc>[0]["contributions"]) => launchProposalDoc({ ...BASE, contributions });
+  const of = (people: number, totals = [token(people)], extra: object = {}) => ({ totals, people, founderLines: 0, none: false, ...extra });
+
+  it("is silent while nobody has answered, and says so when the founders say nobody", () => {
+    expect(read(of(0, []))).not.toContain("before the Game began");
+    expect(read({ totals: [], people: 0, founderLines: 0, none: true })).toContain("The founders say nobody gave anything before the Game began.");
+  });
+
+  it("gives no amount where one or two people have a line in a token", () => {
+    for (const people of [1, 2]) {
+      const doc = read(of(people));
+      expect(doc).not.toContain("45");
+      expect(doc).toContain("the village gives this token to one or two people");
+    }
+    expect(read(of(1))).toContain("one person receives tokens for what they gave");
+  });
+
+  it("states the total from three people, and how many lines are for founders", () => {
+    const doc = read(of(3, [token(3)], { founderLines: 1 }));
+    expect(doc).toContain("- 45 Credits, to 3 people.");
+    expect(doc).toContain("One line on the list is for a founding member.");
+  });
+
+  it("says a line changes voting weight for whatever token the village weighs by", () => {
+    expect(read(of(3, [token(3, "earned-equity")], { weighted: ["earned-equity"] }))).toContain("A line in Earned Equity changes that member's voting weight");
+    expect(read(of(3, [token(3, "earned-equity")], { weighted: [] }))).not.toContain("voting weight from the first ordinary vote");
+  });
+});

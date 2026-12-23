@@ -9,7 +9,12 @@
  * an hourly job calls it again. No route and no import calls it.
  *
  * WHEN THE LIST IS SHUT. While a launch vote is open, and from the moment one has passed and not
- * been held. A vote that missed, was withdrawn or was held leaves the list open again.
+ * been held. A vote that missed, was withdrawn or was held leaves the list open again. Every write
+ * asks that AFTER it holds the gate, on the gate's own connection, and the send takes only a line
+ * whose revision is the one the vote stamped.
+ *
+ * A FOUNDER'S OWN LINE IS ALLOWED (the lead, 27 Nov 2026), on every roll. The launch document says
+ * how many lines are for founders, so each voter knows.
  */
 import crypto from "node:crypto";
 import type { Pool, PoolConnection } from "mysql2/promise";
@@ -34,19 +39,24 @@ import {
   insertContribution,
   lockGate,
   readNone,
+  removeContributionRow,
   stampContributions,
   updateContribution,
   writeNone,
   type ContributionRow,
 } from "../repos/launchContributions";
-import { owedPostingsFor, recordOwed, settleOwedForClaim } from "../repos/questOwedPostings";
+import { landingRowOf } from "../repos/ballotLandings";
+import { owedPostingsFor, recordOwed, refuseOwed, settleOwedPosting } from "../repos/questOwedPostings";
 import { openBallotFor, ballotsFor } from "./ballots";
-import { fromLedgerUnits, HEARTS, toLedgerUnits, type OwedPosting } from "./economy";
+import { EARNED_EQUITY, fromLedgerUnits, HEARTS, toLedgerUnits, type OwedPosting } from "./economy";
+import { recordEvent } from "./events";
+import { leftTheVillage } from "./formerMember";
+import { readGameStart } from "./gameStart";
 import { mintRecipientRefusal } from "./gratitude";
 import { launchedByBallotIdOf } from "./launch";
 import { launchHeldOf } from "./launchSeasonFrozen";
 import { refusalWords } from "./refuse";
-import { balanceOf, memberAccount, tokenDef } from "./ledger";
+import { allTokens, balanceOf, memberAccount, tokenDef } from "./ledger";
 
 const FAUCET = "sys:mint";
 export const launchClaimId = (ballotId: string): string => `launch_contribution:${ballotId}`;
@@ -61,15 +71,18 @@ export interface Refusal {
 
 const refusal = (status: number, words: { error: string; code?: string }, cell?: Refusal["cell"]): Refusal => ({ status, ...words, ...(cell ? { cell } : {}) });
 
-export const LOCKED = refusal(409, refusalWords("launch.contributionsLocked", "The launch vote carries this list as it stands, so it cannot change. Withdraw the vote to change it, then open the vote again."));
+export const LOCKED = refusal(409, refusalWords("launch.contributionsLocked", "The launch vote carries this list as it stands, so it cannot change while the vote is open. To stop it, vote no: one no holds the launch, and the list opens again when the vote ends. While nobody else has voted, you can call the vote off instead."));
 export const CARRIED = refusal(409, refusalWords("launch.contributionsCarried", "The launch vote has carried. A correction is an ordinary mint request now."));
 export const CHANGED = refusal(409, refusalWords("launch.contributionsChanged", "Somebody else changed the list. Read it again before you save."));
+export const MOVED_AT_OPEN = refusal(409, refusalWords("launch.contributionsMovedAtOpen", "The list of contributions changed while the vote was opening, so no vote opened. Read the list and open the vote again."));
+export const STILL_LANDING = refusal(409, refusalWords("launch.contributionsStillLanding", "The launch vote has carried and is still taking effect. Wait a few minutes."));
 
 export interface Member {
   id: string;
   name?: unknown;
   handle?: unknown;
   email?: unknown;
+  role?: unknown;
   isExample?: unknown;
   [k: string]: unknown;
 }
@@ -97,10 +110,31 @@ export function tokenRefusal(slug: string): Refusal | null {
   if (slug === HEARTS) return refusal(400, refusalWords("launch.contributionsThanksToken", "Thanks are only ever sent by one person to another, so they cannot be on this list."), "token");
   if (def.isExample) return refusal(400, refusalWords("launch.contributionsExampleToken", "That is an example token."), "token");
   if (def.governance !== "platform") return refusal(400, refusalWords("launch.contributionsNotOurToken", "This village does not issue that token itself."), "token");
+  // The same rule as every other pay in it (server/lib/workPay.ts).
+  if (slug === EARNED_EQUITY && !String(def.description ?? "").trim()) {
+    return refusal(400, refusalWords("launch.contributionsEquityUnwritten", "Say what this token is a share of first: Admin, Tokens, the meaning beside it."), "token");
+  }
   return null;
 }
 
-const number = (v: unknown): number => (typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v.trim().replace(/,/g, "")) : NaN);
+/**
+ * A typed amount: plain digits with one decimal mark, a point or a comma, and one or two decimals.
+ * The comma is what a Spanish keyboard types (shared/payLink.ts). A mark followed by three digits
+ * reads two ways, so it is refused and never guessed (shared/budgets.ts). Null is unreadable.
+ */
+export function readAmount(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  const m = /^(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(String(v ?? "").trim());
+  return m ? Number(`${m[1]}.${m[2] ?? "0"}`) : null;
+}
+
+/** `efectivo` and `otro` are what the Spanish refusal asks for. */
+const kindOf = (v: unknown) => {
+  const word = typeof v === "string" ? v.trim().toLowerCase() : v;
+  return parseContributionKind(word === "efectivo" ? "cash" : word === "otro" ? "other" : word);
+};
+
+const UNREADABLE = () => refusalWords("launch.contributionsUnreadable", "Write the amount with digits and at most two decimals, like 1250 or 1250,50.");
 
 /** One line, checked whole. Amounts arrive in whole tokens. */
 export async function checkLine(deps: Deps, ask: LineAsk): Promise<{ ok: true; fields: Fields } | { ok: false; refusal: Refusal }> {
@@ -113,12 +147,16 @@ export async function checkLine(deps: Deps, ask: LineAsk): Promise<{ ok: true; f
   if (!member) return no(refusal(404, refusalWords("common.memberNotFound", "Member not found"), "member"));
   const gone = mintRecipientRefusal(member);
   if (gone) return no(refusal(gone.status, gone.body, "member"));
-  const parsed = parseContributionKind(ask.kind);
-  if (!parsed) return no(refusal(400, refusalWords("launch.contributionsKind", "Say cash or other."), "kind"));
-  // Only Voice is ever told apart by where it came from (the cap on cash Voice).
-  const kind = def.kind === "voice" ? parsed : "other";
-  const total = number(ask.total);
-  const given = ask.given === undefined || ask.given === null || ask.given === "" ? 0 : number(ask.given);
+  if (await leftTheVillage(deps.getPool(), member)) {
+    return no(refusal(409, refusalWords("launch.contributionsMemberLeft", "That person has left the village."), "member"));
+  }
+  // The cash mark is kept on every token, as the hand mint keeps it: any token may weigh a vote.
+  const kind = kindOf(ask.kind);
+  if (!kind) return no(refusal(400, refusalWords("launch.contributionsKind", "Say cash or other."), "kind"));
+  const total = readAmount(ask.total);
+  const given = ask.given === undefined || ask.given === null || ask.given === "" ? 0 : readAmount(ask.given);
+  if (total === null) return no(refusal(400, UNREADABLE(), "amount"));
+  if (given === null) return no(refusal(400, UNREADABLE(), "given"));
   if (!(total > 0)) return no(refusal(400, refusalWords("launch.contributionsAmount", "Give an amount above zero."), "amount"));
   if (!(given >= 0)) return no(refusal(400, refusalWords("launch.contributionsGiven", "What was already given cannot be below zero."), "given"));
   if (finerThanScale(total, def.decimals)) return no(refusal(400, refusalWords("launch.contributionsTooFine", "That amount is finer than this token goes."), "amount"));
@@ -133,29 +171,40 @@ export async function checkLine(deps: Deps, ask: LineAsk): Promise<{ ok: true; f
   return { ok: true, fields: { userId: String(member.id), tokenSlug: slug, kind, totalUnits, givenUnits, decimals: def.decimals, reason } };
 }
 
-/** Why the list cannot change now, read on the writing transaction after the gate is locked. */
-async function shut(conn: PoolConnection, carried: Refusal | null): Promise<Refusal | null> {
-  if (await openBallotFor(conn, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF)) return LOCKED;
-  return carried;
+/**
+ * Which launch vote carried: the launch on record, or else the ballot named on the day issuance
+ * began (the two are written one after the other, server/index.ts). Null until then.
+ */
+export async function carriedBallot(db: Pool | PoolConnection): Promise<string | null> {
+  return (await launchedByBallotIdOf(db)) ?? (await readGameStart(db)).ballotId ?? null;
 }
 
-/** A launch vote that passed and was not held. Read before the writing transaction: it only ever turns on. */
-export async function carriedLaunch(pool: Pool): Promise<Refusal | null> {
+/** Why the list cannot change now, or null. Asked on the writing transaction, after the gate is locked. */
+export async function whyShut(db: Pool | PoolConnection): Promise<Refusal | null> {
+  if (await openBallotFor(db, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF)) return LOCKED;
+  const latest = (await ballotsFor(db, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF))[0];
+  if (latest?.status === "passed" && !(await launchHeldOf(db, latest.id))) return CARRIED;
+  return (await carriedBallot(db)) ? CARRIED : null;
+}
+
+/** A launch vote that carried and is still being made to take effect. No second vote opens over it. */
+export async function launchStillLanding(pool: Pool): Promise<Refusal | null> {
   const latest = (await ballotsFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF))[0];
-  if (latest?.status === "passed" && !(await launchHeldOf(pool, latest.id))) return CARRIED;
-  return (await launchedByBallotIdOf(pool)) ? CARRIED : null;
+  if (latest?.status !== "passed" || (await launchHeldOf(pool, latest.id))) return null;
+  const landing = (await landingRowOf(pool, latest.id))?.landingStatus;
+  return landing === "pending" || landing === "applying" || landing === "stalled" ? STILL_LANDING : null;
 }
 
 /** Run one write with the gate held and the list open. `work` returns a refusal to roll back. */
 async function write<T>(deps: Deps, work: (conn: PoolConnection) => Promise<T | Refusal>): Promise<T | Refusal> {
   const pool = deps.getPool();
   await ensureGate(pool);
-  const carried = await carriedLaunch(pool);
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
     await lockGate(conn);
-    const out = (await shut(conn, carried)) ?? (await work(conn));
+    // Nothing is read through the pool from here: the answer has to be the one that holds now.
+    const out = (await whyShut(conn)) ?? (await work(conn));
     if (isRefusal(out)) await conn.rollback();
     else await conn.commit();
     return out;
@@ -168,6 +217,10 @@ async function write<T>(deps: Deps, work: (conn: PoolConnection) => Promise<T | 
   }
 }
 
+/** Who changed which line, with no name and no amount. */
+const note = (pool: Pool, by: string, verb: "added" | "changed" | "removed", id: string) =>
+  void recordEvent(pool, { kind: "audit", text: `contributions:${verb}:${id}`, actorUserId: by, entityType: "launch_contribution", entityRef: id, audience: "admin" });
+
 export const isRefusal = (x: unknown): x is Refusal => typeof x === "object" && x !== null && "status" in x && "error" in x;
 
 const newId = () => `lc-${crypto.randomBytes(6).toString("hex")}`;
@@ -175,33 +228,39 @@ const newId = () => `lc-${crypto.randomBytes(6).toString("hex")}`;
 export async function addLine(deps: Deps, by: string, ask: LineAsk): Promise<{ id: string } | Refusal> {
   const checked = await checkLine(deps, ask);
   if (!checked.ok) return checked.refusal;
-  return write(deps, async (conn) => {
+  const out = await write(deps, async (conn) => {
     const id = newId();
     await insertContribution(conn, { id, ...checked.fields, enteredBy: by });
     // A line is an answer: "nobody gave anything" is no longer true.
     await writeNone(conn, null);
     return { id };
   });
+  if (!isRefusal(out)) note(deps.getPool(), by, "added", out.id);
+  return out;
 }
 
 export async function editLine(deps: Deps, by: string, id: string, revision: unknown, ask: LineAsk): Promise<{ id: string } | Refusal> {
   const checked = await checkLine(deps, ask);
   if (!checked.ok) return checked.refusal;
-  return write(deps, async (conn) => {
+  const out = await write(deps, async (conn) => {
     const line = (await contributionRows(conn, true)).find((r) => r.id === id);
     if (!line || line.revision !== Number(revision)) return CHANGED;
-    await updateContribution(conn, { id, ...checked.fields, enteredBy: by });
+    await updateContribution(conn, { id, ...checked.fields, changedBy: by });
     return { id };
   });
+  if (!isRefusal(out)) note(deps.getPool(), by, "changed", out.id);
+  return out;
 }
 
-export async function removeLine(deps: Deps, id: string, revision: unknown): Promise<{ id: string } | Refusal> {
-  return write(deps, async (conn) => {
+export async function removeLine(deps: Deps, by: string, id: string, revision: unknown): Promise<{ id: string } | Refusal> {
+  const out = await write(deps, async (conn) => {
     const line = (await contributionRows(conn, true)).find((r) => r.id === id);
     if (!line || line.revision !== Number(revision)) return CHANGED;
     await deleteContribution(conn, id);
     return { id };
   });
+  if (!isRefusal(out)) note(deps.getPool(), by, "removed", out.id);
+  return out;
 }
 
 /** "Nobody gave anything before", or that answer taken back. */
@@ -226,72 +285,129 @@ export interface SheetRefusal {
   message: string;
 }
 
+/** What one accepted row does, so a founder can read who and how much before saving. Whole tokens. */
+export interface SheetRow {
+  row: number;
+  userId: string;
+  name: string;
+  handle: string;
+  tokenSlug: string;
+  tokenName: string;
+  kind: "cash" | "other";
+  before: number | null;
+  after: number;
+  send: number;
+  change: "add" | "change" | "same";
+}
+
 export interface SheetResult {
   dryRun: boolean;
   revision: string;
   added: number;
   changed: number;
+  unchanged: number;
+  rows: SheetRow[];
   refused: SheetRefusal[];
 }
 
-/** Find the member a sheet names: their id, handle, email or full name, and only when it is one person. */
+/**
+ * The member a sheet names, by id, handle, email or full name. A word that fits different people in
+ * different places is never guessed: a first name here may be somebody else's handle.
+ */
 export function memberNamed(everyone: Member[], who: string): Member | "none" | "several" {
   const key = who.trim().toLowerCase().replace(/^@/, "");
   if (!key) return "none";
-  for (const field of ["id", "handle", "email", "name"] as const) {
-    const found = everyone.filter((m) => String(m[field] ?? "").trim().toLowerCase() === key);
-    if (found.length === 1) return found[0];
-    if (found.length > 1) return "several";
-  }
-  return "none";
+  const found = everyone.filter((m) => [m.id, m.handle, m.email, m.name].some((v) => String(v ?? "").trim().toLowerCase() === key));
+  return found.length === 1 ? found[0] : found.length > 1 ? "several" : "none";
 }
 
+/** A token by its key, or by the name on the screen. */
+function tokenNamed(word: unknown): string {
+  const key = String(word ?? "").trim();
+  if (tokenDef(key)) return key;
+  const named = allTokens().filter((t) => t.name.trim().toLowerCase() === key.toLowerCase());
+  return named.length === 1 ? named[0].slug : key;
+}
+
+const absent = (v: unknown) => v === undefined || v === null || String(v).trim() === "";
+
 /**
- * Read a sheet in. A row for a person, token and kind already listed changes that line; nothing is
- * ever removed. A dry run writes nothing; the write needs the revision the dry run answered with.
- * Every row is checked exactly as a typed line is, and a refused row is left out, saying why.
+ * Read a sheet in. A row for a person, token and kind already listed changes that line; a cell the
+ * sheet leaves out keeps what the line holds; nothing is ever removed, and a row that changes
+ * nothing writes nothing. A dry run writes nothing; the write needs the revision the dry run
+ * answered with. Every row is checked exactly as a typed line is.
  */
 export async function importSheet(deps: Deps, by: string, input: { rows?: unknown; dryRun?: unknown; revision?: unknown }): Promise<SheetResult | Refusal> {
-  const rows = Array.isArray(input.rows) ? (input.rows as Array<Record<string, unknown>>) : null;
-  if (!rows || rows.length === 0) return refusal(400, refusalWords("launch.contributionsSheetEmpty", "The sheet has no rows."));
-  if (rows.length > IMPORT_MAX_ROWS) return refusal(400, refusalWords("launch.contributionsSheetLong", "The sheet has too many rows."));
+  const sheet = Array.isArray(input.rows) ? (input.rows as Array<Record<string, unknown>>) : null;
+  if (!sheet || sheet.length === 0) return refusal(400, refusalWords("launch.contributionsSheetEmpty", "The sheet has no rows."));
+  if (sheet.length > IMPORT_MAX_ROWS) return refusal(400, refusalWords("launch.contributionsSheetLong", "The sheet has too many rows."));
   const dryRun = input.dryRun !== false;
   const everyone = await deps.members.all();
-  const good: Array<{ row: number; fields: Fields }> = [];
+  const listed = await contributionRows(deps.getPool());
+  const good: Array<{ row: number; member: Member; fields: Fields }> = [];
   const refused: SheetRefusal[] = [];
   const seen = new Set<string>();
-  for (let i = 0; i < rows.length; i++) {
+  for (let i = 0; i < sheet.length; i++) {
     const row = i + 1;
+    const cells = sheet[i] ?? {};
     const say = (cell: string, words: { error: string; code?: string }) => void refused.push({ row, cell, reason: words.code ?? "", message: words.error });
-    const member = memberNamed(everyone, String(rows[i]?.member ?? ""));
+    const member = memberNamed(everyone, String(cells.member ?? ""));
     if (member === "none") { say("member", refusalWords("launch.contributionsNoSuchMember", "No member matches that name.")); continue; }
     if (member === "several") { say("member", refusalWords("launch.contributionsSeveralMembers", "More than one member matches. Use their handle or email.")); continue; }
-    const checked = await checkLine(deps, { ...rows[i], userId: member.id, tokenSlug: rows[i].token, total: rows[i].amount });
+    const slug = tokenNamed(cells.token);
+    const theirs = listed.filter((r) => r.userId === String(member.id) && r.tokenSlug === slug);
+    if (absent(cells.kind) && theirs.length > 1) { say("kind", refusalWords("launch.contributionsWhichKind", "This person has a cash line and another line in this token. Say which: cash or other.")); continue; }
+    const kind = absent(cells.kind) ? theirs[0]?.kind : cells.kind;
+    const held = theirs.find((r) => r.kind === kindOf(kind));
+    const checked = await checkLine(deps, {
+      userId: member.id,
+      tokenSlug: slug,
+      kind,
+      total: cells.amount,
+      given: absent(cells.given) && held ? fromLedgerUnits(slug, held.givenUnits) : cells.given,
+      reason: absent(cells.reason) && held ? held.reason : cells.reason,
+    });
     if (!checked.ok) { say(checked.refusal.cell ?? "row", checked.refusal); continue; }
     const key = `${checked.fields.userId}|${checked.fields.tokenSlug}|${checked.fields.kind}`;
     if (seen.has(key)) { say("member", refusalWords("launch.contributionsTwiceInSheet", "This person and token appear twice in the sheet.")); continue; }
     seen.add(key);
-    good.push({ row, fields: checked.fields });
+    good.push({ row, member, fields: checked.fields });
   }
   const apply = async (conn: PoolConnection | Pool, commit: boolean): Promise<SheetResult | Refusal> => {
     const now = await contributionRows(conn, commit);
     const revision = listRevision(now);
     if (commit && String(input.revision ?? "") !== revision) return CHANGED;
-    let added = 0;
-    let changed = 0;
+    const rows: SheetRow[] = [];
     for (const g of good) {
-      const at = now.find((r) => r.userId === g.fields.userId && r.tokenSlug === g.fields.tokenSlug && r.kind === g.fields.kind);
-      if (at) changed++;
-      else added++;
-      if (!commit) continue;
-      if (at) await updateContribution(conn as PoolConnection, { id: at.id, ...g.fields, enteredBy: by });
-      else await insertContribution(conn as PoolConnection, { id: newId(), ...g.fields, enteredBy: by });
+      const f = g.fields;
+      const at = now.find((r) => r.userId === f.userId && r.tokenSlug === f.tokenSlug && r.kind === f.kind);
+      const same = !!at && at.totalUnits === f.totalUnits && at.givenUnits === f.givenUnits && at.reason === f.reason;
+      const change = !at ? "add" : same ? "same" : "change";
+      rows.push({
+        row: g.row,
+        userId: f.userId,
+        name: String(g.member.name ?? ""),
+        handle: String(g.member.handle ?? ""),
+        tokenSlug: f.tokenSlug,
+        tokenName: tokenName(f.tokenSlug),
+        kind: f.kind,
+        before: at ? fromLedgerUnits(f.tokenSlug, at.totalUnits) : null,
+        after: fromLedgerUnits(f.tokenSlug, f.totalUnits),
+        send: fromLedgerUnits(f.tokenSlug, f.totalUnits - f.givenUnits),
+        change,
+      });
+      if (!commit || change === "same") continue;
+      if (at) await updateContribution(conn as PoolConnection, { id: at.id, ...f, changedBy: by });
+      else await insertContribution(conn as PoolConnection, { id: newId(), ...f, enteredBy: by });
     }
-    if (commit && good.length > 0) await writeNone(conn as PoolConnection, null);
-    return { dryRun: !commit, revision, added, changed, refused };
+    if (commit && rows.some((r) => r.change !== "same")) await writeNone(conn as PoolConnection, null);
+    const count = (c: SheetRow["change"]) => rows.filter((r) => r.change === c).length;
+    return { dryRun: !commit, revision, added: count("add"), changed: count("change"), unchanged: count("same"), rows, refused };
   };
-  if (dryRun) return (await carriedLaunch(deps.getPool())) ?? apply(deps.getPool(), false);
-  return write(deps, (conn) => apply(conn, true));
+  if (dryRun) return (await whyShut(deps.getPool())) ?? apply(deps.getPool(), false);
+  const out = await write(deps, (conn) => apply(conn, true));
+  if (!isRefusal(out)) note(deps.getPool(), by, "changed", `sheet:${out.added}+${out.changed}`);
+  return out;
 }
 
 const tokenName = (slug: string): string => tokenDef(slug)?.name ?? slug;
@@ -299,19 +415,16 @@ const tokenName = (slug: string): string => tokenDef(slug)?.name ?? slug;
 /** The whole list, for a founder. */
 export async function founderView(deps: Deps): Promise<{ lines: ContributionLine[]; revision: string; summary: ContributionSummary; locked: boolean }> {
   const pool = deps.getPool();
-  const [rows, everyone, carried, running] = await Promise.all([
-    contributionRows(pool),
-    deps.members.all(),
-    carriedLaunch(pool),
-    openBallotFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF),
-  ]);
-  const names = new Map(everyone.map((m) => [String(m.id), String(m.name ?? m.handle ?? "")]));
+  const [rows, everyone, shut] = await Promise.all([contributionRows(pool), deps.members.all(), whyShut(pool)]);
+  const byId = new Map(everyone.map((m) => [String(m.id), m]));
+  const name = (id: string | null) => String(byId.get(id ?? "")?.name ?? "");
   const lines: ContributionLine[] = [];
   for (const r of rows) {
     lines.push({
       id: r.id,
       userId: r.userId,
-      name: names.get(r.userId) ?? "",
+      name: name(r.userId),
+      handle: String(byId.get(r.userId)?.handle ?? ""),
       tokenSlug: r.tokenSlug,
       tokenName: tokenName(r.tokenSlug),
       kind: r.kind,
@@ -320,22 +433,33 @@ export async function founderView(deps: Deps): Promise<{ lines: ContributionLine
       amount: fromLedgerUnits(r.tokenSlug, r.totalUnits - r.givenUnits),
       held: fromLedgerUnits(r.tokenSlug, await balanceOf(pool, memberAccount(r.userId), r.tokenSlug)),
       reason: r.reason,
-      enteredBy: names.get(r.enteredBy) ?? "",
+      enteredBy: name(r.enteredBy),
+      changedBy: name(r.changedBy),
       revision: r.revision,
     });
   }
-  return { lines, revision: listRevision(rows), summary: await summaryOf(pool, rows), locked: Boolean(carried || running) };
+  return { lines, revision: listRevision(rows), summary: await summaryOf(pool, rows, everyone), locked: shut !== null };
 }
 
-/** Totals per token and the number of people: all a member ever learns about other people's lines. */
-export async function summaryOf(pool: Pool, rows: ContributionRow[]): Promise<ContributionSummary> {
-  const units = new Map<string, number>();
-  for (const r of rows) units.set(r.tokenSlug, (units.get(r.tokenSlug) ?? 0) + (r.totalUnits - r.givenUnits));
-  const totals = [];
-  for (const [slug, sum] of Array.from(units).sort(([a], [b]) => a.localeCompare(b))) {
-    totals.push({ tokenSlug: slug, tokenName: tokenName(slug), amount: fromLedgerUnits(slug, sum) });
-  }
-  return { totals, people: new Set(rows.map((r) => r.userId)).size, none: rows.length === 0 && (await readNone(pool)) !== null };
+/** Totals, head counts per token, and how many lines are for founders. Never a name. */
+export async function summaryOf(pool: Pool, rows: ContributionRow[], everyone: Member[]): Promise<ContributionSummary> {
+  const byToken = new Map<string, ContributionRow[]>();
+  for (const r of rows) byToken.set(r.tokenSlug, [...(byToken.get(r.tokenSlug) ?? []), r]);
+  const totals = Array.from(byToken)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([slug, of]) => ({
+      tokenSlug: slug,
+      tokenName: tokenName(slug),
+      amount: fromLedgerUnits(slug, of.reduce((n, r) => n + r.totalUnits - r.givenUnits, 0)),
+      people: new Set(of.map((r) => r.userId)).size,
+    }));
+  const founders = new Set(everyone.filter((m) => m.role === "founder").map((m) => String(m.id)));
+  return {
+    totals,
+    people: new Set(rows.map((r) => r.userId)).size,
+    founderLines: rows.filter((r) => founders.has(r.userId)).length,
+    none: rows.length === 0 && (await readNone(pool)) !== null,
+  };
 }
 
 /** One member's own lines, and nothing that shows another exists. */
@@ -343,7 +467,7 @@ export async function ownLines(deps: Deps, userId: string): Promise<OwnContribut
   const pool = deps.getPool();
   const rows = await contributionRowsOfMember(pool, userId);
   if (rows.length === 0) return [];
-  const carried = await launchedByBallotIdOf(pool);
+  const carried = await carriedBallot(pool);
   const posted = carried ? await owedPostingsFor(pool, launchClaimId(carried)) : [];
   const out: OwnContributionLine[] = [];
   for (const r of rows) {
@@ -355,7 +479,7 @@ export async function ownLines(deps: Deps, userId: string): Promise<OwnContribut
       tokenName: tokenName(r.tokenSlug),
       amount: fromLedgerUnits(r.tokenSlug, r.totalUnits - r.givenUnits),
       reason: r.reason,
-      state: !carried ? "before" : owed?.state === "posted" ? "sent" : "held",
+      state: !carried ? "before" : owed?.state === "posted" ? "sent" : owed?.state === "refused" ? "held" : "sending",
     });
   }
   return out;
@@ -374,14 +498,11 @@ export class ContributionsMoved extends Error {
 }
 
 /** Read before the launch document is written. */
-export async function contributionsForVote(pool: Pool): Promise<{ summary: ContributionSummary; fingerprint: string; voiceSlugs: string[] }> {
+export async function contributionsForVote(deps: Deps): Promise<{ summary: ContributionSummary; fingerprint: string }> {
+  const pool = deps.getPool();
   await ensureGate(pool);
   const rows = await contributionRows(pool);
-  return {
-    summary: await summaryOf(pool, rows),
-    fingerprint: fingerprint(rows),
-    voiceSlugs: Array.from(new Set(rows.map((r) => r.tokenSlug).filter((s) => tokenDef(s)?.kind === "voice"))),
-  };
+  return { summary: await summaryOf(pool, rows, await deps.members.all()), fingerprint: fingerprint(rows) };
 }
 
 /** Inside the transaction that opens the ballot: stamp exactly what the document counted, or open nothing. */
@@ -402,18 +523,37 @@ export interface SentLine {
   reason: string;
   state: "posted" | "refused" | "owed";
   why: string | null;
+  /** Seconds since the epoch, or null while it waits. */
+  settledAt: number | null;
 }
 
+export interface Sent {
+  /** Every stamped line with where it now stands. */
+  lines: SentLine[];
+  /** What this run settled. */
+  posted: number;
+  refused: number;
+}
+
+/** A line settled longer ago than this is never spoken of again: the notice sweep may forget what was said. */
+export const RECENT_SECONDS = 24 * 60 * 60;
+
 /**
- * Send what the carried launch vote carries. Answers every stamped line with where it now stands,
- * so the caller can tell the people concerned. Does nothing until a launch vote has carried.
+ * Send what the carried launch vote carries. Does nothing until a launch vote has carried. Each
+ * line is its own transaction with its own catch, so one that fails holds up no other.
  */
-export async function sendLaunchContributions(pool: Pool): Promise<SentLine[]> {
-  const ballotId = await launchedByBallotIdOf(pool);
-  if (!ballotId) return [];
-  const rows = await contributionRowsOfBallot(pool, ballotId);
-  if (rows.length === 0) return [];
+export async function sendLaunchContributions(deps: Deps): Promise<Sent> {
+  const nothing: Sent = { lines: [], posted: 0, refused: 0 };
+  const pool = deps.getPool();
+  const ballotId = await carriedBallot(pool);
+  if (!ballotId) return nothing;
+  // A line changed since the vote stamped it is not what was voted on, and is not sent.
+  const rows = (await contributionRowsOfBallot(pool, ballotId)).filter((r) => r.stampedRevision === r.revision);
   const claim = launchClaimId(ballotId);
+  let standing = await owedPostingsFor(pool, claim);
+  const waiting = () => standing.some((o) => o.state === "owed");
+  const recent = () => standing.some((o) => o.settledAt !== null && Date.now() / 1000 - o.settledAt < RECENT_SECONDS);
+  if (standing.length >= rows.length && !waiting() && !recent()) return nothing;
   const owed: OwedPosting[] = rows.map((r) => ({
     toUserId: r.userId,
     tokenSlug: r.tokenSlug,
@@ -436,9 +576,25 @@ export async function sendLaunchContributions(pool: Pool): Promise<SentLine[]> {
   } finally {
     conn.release();
   }
-  await settleOwedForClaim(pool, claim);
-  const now = await owedPostingsFor(pool, claim);
-  return now.map((o) => ({
+  standing = await owedPostingsFor(pool, claim);
+  const out: Sent = { lines: [], posted: 0, refused: 0 };
+  for (const o of standing.filter((x) => x.state === "owed")) {
+    try {
+      const member = await deps.members.byId(o.toUserId);
+      if (member && (await leftTheVillage(pool, member))) {
+        await refuseOwed(pool, o.idempotencyKey, "This person has left the village.");
+        out.refused++;
+        continue;
+      }
+      const res = await settleOwedPosting(pool, o.idempotencyKey);
+      if (res.outcome === "posted" || res.outcome === "duplicate") out.posted++;
+      else if (res.outcome === "refused") out.refused++;
+      else if (res.outcome === "still_owed") console.error(`[launch] ${o.idempotencyKey}: still owed, ${res.message}`);
+    } catch (e) {
+      console.error(`[launch] ${o.idempotencyKey} could not be settled and will be tried again`, e);
+    }
+  }
+  out.lines = (await owedPostingsFor(pool, claim)).map((o) => ({
     rowId: o.idempotencyKey.slice(claim.length + 1),
     userId: o.toUserId,
     tokenSlug: o.tokenSlug,
@@ -447,5 +603,21 @@ export async function sendLaunchContributions(pool: Pool): Promise<SentLine[]> {
     reason: o.description,
     state: o.state === "posted" ? "posted" : o.state === "refused" ? "refused" : "owed",
     why: o.lastError,
+    settledAt: o.settledAt,
   }));
+  return out;
+}
+
+/** Before the vote has carried: take off the lines of people who have left, and answer who they were. */
+export async function dropDepartedLines(deps: Deps): Promise<Array<{ name: string }>> {
+  const pool = deps.getPool();
+  if (await carriedBallot(pool)) return [];
+  const fell: Array<{ name: string }> = [];
+  for (const r of await contributionRows(pool)) {
+    const member = await deps.members.byId(r.userId);
+    if (!member || !(await leftTheVillage(pool, member))) continue;
+    await removeContributionRow(pool, r.id);
+    fell.push({ name: String(member.name ?? "") });
+  }
+  return fell;
 }

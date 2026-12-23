@@ -11,6 +11,8 @@ export const LAUNCH_CONTRIBUTION_SOURCE = "launch_contribution";
 export const LAUNCH_CONTRIBUTION_CASH_SOURCE = "launch_contribution_cash";
 export const LAUNCH_CONTRIBUTION_SOURCES: readonly string[] = [LAUNCH_CONTRIBUTION_SOURCE, LAUNCH_CONTRIBUTION_CASH_SOURCE];
 
+/** A token's total is shown to the village only where at least this many people have a line in it. */
+export const PEOPLE_TO_SHOW_A_TOTAL = 3;
 export const REASON_MAX = 500;
 export const IMPORT_MAX_ROWS = 500;
 
@@ -19,6 +21,7 @@ export interface ContributionLine {
   id: string;
   userId: string;
   name: string;
+  handle: string;
   tokenSlug: string;
   tokenName: string;
   kind: "cash" | "other";
@@ -30,6 +33,7 @@ export interface ContributionLine {
   held: number;
   reason: string;
   enteredBy: string;
+  changedBy: string;
   revision: number;
 }
 
@@ -37,11 +41,14 @@ export interface ContributionTotal {
   tokenSlug: string;
   tokenName: string;
   amount: number;
+  people: number;
 }
 
 export interface ContributionSummary {
   totals: ContributionTotal[];
   people: number;
+  /** How many lines are for founders themselves. A number, never a name. */
+  founderLines: number;
   /** A founder has said nobody gave anything before. */
   none: boolean;
 }
@@ -52,6 +59,6 @@ export interface OwnContributionLine {
   tokenName: string;
   amount: number;
   reason: string;
-  /** `before` the vote carries, `sent`, or `held` when it could not be sent. */
-  state: "before" | "sent" | "held";
+  /** `before` the vote carries, `sending` once it has, `sent`, or `held` when it could not be sent. */
+  state: "before" | "sending" | "sent" | "held";
 }

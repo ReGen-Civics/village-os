@@ -184,7 +184,7 @@ export const READ_FLOOR: ReadonlyArray<{ key: string; words: string; test: (path
     key: "money",
     words: "Money is never read by an agent: pay amounts, payers, invoices, payments, ledger rows and the treasury.",
     test: (p) =>
-      /pay|invoice|ledger|treasury|wallet|cash|settle|exchange|mint|refund|purchase|budget|owed|economy|\/terms?(\/|$)|terms-?offer|\/comps?(\/|$)|\/api\/(admin\/)?tokens?(\/|$)|token-jobs|\/moon-review\/(?!rhythm$)|\/cycles?(\/|$)|redemption|balances?/i.test(p),
+      /launch\/contributions|pay|invoice|ledger|treasury|wallet|cash|settle|exchange|mint|refund|purchase|budget|owed|economy|\/terms?(\/|$)|terms-?offer|\/comps?(\/|$)|\/api\/(admin\/)?tokens?(\/|$)|token-jobs|\/moon-review\/(?!rhythm$)|\/cycles?(\/|$)|redemption|balances?/i.test(p),
   },
   {
     key: "contact",

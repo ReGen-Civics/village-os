@@ -217,6 +217,8 @@ import { forgetAsksForMember } from "../repos/memberAsks";
 import { forgetRewardMomentsOf } from "../repos/rewardMoment";
 import { forgetBudgetAttributionOf } from "../repos/budgets";
 import { forgetContributionsOf } from "../repos/launchContributions";
+import { carriedBallot } from "./launchContributions";
+import { tellLineFell } from "./launchContributionNotices";
 import { forgetProposer } from "../repos/questProposals";
 import { contactsForPerson, enrollmentIdsOf, forgetCommsPerson, forgetHousingAlertsOf, housingAddressesOf } from "../repos/commsPeople";
 import { forgetNoticesByKey, forgetNoticesOf } from "../repos/noticesNaming";
@@ -1996,7 +1998,12 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       // What they gave before the Game began (0476): their own lines go, and their id comes off lines they entered.
       name: "launch-contributions-after-tombstone",
       run: async () => {
-        await forgetContributionsOf(pool, target.id);
+        const carried = await carriedBallot(pool);
+        const had = (await forgetContributionsOf(pool, target.id)) > 0;
+        // Before the vote has carried, the founders are told at once that a line fell away, with no name.
+        if (had && !carried && deps.notify) {
+          await tellLineFell({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify }, "").catch((e) => console.error("[erasure] the founders could not be told that a line fell away", e));
+        }
       },
     },
     {

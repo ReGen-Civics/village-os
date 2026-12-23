@@ -20,7 +20,6 @@
  * Registered from server/routes/launchPreflight.ts, whose deps it shares, so
  * server/index.ts does not grow.
  */
-import { contributionRows, readNone } from "../repos/launchContributions";
 import type { Express, Request } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { MODULES } from "../../shared/modules";
@@ -51,7 +50,7 @@ async function youOf(deps: RoadPersonDeps, req: Request | null): Promise<{ membe
 /** The whole view, read now. */
 export async function readRoad(deps: PreflightDeps & RoadPersonDeps, lang: CarryLang = "en", req: Request | null = null): Promise<RoadView> {
   const pool = deps.getPool();
-  const [facts, status, phase, stored, listed, none] = await Promise.all([readLaunchFacts(pool), deps.launchStatus(), cosignPhase(pool), readStoredBrand(pool), contributionRows(pool), readNone(pool)]);
+  const [facts, status, phase, stored] = await Promise.all([readLaunchFacts(pool), deps.launchStatus(), cosignPhase(pool), readStoredBrand(pool)]);
   const pre = await preflightFacts(deps, status);
   return roadView(
     {
@@ -63,7 +62,6 @@ export async function readRoad(deps: PreflightDeps & RoadPersonDeps, lang: Carry
       you: await youOf(deps, req),
       // Make this yours, by the wizard's own measure of the stored brand: one progress on the road (item 40).
       wizard: measureSetup(stored.readable ? stored.document : null),
-      honour: { lines: listed.length, none: none !== null },
     },
     lang,
   );

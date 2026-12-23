@@ -355,12 +355,11 @@ describe.skipIf(!DB_CONFIGURED)("before the vote is opened", () => {
     const game = (await call("GET", "/api/admin/setup-game")).json;
     const running = new Set(game.modules.filter((m: any) => m.lifecycle !== "off").map((m: any) => m.id));
     for (const it of items.filter((x: any) => x.module)) expect(running.has(it.module), `${it.source}:${it.id}`).toBe(true);
-    // This village can open its vote, so nothing holds it back. One stone still waits for an answer and never holds the
-    // vote: what people gave before the Game began (0476), so it is the one to stand on.
+    // This village can open its vote, so nothing holds any stone and the vote is the one to stand on.
     expect(road.vote).toEqual({ carried: false, open: false, canOpen: true });
     expect(road.blocking).toBe(0);
-    expect(road.current).toBe("honour");
-    expect(road.walked).toBe(12);
+    expect(road.current).toBe("vote");
+    expect(road.walked).toBe(13);
     // The stone facts the card knows are on their stones, with the card's own proof.
     const card = (await call("GET", PREFLIGHT)).json;
     expect(road.stones.find((s: any) => s.id === "people").conditions[0].proof).toBe(condition(card, "roll").proof);

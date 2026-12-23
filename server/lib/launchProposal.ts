@@ -55,7 +55,7 @@ import { MODULE_SWITCH_KEY, switchVerdict } from "../../shared/moduleSwitch";
 import { ORG_DECIDE } from "./orgDraftDecide";
 import { catalystRoster } from "../repos/users";
 import { refusalWords } from "./refuse";
-import type { ContributionSummary } from "../../shared/launchContributions";
+import { PEOPLE_TO_SHOW_A_TOTAL, type ContributionSummary } from "../../shared/launchContributions";
 
 /** One member a launch proposal puts forward, with the name the village reads. */
 export interface SlateMember {
@@ -284,15 +284,23 @@ function contributionSection(input: LaunchProposalDocInput): string[] {
   const head = ["## What people gave before the Game began", ""];
   if (c.people === 0) return [...head, "The founders say nobody gave anything before the Game began.", ""];
   const who = c.people === 1 ? "one person receives" : `${c.people} people receive`;
+  // A total over one or two people is one person's amount, or one subtraction away from it.
+  const lines = c.totals.map((t) =>
+    t.people >= PEOPLE_TO_SHOW_A_TOTAL
+      ? `- ${t.amount} ${t.tokenName}, to ${t.people} people.`
+      : `- ${t.tokenName}: the village gives this token to one or two people for what they gave. They and the founding members know how much.`,
+  );
+  const own = c.founderLines === 1 ? "One line on the list is for a founding member." : `${c.founderLines} lines on the list are for founding members.`;
   const weighted = c.totals.filter((t) => c.weighted?.includes(t.tokenSlug));
   return [
     ...head,
-    `When this carries, ${who} what they gave before the Game began:`,
+    `When this carries, ${who} tokens for what they gave before the Game began:`,
     "",
-    ...c.totals.map((t) => `- ${t.amount} ${t.tokenName}`),
+    ...lines,
     "",
-    "Founding members see the whole list, line by line. This document names nobody and gives no one person's amount. These tokens are not counted against the moon's issuance limit.",
+    "Founding members see the whole list, line by line. This document names nobody. These tokens are not counted against the moon's issuance limit.",
     "",
+    ...(c.founderLines > 0 ? [own, ""] : []),
     ...weighted.flatMap((t) => [`A line in ${t.tokenName} changes that member's voting weight from the first ordinary vote after the launch. It does not change this vote, where each person counts once.`, ""]),
   ];
 }

@@ -55,8 +55,8 @@ msgstr "La lista tiene líneas. Quítelas primero."
 
 # needs-native-review: the launch vote carries what was given before, 2026-12-23
 msgctxt "server message: launch contributions"
-msgid "The launch vote carries this list as it stands, so it cannot change. Withdraw the vote to change it, then open the vote again."
-msgstr "La votación de lanzamiento lleva esta lista tal como está, así que no puede cambiar. Retire la votación para cambiarla y luego ábrala de nuevo."
+msgid "The launch vote carries this list as it stands, so it cannot change while the vote is open. To stop it, vote no: one no holds the launch, and the list opens again when the vote ends. While nobody else has voted, you can call the vote off instead."
+msgstr "La votación de lanzamiento lleva esta lista tal como está, así que no puede cambiar mientras esté abierta. Para detenerla, vote que no: un solo no la detiene, y la lista se abre de nuevo cuando la votación termina. Mientras nadie más haya votado, también puede cancelar la votación."
 
 # needs-native-review: the launch vote carries what was given before, 2026-12-23
 msgctxt "server message: launch contributions"
@@ -142,3 +142,48 @@ msgstr "Coincide más de un miembro. Use su alias o su correo."
 msgctxt "server message: launch contributions"
 msgid "This person and token appear twice in the sheet."
 msgstr "Esta persona y este token aparecen dos veces en la hoja."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "The list of contributions changed while the vote was opening, so no vote opened. Read the list and open the vote again."
+msgstr "La lista de aportes cambió mientras se abría la votación, así que no se abrió ninguna. Lea la lista y abra la votación de nuevo."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "The launch vote has carried and is still taking effect. Wait a few minutes."
+msgstr "La votación de lanzamiento ya se aprobó y todavía está surtiendo efecto. Espere unos minutos."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "Say what this token is a share of first: Admin, Tokens, the meaning beside it."
+msgstr "Primero diga de qué es parte este token: Admin, Tokens, el significado junto a él."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "That person has left the village."
+msgstr "Esa persona ya salió de la aldea."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "Write the amount with digits and at most two decimals, like 1250 or 1250,50."
+msgstr "Escriba la cantidad con cifras y como máximo dos decimales, por ejemplo 1250 o 1250,50."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "This person has a cash line and another line in this token. Say which: cash or other."
+msgstr "Esta persona tiene una línea en efectivo y otra en este token. Indique cuál: efectivo u otro."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "notice governance, title"
+msgid "{name} left, and their contribution line fell away"
+msgstr "{name} salió de la aldea y su línea de aportes se quitó"
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "notice governance, body"
+msgid "The list now holds: {totals}."
+msgstr "La lista tiene ahora: {totals}."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "notice governance, title"
+msgid "A contribution line fell away with an erased account"
+msgstr "Una línea de aportes se quitó con una cuenta borrada"

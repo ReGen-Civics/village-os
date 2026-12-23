@@ -11,6 +11,14 @@ import { msg } from "@lingui/core/macro";
 import type { GOVERNANCE_NOTICE_KEYS } from "@shared/noticeAreas/governance";
 
 export const GOVERNANCE_NOTICE_WORDS = {
+  "governance.contributionLineFell": {
+    title: msg({ message: "A contribution line fell away with an erased account", context: "notice governance, title" }),
+    body: msg({ message: "The list now holds: {totals}.", context: "notice governance, body" }),
+  },
+  "governance.contributionLineFellNamed": {
+    title: msg({ message: "{name} left, and their contribution line fell away", context: "notice governance, title" }),
+    body: msg({ message: "The list now holds: {totals}.", context: "notice governance, body" }),
+  },
   "governance.launchContributionHeld": {
     title: msg({ message: "A contribution could not be sent to {name}", context: "notice governance, title" }),
     body: msg({ message: "{amount} {token} stays unsent: {why}. If it is still owed, send it with an ordinary mint request.", context: "notice governance, body" }),
