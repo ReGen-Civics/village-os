@@ -1113,7 +1113,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     // Decided through the welcoming role or the community role alone (Rye, 29 Nov 2026): the record names that role.
     const welcoming = await deciderAuthority(pool, actorId, await deps.liveHoldersOf(ADOPTING_POWER));
     const asks = (await asksFor(pool, [p.id])).get(p.id) ?? [];
-    // The record names a role, never a person: "after the circle consented", or "by the founder's power".
+    // The record names a role, never a person: "after the circle consented", or "by the founder".
     const decidedBase = decisionFor(consentState(asks, at), at, tz(), welcoming ? welcoming.roleName : (carrying.find((r) => r.id === seatedIn)?.name ?? null));
     const decided = `${decidedBase}${theMoonNow ? ", for the moon running now" : ""}${waitsForSeat ? `, ${DECIDE_WORDS.forWhenASeatOpens}` : ""}`;
     const decision = { words: decided, authority: welcoming ? welcoming.authority : `${ADOPTING_POWER}@${seatedIn}`.slice(0, 64) };

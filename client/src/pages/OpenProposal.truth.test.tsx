@@ -273,7 +273,7 @@ describe("what to settle before accepting (23 Dec 2026)", () => {
     expect(why()?.textContent).toBe("To settle first: the open terms and a role above its limit.");
     expect(why()?.getAttribute("href")).toBe("#op-settle");
     expect([accept.disabled, accept.getAttribute("aria-describedby")]).toEqual([true, why()?.id]);
-    fireEvent.click(screen.getByRole("checkbox", { name: "I know, and I want to adopt anyway" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "I know. Accept anyway" }));
     expect([accept.disabled, why()?.textContent]).toEqual([true, "To settle first: a role above its limit."]);
     fireEvent.click(screen.getByRole("checkbox", { name: "Yes, continue above the limit" }));
     expect([accept.disabled, why()]).toEqual([false, null]);
