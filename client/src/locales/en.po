@@ -34705,9 +34705,9 @@ msgid "From the deep dive"
 msgstr "From the deep dive"
 
 #: client/src/components/admin/search/AdminSearch.tsx
-msgctxt "admin search, empty hint"
-msgid "A page, a setting or a button: “mail settings”, “send test”, “who runs comms”."
-msgstr "A page, a setting or a button: “mail settings”, “send test”, “who runs comms”."
+#~ msgctxt "admin search, empty hint"
+#~ msgid "A page, a setting or a button: “mail settings”, “send test”, “who runs comms”."
+#~ msgstr "A page, a setting or a button: “mail settings”, “send test”, “who runs comms”."
 
 #: client/src/components/review/SeraCompare.tsx
 msgctxt "sera compare"
@@ -62764,6 +62764,11 @@ msgstr "{n} applications have not moved for ten days."
 msgctxt "admin: the notice words editor heading"
 msgid "Notices"
 msgstr "Notices"
+
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search, the list before a word is typed"
+msgid "Every page, by its place"
+msgstr "Every page, by its place"
 
 #: client/src/components/mobile/MoreSheet.tsx
 #~ msgctxt "the phone's More sheet: a visitor's tile"
@@ -96443,9 +96448,9 @@ msgid "Your brief: {0}."
 msgstr "Your brief: {0}."
 
 #: client/src/components/admin/search/AdminSearch.tsx
-msgctxt "admin search, heading"
-msgid "Type what you are looking for"
-msgstr "Type what you are looking for"
+#~ msgctxt "admin search, heading"
+#~ msgid "Type what you are looking for"
+#~ msgstr "Type what you are looking for"
 
 #: client/src/components/season/YourPlan.tsx
 msgctxt "season, your plan tab: measure"
@@ -114579,6 +114584,11 @@ msgstr "Opens the seasons to change: queue the next one, move or remove one, set
 msgctxt "module settings, a dial shared with other modules"
 msgid "Shared with {0}. Changing it here changes it there."
 msgstr "Shared with {0}. Changing it here changes it there."
+
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the phone's door to the list of every page"
+msgid "All pages"
+msgstr "All pages"
 
 #. placeholder {0}: weightText(h.newWeight)
 #: client/src/components/governance/WeightRecord.tsx
@@ -146565,6 +146575,11 @@ msgstr "Note"
 msgctxt "role terms: a settings check"
 msgid "That is not a preset's id."
 msgstr "That is not a preset's id."
+
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search, footer while every page is listed"
+msgid "Arrows to move, Page Down for the next place, Enter to open, Esc to close."
+msgstr "Arrows to move, Page Down for the next place, Enter to open, Esc to close."
 
 #: client/src/pages/ToolsHub.tsx
 msgctxt "tools page, Hypha card, link button"

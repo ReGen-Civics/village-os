@@ -8401,10 +8401,11 @@ msgctxt "birth place, the time zone named by its city when the browser has no na
 msgid "{city} time"
 msgstr "hora de {city}"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/greenhouse/place.ts
 msgctxt "greenhouse, the view of one module"
 msgid "One module"
-msgstr ""
+msgstr "Un módulo"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 #: client/src/components/crowdpool/words.ts
@@ -13096,10 +13097,11 @@ msgstr "Solo si"
 #~ msgid "Tick the ones to take and take them together. Sera's suggestions for pay and for new roles are in the list too. A new role apart from its circle, and anything marked Check first, are each taken on their own. Pay is shown here and set where pay is set, by the people who set pay."
 #~ msgstr "Marque las que quiera tomar y tómelas juntas. Las sugerencias de Sera sobre el pago y sobre roles nuevos también están en la lista. Un rol nuevo separado de su círculo, y todo lo marcado Revisar primero, se toman cada uno por separado. El pago se muestra aquí y se fija donde se fija el pago, por quienes fijan el pago."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/store/place.ts
 msgctxt "the Store, a page: what moved, by whom and when"
 msgid "The record"
-msgstr ""
+msgstr "El registro"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/rites/Fleet.tsx
@@ -41149,9 +41151,9 @@ msgstr "De la inmersión profunda"
 
 # needs-native-review: Admin search, 2026-11-25
 #: client/src/components/admin/search/AdminSearch.tsx
-msgctxt "admin search, empty hint"
-msgid "A page, a setting or a button: “mail settings”, “send test”, “who runs comms”."
-msgstr "Una página, un ajuste o un botón: “configuración del correo”, “enviar prueba”, “quién lleva el correo”."
+#~ msgctxt "admin search, empty hint"
+#~ msgid "A page, a setting or a button: “mail settings”, “send test”, “who runs comms”."
+#~ msgstr "Una página, un ajuste o un botón: “configuración del correo”, “enviar prueba”, “quién lleva el correo”."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraCompare.tsx
@@ -41868,11 +41870,12 @@ msgctxt "Mail settings, test outcome label"
 msgid "The test:"
 msgstr "La prueba:"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/fire/place.ts
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's view: the approvals page"
 msgid "Approvals"
-msgstr ""
+msgstr "Aprobaciones"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/SpringPackets.tsx
@@ -43559,11 +43562,12 @@ msgctxt "weekly brief, the evening picker"
 msgid "Friday"
 msgstr "Viernes"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/fire/place.ts
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's view: what waits on you"
 msgid "Waiting"
-msgstr ""
+msgstr "En espera"
 
 # needs-native-review: the constitution's laws, 26 Nov 2026
 #: client/src/pages/gameMechanicsConstitutionWords.ts
@@ -48603,10 +48607,11 @@ msgctxt "crowdpool, spoken label of the gold ring"
 msgid "{pledged} percent pledged, {delivered} percent delivered"
 msgstr "{pledged} por ciento prometido, {delivered} por ciento entregado"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/nest/place.ts
 msgctxt "the Macaw Nest, the line under its name"
 msgid "What agents did, and who directed them"
-msgstr ""
+msgstr "Lo que hicieron los agentes y quién los dirigió"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -70097,10 +70102,11 @@ msgctxt "MemberAdminView, p"
 msgid "The admin panel opens to members of the village. Once you are a member you can read it here."
 msgstr "El panel de administración se abre a miembros de la aldea. Cuando usted sea miembro puede leerlo aquí."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/store/place.ts
 msgctxt "the Store, a page: one person's money"
 msgid "One person"
-msgstr ""
+msgstr "Una persona"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AgreementDocumentUpload.tsx
@@ -70178,10 +70184,11 @@ msgctxt "server message: hidden map"
 msgid "This copy is waiting for a second person."
 msgstr "Esta copia está esperando a una segunda persona."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's view: held suggestions"
 msgid "Held"
-msgstr ""
+msgstr "Retenidas"
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/SeatSettingsEditor.tsx
@@ -73045,10 +73052,11 @@ msgctxt "admin venture accounts"
 msgid "Account opened"
 msgstr "Cuenta abierta"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/store/place.ts
 msgctxt "the Store, a page: the village's crowdpool campaign, from its settings to the last delivery"
 msgid "Crowdpool"
-msgstr ""
+msgstr "Crowdpool"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/BrandPreviewPanel.tsx
@@ -74405,6 +74413,12 @@ msgstr "{n} solicitudes llevan diez días sin moverse."
 msgctxt "admin: the notice words editor heading"
 msgid "Notices"
 msgstr "Avisos"
+
+# needs-native-review: Find lists every page, 22 Dec 2026
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search, the list before a word is typed"
+msgid "Every page, by its place"
+msgstr "Todas las páginas, según su lugar"
 
 #: client/src/components/mobile/MoreSheet.tsx
 #~ msgctxt "the phone's More sheet: a visitor's tile"
@@ -84286,11 +84300,12 @@ msgctxt "stage, the front door row"
 msgid "Visitors arrive at the welcome page."
 msgstr "Los visitantes llegan a la página de bienvenida."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/fire/place.ts
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's view: the village's decisions"
 msgid "Decisions"
-msgstr ""
+msgstr "Decisiones"
 
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #. placeholder {0}: card.design.authority
@@ -85088,11 +85103,12 @@ msgctxt "Admin, stays, toast after a manual purchase"
 msgid "{0} credit(s) granted"
 msgstr "{0} crédito(s) otorgado(s)"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 #: client/src/components/admin/greenhouse/place.ts
 msgctxt "greenhouse, the view of every dial"
 msgid "Dials"
-msgstr ""
+msgstr "Diales"
 
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
@@ -99599,10 +99615,11 @@ msgctxt "game variable progression.unlock.map.photograph, choice none, label"
 msgid "Never by stage (role or badge only)"
 msgstr "Nunca por etapa (solo por rol o insignia)"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/greenhouse/place.ts
 msgctxt "greenhouse, the place's line"
 msgid "What the village runs"
-msgstr ""
+msgstr "Lo que la aldea tiene en marcha"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Introductions.tsx
@@ -103522,10 +103539,11 @@ msgctxt "EventsAdminPanel, p"
 msgid "The Events module is off, so the calendar is not being served. Turn it on under Module Library and this page starts working."
 msgstr "El módulo Eventos está apagado, así que el calendario no se está sirviendo. Enciéndalo en la Biblioteca de módulos y esta página empieza a funcionar."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/store/place.ts
 msgctxt "the Store, the line under its name"
 msgid "Money: what the village holds, owes and has promised"
-msgstr ""
+msgstr "Dinero: lo que la aldea tiene, debe y ha prometido"
 
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/companion.ts
@@ -110698,10 +110716,11 @@ msgctxt "the Fire, the due vital when nothing lapses soon"
 msgid "Nothing lapses in the next two days."
 msgstr "Nada vence en los próximos dos días."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/spring/place.ts
 msgctxt "the Spring, a page: whether the village is well"
 msgid "Now"
-msgstr ""
+msgstr "Ahora"
 
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsOverview.tsx
@@ -111289,10 +111308,11 @@ msgstr "Programa de visitas"
 msgid "Nothing has been changed yet."
 msgstr "Todavía no se ha cambiado nada."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/nest/place.ts
 msgctxt "the Macaw Nest, a page: the three shelves of what an agent may do"
 msgid "What agents may do"
-msgstr ""
+msgstr "Lo que pueden hacer los agentes"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSecondKey.tsx
@@ -112243,10 +112263,11 @@ msgctxt "find anything: where a person from the roster opens"
 msgid "On the Players page"
 msgstr "En la página de Jugadores"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/spring/place.ts
 msgctxt "the Spring, a page: pages that crashed in members' browsers"
 msgid "Crashes"
-msgstr ""
+msgstr "Fallos"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/RoleListingPanel.tsx
@@ -114336,9 +114357,9 @@ msgstr "Su resumen: {0}."
 
 # needs-native-review: Admin search, 2026-11-25
 #: client/src/components/admin/search/AdminSearch.tsx
-msgctxt "admin search, heading"
-msgid "Type what you are looking for"
-msgstr "Escriba lo que busca"
+#~ msgctxt "admin search, heading"
+#~ msgid "Type what you are looking for"
+#~ msgstr "Escriba lo que busca"
 
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/season/YourPlan.tsx
@@ -114475,10 +114496,11 @@ msgctxt "guide dock, what she reads and never reads under the wide rules, brief"
 msgid "Reads settings, money and selection ones included, help text and the org chart's shape. Never proposals, interviews, or a role's terms or pay. No part in choosing people for roles."
 msgstr "Lee ajustes, incluidos los de dinero y los de selección, textos de ayuda y la forma del organigrama. Nunca propuestas, entrevistas, ni los términos o la paga de un rol. No toma parte en elegir personas para los roles."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/spring/place.ts
 msgctxt "the Spring, the line under its name"
 msgid "The village's health"
-msgstr ""
+msgstr "La salud de la aldea"
 
 # needs-native-review: the deciders' one list, /admin/review, 25 Nov 2026
 #: client/src/pages/AdminReview.tsx
@@ -132779,10 +132801,11 @@ msgctxt "ContentEditorTab, p"
 msgid "Changes go live once you save them in the bar at the bottom."
 msgstr "Los cambios se publican cuando los guarda en la barra de abajo."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/nest/place.ts
 msgctxt "the Macaw Nest, a page: every agent act, newest first"
 msgid "What agents did"
-msgstr ""
+msgstr "Lo que hicieron los agentes"
 
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/SeatClaimCard.tsx
@@ -135859,6 +135882,12 @@ msgstr ""
 msgctxt "module settings, a dial shared with other modules"
 msgid "Shared with {0}. Changing it here changes it there."
 msgstr "Compartido con {0}. Cambiarlo aquí lo cambia allá."
+
+# needs-native-review: Find lists every page, 22 Dec 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the phone's door to the list of every page"
+msgid "All pages"
+msgstr "Todas las páginas"
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #. placeholder {0}: weightText(h.newWeight)
@@ -139111,10 +139140,11 @@ msgctxt "the Store, Crowdpool: a setting"
 msgid "The value each place brings"
 msgstr "El valor que aporta cada lugar"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/nest/place.ts
 msgctxt "the Macaw Nest, a page: every agent account and connector"
 msgid "Each agent"
-msgstr ""
+msgstr "Cada agente"
 
 # needs-native-review: hard-coded English made translatable (a11), 7 Dec 2026
 #. placeholder {0}: problems[0]
@@ -144779,11 +144809,12 @@ msgctxt "review queue, a refused record's source"
 msgid "the Propose a Quest form"
 msgstr "el formulario para proponer una misión"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 #: client/src/components/admin/greenhouse/place.ts
 msgctxt "greenhouse, the view of the season"
 msgid "Season"
-msgstr ""
+msgstr "Temporada"
 
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
@@ -148655,11 +148686,12 @@ msgctxt "game variable map.vacant_highlight, label"
 msgid "Highlight openings"
 msgstr "Resaltar los puestos abiertos"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/fire/place.ts
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's view: proposal batches"
 msgid "Batches"
-msgstr ""
+msgstr "Lotes"
 
 # needs-native-review: hard-coded English made translatable (m05), 7 Dec 2026
 #: client/src/components/journal/ReviewStep.tsx
@@ -148667,10 +148699,11 @@ msgctxt "journal review, save button while saving"
 msgid "Saving..."
 msgstr "Guardando..."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/store/place.ts
 msgctxt "the Store, a page: one recap's road from the work to paid"
 msgid "Pay"
-msgstr ""
+msgstr "Pago"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraBulk.tsx
@@ -149020,11 +149053,12 @@ msgctxt "setup game, waiting keys: button for the person who asked to take their
 msgid "Withdraw"
 msgstr "Retirar"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/fire/place.ts
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's view: what was decided"
 msgid "Decided"
-msgstr ""
+msgstr "Decidido"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/budgets/budgetWords.ts
@@ -151426,11 +151460,12 @@ msgctxt "consent between meetings: the send page, who is asked"
 msgid "People asked in {circle}: {0}. They have {1} hours, and the clock pauses while a call waits."
 msgstr "Personas consultadas en {circle}: {0}. Tienen {1} horas, y el reloj se pausa mientras una llamada esté pendiente."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 #: client/src/components/admin/greenhouse/place.ts
 msgctxt "greenhouse, the view of every module"
 msgid "Shelf"
-msgstr ""
+msgstr "Estante"
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
@@ -153523,10 +153558,11 @@ msgctxt "notice session, title"
 msgid "An action from \"{title}\" is in your hands"
 msgstr "Una acción de “{title}” está en sus manos"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/greenhouse/place.ts
 msgctxt "greenhouse, the view of what changed"
 msgid "Changes"
-msgstr ""
+msgstr "Cambios"
 
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/calendar/MonthView.tsx
@@ -173789,6 +173825,12 @@ msgctxt "role terms: a settings check"
 msgid "That is not a preset's id."
 msgstr "Ese no es el identificador de un ajuste predefinido."
 
+# needs-native-review: Find lists every page, 22 Dec 2026
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search, footer while every page is listed"
+msgid "Arrows to move, Page Down for the next place, Enter to open, Esc to close."
+msgstr "Flechas para moverse, Av Pág para el lugar siguiente, Intro para abrir, Esc para cerrar."
+
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/ToolsHub.tsx
 msgctxt "tools page, Hypha card, link button"
@@ -174511,11 +174553,12 @@ msgctxt "go live plan, step 8 (claim), point 3"
 msgid "Keep BREAK_GLASS_ADMIN_EMAIL set to your own address. fork-init sets it, and if you are ever locked out that address can still claim at /claim with ADMIN_PASSWORD. Forgot-password cannot help an account that never set a password."
 msgstr "Mantenga BREAK_GLASS_ADMIN_EMAIL con su propia dirección. fork-init la define, y si alguna vez queda sin acceso, esa dirección todavía puede reclamar en /claim con ADMIN_PASSWORD. La opción de recuperar la contraseña no puede ayudar a una cuenta que nunca definió una contraseña."
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/fire/place.ts
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's hidden view: a page beside Admin"
 msgid "A page"
-msgstr ""
+msgstr "Una página"
 
 # needs-native-review: how roles are going, its own page, 27 Nov 2026
 #: client/src/components/roleMeasures/progressParts.tsx
@@ -189825,10 +189868,11 @@ msgctxt "proposed changes"
 msgid "No agenda items yet"
 msgstr "Todavía no hay puntos de agenda"
 
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
 #: client/src/components/admin/fire/place.ts
 msgctxt "the Fire, a page: what needs you now"
 msgid "Today"
-msgstr ""
+msgstr "Hoy"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Mint.tsx
