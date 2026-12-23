@@ -59,6 +59,17 @@ describe("a role's picture on /roles/select", () => {
     expect(card("Role plain").querySelector("img")?.style.objectPosition).toBe("");
   });
 
+  it("carries the role's name in white on the brand's band, one deep green by day and by night", async () => {
+    render(<RoleDraft />);
+    await waitFor(() => expect(src(card("Role painted"))).toBe(natureArtUrl("white-nosed-coati")));
+    const words = card("Role painted").querySelector("h3")?.parentElement as HTMLElement;
+    // Only behind the words, so the animal above them keeps its colour.
+    expect(words.className).toMatch(/bg-gradient-to-t from-teal-band .*to-transparent/);
+    expect(words.parentElement?.className).toMatch(/bg-teal-band text-white/);
+    // `primary` turns gold at night, and nothing on this site sets `.dark`, so a `dark:` class would never apply.
+    expect(words.outerHTML + words.parentElement?.className).not.toMatch(/primary|dark:/);
+  });
+
   it("keeps a height only for paintings the library holds, and one height for the rest", () => {
     expect(PLACED.filter((slug) => !isNatureSlug(slug))).toEqual([]);
     expect(bannerCrop(natureArtUrl("white-nosed-coati"))).toBe("50% 78%");
