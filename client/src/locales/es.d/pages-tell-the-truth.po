@@ -1,0 +1,129 @@
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal: the undo line while the not-invited letter waits, before it goes"
+msgid "Sending {who} the not-invited letter."
+msgstr "Enviando a {who} la carta de no invitación."
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal: what Accept waits for, in a list"
+msgid "the open terms"
+msgstr "los términos abiertos"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal: what Accept waits for, in a list"
+msgid "the steps it skips"
+msgstr "los pasos que se salta"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal: what Accept waits for, in a list"
+msgid "a role with no place free"
+msgstr "un rol sin lugar libre"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal: what Accept waits for, in a list"
+msgid "a role above its limit"
+msgstr "un rol por encima de su límite"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal: the line above a grey Accept, then the list of what it waits for"
+msgid "To settle first: {what}."
+msgstr "Por resolver primero: {what}."
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "role application walkthrough, the word above the heading once the proposal is accepted or declined"
+msgid "Decided"
+msgstr "Decidida"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "role application, a part of the page that did not load"
+msgid "This part did not load."
+msgstr "Esta parte no cargó."
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "role application, a part of the page that did not load"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal: a read after an act did not come back"
+msgid "This page could not be read again just now, so some of it may be old."
+msgstr "No se pudo volver a leer esta página ahora, así que una parte puede estar desactualizada."
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal: a read after an act did not come back"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal: a part of the page, once it is decided"
+msgid "The decision"
+msgstr "La decisión"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal, the decided heading when the proposer has no name"
+msgid "Somebody"
+msgstr "Alguien"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal, the heading once it is accepted"
+msgid "{who}, accepted for {roles}"
+msgstr "{who}: propuesta aceptada para {roles}"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal, the heading once it is declined or withdrawn"
+msgid "{who} applied for {roles}"
+msgstr "{who} solicitó {roles}"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal decide: invitationSent"
+msgid "The invitation went to them by email {when}."
+msgstr "La invitación le llegó por correo {when}."
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "open proposal decide: invitationSent"
+msgid "The invitation was made {when}, and the email did not go. Send it again, or hand them the link."
+msgstr "La invitación se creó {when}, y el correo no salió. Envíela de nuevo, o entréguele el enlace."
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "a moment inside a sentence: something that happened today"
+msgid "today at {time}"
+msgstr "hoy a las {time}"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "a moment inside a sentence: something that happened on an earlier day"
+msgid "on {day}"
+msgstr "el {day}"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "reviewer's terms panel, once the proposal is accepted or declined"
+msgid "Decided"
+msgstr "Decidida"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "reviewer's terms panel, once the proposal is accepted or declined"
+msgid "The terms"
+msgstr "Los términos"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "reviewer's terms panel, once the proposal is accepted"
+msgid "Recorded as worded on {onDay}."
+msgstr "Quedaron registrados tal como estaban redactados el {onDay}."
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "reviewer's terms panel, once the proposal is declined or withdrawn"
+msgid "As they were worded on {onDay}. They were not taken on."
+msgstr "Tal como estaban redactados el {onDay}. No se asumieron."
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "reviewer's terms panel, a number we worded, once the proposal is decided"
+msgid "Our side: {what}"
+msgstr "Nuestra parte: {what}"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "reviewer's terms panel for a proposal"
+msgid "We'd agree {what}"
+msgstr "Acordaríamos {what}"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "role application, a part of the page that did not load"
+msgid "This part could not be read again just now, so some of it may be old."
+msgstr "No se pudo volver a leer esta parte ahora, así que algo puede estar desactualizado."

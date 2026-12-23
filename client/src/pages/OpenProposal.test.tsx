@@ -486,7 +486,7 @@ describe("the open proposal page", () => {
   it("a declined proposal reads as declined, with no circle's answer calling it adopted", async () => {
     answer = () => json({ proposal: served({ status: "declined", statusWords: "Declined on 2 Nov", decided: "Declined on 2 Nov", you: { ...POWER, mayAdopt: false, mayDecline: false } }) });
     render(<OpenProposal />);
-    await heading();
+    await screen.findByRole("heading", { name: "Rowan applied for Gate Keeper" });
     expect(screen.getAllByText("Declined on 2 Nov").length).toBeGreaterThan(0);
     expect(screen.queryByText("Accepted")).toBeNull();
     expect(screen.queryByRole("heading", { name: CONSENT_WORDS.heading })).toBeNull();
