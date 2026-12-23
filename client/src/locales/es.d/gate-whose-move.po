@@ -247,3 +247,18 @@ msgstr "Ahora nada espera de usted."
 msgctxt "admin gate, my next steps did not load"
 msgid "Your next steps did not load."
 msgstr "Sus próximos pasos no cargaron."
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "admin gate board, the count line: cards whose next act is the reader's"
+msgid "{0} your move"
+msgstr "{0} para usted"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "admin gate board, how many of this role's proposals wait on the reader"
+msgid "{mine} wait on you"
+msgstr "{mine} para usted"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "admin gate board, the count line: decided cards still on the board"
+msgid "{0} decided"
+msgstr "{0} con decisión"
