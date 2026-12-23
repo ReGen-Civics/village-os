@@ -3,6 +3,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it } from "vitest";
+import { DECIDE_WORDS, TALK_FIRST_WORDS, TO_CIRCLE_WORDS } from "@shared/openProposalDecide";
 import { usePlainAnswer, useStandsWords, type ServedStands } from "./standsWords";
 
 const served = (over: Partial<ServedStands> = {}): ServedStands => ({
@@ -31,7 +32,7 @@ describe("where a proposal stands, in the reader's language (23 Dec 2026)", () =
     expect(asked({ consent: { state: "consented" } })).toBe("Accepted on 23 December after the circle consented");
     expect(asked({ decidedBy: null })).toBe("Accepted on 23 December");
     expect([asked({ stands: "not_invited" }), asked({ stands: "declined" }), asked({ stands: "withdrawn" })]).toEqual(["Not invited, on 23 December", "Declined on 23 December", "Withdrawn on 23 December"]);
-    expect([asked({ stands: "in_review", decidedOn: null }), asked({ stands: "invited", decidedOn: null }), asked({ stands: "with_circle", decidedOn: null })]).toEqual(["Waiting for our review", "Invited to the conversations", "With the circle"]);
+    expect([asked({ stands: "in_review", decidedOn: null }), asked({ stands: "invited", decidedOn: null }), asked({ stands: "with_circle", decidedOn: null })]).toEqual([DECIDE_WORDS.review.inReview, DECIDE_WORDS.review.invited, TO_CIRCLE_WORDS.status]);
   });
 
   it("a server that sends no key is shown as it said it", () => {
@@ -47,8 +48,9 @@ describe("what an act answered (23 Dec 2026)", () => {
   it("the plain answers go through the catalogue in another language; the rest, and English, are the server's own words", () => {
     act(() => i18n.loadAndActivate({ locale: "es", messages: {} }));
     expect(plain("invite", { emailed: true, stage: "invited" }, true)).toMatch(/^Invited\. The invitation went by email/);
-    expect(plain("invite", { emailed: true, stage: "agreement" }, false)).toMatch(/^Sent to the circle\./);
-    expect(plain("invite", { emailed: true, stage: "invited" }, false)).toMatch(/^Invited to talk\./);
+    // The server's own sentences, word for word (shared/openProposalDecide.ts).
+    expect(plain("invite", { emailed: true, stage: "agreement" }, false)).toBe(TO_CIRCLE_WORDS.emailed);
+    expect(plain("invite", { emailed: true, stage: "invited" }, false)).toBe(TALK_FIRST_WORDS.emailed);
     expect([plain("not-invited", { emailed: true }, true), plain("decline", { emailed: true }, true)].every(Boolean)).toBe(true);
     // No letter went, or the answer has more to say than one line.
     expect([plain("invite", { emailed: false, stage: "invited" }, true), plain("adopt", { emailed: true }, true)]).toEqual([null, null]);
