@@ -50,6 +50,16 @@ const CHOICES: Array<{ id: VoteChoice; label: MessageDescriptor; icon: typeof Ci
   { id: "no", label: msg({ message: "No", context: "vote widget, the button for voting no" }), icon: CircleX, meaning: msg({ message: "I am against this", context: "vote widget, what voting no means" }) },
 ];
 
+/**
+ * K49 point 13: on the vote that can stop a crowdpool member notice, yes STOPS a steward's answer to their own offer, so
+ * the two buttons say what they do. Every other vote keeps the words above.
+ */
+const NOTICE_CHOICES: Partial<Record<VoteChoice, { label: MessageDescriptor; meaning: MessageDescriptor }>> = {
+  yes: { label: msg({ message: "Stop it", context: "vote widget, yes on the vote that can stop a crowdpool member notice" }), meaning: msg({ message: "Stop the steward's answer to their own offer", context: "vote widget, what yes means on a crowdpool member notice's vote" }) },
+  no: { label: msg({ message: "Let it go ahead", context: "vote widget, no on the vote that can stop a crowdpool member notice" }), meaning: msg({ message: "Let it go ahead once the vote closes", context: "vote widget, what no means on a crowdpool member notice's vote" }) },
+};
+const choicesFor = (subjectType: string) => (subjectType === "crowdpool_notice" ? CHOICES.map((c) => ({ ...c, ...(NOTICE_CHOICES[c.id] ?? {}) })) : CHOICES);
+
 /** The choice as it reads inside a sentence ("Your vote stands as yes"). */
 const CHOICE_IN_SENTENCE: Record<VoteChoice, MessageDescriptor> = {
   yes: msg({ message: "yes", context: "vote widget, your choice, said inside a sentence" }),
@@ -190,7 +200,7 @@ export default function VoteWidget({
       )}
 
       <div role="group" aria-label={t({ message: "Your vote", context: "VoteWidget, aria-label" })} className="mt-3 grid gap-2 sm:grid-cols-3">
-        {CHOICES.map((c) => {
+        {choicesFor(ballot.subjectType).map((c) => {
           const Icon = c.icon;
           const chosen = mine === c.id;
           return (
@@ -217,7 +227,7 @@ export default function VoteWidget({
       </div>
 
       <p className="mt-2 text-xs text-muted-foreground">
-        {CHOICES.map((c) => `${i18n._(c.label)}: ${i18n._(c.meaning)}`).join(" · ")}
+        {choicesFor(ballot.subjectType).map((c) => `${i18n._(c.label)}: ${i18n._(c.meaning)}`).join(" · ")}
       </p>
 
       {/* WHAT ACCEPTING COSTS, SAID WHERE SOMEBODY ACCEPTS. Not on a help

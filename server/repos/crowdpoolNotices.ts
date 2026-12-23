@@ -1,36 +1,37 @@
 /**
- * THE CROWDPOOL'S MEMBER NOTICES (K14; crowdpool lane ENGINE): the table `crowdpool_notices` (0474).
+ * THE CROWDPOOL'S MEMBER NOTICES (K49; crowdpool lane ENGINE): the table `crowdpool_notices` (0474).
  *
- * The rules are shared/crowdpoolNotice.ts. Every change of state here is ONE compare-and-set update, so a press that
- * retries, two presses at once, a ballot's closer run twice and the read that passes a notice all agree on one answer:
- * a notice passes once, is stopped once, and goes ahead once (`claimNotice`).
+ * The rules are shared/crowdpoolNotice.ts. One live notice an offer (`live_key` is the offer's id while it runs or has
+ * passed), and every change of state is ONE compare-and-set update, so two presses, a closer run twice and a read
+ * that passes or expires a notice all agree. There is no claim: a passed notice covers its acts until it expires, and
+ * each act checks it again in the transaction that writes (server/lib/crowdpoolNotice.ts, `noticeAllows`).
  */
 import crypto from "node:crypto";
 import type { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 import {
-  NOTICE_DAYS,
-  noticeActKey,
+  NOTICE_RULES,
   noticeFactsText,
   type CrowdpoolNoticeView,
-  type NoticeAct,
-  type NoticeAsk,
   type NoticeEndReason,
   type NoticeState,
-  type NoticeVoteOutcome,
 } from "../../shared/crowdpoolNotice";
+import { personKeyOf } from "../../shared/crowdpool";
 import { newCrowdpoolId, type CampaignRecord, type Db } from "./crowdpool";
 import type { OfferRecord } from "./crowdpoolOffers";
+
+export type NoticeVoteOutcome = "passed" | "failed" | "no_quorum";
 
 export interface NoticeRow {
   id: string;
   campaignId: string;
   offerId: string;
-  act: NoticeAct;
-  actKey: string;
+  /** The steward the notice is about: a stop is final for them in this campaign. */
+  personKey: string;
+  lotId: string | null;
   fingerprint: string;
-  openedBy: string;
   openedAt: Date;
   endsAt: Date;
+  coversUntil: Date | null;
   ballotId: string | null;
   voteOutcome: NoticeVoteOutcome | null;
   state: NoticeState;
@@ -39,85 +40,88 @@ export interface NoticeRow {
   test: boolean;
 }
 
+const DAY = 24 * 60 * 60 * 1000;
 const dateOf = (v: unknown): Date => (v instanceof Date ? v : new Date(String(v).replace(" ", "T") + (String(v).includes("Z") ? "" : "Z")));
+const dateOrNull = (v: unknown): Date | null => (v === null || v === undefined ? null : dateOf(v));
+const strOrNull = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
 const SELECT =
-  "SELECT `id`, `campaign_id`, `offer_id`, `act`, `act_key`, `fingerprint`, `opened_by`, `opened_at`, `ends_at`, `ballot_id`, `vote_outcome`, `state`, `state_at`, `end_reason`, `test` FROM `crowdpool_notices`";
+  "SELECT `id`, `campaign_id`, `offer_id`, `person_key`, `lot_id`, `fingerprint`, `opened_at`, `ends_at`, `covers_until`, `ballot_id`, `vote_outcome`, `state`, `state_at`, `end_reason`, `test` FROM `crowdpool_notices`";
 
 function rowOf(r: RowDataPacket): NoticeRow {
   return {
     id: String(r.id),
     campaignId: String(r.campaign_id),
     offerId: String(r.offer_id),
-    act: String(r.act) as NoticeAct,
-    actKey: String(r.act_key),
+    personKey: String(r.person_key),
+    lotId: strOrNull(r.lot_id),
     fingerprint: String(r.fingerprint),
-    openedBy: String(r.opened_by),
     openedAt: dateOf(r.opened_at),
     endsAt: dateOf(r.ends_at),
-    ballotId: r.ballot_id === null || r.ballot_id === undefined ? null : String(r.ballot_id),
-    voteOutcome: r.vote_outcome === null || r.vote_outcome === undefined ? null : (String(r.vote_outcome) as NoticeVoteOutcome),
+    coversUntil: dateOrNull(r.covers_until),
+    ballotId: strOrNull(r.ballot_id),
+    voteOutcome: strOrNull(r.vote_outcome) as NoticeVoteOutcome | null,
     state: String(r.state) as NoticeState,
-    stateAt: r.state_at === null || r.state_at === undefined ? null : dateOf(r.state_at),
-    endReason: r.end_reason === null || r.end_reason === undefined ? null : (String(r.end_reason) as NoticeEndReason),
+    stateAt: dateOrNull(r.state_at),
+    endReason: strOrNull(r.end_reason) as NoticeEndReason | null,
     test: Number(r.test) === 1,
   };
 }
 
-/** The notice as the steward's read and the room carry it. */
-export function noticeView(n: NoticeRow): CrowdpoolNoticeView {
-  const colon = n.actKey.indexOf(":");
-  let params: Record<string, unknown> = {};
-  try {
-    params = JSON.parse(n.actKey.slice(colon + 1)) as Record<string, unknown>;
-  } catch {
-    params = {};
+/** Whether a running notice has passed at `now`: its days are over, and its vote closed without stopping it (a TEST campaign's has none). */
+export function noticeDue(n: Pick<NoticeRow, "state" | "endsAt" | "ballotId" | "voteOutcome" | "test">, now: Date): boolean {
+  if (n.state !== "open" || now.getTime() < n.endsAt.getTime()) return false;
+  if (n.ballotId === null) return n.test;
+  return n.voteOutcome === "failed" || n.voteOutcome === "no_quorum";
+}
+
+/** The notice as a read shows it, writing nothing: one due reads as passed, one past its cover as expired. */
+export function noticeView(n: NoticeRow, now: Date): CrowdpoolNoticeView {
+  let state: NoticeState = n.state;
+  let coversUntil = n.coversUntil;
+  if (noticeDue(n, now)) {
+    state = "passed";
+    coversUntil = new Date(n.endsAt.getTime() + NOTICE_RULES.coverDays * DAY);
   }
+  if (state === "passed" && coversUntil && now.getTime() >= coversUntil.getTime()) state = "expired";
   return {
     id: n.id,
-    act: n.act,
-    params,
-    state: n.state,
+    state,
+    lotId: n.lotId,
     opensAt: n.openedAt.toISOString(),
     endsAt: n.endsAt.toISOString(),
+    coversUntil: coversUntil ? coversUntil.toISOString() : null,
     stoppedAt: n.state === "stopped" && n.stateAt ? n.stateAt.toISOString() : null,
     endedAt: n.state === "ended" && n.stateAt ? n.stateAt.toISOString() : null,
     endReason: n.endReason,
-    actedAt: n.state === "acted" && n.stateAt ? n.stateAt.toISOString() : null,
     ballotId: n.ballotId,
     test: n.test,
   };
 }
 
-/** The offer as the village was told about it: its campaign's status, its state and what its person stated. */
-export function noticeFingerprint(campaign: Pick<CampaignRecord, "status">, rec: OfferRecord): string {
+/**
+ * What the village was told about (K49 point 3): the offer as its person sent it, the campaign's token rate, the lot the
+ * notice names (its label, place and price) and its category's minimum.
+ */
+export function noticeFingerprint(campaign: Pick<CampaignRecord, "settings" | "table">, rec: OfferRecord, lotId: string | null): string {
+  const lot = lotId ? campaign.settings.lots.find((l) => l.id === lotId) ?? null : null;
   const place = rec.offer.place as unknown as Record<string, unknown>;
-  // A lot a steward assigns is the steward's, never the person's: it is not in what the village was told.
-  const personPlace = place && typeof place === "object" ? Object.fromEntries(Object.entries(place).filter(([k]) => k !== "assignedLotId")) : place;
+  const categoryId = lot?.categoryId ?? (typeof place?.categoryId === "string" ? place.categoryId : null);
+  const category = categoryId ? campaign.settings.categories.find((c) => c.id === categoryId) ?? null : null;
   const text = noticeFactsText({
-    campaignStatus: String(campaign.status),
-    state: rec.offer.state,
     seatKind: String(rec.offer.seatKind),
-    place: personPlace,
+    place,
     holders: rec.holders.map((h) => ({ ref: h.ref, userId: h.userId ?? null, emailKey: h.emailKey ?? null })),
     parts: rec.offer.parts as unknown as ReadonlyArray<Record<string, unknown>>,
+    rate: campaign.table.tokensPerUnit ?? null,
+    lot: lot ? { id: lot.id, label: lot.label, place: lot.placeRef, minimumMinor: lot.minimumMinor } : lotId ? { id: lotId, label: null, place: null, minimumMinor: null } : null,
+    categoryMinimumMinor: category?.minimumMinor ?? null,
   });
   return crypto.createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-/** The slot one act on one offer holds while its notice runs or has passed. */
-export function liveKeyOf(offerId: string, actKey: string): string {
-  return `${offerId}|${crypto.createHash("sha256").update(actKey, "utf8").digest("hex").slice(0, 48)}`;
-}
-
-/** The notice running or passed for this act on this offer, if any. */
-export async function liveNotice(db: Db, offerId: string, ask: NoticeAsk): Promise<NoticeRow | null> {
-  const [rows] = await db.query<RowDataPacket[]>(`${SELECT} WHERE \`live_key\` = ? LIMIT 1`, [liveKeyOf(offerId, noticeActKey(ask))]);
-  return rows[0] ? rowOf(rows[0]) : null;
-}
-
-/** The newest notice ever opened for this act on this offer. */
-export async function latestNotice(db: Db, offerId: string, ask: NoticeAsk): Promise<NoticeRow | null> {
-  const [rows] = await db.query<RowDataPacket[]>(`${SELECT} WHERE \`offer_id\` = ? AND \`act_key\` = ? ORDER BY \`opened_at\` DESC, \`id\` DESC LIMIT 1`, [offerId, noticeActKey(ask)]);
+/** The notice running or passed on this offer, if any. */
+export async function liveNoticeOfOffer(db: Db, offerId: string): Promise<NoticeRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>(`${SELECT} WHERE \`live_key\` = ? LIMIT 1`, [offerId]);
   return rows[0] ? rowOf(rows[0]) : null;
 }
 
@@ -127,39 +131,56 @@ export async function noticeById(db: Db, id: string): Promise<NoticeRow | null> 
 }
 
 /** Every notice on an offer, newest first. */
-export async function noticesOfOffer(db: Db, offerId: string, limit = 20): Promise<NoticeRow[]> {
+export async function noticesOfOffer(db: Db, offerId: string, limit = 10): Promise<NoticeRow[]> {
   const [rows] = await db.query<RowDataPacket[]>(`${SELECT} WHERE \`offer_id\` = ? ORDER BY \`opened_at\` DESC, \`id\` DESC LIMIT ?`, [offerId, limit]);
   return rows.map(rowOf);
 }
 
+/** A stop the village made about this person in this campaign (K49 point 4: final). */
+export async function stopFor(db: Db, campaignId: string, personKey: string): Promise<NoticeRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>(`${SELECT} WHERE \`campaign_id\` = ? AND \`person_key\` = ? AND \`state\` = 'stopped' ORDER BY \`opened_at\` DESC LIMIT 1`, [campaignId, personKey]);
+  return rows[0] ? rowOf(rows[0]) : null;
+}
+
+/** Every notice running or passed in a campaign (a campaign that closes ends them: the review's L2). */
+export async function liveNoticesOfCampaign(db: Db, campaignId: string): Promise<NoticeRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(`${SELECT} WHERE \`campaign_id\` = ? AND \`state\` IN ('open', 'passed') ORDER BY \`opened_at\``, [campaignId]);
+  return rows.map(rowOf);
+}
+
+/** Every notice whose vote still runs (the governance switch ends them, K49 point 8). */
+export async function runningNotices(db: Db): Promise<NoticeRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(`${SELECT} WHERE \`state\` = 'open' ORDER BY \`opened_at\``, []);
+  return rows.map(rowOf);
+}
+
 /**
- * Opens a notice for one act on one offer, running `NOTICE_DAYS` from `now` (the stop vote's close replaces it when a
- * vote opens). Two presses at once open ONE: the second finds the slot taken and answers the notice that holds it.
+ * Opens a notice on an offer, its vote running `voteDays` from `now` (the stop vote's close replaces it when the vote
+ * opens). Two presses at once open ONE: the second finds the offer's slot taken and answers the notice that holds it.
  */
 export async function openNotice(
   db: Db,
-  n: { campaignId: string; offerId: string; ask: NoticeAsk; fingerprint: string; by: string; test: boolean },
+  n: { campaignId: string; offerId: string; personKey: string; lotId: string | null; fingerprint: string; test: boolean },
   now: Date,
 ): Promise<{ notice: NoticeRow; opened: boolean }> {
   const id = newCrowdpoolId("cn");
-  const actKey = noticeActKey(n.ask);
-  const endsAt = new Date(now.getTime() + NOTICE_DAYS * 24 * 60 * 60 * 1000);
+  const endsAt = new Date(now.getTime() + NOTICE_RULES.voteDays * DAY);
   try {
     await db.query(
-      "INSERT INTO `crowdpool_notices` (`id`, `campaign_id`, `offer_id`, `act`, `act_key`, `live_key`, `fingerprint`, `opened_by`, `opened_at`, `ends_at`, `ballot_id`, `vote_outcome`, `state`, `state_at`, `end_reason`, `test`) " +
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'open', ?, NULL, ?)",
-      [id, n.campaignId, n.offerId, n.ask.act, actKey, liveKeyOf(n.offerId, actKey), n.fingerprint, n.by.slice(0, 64), now, endsAt, now, n.test ? 1 : 0],
+      "INSERT INTO `crowdpool_notices` (`id`, `campaign_id`, `offer_id`, `person_key`, `lot_id`, `live_key`, `fingerprint`, `opened_at`, `ends_at`, `covers_until`, `ballot_id`, `vote_outcome`, `state`, `state_at`, `end_reason`, `test`) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, 'open', ?, NULL, ?)",
+      [id, n.campaignId, n.offerId, n.personKey.slice(0, 64), n.lotId, n.offerId, n.fingerprint, now, endsAt, now, n.test ? 1 : 0],
     );
   } catch (e: any) {
     if (e?.code !== "ER_DUP_ENTRY") throw e;
-    const held = await liveNotice(db, n.offerId, n.ask);
+    const held = await liveNoticeOfOffer(db, n.offerId);
     if (held) return { notice: held, opened: false };
     throw e;
   }
   return { notice: (await noticeById(db, id))!, opened: true };
 }
 
-/** The stop vote that opened for a notice, and the notice then ends when the vote closes. */
+/** The stop vote that opened for a notice; the notice's vote then ends when the ballot closes. */
 export async function setNoticeBallot(db: Db, id: string, ballotId: string, endsAt: Date): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>("UPDATE `crowdpool_notices` SET `ballot_id` = ?, `ends_at` = ? WHERE `id` = ? AND `ballot_id` IS NULL AND `state` = 'open'", [ballotId, endsAt, id]);
   return r.affectedRows > 0;
@@ -180,7 +201,7 @@ export async function stopNotice(db: Db, id: string, ballotId: string, now: Date
   return r.affectedRows > 0;
 }
 
-/** Ends a running or passed notice without its act. */
+/** Ends a running or passed notice without a stop, and frees the offer's slot. */
 export async function endNotice(db: Db, id: string, reason: NoticeEndReason, now: Date): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
     "UPDATE `crowdpool_notices` SET `state` = 'ended', `state_at` = ?, `end_reason` = ?, `live_key` = `id` WHERE `id` = ? AND `state` IN ('open', 'passed')",
@@ -189,65 +210,37 @@ export async function endNotice(db: Db, id: string, reason: NoticeEndReason, now
   return r.affectedRows > 0;
 }
 
-/** Ends every running or passed notice on an offer (it changed, ended, or another holder can act). Answers how many. */
-export async function endNoticesOfOffer(db: Db, offerId: string, reason: NoticeEndReason, now: Date): Promise<number> {
+/** Passes a running notice that is due (`noticeDue`), as one guarded update; it then covers its acts for `coverDays` from its vote's close. */
+export async function passNoticeIfDue(db: Db, n: Pick<NoticeRow, "id" | "endsAt">, now: Date): Promise<boolean> {
+  const coversUntil = new Date(n.endsAt.getTime() + NOTICE_RULES.coverDays * DAY);
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_notices` SET `state` = 'ended', `state_at` = ?, `end_reason` = ?, `live_key` = `id` WHERE `offer_id` = ? AND `state` IN ('open', 'passed')",
-    [now, reason, offerId],
-  );
-  return r.affectedRows;
-}
-
-/** The same for every offer of a campaign. */
-export async function endNoticesOfCampaign(db: Db, campaignId: string, reason: NoticeEndReason, now: Date): Promise<number> {
-  const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_notices` SET `state` = 'ended', `state_at` = ?, `end_reason` = ?, `live_key` = `id` WHERE `campaign_id` = ? AND `state` IN ('open', 'passed')",
-    [now, reason, campaignId],
-  );
-  return r.affectedRows;
-}
-
-/**
- * Passes a running notice whose days are over and whose vote closed without stopping it (a TEST campaign's has none):
- * `noticePasses`, as one guarded update. A notice with no vote outside a TEST campaign never passes.
- */
-export async function passNoticeIfDue(db: Db, id: string, now: Date): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_notices` SET `state` = 'passed', `state_at` = ? WHERE `id` = ? AND `state` = 'open' AND `ends_at` <= ? " +
+    "UPDATE `crowdpool_notices` SET `state` = 'passed', `state_at` = ?, `covers_until` = ? WHERE `id` = ? AND `state` = 'open' AND `ends_at` <= ? " +
       "AND ((`ballot_id` IS NULL AND `test` = 1) OR (`ballot_id` IS NOT NULL AND `vote_outcome` IN ('failed', 'no_quorum')))",
+    [now, coversUntil, n.id, now],
+  );
+  return r.affectedRows > 0;
+}
+
+/** A passed notice past its cover expires, and frees the offer's slot. */
+export async function expireNoticeIfDue(db: Db, id: string, now: Date): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_notices` SET `state` = 'expired', `state_at` = ?, `live_key` = `id` WHERE `id` = ? AND `state` = 'passed' AND `covers_until` <= ?",
     [now, id, now],
   );
   return r.affectedRows > 0;
 }
 
-/** A press goes ahead on a passed notice: once. The slot is freed as it is claimed. */
-export async function claimNotice(db: Db, id: string, now: Date): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>("UPDATE `crowdpool_notices` SET `state` = 'acted', `state_at` = ?, `live_key` = `id` WHERE `id` = ? AND `state` = 'passed'", [now, id]);
-  return r.affectedRows > 0;
-}
-
 /**
- * The act the claim was for was refused by another rule (a lot taken, a value above the ceiling): the notice stands
- * passed again, for the same press once the reason has gone. False when a fresh notice took its slot meanwhile.
+ * K49 point 6: each voter's address as the person it names (K26, `personKeyOf`), so the roll leaves out everyone the
+ * offer names by address as well as by account.
  */
-export async function unclaimNotice(db: Db, n: Pick<NoticeRow, "id" | "offerId" | "actKey">): Promise<boolean> {
-  try {
-    const [r] = await db.query<ResultSetHeader>("UPDATE `crowdpool_notices` SET `state` = 'passed', `live_key` = ? WHERE `id` = ? AND `state` = 'acted'", [liveKeyOf(n.offerId, n.actKey), n.id]);
-    return r.affectedRows > 0;
-  } catch (e: any) {
-    if (e?.code === "ER_DUP_ENTRY") return false;
-    throw e;
+export async function userEmailKeys(db: Db, userIds: readonly string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (userIds.length === 0) return out;
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `id`, `email` FROM `users` WHERE `id` IN (?)", [Array.from(userIds)]);
+  for (const r of rows) {
+    const key = personKeyOf(r.email === null || r.email === undefined ? null : String(r.email));
+    if (key) out.set(String(r.id), key);
   }
-}
-
-/** K14: what a delivery's first-key notice names: its offer, and the part and day the vote's words read. */
-export async function deliveryNoticeFacts(db: Db, deliveryId: string): Promise<{ offerId: string; kind: string; unit: string | null; dueOn: string } | null> {
-  const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT d.`offer_id`, d.`due_on`, p.`kind`, p.`unit` FROM `crowdpool_deliveries` d JOIN `crowdpool_offer_parts` p ON p.`offer_id` = d.`offer_id` AND p.`id` = d.`part_id` WHERE d.`id` = ? LIMIT 1",
-    [deliveryId],
-  );
-  const r = rows[0];
-  if (!r) return null;
-  const due = r.due_on instanceof Date ? r.due_on.toISOString().slice(0, 10) : String(r.due_on).slice(0, 10);
-  return { offerId: String(r.offer_id), kind: String(r.kind), unit: r.unit === null || r.unit === undefined ? null : String(r.unit), dueOn: due };
+  return out;
 }

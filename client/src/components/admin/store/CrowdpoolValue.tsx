@@ -25,8 +25,8 @@ import { agreedValueCeiling, needsValuation, partCounts, partValue } from "@shar
 import { agreePart, type BoardRead, type Pressed } from "./CrowdpoolApi";
 import { toMinor } from "./CrowdpoolSetup";
 import type { CrowdpoolWords } from "./CrowdpoolWords";
+import { refusedSaid, SaidLine, type Said } from "./CrowdpoolSaid";
 
-type Said = { text: string; alert?: boolean } | null;
 
 /** The states in which a steward still values a part: before the offer is accepted. */
 const VALUED_IN: readonly OfferState[] = ["submitted", "shortlisted", "waitlisted"];
@@ -134,7 +134,7 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
           : t({ message: "Declined. It counts toward nothing.", context: "the Store, Crowdpool: an add-on declined" }),
       });
       reload();
-    } else setSaid({ text: refused(r), alert: true });
+    } else setSaid(refusedSaid(refused(r), r.code));
   };
 
   const told = t({ message: "The person who made the offer is emailed the answer.", context: "the Store, Crowdpool: who an add-on's answer tells (K35)" });
@@ -184,11 +184,7 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
           </KitAct>
         </div>
       )}
-      {said ? (
-        <p role={said.alert ? "alert" : "status"} className={said.alert ? "text-sm text-destructive" : "text-sm text-foreground"}>
-          {said.text}
-        </p>
-      ) : null}
+      <SaidLine said={said} />
     </div>
   );
 }
@@ -229,7 +225,7 @@ function PartValueBox({ token, board, w, reload, offer, part }: { token: string;
           : t({ message: "Agreed.", context: "the Store, Crowdpool: a value agreed (K18)" }),
       });
       reload();
-    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+    } else setSaid(refusedSaid(w.pressRefused(r.code, r.message), r.code));
   };
 
   return (
@@ -297,11 +293,7 @@ function PartValueBox({ token, board, w, reload, offer, part }: { token: string;
           ) : null}
         </div>
       )}
-      {said ? (
-        <p role={said.alert ? "alert" : "status"} className={said.alert ? "text-sm text-destructive" : "text-sm text-foreground"}>
-          {said.text}
-        </p>
-      ) : null}
+      <SaidLine said={said} panel={{ token, offerId: offer.id, w, zone: board.campaign.timeZone, reload }} />
     </div>
   );
 }

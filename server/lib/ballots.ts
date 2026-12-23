@@ -68,6 +68,7 @@ import {
   VILLAGE_LAUNCH,
   type QuorumMissReading,
 } from "../../shared/ballotSubjects";
+import { CROWDPOOL_NOTICE, NOTICE_SYSTEM } from "../../shared/crowdpoolNotice";
 // THRESHOLDS LANE (19G): whose weight the quorum counts, and the seat facts
 // that answer it. The clock turns "silent for N cycles" into an instant.
 import {
@@ -1184,6 +1185,14 @@ export async function closeBallot(pool: Pool, input: CloseBallotInput): Promise<
     };
   }
   /*
+   * NOR IS A CROWDPOOL MEMBER NOTICE'S STOP VOTE CLOSED EARLY (K49 point 5; the review of #2542, H1). Its days are what
+   * the members were promised, and a proposal.decide holder may be the very steward it is about. Only the system closes
+   * it before its time, once the notice itself has ended (server/lib/crowdpoolNotice.ts, `endNoticeAndVote`).
+   */
+  if (!expired && ballot.subjectType === CROWDPOOL_NOTICE && input.closedBy !== NOTICE_SYSTEM) {
+    return { ok: false, ...refusalWords("ballot.noticeVoteRunsItsDays", "This vote can stop a steward's answer to their own offer, so it runs its whole time. Nobody closes it early.") };
+  }
+  /*
    * THRESHOLDS LANE (19G). The quorum fraction, worked out over the seats this
    * village counts. A ballot with nothing excluded gets `reduced: false` and
    * the engine falls back to the frozen total, so every existing village's
@@ -1483,6 +1492,10 @@ export async function withdrawBallot(pool: Pool, input: WithdrawBallotInput): Pr
         ...refusalWords("ballot.otherPeopleVotedLaunchNo", "Other people have voted on the launch, so it can no longer be called off. It carries the moment enough of its roll have said yes with nobody saying no, and otherwise it runs its whole window."),
       };
     }
+  }
+  // NOR IS A CROWDPOOL MEMBER NOTICE'S STOP VOTE CALLED OFF, by anybody (K49 point 5; the review of #2542, H2).
+  if (ballot.subjectType === CROWDPOOL_NOTICE) {
+    return { ok: false, ...refusalWords("ballot.noticeVoteNotCalledOff", "This vote can stop a steward's answer to their own offer, so nobody calls it off. It runs its whole time.") };
   }
   if (votes > 0 && !input.withdrawerMayDiscardVotes) {
     return {

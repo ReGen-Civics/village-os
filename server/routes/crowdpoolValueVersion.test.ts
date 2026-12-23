@@ -45,8 +45,6 @@ const conn = {
     if (mem.goneUnderLock === "campaign" && /FROM `crowdpool_campaigns` WHERE `id` = \? LOCK IN SHARE MODE/.test(sql)) return [[], []];
     if (mem.goneUnderLock === "offer" && /FROM `crowdpool_offers` WHERE `id` = \? AND `campaign_id` = \? FOR UPDATE/.test(sql)) return [[], []];
     if (/FOR UPDATE|LOCK IN SHARE MODE/.test(sql)) return [[{ id: args[0] }], []];
-    // K14 and K48: a withdrawal ends the offer's member notices in its own transaction (none here).
-    if (/^UPDATE `crowdpool_notices` SET `state` = 'ended'/.test(sql)) return [{ affectedRows: 0 }, []];
     if (/^UPDATE `crowdpool_offers` SET/.test(sql)) {
       const [to] = args as [string];
       const id = args[args.length - 2] as string;
@@ -177,8 +175,8 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
   };
 });
 
-// K14: the steward's read carries the offer's member notices; this rig's offers have none.
-vi.mock("../repos/crowdpoolNotices", async (importOriginal) => ({ ...(await importOriginal<any>()), noticesOfOffer: async () => [] }));
+// K49: the steward's read carries the offer's member notices, and the person's edit or withdrawal ends a live one; this rig's offers have none.
+vi.mock("../repos/crowdpoolNotices", async (importOriginal) => ({ ...(await importOriginal<any>()), noticesOfOffer: async () => [], liveNoticeOfOffer: async () => null }));
 
 const { offerValueVersion } = await import("../repos/crowdpoolOffers");
 // The store's own locked writes, never the stand-ins the routes are handed above.

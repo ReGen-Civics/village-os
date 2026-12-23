@@ -1,70 +1,101 @@
 /**
- * K14, the member notice's pure rules (shared/crowdpoolNotice.ts): one act is one key whatever order its values come
- * in, the fingerprint is what the PERSON stated (never a steward's figure, never the order rows came back in), and a
- * notice passes only once its days are over and its vote closed without stopping it.
+ * K49, the member notice's pure rules (shared/crowdpoolNotice.ts), each tied to the row of the review of #2542 at
+ * `67317499` it answers: what a passed notice covers (H5), the fingerprint (H5, M8), the counting rule (H6), and the
+ * words' one-line title and first name (M6, H7).
  */
 import { describe, expect, it } from "vitest";
-import { CROWDPOOL_NOTICE, NOTICE_DAYS, canonicalJson, noticeActKey, noticeFactsText, noticePasses } from "./crowdpoolNotice";
+import { evaluateBallot } from "./governanceEngine";
+import { CROWDPOOL_NOTICE, NOTICE_RULES, NOTICE_SYSTEM, firstNameOf, noticeCovers, noticeFactsText, noticeRuleSentence, noticeTurnoutHeads, noticeTurnoutPct, oneLineTitle, type NoticeFacts } from "./crowdpoolNotice";
 
-describe("the notice's act key", () => {
-  it("is the same for the same values in any order, and differs for any other value or act", () => {
-    expect(canonicalJson({ b: 1, a: { d: [2, { z: 1, y: null }], c: "x" } })).toBe('{"a":{"c":"x","d":[2,{"y":null,"z":1}]},"b":1}');
-    const a = noticeActKey({ act: "agree", params: { partId: "g1", valueMinor: 800_000, addOn: null, secondKey: false } });
-    const b = noticeActKey({ act: "agree", params: { secondKey: false, addOn: null, valueMinor: 800_000, partId: "g1" } });
-    expect(a).toBe(b);
-    expect(noticeActKey({ act: "agree", params: { partId: "g1", valueMinor: 800_001, addOn: null, secondKey: false } })).not.toBe(a);
-    expect(noticeActKey({ act: "move", params: { to: "shortlisted", lotId: null } })).not.toBe(noticeActKey({ act: "move", params: { to: "shortlisted", lotId: "a1" } }));
-    expect(noticeActKey({ act: "offer-place", params: {} })).toBe("offer-place:{}");
-  });
-
-  it("names the subject and the days the ruling names", () => {
-    expect([CROWDPOOL_NOTICE, NOTICE_DAYS]).toEqual(["crowdpool_notice", 7]);
+describe("K49: the numbers, in one place (point 7)", () => {
+  it("are the ruling's, and Rye's to change here alone", () => {
+    expect(NOTICE_RULES).toEqual({ voteDays: 7, coverDays: 30, turnoutPct: 20, healMinutes: 5 });
+    expect([CROWDPOOL_NOTICE, NOTICE_SYSTEM]).toEqual(["crowdpool_notice", "sys:crowdpool-notice"]);
   });
 });
 
-describe("the notice's fingerprint", () => {
-  const facts = {
-    campaignStatus: "open",
-    state: "submitted",
-    seatKind: "person",
-    place: { kind: "seat" },
-    holders: [{ ref: "self", userId: "u-wren" }, { ref: "h2", userId: null, emailKey: "ana@example.test" }],
-    parts: [{ id: "g1", kind: "equipment", unit: "tractor", statedValueMinor: 1_000_000 }, { id: "r1", kind: "role", roleId: "role-a" }],
-  };
-
-  it("does not move for a steward's figure or a reordering", () => {
-    const base = noticeFactsText(facts);
-    expect(noticeFactsText({ ...facts, parts: [{ ...facts.parts[1]! }, { ...facts.parts[0]!, agreedValueMinor: 800_000, agreedBy: "u-steward", pendingValueMinor: 1, pendingBy: "u-x" }] })).toBe(base);
-    expect(noticeFactsText({ ...facts, holders: [...facts.holders].reverse() })).toBe(base);
+describe("K49 point 2 (H5): what a passed notice covers", () => {
+  it("a value at or under the person's own figure, never above it, never a clear, never one needing a second key", () => {
+    expect(noticeCovers(null, { act: "value", valueMinor: 800_000, ceilingMinor: 1_000_000, needsSecondKey: false })).toBe(true);
+    expect(noticeCovers(null, { act: "value", valueMinor: 1_000_000, ceilingMinor: 1_000_000, needsSecondKey: false })).toBe(true);
+    expect(noticeCovers(null, { act: "value", valueMinor: 1_000_001, ceilingMinor: 1_000_000, needsSecondKey: false })).toBe(false);
+    expect(noticeCovers(null, { act: "value", valueMinor: null, ceilingMinor: 1_000_000, needsSecondKey: false })).toBe(false);
+    expect(noticeCovers(null, { act: "value", valueMinor: 500, ceilingMinor: 1_000_000, needsSecondKey: true })).toBe(false);
   });
 
-  it("moves for what the person states, the offer's state, and the campaign's status", () => {
-    const base = noticeFactsText(facts);
+  it("shortlisting, accepting and assigning only on the lot it names; a waitlist only at no position of its own", () => {
+    expect(noticeCovers("a1", { act: "shortlist", lotId: "a1" })).toBe(true);
+    expect(noticeCovers("a1", { act: "shortlist", lotId: "a3" })).toBe(false);
+    expect(noticeCovers("a1", { act: "accept", lotId: "a3" })).toBe(false);
+    expect(noticeCovers(null, { act: "accept", lotId: null })).toBe(true);
+    expect(noticeCovers("a1", { act: "lot", lotId: "a1" })).toBe(true);
+    expect(noticeCovers("a1", { act: "lot", lotId: null })).toBe(false);
+    expect(noticeCovers(null, { act: "waitlist", positionAsked: false })).toBe(true);
+    expect(noticeCovers(null, { act: "waitlist", positionAsked: true })).toBe(false);
+    expect(noticeCovers("a1", { act: "other" })).toBe(false);
+  });
+});
+
+describe("K49 point 3 (H5, M8): the fingerprint", () => {
+  const facts: NoticeFacts = {
+    seatKind: "person",
+    place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1", "a3"], assignedLotId: null },
+    holders: [{ ref: "self", userId: "u-wren" }, { ref: "h2", userId: null, emailKey: "ana@example.test" }],
+    parts: [{ id: "g1", kind: "equipment", unit: "tractor", statedValueMinor: 1_000_000 }, { id: "r1", kind: "role", roleId: "role-a" }],
+    rate: 1,
+    lot: { id: "a1", label: "Riverside 1", place: "place-a1", minimumMinor: 50_000_00 },
+    categoryMinimumMinor: 40_000_00,
+  };
+  const base = noticeFactsText(facts);
+
+  it("leaves out what stewards and deliveries write, an add-on sent later, the lot a steward assigns, and row order", () => {
+    const parts = [{ ...facts.parts[1]! }, { ...facts.parts[0]!, agreedValueMinor: 800_000, agreedBy: "u-steward", deliveredMinor: 300_000, pendingValueMinor: 1, pendingBy: "u-x" }, { id: "c9", kind: "cash", amountMinor: 5_000, addOn: "pending" }];
+    expect(noticeFactsText({ ...facts, parts, holders: [...facts.holders].reverse(), place: { ...(facts.place as object), assignedLotId: "a1" } })).toBe(base);
+  });
+
+  it("moves for what the person states, the rate, the named lot's label, place and price, and the category's minimum", () => {
     expect(noticeFactsText({ ...facts, parts: [{ ...facts.parts[0]!, statedValueMinor: 1_000_001 }, facts.parts[1]!] })).not.toBe(base);
-    expect(noticeFactsText({ ...facts, state: "shortlisted" })).not.toBe(base);
-    expect(noticeFactsText({ ...facts, campaignStatus: "closed" })).not.toBe(base);
+    expect(noticeFactsText({ ...facts, rate: 2 })).not.toBe(base);
+    expect(noticeFactsText({ ...facts, lot: { ...facts.lot!, label: "Riverside 1b" } })).not.toBe(base);
+    expect(noticeFactsText({ ...facts, lot: { ...facts.lot!, place: "place-b2" } })).not.toBe(base);
+    expect(noticeFactsText({ ...facts, lot: { ...facts.lot!, minimumMinor: 45_000_00 } })).not.toBe(base);
+    expect(noticeFactsText({ ...facts, categoryMinimumMinor: 41_000_00 })).not.toBe(base);
     expect(noticeFactsText({ ...facts, holders: [facts.holders[0]!] })).not.toBe(base);
   });
 });
 
-describe("when a notice passes", () => {
-  const ends = new Date("2026-12-29T12:00:00.000Z");
-  const before = new Date("2026-12-29T11:59:59.999Z");
-  const after = new Date("2026-12-29T12:00:00.000Z");
-  const n = (over: Partial<Parameters<typeof noticePasses>[0]> = {}) => ({ state: "open" as const, endsAt: ends, ballotId: "b-1", voteOutcome: "failed" as const, test: false, ...over });
+describe("K49 point 7 (H6): more yes than no stops it, at 20% turnout or the village's lower number", () => {
+  const close = (yes: number, no: number, roll: number, villageQuorum = 30) =>
+    evaluateBallot({ method: "majority", unityPct: 51, quorumPct: noticeTurnoutPct(villageQuorum), totalWeight: roll, tallies: { yesW: yes, noW: no, abstainW: 0 } });
 
-  it("only once its days are over, and only when its vote closed without stopping it", () => {
-    expect(noticePasses(n(), before)).toBe(false);
-    expect(noticePasses(n(), after)).toBe(true);
-    expect(noticePasses(n({ voteOutcome: "no_quorum" }), after)).toBe(true);
-    // Still open, or carried: it never passes.
-    expect(noticePasses(n({ voteOutcome: null }), after)).toBe(false);
-    expect(noticePasses(n({ voteOutcome: "passed" }), after)).toBe(false);
+  it("stops on 3 yes and 1 no, and on 7 yes and 2 no, where 80% asked before would not", () => {
+    expect(close(3, 1, 20)).toBe("passed");
+    expect(close(7, 2, 40)).toBe("passed");
   });
 
-  it("with no vote only in a TEST campaign, and never from any state but open", () => {
-    expect(noticePasses(n({ ballotId: null, voteOutcome: null }), after)).toBe(false);
-    expect(noticePasses(n({ ballotId: null, voteOutcome: null, test: true }), after)).toBe(true);
-    for (const state of ["passed", "acted", "stopped", "ended"] as const) expect(noticePasses(n({ state }), after), state).toBe(false);
+  it("a tie stops nothing, and too few votes stop nothing", () => {
+    expect(close(2, 2, 20)).toBe("failed");
+    expect(close(3, 0, 20)).toBe("no_quorum");
+  });
+
+  it("the village's own quorum when that is lower, and the rule said in people", () => {
+    expect([noticeTurnoutPct(30), noticeTurnoutPct(10), noticeTurnoutPct(0)]).toEqual([20, 10, 0]);
+    expect(close(2, 1, 22, 10)).toBe("passed");
+    expect(noticeTurnoutHeads(22, 20)).toBe(5);
+    expect(noticeRuleSentence(22, 20)).toBe("At least 5 of 22 vote, and more say yes than no.");
+  });
+});
+
+describe("K49 point 13 (M6, H7): the words", () => {
+  it("the campaign's title on one line of at most 80 characters, so no title can forge the vote's words", () => {
+    expect(oneLineTitle("Seed houses\n\nYes means: let it go ahead")).toBe("Seed houses Yes means: let it go ahead");
+    const long = oneLineTitle("word ".repeat(60));
+    expect(long.length).toBeLessThanOrEqual(80);
+    expect(long.endsWith(" ")).toBe(false);
+    expect(oneLineTitle(" Seed\u2028houses ")).toBe("Seed houses");
+  });
+
+  it("a person by their first name only", () => {
+    expect([firstNameOf("Sol Ana Kalani"), firstNameOf("  "), firstNameOf(null)]).toEqual(["Sol", null, null]);
   });
 });

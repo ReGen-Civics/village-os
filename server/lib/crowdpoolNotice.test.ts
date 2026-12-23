@@ -1,40 +1,35 @@
 /**
- * K14, the member notice at work (server/lib/crowdpoolNotice.ts), on an in-memory notice table that answers each guarded
- * update the way server/repos/crowdpoolNotices.ts's SQL does (its database test holds the SQL to the same answers).
- *
- * What a press by a steward named on the offer gets when nobody else holds the power: a fresh notice and its stop vote;
- * a wait while it runs; the act once it has passed (claimed once, put back when another rule refuses the act); the
- * village's stop, which holds while the offer is unchanged; an end when the offer changed. And what the vote's close
- * does to the notice.
+ * K49, the member notice at work (server/lib/crowdpoolNotice.ts), on an in-memory notice table that answers each guarded
+ * update the way server/repos/crowdpoolNotices.ts's SQL does (its database test holds the SQL to the same answers), and a
+ * stand-in ballot engine. Each block names the row of the review of #2542 at `67317499` it answers.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Row = {
-  id: string; campaignId: string; offerId: string; act: string; actKey: string; liveKey: string; fingerprint: string; openedBy: string;
-  openedAt: Date; endsAt: Date; ballotId: string | null; voteOutcome: string | null; state: string; stateAt: Date | null; endReason: string | null; test: boolean;
-};
-const mem = vi.hoisted(() => ({ rows: [] as any[], ballots: [] as any[], refuseBallot: null as null | string, n: 0 }));
+const mem = vi.hoisted(() => ({
+  rows: [] as any[],
+  ballots: [] as any[],
+  closed: [] as any[],
+  emails: new Map<string, string>(),
+  refuseBallot: null as null | string,
+  n: 0,
+}));
 
 vi.mock("../repos/crowdpoolNotices", async (importOriginal) => {
   const m: any = await importOriginal();
-  const { noticeActKey } = await import("../../shared/crowdpoolNotice");
-  m.noticeActKeyOf = noticeActKey;
-  const live = (offerId: string, actKey: string) => mem.rows.find((r: Row) => r.liveKey === m.liveKeyOf(offerId, actKey)) ?? null;
-  const byId = (id: string) => mem.rows.find((r: Row) => r.id === id) ?? null;
-  const copy = (r: Row | null) => (r ? { ...r } : null);
+  const byId = (id: string) => mem.rows.find((r: any) => r.id === id) ?? null;
+  const copy = (r: any) => (r ? { ...r } : null);
+  const DAY = 86_400_000;
   return {
     ...m,
-    liveNotice: async (_db: unknown, offerId: string, ask: any) => copy(live(offerId, m.noticeActKeyOf(ask))),
-    latestNotice: async (_db: unknown, offerId: string, ask: any) => copy([...mem.rows].reverse().find((r: Row) => r.offerId === offerId && r.actKey === m.noticeActKeyOf(ask)) ?? null),
+    liveNoticeOfOffer: async (_db: unknown, offerId: string) => copy(mem.rows.find((r: any) => r.liveKey === offerId) ?? null),
     noticeById: async (_db: unknown, id: string) => copy(byId(id)),
+    stopFor: async (_db: unknown, campaignId: string, personKey: string) => copy(mem.rows.find((r: any) => r.campaignId === campaignId && r.personKey === personKey && r.state === "stopped") ?? null),
+    runningNotices: async () => mem.rows.filter((r: any) => r.state === "open").map(copy),
+    userEmailKeys: async (_db: unknown, ids: readonly string[]) => new Map(ids.filter((id) => mem.emails.has(id)).map((id) => [id, mem.emails.get(id)!])),
     openNotice: async (_db: unknown, n: any, now: Date) => {
-      const actKey = m.noticeActKeyOf(n.ask);
-      const held = live(n.offerId, actKey);
+      const held = mem.rows.find((r: any) => r.liveKey === n.offerId);
       if (held) return { notice: { ...held }, opened: false };
-      const row: Row = {
-        id: `cn-${++mem.n}`, campaignId: n.campaignId, offerId: n.offerId, act: n.ask.act, actKey, liveKey: m.liveKeyOf(n.offerId, actKey), fingerprint: n.fingerprint, openedBy: n.by,
-        openedAt: now, endsAt: new Date(now.getTime() + 7 * 86_400_000), ballotId: null, voteOutcome: null, state: "open", stateAt: now, endReason: null, test: n.test,
-      };
+      const row = { id: `cn-${++mem.n}`, campaignId: n.campaignId, offerId: n.offerId, personKey: n.personKey, lotId: n.lotId, liveKey: n.offerId, fingerprint: n.fingerprint, openedAt: now, endsAt: new Date(now.getTime() + 7 * DAY), coversUntil: null, ballotId: null, voteOutcome: null, state: "open", stateAt: now, endReason: null, test: n.test };
       mem.rows.push(row);
       return { notice: { ...row }, opened: true };
     },
@@ -62,24 +57,16 @@ vi.mock("../repos/crowdpoolNotices", async (importOriginal) => {
       Object.assign(r, { state: "ended", stateAt: now, endReason: reason, liveKey: r.id });
       return true;
     },
-    passNoticeIfDue: async (_db: unknown, id: string, now: Date) => {
-      const r = byId(id);
-      if (!r || r.state !== "open" || r.endsAt.getTime() > now.getTime()) return false;
-      if (!((r.ballotId === null && r.test) || (r.ballotId !== null && ["failed", "no_quorum"].includes(r.voteOutcome ?? "")))) return false;
-      Object.assign(r, { state: "passed", stateAt: now });
-      return true;
-    },
-    claimNotice: async (_db: unknown, id: string, now: Date) => {
-      const r = byId(id);
-      if (!r || r.state !== "passed") return false;
-      Object.assign(r, { state: "acted", stateAt: now, liveKey: r.id });
-      return true;
-    },
-    unclaimNotice: async (_db: unknown, n: { id: string; offerId: string; actKey: string }) => {
+    passNoticeIfDue: async (_db: unknown, n: any, now: Date) => {
       const r = byId(n.id);
-      const key = m.liveKeyOf(n.offerId, n.actKey);
-      if (!r || r.state !== "acted" || mem.rows.some((x: Row) => x.liveKey === key)) return false;
-      Object.assign(r, { state: "passed", liveKey: key });
+      if (!r || !m.noticeDue(r, now)) return false;
+      Object.assign(r, { state: "passed", stateAt: now, coversUntil: new Date(r.endsAt.getTime() + 30 * DAY) });
+      return true;
+    },
+    expireNoticeIfDue: async (_db: unknown, id: string, now: Date) => {
+      const r = byId(id);
+      if (!r || r.state !== "passed" || r.coversUntil.getTime() > now.getTime()) return false;
+      Object.assign(r, { state: "expired", stateAt: now, liveKey: r.id });
       return true;
     },
   };
@@ -87,162 +74,225 @@ vi.mock("../repos/crowdpoolNotices", async (importOriginal) => {
 vi.mock("./ballots", () => ({
   openBallot: async (_pool: unknown, input: any) => {
     if (mem.refuseBallot) return { ok: false, error: mem.refuseBallot };
-    const b = { id: `b-${mem.ballots.length + 1}`, subjectType: input.subjectType, subjectRef: input.subjectRef, closesAt: new Date(Date.parse("2026-12-22T12:00:00.000Z") + input.durationDays * 86_400_000).toISOString(), input };
+    const b = { id: `b-${mem.ballots.length + 1}`, subjectType: input.subjectType, subjectRef: input.subjectRef, status: "open", closesAt: new Date(Date.parse("2026-12-22T12:00:00.000Z") + input.durationDays * 86_400_000).toISOString(), input };
     mem.ballots.push(b);
+    return { ok: true, ballot: b };
+  },
+  openBallotFor: async (_pool: unknown, subjectType: string, subjectRef: string) => mem.ballots.find((b) => b.subjectType === subjectType && b.subjectRef === subjectRef && b.status === "open") ?? null,
+  closeBallot: async (_pool: unknown, input: any) => {
+    const b = mem.ballots.find((x) => x.id === input.ballotId);
+    if (!b || b.status !== "open") return { ok: false, error: "closed" };
+    b.status = "failed";
+    mem.closed.push(input);
     return { ok: true, ballot: b };
   },
 }));
 
-const { actSentence, crowdpoolNoticeCloser, noticeGate, stopVoteDoc } = await import("./crowdpoolNotice");
+const lib = await import("./crowdpoolNotice");
+const { NOTICE_SYSTEM } = await import("../../shared/crowdpoolNotice");
+const { SUBJECTS_ABOUT_A_MEMBER } = await import("../repos/ballotWords");
 
 const T0 = new Date("2026-12-22T12:00:00.000Z");
 const DAY = 86_400_000;
 let clock = T0;
+let governance: "off" | "preview" | "members" | "public" = "members";
 const told: any[] = [];
-let governance = true;
 const vote = {
-  governanceOn: () => governance,
-  ballotSetup: async () => ({ method: "majority" as const, dials: { unityPct: 51, quorumPct: 30 }, snapshot: { mode: "equal", token: null } as any, tokenProblem: null, electorate: [{ userId: "u-a", weight: 1 }, { userId: "u-b", weight: 1 }], durationDays: 7 }),
+  governanceLifecycle: () => governance,
+  ballotSetup: async () => ({ method: "consensus" as const, dials: { unityPct: 80, quorumPct: 30 }, snapshot: { mode: "token", token: "voice" } as any, tokenProblem: null, electorate: ["u-steward", "u-partner", "u-a", "u-b", "u-c"].map((userId) => ({ userId, weight: 9 })), durationDays: 3 }),
   notifyRoll: async (b: { id: string }, input: any) => (told.push({ ballot: b.id, ...input }), 2),
 };
 const deps = () => ({ pool: {} as any, now: () => clock, stopVote: vote });
-const campaign = (over: Record<string, unknown> = {}) => ({ id: "cp-1", title: "Seed houses", status: "open", test: false, ...over }) as any;
-const rec = (over: Record<string, unknown> = {}) =>
-  ({ offer: { id: "co-1", campaignId: "cp-1", state: "submitted", seatKind: "person", place: { kind: "seat" }, parts: [{ id: "g1", kind: "equipment", unit: "tractor", statedValueMinor: 1_000_000 }], ...over }, holders: [{ ref: "self", userId: "u-steward", emailKey: null }] }) as any;
-const MOVE = { act: "move" as const, params: { to: "shortlisted", lotId: null } };
-const words = { campaignTitle: "Seed houses", stewardName: "Sam", actWords: "Move the offer to shortlisted." };
-const gate = (over: { campaign?: any; rec?: any; ask?: any } = {}) => noticeGate(deps(), { campaign: over.campaign ?? campaign(), rec: over.rec ?? rec(), ask: over.ask ?? MOVE, by: "u-steward", words });
-const closer = crowdpoolNoticeCloser(() => ({ pool: {} as any, now: () => clock }));
-const ballotOf = (noticeId: string) => ({ id: mem.ballots.find((b) => b.subjectRef === noticeId)!.id, subjectRef: noticeId }) as any;
+const campaign = (over: Record<string, unknown> = {}) =>
+  ({ id: "cp-1", title: "Seed houses", status: "open", test: false, table: { tokensPerUnit: 1, guides: {}, cashVoicePct: 10 }, settings: { lots: [{ id: "a1", label: "Riverside 1", categoryId: "cat-a", minimumMinor: null, placeRef: null }], categories: [{ id: "cat-a", label: "A", minimumMinor: 50_000_00 }] }, ...over }) as any;
+const rec = (over: Record<string, unknown> = {}, holders: any[] = [{ ref: "self", userId: "u-steward", emailKey: null }, { ref: "h2", userId: null, emailKey: "partner@example.test" }]) =>
+  ({ userId: "u-steward", emailKey: "sam@example.test", offer: { id: "co-1", campaignId: "cp-1", state: "submitted", seatKind: "household", place: { kind: "seat" }, parts: [{ id: "g1", kind: "equipment", unit: "tractor", statedValueMinor: 1_000_000 }], ...over }, holders }) as any;
+const words = { campaignTitle: "Seed houses", stewardFirst: "Sam", people: 2, totalWords: "$10,000.00", kindWords: ["equipment $10,000.00"], lot: null, ruleSentence: "At least 1 of 3 vote, and more say yes than no." };
+const open = (over: { campaign?: any; rec?: any; lotId?: string | null; by?: string } = {}) => lib.openOfferNotice(deps(), { campaign: over.campaign ?? campaign(), rec: over.rec ?? rec(), by: over.by ?? "u-steward", lotId: over.lotId ?? null, words });
+const allows = (act: any, over: { campaign?: any; rec?: any } = {}) => lib.noticeAllows({} as any, { campaign: over.campaign ?? campaign(), rec: over.rec ?? rec(), by: "u-steward", act, now: clock });
+const SHORTLIST = { act: "shortlist" as const, lotId: null };
+const closer = lib.crowdpoolNoticeCloser(() => ({ pool: {} as any, now: () => clock, governanceLifecycle: () => governance }));
+const ballotOf = (n: number) => mem.ballots[n]!;
 
 beforeEach(() => {
   mem.rows.length = 0;
   mem.ballots.length = 0;
+  mem.closed.length = 0;
+  mem.emails.clear();
   mem.refuseBallot = null;
   told.length = 0;
-  governance = true;
+  governance = "members";
   clock = T0;
 });
 
-describe("K14: the first press opens a notice and its stop vote", () => {
-  it("answers NOTICE_RUNNING with the notice, opens ONE village vote on the notice for 7 days, and tells the roll", async () => {
-    const r = await gate();
-    expect(r).toMatchObject({ go: false, status: 409, code: "NOTICE_RUNNING", body: { opened: true, notice: { act: "move", state: "open", params: { to: "shortlisted", lotId: null }, test: false } } });
-    expect(mem.ballots).toHaveLength(1);
-    expect(mem.ballots[0].input).toMatchObject({ subjectType: "crowdpool_notice", subjectRef: mem.rows[0].id, durationDays: 7, openedBy: "sys:crowdpool-notice", timing: "at_acceptance", quorumFallback: false });
-    expect(mem.ballots[0].input.electorate.map((e: any) => e.userId)).toEqual(["u-a", "u-b"]);
-    expect(mem.rows[0]).toMatchObject({ ballotId: "b-1", endsAt: new Date(T0.getTime() + 7 * DAY) });
-    expect(told).toEqual([expect.objectContaining({ ballot: "b-1", type: "ballot_opened", keySuffix: "open", words: { key: "roll.crowdpoolNotice", params: { campaignTitle: "Seed houses" } }, roll: ["u-a", "u-b"] })]);
-    // A second press, or the same one again, waits on that notice: no second notice, no second vote.
-    expect(await gate()).toMatchObject({ go: false, code: "NOTICE_RUNNING", body: { opened: false } });
-    expect([mem.rows.length, mem.ballots.length]).toEqual([1, 1]);
+describe("K49 point 1: one notice an offer, opened on purpose, one vote, one bell", () => {
+  it("opens one notice and one vote; pressing again answers the same notice and rings nobody twice", async () => {
+    expect(await open()).toMatchObject({ ok: true, opened: true, notice: { offerId: "co-1", ballotId: "b-1" } });
+    expect(await open()).toMatchObject({ ok: true, opened: false, notice: { id: mem.rows[0].id } });
+    expect([mem.rows.length, mem.ballots.length, told.length]).toEqual([1, 1, 1]);
+    expect(told[0]).toMatchObject({ type: "ballot_opened", keySuffix: "open", words: { key: "roll.crowdpoolNotice", params: { stewardFirst: "Sam", campaignTitle: "Seed houses", voteDays: 7 } } });
+  });
+});
+
+describe("K49 points 6 and 7 (H6): who votes, and how it is counted", () => {
+  it("leaves out everyone the offer names, by account AND by address, one person one vote, more yes than no at the lower turnout", async () => {
+    mem.emails.set("u-a", "partner@example.test");
+    await open();
+    const input = ballotOf(0).input;
+    // u-steward by account, u-a by the address the offer names (a holder with no account); u-partner is just a member.
+    expect(input.electorate).toEqual([{ userId: "u-partner", weight: 1 }, { userId: "u-b", weight: 1 }, { userId: "u-c", weight: 1 }]);
+    expect(told[0].roll).toEqual(["u-partner", "u-b", "u-c"]);
+    expect([input.method, input.weightMode, input.quorumPct, input.durationDays, input.openedBy, input.quorumFallback, input.timing]).toEqual(["majority", "equal", 20, 7, NOTICE_SYSTEM, false, "at_acceptance"]);
+    // The words say the rule as the roll stands at the open.
+    expect(input.docMarkdown).toContain("At least 1 of 3 vote, and more say yes than no.");
   });
 
-  it("names the steward, the act, and what each answer does, for the members", () => {
-    const d = stopVoteDoc(words);
-    expect(d.title).toBe("Seed houses: stop a steward's act on their own offer");
-    expect(d.doc).toContain("Sam holds the power to answer offers in Seed houses and is named on this offer.");
-    expect(d.doc).toContain("**The act.** Move the offer to shortlisted.");
-    expect(d.doc).toContain("Yes stops the act");
-    expect(stopVoteDoc({ ...words, stewardName: null }).doc).toContain("A steward holds the power");
-    expect(actSentence({ act: "agree", params: { partId: "g1", valueMinor: 800_000, addOn: null, secondKey: false } }, { partLabel: 'the equipment part "tractor"', figure: "$8,000.00" })).toBe('Agree the value of the equipment part "tractor" at $8,000.00.');
-    expect(actSentence({ act: "lot", params: { lotId: null } })).toBe("Clear the offer's lot.");
-  });
-
-  it("opens no vote in a TEST campaign (nothing of it reaches the members), and one with voting off or no vote opens nothing", async () => {
-    expect(await gate({ campaign: campaign({ test: true }) })).toMatchObject({ go: false, code: "NOTICE_RUNNING", body: { opened: true, notice: { test: true, ballotId: null } } });
-    expect([mem.ballots.length, told.length]).toEqual([0, 0]);
-    mem.rows.length = 0;
-    governance = false;
-    expect(await gate()).toMatchObject({ go: false, code: "OWN_OFFER_NO_OTHER_HOLDER", body: { noticeRefused: "voting is off in this village" } });
-    expect(mem.rows).toHaveLength(0);
-    governance = true;
-    mem.refuseBallot = "Nobody on the roll holds a voice";
-    expect(await gate()).toMatchObject({ go: false, code: "OWN_OFFER_NO_OTHER_HOLDER", body: { noticeRefused: "Nobody on the roll holds a voice" } });
-    // Opened, then ended for want of a vote: it can never pass on its own.
+  it("refuses to open when nobody who is not named can vote", async () => {
+    const everyone = rec({}, ["u-steward", "u-partner", "u-a", "u-b", "u-c"].map((userId, i) => ({ ref: `h${i}`, userId, emailKey: null })));
+    expect(await open({ rec: everyone })).toMatchObject({ ok: false, code: "NOTICE_UNAVAILABLE" });
     expect(mem.rows[0]).toMatchObject({ state: "ended", endReason: "no-vote" });
-    expect(await noticeGate({ pool: {} as any, now: () => clock }, { campaign: campaign(), rec: rec(), ask: { act: "lot", params: { lotId: "a1" } }, by: "u-steward", words })).toMatchObject({ code: "OWN_OFFER_NO_OTHER_HOLDER", body: { noticeRefused: "the village vote is not wired here" } });
   });
 });
 
-describe("K14: after the vote", () => {
-  it("a vote voted down lets the same press go ahead once its 7 days are over, once; a refused act puts the notice back", async () => {
-    await gate();
-    const id = mem.rows[0].id;
-    await closer.settle(ballotOf(id), "failed", "", "sys");
-    // Closed early: the days are what the members were promised.
-    expect(await gate()).toMatchObject({ go: false, code: "NOTICE_RUNNING" });
-    clock = new Date(T0.getTime() + 7 * DAY);
-    const first = await gate();
-    expect(first.go).toBe(true);
-    expect(mem.rows[0].state).toBe("acted");
-    // Another rule refused the act: the notice is passed again, for the same press.
-    if (first.go) await first.release();
-    expect(mem.rows[0].state).toBe("passed");
-    const again = await gate();
-    expect(again.go).toBe(true);
-    // Used: a press for another act on the same offer opens its own notice; this one is spent.
-    expect(mem.rows[0].state).toBe("acted");
-    expect(await gate({ ask: { act: "lot", params: { lotId: "a1" } } })).toMatchObject({ code: "NOTICE_RUNNING", body: { opened: true } });
-  });
-
-  it("too few votes stops nothing either", async () => {
-    await gate();
-    await closer.settle(ballotOf(mem.rows[0].id), "no_quorum", "", "sys");
-    clock = new Date(T0.getTime() + 7 * DAY + 1);
-    expect((await gate()).go).toBe(true);
-  });
-
-  it("a vote still open, or one that never closed, keeps it waiting past its days", async () => {
-    await gate();
-    clock = new Date(T0.getTime() + 30 * DAY);
-    expect(await gate()).toMatchObject({ go: false, code: "NOTICE_RUNNING" });
-  });
-
-  it("a carried vote stops it, and the stop holds while the offer is unchanged; a changed offer may ask again", async () => {
-    await gate();
-    const id = mem.rows[0].id;
-    await closer.settle(ballotOf(id), "passed", "", "sys");
-    expect(await closer.execute!(ballotOf(id), "sys")).toMatchObject({ applied: [`crowdpool_notice:${id}:stopped`], held: null });
-    // Run twice, it changes nothing (AT_CLOSE_RETRY_SAFE_SUBJECTS).
-    expect(await closer.execute!(ballotOf(id), "sys")).toMatchObject({ applied: [], held: "the notice had already ended" });
-    clock = new Date(T0.getTime() + 8 * DAY);
-    expect(await gate()).toMatchObject({ go: false, code: "NOTICE_STOPPED", body: { notice: { state: "stopped" } } });
+describe("K49 point 4 (H3): a stop is final for that person in that campaign", () => {
+  it("whatever they change or resend: no second notice, no second vote, and every press answers NOTICE_STOPPED", async () => {
+    await open();
+    await closer.settle(ballotOf(0), "passed", "", "sys");
+    await closer.execute!(ballotOf(0), "sys");
+    expect(mem.rows[0].state).toBe("stopped");
+    const edited = rec({ id: "co-2", parts: [{ id: "g1", kind: "equipment", unit: "tractor.", statedValueMinor: 999_999 }] });
+    expect(await open({ rec: edited })).toMatchObject({ ok: false, code: "NOTICE_STOPPED" });
+    expect(await allows(SHORTLIST, { rec: edited })).toMatchObject({ ok: false, code: "NOTICE_STOPPED" });
     expect(mem.ballots).toHaveLength(1);
-    const edited = rec({ parts: [{ id: "g1", kind: "equipment", unit: "tractor", statedValueMinor: 900_000 }] });
-    expect(await gate({ rec: edited })).toMatchObject({ go: false, code: "NOTICE_RUNNING", body: { opened: true } });
-    expect(mem.ballots).toHaveLength(2);
-  });
-
-  it("a vote withdrawn or never landed ends it, and only its own ballot can", async () => {
-    await gate();
-    const id = mem.rows[0].id;
-    await closer.onWithdraw!({ id: "b-other", subjectRef: id } as any);
-    expect(mem.rows[0].state).toBe("open");
-    await closer.onWithdraw!(ballotOf(id));
-    expect(mem.rows[0]).toMatchObject({ state: "ended", endReason: "vote-withdrawn" });
-    await gate();
-    await closer.onUnlanded!(ballotOf(mem.rows[1].id), "written_off");
-    expect(mem.rows[1]).toMatchObject({ state: "ended", endReason: "vote-unlanded" });
+    // Another campaign, or another steward, is not stopped by it.
+    expect(await open({ campaign: campaign({ id: "cp-2" }), rec: rec({ id: "co-3", campaignId: "cp-2" }) })).toMatchObject({ ok: true, opened: true });
   });
 });
 
-describe("K14: an offer that changed while its notice ran", () => {
-  it("ends the notice (offer-changed) and opens a fresh one on the offer as it now stands", async () => {
-    await gate();
-    await closer.settle(ballotOf(mem.rows[0].id), "failed", "", "sys");
-    clock = new Date(T0.getTime() + 7 * DAY);
-    const edited = rec({ parts: [{ id: "g1", kind: "equipment", unit: "a bigger tractor", statedValueMinor: 1_000_000 }] });
-    expect(await gate({ rec: edited })).toMatchObject({ go: false, code: "NOTICE_RUNNING", body: { opened: true } });
-    expect(mem.rows[0]).toMatchObject({ state: "ended", endReason: "offer-changed" });
-    // A steward's own figure on a part is not a change the village was told about.
-    const valued = rec({ parts: [{ id: "g1", kind: "equipment", unit: "a bigger tractor", statedValueMinor: 1_000_000, agreedValueMinor: 500_000, agreedBy: "u-steward" }] });
-    expect(await gate({ rec: valued })).toMatchObject({ go: false, code: "NOTICE_RUNNING", body: { opened: false } });
+describe("K49 point 8 (H4): members must be able to vote", () => {
+  it("opens nothing while governance is in preview or off", async () => {
+    for (const lc of ["preview", "off"] as const) {
+      governance = lc;
+      expect(await open()).toMatchObject({ ok: false, code: "NOTICE_UNAVAILABLE", why: "voting is not open to members in this village" });
+    }
+    expect(mem.rows).toHaveLength(0);
   });
 
-  it("a TEST campaign's notice passes once its days are over, with no vote", async () => {
-    await gate({ campaign: campaign({ test: true }) });
+  it("governance switched below members ends every running notice, closes its vote as the system, and tells the roll", async () => {
+    await open();
+    governance = "preview";
+    expect(await lib.endNoticesIfVotingClosed({} as any, vote, clock)).toBe(1);
+    expect(mem.rows[0]).toMatchObject({ state: "ended", endReason: "vote-unlanded" });
+    expect(mem.closed).toEqual([expect.objectContaining({ ballotId: "b-1", closedBy: NOTICE_SYSTEM, closerMayCloseEarly: true })]);
+    expect(told.at(-1)).toMatchObject({ words: { key: "roll.crowdpoolNoticeEnded", params: {} } });
+  });
+
+  it("and at the close: a vote that closes with governance below members ends the notice, whatever it said", async () => {
+    await open();
+    governance = "preview";
+    await closer.settle(ballotOf(0), "failed", "", "sys");
+    expect(mem.rows[0]).toMatchObject({ state: "ended", endReason: "vote-unlanded" });
+    await closer.execute!(ballotOf(0), "sys");
+    expect(mem.rows[0].state).toBe("ended");
+  });
+});
+
+describe("K49 points 2 and 3 (H5, M5): what a passed notice lets go ahead, and for how long", () => {
+  const pass = async (lotId: string | null = null) => {
+    await open({ lotId, rec: lotId ? rec({ place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1"], assignedLotId: null } }) : undefined });
+    await closer.settle(ballotOf(0), "no_quorum", "", "sys");
     clock = new Date(T0.getTime() + 7 * DAY);
-    expect((await gate({ campaign: campaign({ test: true }) })).go).toBe(true);
+  };
+
+  it("none, running, passed: NOTICE_NEEDED, NOTICE_RUNNING, then the act goes ahead, and again, with no claim to spend", async () => {
+    expect(await allows(SHORTLIST)).toMatchObject({ ok: false, code: "NOTICE_NEEDED" });
+    await open();
+    expect(await allows(SHORTLIST)).toMatchObject({ ok: false, code: "NOTICE_RUNNING" });
+    await closer.settle(ballotOf(0), "failed", "", "sys");
+    // Closed early: the days are what the members were promised.
+    expect(await allows(SHORTLIST)).toMatchObject({ ok: false, code: "NOTICE_RUNNING" });
+    clock = new Date(T0.getTime() + 7 * DAY);
+    expect(await allows(SHORTLIST)).toEqual({ ok: true });
+    // An act refused by another rule spends nothing: the next press is judged the same (M5).
+    expect(await allows({ act: "value", valueMinor: 900_000, ceilingMinor: 1_000_000, needsSecondKey: false })).toEqual({ ok: true });
+    expect(mem.rows[0].state).toBe("passed");
+  });
+
+  it("only on the lot it names; another lot, a waitlist position, a decline are somebody else's (NOTICE_NOT_COVERED)", async () => {
+    await pass("a1");
+    const lotRec = rec({ place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1"], assignedLotId: null } });
+    expect(await allows({ act: "shortlist", lotId: "a1" }, { rec: lotRec })).toEqual({ ok: true });
+    expect(await allows({ act: "accept", lotId: "a3" }, { rec: lotRec })).toMatchObject({ ok: false, code: "NOTICE_NOT_COVERED" });
+    expect(await allows({ act: "waitlist", positionAsked: true }, { rec: lotRec })).toMatchObject({ ok: false, code: "NOTICE_NOT_COVERED" });
+    expect(await allows({ act: "other" }, { rec: lotRec })).toMatchObject({ ok: false, code: "NOTICE_NOT_COVERED" });
+  });
+
+  it("a press no notice could cover never points to the panel, with or without one", async () => {
+    expect(await allows({ act: "other" })).toMatchObject({ ok: false, code: "NOTICE_NOT_COVERED", notice: null });
+    expect(await allows({ act: "value", valueMinor: null, ceilingMinor: 1_000_000, needsSecondKey: false })).toMatchObject({ ok: false, code: "NOTICE_NOT_COVERED" });
+  });
+
+  it("expires 30 days after its vote closed: accept all 60 days later is not covered", async () => {
+    await pass();
+    clock = new Date(T0.getTime() + (7 + 30) * DAY);
+    expect(await allows({ act: "accept", lotId: null })).toMatchObject({ ok: false, code: "NOTICE_NEEDED" });
+    expect(mem.rows[0].state).toBe("expired");
+  });
+
+  it("ends when the rate, the named lot's row or the category's minimum moves under it (offer-changed)", async () => {
+    await pass("a1");
+    const lotRec = rec({ place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1"], assignedLotId: null } });
+    expect(await allows({ act: "shortlist", lotId: "a1" }, { rec: lotRec, campaign: campaign({ table: { tokensPerUnit: 2, guides: {}, cashVoicePct: 10 } }) })).toMatchObject({ ok: false, code: "NOTICE_NEEDED" });
+    expect(mem.rows[0]).toMatchObject({ state: "ended", endReason: "offer-changed" });
+  });
+});
+
+describe("K49 point 11 (M4): a half-opened notice heals", () => {
+  it("adopts the open vote that names it after 5 minutes, or ends", async () => {
+    mem.refuseBallot = "the engine fell over";
+    await open();
+    mem.refuseBallot = null;
+    // As a crash between the row and the vote would leave it: open, no vote.
+    Object.assign(mem.rows[0], { state: "open", endReason: null, liveKey: "co-1", ballotId: null });
+    mem.ballots.push({ id: "b-orphan", subjectType: "crowdpool_notice", subjectRef: `u-steward@${mem.rows[0].id}`, status: "open", closesAt: new Date(T0.getTime() + 7 * DAY).toISOString() });
+    clock = new Date(T0.getTime() + 4 * 60 * 1000);
+    expect(await allows(SHORTLIST)).toMatchObject({ code: "NOTICE_RUNNING" });
+    expect(mem.rows[0].ballotId).toBeNull();
+    clock = new Date(T0.getTime() + 6 * 60 * 1000);
+    expect(await allows(SHORTLIST)).toMatchObject({ code: "NOTICE_RUNNING" });
+    expect(mem.rows[0].ballotId).toBe("b-orphan");
+    // With no vote to adopt, it ends, and the press may ask again.
+    mem.rows[0].ballotId = null;
+    mem.ballots.length = 0;
+    expect(await allows(SHORTLIST)).toMatchObject({ code: "NOTICE_NEEDED" });
+    expect(mem.rows[0]).toMatchObject({ state: "ended", endReason: "no-vote" });
+  });
+});
+
+describe("K49 point 13 (H7, M7): the words", () => {
+  it("plain text, a title that asks, the first name only, counts and totals, and no claim about who else holds the power", () => {
+    const w = lib.noticeWords({ ...words, campaignTitle: "Seed\nhouses", lot: { id: "a1", label: "Riverside 1", minimumWords: "$50,000.00" } });
+    expect(w.title).toBe("Stop Sam from answering their own offer?");
+    expect(w.doc).not.toContain("**");
+    expect(w.doc).toContain('"Seed houses": Sam holds the power');
+    expect(w.doc).toContain("The offer names 2 people. Its total value is $10,000.00: equipment $10,000.00. It asks for lot a1");
+    expect(w.doc).toContain('"Stop it" stops it for good in this campaign. "Let it go ahead", a tie, or too few votes let it go ahead');
+    expect(w.doc).not.toMatch(/nobody else holds|takes up the power|another holder/i);
+  });
+
+  it("names the steward in the vote's reference, so erasure finds the vote by the person it is about", async () => {
+    await open();
+    expect(ballotOf(0).subjectRef).toBe(`u-steward@${mem.rows[0].id}`);
+    expect(SUBJECTS_ABOUT_A_MEMBER).toContain("crowdpool_notice");
+  });
+});
+
+describe("K49: the closer", () => {
+  it("carried stops it, run twice changes nothing, and only the notice's own vote moves it", async () => {
+    await open();
+    expect(await closer.execute!({ id: "b-other", subjectRef: ballotOf(0).subjectRef } as any, "sys")).toMatchObject({ applied: [] });
+    expect(mem.rows[0].state).toBe("open");
+    expect(await closer.execute!(ballotOf(0), "sys")).toMatchObject({ applied: [`crowdpool_notice:${mem.rows[0].id}:stopped`] });
+    expect(await closer.execute!(ballotOf(0), "sys")).toMatchObject({ applied: [], held: "the notice had already ended" });
   });
 });

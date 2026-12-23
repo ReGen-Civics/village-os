@@ -146,10 +146,10 @@ import {
   type MoveStamps,
   type OfferRecord,
 } from "../repos/crowdpoolOffers";
-import { endNoticesOfOffer, noticeFingerprint, noticesOfOffer } from "../repos/crowdpoolNotices";
+import { liveNoticeOfOffer, liveNoticesOfCampaign, noticesOfOffer, noticeView } from "../repos/crowdpoolNotices";
 import { underCampaignLock, type GoneRow } from "../repos/crowdpoolOffers";
-import { actSentence, noticeGate, shownNotice, type StopVoteDeps } from "../lib/crowdpoolNotice";
-import type { NoticeAsk } from "../../shared/crowdpoolNotice";
+import { endNoticeAndVote, membersCanVote, namedOn, noticeAllows, noticeRoll, noticeWords, openOfferNotice, type NoticeVerdict, type NoticeWordsInput, type StopVoteDeps } from "../lib/crowdpoolNotice";
+import { firstNameOf, noticeRuleSentence, noticeTurnoutPct, type NoticeAct } from "../../shared/crowdpoolNotice";
 
 export { CROWDPOOL_ADMIN_CODES, type CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
 
@@ -177,10 +177,12 @@ export interface CrowdpoolAdminDeps {
   /** K46 (e): lanes FLOW's and ECON's removal seams, injected at composition. A missing one refuses the removal. */
   testCampaignSeams?: Partial<Record<TestRemovalLane, import("../repos/crowdpool").TestCampaignSeam>>;
   /**
-   * K14: the village vote that can stop a member notice (the ballot engine, wired in server/index.ts). Absent: no notice
+   * K49: the village vote that can stop a member notice (the ballot engine, wired in server/index.ts). Absent: no notice
    * opens outside a TEST campaign, and a steward on their own offer with nobody else holding the power stays refused.
    */
   noticeVote?: StopVoteDeps;
+  /** K49 point 12, the review's M3: the address this device proved at the entrance. K6 matches it as well as the account's. */
+  verifiedAddress?(req: Request): Promise<string | null>;
   today(): string;
   now(): Date;
 }
@@ -202,12 +204,7 @@ function rateOk(v: unknown): boolean {
   if (!intIn(f.numerator, 1, 1_000_000_000_000) || !intIn(f.denominator, 1, 1_000_000_000_000)) return false;
   return f.numerator <= f.denominator * 1_000_000;
 }
-/** K14: a part as the member notice's vote names it, in the words its person gave (a unit) or by its kind and id. */
-const partWordsOf = (p: OfferPart): string => {
-  const unit = (p as { unit?: unknown }).unit;
-  return typeof unit === "string" && unit.trim() !== "" ? `the ${p.kind} part "${unit.trim().slice(0, 80)}"` : `the ${p.kind} part ${p.id}`;
-};
-/** K14: a figure in the campaign's currency, for the vote's words. */
+/** K49: a figure in the campaign's currency, for the member notice's words. */
 const figureOf = (v: number, c: CampaignRecord): string => {
   const currency = c.settings.currency;
   const digits = minorDigits(currency);
@@ -635,19 +632,23 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       found.set(id, { name: u && typeof u.name === "string" ? u.name : null, email: u && typeof u.email === "string" ? u.email : null });
     }
     const view = await stewardOffer(pool(), campaign, rec, deps.today(), stewardNamesOf(rec, (id) => found.get(id) ?? null));
-    // K14, ROOM's gap 8: the offer's member notices, newest first; `notice` is the one running or passed, else the newest.
+    // K49, ROOM's gap 8: the offer's member notices, newest first; `notice` is the one running or passed, else the newest.
     const now = deps.now();
-    const current = noticeFingerprint(campaign, rec);
-    const notices = (await noticesOfOffer(pool(), rec.offer.id, 10)).map((n) => shownNotice(n, now, current));
+    const notices = (await noticesOfOffer(pool(), rec.offer.id, 10)).map((n) => noticeView(n, now));
     const notice = notices.find((n) => n.state === "open" || n.state === "passed") ?? notices[0] ?? null;
     return { ...view, notice, notices };
   };
   const actorId = async (req: Request): Promise<string | null> => (await actorOf(req))?.id ?? null;
-  /** The person pressing, by account and by the address they signed in with (K6 matches both). */
-  const actorOf = async (req: Request): Promise<{ id: string; emailKey: string | null } | null> => {
+  /**
+   * The person pressing, by account and by EVERY address they hold (K6, K10; K49 point 12, the review's M3): the
+   * account's own and the one their device proved at the entrance, both, never one in place of the other.
+   */
+  const actorOf = async (req: Request): Promise<{ id: string; emailKeys: string[] } | null> => {
     const u = await deps.authedUser(req);
     if (!u?.id) return null;
-    return { id: String(u.id), emailKey: typeof u.email === "string" && u.email ? emailKeyOf(u.email) : null };
+    const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
+    const keys = [typeof u.email === "string" && u.email ? emailKeyOf(u.email) : null, typeof proved === "string" && proved ? emailKeyOf(proved) : null];
+    return { id: String(u.id), emailKeys: keys.filter((k): k is string => typeof k === "string" && k !== "") };
   };
   async function campaignOf(req: Request, res: Response, key = "id"): Promise<CampaignRecord | null> {
     const c = await campaignById(pool(), String(req.params[key] ?? req.body?.campaignId ?? ""));
@@ -657,8 +658,9 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
 
   /**
    * The offer and its campaign, refusing a steward on their own offer (the conflict rule, K6). With `notice`, a steward on
-   * their own offer with nobody else holding the power is let through as `own`: the route checks every other rule and
-   * then asks `cleared` before it writes anything (K14). Every other route refuses them here, as before.
+   * their own offer with nobody else holding the power is let through as `own`: the route checks every other rule, and
+   * its write goes ahead only on a passed member notice that covers it (K49, `lockedOwn`). Every other route refuses
+   * them here, as before.
    */
   async function offerOf(req: Request, res: Response, opts: { ownAllowed?: boolean; notice?: boolean } = {}): Promise<{ rec: OfferRecord; campaign: CampaignRecord; actor: string | null; own: boolean } | null> {
     const rec = await offerById(pool(), String(req.params.id ?? ""));
@@ -683,40 +685,41 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     return { rec, campaign, actor, own: false };
   }
 
+  type Owned = { rec: OfferRecord; campaign: CampaignRecord; actor: string | null; own: boolean };
   /**
-   * K14: the last word before a steward's press on their own offer writes, when nobody else holds the power. Not their
-   * own: it goes ahead. Their own: it goes ahead only on a passed member notice for exactly this act (claimed once;
-   * `release` puts it back when another rule refuses the act), or the answer says the notice runs, was stopped, or
-   * has just opened (`noticeGate`). Answers null when it has answered the press.
+   * K49 point 3: an act on an offer that names the steward, with nobody else to answer it, goes ahead only on a passed
+   * member notice that covers it, checked under the campaign lock in the transaction that writes, on the offer and the
+   * campaign as they stand under that lock (an edit between the read and the write is seen: the review's L1). There is
+   * no claim to put back: a passed notice covers its acts until it expires.
    */
-  async function cleared(
-    res: Response,
-    o: { rec: OfferRecord; campaign: CampaignRecord; actor: string | null; own: boolean },
-    ask: NoticeAsk,
-    detail: Parameters<typeof actSentence>[1] = {},
-  ): Promise<{ release(): Promise<void> } | null> {
-    if (!o.own) return { release: async () => undefined };
-    const u = o.actor && deps.userById ? await deps.userById(o.actor) : null;
-    const gate = await noticeGate(
-      { pool: pool(), now: deps.now, stopVote: deps.noticeVote },
-      { campaign: o.campaign, rec: o.rec, ask, by: o.actor ?? "steward", words: { campaignTitle: o.campaign.title, stewardName: u && typeof u.name === "string" && u.name ? u.name : null, actWords: actSentence(ask, detail) } },
-    );
-    if (gate.go) return gate;
-    no(res, gate.status, gate.code, { offers: [o.rec.offer.id], ...gate.body });
-    return null;
-  }
+  const lockedOwn = <T>(o: Owned, act: NoticeAct, fn: (conn: import("../repos/crowdpool").Db) => Promise<T>) =>
+    locked(o.campaign, o.rec.offer.id, async (conn): Promise<{ notice: NoticeVerdict & { ok: false } } | { done: T }> => {
+      if (o.own) {
+        const fresh = await offerById(conn, o.rec.offer.id);
+        const campaign = await campaignById(conn, o.campaign.id);
+        if (fresh && campaign) {
+          const verdict = await noticeAllows(conn, { campaign, rec: fresh, by: o.actor ?? "steward", act, now: deps.now() });
+          if (!verdict.ok) return { notice: verdict };
+        }
+      }
+      return { done: await fn(conn) };
+    });
+  /** What a waiting press answers: information, and the way to the panel when no notice runs (K49 point 1). */
+  const noticeRefusal = (res: Response, o: Owned, v: NoticeVerdict & { ok: false }) =>
+    no(res, 409, v.code, { offers: [o.rec.offer.id], notice: v.notice ? noticeView(v.notice, deps.now()) : null });
 
   /**
    * Whether the actor is anybody the offer names (K6, K10): its maker or any holder, matched by account, or the
    * maker matched by the verified address the offer was made with. A household member named only by a typed
    * name, with no account, cannot be matched by anything the server holds.
    */
-  const isMine = (rec: OfferRecord, who: { id: string; emailKey: string | null }) => {
+  const isMine = (rec: OfferRecord, who: { id: string; emailKeys: readonly string[] }) => {
     // K26: the person, not the spelling (the contract's personKeyOf). steward+cp@ is the steward, and so is a full-width at sign.
-    const me = personKeyOf(who.emailKey);
-    return rec.userId === who.id ||
-      rec.holders.some((h) => h.userId === who.id || (me !== null && personKeyOf(h.emailKey) === me)) ||
-      (me !== null && personKeyOf(rec.emailKey) === me);
+    const named = namedOn(rec);
+    return named.userIds.has(who.id) || who.emailKeys.some((k) => {
+      const me = personKeyOf(k);
+      return me !== null && named.emailKeys.has(me);
+    });
   };
 
   /** K16: the holders still unconfirmed. While any is, the offer is not shortlisted, valued, placed or accepted. */
@@ -757,17 +760,13 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
 
   /**
    * K6: a steward never acts on their own offer. While another holder of the power exists, they answer it
-   * (`OWN_OFFER`, with how many could). With nobody else, the act needs the member notice a village vote can
-   * stop (investor path R2's fallback), which no server door builds yet, so it is refused with its own code
-   * (`OWN_OFFER_NO_OTHER_HOLDER`) and nothing moves.
+   * (`OWN_OFFER`, with how many could). With nobody else, a door the member notice does not cover is refused with its
+   * own code (`OWN_OFFER_NO_OTHER_HOLDER`) and nothing moves.
    */
   async function ownOfferRefusal(res: Response, offers: readonly OfferRecord[], actor: string): Promise<void> {
     const others = await otherHolders(offers, actor);
-    if (others.length > 0) {
-      // K14: somebody else can answer these offers now, so the ordinary route is open and their notices end.
-      for (const o of offers) await endNoticesOfOffer(pool(), o.offer.id, "other-holder", deps.now());
-      no(res, 403, "OWN_OFFER", { offers: offers.map((o) => o.offer.id), otherHolders: others.length });
-    } else no(res, 409, "OWN_OFFER_NO_OTHER_HOLDER", { offers: offers.map((o) => o.offer.id), votePath: { tier: "village", subject: "crowdpool.manage", where: "Admin, Store, Crowdpool room" } });
+    if (others.length > 0) no(res, 403, "OWN_OFFER", { offers: offers.map((o) => o.offer.id), otherHolders: others.length });
+    else no(res, 409, "OWN_OFFER_NO_OTHER_HOLDER", { offers: offers.map((o) => o.offer.id), votePath: { tier: "village", subject: "crowdpool.manage", where: "Admin, Store, Crowdpool room" } });
   }
 
   /**
@@ -789,12 +788,24 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
 
   /** K6: who else holds the power and is named on none of these offers. */
   async function otherHolders(offers: readonly OfferRecord[], actor: string): Promise<string[]> {
-    const conflicted = new Set<string>();
-    for (const o of offers) for (const h of o.holders) if (h.userId) conflicted.add(h.userId);
-    for (const o of offers) if (o.userId) conflicted.add(o.userId);
-    conflicted.add(actor);
+    // K49 point 12, the review's M2: a holder named on the offer by address only is named on it too, never somebody else.
+    const ids = new Set<string>([actor]);
+    const keys = new Set<string>();
+    for (const o of offers) {
+      const named = namedOn(o);
+      named.userIds.forEach((id) => ids.add(id));
+      named.emailKeys.forEach((k) => keys.add(k));
+    }
     const holders = deps.liveHoldersOf ? await deps.liveHoldersOf(MANAGE) : [];
-    return holders.filter((h) => !conflicted.has(h));
+    const out: string[] = [];
+    for (const h of holders) {
+      if (ids.has(h)) continue;
+      const u = keys.size > 0 && deps.userById ? await deps.userById(h) : null;
+      const key = personKeyOf(typeof u?.email === "string" ? u.email : null);
+      if (key !== null && keys.has(key)) continue;
+      out.push(h);
+    }
+    return out;
   }
 
   /** ROOM's gap 2: whether the maker and each holder with an account acknowledged the words in force (R32). */
@@ -986,6 +997,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     }
     if (!(await moveCampaignStatus(pool(), c.id, c.status, to, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
     if (to === "open" && c.status === "draft") await emitCrowdpoolEvent({ kind: "campaign-opened", campaignId: c.id });
+    // K49 (the review's L2): a campaign that closes ends its member notices, and the system closes their votes.
+    if (to === "closed") for (const n of await liveNoticesOfCampaign(pool(), c.id)) await endNoticeAndVote(pool(), deps.noticeVote, n, "offer-ended", deps.now());
     res.json({ campaign: campaignSummary((await campaignById(pool(), c.id))!) });
   });
 
@@ -1067,6 +1080,92 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     res.json({ ...(await stewardView(o.campaign, o.rec)), acknowledgements: await acknowledgementsOf(o.campaign, o.rec), log: await offerEvents(pool(), o.rec.offer.id) });
   });
 
+  /**
+   * K49 point 1: the room's one panel for an offer that names the steward, with nobody else to answer it. It reads what
+   * members will read, word for word, and its one button opens the notice: the steward's consent to show those figures.
+   * The figures are the offer's as sent; the people are counted, never named; the steward is named by their first name.
+   */
+  const noticeWordsFor = async (campaign: CampaignRecord, rec: OfferRecord, by: string, lotId: string | null): Promise<{ input: NoticeWordsInput; rollSize: number | null; turnoutPct: number | null }> => {
+    const u = deps.userById ? await deps.userById(by) : null;
+    const byKind = new Map<string, number>();
+    let total = 0;
+    for (const p of rec.offer.parts) {
+      if (p.addOn) continue;
+      const v = partValue(p, campaign.settings, campaign.table).valueMinor;
+      if (v === null) continue;
+      total += v;
+      byKind.set(p.kind, (byKind.get(p.kind) ?? 0) + v);
+    }
+    const lot = lotId ? campaign.settings.lots.find((l) => l.id === lotId) ?? null : null;
+    const minimum = lot ? (lot.minimumMinor ?? campaign.settings.categories.find((c) => c.id === lot.categoryId)?.minimumMinor ?? null) : null;
+    const vote = deps.noticeVote && membersCanVote(deps.noticeVote.governanceLifecycle()) ? await noticeRoll(pool(), deps.noticeVote, rec) : null;
+    return {
+      input: {
+        campaignTitle: campaign.title,
+        stewardFirst: firstNameOf(u && typeof u.name === "string" ? u.name : null),
+        people: Math.max(1, rec.holders.length),
+        totalWords: figureOf(total, campaign),
+        kindWords: Array.from(byKind.entries()).map(([kind, v]) => `${kind} ${figureOf(v, campaign)}`),
+        lot: lot ? { id: lot.id, label: lot.label, minimumWords: minimum !== null ? figureOf(minimum, campaign) : null } : null,
+        ruleSentence: vote ? noticeRuleSentence(vote.roll.length, vote.turnoutPct) : "",
+      },
+      rollSize: vote ? vote.roll.length : null,
+      turnoutPct: vote ? vote.turnoutPct : null,
+    };
+  };
+  /** The lots a notice may name: the offer's own choices that it may be given now (`lotRefusal`), its assigned one first. */
+  const noticeLotsOf = async (campaign: CampaignRecord, rec: OfferRecord): Promise<string[]> => {
+    if (rec.offer.place.kind !== "lot") return [];
+    const offers = await offersOfCampaign(pool(), campaign.id, { withDrafts: false });
+    const asked = [rec.offer.place.assignedLotId, ...rec.offer.place.preferredLotIds].filter((id): id is string => typeof id === "string");
+    return Array.from(new Set(asked)).filter((id) => lotRefusal(campaign, rec, offers, id) === null);
+  };
+  const wordsHashOf = (w: { title: string; doc: string }) => crypto.createHash("sha256").update(`${w.title}\n${w.doc}`, "utf8").digest("hex").slice(0, 32);
+
+  app.get("/api/admin/crowdpool/offers/:id/notice", async (req, res) => {
+    if (!(await guardCapability(req, res, MANAGE))) return;
+    const o = await offerOf(req, res, { notice: true });
+    if (!o) return;
+    if (!o.own) return res.json({ needed: false });
+    const live = await liveNoticeOfOffer(pool(), o.rec.offer.id);
+    const lots = await noticeLotsOf(o.campaign, o.rec);
+    const asked = typeof req.query?.lotId === "string" ? String(req.query.lotId) : null;
+    const lotId = o.rec.offer.place.kind === "lot" ? (asked && lots.includes(asked) ? asked : lots[0] ?? null) : null;
+    const w = await noticeWordsFor(o.campaign, o.rec, o.actor ?? "steward", lotId);
+    const words = noticeWords(w.input);
+    res.json({
+      needed: true,
+      notice: live ? noticeView(live, deps.now()) : null,
+      lots: lots.map((id) => ({ id, label: o.campaign.settings.lots.find((l) => l.id === id)?.label ?? id })),
+      lotId,
+      words,
+      wordsHash: wordsHashOf(words),
+      rule: { rollSize: w.rollSize, turnoutPct: w.turnoutPct },
+      canOpen: !live && (o.campaign.test === true || (w.rollSize !== null && w.rollSize > 0)) && (o.rec.offer.place.kind !== "lot" || lotId !== null),
+    });
+  });
+
+  app.post("/api/admin/crowdpool/offers/:id/notice", async (req, res) => {
+    if (!(await guardCapability(req, res, MANAGE))) return;
+    const o = await offerOf(req, res, { notice: true });
+    if (!o) return;
+    if (!o.own) return no(res, 409, "NOTICE_NOT_NEEDED");
+    if (!["submitted", "shortlisted", "waitlisted"].includes(o.rec.offer.state)) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE", from: o.rec.offer.state });
+    let lotId: string | null = null;
+    if (o.rec.offer.place.kind === "lot") {
+      if (typeof req.body?.lotId !== "string") return no(res, 400, "BAD_BODY", { field: "lotId" });
+      if (!(await noticeLotsOf(o.campaign, o.rec)).includes(req.body.lotId)) return no(res, 409, "LOT_OUT_OF_REACH", { field: "lotId" });
+      lotId = req.body.lotId;
+    } else if (req.body?.lotId !== undefined && req.body?.lotId !== null) return no(res, 400, "BAD_BODY", { field: "lotId" });
+    const w = await noticeWordsFor(o.campaign, o.rec, o.actor ?? "steward", lotId);
+    const words = noticeWords(w.input);
+    // The steward consents to exactly the words they read: words that changed since are shown again, and nothing opens.
+    if (req.body?.wordsHash !== wordsHashOf(words)) return no(res, 409, "NOTICE_WORDS_CHANGED", { words, wordsHash: wordsHashOf(words) });
+    const opened = await openOfferNotice({ pool: pool(), now: deps.now, stopVote: deps.noticeVote }, { campaign: o.campaign, rec: o.rec, by: o.actor ?? "steward", lotId, words: w.input });
+    if (!opened.ok) return opened.code === "NOTICE_STOPPED" ? no(res, 409, "NOTICE_STOPPED", { notice: noticeView(opened.notice, deps.now()) }) : no(res, 409, "NOTICE_UNAVAILABLE", { why: opened.why });
+    res.json({ opened: opened.opened, notice: noticeView(opened.notice, deps.now()) });
+  });
+
   // A steward's answer. `canMove` decides who may press it and whether it needs a reason. A move to
   // `accepted` goes only through accept all or a place offered in waitlist order.
   app.post("/api/admin/crowdpool/offers/:id/move", async (req, res) => {
@@ -1102,19 +1201,18 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       stamps.waitlistPosition = asked ?? last + 1;
       stamps.waitlistedAt = deps.now();
     }
-    // K14: the steward's own offer, nobody else holding the power: only on a passed member notice for this move.
-    const pass = await cleared(res, o, { act: "move", params: { to, lotId: to === "shortlisted" ? (stamps.assignedLotId ?? null) : null } });
-    if (!pass) return;
+    // K49: on the steward's own offer, with nobody else to answer it, only a shortlist or a waitlist a passed notice covers.
+    const shortlistLot = stamps.assignedLotId ?? (rec.offer.place.kind === "lot" ? rec.offer.place.assignedLotId : null);
+    const act: NoticeAct = to === "shortlisted" ? { act: "shortlist", lotId: shortlistLot } : to === "waitlisted" ? { act: "waitlist", positionAsked: req.body?.waitlistPosition !== undefined } : { act: "other" };
     const now = deps.now();
-    const moved = await locked(campaign, rec.offer.id, async (conn) => {
+    const moved = await lockedOwn(o, act, async (conn) => {
       if (!(await moveOffer(conn, rec.offer.id, rec.offer.state, to, stamps, now))) return false;
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: to, actorRole: "steward", note: reason }, now);
       return true;
     });
-    if (!moved.ok || !moved.value) {
-      await pass.release();
-      return moved.ok ? no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" }) : gone(res, moved.gone);
-    }
+    if (!moved.ok) return gone(res, moved.gone);
+    if ("notice" in moved.value) return noticeRefusal(res, o, moved.value.notice);
+    if (!moved.value.done) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     if (to === "withdrawn" || to === "complete") await endLeases(rec.offer.id, o.actor ?? "steward");
     await emitCrowdpoolEvent({ kind: "offer-moved", campaignId: campaign.id, offerId: rec.offer.id, from: rec.offer.state, to });
     await viewAfter(res, campaign, rec.offer.id);
@@ -1133,20 +1231,16 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       const refused = lotRefusal(campaign, rec, await offersOfCampaign(pool(), campaign.id, { withDrafts: false }), lotId);
       if (refused) return no(res, refused === "BAD_BODY" ? 400 : 409, refused, { field: "lotId" });
     }
-    // K14: a press that would change nothing opens no notice and asks the village nothing.
-    if (o.own && (rec.offer.place.kind === "lot" ? rec.offer.place.assignedLotId : null) === lotId) return no(res, 409, "NOTHING_CHANGED");
-    const pass = await cleared(res, o, { act: "lot", params: { lotId } });
-    if (!pass) return;
+    // K49: on the steward's own offer, only the lot its passed notice names.
     const now = deps.now();
-    const assigned = await locked(campaign, rec.offer.id, async (conn) => {
+    const assigned = await lockedOwn(o, { act: "lot", lotId }, async (conn) => {
       if (!(await assignLot(conn, rec.offer.id, rec.offer.state, lotId, now))) return false;
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: lotId ? "lot-assigned" : "lot-cleared", actorRole: "steward", note: lotId }, now);
       return true;
     });
-    if (!assigned.ok || !assigned.value) {
-      await pass.release();
-      return assigned.ok ? no(res, 409, "NOTHING_CHANGED") : gone(res, assigned.gone);
-    }
+    if (!assigned.ok) return gone(res, assigned.gone);
+    if ("notice" in assigned.value) return noticeRefusal(res, o, assigned.value.notice);
+    if (!assigned.value.done) return no(res, 409, "NOTHING_CHANGED");
     await endLeases(rec.offer.id, o.actor ?? "steward", lotId);
     await viewAfter(res, campaign, rec.offer.id);
   });
@@ -1162,40 +1256,31 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!part) return no(res, 404, "NO_OFFER");
     if (refuseUnverified(res, rec)) return;
     const actor = o.actor ?? "steward";
-    // K14: what a member notice for this press pins, and the words the vote reads (the part as its person named it).
-    const partLabel = partWordsOf(part);
-    const agreeAsk = (valueMinor: number | null, addOn: "accepted" | "declined" | null, secondKey: boolean): NoticeAsk => ({ act: "agree", params: { partId: part.id, valueMinor, addOn, secondKey } });
+    // K49: on the steward's own offer, only a value at or under the person's own figure a passed notice covers; an
+    // add-on's answer, a clear, and a value that needs a second key are somebody else's to give.
     if (req.body?.addOn === "accepted" || req.body?.addOn === "declined") {
-      // K14: an add-on already answered changes nothing, so no notice opens for it.
-      if (o.own && part.addOn !== "pending") return no(res, 409, "NOTHING_CHANGED");
-      const pass = await cleared(res, o, agreeAsk(null, req.body.addOn, false), { partLabel });
-      if (!pass) return;
+      const now = deps.now();
       if (req.body.addOn === "accepted") {
         // K35: judged on the offer as it stands under its lock, so a value cleared meanwhile is seen (`addOnAcceptRefusal`).
         const today = deps.today();
-        const now = deps.now();
-        const done = await locked(campaign, rec.offer.id, async (conn) => {
+        const done = await lockedOwn(o, { act: "other" }, async (conn) => {
           const r = await acceptAddOnIf(conn, rec.offer.id, part.id, actor, (fresh) => addOnAcceptRefusal(fresh.offer, part.id, campaign.settings, campaign.table, today), now);
           if (r.ok) await appendOfferEvent(conn, { offerId: rec.offer.id, partId: part.id, kind: "add-on-accepted", actorRole: "steward" }, now);
           return r;
         });
-        if (!done.ok || !done.value.ok) {
-          await pass.release();
-          if (!done.ok) return gone(res, done.gone);
-          const r = done.value;
-          return !r.ok && r.refusal ? no(res, r.refusal.status, r.refusal.code, r.refusal.extra) : no(res, 409, "NOTHING_CHANGED");
-        }
+        if (!done.ok) return gone(res, done.gone);
+        if ("notice" in done.value) return noticeRefusal(res, o, done.value.notice);
+        const r = done.value.done;
+        if (!r.ok) return r.refusal ? no(res, r.refusal.status, r.refusal.code, r.refusal.extra) : no(res, 409, "NOTHING_CHANGED");
       } else {
-        const now = deps.now();
-        const done = await locked(campaign, rec.offer.id, async (conn) => {
+        const done = await lockedOwn(o, { act: "other" }, async (conn) => {
           if (!(await answerAddOn(conn, rec.offer.id, part.id, "declined", actor, now))) return false;
           await appendOfferEvent(conn, { offerId: rec.offer.id, partId: part.id, kind: "add-on-declined", actorRole: "steward" }, now);
           return true;
         });
-        if (!done.ok || !done.value) {
-          await pass.release();
-          return done.ok ? no(res, 409, "NOTHING_CHANGED") : gone(res, done.gone);
-        }
+        if (!done.ok) return gone(res, done.gone);
+        if ("notice" in done.value) return noticeRefusal(res, o, done.value.notice);
+        if (!done.value.done) return no(res, 409, "NOTHING_CHANGED");
       }
       await emitCrowdpoolEvent({ kind: "add-on-answered", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id, answer: req.body.addOn });
     } else {
@@ -1207,70 +1292,47 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       const ceiling = agreedValueCeiling(part, campaign.settings);
       if (v !== null && (ceiling.ceilingMinor === null || v > ceiling.ceilingMinor)) return no(res, 422, ceiling.needsSecondKey ? "VALUE_OVER_CAP" : "VALUE_ABOVE_STATED", { ceilingMinor: ceiling.ceilingMinor });
       const pending = rec.partLinks[part.id]?.pendingValueMinor ?? null;
+      const now = deps.now();
       if (v !== null && req.body?.secondKey === true) {
         if (pending !== v) return no(res, 409, "NOTHING_CHANGED");
         if (rec.partLinks[part.id]?.pendingBy === actor) return no(res, 403, "SECOND_KEY_SAME_PERSON");
-        const pass = await cleared(res, o, agreeAsk(v, null, true), { partLabel, figure: figureOf(v, campaign) });
-        if (!pass) return;
         // K39 a and d: judged and read under the lock, so the letter's "from" is the figure the part held when the key landed.
-        const now = deps.now();
-        const done = await locked(campaign, rec.offer.id, async (conn) => {
+        const done = await lockedOwn(o, { act: "other" }, async (conn) => {
           const r = await secondKeyPartValueIf(conn, rec.offer.id, part.id, v, actor, refusedWrite(part.id, v), now);
           if (r.ok) await appendOfferEvent(conn, { offerId: rec.offer.id, partId: part.id, kind: "value-agreed", actorRole: "second steward", note: String(v) }, now);
           return r;
         });
-        if (!done.ok) {
-          await pass.release();
-          return gone(res, done.gone);
-        }
-        const keyed = done.value;
-        if (!keyed.ok) {
-          await pass.release();
-          return keyed.refusal ? no(res, 409, keyed.refusal.code, keyed.refusal.extra) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
-        }
+        if (!done.ok) return gone(res, done.gone);
+        if ("notice" in done.value) return noticeRefusal(res, o, done.value.notice);
+        const keyed = done.value.done;
+        if (!keyed.ok) return keyed.refusal ? no(res, 409, keyed.refusal.code, keyed.refusal.extra) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await tellIfValueMoved(campaign, keyed.before, keyed.after, part.id);
       } else if (v !== null && ceiling.needsSecondKey) {
         // K39 d and K41 a: a 0 proposed on an accepted offer's counted part, or on a core part at all, could only be keyed
         // into a refused write; refused at once (the key is judged again under the lock).
         const early = valueWriteRefusal(rec.offer.state, part, v);
         if (early) return no(res, 409, early.code, early.extra);
-        // K14: the same figure already waiting for its key changes nothing, so no notice opens for it.
-        if (o.own && pending === v) return no(res, 409, "NOTHING_CHANGED");
-        const pass = await cleared(res, o, agreeAsk(v, null, false), { partLabel, figure: figureOf(v, campaign) });
-        if (!pass) return;
-        const now = deps.now();
-        const proposed = await locked(campaign, rec.offer.id, async (conn) => {
+        const proposed = await lockedOwn(o, { act: "other" }, async (conn) => {
           if (!(await proposePartValue(conn, rec.offer.id, part.id, v, actor))) return false;
           await appendOfferEvent(conn, { offerId: rec.offer.id, partId: part.id, kind: "value-proposed", actorRole: "steward", note: String(v) }, now);
           return true;
         });
-        if (!proposed.ok || !proposed.value) {
-          await pass.release();
-          return proposed.ok ? no(res, 409, await afterRefusedValue(rec.offer.id, part.id)) : gone(res, proposed.gone);
-        }
+        if (!proposed.ok) return gone(res, proposed.gone);
+        if ("notice" in proposed.value) return noticeRefusal(res, o, proposed.value.notice);
+        if (!proposed.value.done) return no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         return viewAfter(res, campaign, rec.offer.id, { secondKeyNeeded: true }, 202);
       } else {
         // K36 b and K39 d: judged on the offer as it stands under its lock, so a clear (or a 0) meets an acceptance that
         // landed meanwhile. K39 a: the store answers with the offer read under the lock either side of the write.
-        // K14: the figure the part already holds changes nothing, so no notice opens for it.
-        if (o.own && (part.agreedValueMinor ?? null) === v && (v === null || part.agreedBy)) return no(res, 409, "NOTHING_CHANGED");
-        const pass = await cleared(res, o, agreeAsk(v, null, false), { partLabel, figure: v === null ? null : figureOf(v, campaign) });
-        if (!pass) return;
-        const now = deps.now();
-        const done = await locked(campaign, rec.offer.id, async (conn) => {
+        const done = await lockedOwn(o, { act: "value", valueMinor: v, ceilingMinor: ceiling.ceilingMinor, needsSecondKey: ceiling.needsSecondKey }, async (conn) => {
           const r = await agreePartValueIf(conn, rec.offer.id, part.id, v, actor, refusedWrite(part.id, v), now);
           if (r.ok) await appendOfferEvent(conn, { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, now);
           return r;
         });
-        if (!done.ok) {
-          await pass.release();
-          return gone(res, done.gone);
-        }
-        const agreed = done.value;
-        if (!agreed.ok) {
-          await pass.release();
-          return agreed.refusal ? no(res, 409, agreed.refusal.code, agreed.refusal.extra) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
-        }
+        if (!done.ok) return gone(res, done.gone);
+        if ("notice" in done.value) return noticeRefusal(res, o, done.value.notice);
+        const agreed = done.value.done;
+        if (!agreed.ok) return agreed.refusal ? no(res, 409, agreed.refusal.code, agreed.refusal.extra) : no(res, 409, await afterRefusedValue(rec.offer.id, part.id));
         await tellIfValueMoved(campaign, agreed.before, agreed.after, part.id);
       }
     }
@@ -1314,58 +1376,63 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
-    const offers = await offersOfCampaign(pool(), c.id, { withDrafts: false });
-    const verdict = acceptAll(offers.map((o) => o.offer), c.settings, c.table, { asOf: deps.today() });
-    if (String(req.query?.preview ?? "") === "1") return res.json({ preview: verdict });
+    const all = await offersOfCampaign(pool(), c.id, { withDrafts: false });
     const who = await actorOf(req);
-    const own = who === null ? [] : offers.filter((o) => verdict.toAccept.includes(o.offer.id) && isMine(o, who));
-    // K6: another holder answers these. With none, each of the steward's own offers waits on its member notice (below).
-    if (own.length > 0 && who !== null && (await otherHolders(own, who.id)).length > 0) return ownOfferRefusal(res, own, who.id);
-    const waitingOn = offers.filter((o) => verdict.toAccept.includes(o.offer.id) && unverified(o).length > 0).map((o) => ({ offer: o.offer.id, holders: unverified(o) }));
-    if (waitingOn.length > 0) return no(res, 409, "HOLDER_UNVERIFIED", { offers: waitingOn });
-    if (!verdict.ok) return no(res, 409, "ACCEPT_ALL_SHUT", { codes: verdict.codes, preview: verdict });
-    const expect = Array.isArray(req.body?.expect) ? [...req.body.expect].map(String).sort() : null;
-    if (!expect || expect.join("\u0000") !== [...verdict.toAccept].sort().join("\u0000")) return no(res, 409, "PREVIEW_STALE", { preview: verdict });
-    // K14: every one of the steward's own offers goes ahead only on its own passed member notice. One that has none
-    // opens it in this press; the batch waits until all have passed, and a claimed notice is put back if any waits.
-    const passes = new Map<string, { release(): Promise<void> }>();
-    if (own.length > 0 && who !== null) {
-      const waiting: Array<{ offer: string; code: string; body: Record<string, unknown> }> = [];
-      for (const rec of own) {
-        const u = deps.userById ? await deps.userById(who.id) : null;
-        const ask: NoticeAsk = { act: "accept-all", params: {} };
-        const gate = await noticeGate(
-          { pool: pool(), now: deps.now, stopVote: deps.noticeVote },
-          { campaign: c, rec, ask, by: who.id, words: { campaignTitle: c.title, stewardName: u && typeof u.name === "string" && u.name ? u.name : null, actWords: actSentence(ask) } },
-        );
-        if (gate.go) passes.set(rec.offer.id, gate);
-        else waiting.push({ offer: rec.offer.id, code: gate.code, body: gate.body });
-      }
-      if (waiting.length > 0) {
-        for (const p of Array.from(passes.values())) await p.release();
-        const first = waiting[0]!;
-        return no(res, 409, first.code as CrowdpoolAdminCode, { offers: waiting.map((w) => w.offer), notices: waiting.map((w) => ({ offer: w.offer, code: w.code, ...w.body })) });
-      }
-    }
     const now = deps.now();
+    // K49 point 10 (the review's M1): the steward's own shortlisted offers go in only on a passed notice that covers
+    // accepting them on the lot it names; with somebody else to answer them, never. Each left out is said, and the rest
+    // are accepted without it, so one steward's own offer never holds back every other co-founder.
+    const mine = who === null ? [] : all.filter((o) => o.offer.state === "shortlisted" && isMine(o, who));
+    const others = mine.length > 0 && who !== null ? await otherHolders(mine, who.id) : [];
+    const skipped: Array<{ offer: string; code: string }> = [];
+    const noticeLot = new Map<string, string | null>();
+    for (const o of mine) {
+      if (others.length > 0) {
+        skipped.push({ offer: o.offer.id, code: "OWN_OFFER" });
+        continue;
+      }
+      const live = await liveNoticeOfOffer(pool(), o.offer.id);
+      const verdict = await noticeAllows(pool(), { campaign: c, rec: o, by: who!.id, act: { act: "accept", lotId: live?.lotId ?? null }, now });
+      if (verdict.ok) noticeLot.set(o.offer.id, live?.lotId ?? null);
+      else skipped.push({ offer: o.offer.id, code: verdict.code });
+    }
+    const leftOut = () => new Set(skipped.map((x) => x.offer));
+    const verdictOf = () => acceptAll(all.filter((o) => !leftOut().has(o.offer.id)).map((o) => o.offer), c.settings, c.table, { asOf: deps.today() });
+    let verdict = verdictOf();
+    // A notice covers the lot it names only: an own offer the plan would place on another lot is left out too, once.
+    const plannedFirst = new Map(verdict.plannedLots.map((p) => [p.offerId, p.lotId]));
+    const offLot = Array.from(noticeLot.entries()).filter(([id, lot]) => verdict.toAccept.includes(id) && (plannedFirst.get(id) ?? null) !== lot && (plannedFirst.has(id) || lot !== null));
+    if (offLot.length > 0) {
+      for (const [id] of offLot) skipped.push({ offer: id, code: "NOTICE_NOT_COVERED" });
+      verdict = verdictOf();
+    }
+    if (String(req.query?.preview ?? "") === "1") return res.json({ preview: verdict, skipped });
+    const offers = all.filter((o) => verdict.toAccept.includes(o.offer.id));
+    const waitingOn = offers.filter((o) => unverified(o).length > 0).map((o) => ({ offer: o.offer.id, holders: unverified(o) }));
+    if (waitingOn.length > 0) return no(res, 409, "HOLDER_UNVERIFIED", { offers: waitingOn });
+    if (!verdict.ok) return no(res, 409, "ACCEPT_ALL_SHUT", { codes: verdict.codes, preview: verdict, skipped });
+    const expect = Array.isArray(req.body?.expect) ? [...req.body.expect].map(String).sort() : null;
+    if (!expect || expect.join("\u0000") !== [...verdict.toAccept].sort().join("\u0000")) return no(res, 409, "PREVIEW_STALE", { preview: verdict, skipped });
     const accepted: string[] = [];
     // R27, R29 item 2: by first come, first served each offer takes the lot the contract's plan gives it.
     const planned = new Map(verdict.plannedLots.map((p) => [p.offerId, p.lotId]));
     for (const id of verdict.toAccept) {
       if (!canMove("shortlisted", "accepted", "steward").ok) break;
       const lot = planned.get(id);
-      // K48: each move and its event in one transaction under the campaign's lock and the offer's.
-      const moved = await locked(c, id, async (conn) => {
+      const rec = offers.find((o) => o.offer.id === id)!;
+      // K48: each move and its event in one transaction under the campaign's lock and the offer's; K49: an own offer's
+      // notice is checked again there.
+      const moved = await lockedOwn({ rec, campaign: c, actor: who?.id ?? null, own: noticeLot.has(id) }, { act: "accept", lotId: lot ?? null }, async (conn) => {
         if (!(await moveOffer(conn, id, "shortlisted", "accepted", { acceptedAt: now, ...(lot ? { assignedLotId: lot } : {}) }, now))) return false;
         await appendOfferEvent(conn, { offerId: id, kind: "moved", fromState: "shortlisted", toState: "accepted", actorRole: "steward", note: "accept all" }, now);
         return true;
       });
-      if (moved.ok && moved.value) accepted.push(id);
-      else await passes.get(id)?.release();
+      if (moved.ok && "done" in moved.value && moved.value.done) accepted.push(id);
+      else if (moved.ok && "notice" in moved.value) skipped.push({ offer: id, code: moved.value.notice.code });
     }
     if (c.status === "open") await moveCampaignStatus(pool(), c.id, "open", "accepting", now);
     await emitCrowdpoolEvent({ kind: "offers-accepted", campaignId: c.id, offerIds: accepted });
-    res.json({ accepted, ifAllConfirm: verdict.ifAllConfirm });
+    res.json({ accepted, skipped, ifAllConfirm: verdict.ifAllConfirm });
   });
 
   // R12: a freed place goes to the waitlist IN ORDER. Only the first waiting offer may be offered it,
@@ -1399,17 +1466,15 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code) });
     const now = deps.now();
     const stamps: MoveStamps = { acceptedAt: now, ...(lotId ? { assignedLotId: lotId } : {}) };
-    const pass = await cleared(res, o, { act: "offer-place", params: {} });
-    if (!pass) return;
-    const placed = await locked(campaign, rec.offer.id, async (conn) => {
+    // K49: on the steward's own offer, only a place on the lot its passed notice names (or a seat, for a seat).
+    const placed = await lockedOwn(o, { act: "accept", lotId }, async (conn) => {
       if (!(await moveOffer(conn, rec.offer.id, "waitlisted", "accepted", stamps, now))) return false;
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "moved", fromState: "waitlisted", toState: "accepted", actorRole: "steward", note: "a freed place, offered in waitlist order" }, now);
       return true;
     });
-    if (!placed.ok || !placed.value) {
-      await pass.release();
-      return placed.ok ? no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" }) : gone(res, placed.gone);
-    }
+    if (!placed.ok) return gone(res, placed.gone);
+    if ("notice" in placed.value) return noticeRefusal(res, o, placed.value.notice);
+    if (!placed.value.done) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     await emitCrowdpoolEvent({ kind: "place-offered", campaignId: campaign.id, offerId: rec.offer.id });
     await viewAfter(res, campaign, rec.offer.id);
   });

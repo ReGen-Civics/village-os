@@ -150,7 +150,8 @@ import {
   type OfferRecord,
   type StoredHolder,
 } from "../repos/crowdpoolOffers";
-import { endNoticesOfOffer } from "../repos/crowdpoolNotices";
+import { liveNoticeOfOffer } from "../repos/crowdpoolNotices";
+import { endNoticeAndVote, type StopVoteDeps } from "../lib/crowdpoolNotice";
 
 export { CROWDPOOL_ROUTE_CODES, PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 
@@ -198,6 +199,8 @@ export interface CrowdpoolVillageDeps {
   origin(): string;
   /** The listed role cards these ids name, with the band and least commitment an offer copies (R3, R8). */
   roleCards(roleIds: readonly string[]): Promise<Map<string, RoleCardTerms>>;
+  /** K49: the village vote of a member notice, so the person's edit or withdrawal ends a notice and closes its vote. */
+  noticeVote?: StopVoteDeps;
   /** Lane ROLES' library read (`crowdpoolRoleLibrary`), served as it comes. Absent until wired: 503. */
   roleLibrary?(campaign: CampaignRecord): Promise<unknown[]>;
   /** A member's role becomes a seat application tagged crowdpooling (ROLES' `createTaggedApplication`). */
@@ -571,6 +574,11 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
 export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   const pool = () => deps.getPool();
   const no = (res: Response, status: number, code: CrowdpoolRouteCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
+  /** K49: an offer's live notice ends, and while its vote runs the system closes it and tells the roll. */
+  const endOffersNotice = async (offerId: string, reason: "offer-changed" | "offer-ended", now: Date) => {
+    const live = await liveNoticeOfOffer(pool(), offerId);
+    if (live) await endNoticeAndVote(pool(), deps.noticeVote, live, reason, now);
+  };
   /** K47: a write that found its campaign or offer removed while it waited wrote nothing, and says which is gone. */
   const gone = (res: Response, what: GoneRow) => no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");
   /**
@@ -828,6 +836,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     });
     if (!saved.ok) return gone(res, saved.gone);
     if (!saved.value) return no(res, 409, "NOT_EDITABLE");
+    // K49: the offer the village was told about has changed, so its notice ends and its vote is closed.
+    await endOffersNotice(rec.offer.id, "offer-changed", now);
     // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link.
     if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
     const view = await viewAfterWrite(res, campaign, rec.offer.id);
@@ -879,17 +889,17 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const { rec, campaign } = own;
     const move = canMove(rec.offer.state, "withdrawn", "person");
     if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
-    // K48: the move and its event in one transaction under the campaign's lock and then the offer's; K14: and the
-    // offer's member notices end, since the offer they were about has ended.
+    // K48: the move and its event in one transaction under the campaign's lock and then the offer's.
     const now = deps.now();
     const withdrawn = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
       if (!(await moveOffer(conn, rec.offer.id, rec.offer.state, "withdrawn", {}, now))) return false;
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "withdrawn", actorRole: "the person" }, now);
-      await endNoticesOfOffer(conn, rec.offer.id, "offer-ended", now);
       return true;
     });
     if (!withdrawn.ok) return gone(res, withdrawn.gone);
     if (!withdrawn.value) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
+    // K49: the offer the village was told about has ended, so its notice ends and its vote is closed.
+    await endOffersNotice(rec.offer.id, "offer-ended", now);
     await endLeases(rec.offer.id, rec.userId ?? "the person");
     await emitCrowdpoolEvent({ kind: "offer-withdrawn", campaignId: campaign.id, offerId: rec.offer.id });
     const view = await viewAfterWrite(res, campaign, rec.offer.id);
@@ -1281,5 +1291,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, noticeVote: d.noticeVote, today, now });
+  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, noticeVote: d.noticeVote, verifiedAddress: d.verifiedAddress, today, now });
 }

@@ -69,11 +69,16 @@ export const CROWDPOOL_ADMIN_CODES = [
   "ACCEPT_THROUGH_ACCEPT_ALL",
   "OWN_OFFER",
   "OWN_OFFER_NO_OTHER_HOLDER",
-  // K14: a steward on their own offer with nobody else holding the power: the 7-day member notice runs (or has just
-  // opened), the village stopped it, or another press just went ahead on it (shared/crowdpoolNotice.ts).
+  // K49: a steward on their own offer with nobody else holding the power (shared/crowdpoolNotice.ts): no notice yet (the
+  // room's panel opens one), its vote runs, the village stopped it for good, the passed notice does not cover this
+  // press, no vote can open here, the panel's words changed before the press, or the offer does not need one.
+  "NOTICE_NEEDED",
   "NOTICE_RUNNING",
   "NOTICE_STOPPED",
-  "NOTICE_ACTED",
+  "NOTICE_NOT_COVERED",
+  "NOTICE_UNAVAILABLE",
+  "NOTICE_WORDS_CHANGED",
+  "NOTICE_NOT_NEEDED",
   // K48: a steward's write whose campaign (a TEST one, removed) or offer was gone once its locks were granted.
   "CAMPAIGN_GONE",
   "OFFER_GONE",

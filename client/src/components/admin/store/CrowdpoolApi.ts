@@ -13,6 +13,7 @@
  * equals the member page's for the same moment. ENGINE's own figures beside the offers are never drawn.
  */
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import type { CrowdpoolNoticeView } from "@shared/crowdpoolNotice";
 import { moduleOffOf } from "@/lib/moduleOff";
 import type { CampaignApprovals, CampaignNeed, CampaignSettings, Offer, OfferState, PartKind, TokenRate, ValueTable } from "@shared/crowdpool/model";
 import { unverifiedHolders, type OfferCheck } from "@shared/crowdpool/checks";
@@ -38,6 +39,8 @@ export const CROWDPOOL_ROUTES = {
   confirmLots: "/admin/crowdpool/lots/confirm",
   offer: (id: string) => `/admin/crowdpool/offers/${c(id)}`,
   move: (id: string) => `/admin/crowdpool/offers/${c(id)}/move`,
+  /** K49: the member notice's panel for an offer that names the steward: read with `?lotId=`, opened with a POST. */
+  notice: (id: string) => `/admin/crowdpool/offers/${c(id)}/notice`,
   lot: (id: string) => `/admin/crowdpool/offers/${c(id)}/lot`,
   agree: (offerId: string, partId: string) => `/admin/crowdpool/offers/${c(offerId)}/parts/${c(partId)}/agree`,
   offerPlace: (id: string) => `/admin/crowdpool/offers/${c(id)}/offer-place`,
@@ -192,21 +195,10 @@ export interface StewardOffer {
    */
   acknowledgements?: Array<{ who: string; acknowledgedAt: string | null }>;
   /**
-   * K6, K14 (ENGINE): the 7-day member notice an act on the steward's own offer opens, when there is no other holder: the
-   * one running or passed, else the newest. `state` (shared/crowdpoolNotice.ts) says where it stands; older reads carry
-   * only the first four fields, and a notice with no `state` reads as running or stopped by `stoppedAt`.
+   * K49 (ENGINE): the member notice on an offer that names the steward, with nobody else to answer it: the one running or
+   * passed, else the newest (`CrowdpoolNoticeView`, shared/crowdpoolNotice.ts).
    */
-  notice?: {
-    act: string;
-    opensAt: string;
-    endsAt: string;
-    stoppedAt: string | null;
-    state?: "open" | "passed" | "acted" | "stopped" | "ended";
-    endedAt?: string | null;
-    actedAt?: string | null;
-    ballotId?: string | null;
-    test?: boolean;
-  } | null;
+  notice?: CrowdpoolNoticeView | null;
   /**
    * ENGINE's `stewardNamesOf` (admin only, never public): the maker by their account's name, else the name they typed,
    * and each holder's account name beside the name the maker typed. Walk 3 (W17): the person's "show my name" choice is
@@ -738,6 +730,19 @@ export async function send<T>(path: string, token: string, method: "POST" | "PUT
 }
 
 const isObj = (b: unknown): b is Record<string, unknown> => !!b && typeof b === "object" && !Array.isArray(b);
+
+/** K49: what the member notice's panel reads (ENGINE's `GET /admin/crowdpool/offers/:id/notice`). */
+export interface NoticePanelRead {
+  needed: boolean;
+  notice?: CrowdpoolNoticeView | null;
+  lots?: Array<{ id: string; label: string }>;
+  lotId?: string | null;
+  words?: { title: string; doc: string };
+  wordsHash?: string;
+  rule?: { rollSize: number | null; turnoutPct: number | null };
+  canOpen?: boolean;
+}
+export const isNoticePanel = (b: unknown): b is NoticePanelRead => isObj(b) && typeof b.needed === "boolean";
 
 export const isCampaignList = (b: unknown): b is { campaigns: CampaignSummary[] } => isObj(b) && Array.isArray(b.campaigns);
 export const isCampaignRead = (b: unknown): b is CampaignRead => isObj(b) && isObj(b.campaign) && isObj((b.campaign as Record<string, unknown>).settings) && Array.isArray(b.needs) && Array.isArray(b.updates);

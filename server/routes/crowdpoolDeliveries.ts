@@ -49,10 +49,9 @@ import {
 import { campaignRate, deliveriesOfCampaign, deliveryStore, secondKeyCandidates, userNamesOf, type MoneyInReader } from "../repos/flowStore";
 import { PlaceBusyError, askLeaseForOffer, type LeaseLedger } from "../lib/crowdpoolLots";
 import { crowdpoolLeaseDeps } from "../lib/crowdpoolLeaseLedger";
-import { noticeGate, type StopVoteDeps } from "../lib/crowdpoolNotice";
-import { deliveryNoticeFacts } from "../repos/crowdpoolNotices";
-import { campaignById } from "../repos/crowdpool";
-import { offerById } from "../repos/crowdpoolOffers";
+import { namedOn } from "../lib/crowdpoolNotice";
+import { offerById, offerIdOfDelivery } from "../repos/crowdpoolOffers";
+import { personKeyOf } from "../../shared/crowdpool";
 
 export const MANAGE = "crowdpool.manage" as Capability;
 /**
@@ -78,12 +77,6 @@ export interface CrowdpoolDeliveryRouteDeps {
   moneyInOf?: MoneyInReader;
   /** ECON's lock and release for a lot lease, together (`crowdpoolLeaseLedger`); null while they are not wired. */
   leaseLedger?: LeaseLedger | null;
-  /**
-   * K14: ENGINE's member notice for the first key, when everyone who holds the power is named on the offer: `vote` is the
-   * village vote that can stop it. Absent: the first key answers `NOTICE_REQUIRED` and waits, as before. No notice
-   * ever stands in for the second key on cash or goods: money_in's sign-off decides that alone.
-   */
-  notice?: { vote?: StopVoteDeps };
   /** The village's calendar day, YYYY-MM-DD. */
   today(): string;
   now(): Date;
@@ -99,11 +92,6 @@ const STATUS: Record<string, number> = {
   NOT_YOURS: 404,
   OWN_DELIVERY: 403,
   NOTICE_REQUIRED: 409,
-  // K14: the first key on a delivery of an offer that names every holder of the power waits on its member notice.
-  NOTICE_RUNNING: 409,
-  NOTICE_STOPPED: 409,
-  NOTICE_ACTED: 409,
-  OWN_OFFER_NO_OTHER_HOLDER: 409,
   OFFER_NOT_CONFIRMED: 409,
   ALREADY_CONFIRMED: 409,
   ALREADY_SIGNED_OFF: 409,
@@ -250,29 +238,18 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
     return { id: String(user.id), emailKeys: await addressesOf(req, user), deliveryId };
   };
 
-  /** K14: the first key's member notice (ENGINE's `noticeGate`). Null when it has answered the press. */
-  const deliveryNotice = async (res: Response, s: { id: string; deliveryId: string }): Promise<{ release(): Promise<void> } | null> => {
-    const pool = deps.getPool();
-    const facts = await deliveryNoticeFacts(pool, s.deliveryId);
-    const rec = facts ? await offerById(pool, facts.offerId) : null;
-    const campaign = rec ? await campaignById(pool, rec.offer.campaignId) : null;
-    if (!facts || !rec || !campaign) {
-      res.status(404).json({ error: "NOT_FOUND" });
-      return null;
-    }
-    const gate = await noticeGate(
-      { pool, now: () => deps.now(), stopVote: deps.notice?.vote },
-      {
-        campaign,
-        rec,
-        ask: { act: "delivery-confirm", params: { deliveryId: s.deliveryId } },
-        by: s.id,
-        words: { campaignTitle: campaign.title, stewardName: null, actWords: `Give the first key on the ${facts.unit ? `"${facts.unit.slice(0, 80)}"` : facts.kind} delivery due on ${facts.dueOn}.` },
-      },
-    );
-    if (gate.go) return gate;
-    res.status(gate.status).json({ error: gate.code, ...gate.body });
-    return null;
+  /**
+   * K49 point 12 (the review's L3): whether the presser is anybody the offer names, by account or by any address they
+   * hold. A pause and a lease ask it as the keys do: nobody answers their own offer.
+   */
+  const namesPresser = async (offerId: string | null, s: { id: string; emailKeys: readonly string[] }): Promise<boolean> => {
+    const rec = offerId ? await offerById(deps.getPool(), offerId) : null;
+    if (!rec) return false;
+    const named = namedOn(rec);
+    return named.userIds.has(s.id) || s.emailKeys.some((k) => {
+      const key = personKeyOf(k);
+      return key !== null && named.emailKeys.has(key);
+    });
   };
 
   // ── The first key ──
@@ -285,17 +262,9 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       if (receivedOn !== null && (typeof receivedOn !== "string" || !DAY.test(receivedOn))) return res.status(400).json({ error: "RECEIVED_ON_INVALID" });
       const channel = req.body?.channel ?? null;
       if (channel !== null && !CHANNELS.has(String(channel))) return res.status(400).json({ error: "CHANNEL_INVALID" });
-      const holders = await deps.liveHoldersOf(MANAGE);
-      const press = (noticePassed: boolean) => pressDeliveryKey(deliveryDeps(), { deliveryId: s.deliveryId, by: s.id, byEmailKeys: s.emailKeys, receivedOn, channel, holders, noticePassed });
-      let r = await press(false);
-      // K14: everyone who holds the power is named on the offer. The key goes ahead on a passed member notice for it, once;
-      // otherwise the notice runs, was stopped, or opens now with its village vote. The first press wrote nothing.
-      if (!r.ok && r.code === "NOTICE_REQUIRED" && deps.notice) {
-        const pass = await deliveryNotice(res, s);
-        if (!pass) return;
-        r = await press(true);
-        if (!r.ok) await pass.release();
-      }
+      const r = await pressDeliveryKey(deliveryDeps(), {
+        deliveryId: s.deliveryId, by: s.id, byEmailKeys: s.emailKeys, receivedOn, channel, holders: await deps.liveHoldersOf(MANAGE),
+      });
       return r.ok ? res.json({ ok: true, outcome: r.outcome }) : refusal(res, r);
     }),
   );
@@ -318,6 +287,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       const s = await steward(req, res);
       if (!s) return;
       if (typeof req.body?.paused !== "boolean") return res.status(400).json({ error: "PAUSED_REQUIRED" });
+      if (await namesPresser(await offerIdOfDelivery(deps.getPool(), s.deliveryId), s)) return res.status(403).json({ error: "OWN_DELIVERY" });
       const r = await setDeliveryPaused(deliveryDeps(), { deliveryId: s.deliveryId, paused: req.body.paused });
       return r.ok ? res.json({ ok: true }) : refusal(res, r);
     }),
@@ -335,6 +305,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       // Whose units: a holder the steward names, else everyone the offer holds the lot for, the maker first.
       const named = req.body?.userId;
       if (named !== undefined && named !== null && (typeof named !== "string" || !ID.test(named))) return res.status(400).json({ error: "USER_ID_INVALID" });
+      if (await namesPresser(offerId, { id: String(user.id), emailKeys: await addressesOf(req, user) })) return res.status(403).json({ error: "OWN_DELIVERY" });
       let r: Awaited<ReturnType<typeof lease>>;
       try {
         r = await lease(offerId, typeof named === "string" ? named : null, String(user.id));

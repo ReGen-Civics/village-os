@@ -519,6 +519,12 @@ export async function setHolderConfirmToken(db: Db, offerId: string, ref: string
   return r.affectedRows > 0;
 }
 
+/** The offer a delivery belongs to, for the own-offer check on a steward's press that names a delivery (K49 point 12). */
+export async function offerIdOfDelivery(db: Db, deliveryId: string): Promise<string | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `offer_id` FROM `crowdpool_deliveries` WHERE `id` = ? LIMIT 1", [deliveryId]);
+  return rows[0] ? String(rows[0].offer_id) : null;
+}
+
 /** K48: the offer and campaign a holder's link names, so its press can take their locks first. Null for an unknown token. */
 export async function offerOfHolderToken(db: Db, token: string): Promise<{ offerId: string; campaignId: string } | null> {
   if (!token || token.length < 20) return null;

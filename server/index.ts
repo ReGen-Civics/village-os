@@ -339,7 +339,7 @@ import { register as registerProtocolsRoutes } from "./routes/protocols";
 import { lensesOf as companionLensesOf } from "./repos/companions";
 import { exportMemberFundingRounds, fundingRoundsOpenState, register as registerFundingRoundsRoutes } from "./routes/fundingRounds";
 import { fundingDivergenceCloser } from "./lib/fundingRounds";
-import { crowdpoolNoticeCloser } from "./lib/crowdpoolNotice"; // crowdpool lane ENGINE: the vote that can stop a member notice (K14)
+import { crowdpoolNoticeCloser, endNoticesIfVotingClosed, type StopVoteDeps as CrowdpoolNoticeVoteDeps } from "./lib/crowdpoolNotice"; // crowdpool lane ENGINE: the vote that can stop a member notice (K49)
 import { register as registerPlaceRegistryRoutes } from "./routes/placeRegistry";
 import { register as registerHiddenMapRoutes, sweepHiddenMap } from "./routes/hiddenMap";
 import { exportMemberHiddenMap, hiddenMapDir } from "./lib/hiddenMap";
@@ -985,6 +985,7 @@ import {
   storedLifecycle,
   vendorCredentialPresent,
   wireModuleAuth,
+  onModuleLifecycleChange,
 } from "./lib/modules";
 // ── Lane C: the module library's own server pieces ───────────────────────────
 import {
@@ -7149,7 +7150,7 @@ async function startServer() {
     registerAgentConfirmationRoutes(app, { authedUser, getPool, overLimit }); // a person's yes, pressed in the app, for an agent's approved write (shared/agentWriteConfirm.ts)
     registerAgentNestRoutes(app, { authedUser, getPool });
     registerCrowdpoolShareRoutes(app, { lifecycle: () => effectiveLifecycle("crowdpool"), ...crowdpoolShareSource(getPool()), instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: deploymentOrigin, canSign, sign: (doc, signedAt) => signDocument(doc, signingKey(), signedAt), now: () => new Date() }); // crowdpool lane FLOW: the signed share document (server/routes/crowdpoolShare.ts) // the Macaw Nest for every member: your own agents' acts, and the profile door's summary (server/routes/agentNest.ts)
-    registerCrowdpoolDeliveryRoutes(app, { getPool, guardCapability: (req, res, cap) => guardCapability(req, res, cap), authedUser, liveHoldersOf, verifiedAddress: (req) => entrance.verifiedAddress(req), signoffHolders: () => liveHoldersOf("cash.pay"), moneyIn: () => moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn, moneyInRecord }), moneyInOf: moneyInOfFrom(getPool(), moneyInRecord), leaseLedger: crowdpoolLeaseLedger(getPool()), notice: { vote: { governanceOn: () => effectiveLifecycle("governance") !== "off", ballotSetup: () => roleBallotSetup(), get notifyRoll() { return notifyRoll; } } }, today: () => civilDateKey(new Date(), villageTimezone()), now: () => new Date() }); // crowdpool lane FLOW: the delivery routes (server/routes/crowdpoolDeliveries.ts); cash and goods record through ECON's money_in, and the steward read shows its status and units (FLOW-wiring.md 1)
+    registerCrowdpoolDeliveryRoutes(app, { getPool, guardCapability: (req, res, cap) => guardCapability(req, res, cap), authedUser, liveHoldersOf, verifiedAddress: (req) => entrance.verifiedAddress(req), signoffHolders: () => liveHoldersOf("cash.pay"), moneyIn: () => moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn, moneyInRecord }), moneyInOf: moneyInOfFrom(getPool(), moneyInRecord), leaseLedger: crowdpoolLeaseLedger(getPool()), today: () => civilDateKey(new Date(), villageTimezone()), now: () => new Date() }); // crowdpool lane FLOW: the delivery routes (server/routes/crowdpoolDeliveries.ts); cash and goods record through ECON's money_in, and the steward read shows its status and units (FLOW-wiring.md 1)
     registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
     registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members, endAgentReach: async (id) => (await endAgentReach(getPool(), id, { notify })).agentTokens }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
@@ -13210,6 +13211,10 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       campaigns: crowdpoolStatus(),
     });
   });
+  // K49: the member notice's village vote. The roll notice goes by a getter, read at request time: `notifyRoll` is
+  // declared further down this function, and the notice itself is written where client/src/lib/noticeKeys.gate.test.ts
+  // reads it (server/lib/crowdpoolNotice.ts).
+  const crowdpoolNoticeVote: CrowdpoolNoticeVoteDeps = { governanceLifecycle: () => effectiveLifecycle("governance"), ballotSetup: () => roleBallotSetup(), get notifyRoll() { return notifyRoll; } };
   registerCrowdpoolVillage(app, { getPool, authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(),
     // Lane ROLES' seams (server/lib/crowdpoolRoles.ts), wired at composition per ENGINE's final hand-over note.
     // The library route carries no request, so it reads as a visitor reads: a band shows when the village or the card shows it.
@@ -13224,12 +13229,12 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     // K46 (the follow-up): FLOW's and ECON's halves of removing a TEST campaign whole, each on ENGINE's connection inside its
     // transaction. Without them the removal answers TEST_REMOVAL_UNWIRED and removes nothing.
     testCampaignSeams: { flow: flowTestCampaignSeam, econ: { reachedLedger: (conn, id) => moneyInLedgerReachOfCampaign(conn, id), remove: (conn, id) => removeCampaignMoneyIn(conn, id) } },
-    // K14: a steward named on an offer, with nobody else holding the power, opens a 7-day member notice whose stop is a
-    // village vote on the ballot engine. Without it no notice opens and the act stays refused (OWN_OFFER_NO_OTHER_HOLDER).
-    // The roll notice goes by a getter, read at request time: `notifyRoll` is declared further down this function, and the
-    // notice itself is written where client/src/lib/noticeKeys.gate.test.ts reads it (server/lib/crowdpoolNotice.ts).
-    noticeVote: { governanceOn: () => effectiveLifecycle("governance") !== "off", ballotSetup: () => roleBallotSetup(), get notifyRoll() { return notifyRoll; } },
+    // K49: a steward named on an offer, with nobody else holding the power, opens a member notice from the room whose stop
+    // is a village vote on the ballot engine. Without it no notice opens and the act stays refused.
+    noticeVote: crowdpoolNoticeVote,
   }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
+  // K49 point 8, on the switch itself: governance closed to members ends every notice whose vote still runs.
+  onModuleLifecycleChange(() => endNoticesIfVotingClosed(getPool(), crowdpoolNoticeVote));
   answerCommitmentLive((terms) => commitmentStillLive(getPool(), terms)); // ROLES: until this is registered the season turn opens no crowdpool renewal
   // ROLES: a confirmed offer that takes a lot puts its people on the resident path, the Founding Seeder (Q25). No second record.
   onCrowdpoolEvent(crowdpoolSeederListener({ getPool, members, offerOf: async (id) => { const r = await crowdpoolOfferById(getPool(), id); return r ? { place: r.offer.place, state: r.offer.state, holders: r.holders.map((h) => ({ userId: h.userId, email: h.emailKey ?? null, name: h.name })) } : null; } }));
@@ -21240,8 +21245,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     [REDEMPTION_SUBJECT]: redemptionCloser({ getPool, notify }),
     // Funding rounds S4: the quests a round's two counts disagree on (server/lib/fundingRounds.ts).
     [FUNDING_DIVERGENCE]: fundingDivergenceCloser(() => ({ pool: getPool(), questsRepo })),
-    // Crowdpool K14: the vote that can stop a member notice (server/lib/crowdpoolNotice.ts). Carried, the notice is stopped.
-    crowdpool_notice: crowdpoolNoticeCloser(() => ({ pool: getPool() })),
+    // Crowdpool K49: the vote that can stop a member notice (server/lib/crowdpoolNotice.ts). Carried, the notice is stopped
+    // for good; governance closed to members at the close ends it instead.
+    crowdpool_notice: crowdpoolNoticeCloser(() => ({ pool: getPool(), governanceLifecycle: () => effectiveLifecycle("governance") })),
     /*
      * Mechanics (GOV_DESIGN 2.6). Every step is a guarded update or an
      * idempotent apply, so a crash partway heals on the admin apply path

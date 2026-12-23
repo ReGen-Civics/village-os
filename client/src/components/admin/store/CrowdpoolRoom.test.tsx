@@ -481,21 +481,25 @@ describe("ROOM-4: answers carry a reason, a decline an alternative, and the log 
     expect(second.textContent).toContain("Ana Moana");
     expect(o10.querySelector('[data-crowdpool-ack-person="maker"]')!.getAttribute("data-current")).toBe("yes");
   });
-  it("K6: the member notice on an offer a steward is named on", () => {
-    expect(openCard("o10").querySelector("[data-crowdpool-offer-notice]")!.textContent).toContain("A village vote can stop it.");
+  it("K6: the member notice on an offer a steward is named on, with the way to its vote", () => {
+    const line = openCard("o10").querySelector("[data-crowdpool-offer-notice]")!;
+    expect(line.textContent).toContain("A member notice runs on this offer. Its vote closes");
+    expect(line.querySelector("a")!.getAttribute("href")).toBe("/decisions/b-notice");
+    // K49 point 14: information, never the alarm colour.
+    expect(line.className).not.toContain("destructive");
   });
-  // K14: the notice's state as ENGINE serves it. One card each (a room drawn twice in one test keeps both in the page).
+  // K49 point 14: one line a state, as ENGINE serves it. One card each (a room drawn twice in one test keeps both in the page).
   for (const [state, extra, said] of [
-    ["open", {}, "A village vote can stop it."],
-    ["passed", {}, "The same press now goes ahead, once."],
-    ["acted", { actedAt: "2026-12-18T12:00:00.000Z" }, "let its act go ahead"],
-    ["stopped", { stoppedAt: "2026-12-17T12:00:00.000Z" }, "was stopped"],
-    ["ended", {}, "ended without its act"],
+    ["open", {}, "Its vote closes"],
+    ["passed", { coversUntil: "2027-01-16T12:00:00.000Z", lotId: "a1" }, "shortlist it and accept it on lot a1"],
+    ["stopped", { stoppedAt: "2026-12-17T12:00:00.000Z" }, "Somebody else who holds the power answers them."],
+    ["expired", {}, "A press asks for a fresh one."],
+    ["ended", { endedAt: "2026-12-12T12:00:00.000Z", endReason: "offer-changed" }, "ended without a decision"],
   ] as const) {
-    it(`K14: a notice ${state} says so on the offer`, () => {
+    it(`K49: a notice ${state} says so on the offer`, () => {
       const b = fixtureBoard();
       const f = b.facts.find((x) => x.offerId === "o10")!;
-      f.notice = { act: "move", opensAt: "2026-12-10T12:00:00.000Z", endsAt: "2026-12-17T12:00:00.000Z", stoppedAt: null, state, ...extra } as never;
+      f.notice = { id: "cn-1", state, lotId: null, opensAt: "2026-12-10T12:00:00.000Z", endsAt: "2026-12-17T12:00:00.000Z", coversUntil: null, stoppedAt: null, endedAt: null, endReason: null, ballotId: "b-1", test: false, ...extra } as never;
       const el = openCard("o10", b).querySelector("[data-crowdpool-offer-notice]")!;
       expect([el.getAttribute("data-crowdpool-offer-notice"), el.textContent]).toEqual([state, expect.stringContaining(said)]);
     });

@@ -29,15 +29,37 @@ import { ValueAgreement } from "./CrowdpoolValue";
 import { RoleSeats } from "./CrowdpoolRoles";
 import { whenText, type CrowdpoolWords } from "./CrowdpoolWords";
 import type { PartProps } from "./CrowdpoolRoom";
+import { refusedSaid, SaidLine, type Said } from "./CrowdpoolSaid";
 
-type Said = { text: string; alert?: boolean } | null;
 
-const SaidLine = ({ said }: { said: Said }) =>
-  said ? (
-    <p role={said.alert ? "alert" : "status"} className={said.alert ? "text-sm text-destructive" : "text-sm text-foreground"}>
-      {said.text}
+/**
+ * K49 point 14: one line for each state of an offer's member notice, with its date and the way to its vote. Never in the
+ * alarm colour: a notice is information.
+ */
+function NoticeLine({ notice, zone, w }: { notice: NonNullable<BoardRead["facts"][number]["notice"]>; zone: string; w: CrowdpoolWords }) {
+  const { t } = useLingui();
+  const lot = notice.lotId ? t({ message: ` on lot ${notice.lotId}`, context: "the Store, Crowdpool: the lot a member notice names, at the end of its line (K49)" }) : "";
+  const line =
+    notice.state === "open"
+      ? t({ message: `A member notice runs on this offer. Its vote closes ${whenText(notice.endsAt, zone, w.locale)}.`, context: "the Store, Crowdpool: a member notice whose vote runs (K49)" })
+      : notice.state === "passed" && notice.coversUntil
+        ? t({ message: `The village did not stop it. Until ${whenText(notice.coversUntil, zone, w.locale)} you may agree its values at or under the person's own, shortlist it and accept it${lot}.`, context: "the Store, Crowdpool: a member notice that passed (K49)" })
+        : notice.state === "stopped" && notice.stoppedAt
+          ? t({ message: `The village stopped your answers to your own offers in this campaign on ${whenText(notice.stoppedAt, zone, w.locale)}. Somebody else who holds the power answers them.`, context: "the Store, Crowdpool: a member notice the village stopped (K49)" })
+          : notice.state === "expired"
+            ? t({ message: "The member notice's time to act has ended. A press asks for a fresh one.", context: "the Store, Crowdpool: a member notice that expired (K49)" })
+            : t({ message: "The member notice ended without a decision: the offer changed or ended, or members could no longer vote.", context: "the Store, Crowdpool: a member notice that ended (K49)" });
+  return (
+    <p className="text-sm text-foreground" data-crowdpool-offer-notice={notice.state}>
+      {line}{" "}
+      {notice.ballotId ? (
+        <a className="underline" href={`/decisions/${encodeURIComponent(notice.ballotId)}`}>
+          {t({ message: "See the vote", context: "the Store, Crowdpool: the link from a member notice to its vote (K49)" })}
+        </a>
+      ) : null}
     </p>
-  ) : null;
+  );
+}
 
 /** The names on an offer, or the room's words for an offer with none on record. */
 export function namesOf(board: BoardRead, offerId: string, w: CrowdpoolWords): string {
@@ -255,19 +277,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
           {t({ message: `Waiting for ${facts.unverified.map((ref) => facts.people.find((p) => p.ref === ref)?.name ?? w.noName).join(w.nameJoin)} to confirm their address. Until then no steward shortlists, values, places or accepts this offer.`, context: "the Store, Crowdpool: holders not yet verified (K16)" })}
         </p>
       ) : null}
-      {facts?.notice ? (
-        <p className="text-sm text-foreground" data-crowdpool-offer-notice={facts.notice.state ?? (facts.notice.stoppedAt ? "stopped" : "open")}>
-          {facts.notice.stoppedAt
-            ? t({ message: `A member notice on this offer was stopped ${whenText(facts.notice.stoppedAt, zone, w.locale)}.`, context: "the Store, Crowdpool: a K6 notice that a vote stopped" })
-            : facts.notice.state === "passed"
-              ? t({ message: "The member notice on this offer ran its 7 days and the village did not stop it. The same press now goes ahead, once.", context: "the Store, Crowdpool: a K14 notice that passed" })
-              : facts.notice.state === "acted" && facts.notice.actedAt
-                ? t({ message: `A member notice on this offer let its act go ahead ${whenText(facts.notice.actedAt, zone, w.locale)}.`, context: "the Store, Crowdpool: a K14 notice whose act went ahead" })
-                : facts.notice.state === "ended"
-                  ? t({ message: "A member notice on this offer ended without its act: the offer changed, or somebody else can answer it now. A press opens a fresh one if it is still needed.", context: "the Store, Crowdpool: a K14 notice that ended" })
-                  : t({ message: `A steward is named on this offer, so a member notice runs until ${whenText(facts.notice.endsAt, zone, w.locale)}. A village vote can stop it.`, context: "the Store, Crowdpool: a K6 notice running" })}
-        </p>
-      ) : null}
+      {facts?.notice ? <NoticeLine notice={facts.notice} zone={zone} w={w} /> : null}
 
       {check.ok && awaiting.size > 0 ? (
         // Sending asks only for the person's own figures (K19), so an offer that passes is not yet one to shortlist.
@@ -494,7 +504,7 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
       setReason("");
       setAlternative("");
       reload();
-    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+    } else setSaid(refusedSaid(w.pressRefused(r.code, r.message), r.code));
   };
   return (
     <div className="space-y-3 border-t border-border pt-3" data-crowdpool-answer={offer.id}>
@@ -565,7 +575,7 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
           </KitAct>
         </div>
       ) : null}
-      <SaidLine said={said} />
+      <SaidLine said={said} panel={{ token, offerId: offer.id, w, zone: board.campaign.timeZone, reload }} />
     </div>
   );
 }
@@ -588,7 +598,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
     if (r.ok) {
       setSaid({ text: t({ message: plural(accept.toAccept.length, { one: "Done. # person was emailed to confirm.", other: "Done. # people were emailed to confirm." }), context: "the Store, Crowdpool: accept all went through" }) });
       reload();
-    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+    } else setSaid(refusedSaid(w.pressRefused(r.code, r.message), r.code));
   };
   const ia = accept.ifAllConfirm;
   // Walk 3 (W19): each count is its own plural phrase, so the sentence never reads "1 offers and 1 places".
@@ -756,7 +766,7 @@ function HoldLots({ token, board, w, reload }: { token: string; board: BoardRead
     const r = await holdLot(token, offerId, lotId);
     setBusy(false);
     if (r.ok) reload();
-    else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+    else setSaid(refusedSaid(w.pressRefused(r.code, r.message), r.code));
   };
   return (
     <div className={`${CARD} space-y-3`} data-crowdpool-hold-lots={waiting.length}>
@@ -825,7 +835,7 @@ export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
     if (r.ok) {
       setSaid({ text: t({ message: "Done. The place was offered.", context: "the Store, Crowdpool: a place offered from the waitlist" }) });
       reload();
-    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+    } else setSaid(refusedSaid(w.pressRefused(r.code, r.message), r.code));
   };
   return (
     <section className="space-y-6" aria-labelledby="cp-confirm-h" data-crowdpool-confirm="">
