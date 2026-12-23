@@ -95,6 +95,7 @@ import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import AdminWait from "@/components/admin/AdminWait";
+import { useRoomStates } from "@/components/admin/useRoomStates";
 import { FeedbackMoved } from "@/components/admin/FeedbackMoved"; // the old Feedback tab's pointer to the garden's board
 import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
 import { hasAdminAccess } from "@/lib/adminAccess";
@@ -7387,9 +7388,11 @@ export default function Admin() {
   const [setupComplete, setSetupComplete] = useState(false);
 
   // The honest nav (L1): which module tabs render follows which modules are
-  // on. AdminGoLive below owns the one /api/admin/modules read and hands the
-  // lifecycle map up here; until it arrives this stays null and the filter
-  // passes everything through, so a slow link never flashes an empty rail.
+  // on. AdminGoLive below reads /api/admin/modules above an old room and hands
+  // the lifecycle map up here; until it arrives this stays null and the rail's
+  // filter passes everything through, so a slow link never flashes an empty
+  // rail. The garden, which draws no old room on its grounds, asks for itself
+  // (useRoomStates.ts).
   const [moduleLifecycles, setModuleLifecycles] = useState<Record<string, ModuleLifecycle> | null>(null);
 
   // The needs scope, so this rail and the wizard agree about "finished".
@@ -7412,6 +7415,7 @@ export default function Admin() {
   const personKey = String(user?.id ?? "");
   const gardenNow = useInGarden(password, personKey);
   const garden = gardenNow.inGarden;
+  const roomStates = useRoomStates(password, garden, moduleLifecycles, setModuleLifecycles);
   // A signed-in person without admin access, while no admin sign-in has happened: the village may draw them the garden,
   // every place closed but those their own keys open (Rye, 28 Nov 2026). Asked only for them; nobody else waits on it.
   const memberGarden = useMemberGarden(!password && !!user && !hasAdminAccess(user));
@@ -7503,7 +7507,7 @@ export default function Admin() {
 
   // The retired Module Library tab, and every old link to it, land on the
   // library itself. Before the gate: the library is public.
-  const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete, garden), moduleLifecycles), simpleNav(user?.role));
+  const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete, garden), roomStates), simpleNav(user?.role));
   // In the garden the Greenhouse draws the Module Library in place; on a device that has seen the garden on, the old
   // address waits for the sign-in and the dial (useGardenDial.ts). Everywhere else it leaves for the library, as today.
   if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra" && !(modulesTabWaitsForGarden() && (!password || garden))) {

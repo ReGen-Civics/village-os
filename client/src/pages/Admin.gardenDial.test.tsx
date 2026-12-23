@@ -161,6 +161,39 @@ describe("Admin(): the switch is not known, so the page says so and never shows 
   });
 });
 
+describe("Admin(): the garden's rooms follow the modules that run, before any room is opened", () => {
+  const rooms = async () => {
+    window.history.replaceState({}, "", "/admin?place=greenhouse&view=shelf");
+    render(<Admin />);
+    fireEvent.click(await waitFor(() => {
+      const more = document.querySelector<HTMLElement>("[data-more-rooms]");
+      expect(more).toBeTruthy();
+      return more!;
+    }));
+    return () => Array.from(document.querySelectorAll("[data-more-rooms-list] [data-admin-tab]")).map((b) => b.getAttribute("data-admin-tab"));
+  };
+
+  it("leaves out the room of a module that is off, and brings it in when the module is switched on", async () => {
+    modules = [{ id: "stays", lifecycle: "off" }, { id: "library", lifecycle: "public" }];
+    serve("on");
+    const shown = await rooms();
+    await waitFor(() => expect(shown()).toContain("library-admin"));
+    expect(shown()).not.toContain("stays-admin");
+    expect(shown()).toContain("land");
+    modules = [{ id: "stays", lifecycle: "members" }, { id: "library", lifecycle: "public" }];
+    window.dispatchEvent(new Event("modules:changed"));
+    await waitFor(() => expect(shown()).toContain("stays-admin"));
+  });
+
+  it("a read of the modules that fails leaves every room in, never a menu with rooms missing", async () => {
+    modules = null;
+    serve("on");
+    const shown = await rooms();
+    await waitFor(() => expect(shown()).toContain("stays-admin"));
+    expect(shown()).toContain("library-admin");
+  });
+});
+
 describe("Admin(): the dial is on, so the page is the garden", () => {
   it("an address that names no tab opens on the grounds, with no page drawn and no rail", async () => {
     serve("on");
