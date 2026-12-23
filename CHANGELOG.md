@@ -43,6 +43,30 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.3 (2026-12-23)
+
+### What changed for your village
+
+- **Holding a key down in a text box no longer stops the page.** On a slow page, a key held down could end in the "something broke" screen, in Admin and on a crowdpool's offer page among others. Each box now redraws only when its name changes.
+- **An application's page says the same true thing after every act.** After an invitation, an acceptance or a refusal, every part of the page agrees. Accept says what it waits for, a not-invited letter waits ten seconds with an Undo, and "Next" opens the next person with a clean page.
+- **After sending a proposal, every screen says what is true, on a weak connection too.** The link in the confirmation email can be pressed twice, a page that could not be read says so and that the proposal is safe, and there is always a way to try again.
+- **Every room in Admin opens at its top.** The guide takes the keyboard only when you ask for her, and "What I can see" says truly what she reads. A writing box draws one edge. Home says "Waiting" and "All clear" only when they are true, and a list that did not load says so and offers to try again.
+- **The roles pages read better.** A role's own page says its last day to apply. The page for choosing roles shows each role's painting. The Spanish speaks as usted throughout.
+- **The strip under the header is plainer.** The small root drawing is gone; the words, the seed and the links are as they were.
+- **A new agent key copies itself and comes into view,** and small controls are easier to press on a phone.
+- **Setting up the village's mail provider asks for the same authority as its keys.** Connecting or changing the provider is for an admin, or for a role that holds the operator keys. Writing, scheduling and sending mail work as they did.
+- **Libraries are up to date,** with a security fix in the tool that builds the app.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
 ## 1.6.2 (2026-12-23)
 
 ### What changed for your village
