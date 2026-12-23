@@ -506,7 +506,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
             {openView && View ? (
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
-                <Suspense fallback={null}>
+                <Suspense fallback={<p role="status" className="text-sm text-muted-foreground"><Trans context="admin garden, a place's page is on its way">Opening {viewLabel}.</Trans></p>}>
                   <View view={openView.view} params={openView.params} token={token} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(openView.place, v, p)} />
                 </Suspense>
               </div>

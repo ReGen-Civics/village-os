@@ -2,9 +2,9 @@
 /**
  * THE GARDEN'S DIAL, AS ADMIN READS IT.
  *
- * `platform.admin_garden` ships off, and with it off Admin is exactly as it is
- * today. These hold that the dial is read as on only when the village's own
- * answer says so: unknown, missing, refused and unreachable are all off.
+ * These hold that the dial is read as on only when the village's own answer says
+ * so, and that only an answer is kept: a read that fails or is refused leaves the
+ * device with what it was last told, or, told nothing yet, says so.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
@@ -96,6 +96,55 @@ describe("as Admin reads it", () => {
   });
 });
 
+describe("a read that does not answer says nothing about the switch", () => {
+  function State() {
+    const g = useInGarden("t", "u1");
+    return <button type="button" data-testid="phase" onClick={g.retry}>{g.phase} {g.inGarden ? "garden" : "old"}</button>;
+  }
+  const phase = () => screen.getByTestId("phase").textContent;
+
+  it("on a device that was never told, it says it is reading, then that it failed, keeps nothing, and reads again when asked", async () => {
+    serve({ status: 500, body: {} });
+    render(<State />);
+    expect(phase()).toBe("reading old");
+    await waitFor(() => expect(phase()).toBe("failed old"));
+    expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBeNull();
+    serve({ status: 200, body: answer("true") });
+    screen.getByTestId("phase").click();
+    await waitFor(() => expect(phase()).toBe("ready garden"));
+  });
+
+  it("a refused sign-in is told apart from a failed read", async () => {
+    serve({ status: 401, body: { error: "sign in" } });
+    render(<State />);
+    await waitFor(() => expect(phase()).toBe("refused old"));
+    expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBeNull();
+  });
+
+  it("a device that was told before goes on with it, either way", async () => {
+    for (const [kept, shown] of [["1", "ready garden"], ["0", "ready old"]]) {
+      localStorage.setItem(GARDEN_DIAL_KEPT, kept);
+      const asked = serve("offline");
+      render(<State />);
+      expect(phase()).toBe(shown);
+      await waitFor(() => expect(asked).toHaveLength(1));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(phase()).toBe(shown);
+      expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBe(kept);
+      cleanup();
+    }
+  });
+
+  it("a person who chose the old admin waits for nothing", async () => {
+    chooseOldAdmin("u1", true);
+    serve("offline");
+    render(<State />);
+    expect(phase()).toBe("ready old");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(phase()).toBe("ready old");
+  });
+});
+
 function Person({ token, who }: { token: string | null; who?: string }) {
   const g = useInGarden(token, who);
   return (
@@ -145,9 +194,10 @@ describe("is this person in the garden right now", () => {
   });
 
   it("a reader the variables route refuses is never in the garden", async () => {
-    serve({ status: 403, body: { error: "admin only" } });
+    const asked = serve({ status: 403, body: { error: "admin only" } });
     render(<Person token="t" who="u1" />);
-    await waitFor(() => expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBe("0"));
+    await waitFor(() => expect(asked).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 0));
     expect(screen.getByTestId("in-u1").textContent).toBe("old");
   });
 });

@@ -126,6 +126,41 @@ describe("How roles are going, on the board", () => {
     expect((container.querySelector("[data-gate-filter-circle]") as HTMLSelectElement).value).toBe("Land");
   });
 
+  // An admin is sent here from /admin/role-progress, so the page's last section, circle by circle, has to be here too.
+  it("ends with each circle, opening to its two chains, and one press holds the board to it and back", async () => {
+    const none = { eligible: 0, yes: 0, share: null };
+    const circle = (circleId: string, circleName: string, count: number) => ({
+      seasonId: "s2", circleId, circleName,
+      applications: { count, answered: { eligible: count, yes: count, share: 1 }, medianHoursToReply: 3, medianHoursToInterview: null, medianHoursToDecision: null },
+      stages: { review: null, references: null, final_interview: null, agreement: null },
+      conversations: { booked: none, held: none }, references: { medianHoursToFollowUp: null },
+      outcomes: { offer: none, countered: none, withdrawn: none, declined: none, closed: none },
+      start: { medianHoursToStart: null },
+      holders: { count: 1, pathCompleteBy30: none, stillInRoleAt30: none, stillInRoleAt90: none, renewed: none },
+    });
+    const rows = [circle("c-land", "Land", 4), circle("c-kitchen", "Kitchen", 2)];
+    const totals = [{ ...circle("x", "", 6), circleId: null }];
+    answers["/api/role-measures"] = () => json({ ...MEASURES, rows, totals });
+    answers["/api/role-measures?circle=c-land"] = () => json({ ...MEASURES, rows: [rows[0]], totals });
+    answers["/api/role-measures?circle=c-kitchen"] = () => json({ ...MEASURES, rows: [rows[1]], totals });
+    const { container } = render(<Board token="t" progressOpen />);
+    const list = await screen.findByTestId("measures-circles");
+    expect(Array.from(list.querySelectorAll("[data-circle-measures]")).map((e) => e.getAttribute("data-circle-measures")).sort()).toEqual(["c-kitchen", "c-land"]);
+    const land = list.querySelector('[data-circle-measures="c-land"]') as HTMLElement;
+    for (const chain of ["Applying", "Holding the role"]) expect(within(land).getByText(chain)).toBeTruthy();
+    // A circle with proposals takes the board's own Circle filter, so the cards follow.
+    fireEvent.click(within(land).getByRole("button", { name: "Show only this circle" }));
+    await waitFor(() => expect((container.querySelector("[data-gate-filter-circle]") as HTMLSelectElement).value).toBe("Land"));
+    fireEvent.click(await screen.findByRole("button", { name: "Show every circle" }));
+    // A circle no proposal stands in holds the panel alone: the cards stay as they are.
+    const again = await screen.findByTestId("measures-circles");
+    fireEvent.click(within(again.querySelector('[data-circle-measures="c-kitchen"]') as HTMLElement).getByRole("button", { name: "Show only this circle" }));
+    await waitFor(() => expect(container.querySelector("[data-gate-progress-scope]")?.textContent).toContain("For Kitchen"));
+    expect(screen.getByText("Cy Ops")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Show every circle" }));
+    await screen.findByTestId("measures-circles");
+  });
+
   it("is the Roles tab's alone: another tab shows no panel", async () => {
     const { container } = render(<Board token="t" progressOpen />);
     await screen.findByText("Cy Ops");
