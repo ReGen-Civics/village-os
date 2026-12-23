@@ -19,13 +19,15 @@ vi.mock("@/components/natural/useReducedMotion", () => ({ useReducedMotion: () =
 vi.mock("wouter", async (orig) => ({ ...(await orig<typeof import("wouter")>()), useParams: () => ({ ref: seen.ref }) }));
 vi.mock("@/components/openProposal/FacesAsk", () => ({ default: () => null }));
 
-/** What the page's reads and posts answer, in order; the last read stands for any after it. */
+/** What the page's reads of the proposal and its posts answer, in order; the last read stands for any after it. */
 let reads: string[] = [];
 const net = vi.hoisted(() => ({ read: [] as Array<(signal?: AbortSignal | null) => Promise<Response>>, post: null as null | ((url: string) => Promise<Response>) }));
 vi.mock("@/lib/gameApi", () => ({
   authToken: () => (seen.signedIn ? "t" : null),
   gameFetch: (url: string, init?: RequestInit) => {
     if (init?.method === "POST") return net.post!(url);
+    // The page's other reads (the paths' own words) are not what is counted here.
+    if (!url.startsWith("/api/application-status/")) return Promise.resolve(new Response("{}", { status: 404 }));
     reads.push(url);
     return net.read[Math.min(reads.length, net.read.length) - 1](init?.signal);
   },
