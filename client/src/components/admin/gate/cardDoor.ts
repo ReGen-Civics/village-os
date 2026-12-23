@@ -11,12 +11,59 @@
  * card itself takes no focus and nothing is announced twice. The card's click is a mouse convenience on top of it.
  */
 import type { MouseEvent } from "react";
+import { viewAddress } from "@/components/admin/gardenMount/placeKit";
+
+type OpenView = (view: string, params?: Readonly<Record<string, string>>) => void;
+/** A link's own two parts, spread on an `a`. */
+export type Door = { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void };
+
+/** A link's press that opens something here; with a key held, or another button, the browser does what it always does. */
+export const inPlace = (open: () => void) => (e: MouseEvent<HTMLAnchorElement>): void => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+  e.preventDefault();
+  open();
+};
+
+/** Puts the focus on a part of the page once the page has drawn it, unless the reader has put it somewhere themselves. */
+function focusAt(id: string): void {
+  let tries = 0;
+  const look = () => {
+    if (typeof document === "undefined") return;
+    const at = document.getElementById(id);
+    if (!at) return void (++tries < 30 && window.setTimeout(look, 200));
+    if (document.activeElement && document.activeElement !== document.body) return;
+    if (!at.hasAttribute("tabindex")) at.tabIndex = -1;
+    at.focus({ preventScroll: true });
+  };
+  look();
+}
+
+/** A door to one of the Gate's views, at a part of it when one is named: opened in place, or as the browser would with a modifier. */
+export function viewDoor(view: string, params: Readonly<Record<string, string>>, onOpenView?: OpenView, part: string | null = null): Door {
+  const hash = part ? `#${part}` : "";
+  return {
+    href: `${viewAddress("gate", view, params)}${hash}`,
+    onClick: onOpenView
+      ? inPlace(() => {
+          onOpenView(view, params);
+          if (!part) return;
+          // The application's page brings the part its address names into view, and again as the page grows
+          // (openProposal/Walkthrough.tsx). The address is all it needs, and a refresh lands there too.
+          window.history.replaceState(window.history.state, "", hash);
+          focusAt(part);
+        })
+      : () => undefined,
+  };
+}
+
+/** A door to one application, at the act on its page when one is named. */
+export const doorTo = (ref: string, part: string | null, onOpenView?: OpenView): Door => viewDoor("application", { id: ref }, onOpenView, part);
 
 /** The one door on a card. */
 export const DOOR_ATTR = "data-gate-door";
 
 /** What on a card does its own thing: a click there never opens the card. */
-export const OWN_ACTS = "a, button, input, textarea, select, summary, label, details[open], [role='button'], [contenteditable='true']";
+export const OWN_ACTS = "a, button, input, textarea, select, summary, label, details[open], .gate-compact-more, [role='button'], [contenteditable='true']";
 
 /** Press the card's door when the click landed on its blank space. Wire it as the card's onClick. */
 export function openFromBlank(e: MouseEvent<HTMLElement>): void {

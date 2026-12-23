@@ -24,10 +24,10 @@ import { cancelUndo, setUndoWaitMs } from "@/components/admin/adminUndo";
 
 const DESK = {
   proposals: [
-    { id: "op-p3", name: "Cy Late", confirmedAt: "2026-11-25T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "received", who: "Ops", next: "Send the applicant a first reply." } },
+    { id: "op-p3", name: "Cy Late", confirmedAt: "2026-11-25T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "review", who: "Ops", next: "Send the applicant a first reply.", primary: "first_reply", waits: "team" } },
     { id: "op-p1", name: "Ana Early", confirmedAt: "2026-11-18T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward" }, { roleId: "r-com", name: "Community Steward" }], stage: { key: "review", who: "Community", next: "Talk with them, then write it up." } },
     { id: "op-p2", name: "Ben Middle", confirmedAt: "2026-11-20T12:00:00Z", roles: [{ roleId: "r-com", name: "Community Steward" }], stage: { key: "review", who: "Ops", next: "Add your scorecard." } },
-    { id: "op-p4", name: "Tess Talk", confirmedAt: "2026-11-22T12:00:00Z", roles: [], kind: "conversation", stage: { key: "received", who: "Ops", next: "Read it and reply." } },
+    { id: "op-p4", name: "Tess Talk", confirmedAt: "2026-11-22T12:00:00Z", roles: [], kind: "conversation", stage: { key: "review", who: "Ops", next: "Read it and reply." } },
     { id: "op-p5", name: "Dee Agree", confirmedAt: "2026-11-10T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "agreement", who: "the circle", next: "The circle consents." } },
   ],
 };
@@ -37,7 +37,7 @@ const MEMBERS = {
     { id: "sa-m2", status: "adopted", statusWords: "Adopted", candidate: { id: "u2", name: "Dot Done" }, seats: [{ id: "r-com", name: "Community Steward" }], createdAt: "2026-11-10T12:00:00Z" },
   ],
 };
-const WALK = (primary: string, you: Record<string, boolean>) => ({ walkthrough: { track: { now: "received", primary, who: "Ops", next: "Send the applicant a first reply." }, you, roleNames: { anchorCircle: "Stewards", finalCall: "Visionary" } } });
+const WALK = (primary: string, you: Record<string, boolean>) => ({ walkthrough: { track: { now: "review", primary, who: "Ops", next: "Send the applicant a first reply." }, you, roleNames: { anchorCircle: "Stewards", finalCall: "Visionary" } } });
 const PROPOSAL = { proposal: { proposer: "Cy", roles: [{ name: "Operations Steward" }], you: { mayAdopt: true, mayDecline: true, mayReview: true } } };
 /** One row of the reader's next steps (server/lib/applicantOnboarding.ts `nextStepsFor`): due now, or `waiting: []` when somebody else moves first. */
 const STEP = (ref: string, waiting: string[], more: Record<string, unknown> = {}) => ({ ref, firstName: ref, roles: [], stage: "review", acts: [], waiting, waits: "team", turn: null, scoreRole: null, ...more });
@@ -58,7 +58,7 @@ beforeEach(() => {
     "/api/admin/open-proposals": () => json(DESK),
     // The reader is a founder: they may accept every proposal, so waiting-on-me lists them all. Only Cy's is due from them.
     "/api/governance/waiting-on-me": () => json({ openProposals: DESK.proposals.map((p) => ({ id: p.id })), applications: [] }),
-    "/api/governance/applications/next-steps": () => json({ rows: [STEP("op-p3", ["first_reply"], { stage: "received", acts: ["first_reply"] }), STEP("op-p1", [], { acts: ["score"], waits: "applicant", turn: "books" })] }),
+    "/api/governance/applications/next-steps": () => json({ rows: [STEP("op-p3", ["first_reply"], { acts: ["first_reply"] }), STEP("op-p1", [], { acts: ["score"], waits: "applicant", turn: "books" })] }),
     "/api/governance/role-applications": () => json(MEMBERS),
     "/api/governance/applications/op-p3/walkthrough": () => json(WALK("first_reply", { mayFirstReply: true })),
     "/api/governance/open-proposals/op-p3": () => json(PROPOSAL),
@@ -97,7 +97,7 @@ const model = () => comingInOf(DESK.proposals as DeskApplication[], new Set(["op
 describe("How roles are going, on the board", () => {
   const CIRCLED = {
     proposals: [
-      { id: "op-c1", name: "Cy Ops", confirmedAt: "2026-11-25T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward (Stewards)", circle: "Stewards", circleId: "c-stw" }], stage: { key: "received", who: "Ops", next: "Reply." } },
+      { id: "op-c1", name: "Cy Ops", confirmedAt: "2026-11-25T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward (Stewards)", circle: "Stewards", circleId: "c-stw" }], stage: { key: "review", who: "Ops", next: "Reply." } },
       { id: "op-c2", name: "Gil Garden", confirmedAt: "2026-11-20T12:00:00Z", roles: [{ roleId: "r-gdn", name: "Garden Keeper (Land)", circle: "Land", circleId: "c-land" }], stage: { key: "review", who: "Ops", next: "Review." } },
     ],
   };
@@ -165,9 +165,13 @@ describe("How roles are going, on the board", () => {
     await screen.findByTestId("measures-circles");
   });
 
-  it("is the Roles tab's alone: another tab shows no panel", async () => {
+  it("is the Roles tab's alone, and stands with the roles: the kanban starts with its columns, and another tab shows no panel", async () => {
     const { container } = render(<Board token="t" progressOpen />);
     await screen.findByText("Cy Ops");
+    expect(container.querySelector("[data-gate-progress]")).toBeTruthy();
+    kanban(container);
+    expect(container.querySelector("[data-gate-progress]")).toBeNull();
+    fireEvent.click(container.querySelector('[data-gate-board-view="ranked"]') as HTMLElement);
     expect(container.querySelector("[data-gate-progress]")).toBeTruthy();
     fireEvent.click(container.querySelector('[data-gate-tab="ventures"]') as HTMLElement);
     expect(container.querySelector("[data-gate-progress]")).toBeNull();
@@ -254,10 +258,9 @@ describe("the one board's tabs and the Roles tab's sections (the lead, 30 Nov 20
     const face = card("Operations Steward", "op-p3").querySelector('.gate-card-head [data-kit-face="initials"]');
     expect(face?.textContent).toBe("CL");
     expect(face?.getAttribute("aria-hidden")).toBe("true");
-    // The control: on the kanban, out of any role's section, the card names every role it applies for, each once as a
-    // chip (the lead, 11 Dec 2026: the compact column card).
+    // The control: on the kanban, out of any role's section, the card names every role it applies for.
     fireEvent.click(container.querySelector('[data-gate-board-view="kanban"]')!);
-    expect(Array.from(container.querySelectorAll('[data-gate-board] [data-gate-card="op-p1"] [data-gate-card-roles] [data-gate-role-chip]')).map((x) => x.textContent)).toEqual(["Operations Steward", "Community Steward"]);
+    expect(container.querySelector('[data-gate-board] [data-gate-card="op-p1"] [data-gate-card-roles]')?.textContent).toBe("Operations Steward, Community Steward");
   });
 });
 
@@ -314,16 +317,27 @@ describe("Kanban on a phone (the lead, 30 Nov 2026)", () => {
     await screen.findByText("Cy Late");
     kanban(container);
     const chips = Array.from(container.querySelectorAll("[data-gate-step-chip]"));
-    expect(chips.map((c) => c.getAttribute("data-gate-step-chip"))).toEqual(["received", "review", "references", "final_interview", "agreement", "start"]);
+    // Never Received: whoever has arrived stands in our review, so that column could hold nobody (23 Dec 2026).
+    expect(chips.map((c) => c.getAttribute("data-gate-step-chip"))).toEqual(["review", "references", "final_interview", "agreement", "start"]);
     expect(chips[0].getAttribute("aria-pressed")).toBe("true");
-    expect(chips[1].textContent).toContain("2");
+    expect(chips[0].textContent).toContain("4");
     const shown = () => Array.from(container.querySelectorAll("[data-gate-col][data-phone-shown]")).map((c) => c.getAttribute("data-gate-col"));
-    expect(shown()).toEqual(["received"]);
-    fireEvent.click(chips[4]);
+    expect(shown()).toEqual(["review"]);
+    fireEvent.click(chips[3]);
     expect(shown()).toEqual(["agreement"]);
-    expect(chips[4].getAttribute("aria-pressed")).toBe("true");
+    expect(chips[3].getAttribute("aria-pressed")).toBe("true");
     // Every column is still drawn: a wider screen hides the chips and shows them all (gate.css).
-    expect(container.querySelectorAll("[data-gate-col]")).toHaveLength(6);
+    expect(container.querySelectorAll("[data-gate-col]")).toHaveLength(5);
+  });
+
+  it("starts on the first step with anybody in it, never on an empty column", async () => {
+    answers["/api/admin/open-proposals"] = () => json({ proposals: DESK.proposals.filter((p) => p.id === "op-p5") });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Dee Agree");
+    kanban(container);
+    expect(Array.from(container.querySelectorAll("[data-gate-col][data-phone-shown]")).map((c) => c.getAttribute("data-gate-col"))).toEqual(["agreement"]);
+    // The empty ones are marked, so a wide screen folds each to its name.
+    expect(Array.from(container.querySelectorAll("[data-gate-col][data-empty]")).map((c) => c.getAttribute("data-gate-col"))).toEqual(["review", "references", "final_interview", "start"]);
   });
 });
 
@@ -441,7 +455,8 @@ describe("tabOf", () => {
     expect(ventures.total).toBe(1);
     expect(ventures.members).toEqual([]);
     expect(ventures.roles).toEqual(["Bakery"]);
-    expect(ventures.columns.find((c) => c.stage === "received")!.cards.map((c) => c.name)).toEqual(["Vee Venture"]);
+    // An older answer that still calls it received: it stands in our review, never nowhere.
+    expect(ventures.columns.find((c) => c.stage === "review")!.cards.map((c) => c.name)).toEqual(["Vee Venture"]);
   });
 });
 
@@ -457,10 +472,9 @@ describe("boardOf", () => {
   it("puts every application once in the column of its step, each column in arrival order", () => {
     const b = boardOf(model());
     const col = (s: string) => b.columns.find((c) => c.stage === s)!.cards.map((c) => c.name);
-    expect(b.columns.map((c) => c.stage)).toEqual(["received", "review", "references", "final_interview", "agreement", "start"]);
-    expect(col("received")).toEqual(["Tess Talk", "Cy Late"]);
-    // Ana applied for two roles and stands in two bands on Coming in: on the board she is one card.
-    expect(col("review")).toEqual(["Ana Early", "Ben Middle"]);
+    expect(b.columns.map((c) => c.stage)).toEqual(["review", "references", "final_interview", "agreement", "start"]);
+    // Ana applied for two roles and stands in two bands on Coming in: on the board they are one card.
+    expect(col("review")).toEqual(["Ana Early", "Ben Middle", "Tess Talk", "Cy Late"]);
     expect(col("agreement")).toEqual(["Dee Agree"]);
   });
 
@@ -480,11 +494,11 @@ describe("boardOf", () => {
   });
 
   it("lets a card drop only on the very next step, never on Start, and never a member's card", () => {
-    expect(nextStage("received")).toBe("review");
+    expect(nextStage("review")).toBe("references");
     expect(nextStage("start")).toBeNull();
-    expect(mayDropOn({ kind: "outside", stage: "received" }, "review")).toBe(true);
-    expect(mayDropOn({ kind: "outside", stage: "received" }, "references")).toBe(false);
-    expect(mayDropOn({ kind: "outside", stage: "review" }, "received")).toBe(false);
+    expect(mayDropOn({ kind: "outside", stage: "review" }, "references")).toBe(true);
+    expect(mayDropOn({ kind: "outside", stage: "review" }, "final_interview")).toBe(false);
+    expect(mayDropOn({ kind: "outside", stage: "references" }, "review")).toBe(false);
     expect(mayDropOn({ kind: "outside", stage: "agreement" }, "start")).toBe(false);
   });
 });
@@ -495,6 +509,9 @@ describe("a move is the path's own act", () => {
     expect(actRequest(by("first_reply"), "op-p3")).toEqual({ path: "/api/governance/applications/op-p3/first-reply", body: {} });
     expect(actRequest(by("shortlist"), "op-p3")).toEqual({ path: "/api/governance/applications/op-p3/shortlist", body: { answer: "yes" } });
     expect(actRequest(by("invite"), "op-p3")).toEqual({ path: "/api/governance/open-proposals/op-p3/invite", body: {} });
+    // Who talks with them first, and a note: only what was changed or written goes.
+    expect(actRequest(by("invite"), "op-p3", { order: ["r-com", "r-ops"], note: "Bring a photo of the garden." })).toEqual({ path: "/api/governance/open-proposals/op-p3/invite", body: { order: ["r-com", "r-ops"], note: "Bring a photo of the garden." } });
+    expect(actRequest(by("invite"), "op-p3", { order: null, note: "" }).body).toEqual({});
   });
 
   it("never makes a move of an act that lets someone in or cannot be undone", () => {
@@ -512,12 +529,12 @@ describe("the board", () => {
     expect(container.querySelector("[data-gate-total]")?.getAttribute("data-gate-total")).toBe("6");
     expect(container.querySelector("[data-gate-total]")?.textContent).toBe("6 in all");
     const count = (s: string) => container.querySelector(`[data-gate-col="${s}"] [data-gate-col-count]`)?.textContent;
-    expect(count("received")).toBe("2");
-    expect(count("review")).toBe("2");
+    expect(count("review")).toBe("4");
+    expect(count("agreement")).toBe("1");
     expect(count("start")).toBe("0");
     // A column is in arrival order on the page too.
-    const names = Array.from(container.querySelectorAll('[data-gate-col="received"] .gate-card-name')).map((n) => n.textContent);
-    expect(names).toEqual(["Tess Talk", "Cy Late"]);
+    const names = Array.from(container.querySelectorAll('[data-gate-col="review"] .gate-card-name')).map((n) => n.textContent);
+    expect(names).toEqual(["Ana Early", "Ben Middle", "Tess Talk", "Cy Late"]);
   });
 
   it("gives an agent account (refused by the desk) Coming in's page in the one place, with no board and no total", async () => {
@@ -539,24 +556,28 @@ describe("the board", () => {
     await screen.findByText("Cy Late");
     kanban(container);
     const card = container.querySelector('[data-gate-card="op-p3"]') as HTMLElement;
-    const review = container.querySelector('[data-gate-col="review"]') as HTMLElement;
+    const next = container.querySelector('[data-gate-col="references"]') as HTMLElement;
     fireEvent.dragStart(card, { dataTransfer: { setData: () => {} } });
-    fireEvent.dragOver(review);
-    fireEvent.drop(review);
+    fireEvent.dragOver(next);
+    fireEvent.drop(next);
     const panel = await waitFor(() => {
       const p = container.querySelector('[data-gate-move-panel="confirm"]');
       expect(p).toBeTruthy();
       return p as HTMLElement;
     });
-    // The drop said what it does and who is told, and sent nothing.
-    expect(panel.textContent).toContain("Move Cy to Our review?");
+    // The drop said what it does and who is told, and sent nothing. The first reply leaves the card where it stands, so it is
+    // asked by its own name, never as a move to the next step (23 Dec 2026).
+    expect(panel.textContent).toContain("Send Cy the first reply?");
+    expect(panel.textContent).not.toContain("References and proposal?");
     expect(posts).toEqual([]);
     // Keep: still nothing sent.
     fireEvent.click(within(panel).getByRole("button", { name: "Keep Cy here" }));
     expect(container.querySelector("[data-gate-move-panel]")).toBeNull();
     expect(posts).toEqual([]);
     // Again by the card's own menu, and this time confirm.
-    fireEvent.click(container.querySelector('[data-gate-card="op-p3"] [data-gate-move-to="review"]') as HTMLElement);
+    const entry = container.querySelector('[data-gate-card="op-p3"] [data-gate-move-to="references"]') as HTMLElement;
+    expect(entry.textContent).toBe("Send the first reply");
+    fireEvent.click(entry);
     const again = await waitFor(() => {
       const p = container.querySelector('[data-gate-move-panel="confirm"]');
       expect(p).toBeTruthy();
@@ -564,7 +585,7 @@ describe("the board", () => {
     });
     expect(posts).toEqual([]);
     await act(async () => {
-      fireEvent.click(within(again).getByRole("button", { name: "Move Cy on and send the letter" }));
+      fireEvent.click(within(again).getByRole("button", { name: "Send the first reply" }));
     });
     await waitFor(() => expect(posts).toEqual([{ url: "/api/governance/applications/op-p3/first-reply", body: {} }]));
     await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toContain("Done. Cy has been told by email"));
@@ -596,7 +617,7 @@ describe("the board", () => {
   // ── QA P4-3: the line after a move says the route's answer, never the act's promise ──
 
   const confirmFirstReply = async (container: HTMLElement) => {
-    fireEvent.click(container.querySelector('[data-gate-card="op-p3"] [data-gate-move-to="review"]') as HTMLElement);
+    fireEvent.click(container.querySelector('[data-gate-card="op-p3"] [data-gate-move-to="references"]') as HTMLElement);
     return waitFor(() => {
       const p = container.querySelector('[data-gate-move-panel="confirm"]');
       expect(p).toBeTruthy();
@@ -610,7 +631,7 @@ describe("the board", () => {
     await screen.findByText("Cy Late");
     const panel = await confirmFirstReply(container);
     await act(async () => {
-      fireEvent.click(within(panel).getByRole("button", { name: "Move Cy on and send the letter" }));
+      fireEvent.click(within(panel).getByRole("button", { name: "Send the first reply" }));
     });
     await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. No email went to Cy: this village's email is not connected yet, so tell them yourself."));
     expect(container.querySelector("[data-gate-live]")?.textContent).not.toContain("told by email");
@@ -622,7 +643,7 @@ describe("the board", () => {
     await screen.findByText("Cy Late");
     const panel = await confirmFirstReply(container);
     await act(async () => {
-      fireEvent.click(within(panel).getByRole("button", { name: "Move Cy on and send the letter" }));
+      fireEvent.click(within(panel).getByRole("button", { name: "Send the first reply" }));
     });
     await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Whether a letter went to Cy could not be read here."));
   });
@@ -635,7 +656,8 @@ describe("the board", () => {
     expect(panel.textContent).toContain("Cy: no email can go, because this village's email is not connected. Tell them yourself.");
     expect(panel.textContent).not.toContain("by email: “");
     expect(panel.textContent).not.toContain("send the letter");
-    expect(within(panel).getByRole("button", { name: "Move Cy on" })).toBeTruthy();
+    expect(within(panel).queryByRole("button", { name: "Send the first reply" })).toBeNull();
+    expect(within(panel).getByRole("button", { name: "Mark the first reply done" })).toBeTruthy();
     expect(posts).toEqual([]);
   });
 
@@ -643,7 +665,7 @@ describe("the board", () => {
     answers["/api/governance/applications/op-p3/walkthrough"] = () => json(WALK("first_reply", { mayFirstReply: false }));
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    fireEvent.click(container.querySelector('[data-gate-card="op-p3"] [data-gate-move-to="review"]') as HTMLElement);
+    fireEvent.click(container.querySelector('[data-gate-card="op-p3"] [data-gate-move-to="references"]') as HTMLElement);
     await waitFor(() => expect(container.querySelector('[data-gate-move-panel="not-yours"]')).toBeTruthy());
     expect(container.querySelector("[data-gate-confirm]")).toBeNull();
     expect(posts).toEqual([]);
@@ -653,7 +675,7 @@ describe("the board", () => {
     answers["/api/governance/applications/op-p3/walkthrough"] = () => json(WALK("conversation", { mayFirstReply: true }));
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    fireEvent.click(container.querySelector('[data-gate-card="op-p3"] [data-gate-move-to="review"]') as HTMLElement);
+    fireEvent.click(container.querySelector('[data-gate-card="op-p3"] [data-gate-move-to="references"]') as HTMLElement);
     await waitFor(() => expect(container.querySelector('[data-gate-move-panel="not-a-press"]')).toBeTruthy());
     expect(posts).toEqual([]);
   });
@@ -663,7 +685,7 @@ describe("the board", () => {
     await screen.findByText("Dee Agree");
     const dee = container.querySelector('[data-gate-card="op-p5"]') as HTMLElement;
     expect(dee.getAttribute("draggable")).toBe("false");
-    expect(dee.querySelector("[data-gate-move]")).toBeNull();
+    expect(dee.querySelector('[data-gate-menu="move"]')).toBeNull();
     expect(within(dee).getByRole("link", { name: "Open Dee's proposal" })).toBeTruthy();
   });
 });
@@ -683,11 +705,9 @@ describe("people's votes, comments and the step's tag", () => {
     expect(sectionNames(container, "")).toEqual(["Tess Talk"]);
     kanban(container);
     expect(container.querySelector("[data-gate-ranked]")).toBeNull();
-    const col = Array.from(container.querySelectorAll('[data-gate-col="received"] .gate-card-name')).map((n) => n.textContent);
-    // Cy has two votes and Tess none, so Cy stands first although Tess arrived earlier.
-    expect(col).toEqual(["Cy Late", "Tess Talk"]);
     const review = Array.from(container.querySelectorAll('[data-gate-col="review"] .gate-card-name')).map((n) => n.textContent);
-    expect(review).toEqual(["Ben Middle", "Ana Early"]);
+    // Cy has two votes and Ben one, so they stand first although Ana and Tess arrived earlier.
+    expect(review).toEqual(["Cy Late", "Ben Middle", "Ana Early", "Tess Talk"]);
   });
 
   it("with no votes at all, the ranked view is arrival order", async () => {
@@ -788,47 +808,51 @@ describe("people's votes, comments and the step's tag", () => {
     expect(card.querySelector(".gate-card-head [data-gate-door]")?.getAttribute("aria-label")).toBe("Open Cy's proposal");
   });
 
-  it("the board's explanation is open on the first read and folded after it, in this browser only", async () => {
-    window.localStorage.removeItem("gate-board-explained");
+  it("'How the board works' is closed on every screen until pressed, and stays as the reader left it, on this device (the coordinator, 23 Dec 2026)", async () => {
+    window.localStorage.removeItem("gate-board-how");
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const how = () => screen.getByRole("button", { name: "How the board works" });
+    const explained = (c: HTMLElement) => c.querySelector("[data-gate-explain]");
     const first = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    const box = first.container.querySelector("[data-gate-explain]") as HTMLDetailsElement;
-    expect(box.open).toBe(true);
-    await act(async () => {
-      box.open = false;
-      fireEvent(box, new Event("toggle"));
-    });
+    expect(how().getAttribute("aria-expanded")).toBe("false");
+    expect(explained(first.container)).toBeNull();
+    fireEvent.click(how());
+    expect(how().getAttribute("aria-expanded")).toBe("true");
+    expect(explained(first.container)).toBeTruthy();
     first.unmount();
+    // Left open: open again. Closed: closed again.
     const again = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    expect((again.container.querySelector("[data-gate-explain]") as HTMLDetailsElement).open).toBe(false);
-    window.localStorage.removeItem("gate-board-explained");
+    expect(explained(again.container)).toBeTruthy();
+    fireEvent.click(how());
+    again.unmount();
+    const last = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(explained(last.container)).toBeNull();
+    window.localStorage.removeItem("gate-board-how");
   });
 
-  it("on a phone the explanation starts folded even on a first read, and folding nothing marks it read (the admin phone pass)", async () => {
-    window.localStorage.removeItem("gate-board-explained");
-    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
-    const asked: string[] = [];
-    vi.stubGlobal("matchMedia", (query: string) => {
-      asked.push(query);
-      return { matches: query === "(max-width: 639px)", media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false };
-    });
-    const phone = render(<Board token="t" />);
+  it("ONE ROW OF TOOLS: My next steps, How the board works, then the download in a small menu, drawn only for whoever may have the file", async () => {
+    answers["/api/admin/applicants-export/roles"] = () => json({ roles: [{ id: "r-ops", name: "Operations Steward" }] });
+    const first = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    expect((phone.container.querySelector("[data-gate-explain]") as HTMLDetailsElement).open).toBe(false);
-    expect(asked).toContain("(max-width: 639px)");
-    expect(window.localStorage.getItem("gate-board-explained")).toBeNull();
-    phone.unmount();
-    // The control: a wide screen on a first read still opens it, as before.
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false }));
-    const wide = render(<Board token="t" />);
+    const tools = first.container.querySelector("[data-gate-tools]") as HTMLElement;
+    await waitFor(() => expect(tools.querySelector('[data-gate-menu="download"]')).toBeTruthy());
+    expect(Array.from(tools.children).map((x) => (x.matches("details") ? x.querySelector("summary")?.getAttribute("aria-label") : x.textContent))).toEqual(["My next steps", "How the board works", "Download applicants"]);
+    expect((tools.querySelector('[data-gate-menu="download"]') as HTMLDetailsElement).open).toBe(false);
+    expect(tools.querySelector('[data-gate-menu="download"] [data-gate-applicants-csv]')).toBeTruthy();
+    first.unmount();
+    // Refused the file: no menu, and the row ends with the two everybody has.
+    delete answers["/api/admin/applicants-export/roles"];
+    const refused = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    expect((wide.container.querySelector("[data-gate-explain]") as HTMLDetailsElement).open).toBe(true);
+    expect(refused.container.querySelector("[data-gate-tools] details")).toBeNull();
+    expect(refused.container.querySelector("[data-gate-tools]")?.children).toHaveLength(2);
   });
 
   it("FILTERS A PERSON CHOOSES (the lead, 30 Nov 2026): all off to start; a filter only hides, keeps the votes' order, says how many, and clears", async () => {
-    // Ana and Ben stand at Our review; Ben is voted higher, so he comes first.
+    // Ana and Ben stand at Our review; Ben is voted higher, so Ben comes first.
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p2": { rank: 2, mine: "up", comments: 1 }, "op-p1": { rank: 1, mine: "none", comments: 0 } } });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
@@ -839,9 +863,11 @@ describe("people's votes, comments and the step's tag", () => {
     expect((container.querySelector("[data-gate-filters]") as HTMLDetailsElement).open).toBe(false);
     expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
     fireEvent.change(container.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
-    expect(new Set(order())).toEqual(new Set(["op-p2", "op-p1"]));
+    expect(new Set(order())).toEqual(new Set(["op-p1", "op-p2", "op-p3", "op-p4"]));
     expect(sectionNames(container, "Community Steward")).toEqual(["Ben Middle", "Ana Early"]);
-    expect(container.querySelector("[data-gate-filters-shown]")?.textContent).toContain("Showing 2 of 6 cards");
+    expect(container.querySelector("[data-gate-filters-shown]")?.textContent).toContain("Showing 4 of 6 cards");
+    // The choices are the kanban's own columns: never Received, where nobody stands.
+    expect(Array.from(container.querySelectorAll("[data-gate-filter-step] option")).map((o) => (o as HTMLOptionElement).value)).toEqual(["", "review", "references", "final_interview", "agreement", "start"]);
     expect(container.querySelector("[data-gate-filters-shown]")?.textContent).toContain("The order is still people's votes.");
     // Two filters together: only Ben has a comment.
     fireEvent.click(container.querySelector("[data-gate-filter-comments]")!);
@@ -933,7 +959,9 @@ describe("people's votes, comments and the step's tag", () => {
   it("says plainly that people's votes order the cards and no software scores anyone", async () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
+    fireEvent.click(container.querySelector("[data-gate-how]") as HTMLElement);
     const lede = container.querySelector(".gate-lede")?.textContent ?? "";
+    fireEvent.click(container.querySelector("[data-gate-how]") as HTMLElement);
     expect(lede).toContain("Cards are ordered by people's votes");
     expect(lede).toContain("No software scores, ranks or votes on anyone.");
     expect(lede).not.toContain("in the order they arrived. Drag");
@@ -980,23 +1008,76 @@ describe("the waiting filter (U12): a filter only, never an order", () => {
   });
 });
 
-describe("OPEN THE NEXT (the lead, 30 Nov 2026)", () => {
-  it("opens the proposal that has waited longest on this reader, and is not drawn when nothing waits on them", async () => {
+/*
+ * THE PEOPLE FIRST (23 Dec 2026, in place of the lead's "Open the next" of 30 Nov 2026). On a founder's desktop with four
+ * people in the Gate not one of them was on the screen: the page opened on counts, tools and a grid of roles.
+ */
+describe("the people first, under the title", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
-    // op-p5 arrived before op-p3; both wait on this reader.
+  });
+  const first = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>("[data-gate-first]"));
+  const refs = (c: HTMLElement) => first(c).map((a) => a.getAttribute("data-gate-first"));
+
+  it("whoever waits on this reader stands there, the oldest first, each one press from where it is done", async () => {
+    // Dee arrived before Cy; both wait on this reader.
     answers["/api/governance/applications/next-steps"] = () => json({ rows: [STEP("op-p3", ["first_reply"]), STEP("op-p5", ["decide"])] });
-    const first = render(<Board token="t" />);
-    await screen.findByText("Cy Late");
-    const next = first.container.querySelector("[data-gate-open-next]")!;
-    expect(next.getAttribute("data-gate-open-next")).toBe("op-p5");
-    expect(next.querySelector("a")?.textContent).toBe("Open the next: Dee's proposal, the oldest one waiting on you");
-    expect(next.querySelector("a")?.getAttribute("href")).toContain("id=op-p5");
-    first.unmount();
-    // Dee's is on the reader's list still, for once somebody else has moved: nothing to open now.
+    const asked: Array<[string, unknown]> = [];
+    const { container } = render(<Board token="t" onOpenView={(view, params) => asked.push([view, params])} />);
+    await waitFor(() => expect(refs(container)).toEqual(["op-p5", "op-p3"]));
+    const list = container.querySelector("[data-gate-first-up]") as HTMLElement;
+    expect(list.getAttribute("data-gate-first-up")).toBe("yours");
+    expect(list.getAttribute("aria-label")).toBe("Waiting on you");
+    // Before the tabs, the list's own tools and every role card.
+    for (const later of ["[data-gate-tab]", "[data-gate-board-view]", "[data-gate-chips]", "[data-gate-role-grid]"]) expect(list.compareDocumentPosition(container.querySelector(later)!) & Node.DOCUMENT_POSITION_FOLLOWING, later).toBeTruthy();
+    const [dee] = first(container);
+    expect(dee.textContent).toContain("Dee Agree");
+    expect(dee.textContent).toContain("Operations Steward");
+    expect(dee.textContent).toContain("Next: you, accept or decline");
+    expect(dee.getAttribute("href")).toMatch(/id=op-p5#op-decide-panel$/);
+    fireEvent.click(dee);
+    expect(asked).toEqual([["application", { id: "op-p5" }]]);
+    // The address names the act too, which is what the page lands on.
+    expect(window.location.hash).toBe("#op-decide-panel");
+  });
+
+  it("with nothing due, the first three by people's votes and who moves next on each, and nobody is called theirs", async () => {
+    // Dee's is on the reader's list still, for once somebody else has moved: nothing is due now.
     answers["/api/governance/applications/next-steps"] = () => json({ rows: [STEP("op-p5", [], { acts: ["decide"], waits: "circle" })] });
-    const none = render(<Board token="t" />);
-    await screen.findByText("Cy Late");
-    expect(none.container.querySelector("[data-gate-open-next]")).toBeNull();
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p2": { rank: 2, mine: "none", comments: 0 } } });
+    const { container } = render(<Board token="t" />);
+    await waitFor(() => expect(refs(container)).toEqual(["op-p2", "op-p5", "op-p1"]));
+    expect(container.querySelector("[data-gate-first-up]")?.getAttribute("data-gate-first-up")).toBe("others");
+    for (const a of first(container)) {
+      expect(a.textContent).toContain("Next: ");
+      expect(a.textContent).not.toContain("you");
+      expect(a.hasAttribute("data-yours")).toBe(false);
+      expect(a.getAttribute("href")).not.toContain("#");
+    }
+  });
+
+  it("holds the same people whatever is chosen under them, and leaves only for one role's own page", async () => {
+    const { container } = render(<Board token="t" />);
+    await waitFor(() => expect(refs(container)).toEqual(["op-p3"]));
+    kanban(container);
+    expect(refs(container)).toEqual(["op-p3"]);
+    fireEvent.click(container.querySelector('[data-gate-tab="ventures"]') as HTMLElement);
+    expect(refs(container)).toEqual(["op-p3"]);
+    fireEvent.click(container.querySelector('[data-gate-tab="roles"]') as HTMLElement);
+    fireEvent.change(container.querySelector("[data-gate-filter-step]")!, { target: { value: "agreement" } });
+    expect(refs(container)).toEqual(["op-p3"]);
+    fireEvent.click(container.querySelector('[data-gate-role-card="Operations Steward"] [data-gate-role-open]') as HTMLElement);
+    await waitFor(() => expect(container.querySelector("[data-gate-role-opened]")).toBeTruthy());
+    expect(refs(container)).toEqual([]);
+  });
+
+  it("draws nothing when nobody proposes", async () => {
+    answers["/api/admin/open-proposals"] = () => json({ proposals: [] });
+    answers["/api/governance/role-applications"] = () => json({ applications: [] });
+    const { container } = render(<Board token="t" />);
+    await waitFor(() => expect(container.querySelector("[data-gate-tab-empty]")).toBeTruthy());
+    expect(container.querySelector("[data-gate-first-up]")).toBeNull();
   });
 });
 
@@ -1025,7 +1106,7 @@ describe("your move, for somebody who may accept every proposal", () => {
   const line = (c: HTMLElement, ref: string) => card(c, ref).querySelector("[data-gate-banner]")?.textContent ?? "";
   const yours = (c: HTMLElement) => Array.from(c.querySelectorAll("[data-gate-ranked] [data-gate-card][data-yours]")).map((e) => e.getAttribute("data-gate-card"));
 
-  it("only the one due now is theirs: in the count, in its role, on its card, and behind Open the next", async () => {
+  it("only the one due now is theirs: in the count, in its role, on its card, and first on the page", async () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     expect(container.querySelector("[data-gate-count-line]")?.textContent).toBe("4 in review · 1 your move");
@@ -1034,7 +1115,26 @@ describe("your move, for somebody who may accept every proposal", () => {
     expect(line(container, "op-c")).toContain("Next: you, read the application");
     expect(card(container, "op-c").querySelector("[data-gate-your-step]")?.getAttribute("data-gate-your-step")).toBe("review");
     // Dee's arrived first and may be decided by this reader once the circle has read it: not theirs to open now.
-    expect(container.querySelector("[data-gate-open-next]")?.getAttribute("data-gate-open-next")).toBe("op-c");
+    cleanup();
+    window.history.replaceState(null, "", "/");
+    const landing = render(<Board token="t" />).container;
+    await waitFor(() => expect(Array.from(landing.querySelectorAll("[data-gate-first]")).map((a) => a.getAttribute("data-gate-first"))).toEqual(["op-c"]));
+  });
+
+  it("what is due is a door in the card's own line, to where it is done, and more than one is counted", async () => {
+    answers["/api/governance/applications/next-steps"] = () => json({ rows: [STEP("op-c", ["review"], { acts: ["review"] }), STEP("op-b", ["score", "shortlist"], { acts: ["score", "shortlist"] })] });
+    const asked: Array<[string, unknown]> = [];
+    const { container } = render(<Board token="t" onOpenView={(view, params) => asked.push([view, params])} />);
+    await screen.findByText("Cy Late");
+    const step = card(container, "op-c").querySelector("[data-gate-your-step]") as HTMLAnchorElement;
+    expect(step.tagName).toBe("A");
+    expect(step.textContent).toBe("Next: you, read the application");
+    expect(step.getAttribute("href")).toMatch(/id=op-c#walk-act$/);
+    fireEvent.click(step);
+    // Once: the card's own blank-space door does not open it a second time.
+    expect(asked).toEqual([["application", { id: "op-c" }]]);
+    expect(line(container, "op-c")).not.toContain("more");
+    expect(line(container, "op-b")).toMatch(/Next: you, write up the conversation.* · and 1 more/);
   });
 
   it("a card that waits on somebody else names them, and never the reader", async () => {
@@ -1066,7 +1166,6 @@ describe("your move, for somebody who may accept every proposal", () => {
     expect(container.querySelector("[data-gate-steps-failed]")?.textContent).toContain("What waits on you did not load");
     expect(container.querySelector("[data-gate-count-line]")?.textContent).toBe("4 in review");
     expect(yours(container)).toEqual([]);
-    expect(container.querySelector("[data-gate-open-next]")).toBeNull();
     answers["/api/governance/applications/next-steps"] = DUE;
     fireEvent.click(within(container.querySelector("[data-gate-steps-failed]") as HTMLElement).getByText("Try again"));
     await waitFor(() => expect(yours(container)).toEqual(["op-c"]));
@@ -1688,10 +1787,12 @@ describe("a vote is for one role application (the lead, 8 Dec 2026, 2.2)", () =>
     await screen.findAllByText("Ana Early");
     kanban(container);
     const ana = container.querySelector('[data-gate-board] [data-gate-card="op-p1"]') as HTMLElement;
+    fireEvent.click(ana.querySelector("[data-gate-more]") as HTMLElement);
     expect(Array.from(ana.querySelectorAll("[data-gate-vote-role]")).map((r) => r.getAttribute("data-gate-vote-role"))).toEqual(["r-ops", "r-com"]);
     expect(Array.from(ana.querySelectorAll("[data-gate-vote-for]")).map((r) => r.textContent)).toEqual(["Operations Steward", "Community Steward"]);
     // A card naming one role has its one row, unnamed.
     const cy = container.querySelector('[data-gate-board] [data-gate-card="op-p3"]') as HTMLElement;
+    fireEvent.click(cy.querySelector("[data-gate-more]") as HTMLElement);
     expect(cy.querySelectorAll("[data-gate-vote-role]")).toHaveLength(1);
     expect(cy.querySelector("[data-gate-vote-for]")).toBeNull();
   });
@@ -1934,7 +2035,7 @@ describe("the status line, the decision stamps and Remove", () => {
   const daysAgo = (n: number) => new Date(NOW - n * 86_400_000 - 3_600_000).toISOString();
   const STAGED = {
     proposals: [
-      { id: "op-p3", name: "Cy Late", confirmedAt: daysAgo(3), roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "received", who: "Ops", next: "Reply.", primary: "first_reply", waits: "team" } },
+      { id: "op-p3", name: "Cy Late", confirmedAt: daysAgo(3), roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "review", who: "Ops", next: "Reply.", primary: "first_reply", waits: "team" } },
       { id: "op-p1", name: "Ana Early", confirmedAt: daysAgo(20), roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "review", who: "Community", next: "Talk.", primary: "conversation", waits: "team" } },
       { id: "op-p2", name: "Ben Middle", confirmedAt: daysAgo(12), roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "references", who: "The applicant", next: "References.", primary: "wait_applicant", waits: "applicant" } },
       { id: "op-p5", name: "Dee Agree", confirmedAt: daysAgo(15), roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "agreement", who: "The Stewards", next: "Consent.", primary: "decide", waits: "circle" } },
@@ -1978,7 +2079,24 @@ describe("the status line, the decision stamps and Remove", () => {
     expect(banner(container, "op-p5").textContent).toContain("Sent to the circle · yesterday · Next: The Stewards, accept or decline");
     // Amber after a week waiting on the village, and the words say so.
     expect(banner(container, "op-p1").getAttribute("data-gate-banner")).toBe("late");
-    expect(banner(container, "op-p1").textContent).toContain("Waiting 9 days, more than 7");
+    expect(banner(container, "op-p1").querySelector("[data-gate-banner-late]")?.textContent).toBe("Waiting 9 days");
+  });
+
+  it("AMBER IS LATE ON WHAT WE PROMISED (RT-24): the days count from the review's opening, and before it the line says the day", async () => {
+    const review = (id: string, name: string, opens: string | null, waits: string) => ({ id, name, confirmedAt: daysAgo(30), roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "review", who: "Ops", next: "Read it.", primary: "review", waits, opens, talks: 2 } });
+    answers["/api/admin/open-proposals"] = () => json({ proposals: [review("op-r1", "Uma Unset", null, "team"), review("op-r2", "Rae Recent", daysAgo(2), "team"), review("op-r3", "Fay Future", new Date(NOW + 4 * 86_400_000).toISOString(), "day")] });
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Uma Unset");
+    // No day was named: a month since it arrived is late.
+    expect(banner(container, "op-r1").getAttribute("data-gate-banner")).toBe("late");
+    expect(banner(container, "op-r1").textContent).toContain("Waiting 30 days");
+    // The same arrival, but the review opened two days ago: not late.
+    expect(banner(container, "op-r2").getAttribute("data-gate-banner")).toBe("team");
+    // Not opened yet: nobody is late, and nobody is named as owing anything.
+    expect(banner(container, "op-r3").getAttribute("data-gate-banner")).toBe("day");
+    expect(banner(container, "op-r3").textContent).toMatch(/Review opens [A-Z][a-z]+ \d+$/);
+    expect(banner(container, "op-r3").textContent).not.toContain("Next:");
   });
 
   it("control: with no latest step served, a card reads as received on the day it arrived, and the tone follows the arrival", async () => {
@@ -2184,42 +2302,53 @@ describe("the kanban: compact cards, and dragging to any column", () => {
     return over;
   };
 
-  it("a column card is compact: face and name on one row as its door, roles once as short chips, the rest folded", async () => {
+  it("a column card is three short rows: face and name as its door, the role, what happens next; the rest is one press away", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: true, cards: { "op-k1": { rank: 3, mine: "up", up: 4, down: 1, comments: 2 } } });
     const c = await open();
     const sam = card(c, "op-k1");
     expect(sam.classList.contains("gate-card-compact")).toBe(true);
+    expect(Array.from(sam.children).map((x) => x.className)).toEqual(["gate-compact-head", "gate-compact-line", "gate-banner"]);
     const head = sam.querySelector(".gate-compact-head") as HTMLElement;
     expect(head.querySelector(".gate-face-mark")).toBeTruthy();
     expect(within(head).getByRole("link", { name: "Open Sam's proposal" }).textContent).toBe("Sam Larson");
-    // No big Open button in the column.
+    // Move to is a small menu beside the name, and there is no big Open button in a column.
+    expect(head.querySelector('[data-gate-menu="move"]')).toBeTruthy();
     expect(sam.querySelector(".gate-door")).toBeNull();
-    // The roles once, short, the circle in the title.
-    const chips = Array.from(sam.querySelectorAll("[data-gate-role-chip]"));
-    expect(chips.map((x) => x.textContent)).toEqual(["Legal Steward", "Land Steward"]);
-    expect(chips[0].getAttribute("title")).toBe("Legal Steward (Anchor Circle)");
-    // Once where the eye reads it: the per-role vote rows stand inside the folded "Votes and more".
-    const outsideFolds = sam.cloneNode(true) as HTMLElement;
-    outsideFolds.querySelectorAll("details").forEach((d) => d.remove());
-    expect((outsideFolds.textContent ?? "").match(/Legal Steward/g)).toHaveLength(1);
-    // What it does not say, folded into one marker (the desk sent no answers to the three questions).
-    expect(sam.querySelector("[data-gate-missing]")?.getAttribute("data-gate-missing")).toBe("3");
-    expect(sam.querySelector("[data-gate-missing] summary")?.textContent).toBe("3 missing");
-    expect((sam.querySelector("[data-gate-missing]") as HTMLDetailsElement).open).toBe(false);
-    // Votes and the rest are one press away, folded.
-    expect((sam.querySelector("[data-gate-more]") as HTMLDetailsElement).open).toBe(false);
-    expect(sam.querySelector("[data-gate-more] [data-gate-vote-role]")).toBeTruthy();
-    // The status line stands on the card.
-    expect(sam.querySelector("[data-gate-banner]")).toBeTruthy();
+    // The roles once, short, their circles in the title.
+    const roles = sam.querySelector("[data-gate-card-roles]") as HTMLElement;
+    expect(roles.textContent).toBe("Legal Steward, Land Steward");
+    expect(roles.getAttribute("title")).toBe("Legal Steward (Anchor Circle), Land Steward (Anchor Circle)");
+    expect(sam.textContent?.match(/Legal Steward/g)).toHaveLength(1);
+    // What happens next, without the latest step: the column says the stage, and the line's title keeps the step.
+    expect(sam.querySelector("[data-gate-banner]")?.textContent).toBe("Next: Ops, first replyWaiting " + sam.querySelector("[data-gate-banner-late]")?.getAttribute("data-gate-banner-late") + " days");
+    expect(sam.querySelector("[data-gate-banner]")?.getAttribute("title")).toMatch(/^Received · /);
+    // Votes and comments are small marks, and a button: they open everything else the card can do, and what is missing.
+    const marks = within(sam).getByRole("button", { name: "Votes, comments (2) and more for Sam" });
+    expect(marks.textContent?.replace(/\s+/g, " ").trim()).toBe("▲4 ▼1 2");
+    expect(marks.getAttribute("aria-expanded")).toBe("false");
+    expect(sam.querySelector("[data-gate-vote-role], [data-gate-missing], [data-gate-write]")).toBeNull();
+    fireEvent.click(marks);
+    expect(marks.getAttribute("aria-expanded")).toBe("true");
+    const more = sam.querySelector("[data-gate-more-open]") as HTMLElement;
+    for (const part of ["[data-gate-vote-role]", "[data-gate-comments-open]", "[data-gate-write]", "[data-gate-story]"]) expect(more.querySelector(part), part).toBeTruthy();
+    expect(more.querySelector("[data-gate-missing]")?.textContent).toBe("3 missing");
     // The list view keeps the full card.
     fireEvent.click(c.querySelector('[data-gate-board-view="ranked"]') as HTMLElement);
     expect(c.querySelector('[data-gate-ranked] [data-gate-card="op-k1"] .gate-door')).toBeTruthy();
   });
 
-  it("control: a reader who may not decide sees no grip and cannot drag; a drop says why and sends nothing", async () => {
+  it("a reader the totals are not served to sees their own vote and the comments, never a number of votes", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-k1": { rank: 3, mine: "up", comments: 2 } } });
+    const c = await open();
+    const marks = (ref: string) => card(c, ref).querySelector("[data-gate-more]")?.textContent?.replace(/\s+/g, " ").trim();
+    expect(marks("op-k1")).toBe("▲ 2");
+    expect(marks("op-k2")).toBe("△ 0");
+  });
+
+  it("control: a reader who may not decide cannot drag; a drop says why and sends nothing", async () => {
     mayRemove = false;
     const c = await open();
     expect(card(c, "op-k1").getAttribute("draggable")).toBe("false");
-    expect(card(c, "op-k1").querySelector("[data-gate-grip]")).toBeNull();
     expect(drag(c, "op-k1", "agreement")).toBe("no");
     expect(c.querySelector("[data-gate-live]")?.textContent).toContain("Only the people who accept or decline proposals move cards by dragging");
     expect(c.querySelector("[data-gate-offline-panel]")).toBeNull();
@@ -2229,7 +2358,6 @@ describe("the kanban: compact cards, and dragging to any column", () => {
   it("dropping on the decision runs the offline move's question, with its words; nothing is sent by the drop", async () => {
     const c = await open();
     expect(card(c, "op-k1").getAttribute("draggable")).toBe("true");
-    expect(card(c, "op-k1").querySelector("[data-gate-grip]")).toBeTruthy();
     expect(drag(c, "op-k1", "agreement")).toBe("");
     const panel = c.querySelector('[data-gate-offline-panel="to"]') as HTMLElement;
     expect(panel.querySelector("[data-gate-offline-says]")?.textContent).toBe("Moving to Agreement marks Our review, References and proposal, and Final conversation as done offline. Nothing is sent to the applicant.");
@@ -2252,7 +2380,6 @@ describe("the kanban: compact cards, and dragging to any column", () => {
     const c = await open();
     expect(drag(c, "op-k2", "review")).toBe("no");
     expect(c.querySelector("[data-gate-live]")?.textContent).toBe("A card moves back only to undo an offline move, onto the column it came from.");
-    expect(drag(c, "op-k1", "received")).toBe("no");
     expect(drag(c, "op-k2", "references")).toBe("");
     expect(c.querySelector('[data-gate-offline-panel="back"]')).toBeTruthy();
     expect(posts).toEqual([]);
@@ -2264,5 +2391,90 @@ describe("the kanban: compact cards, and dragging to any column", () => {
     expect(drag(c, "op-k1", "review")).toBeNull();
     expect(Array.from(c.querySelectorAll('[data-gate-col="review"] .gate-card-name')).map((n) => n.textContent)).toEqual(before);
     expect(c.querySelector("[data-gate-offline-panel], [data-gate-move-panel]")).toBeNull();
+  });
+});
+
+/*
+ * AN INVITATION SAYS IT IS ONE (RT-8, 23 Dec 2026). Dragging a new applicant to the next column asked "Move Ana to References
+ * and proposal?", then invited them and left the card where it was, so the drag looked broken.
+ */
+describe("our review's yes, from the board", () => {
+  const talk = (roleId: string, role: string, booking: boolean, final = false) => ({ roleId, role, minutes: 30, booking, final });
+  const TWO = [talk("r-ops", "Operations Steward", false), talk("r-com", "Community Steward", true), talk("r-fin", "Founding Steward", true, true)];
+  const setUp = (conversations: unknown[], over: Record<string, unknown> = {}) => {
+    answers["/api/admin/open-proposals"] = () => json({ proposals: [{ id: "op-n1", name: "Ana New", confirmedAt: "2026-11-25T12:00:00Z", roles: over.kind ? [] : [{ roleId: "r-gdn", name: "Garden Keeper" }], stage: { key: "review", who: "Stewards", next: "Read it.", primary: "review", waits: "team", talks: conversations.length }, ...over }] });
+    answers["/api/governance/role-applications"] = () => json({ applications: [] });
+    answers["/api/admin/gate-cards/decided"] = () => json({ cards: [], mayRemove: true });
+    answers["/api/governance/applications/next-steps"] = () => json({ rows: [STEP("op-n1", ["review"], { acts: ["review"] })] });
+    answers["/api/governance/applications/op-n1/walkthrough"] = () => json(WALK("review", {}));
+    answers["/api/governance/open-proposals/op-n1"] = () => json({ proposal: { proposer: "Ana", ...(over.kind ? { kind: over.kind } : {}), roles: over.kind ? [] : [{ name: "Garden Keeper" }], review: { stage: "review", conversations }, you: { mayReview: true } } });
+  };
+  const ask = async (words: string) => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Ana New");
+    const entry = container.querySelector('[data-gate-card="op-n1"] [data-gate-move-to="references"]') as HTMLElement;
+    expect(entry.textContent).toBe(words);
+    fireEvent.click(entry);
+    const panel = await waitFor(() => {
+      const p = container.querySelector('[data-gate-move-panel="confirm"]');
+      expect(p).toBeTruthy();
+      return p as HTMLElement;
+    });
+    return { container, panel };
+  };
+  const invites = () => posts.filter((p) => p.url === "/api/governance/open-proposals/op-n1/invite");
+
+  it("asks to invite them, shows who goes first and warns of a missing link, and says where the card stays", async () => {
+    setUp(TWO);
+    const { container, panel } = await ask("Invite to the conversations");
+    expect(panel.querySelector("h4")?.textContent).toBe("Invite Ana to the conversations?");
+    expect(panel.textContent).toContain("Opens the conversation with Operations Steward, who writes to them with times.");
+    expect(panel.querySelector("[data-gate-invite-no-link]")?.textContent).toBe("Operations Steward has no booking link, so Ana is told that they write with times.");
+    expect(panel.textContent).toContain("The card stays in Our review until the first conversation is written up.");
+    // Whoever is put first, what the press does follows. The final conversation stays last, so it is no choice.
+    const order = panel.querySelector("[data-gate-invite-order]") as HTMLSelectElement;
+    expect(Array.from(order.options).map((o) => o.textContent)).toEqual(["Operations Steward", "Community Steward"]);
+    fireEvent.change(order, { target: { value: "r-com" } });
+    expect(panel.textContent).toContain("Opens the conversation with Community Steward for them to book.");
+    expect(panel.querySelector("[data-gate-invite-no-link]")).toBeNull();
+    fireEvent.change(panel.querySelector("[data-gate-invite-note]")!, { target: { value: "  Bring a photo of a garden.  " } });
+    expect(posts).toEqual([]);
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Invite Ana" }));
+    });
+    expect(invites()).toEqual([{ url: "/api/governance/open-proposals/op-n1/invite", body: { order: ["r-com", "r-ops"], note: "Bring a photo of a garden." } }]);
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toMatch(/^Ana is invited, and stays in Our review until the first conversation is written up\. Ana has been told by email/));
+  });
+
+  it("control: nothing changed or written, nothing extra is sent, and the role card's order stands", async () => {
+    setUp(TWO);
+    const { panel } = await ask("Invite to the conversations");
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Invite Ana" }));
+    });
+    expect(invites()).toEqual([{ url: "/api/governance/open-proposals/op-n1/invite", body: {} }]);
+  });
+
+  it("a role that names no conversations: the same yes is the send to the circle, and both the menu and the question say so", async () => {
+    setUp([]);
+    const { container, panel } = await ask("Send it to the circle");
+    expect(panel.querySelector("h4")?.textContent).toBe("Send Ana's proposal to the circle?");
+    expect(panel.textContent).toContain("This role names no conversations");
+    expect(panel.textContent).toContain("Your proposal is with");
+    expect(panel.textContent).not.toMatch(/invit|for them to book/i);
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Send it to the circle" }));
+    });
+    expect(invites()).toHaveLength(1);
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toMatch(/^Done\. /));
+  });
+
+  it("somebody who asked only to talk is invited to talk, never sent to a circle that has nothing to read", async () => {
+    setUp([], { kind: "conversation" });
+    const { panel } = await ask("Invite to the conversations");
+    expect(panel.querySelector("h4")?.textContent).toBe("Invite Ana to talk?");
+    expect(panel.textContent).toContain("Invites them to talk. We write to them with times.");
+    expect(panel.querySelector("[data-gate-invite-order], [data-gate-invite-no-link]")).toBeNull();
+    expect(panel.textContent).not.toMatch(/The card stays|to the circle/);
   });
 });

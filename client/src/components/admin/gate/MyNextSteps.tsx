@@ -9,14 +9,14 @@
  * a note, a score or a contact.
  */
 import "./gate.css";
-import { useCallback, useEffect, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
 import { MY_ACT_ANCHOR, WAITING_ACT_ANCHOR } from "@shared/myNextStep";
-import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch } from "@/lib/gameApi";
 import { myStepWords } from "@/components/openProposal/myStepWords";
+import { doorTo } from "./cardDoor";
 import { shortRole } from "./CompactCard";
 import { myRowOf, type MyRow } from "./MoveOn";
 import { waitingWords } from "./waitingWords";
@@ -56,18 +56,6 @@ export default function MyNextSteps({ onOpenView }: { onOpenView?: (view: string
     void load();
   }, [load]);
 
-  /** The application's page at the act: opened in place, or in a new tab with a modifier, as a card's door does. */
-  const doorTo = (ref: string, anchor: string) => ({
-    href: `${viewAddress("gate", "application", { id: ref })}#${anchor}`,
-    onClick: (e: MouseEvent<HTMLAnchorElement>) => {
-      if (!onOpenView || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-      e.preventDefault();
-      onOpenView("application", { id: ref });
-      // The page draws, then the act's place is brought into view.
-      window.setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: "start" }), 600);
-    },
-  });
-
   const nameOf = (r: NextStepsRow) => r.firstName || t({ message: "An applicant", context: "admin gate, my next steps: an applicant with no name given" });
   /** Who moves first on a row with nothing due from this reader. */
   const firstMover = (r: NextStepsRow): string => {
@@ -97,12 +85,12 @@ export default function MyNextSteps({ onOpenView }: { onOpenView?: (view: string
             {due
               ? r.waiting.map((a) => (
                   <li key={a} className="gate-card-line gate-your-step" data-gate-my-step={a}>
-                    <a className="gate-open" {...doorTo(r.ref, WAITING_ACT_ANCHOR[a])}>{waitingWords(a, r.scoreRole)}</a>
+                    <a className="gate-open" {...doorTo(r.ref, WAITING_ACT_ANCHOR[a], onOpenView)}>{waitingWords(a, r.scoreRole)}</a>
                   </li>
                 ))
               : r.acts.map((a) => (
                   <li key={a} className="gate-card-line" data-gate-my-step={a}>
-                    <a className="gate-open" {...doorTo(r.ref, MY_ACT_ANCHOR[a])}>{myStepWords(a, r.scoreRole)}</a>
+                    <a className="gate-open" {...doorTo(r.ref, MY_ACT_ANCHOR[a], onOpenView)}>{myStepWords(a, r.scoreRole)}</a>
                   </li>
                 ))}
           </ul>

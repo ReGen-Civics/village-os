@@ -83,7 +83,7 @@ import { asksFor } from "../repos/roleProposals";
 import { inTransaction } from "../repos/liveSessions";
 import { readApplication as readSeatApplication } from "../repos/seatApplications";
 import { applicationHref } from "../../shared/seatApplications";
-import { finalCallHolders, isApplicant, openAfterShortlist, reviewOpensAt, stepBookingOf, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
+import { finalCallHolders, isApplicant, openAfterShortlist, stepBookingOf, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
 import { applicantOffer } from "./counterOffer";
 import { BOOKED_WORDS, readBookedAt } from "../../shared/callBooked";
 import { civilDateKey } from "../../shared/lunar";
@@ -608,7 +608,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
   const welcomeRole = stringVar("org.onboarding_role").trim();
   const names = await review.roleNamesById(pool, [followRole, finalRole, welcomeRole, ...stored.map((r) => r.ownerRoleId), ...interviews.map((i) => i.roleId)].filter(Boolean));
-  const facts = member ? null : await factsFrom(pool, ref, steps, interviews, stored.map((r) => ({ followedUp: !!r.followedUpAt })), { now: deps.now(), names });
+  const facts = member ? null : await factsFrom(pool, ref, steps, interviews, stored.map((r) => ({ followedUp: !!r.followedUpAt })), { now: deps.now(), names, opens: await windowOf(pool, ref) });
   const shortlist = member ? null : shortlistOf(steps);
   const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
   const placing = await placingRolesWords(pool, welcomeName);
@@ -761,8 +761,10 @@ export function placingWords(carrying: readonly string[], welcome: string | null
 export interface BoardStage extends Omit<Track, "stages"> {
   /** The time said for the call of the conversation in play (ISO), or null. */
   callAt: string | null;
-  /** When its role's review window opens (ISO), while that is still to come; null otherwise. */
-  opensAt: string | null;
+  /** When its role's review window opens, or opened (ISO); null when no role of it sets a deadline. */
+  opens: string | null;
+  /** How many conversations it has: with none, our review's yes sends it to the circle. */
+  talks: number;
   /** Moved to Agreement offline and not moved back (the board offers the way back; shared/gateBoard.ts), and from where. */
   jumped: boolean;
   jumpedFrom: TrackStage | null;
@@ -785,14 +787,17 @@ export async function stagesOf(deps: Pick<ReviewDeps, "getPool" | "now">, refs: 
   const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
   const roles = { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing: await placingRolesWords(pool, welcomeName) };
   for (const { ref, steps, interviews } of read) {
-    const facts = await factsFrom(pool, ref, steps, interviews, follow.get(ref) ?? [], { now: deps.now(), names });
-    const { stages: _stages, ...t } = trackOf(facts, roles);
+    const opens = await windowOf(pool, ref);
+    const { stages: _stages, ...t } = trackOf(await factsFrom(pool, ref, steps, interviews, follow.get(ref) ?? [], { now: deps.now(), names, opens }), roles);
     const jumped = jumpedToOf(steps) !== null && !steps.some((x) => x.kind === "decided");
     const call = t.turn ? interviews.find((i) => i.state === "open")?.bookedAt : null;
-    out.set(ref, { ...t, callAt: call ? call.toISOString() : null, opensAt: facts.opensAt ? new Date(facts.opensAt).toISOString() : null, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
+    out.set(ref, { ...t, callAt: call ? call.toISOString() : null, opens: opens ? opens.toISOString() : null, talks: interviews.length, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
   }
   return out;
 }
+
+/** The day the review window of an application's role opens, or opened (ruling 17); null when no role of it sets a deadline. */
+const windowOf = async (pool: Pool, ref: string): Promise<Date | null> => review.reviewWindowOpensAt(await review.applicationDeadline(pool, ref).catch(() => null));
 
 /**
  * THE TRACK'S FACTS FROM WHAT IS STORED, read in one place for the team's walkthrough, the Gate's board and the
@@ -806,7 +811,7 @@ async function factsFrom(
   steps: readonly review.StoredStep[],
   interviews: readonly review.StoredInterview[],
   references: TrackFacts["references"],
-  team?: { now: Date; names: ReadonlyMap<string, string> },
+  team?: { now: Date; names: ReadonlyMap<string, string>; opens: Date | null },
 ): Promise<TrackFacts> {
   const has = (kind: string) => steps.some((x) => x.kind === kind);
   const decidedStep = steps.find((x) => x.kind === "decided");
@@ -825,7 +830,7 @@ async function factsFrom(
     jumpedTo: jumpedToOf(steps),
   };
   if (!team || facts.decided) return facts;
-  facts.opensAt = (await reviewOpensAt(pool, ref, team.now))?.getTime() ?? null;
+  facts.opensAt = team.opens && team.opens.getTime() > team.now.getTime() ? team.opens.getTime() : null;
   // Nothing is booked before a person's yes (`mayBookOf`), so until then an open conversation is nobody's turn.
   const open = interviews.findIndex((i) => i.state === "open");
   if (open >= 0 && mayBookOf(steps)) {

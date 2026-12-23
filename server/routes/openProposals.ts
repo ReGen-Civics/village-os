@@ -1415,7 +1415,7 @@ export function register(app: Express, deps: Deps): void {
     // the track's own answers, never by reading its words.
     const stageOut = (id: string) => {
       const st = stages.get(id);
-      return st ? { key: st.now, label: TRACK_WORDS[st.now], who: st.who, next: st.next, primary: st.primary, waits: st.waits, turn: st.turn, talk: st.talk, callAt: st.callAt, opensAt: st.opensAt, ...(st.jumped ? { jumped: true, jumpedFrom: st.jumpedFrom } : {}) } : null;
+      return st ? { key: st.now, label: TRACK_WORDS[st.now], who: st.who, next: st.next, primary: st.primary, waits: st.waits, turn: st.turn, talk: st.talk, callAt: st.callAt, opens: st.opens, talks: st.talks, ...(st.jumped ? { jumped: true, jumpedFrom: st.jumpedFrom } : {}) } : null;
     };
     // What the board's filters read (the lead, 30 Nov 2026): facts already kept, never a note, a score or a name.
     const deskFacts = await reviewRepo.deskFactsOf(pool, waiting.map((p) => p.id));

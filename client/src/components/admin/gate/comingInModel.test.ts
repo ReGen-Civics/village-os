@@ -38,9 +38,8 @@ describe("Coming in, laid out from the desk", () => {
     expect(result.withoutRole.map((c) => [c.id, c.conversation])).toEqual([["t", true]]);
   });
 
-  it("answers 'your move' with the oldest application whose next act is the reader's, and says who is oldest", () => {
+  it("answers 'your move' with the oldest application whose next act is the reader's", () => {
     expect(result.yourTurn?.id).toBe("b");
-    expect(result.oldest?.id).toBe("a");
     expect(comingInOf(desk).yourTurn).toBeNull();
   });
 
@@ -70,7 +69,7 @@ describe("Coming in, laid out from the desk", () => {
     };
     walk(result);
     expect(leaves.filter((v) => typeof v === "number")).toEqual([]);
-    expect(Object.keys(result).sort()).toEqual(["bands", "membersWithoutRole", "oldest", "waiting", "withoutRole", "yourTurn"]);
+    expect(Object.keys(result).sort()).toEqual(["bands", "membersWithoutRole", "waiting", "withoutRole", "yourTurn"]);
     expect(Object.keys(result.bands[0]).sort()).toEqual(["byStage", "members", "role", "roleId"]);
   });
 });
@@ -93,12 +92,11 @@ describe("what waits on the reader, for a reader the desk refuses", () => {
     expect(waitingChipsOf({ openProposals: [{ id: "op-z" }] })[0]).toMatchObject({ name: "Someone", ask: "adopt", arrived: null });
   });
 
-  it("is the model's own list when the desk is empty, and the card and the oldest read across it", () => {
+  it("is the model's own list when the desk is empty, and the card reads across it", () => {
     const body = { openProposals: [row("op-a", "Ana", "2026-11-18")] };
     const r = comingInOf([], new Set(), [], new Set(), body);
     expect(r.waiting.map((c) => c.id)).toEqual(["op-a"]);
     expect(r.yourTurn?.id).toBe("op-a");
-    expect(r.oldest?.id).toBe("op-a");
     // With the desk carrying it, the desk's chip is the one drawn.
     const withDesk = comingInOf([app("op-a", "Ana Early", "2026-11-18T10:00:00Z", [["r", "R"]])], new Set(["op-a"]), [], new Set(), body);
     expect(withDesk.waiting).toEqual([]);
@@ -137,10 +135,9 @@ describe("members' applications", () => {
     expect(comingInOf([], new Set(), rows).bands[0].members.map((c) => c.id)).toEqual(["m0", "m1"]);
   });
 
-  it("answers 'your move' and 'oldest' across both kinds, by the day they arrived", () => {
+  it("answers 'your move' across both kinds, by the day they arrived", () => {
     const m = [member("m1", "Cal", "2026-11-10T10:00:00Z", [["r-com", "Community Steward"]])];
     const both = comingInOf(desk, new Set(["op-a"]), m, new Set(["m1"]));
-    expect(both.oldest?.id).toBe("m1");
     expect(both.yourTurn?.id).toBe("m1");
     expect(both.yourTurn?.kind).toBe("member");
     expect(comingInOf(desk, new Set(["op-a"]), m).yourTurn?.id).toBe("op-a");

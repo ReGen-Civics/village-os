@@ -33,10 +33,10 @@ export const opIdOf = (ref: string | undefined): string | null => {
 
 export default function ApplicationPath({ appRef, role, onOpenView }: { appRef: string | undefined; role?: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void }) {
   const id = opIdOf(appRef);
-  // Previous, Next and All proposals for the role, in the board's order (ProposalSteps.tsx), above Next act and under the proposal.
-  const steps = useNeighbours(id, role ?? null);
-  // After every press the page below reloads itself and says so here, and the panel above reads again.
+  // After every press the page below reloads itself and says so here, and the panel and the row above read again.
   const [version, setVersion] = useState(0);
+  // Previous, Next and All proposals for the role, in the board's order (ProposalSteps.tsx), above Next act and under the proposal.
+  const steps = useNeighbours(id, role ?? null, version);
   // A member's application (its own id starts `sa-`; the doubled `sa-sa-` form of the first walk still lands): its own page, opened by a link for now (drawn inside the Gate once the pages beside Admin are on this tree).
   // Its path (the call cards, the member's four stones) is the later half of step 5.
   const memberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.startsWith("sa-sa-") ? appRef.slice(3) : appRef)}` : null;
