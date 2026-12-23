@@ -24,6 +24,12 @@ export interface ServedReview {
   conversations: Array<{ roleId?: string; role: string; holders?: string[]; minutes: number; booking?: boolean; final?: boolean }>;
 }
 
+/**
+ * With no conversation ahead, our yes is the send: the proposal goes straight to the circle (server `inviteToConversations`),
+ * so everything that names the act says so. Somebody who asked only to talk ("Start a conversation") has none for a circle yet.
+ */
+export const goesToCircle = (p: { kind?: string | null; review?: ServedReview | null }): boolean => !!p.review && !p.review.conversations.length && p.kind !== "conversation";
+
 const PRIMARY = BTN_PRIMARY;
 // The page's own secondary button (OpenProposal.tsx SECONDARY), the same classes.
 const SECONDARY =
@@ -35,11 +41,13 @@ const SECONDARY =
  * open in the order the role names them, or sends the not-invited letter,
  * which asks once before it goes. The note rides with either answer.
  */
-export default function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotInvite, lang, onLang }: {
+export default function OurReview({ review, toCircle, note, onNote, busy, asking, onAsk, onInvite, onNotInvite, lang, onLang }: {
   /** The not-invited letter's language (GoodbyeLanguage). */
   lang: ApplicantLanguage;
   onLang: (v: ApplicantLanguage) => void;
   review: ServedReview;
+  /** `goesToCircle`, asked once by the page. */
+  toCircle: boolean;
   note: string;
   onNote: (v: string) => void;
   busy: boolean;
@@ -85,7 +93,7 @@ export default function OurReview({ review, note, onNote, busy, asking, onAsk, o
             </ol>
           )
         ) : (
-          <p className="mt-1 text-sm text-muted-foreground">{DW.review.noConversations}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{toCircle ? DW.review.noConversations : t({ message: "They asked to talk first, and this role names no conversations. Once you have invited them, write to them with times.", context: "open proposal: our review, somebody who asked only to talk and a role that names no conversations" })}</p>
         )}
       </div>
       <div className="border-t border-notice/40 pt-4" data-applicant-note-field="">
@@ -110,7 +118,13 @@ export default function OurReview({ review, note, onNote, busy, asking, onAsk, o
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy} onClick={() => onInvite(mayOrder && orderChanged(order, cardOrder) ? movableRoles(order) : null)} className={BTN_PRIMARY} data-review-invite="">
                 <Mail className="h-4 w-4" aria-hidden="true" />
-                {floating ? t({ message: "Invite", context: "open proposal: our review, the invite button while it floats on a phone" }) : DW.review.invite}
+                {toCircle
+                  ? floating
+                    ? t({ message: "Send to the circle", context: "open proposal: our review, no conversations ahead: the button while it floats on a phone" })
+                    : t({ message: "Send it to the circle", context: "open proposal: our review, no conversations ahead: our yes sends the proposal to the circle" })
+                  : floating
+                    ? t({ message: "Invite", context: "open proposal: our review, the invite button while it floats on a phone" })
+                    : DW.review.invite}
               </button>
               <button type="button" disabled={busy} onClick={() => onAsk(true)} className={BTN_SECONDARY} data-review-not-invite="">
                 {floating ? t({ message: "Not this time", context: "open proposal: our review, the not-invited button while it floats on a phone; it asks once before any letter goes" }) : DW.review.notInvite}

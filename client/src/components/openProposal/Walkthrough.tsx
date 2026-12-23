@@ -131,6 +131,10 @@ export interface WalkthroughProps {
   version?: number;
   /** The acts waiting on this reader are already said above this panel (the Gate's Next act), so they are not said again here. */
   stepsAbove?: boolean;
+  /** Our yes sends the proposal straight to the circle (`goesToCircle`, OurReview.tsx). */
+  toCircle?: boolean;
+  /** The circle asked this reader and waits for their answer: one more of their next steps. */
+  circleAsks?: boolean;
   /** What was decided, in the page's own words, once it is. */
   outcome?: string | null;
   /** The members who may be an accepted person's buddy, each time they are read: the accept card draws them (BuddyPicker). */
@@ -139,8 +143,8 @@ export interface WalkthroughProps {
   onChanged?: () => void;
   /** Where "Go to the decision" leads on this page: the open proposal's decide panel, or a member application's holder card. */
   decideHref?: string;
-  /** Tells the page the stage it stands at, so the phone's adopt row floats only at Agreement (QA round 1). */
-  onStage?: (stage: TrackStage) => void;
+  /** Tells the page the stage it stands at, so the phone's adopt row floats only at Agreement (QA round 1), or null once this panel is not there. */
+  onStage?: (stage: TrackStage | null) => void;
   /**
    * The decide panel with its own gold act (Adopt, or the invitation) is on this page: "Go to the decision" is then
    * gold-edged, so the page keeps one gold act (QA round 3).
@@ -152,7 +156,7 @@ export interface WalkthroughProps {
   onRefused?: () => void;
 }
 
-export default function Walkthrough({ applicationRef, version, stepsAbove = false, outcome = null, onMembers, onChanged, decideHref = "#op-decide-panel", onStage, decideOnPage = false, only, onRefused }: WalkthroughProps) {
+export default function Walkthrough({ applicationRef, version, stepsAbove = false, toCircle = false, circleAsks = false, outcome = null, onMembers, onChanged, decideHref = "#op-decide-panel", onStage, decideOnPage = false, only, onRefused }: WalkthroughProps) {
   const OW = useOnboardingWords();
   const [w, setW] = useState<ServedWalkthrough | null>(null);
   const [failed, setFailed] = useState(false);
@@ -170,11 +174,12 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
     // A refusal means this is not the reader's, and nothing is drawn. Any other failure is said: an old line would be untrue.
     const broke = !a.ok && ![401, 403, 404].includes(a.status);
     setFailed(broke);
+    if (!got) onStage?.(null);
     // The first read of a visit marks the application read. What had changed until then stays said for the whole visit.
     setW((was) => (got && was?.changedSinceRead?.length ? { ...got, changedSinceRead: Array.from(new Set([...was.changedSinceRead, ...(got.changedSinceRead ?? [])])) } : got));
     // The references page for somebody who may not read them: the caller draws "Off the trail" (QA round 5).
     if (only === "references" && !broke && (!got || (!got.references.mayClaim && got.references.list.length === 0))) onRefused?.();
-  }, [base, only, onRefused]);
+  }, [base, only, onRefused, onStage]);
 
   useEffect(() => {
     void load();
@@ -325,7 +330,9 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
     }
   })();
 
-  const gathered = w.you.isFinalCall || w.you.holdsPower;
+  // Written is written, also while a scorecard is kept from this reader until theirs is in. With nothing written there is
+  // nothing to open, so the part is not there.
+  const gathered = w.you.isFinalCall || w.you.holdsPower ? w.references.list.filter((r) => r.notes).length + talks.filter((iv) => iv.state === "scored").length : 0;
 
   // The team's references page: the references alone, at a link the team can share (the lead, 27 Nov 2026).
   if (only === "references") {
@@ -351,6 +358,8 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
         // Said above already, the box is drawn only for what is pressed in it: the shortlist, while the stage's act is another.
         steps={stepsAbove ? (w.yourSteps ?? []).filter((a) => a === "shortlist" && t.primary !== "shortlist") : (w.yourSteps ?? [])}
         scoreRole={w.scoreRole ?? null}
+        toCircle={toCircle}
+        circleAsks={circleAsks}
         shortlist={t.primary !== "shortlist" && w.you.mayShortlist ? (
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void act("/shortlist", { answer: "yes" })} data-walk-shortlist-early="yes">{OW.primary.shortlist}</button>
@@ -411,7 +420,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
       </GuideClosed.Provider>}
       {w.proposalVersions && w.proposalVersions.length > 0 && <ProposalVersions versions={w.proposalVersions} current={w.proposalNow ?? null} />}
       {w.proposalEdits && w.proposalEdits.length > 0 && <ProposalEdits edits={w.proposalEdits} />}
-      {gathered && (talked || w.references.list.length > 0) && <Gathered w={w} open={!decided && (t.now === "final_interview" || t.now === "agreement")} />}
+      {gathered > 0 && <Gathered w={w} notes={gathered} open={!decided && (t.now === "final_interview" || t.now === "agreement")} />}
       {/* Ruling 8: Ops's own choice of the day they start, with a confirm; once chosen, it is said. At the foot and edged: it
           records something for later, and is never the step this proposal waits for. */}
       {(w.you.mayStartNow || w.you.startNow) && (
@@ -524,25 +533,15 @@ function ReferenceTile({ r, w, busy, act, closed = false }: { r: ServedReference
 }
 
 /** Everything the final call reads, in one place: each reference's notes and each conversation's scorecard, as written. */
-function Gathered({ w, open = true }: { w: ServedWalkthrough; open?: boolean }) {
+function Gathered({ w, notes, open = true }: { w: ServedWalkthrough; notes: number; open?: boolean }) {
   const OW = useOnboardingWords();
   const role = w.roleNames.finalCall ?? "the role that makes the final call";
   const cards = w.scorecards;
   const criterion = (id: string) => cards?.criteria.find((c) => c.id === id)?.text ?? id;
   const { t } = useLingui();
-  // Written is written, also while a scorecard is kept from this reader until theirs is in: "no notes yet" would be untrue.
-  const notes = w.references.list.filter((r) => r.notes).length + (cards?.interviews ?? []).filter((iv) => iv.state === "scored").length;
   return (
     <details className="mt-6" data-walk-gathered="" open={open}>
-      <FoldHeading
-        inside={
-          notes
-            ? t({ message: plural(notes, { one: "# note", other: "# notes" }), context: "role application walkthrough, how many notes are gathered under the folded heading" })
-            : t({ message: "no notes yet", context: "role application walkthrough, how many notes are gathered under the folded heading" })
-        }
-      >
-        {OW.gatheredHeading}
-      </FoldHeading>
+      <FoldHeading inside={t({ message: plural(notes, { one: "# note", other: "# notes" }), context: "role application walkthrough, how many notes are gathered under the folded heading" })}>{OW.gatheredHeading}</FoldHeading>
       <p className={EYEBROW}>{OW.gatheredKicker}</p>
       <PrivacyNote line={OW.gatheredShort(role)} label={OW.gatheredMore} more={OW.gatheredIntro(role)} />
       {w.references.list.length > 0 && (

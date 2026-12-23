@@ -76,6 +76,8 @@ describe("DecideDock", () => {
       act(() => fire({ isIntersecting: false, top: 5000 }));
       expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
       expect(screen.getByRole("region", { name: "Our review" }).style.bottom).toBe("184px");
+      // Flush on it: any space under the card shows a slice of the page going by.
+      expect(screen.getByRole("region", { name: "Our review" }).className).not.toMatch(/(^| )(p|pb|py|mb|my)-/);
     } finally {
       foot.remove();
     }

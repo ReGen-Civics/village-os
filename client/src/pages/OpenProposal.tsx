@@ -78,7 +78,7 @@ import { decideWords, useDecideWords } from "@/components/openProposal/decideWor
 import GrowingTextField from "@/components/form/GrowingTextField";
 import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
 import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/FactualNote";
-import OurReview, { type ServedReview } from "@/components/openProposal/OurReview";
+import OurReview, { goesToCircle, type ServedReview } from "@/components/openProposal/OurReview";
 import { TypedEnglish, TypedEnglishWhere } from "@/components/openProposal/TypedEnglish";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 import { useWhenWords } from "@/components/openProposal/whenWords";
@@ -328,8 +328,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const governance = useModule("governance");
   const [p, setP] = useState<ServedOpenProposal | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "members" | "missing" | "error">("loading");
-  /** The walkthrough's stage, when this reader has one: the phone's adopt row floats only at Agreement (QA round 1). */
-  const [stage, setStage] = useState<string | null>(null);
+  /** The walkthrough's stage: the phone's adopt row floats only at Agreement (QA round 1). Null once it is known not to be here, undefined while it loads. */
+  const [stage, setStage] = useState<string | null | undefined>(undefined);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Landed | null>(null);
@@ -607,6 +607,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               applicationRef={p.id}
               version={version}
               stepsAbove={!!underPerson}
+              toCircle={goesToCircle(p)}
+              circleAsks={p.status === "confirmed" && p.consent.you.mayAnswer}
               outcome={p.status === "confirmed" ? null : p.statusWords}
               onChanged={reread}
               onStage={setStage}
@@ -680,9 +682,9 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
             {!wordsFirst && theirWords}
 
             {/* The circle's answer while it waits and once adopted. A declined one has no adoption to record, and its line says so above. */}
-            {/* Decider calm: the one lit door, for a holder the circle asked who has not answered.
-                It leads to the round and chooses nothing in it. */}
-            {p.status === "confirmed" && p.consent.you.mayAnswer && (
+            {/* Decider calm: the one lit door, for a holder the circle asked who has not answered. It leads to the round and
+                chooses nothing in it. "Your next steps" in the panel above says it, so it stands only where no panel does. */}
+            {p.status === "confirmed" && p.consent.you.mayAnswer && stage === null && (
               <YourTurn shape="sticky" to="#op-round" label={appI18n._(TURN_WORDS.consent)} line={appI18n._(TURN_WORDS.consentLine)} />
             )}
             {(p.status === "confirmed" || p.status === "adopted") && (
@@ -771,6 +773,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                 {p.you.mayReview && p.review ? (
                   <OurReview
                     review={p.review}
+                    toCircle={goesToCircle(p)}
                     note={note}
                     onNote={setNote}
                     busy={busy}
@@ -778,7 +781,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                     onAsk={setNotInviting}
                     lang={goodbyeLang ?? p.letterLanguage ?? "en"}
                     onLang={setGoodbyeLang}
-                    onInvite={(order) => decideHeld("invite", () => void act(`${base(p.id)}/invite`, order ? { order } : undefined, true))}
+                    onInvite={(order) => decideHeld(goesToCircle(p) ? "toCircle" : "invite", () => void act(`${base(p.id)}/invite`, order ? { order } : undefined, true))}
                     onNotInvite={() => {
                       setNotInviting(false);
                       decideHeld("notInvite", () => void act(`${base(p.id)}/not-invited`, undefined, true));
@@ -812,7 +815,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                       // reaches a little past the foot, so no slice of what scrolls behind it shows under the buttons.
                       <div className="mt-4 lg:sticky lg:-bottom-3 lg:-mx-5 lg:-mb-5 lg:rounded-b-xl lg:bg-card lg:px-5 lg:pb-7 lg:pt-4">
                       <DecideDock
-                        float={stage === null || stage === "agreement"}
+                        float={stage == null || stage === "agreement"}
                         label={decision}
                       >
                       <WhatWaits left={waits} id="op-adopt-waits" />
@@ -827,8 +830,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                               decideHeld("adopt", () => void act(`${base(p.id)}/adopt`, body, true));
                             }}
                             // One gold act on the page (QA round 2): before Agreement, adopting is not the act, so it stays plain.
-                            className={stage === null || stage === "agreement" ? PRIMARY : SECONDARY}
-                            data-adopt-gold={stage === null || stage === "agreement" ? "" : undefined}
+                            className={stage == null || stage === "agreement" ? PRIMARY : SECONDARY}
+                            data-adopt-gold={stage == null || stage === "agreement" ? "" : undefined}
                           >
                             <Check className="h-4 w-4" aria-hidden="true" />
                             {p.beforeAdopt?.seatsFull.length ? DW.adoptWhenASeatOpens : DW.adopt}
