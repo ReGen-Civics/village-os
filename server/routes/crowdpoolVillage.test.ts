@@ -1517,6 +1517,10 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(words.length).toBeGreaterThan(40);
     const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(1_000_00, { kind: "knowledge", unit: words }), goodsIn(1_000_00, { id: "g2", unit: "w".repeat(OFFER_WORDS_MAX) })]));
     expect((await offerById(pool, id))!.offer.parts.slice(1).map((p) => (p as { unit?: string }).unit)).toEqual([words, "w".repeat(OFFER_WORDS_MAX)]);
+    // Longer is refused by its field, never cut: what was kept before stands.
+    const long = await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn(), goodsIn(1_000_00, { unit: "w".repeat(OFFER_WORDS_MAX + 1) })]) });
+    expect([long.status, long.body]).toEqual([400, { error: "BAD_BODY", field: "parts.g1.unit" }]);
+    expect((await offerById(pool, id))!.offer.parts).toHaveLength(3);
   });
 
   it("accept all gives lots first come, first served: the earliest to commit gets the lot both ranked first", async () => {

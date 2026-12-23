@@ -77,3 +77,8 @@ msgstr "{kind}: {value}, {agreed}"
 msgctxt "the Store, Crowdpool: an offer with no refusal whose parts still await valuation (K19)"
 msgid "Passes the checks for sending. Agree the values above to shortlist it."
 msgstr "Pasa las comprobaciones del envío. Acuerde los valores de arriba para preseleccionarla."
+
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+msgctxt "crowdpool builder: Send waits while the words about a part are over their limit, by its kind"
+msgid "Shorten what you wrote about this: {0}."
+msgstr "Acorte lo que escribió sobre esto: {0}."

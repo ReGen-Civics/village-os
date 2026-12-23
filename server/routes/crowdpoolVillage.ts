@@ -355,10 +355,11 @@ export async function readOfferBody(raw: unknown, maker: Maker, cards: Crowdpool
       if (!(GOODS_MODES as readonly string[]).includes(q.mode)) return bad(`parts.${q.id}.mode`);
       const quantity = twoPlaces(q.quantity, 0, 1e11);
       const stated = whole(q.statedValueMinor);
-      const unit = text(q.unit, OFFER_WORDS_MAX);
+      // Read whole, so words past the limit are refused below and never cut in silence (live test L3).
+      const unit = text(q.unit, Infinity);
       if (quantity === null) return bad(`parts.${q.id}.quantity`);
       if (stated === null) return bad(`parts.${q.id}.statedValueMinor`);
-      if (unit === false) return bad(`parts.${q.id}.unit`);
+      if (unit === false || (unit ?? "").length > OFFER_WORDS_MAX) return bad(`parts.${q.id}.unit`);
       if (named === false) return bad(`parts.${q.id}.holderRef`);
       parts.push({ ...base, kind: q.kind, mode: q.mode, quantity, unit: unit ?? "", statedValueMinor: stated, ...(named ? { holderRef: named } : {}) });
     }

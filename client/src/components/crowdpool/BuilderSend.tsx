@@ -14,7 +14,7 @@ import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
 import { moneyMinor, moneyNeeded, villageDay, zonePlace } from "./format";
 import OfferSummary, { NameField } from "./OfferSummary";
-import { MAKER_REF, cashIsZero, categoryChosen, figureMissing, roleByFigure, roleUnchosen } from "./offerDraft";
+import { MAKER_REF, cashIsZero, categoryChosen, figureMissing, roleByFigure, roleUnchosen, wordsTooLong } from "./offerDraft";
 import { partKindWord, refusalWords, routeWordsFor, type RefusalFacts } from "./words";
 import type { BuilderProps } from "./Builder";
 
@@ -257,7 +257,8 @@ export function SendSection({ props, check, unreadableAmounts = false }: { props
   const zeroCash = draft.parts.some(cashIsZero);
   // R55: and a part the person has put no figure on yet, a role its card does not price or a thing (K18: valued down, never up).
   const noFigure = draft.parts.find((p) => figureMissing(p, s, hiddenRoleIds)) ?? null;
-  const held = unreadableAmounts || unchosenRole || zeroCash || noFigure !== null;
+  const tooLong = draft.parts.find(wordsTooLong) ?? null;
+  const held = unreadableAmounts || unchosenRole || zeroCash || noFigure !== null || tooLong !== null;
   const lockedBy = !categoryChosen(draft.place)
     ? t({ message: "Choose a lot category to begin.", context: "crowdpool builder: no category yet" })
     : unreadableAmounts
@@ -270,6 +271,8 @@ export function SendSection({ props, check, unreadableAmounts = false }: { props
         ? noFigure.kind === "role"
           ? t({ message: "Write what you think your role is worth.", context: "crowdpool builder: Send waits for a figure on a role with no listed pay, R55" })
           : t({ message: `Write what you think this is worth: ${partKindWord(i18n, noFigure.kind)}.`, context: "crowdpool builder: Send waits for a figure on a thing or a skill, by its kind" })
+        : tooLong !== null
+        ? t({ message: `Shorten what you wrote about this: ${partKindWord(i18n, tooLong.kind)}.`, context: "crowdpool builder: Send waits while the words about a part are over their limit, by its kind" })
         : first
           ? i18n._(refusalWords(first.code, refusalFacts(check, read, null)).says)
           : null;

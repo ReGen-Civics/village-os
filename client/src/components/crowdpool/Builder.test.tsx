@@ -839,10 +839,25 @@ describe("the live test's form findings (17 Dec 2026)", () => {
     }
   });
 
-  it("L3: the words field holds exactly what the server keeps, so nothing is cut after it is read", () => {
-    for (const kind of ["equipment", "knowledge"]) {
-      const words = openPart(kind).querySelector(`#${CSS.escape((q(`[data-part-kind="${kind}"] label[for$="-unit"]`) as HTMLLabelElement).htmlFor)}`) as HTMLInputElement;
-      expect(words.maxLength).toBe(OFFER_WORDS_MAX);
+  it("L3: words past the limit stay whole, say what to trim and hold Send, for a paste or for speech", () => {
+    for (const [kind, name] of [["equipment", "Equipment"], ["knowledge", "Know-how"]] as const) {
+      const block = openPart(kind);
+      addRole();
+      fireEvent.change(block.querySelector('input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "8000" } });
+      const words = document.getElementById((block.querySelector('label[for$="-unit"]') as HTMLLabelElement).htmlFor) as HTMLInputElement;
+      // No maxLength: a browser cuts a paste at it in silence, and dictated words pass it.
+      expect(words.maxLength).toBe(-1);
+      fireEvent.change(words, { target: { value: "w".repeat(OFFER_WORDS_MAX) } });
+      expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
+      expect(q("[data-words-count]")?.textContent).toBe(`${OFFER_WORDS_MAX} / ${OFFER_WORDS_MAX}`);
+      fireEvent.change(words, { target: { value: "w".repeat(OFFER_WORDS_MAX + 12) } });
+      expect([words.value.length, goodsOf(kind).unit.length]).toEqual([OFFER_WORDS_MAX + 12, OFFER_WORDS_MAX + 12]);
+      expect(document.getElementById(words.getAttribute("aria-describedby")!)?.textContent).toContain("Trim 12 characters to send.");
+      expect(words.getAttribute("aria-invalid")).toBe("true");
+      expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
+      expect(q("[data-send-locked]")?.textContent).toBe(`Send opens once this is done: Shorten what you wrote about this: ${name}.`);
+      fireEvent.change(words, { target: { value: "a tractor" } });
+      expect(q("[data-words-count]")).toBeNull();
       cleanup();
     }
   });

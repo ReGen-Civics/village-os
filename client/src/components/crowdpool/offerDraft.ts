@@ -4,6 +4,7 @@
  * (`checkOffer`, `partValue`, `offerValue`) for every number it shows.
  */
 import { PREFERRED_LOTS_MAX, roleTakesFigure, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type Offer, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
+import { OFFER_WORDS_MAX } from "@shared/crowdpoolRoutes";
 import { sendableEmail, type CrowdpoolRole, type OfferDraft } from "./api";
 
 /** The maker's own holder ref on every offer, as ENGINE reads it (`self`). Household and organisation members get `h2`, `h3`... */
@@ -158,6 +159,11 @@ export function roleUnchosen(part: { kind: string; roleId?: string }): boolean {
  */
 export function roleByFigure(part: OfferPart, settings: Pick<CampaignSettings, "currency">, hiddenRoleIds: readonly string[]): boolean {
   return part.kind === "role" && !roleUnchosen(part) && !hiddenRoleIds.includes(part.roleId) && roleTakesFigure(part, settings);
+}
+
+/** L3: more words about a part than an offer keeps. Nothing is cut: Send waits until the person trims them. */
+export function wordsTooLong(part: OfferPart): boolean {
+  return part.kind !== "role" && part.kind !== "cash" && part.unit.length > OFFER_WORDS_MAX;
 }
 
 /**

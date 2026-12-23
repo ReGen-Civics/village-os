@@ -9,11 +9,14 @@ import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 import { APPRAISED_KINDS, isCountedKind, partValue, rolePeriodValueMinor, type AppraisedKind, type CashPart, type GoodsPart, type RolePart } from "@shared/crowdpool";
 import CommitmentSlider from "@/components/roleCard/CommitmentSlider";
+import { useNumber } from "@/components/form/LimitSigns";
 import MicInput from "@/components/form/MicInput";
+import { trimWords } from "@/components/form/trimWords";
 import ValueCallout from "@/components/roleCard/ValueCallout";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL, NOTE, TICK, TILE } from "@/components/journey/look";
 import type { CampaignRead, CrowdpoolRole, OfferDraft } from "./api";
 import { minorFromTyped, moneyMinor, moneyNeeded, moneyRate, typedFromMinor } from "./format";
+import { limitState, overBy } from "@shared/applyLimits";
 import { OFFER_WORDS_MAX } from "@shared/crowdpoolRoutes";
 import { MAKER_REF, addPart, newCashPart, newGoodsPart, newRolePart, removePart, roleByFigure, switchRole, updatePart } from "./offerDraft";
 import { partKindWord, perWord } from "./words";
@@ -367,6 +370,30 @@ function CashBlock({ part, read, draft, onChange }: { part: CashPart; read: Camp
   );
 }
 
+/**
+ * What a person writes about a part (live test L3). The house rule for a limit is "shown and never cut"
+ * (components/form/LimitSigns.tsx): no maxLength, because that cuts a paste in silence and dictated words pass it. Every
+ * word stays, the count shows near the limit, the trim shows past it, Send waits (`wordsTooLong`), and the server
+ * refuses a longer one in place of cutting it.
+ */
+function WordsField({ id, value, onChange, placeholder }: { id: string; value: string; onChange: (v: string) => void; placeholder: string }) {
+  const { i18n } = useLingui();
+  const n = useNumber();
+  const state = limitState(value.length, OFFER_WORDS_MAX);
+  const over = state === "over";
+  return (
+    <>
+      <MicInput id={id} className={`${FIELD}${over ? " border-destructive" : ""}`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-invalid={over || undefined} aria-describedby={state === "room" ? undefined : `${id}-count`} />
+      {state !== "room" && (
+        <p id={`${id}-count`} className={over ? "text-sm font-medium text-foreground" : HINT} data-words-count={state}>
+          {`${n(value.length)} / ${n(OFFER_WORDS_MAX)}`}
+          {over && ` ${trimWords(overBy(value, OFFER_WORDS_MAX), i18n)}`}
+        </p>
+      )}
+    </>
+  );
+}
+
 function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: CampaignRead; draft: OfferDraft; onChange: (d: OfferDraft) => void }) {
   const { t, i18n } = useLingui();
   const ids = useId();
@@ -396,7 +423,7 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
         <QuantityField id={`${ids}-qty`} quantity={part.quantity} onChange={(quantity) => set({ quantity })} label={t({ message: "How many", context: "crowdpool builder: goods quantity" })} />
         <div className="grid gap-1">
           <label htmlFor={`${ids}-unit`} className={LABEL}>{t({ message: "Of what", context: "crowdpool builder: goods unit" })}</label>
-          <MicInput id={`${ids}-unit`} className={FIELD} maxLength={OFFER_WORDS_MAX} value={part.unit} onChange={(e) => set({ unit: e.target.value })} placeholder={t({ message: "small tractors, seedlings", context: "crowdpool builder: goods unit examples" })} />
+          <WordsField id={`${ids}-unit`} value={part.unit} onChange={(unit) => set({ unit })} placeholder={t({ message: "small tractors, seedlings", context: "crowdpool builder: goods unit examples" })} />
         </div>
       </div>
       ) : (
@@ -406,12 +433,10 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
               ? t({ message: "What you know", context: "crowdpool builder: the know-how a person brings" })
               : t({ message: "Who you can connect the village with", context: "crowdpool builder: the connections a person brings" })}
           </label>
-          <MicInput
+          <WordsField
             id={`${ids}-unit`}
-            className={FIELD}
-            maxLength={OFFER_WORDS_MAX}
             value={part.unit}
-            onChange={(e) => set({ unit: e.target.value, quantity: 1, mode: "give" })}
+            onChange={(unit) => set({ unit, quantity: 1, mode: "give" })}
             placeholder={part.kind === "knowledge"
               ? t({ message: "permaculture design, building with bamboo", context: "crowdpool builder: know-how examples" })
               : t({ message: "a land lawyer, a seed bank", context: "crowdpool builder: connection examples" })}
