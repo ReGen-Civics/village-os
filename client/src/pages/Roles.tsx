@@ -776,7 +776,7 @@ export default function Roles() {
               {/* The roles held now, as the team sheet drew them, with the org chart (Rye, 16 and 17 Nov 2026). */}
               {lineupView === "sheet" && featuredVisible.length > 0 && teamFilled.length > 0 && (
                 <section aria-labelledby="holding-now-heading" className="mx-auto mb-14 max-w-6xl" data-holding-now={teamFilled.length}>
-                  <h2 id="holding-now-heading" className="mb-3 text-xs text-notice"><span className="font-body font-bold uppercase tracking-widest">{t({ message: "Holding it now", context: "team sheet group: the roles held now" })}</span></h2>
+                  <h2 id="holding-now-heading" className="mb-3 text-xs font-bold uppercase tracking-widest text-notice">{t({ message: "Holding it now", context: "team sheet group: the roles held now" })}</h2>
                   <div className={`grid gap-4 ${orgPreview ? "lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start" : ""}`}>
                     {/* First in the page order, so a phone meets the door to the org chart above the cards. */}
                     {orgPreview && <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1" data-org-preview="">{orgPreview}</div>}
