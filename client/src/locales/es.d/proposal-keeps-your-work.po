@@ -59,11 +59,6 @@ msgid "We kept your answers from last time. This browser never keeps references,
 msgstr "Guardamos sus respuestas de la última vez. Este navegador nunca guarda las referencias, la casilla de la verificación de antecedentes, los acuerdos ni las grabaciones, así que agréguelos de nuevo."
 
 # needs-native-review: proposals keep their words and take every file, 23 Dec 2026
-msgctxt "founding application, save and finish later"
-msgid "Keep it to yourself: anyone with the link can open your saved answers. We keep it for {days} days after your last save, bring it up to date as you move through the steps, and nothing reaches the team until you send."
-msgstr "Guárdelo solo para usted: quien tenga el enlace puede abrir sus respuestas guardadas. Lo guardamos {days} días después de la última vez que guarde, lo ponemos al día a medida que avanza por los pasos, y nada llega al equipo hasta que envíe."
-
-# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
 msgctxt "open proposal attachments: a file of a kind that cannot be sent"
 msgid "Can't take this kind"
 msgstr "No recibimos este tipo"

@@ -17,9 +17,6 @@ function tokenFromHash(hash: string): string | null {
 /** Nothing saved yet. */
 export const NO_SAVE: SaveLaterState = { saving: false, saved: null, url: null, problem: null };
 
-/** At most one quiet save in this long: the server counts them (shared/applicationDrafts.ts DRAFT_LIMITS). */
-const REFRESH_EVERY_MS = 2 * 60_000;
-
 // The saving and opening code loads on first use, so it rides no route's first view (scripts/route-first-view.json).
 const later = () => import("./applySaveLater");
 
@@ -35,7 +32,6 @@ export function useSaveLater(link: string) {
   const [opened, setOpened] = useState<{ opened: DraftOpened; files: File[]; extras: ServerExtras } | null>(null);
   const [state, setState] = useState<SaveLaterState>(NO_SAVE);
   const used = useRef(false);
-  const last = useRef(0);
 
   useEffect(() => {
     if (!token || used.current) return;
@@ -66,27 +62,14 @@ export function useSaveLater(link: string) {
       setState((s) => ({ ...s, saving: false, problem: r }));
       return;
     }
-    last.current = Date.now();
     setToken(r.saved.token);
     keepTokenInAddress(r.saved.token);
     setState({ saving: false, saved: r.saved, url: m.resumeUrl(r.saved.token, link, window.location.origin), problem: null, photoLeftOut: r.photoLeftOut });
-  };
-
-  /**
-   * The words behind a link already made, brought up to date as they walk on, so the link in their inbox never opens an
-   * old copy. Quiet: a miss leaves the last "Saved at" standing, which is still true, and the next step tries again.
-   */
-  const refresh = (d: Omit<DraftToSave, "token" | "link">) => {
-    if (!token || opening || Date.now() - last.current < REFRESH_EVERY_MS) return;
-    last.current = Date.now();
-    void later().then((m) => m.saveDraft({ ...d, token, link })).then((r) => {
-      if (r.ok) setState((s) => (s.saved ? { ...s, saved: r.saved, photoLeftOut: r.photoLeftOut } : s));
-    }).catch(() => undefined);
   };
 
   const discard = () => {
     if (token) void later().then((m) => m.discardDraft(token)).catch(() => undefined);
   };
 
-  return { opening, opened, state, save, refresh, discard };
+  return { opening, opened, state, save, discard };
 }

@@ -315,7 +315,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
   /** The draft as toDraft writes it, from what the page holds now. */
   function draftNow(): ApplyDraft { return toDraft({ step: stone, reached, knowUs, why, name, email, about: { based: about.based, languages: about.languages, story: about.story, location: about.location, experienceYears: about.experienceYears, wouldLive: about.wouldLive }, selfKnowledge, links, aim, items, marks, terms: draftTerms(termsStep), rampUp, practical, pieceSuggestions, extras: extras.map((x) => ({ roleId: x.roleId, terms: draftTerms(x.terms) })), roleName: form.kind === "open" ? form.roles.find((r) => r.id === roleId)?.name : undefined, socials: faces.socials, attached: files.map((f) => f.name) }, new Date()); }
   /** What "Save and finish later" sends: the draft, and what only the server keeps of it. */
-  const toKeep = (step = stone) => ({ roleId: roleId as string, step, draft: { ...draftNow(), server: { references: about.references, consent: about.consent, agreed, early } }, email, name, locale: i18n.locale, files, photo: faces.photo });
+  const toKeep = () => ({ roleId: roleId as string, step: stone, draft: { ...draftNow(), server: { references: about.references, consent: about.consent, agreed, early } }, email, name, locale: i18n.locale, files, photo: faces.photo });
   /** What the safety net downloads: the draft this browser saved, or, with nothing kept on the device, the same fields from the page. */
   const draftForBackup = () => {
     if (roleId) {
@@ -435,7 +435,6 @@ function ProposeForm({ edit }: { edit: Edit }) {
     setPane(opts.pane ?? 0);
     setStone(s);
     setReached((r) => Math.max(r, s));
-    if (!editing && roleId) later.refresh(toKeep(s)); // a proposal with a private link stays current behind it
     setAimAt((a) => ({ n: (a?.n ?? 0) + 1, target: opts.target ?? null }));
   };
 
