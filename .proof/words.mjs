@@ -1,8 +1,10 @@
 // THROWAWAY: the words, in a real browser on the new build. window.__same proves no reload happened between two readings.
-import { village, context, deps, save } from "./village.mjs"; import { generateMessageId } from "@lingui/message-utils/generateMessageId";
+import { village, context, deps, save } from "./village.mjs"; 
 const { chromium } = deps("playwright"); const out = []; const say = (who, ok, what) => { out.push({ who, ok, what }); console.log(`PROOF ${ok ? "ok  " : "FAIL"} ${who}: ${what}`); };
-const v = await village({ root: ".", port: 5882, name: "after" }); const b = await chromium.launch(); const H = "[data-founding-team] h2";
-const id = generateMessageId("Join the founding team", "founding team section heading"); const es = (await (await fetch(`${v.base}/api/i18n/catalog/es`)).json()).messages; const ids = new Set(Object.keys(es)); const esWord = [].concat(es[id]).join("");
+const v = await village({ root: ".", port: 5882, name: "after" }); const b = await chromium.launch(); const H = "#four-ways-heading";
+const cat = async (l) => (await (await fetch(`${v.base}/api/i18n/catalog/${l}`)).json()).messages; const [en, es] = [await cat("en"), await cat("es")]; const ids = new Set(Object.keys(es)); const plain = (m) => (Array.isArray(m) && m.every((x) => typeof x === "string") ? m.join("") : typeof m === "string" ? m : null);
+const seen = await (async () => { const ctx = await context(b); const page = await ctx.newPage(); await page.goto(`${v.base}/roles`); await page.locator(H).first().waitFor({ timeout: 30_000 }); await page.waitForTimeout(1500); const t = (await page.locator(H).first().innerText()).trim(); await ctx.close(); return t; })();
+const matches = Object.keys(en).filter((k) => plain(en[k]) === seen && plain(es[k])); const id = matches[0]; const esWord = plain(es[id]); console.log(`PROOF the heading "${seen}" is ${matches.length} message(s): ${matches.join(", ")}`);
 console.log(`PROOF the sentence is ${id}, in Spanish "${esWord}"`);
 const raw = (page) => page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const o = []; while (w.nextNode()) { const s = w.currentNode.data.trim(); if (/^[\w+/-]{6}$/.test(s)) o.push(s); } return o; }).then((l) => l.filter((s) => ids.has(s)));
 const head = (page) => page.locator(H).first().innerText().then((s) => s.trim(), () => "");
