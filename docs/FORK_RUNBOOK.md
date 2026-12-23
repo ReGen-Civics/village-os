@@ -1028,12 +1028,13 @@ The platform is fork-ready; these steps need a human with accounts:
 
 ## Language
 
-The platform ships English-only. Every module's copy lives in its own page
-components rather than a locale layer, so translation is a fork-level
-decision, not a platform dependency — nothing in the server or the shared
-registries assumes a language. If a fork needs another language, the work
-is a locale layer over the client pages plus the seeds; the game rules,
-variables and invariants are language-free by construction.
+The platform's own words are written in English and can be read in Spanish.
+Spanish reached the whole site in release 1.3.65 as a first pass, and most of
+it still waits for a native speaker's review. A sentence with no Spanish yet
+shows in English. Each village chooses which languages it offers (Admin, Game
+Mechanics, Language) and translates its own pages and role cards itself.
+Adding a language to the platform is an entry in `shared/i18nLocales.ts` and a
+PO file, and `docs/I18N.md` has the steps.
 
 - Seeds: **there is no org-chart seed any more, and a fresh village starts with no seats and no team cards.** server/seeds/org-chart-2026-08.json and its corrections file used to ship one village's real org chart in this repository: twelve seat holders, ten named people, internal availability notes, and two team cards with surnames and portraits. A fork seeded all of it into its own database on first boot and served the names to anyone with the URL, because a village's people are public by default (R57). Those people agreed to appear on one project's site.
   The code that read those files still guards on their existence, so their absence is a clean no-op, and a village that was already seeded keeps everything: measured with `scripts/qa/r6-fork/measure-seed-dependence.ts`, which boots twice against one schema with the files moved aside the second time and gets byte-identical output. Build your chart in **Admin, Org Chart**, which the Setup Wizard now points at.
@@ -2264,7 +2265,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 - `ledger.org_redemption_moon_cap` (100): whole credits all ventures together may redeem per cycle, waiting plus confirmed. 0 means zero.
 - `ledger.org_redemption_rate` (1): what one credit is worth in the first listed currency. 0 means no venture can redeem.
 - `ledger.org_redemption_currencies` (USD): the currencies a venture may be paid in, first one is the rate's. A village paying in its local currency too lists it second (for example `USD,CRC`); the daily rate table converts it and the rate used is written on each redemption. To rehearse: `node scripts/rehearse-credits-loop.mjs ... --redeem N --pay-to "<where>"`, with `VILLAGE_TREASURER_TOKEN` and `--paid-ref` to confirm.
-- `village.offer_locale.<tag>` (on): one switch per language in `shared/i18nLocales.ts`, Admin, Settings, Language. Off takes that language out of the picker for this village; English is always offered. Adding a language to the platform is a registry entry plus a PO file (`docs/I18N.md`).
+- `village.offer_locale.<tag>` (on): one switch per language in `shared/i18nLocales.ts`, Admin, Game Mechanics, Language. Off takes that language out of the picker for this village; English is always offered. Adding a language to the platform is a registry entry plus a PO file (`docs/I18N.md`).
 
 ## The portal entrance (migration 0425, 2026-11-24)
 

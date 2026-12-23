@@ -197,13 +197,17 @@ without asking anyone.
 
 ### 6.2 Authenticated, as a member
 
-Everything else needs a member, and every route is evaluated against the one
-capability gate. **An integration has exactly the reach of the member it acts
-for**, which is the property that makes it safe to grant.
+The table in 6.1 lists what is built for an outside reader. A village answers
+other reads without sign-in as well, such as the data behind the pages a
+visitor can open and the signed report of module use that the discovery root
+links to. An integration that acts for a person acts as a member, and the one
+capability gate decides what that member may do. **An integration has exactly
+the reach of the member it acts for**, which is the property that makes it
+safe to grant.
 
 A member reaches a village in two ways. A **session** comes from signing in on
 the village's own pages. A **personal access token** is made by the member for
-their own agent, and it opens the agent surface further down and nothing else.
+their own agent, and it opens the agent surface further down.
 
 With a session, the most useful endpoint for a model:
 
@@ -219,8 +223,9 @@ model can be handed. Each section carries frontmatter saying how far to trust it
 section: work
 status: confirmed
 source: session0
-confirmed_by: rye
-updated_at: 2026-08-14T09:22:00Z
+audience: admin
+confirmed_by: usr-1782864000000-4c9a1e
+updated_at: 2026-08-14T09:22:00.000Z
 ---
 # What has to happen here
 
@@ -228,7 +233,8 @@ Water lines get walked every Monday...
 ```
 
 `status: proposed` means a human has not confirmed it yet. Treat a proposed
-section as a draft and say so when you use it.
+section as a draft and say so when you use it. `confirmed_by` is the account
+id of whoever confirmed it, and the line is left out until somebody has.
 
 #### The agent surface: `/api/agent/v1`
 
@@ -241,12 +247,15 @@ plain REST, and the connector, which is a remote MCP server.
 to every member since release 1.4.64, with a door to it in profile settings.
 They name it and choose its scopes, which say what the agent may do. The value
 begins `vat_`, is shown once, and travels as `Authorization: Bearer vat_...`.
-It is honoured under `/api/agent/v1` and nowhere else. **A token only narrows
-what its holder can already do.** Each call runs the member's own route through
-the member's own gates, so an agent reads what the member reads and no more. By
-default a token lasts 90 days, and the longest is 365. It ends sooner when the
-member revokes it, sets a new password, or has their sessions ended by an
-admin. A member can make 5 tokens a day and hold 10 live ones.
+A token made for an agent is honoured under `/api/agent/v1` and nowhere else.
+**A token only narrows what its holder can already do.** Each call runs the
+member's own route through the member's own gates, so an agent reads what the
+member reads and no more. By default such a token lasts 90 days, and the
+longest is 365. It ends sooner when the member revokes it, sets a new
+password, or has their sessions ended by an admin. A member can make 5 tokens
+a day and hold 10 live ones. One other kind of token exists: a read-only one
+for the people a village asks to test its pages. It follows its own rules and
+is not described here.
 
 **The agent API.** Each route needs a token that carries its scope.
 
@@ -258,10 +267,11 @@ admin. A member can make 5 tokens a day and hold 10 live ones.
 | `POST /api/agent/v1/events/<id>/rsvp` | `rsvp.write` | Answers a gathering for the member, in two calls |
 | `GET /api/agent/v1/map` and `POST /api/agent/v1/map/draft` | `map.draft` | For a member who may edit the map: the brief for drafting it, then a drafted map kept as the member's own draft, in two calls. It never publishes |
 
-A route whose module the village has not turned on answers `404`, as it does on
-the web. The OpenAPI document describes each route. It is kept by hand, so
-where it and the code disagree, the code is right. It also lists
-`POST /api/agent/v1/intents`, which is closed and writes nothing today.
+The calendar routes, the member's answered gatherings, the RSVP and the member
+search answer `404` while their module is off, as they do on the web. The
+OpenAPI document describes each route. It is kept by hand, so where it and the
+code disagree, the code is right. It also lists `POST /api/agent/v1/intents`,
+which is closed and writes nothing today.
 
 **The connector.** A remote MCP server at `POST /api/agent/v1/mcp`, in the
 software since release 1.3.0. The transport is Streamable HTTP with no session
@@ -287,15 +297,26 @@ ten minutes. What comes back is an ordinary `vat_` token that the member can
 revoke at `/nest`. This sign-in was built for Claude's custom connectors, and
 the repository's tests walk it with that client's return address.
 
-**Every write takes two calls.** The first writes nothing. It answers with an
+**A write takes two calls.** The first writes nothing. It answers with an
 `echo` of exactly what would be written and a `confirmToken`. The agent shows
 the echo to the member and, after their yes, sends the same request again with
 the token. The token lasts ten minutes and works once. If what would be written
 changed in between, nothing is written. The skills give the exact fields. Some
-writes also wait for the member to press Yes inside the village itself. One
-exception: an agent account, which is an account a village gives to an agent of
-its own, can hold a short list of tools that write at once. Each of those
-writes can be undone for 30 days, as long as nobody has changed it since.
+writes also wait for the member to press Yes inside the village itself.
+
+These cases work another way.
+
+- **Proposed changes.** The tool `propose_changes`, which only an admin's
+  token opens, puts changes on the village's review page in one call. They
+  wait there, and none takes effect until a person accepts it inside the
+  village.
+- **Moving an application on.** Since release 1.5.1 the tool
+  `move_applications_on` files an ask in one call, and the member's own Yes
+  inside the village makes the move. With the member's permission quoted from
+  the chat, the agent makes the move in the two calls.
+- **An agent account.** This is an account a village gives to an agent of its
+  own. It can hold a short list of tools that write at once. Each of those
+  writes can be undone for 30 days, as long as nobody has changed it since.
 
 **Limits to plan for.**
 
@@ -304,7 +325,8 @@ writes can be undone for 30 days, as long as nobody has changed it since.
   is held to 20 an hour for each address, and exchanging a code to 60.
 - The connector has no tool for the calendar, an RSVP, the member search or the
   map draft. Those live in the agent API, and the assistant sign-in does not
-  offer their scopes. An assistant that only speaks MCP cannot reach them.
+  offer their scopes. An assistant uses them through plain HTTP calls, with a
+  token from `/nest`.
 - A token from the assistant sign-in lasts 90 days, and there is no refresh
   token. After that the member signs in again.
 - No tool sends money or a recap, approves, issues or pays. No tool result
@@ -338,13 +360,15 @@ It is never a fact about your village.
 
 ### 6.5 What a village will not do for you
 
-- Hand over member data. There is no endpoint for a roster. By default a
+- Hand over member data. No route in the agent API lists every member: an
+  agent searches by name or handle and gets ten matches at most. By default a
   visitor can read the first names of the people who hold each role, and a
   village turns that off with the dial `org.public_people`. Reading more about
   them takes a signed-in member with the capability `map.viewPeople`.
-- Take a write from a member's agent in one call. The member's yes comes
-  between the two calls (6.2). The tools of an agent account are the one
-  exception, and each of their writes can be undone.
+- Let a member's agent change what is live in one call. A change takes the two
+  calls, with the member's yes between them, or a person's yes given inside
+  the village itself (6.2). The exception is the short list of tools that an
+  agent account can hold: they write at once, and each write can be undone.
 - Let an integration hold a permission the member it acts for does not have.
 - Join a registry, or depend on one to keep working.
 
@@ -409,10 +433,10 @@ describes.
 
 **What that means for you today.** Discovery is real and verifiable without an
 account, and so is the org chart wherever a village publishes its structure.
-Everything past section 6.1 needs a member: their session, or a token they made
-for their own agent. An agent writes to a village only as that member, in two
-calls with the member's yes between them, and section 6.2 names the one
-exception. That is deliberate.
+An integration that acts for a person needs a member: their session, or a
+token they made for their own agent. An agent writes to a village only as that
+member. A write takes two calls with the member's yes between them, and
+section 6.2 names the cases that work another way. That is deliberate.
 
 This section dates faster than the rest of the document. For the documents a
 village publishes, the well-known document's `supports` array is the

@@ -77,8 +77,8 @@ Never, whatever you are asked:
   reached the whole site in release 1.3.65 as a first pass, and most of it
   still waits for a native speaker's review. A sentence with no Spanish yet
   shows in English. Each village chooses which languages it offers (Admin,
-  Settings, Language) and translates its own pages and role cards itself.
-  These guides are in English.
+  Game Mechanics, Language) and translates its own pages and role cards
+  itself. These guides are in English.
 
 ## The two ways to run it
 
