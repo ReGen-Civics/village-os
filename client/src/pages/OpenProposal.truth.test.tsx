@@ -412,7 +412,7 @@ describe("the person first, and one clear step (23 Dec 2026)", () => {
     circleAsks = true;
     render(<OpenProposal />);
     const step = await waitFor(() => document.querySelector('[data-walk-your-step="consent"] a') ?? Promise.reject(new Error("the circle's question is not a step")));
-    expect([step.textContent, step.getAttribute("href")]).toEqual(["Answer for your circle: consent or object", "#op-round"]);
+    expect([step.textContent, step.getAttribute("href")]).toEqual(["Say whether you consent, or object", "#op-round"]);
     expect(document.getElementById("op-round")).not.toBeNull();
     expect(document.querySelector("[data-walk-yours]")?.textContent).toMatch(/^Your next step/);
     expect(document.querySelector("[data-your-turn]")).toBeNull();
