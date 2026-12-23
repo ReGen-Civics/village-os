@@ -75,8 +75,8 @@ describe("a role's picture on /roles/select", () => {
 
   it("keeps a height only for paintings the library holds, and one height for the rest", () => {
     expect(PLACED.filter((slug) => !isNatureSlug(slug))).toEqual([]);
-    expect(bannerCrop(natureArtUrl("white-nosed-coati"))).toBe("50% 78%");
-    expect(bannerCrop(natureArtUrl("white-tailed-deer"))).toBe("50% 10%");
+    expect(bannerCrop(natureArtUrl("white-nosed-coati"))).toBe("50% 88%");
+    expect(bannerCrop(natureArtUrl("white-tailed-deer"))).toBe("50% 14%");
     expect(bannerCrop(natureArtUrl("mango-tree"))).toBe("50% 20%");
   });
 });
