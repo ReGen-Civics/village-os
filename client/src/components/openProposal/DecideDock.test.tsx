@@ -64,6 +64,23 @@ describe("DecideDock", () => {
     expect(screen.queryByRole("region", { name: "For the village" })).toBeNull();
   });
 
+  it("tells its row when it floats, for a thumb's width of words, and stands clear of the garden's foot (23 Dec 2026)", () => {
+    stubScreen(true);
+    const foot = document.createElement("div");
+    foot.setAttribute("data-kit-foot", "");
+    foot.getBoundingClientRect = () => ({ height: 120, top: window.innerHeight - 184, bottom: window.innerHeight - 64 }) as DOMRect;
+    document.body.appendChild(foot);
+    try {
+      render(<DecideDock label="Our review">{(floating) => <button type="button">{floating ? "Invite" : "Invite to the conversations"}</button>}</DecideDock>);
+      expect(screen.getByRole("button", { name: "Invite to the conversations" })).toBeTruthy();
+      act(() => fire({ isIntersecting: false, top: 5000 }));
+      expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+      expect(screen.getByRole("region", { name: "Our review" }).style.bottom).toBe("184px");
+    } finally {
+      foot.remove();
+    }
+  });
+
   it("does not float once the card has been scrolled past", () => {
     stubScreen(true);
     draw();

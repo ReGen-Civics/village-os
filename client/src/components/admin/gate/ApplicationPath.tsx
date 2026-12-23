@@ -2,8 +2,8 @@
  * ONE APPLICATION, INSIDE THE GATE (GATE.md 2.4, step 2 of 5.3): `/admin?place=gate&view=application&id=op-<id>`.
  *
  * Step 2 opens the application where the work is, with Coming in one press back. The body is the deciders' page's own
- * (`OpenProposalBody`, split from its member layout with nothing visible changed there): the same reads, the same acts
- * through the same routes as the person, the same words. The path's own reorganisation (its trail as the kit's stones,
+ * (`OpenProposalBody`): the same reads, the same acts through the same routes as the person, the same words, and the
+ * person's own picture, name and words first. The path's own reorganisation (its trail as the kit's stones,
  * the Next act panel, "what this does" and "who is told" above every press) is step 3.
  *
  * NEVER THE OTHER WAY. The deciders' page is a route people who are not admins open, and the size pass fails the build
@@ -45,10 +45,22 @@ export default function ApplicationPath({ appRef, role, onOpenView }: { appRef: 
       {id ? (
         <>
           <ProposalSteps n={steps} at="top" onOpenView={onOpenView} keys />
-          <NextAct appId={id} version={version} />
-          {/* The applicant's whole story, one press away (the lead, 30 Nov 2026); read again after every press below. */}
-          <CardTimeline key={`story-${version}`} cardRef={id} first="" />
-          <OpenProposalBody id={id} Frame={NoLayout} back={null} bare onChanged={() => setVersion((v) => v + 1)} />
+          {/* The person first (23 Dec 2026): the body draws who this is, and the Gate's own act and story stand right under it.
+              Previous and Next stay above them, at one place under the thumb however long a name runs. */}
+          <OpenProposalBody
+            id={id}
+            Frame={NoLayout}
+            back={null}
+            bare
+            onChanged={() => setVersion((v) => v + 1)}
+            underPerson={
+              <>
+                <NextAct appId={id} version={version} />
+                {/* The applicant's whole story, one press away (the lead, 30 Nov 2026); read again after every press below. */}
+                <CardTimeline key={`story-${version}`} cardRef={id} first="" />
+              </>
+            }
+          />
           <ProposalSteps n={steps} at="bottom" onOpenView={onOpenView} />
         </>
       ) : memberPage && appRef ? (

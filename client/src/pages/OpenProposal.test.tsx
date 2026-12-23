@@ -562,7 +562,7 @@ describe("the founding application, for the decider (design G2, D-08 and D-29)",
       return real(url, init as RequestInit);
     }));
     render(<OpenProposal />);
-    fireEvent.click(await screen.findByRole("button", { name: "Make CRM & Hiring Coordination Steward the first conversation" }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^CRM & Hiring Coordination Steward/ }));
     expect(document.querySelector("[data-order-no-booking]")?.textContent).toContain("CRM & Hiring Coordination Steward has no booking link");
     fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.invite }));
     await waitFor(() => expect(bodies).toHaveLength(1));

@@ -27,7 +27,7 @@
  * dock's corner, so it steps out until the row is back in its card.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { bottomBarHeight } from "@/components/SaveBar";
+import { footReach } from "@/lib/footReach";
 import { useUnsavedTotal } from "@/lib/unsavedChanges";
 
 const PHONE = "(max-width: 767px)";
@@ -39,7 +39,8 @@ export default function DecideDock({ label, note, float = true, children }: {
   note?: ReactNode;
   /** False keeps the row in its card: the page is not at the agreement yet. */
   float?: boolean;
-  children: ReactNode;
+  /** The row, or the row as it is while it floats: a thumb's width wants shorter words. */
+  children: ReactNode | ((floating: boolean) => ReactNode);
 }) {
   const slot = useRef<HTMLDivElement | null>(null);
   const row = useRef<HTMLDivElement | null>(null);
@@ -76,7 +77,7 @@ export default function DecideDock({ label, note, float = true, children }: {
 
   useEffect(() => {
     if (!phone) return;
-    const measure = () => setLift(bottomBarHeight());
+    const measure = () => setLift(footReach());
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
@@ -88,7 +89,11 @@ export default function DecideDock({ label, note, float = true, children }: {
     const el = slot.current;
     if (!phone || !el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
-      ([entry]) => setBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0),
+      ([entry]) => {
+        setBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0);
+        // The garden's foot grows with what it holds, so its height is read again as the row is about to float.
+        setLift(footReach());
+      },
       { rootMargin: `0px 0px -${Math.round(lift)}px 0px` },
     );
     io.observe(el);
@@ -123,7 +128,7 @@ export default function DecideDock({ label, note, float = true, children }: {
               {note && <div className="text-muted-foreground">{note}</div>}
             </div>
           )}
-          {children}
+          {typeof children === "function" ? children(docked) : children}
         </div>
       </div>
     </div>

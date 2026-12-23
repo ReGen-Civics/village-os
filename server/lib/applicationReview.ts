@@ -748,6 +748,21 @@ export async function bookableOnInvite(db: Db, ref: string, roleIds: readonly st
   return out;
 }
 
+/**
+ * WHO WOULD HOLD EACH CONVERSATION, by first name, for the people deciding (the house rule for a signed-in member: the role,
+ * then its holder's first name; shared/roleHolderLabel.ts). Never the applicant, nor anybody who stepped out of this one.
+ */
+export async function holdersToTalkWith(db: Db, ref: string, roleIds: readonly string[]): Promise<Map<string, string[]>> {
+  const recused = new Set(await repo.recusedUsers(db, ref));
+  const applicant = (await confirmedDetail(db, ref))?.applicantUserId ?? null;
+  const out = new Map<string, string[]>();
+  for (const h of await repo.holdersByRole(db, roleIds)) {
+    if (recused.has(h.userId) || h.userId === applicant) continue;
+    out.set(h.roleId, [...(out.get(h.roleId) ?? []), h.name]);
+  }
+  return out;
+}
+
 /** The application's conversations in order, by role name and minutes, each with how it is booked (`stepBookingOf`): what the invitation lists. */
 export async function conversationsOf(db: Db, ref: string): Promise<ConversationListed[]> {
   const list = await repo.interviewsOf(db, ref);

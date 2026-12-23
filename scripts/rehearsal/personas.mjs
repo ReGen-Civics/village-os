@@ -538,10 +538,12 @@ export async function steward(w, ctx) {
   await w.look("reads");
   // Our review comes first (Phase A): the steward invites the professional to the conversations before anything else.
   await w.step("invite to the conversations", async () => {
-    const invite = page.getByRole("button", { name: /Invite to the conversations/i }).first();
+    const invite = page.locator("[data-review-invite]");
     await invite.scrollIntoViewIfNeeded();
     await invite.click();
-    await settle(page, 1500);
+    // It waits ten seconds with an Undo beside it, as every letter pressed on this page does (23 Dec 2026).
+    await page.getByRole("button", { name: /^Undo/i }).first().waitFor();
+    await page.waitForFunction(() => !!document.querySelector("[data-decision-said]")?.innerText.trim(), null, { timeout: 25_000 });
     // The page's answer to the click, and nothing else on it (the open-talks warning is an alert of its own).
     const said = (await page.locator("[data-decision-said]").innerText().catch(() => "")).trim();
     if (!/^Invited/.test(said)) throw new Error(`invite not answered as invited: ${said.slice(0, 200)}`);
@@ -590,9 +592,9 @@ export async function steward(w, ctx) {
     await w.goto(`/open-proposals/${nid}`);
     await page.locator("[data-our-review]").waitFor();
   });
-  await w.look("our-review");
+  await w.look("our-review", { next: page.locator("[data-review-invite]") });
   await w.step("send the not-invited letter", async () => {
-    await page.getByRole("button", { name: /Send the not-invited letter/i }).first().click();
+    await page.locator("[data-review-not-invite]").click();
     await page.getByRole("button", { name: /Yes, send the letter/i }).click();
     // It waits ten seconds with an Undo beside it, as every letter that ends an application does (23 Dec 2026).
     await page.getByRole("button", { name: /^Undo/i }).first().waitFor();

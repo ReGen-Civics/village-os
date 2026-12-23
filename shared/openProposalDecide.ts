@@ -154,7 +154,9 @@ export const DECIDE_WORDS = {
   },
 
   // The decider's card.
-  deciderHeading: "For the village",
+  deciderHeading: "Your decision",
+  /** The same card for a reader who may not decide, and once it is decided. */
+  decisionHeading: "The decision",
   deciderLine: "You hold the power to place people in roles. Accept the proposal for the village, or decline it.",
   adopt: "Accept the proposal",
   /** Above Accept once the circle has consented (the lead, 30 Nov 2026: "Accept the proposal" wherever it shows). */

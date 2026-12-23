@@ -18,7 +18,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 // A value import of the runtime: the build compiles the English of a file that imports it.
 import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { Check } from "lucide-react";
 import { gameFetch } from "@/lib/gameApi";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, TILE } from "@/components/journey/look";
@@ -27,6 +28,7 @@ import { trackStageWords } from "./trackStageWords";
 import ConversationGuide, { GuideClosed } from "@/components/openProposal/ConversationGuide";
 import ConversationNotes from "@/components/openProposal/ConversationNotes";
 import DidNotLoad from "@/components/openProposal/DidNotLoad";
+import FoldHeading from "@/components/openProposal/FoldHeading";
 import ProposalVersions from "@/components/openProposal/ProposalVersions";
 import ProposalEdits, { ChangedSinceRead } from "@/components/openProposal/ProposalEdits";
 import Reflections, { type Reflection } from "@/components/openProposal/Reflections";
@@ -43,7 +45,7 @@ import GrowingTextField from "@/components/form/GrowingTextField";
 import { useKept } from "@/components/form/useKept";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 import YourNextSteps from "@/components/openProposal/YourNextSteps";
-import type { MyAct } from "@shared/myNextStep";
+import { stepSays, type MyAct } from "@shared/myNextStep";
 
 /** A conversation's state in the review panel's own words. */
 const IV_STATE: Record<InterviewState, string> = { waiting: PANEL_WORDS.waiting, open: PANEL_WORDS.open, scored: PANEL_WORDS.scored, skipped: PANEL_WORDS.skipped };
@@ -127,6 +129,8 @@ export interface WalkthroughProps {
    * panel's own acts (`onChanged`), so the panel asks once.
    */
   version?: number;
+  /** The acts waiting on this reader are already said above this panel (the Gate's Next act), so they are not said again here. */
+  stepsAbove?: boolean;
   /** What was decided, in the page's own words, once it is. */
   outcome?: string | null;
   /** The members who may be an accepted person's buddy, each time they are read: the accept card draws them (BuddyPicker). */
@@ -148,7 +152,7 @@ export interface WalkthroughProps {
   onRefused?: () => void;
 }
 
-export default function Walkthrough({ applicationRef, version, outcome = null, onMembers, onChanged, decideHref = "#op-decide-panel", onStage, decideOnPage = false, only, onRefused }: WalkthroughProps) {
+export default function Walkthrough({ applicationRef, version, stepsAbove = false, outcome = null, onMembers, onChanged, decideHref = "#op-decide-panel", onStage, decideOnPage = false, only, onRefused }: WalkthroughProps) {
   const OW = useOnboardingWords();
   const [w, setW] = useState<ServedWalkthrough | null>(null);
   const [failed, setFailed] = useState(false);
@@ -240,6 +244,11 @@ export default function Walkthrough({ applicationRef, version, outcome = null, o
   const t = w.track;
   // Decided: the server takes no note, date or answer from here on, so nothing below asks for one. What was written stays to read.
   const decided = t.primary === "welcome" || t.primary === "none";
+  // "Your next step" leads straight to the act, so a second link to the same place is one hop too many (23 Dec 2026).
+  const saidAsStep = stepSays(t.primary, w.yourSteps ?? []);
+  // A question about a conversation waits until one is open or written up. A role with none has them once our review is over.
+  const talks = w.scorecards?.interviews ?? [];
+  const talked = !!w.guide?.notes.length || !!w.conversations?.some((c) => c.state !== "waiting" || c.notes.length > 0) || (talks.length ? talks.some((i) => i.state === "open" || i.state === "scored") : t.now !== "received" && t.now !== "review");
 
   /** The one obvious act for the stage: a button where this reader may act here, a link to the panel that holds it otherwise. */
   const primary = (() => {
@@ -276,11 +285,12 @@ export default function Walkthrough({ applicationRef, version, outcome = null, o
       case "none":
         return <p className={HINT}>{label}</p>;
       case "follow_up":
-        return <a className={BTN_PRIMARY} href="#walk-references">{label}</a>;
+        return saidAsStep ? null : <a className={BTN_PRIMARY} href="#walk-references">{label}</a>;
       case "conversation":
       case "final_conversation":
-        return <a className={BTN_PRIMARY} href="#scorecards">{label}</a>;
+        return saidAsStep ? null : <a className={BTN_PRIMARY} href="#scorecards">{label}</a>;
       case "review":
+        if (saidAsStep) return null;
         // "Go to our review" shows at every width (QA round 5): our review card holds no floating bar, so this link is
         // how a phone reaches it. Gold-edged while the decide panel's own gold act is on the page.
         return (
@@ -298,6 +308,7 @@ export default function Walkthrough({ applicationRef, version, outcome = null, o
             </div>
           );
         }
+        if (saidAsStep) return null;
         // Below md the decide panel floats its own Adopt and Decline (DecideDock), so a second door to the same choice
         // only covered the track (QA round 4): there the words point below. From md up there is no floating bar, so
         // the link stays, gold-edged (QA round 5).
@@ -337,7 +348,8 @@ export default function Walkthrough({ applicationRef, version, outcome = null, o
       <ChangedSinceRead keys={w.changedSinceRead ?? []} />
       {/* What waits on this reader, first (14 Dec 2026). The shortlist's own buttons ride here while the stage's act is another. */}
       <YourNextSteps
-        steps={w.yourSteps ?? []}
+        // Said above already, the box is drawn only for what is pressed in it: the shortlist, while the stage's act is another.
+        steps={stepsAbove ? (w.yourSteps ?? []).filter((a) => a === "shortlist" && t.primary !== "shortlist") : (w.yourSteps ?? [])}
         scoreRole={w.scoreRole ?? null}
         shortlist={t.primary !== "shortlist" && w.you.mayShortlist ? (
           <div className="flex flex-wrap gap-2">
@@ -359,15 +371,13 @@ export default function Walkthrough({ applicationRef, version, outcome = null, o
         )}
         {!decided && primary && <div id="walk-act" className="mt-3 scroll-mt-24" data-walk-act="">{primary}</div>}
         {said?.text && <p role={said.ok ? "status" : "alert"} className={`mt-2 text-sm ${said.ok ? "text-foreground" : "text-destructive"}`}>{said.text}</p>}
-        {t.primary !== "none" && <p className={`mt-3 ${LABEL}`}>{OW.whatNext}</p>}
-        <p className="text-foreground" data-walk-what="">{t.next}</p>
-        {/* Ruling 8: Ops's own "start now", with a confirm; once chosen, it is said. */}
-        {w.you.mayStartNow && (
-          <div className="mt-3" data-walk-start-now="">
-            <SendToCircle url={`${base}/start-now`} words={{ button: OW.startNow.button, ask: OW.startNow.ask, yes: OW.startNow.yes, keep: OW.startNow.keep, failed: OW.sendToCircle.failed }} onDone={() => void again(true)} />
-          </div>
+        {/* At our review the step above is this sentence word for word. */}
+        {!(saidAsStep && t.primary === "review") && (
+          <>
+            {t.primary !== "none" && <p className={`mt-3 ${LABEL}`}>{OW.whatNext}</p>}
+            <p className="text-foreground" data-walk-what="">{t.next}</p>
+          </>
         )}
-        {w.you.startNow && <p className={`mt-2 ${HINT}`} data-walk-start-now-chosen="">{OW.startNow.chosen}</p>}
       </div>
 
       {/* The stage track as trail stones: one row of six on a phone (the stage's name is the eyebrow above); from sm
@@ -392,16 +402,27 @@ export default function Walkthrough({ applicationRef, version, outcome = null, o
 
       {w.reflections && w.reflections.length > 0 && <Reflections items={w.reflections} />}
       {/* One place for notes (QA round 1): the guide's questions fold into each conversation; alone only when there is none. */}
-      <GuideClosed.Provider value={decided}>
+      {talked && <GuideClosed.Provider value={decided}>
       {w.conversations && w.conversations.length > 0 ? (
         <ConversationNotes base={base} conversations={w.conversations} guide={w.guide ?? null} onSaved={() => void load()} />
       ) : (
         w.guide && <ConversationGuide base={base} guide={w.guide} onSaved={() => void load()} />
       )}
-      </GuideClosed.Provider>
+      </GuideClosed.Provider>}
       {w.proposalVersions && w.proposalVersions.length > 0 && <ProposalVersions versions={w.proposalVersions} current={w.proposalNow ?? null} />}
       {w.proposalEdits && w.proposalEdits.length > 0 && <ProposalEdits edits={w.proposalEdits} />}
-      {gathered && <Gathered w={w} open={!decided && (t.now === "final_interview" || t.now === "agreement")} />}
+      {gathered && (talked || w.references.list.length > 0) && <Gathered w={w} open={!decided && (t.now === "final_interview" || t.now === "agreement")} />}
+      {/* Ruling 8: Ops's own choice of the day they start, with a confirm; once chosen, it is said. At the foot and edged: it
+          records something for later, and is never the step this proposal waits for. */}
+      {(w.you.mayStartNow || w.you.startNow) && (
+        <div className="mt-6 border-t border-border pt-4" data-walk-start-now="">
+          {w.you.startNow ? (
+            <p className={HINT} data-walk-start-now-chosen="">{OW.startNow.chosen}</p>
+          ) : (
+            <SendToCircle quiet url={`${base}/start-now`} words={{ button: OW.startNow.button, ask: OW.startNow.ask, yes: OW.startNow.yes, keep: OW.startNow.keep, failed: OW.sendToCircle.failed }} onDone={() => void again(true)} />
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -410,9 +431,13 @@ function References({ w, busy, act, page = false, open = true, closed = false }:
   const OW = useOnboardingWords();
   // Folded to its heading when its stage is past (QA pass 2); its own page always open.
   const Box = page ? "div" : "details";
+  const { t } = useLingui();
+  const all = w.references.list.length;
+  const followed = w.references.list.filter((r) => r.followedUp).length;
+  const inside = all ? t({ message: `${followed} of ${all} followed up`, context: "role application walkthrough, beside the references' folded heading" }) : null;
   return (
     <Box id="walk-references" className="mt-6 scroll-mt-24" data-walk-references="" {...(page ? {} : { open })}>
-      {!page && <summary className="flex min-h-11 cursor-pointer items-center font-display text-xl font-bold text-foreground">{OW.referencesHeading}</summary>}
+      {!page && <FoldHeading inside={inside}>{OW.referencesHeading}</FoldHeading>}
       {!page && <p className={EYEBROW}>{OW.referencesKicker}</p>}
       <PrivacyNote line={OW.referencesShort} label={OW.whoReads} more={OW.referencesPrivate} />
       {/* The team's own page for the references, to share among the team; never in an applicant's email. */}
@@ -457,10 +482,7 @@ function ReferenceTile({ r, w, busy, act, closed = false }: { r: ServedReference
     <li className={TILE} data-walk-reference={r.position}>
       {/* Folded to its one line (QA round 5); open while it is this reader's to follow up. */}
       <details open={r.mine && !r.followedUp && !closed} data-walk-reference-fold="">
-      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-foreground">{r.name}</span>
-        <span className={CHIP_SOFT}>{r.followedUp ? OW.followedUp : OW.notFollowedUp}</span>
-      </summary>
+      <FoldHeading className="font-semibold" end={<span className={CHIP_SOFT}>{r.followedUp ? OW.followedUp : OW.notFollowedUp}</span>}>{r.name}</FoldHeading>
       <dl className="mt-2 grid gap-1 text-sm">
         <div><dt className="inline font-semibold text-foreground">{OW.contact}: </dt><dd className="inline break-words text-foreground">{r.contact}</dd></div>
         <div><dt className="inline font-semibold text-foreground">{OW.howKnown}: </dt><dd className="inline break-words text-foreground">{r.how}</dd></div>
@@ -507,9 +529,19 @@ function Gathered({ w, open = true }: { w: ServedWalkthrough; open?: boolean }) 
   const role = w.roleNames.finalCall ?? "the role that makes the final call";
   const cards = w.scorecards;
   const criterion = (id: string) => cards?.criteria.find((c) => c.id === id)?.text ?? id;
+  const { t } = useLingui();
+  const notes = w.references.list.filter((r) => r.notes).length + (cards?.interviews ?? []).filter((iv) => iv.entries || iv.gut).length;
   return (
     <details className="mt-6" data-walk-gathered="" open={open}>
-      <summary className="flex min-h-11 cursor-pointer items-center font-display text-xl font-bold text-foreground">{OW.gatheredHeading}</summary>
+      <FoldHeading
+        inside={
+          notes
+            ? t({ message: plural(notes, { one: "# note", other: "# notes" }), context: "role application walkthrough, how many notes are gathered under the folded heading" })
+            : t({ message: "no notes yet", context: "role application walkthrough, how many notes are gathered under the folded heading" })
+        }
+      >
+        {OW.gatheredHeading}
+      </FoldHeading>
       <p className={EYEBROW}>{OW.gatheredKicker}</p>
       <PrivacyNote line={OW.gatheredShort(role)} label={OW.gatheredMore} more={OW.gatheredIntro(role)} />
       {w.references.list.length > 0 && (

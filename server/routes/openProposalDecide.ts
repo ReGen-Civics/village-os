@@ -113,7 +113,7 @@ import { answerAsk, askRolesFor, consentView, decisionFor, mayReadObjectionReaso
 import { whileSessionHolds } from "../lib/sessionHold";
 import { effectiveLifecycle } from "../lib/modules";
 import { ORDER_WORDS } from "../../shared/conversationOrder";
-import { answerNotInvited, bookableOnInvite, conversationsOf, conversationsToName, hasRecused, interviewsAreIn, inviteToConversations, reviewWaits, stampDecided, stayCloseProgram } from "../lib/applicationReview";
+import { answerNotInvited, bookableOnInvite, conversationsOf, conversationsToName, hasRecused, holdersToTalkWith, interviewsAreIn, inviteToConversations, reviewWaits, stampDecided, stayCloseProgram } from "../lib/applicationReview";
 import { currentMoonTerm, moonEnded, REVIEW_WORDS, reviewStageOf } from "../../shared/applicationReview";
 import { labelLinks, statusLinkFor, type LetterLink } from "../lib/applicantUpdates";
 import { anchorCircleName } from "../repos/applicationReview";
@@ -697,8 +697,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     // another first and is warned when that one has no booking link (shared/conversationOrder.ts).
     const listed = stage && sees ? await conversationsOf(pool, p.id) : [];
     const bookable = stage === "review" ? await bookableOnInvite(pool, p.id, listed.map((c) => c.roleId)) : null;
+    const holders = await holdersToTalkWith(pool, p.id, listed.map((c) => c.roleId));
     const review = stage
-      ? { stage, conversations: listed.map((c) => ({ roleId: c.roleId, role: c.role, minutes: c.minutes, booking: bookable ? bookable.has(c.roleId) : c.bookingLinks.length > 0 || !!c.bookingUrl, ...(c.final ? { final: true } : {}) })) }
+      ? { stage, conversations: listed.map((c) => ({ roleId: c.roleId, role: c.role, holders: holders.get(c.roleId) ?? [], minutes: c.minutes, booking: bookable ? bookable.has(c.roleId) : c.bookingLinks.length > 0 || !!c.bookingUrl, ...(c.final ? { final: true } : {}) })) }
       : null;
     const reviewing = open && stage === "review";
     // An agent's proposal (0374): what it is, who keeps it, what it can reach (read live from its tokens) and how to switch it off.

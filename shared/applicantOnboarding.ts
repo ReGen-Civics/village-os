@@ -678,7 +678,7 @@ export const ONBOARDING_WORDS = {
     failed: "That did not go through. Try again.",
   },
   startNow: {
-    button: "Start now",
+    button: "Start them the day they are accepted",
     ask: "Start them the day they are accepted, not on the next season's first all-hands day? Ops decides this.",
     yes: "Start now",
     keep: "Not now",

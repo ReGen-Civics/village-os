@@ -104,8 +104,8 @@ export const HEADINGS_MIRROR: WordMirror<ConsentHeadingsEnglish> = {
     open: msg({ message: "Waiting on the circle", context: "circle consent: state heading" }),
     objected: msg({ message: "An objection goes to the circle's next meeting", context: "circle consent: state heading" }),
     consented: msg({ message: "Consented by the circle, waiting for a holder of the power to record it", context: "circle consent: state heading" }),
-    lapsed: msg({ message: "Waiting for a holder of the power", context: "circle consent: state heading" }),
-    "no-other-holders": msg({ message: "Waiting for a holder of the power", context: "circle consent: state heading" }),
+    lapsed: msg({ message: "Waiting for somebody who may accept", context: "circle consent: state heading" }),
+    "no-other-holders": msg({ message: "Waiting for somebody who may accept", context: "circle consent: state heading" }),
   },
   adopted: msg({ message: "Adopted", context: "circle consent: adopted heading" }),
 };

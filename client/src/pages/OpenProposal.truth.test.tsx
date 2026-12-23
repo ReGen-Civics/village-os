@@ -34,6 +34,7 @@ let stands: Stands;
 /** The terms and the things to settle that a test puts on the page; most need none. */
 let terms: unknown;
 let before: unknown;
+let mayStartNow: boolean;
 /** What a press does to the village before it answers: another person can be quicker. */
 let press: (act: string) => Response;
 let readsBack: boolean;
@@ -80,7 +81,7 @@ const proposal = () => ({
   founding: { knowUs: [], rampUp: false },
   offer: terms,
   beforeAdopt: before,
-  review: { stage: stands === "review" ? "review" : "invited", conversations: [] },
+  review: { stage: stands === "review" ? "review" : "invited", conversations: [{ roleId: "r-lead", role: "Kitchen Steward", holders: ["Ana"], minutes: 30, booking: true }] },
   you: { holdsThePower: true, own: false, mayAdopt: stands === "invited", mayDecline: stands === "invited", mayReview: stands === "review", mayReissue: false, readsTeamNotes: false },
 });
 const walkthrough = () => ({
@@ -93,7 +94,7 @@ const walkthrough = () => ({
   roleNames: { followup: null, finalCall: null },
   guide: { items: [{ key: "q:1", kind: "quality", text: "Calm hands" }, { key: "q:2", kind: "quality", text: "Early riser" }], notes: [{ key: "q:1", by: "Wren", note: "Steady at the stove.", mine: true }] },
   yourSteps: stands === "review" ? ["review"] : [],
-  you: { mayShortlist: false, mayAskReferences: false, mayAddFinal: false, isFinalCall: false, holdsPower: true },
+  you: { mayShortlist: false, mayAskReferences: false, mayAddFinal: false, isFinalCall: false, holdsPower: true, mayStartNow },
 });
 const scorecards = () => ({
   criteria: [{ id: "c1", text: "Feeds a crowd calmly" }],
@@ -111,6 +112,7 @@ beforeEach(() => {
   sent = [];
   terms = null;
   before = null;
+  mayStartNow = false;
   press = (act) => {
     if (act === "invite") stands = "invited";
     if (act === "adopt") stands = "adopted";
@@ -144,9 +146,10 @@ afterEach(() => {
 
 const says = () => document.querySelector("[data-walk-what]")?.textContent;
 const asks = (end: string) => gets.filter((g) => g.endsWith(end)).length;
+/** At our review the reader's own step says what the panel would, so the panel does not say it again. */
 const opened = async () => {
   render(<OpenProposal />);
-  await waitFor(() => expect(says()).toBe(track("review").next));
+  await waitFor(() => expect(document.querySelector('[data-walk-your-step="review"]')).not.toBeNull());
 };
 
 describe("the application's page, after each press", () => {
@@ -329,5 +332,68 @@ describe("the not-invited letter waits for Undo, as every letter that ends an ap
     });
     expect(sent).toEqual([]);
     expect(screen.getByRole("button", { name: DECIDE_WORDS.review.invite })).toBeTruthy();
+  });
+});
+
+describe("the person first, and one clear step (23 Dec 2026)", () => {
+  const order = (...marks: string[]) => {
+    const at = marks.map((m) => document.querySelector(m));
+    expect(at.map((el, i) => (el ? null : marks[i])).filter(Boolean)).toEqual([]);
+    return at.every((el, i) => i === 0 || !!((at[i - 1] as Node).compareDocumentPosition(el as Node) & Node.DOCUMENT_POSITION_FOLLOWING));
+  };
+
+  it("while our review waits: who it is, their own words, then where it stands, with no question about a talk nobody has had", async () => {
+    await opened();
+    const header = document.querySelector("[data-person-header]") as HTMLElement;
+    expect(header.querySelector("h1")?.textContent).toBe("Rowan applies for Chef");
+    expect(header.querySelector("[data-person-stands]")?.textContent).toMatch(/^Waiting for our review · arrived 1 November/);
+    expect(order("[data-person-header]", "#op-part-words", "[data-walkthrough]", "[data-op-parts]")).toBe(true);
+    // Their words are the very next thing, so no line of them is said twice.
+    expect(document.querySelector("[data-person-why]")).toBeNull();
+    const panel = document.querySelector("[data-walkthrough]") as HTMLElement;
+    expect(panel.querySelectorAll("textarea")).toHaveLength(0);
+    expect(panel.querySelector("[data-walk-gathered]")).toBeNull();
+    // The step leads to the buttons themselves, and says once what the panel would have said again.
+    expect(panel.querySelector('[data-walk-your-step="review"] a')?.getAttribute("href")).toBe("#op-decide-panel");
+    expect(screen.queryByRole("link", { name: ONBOARDING_WORDS.primary.review })).toBeNull();
+    expect(document.body.textContent?.match(/Read the application/g)).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "Your decision" })).toBeTruthy();
+  });
+
+  it("once it moves on: one line of why them under their name, their words folded in their place, and the guide opens with the talk", async () => {
+    stands = "invited";
+    render(<OpenProposal />);
+    await waitFor(() => expect(says()).toBe(track("invited").next));
+    expect(document.querySelector("[data-person-why]")?.textContent).toBe("I cook.");
+    expect(order("[data-person-header]", "[data-walkthrough]", "[data-op-parts]", "#op-part-words")).toBe(true);
+    expect(screen.getAllByRole("button", { name: "Save my note" })).toHaveLength(2);
+    const fold = document.querySelector("[data-walk-gathered] summary") as HTMLElement;
+    expect(fold.textContent).toBe(`${ONBOARDING_WORDS.gatheredHeading} · no notes yet`);
+    expect(fold.querySelector("svg")).not.toBeNull();
+  });
+
+  it("the invitation waits for Undo too, since a thumb now reaches it from anywhere on the page", async () => {
+    setUndoWaitMs(10_000);
+    await opened();
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.invite }));
+    expect(await screen.findByText("Inviting Rowan to the conversations. You have 10 seconds.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    act(() => {
+      holdUndo("Another act.", () => {}, "another");
+      cancelUndo();
+    });
+    expect(sent).toEqual([]);
+  });
+
+  it("choosing the day they start is an edged button at the foot of the panel, and says what it records", async () => {
+    mayStartNow = true;
+    await opened();
+    const panel = document.querySelector("[data-walkthrough]") as HTMLElement;
+    const choice = screen.getByRole("button", { name: "Start them the day they are accepted" });
+    expect(choice.closest("[data-walk-next]")).toBeNull();
+    expect(panel.lastElementChild?.contains(choice)).toBe(true);
+    expect(choice.className).not.toContain("bg-notice");
+    // The invitation is the one gold act on the page.
+    expect(Array.from(document.querySelectorAll("button.bg-notice, a.bg-notice")).map((b) => b.textContent)).toEqual([DECIDE_WORDS.review.invite]);
   });
 });

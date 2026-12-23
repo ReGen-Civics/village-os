@@ -1,6 +1,6 @@
 /**
  * A DECISION WAITS TEN SECONDS, AND UNDO STOPS IT (the lead, 11 Dec 2026: "a few seconds of Undo after a
- * stamp-producing action"). Accepting, declining or not inviting sends a letter and stamps the Gate's card, so the press
+ * stamp-producing action"). Inviting, not inviting, accepting and declining each send a letter and stamp the Gate's card, so the press
  * on the application's page (pages/OpenProposal.tsx) is held (lib/undoHold.ts): nothing is sent until the wait ends,
  * and Undo, or leaving the page, drops it. One subject per proposal, so pressing again replaces the press still waiting.
  * The page draws the Undo bar; inside the Gate the garden's header draws it.
@@ -72,18 +72,20 @@ export function useWho(p: Named): string {
   return p?.agent ? p.agent.name : (p?.proposer ?? t({ message: "this proposal", context: "open proposal: the undo line when the proposer has no name" }));
 }
 
-/** The hold for one proposal: every letter that ends an application waits, named by who it is about. */
+/** The hold for one proposal: every letter pressed on its page waits, named by who it is about. */
 export function useDecideHold(p: Named) {
   const { t } = useLingui();
   const who = useWho(p);
-  return (kind: "adopt" | "decline" | "notInvite", run: () => void) => {
+  return (kind: "invite" | "adopt" | "decline" | "notInvite", run: () => void) => {
     if (!p) return;
     holdUndo(
       kind === "adopt"
         ? t({ message: `Accepting ${who}.`, context: "open proposal: the undo line while an accept waits, before its letter goes" })
         : kind === "decline"
           ? t({ message: `Declining ${who}.`, context: "open proposal: the undo line while a decline waits, before its letter goes" })
-          : t({ message: `Sending ${who} the not-invited letter.`, context: "open proposal: the undo line while the not-invited letter waits, before it goes" }),
+          : kind === "invite"
+            ? t({ message: `Inviting ${who} to the conversations.`, context: "open proposal: the undo line while an invitation waits, before it goes" })
+            : t({ message: `Sending ${who} the not-invited letter.`, context: "open proposal: the undo line while the not-invited letter waits, before it goes" }),
       run,
       `decide:${p.id}`,
     );
