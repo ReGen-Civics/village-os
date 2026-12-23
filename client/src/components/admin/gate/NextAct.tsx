@@ -142,7 +142,8 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
 
   const act = actForPrimary(served.primary);
   const may = !!act && mayPress(act, served.flags);
-  const who = served.who;
+  // A sentence of its own once it is decided ("Nobody. The decision is made."), so its full stop is not said twice below.
+  const who = served.who.replace(/\.$/, "");
   const name = OW.primary[served.primary];
   return (
     <section className="gate-next" data-gate-next-act={act?.key ?? "none"} aria-labelledby="gate-next-title">

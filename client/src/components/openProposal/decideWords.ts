@@ -130,8 +130,8 @@ export const DECIDE_MIRROR: WordMirror<typeof DECIDE_WORDS> = {
   newInvitationAskedNotice: (roles) => msg({ message: `An applicant for ${roles} asked for a new invitation. Their first one expired.`, context: "open proposal decide: newInvitationAskedNotice" }),
   invitationSent: (when, emailed) =>
     emailed
-      ? msg({ message: `The invitation went to them by email on ${when}.`, context: "open proposal decide: invitationSent" })
-      : msg({ message: `The invitation was made on ${when}, and the email did not go. Send it again, or hand them the link.`, context: "open proposal decide: invitationSent" }),
+      ? msg({ message: `The invitation went to them by email ${when}.`, context: "open proposal decide: invitationSent" })
+      : msg({ message: `The invitation was made ${when}, and the email did not go. Send it again, or hand them the link.`, context: "open proposal decide: invitationSent" }),
   copy: msg({ message: "Copy invitation", context: "open proposal decide: copy" }),
   copied: msg({ message: "Copied", context: "open proposal decide: copied" }),
   notAHolder: msg({ message: "Accepting or declining a proposal is for a live holder of the power to place people in roles.", context: "open proposal decide: notAHolder" }),
