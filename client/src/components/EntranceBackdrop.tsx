@@ -32,7 +32,7 @@ export const VIDEO_WORLD = "flow-root";
  * The first screen: the video, and a shade that deepens toward the words at the bottom. Its foot clears the phone's
  * tab bar (`--tabbar-h`, 0 on a wide screen), or "Come in" sits under the bar and a tap on it lands on the bar
  * (iPhone 13, 1.3.77: the door at 580 to 624 of 664 and the bar from 599). Where the words are taller than the
- * screen, index.css ("COME IN" IS ALWAYS ON A PHONE'S FIRST SCREEN) holds the door at its foot.
+ * screen, SHORT_PHONE (pages/Entrance.tsx) holds the door at its foot.
  */
 export const HERO =
   "entrance-hero relative z-10 flex min-h-[calc(100svh-6rem)] flex-col justify-end pb-[calc(var(--tabbar-h,0px)+8svh)] pt-8 sm:pt-24 bg-[linear-gradient(to_top,rgba(10,22,20,0.86)_0%,rgba(10,22,20,0.76)_50%,rgba(10,22,20,0.5)_76%,rgba(10,22,20,0)_100%)]"; // theme-ok: a shade over the village's own video, dark in every palette so the white words on it hold AA
