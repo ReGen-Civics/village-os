@@ -170,5 +170,5 @@ msgstr "Lea la solicitud y luego envíela al círculo o envíe la carta de no in
 
 # needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
 msgctxt "your next step on an application: the circle asked this reader"
-msgid "Answer for your circle: consent or object"
-msgstr "Responda por su círculo: consienta u objete"
+msgid "Say whether you consent, or object"
+msgstr "Diga si da su consentimiento o si tiene una objeción"

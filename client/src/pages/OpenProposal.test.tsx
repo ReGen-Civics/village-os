@@ -539,11 +539,11 @@ describe("the founding application, for the decider (design G2, D-08 and D-29)",
     expect(document.querySelector("[data-founding-know-us-optional]")?.textContent).toMatch(/These are optional/);
   });
 
-  it("Invite to the conversations is the one gold act, and the not-invited letter is edged", async () => {
+  it("our yes is the one gold act, here straight to the circle since the role names no conversations, and the not-invited letter is edged", async () => {
     answer = () => json({ proposal: served({ ...FOUNDING, you: { ...POWER, mayReview: true } }) });
     render(<OpenProposal />);
-    const invite = await screen.findByRole("button", { name: DECIDE_WORDS.review.invite });
-    expect(invite.className).toContain("bg-notice");
+    const yes = await screen.findByRole("button", { name: "Send it to the circle" });
+    expect(yes.className).toContain("bg-notice");
     expect(screen.getByRole("button", { name: DECIDE_WORDS.review.notInvite }).className).not.toContain("bg-notice");
     expect(document.querySelectorAll("[data-decide-panel] .bg-notice")).toHaveLength(1);
   });

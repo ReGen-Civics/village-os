@@ -45,7 +45,7 @@ export default function YourNextSteps({ steps, scoreRole, shortlist, toCircle = 
         {circleAsks && (
           <li data-walk-your-step="consent">
             <a href="#op-round" className="font-semibold text-foreground underline underline-offset-4">
-              {t({ message: "Answer for your circle: consent or object", context: "your next step on an application: the circle asked this reader" })}
+              {t({ message: "Say whether you consent, or object", context: "your next step on an application: the circle asked this reader" })}
             </a>
           </li>
         )}
