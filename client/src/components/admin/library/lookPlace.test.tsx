@@ -187,6 +187,14 @@ describe("the page", () => {
     expect(screen.queryByText("Homepage hero")).toBeNull();
   });
 
+  it("the words and notices panels show the marks a person may type, braces and all", async () => {
+    look({ part: "words" });
+    expect(await screen.findByText(/Page words can use them as \{circle\}, \{circles\} and so on/)).toBeTruthy();
+    cleanup();
+    look({ part: "notices" });
+    expect(await screen.findByText(/Write \{default\} to keep the platform's title/)).toBeTruthy();
+  });
+
   it("a panel that never arrives says so, with a retry that reads again", async () => {
     brandStatus = 500;
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -206,7 +214,7 @@ describe("the rail inside a part", () => {
     render(<Rail tab={null} view="look" params={{ part: "menu" }} onOpenTab={() => {}} onOpenView={(v, p) => opened.push([v, p])} />);
     expect(screen.getByRole("button", { name: "Menu" }).getAttribute("aria-current")).toBe("page");
     fireEvent.click(screen.getByRole("button", { name: "Sounds" }));
-    fireEvent.click(screen.getByRole("button", { name: /All of look and names/ }));
+    fireEvent.click(screen.getByRole("button", { name: /All parts/ }));
     expect(opened).toEqual([["look", { part: "sounds" }], ["look", undefined]]);
   });
 

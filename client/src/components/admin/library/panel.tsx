@@ -44,7 +44,7 @@ export function Rail(props: RailProps) {
 
 /** A part's button: the place's own row of pages, drawn the same (AdminGardenShell.tsx). */
 const partButton = (here: boolean) =>
-  `inline-flex min-h-[44px] w-full items-center whitespace-nowrap rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`;
+  `inline-flex min-h-[44px] w-full items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`;
 
 /** The parts of Look and names, the open one marked: a column beside the work, one sideways line above it on a phone. */
 function PartsRail({ part, onOpenView }: { part: LookPart; onOpenView: RailProps["onOpenView"] }) {
@@ -59,7 +59,7 @@ function PartsRail({ part, onOpenView }: { part: LookPart; onOpenView: RailProps
       <ul ref={line} className="library-parts relative m-0 flex list-none gap-2 overflow-x-auto p-0">
         <li>
           <button type="button" className={partButton(false)} onClick={() => onOpenView("look")}>
-            <span aria-hidden="true">← </span>
+            <span aria-hidden="true">←</span>
             {look.all}
           </button>
         </li>
@@ -92,7 +92,7 @@ function FindRail({ view, onOpenView }: RailProps) {
   };
 
   return (
-    <div className="library-rail" data-library-rail="">
+    <div className="library-rail" data-library-rail={view ?? ""}>
       <form role="search" onSubmit={(e) => e.preventDefault()} className="library-find">
         <label htmlFor={id} className={LABEL}>
           {words.find.label}

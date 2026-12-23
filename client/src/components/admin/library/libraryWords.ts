@@ -120,7 +120,7 @@ export function useLibraryWords() {
         t({ message: "How the village looks, and what it calls things. Open one, change it, and save it there. A change shows to everyone as soon as it is saved.", context: "library, look and names: the page lede" }),
         t({ message: "Open one to change it.", context: "library, look and names: the page lede, brief" }),
       ),
-      all: t({ message: "All of look and names", context: "library, look and names: back to the list of parts" }),
+      all: t({ message: "All parts", context: "library, look and names: back to the list of parts" }),
       groups: {
         names: t({ message: "What things are called", context: "library, look and names: a group of parts" }),
         look: t({ message: "How it looks and sounds", context: "library, look and names: a group of parts" }),

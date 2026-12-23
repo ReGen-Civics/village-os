@@ -20,8 +20,8 @@ msgstr "Abra una para cambiarla."
 
 # needs-native-review: the garden stands on its own, 22 Dec 2026
 msgctxt "library, look and names: back to the list of parts"
-msgid "All of look and names"
-msgstr "Todo aspecto y nombres"
+msgid "All parts"
+msgstr "Todas las partes"
 
 # needs-native-review: the garden stands on its own, 22 Dec 2026
 msgctxt "library, look and names: a group of parts"
@@ -192,6 +192,10 @@ msgstr "Iniciar sesión de nuevo"
 msgctxt "admin, the page could not be read: read it again"
 msgid "Try again"
 msgstr "Intentar de nuevo"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgid "Your own title and description for any notice a member gets. Write {platformTitle} to keep the platform's title, with the person or the thing it names. {village} and your words for things fill in too. Blank keeps the platform's words."
+msgstr "Su propio título y descripción para cualquier aviso que reciba un miembro. Escriba {platformTitle} para mantener el título de la plataforma, con la persona o la cosa que nombra. {village} y sus palabras para las cosas también se completan. En blanco se mantienen las palabras de la plataforma."
 
 # needs-native-review: the garden stands on its own, 22 Dec 2026
 msgctxt "admin garden, a place's page is on its way"

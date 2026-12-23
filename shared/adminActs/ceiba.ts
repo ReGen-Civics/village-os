@@ -98,7 +98,7 @@ export const CEIBA_ACTS = inPlace("ceiba", [
   {
     id: "ceiba.import.door", tab: "setup", setting: "look.name", power: "admin", parity: ["F3"],
     title: "Start from a profile file",
-    help: "Bring in a project's profile file at the top of Make this yours. It fills the identity boxes, unsaved.",
+    help: "Bring in a project's profile file at the top of Name and contact. It fills the boxes there, unsaved.",
     synonyms: ["import", "profile file", "bring in a file"],
     partial: true,
   },
