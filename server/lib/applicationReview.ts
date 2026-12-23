@@ -773,9 +773,11 @@ export async function bookableOnInvite(db: Db, ref: string, roleIds: readonly st
  * then its holder's first name; shared/roleHolderLabel.ts). Never the applicant, nor anybody who stepped out of this one.
  */
 export async function holdersToTalkWith(db: Db, ref: string, roleIds: readonly string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  // Nothing listed: a role with no conversations, or a member who may read the page and not decide.
+  if (!roleIds.length) return out;
   const recused = new Set(await repo.recusedUsers(db, ref));
   const applicant = (await confirmedDetail(db, ref))?.applicantUserId ?? null;
-  const out = new Map<string, string[]>();
   for (const h of await repo.holdersByRole(db, roleIds)) {
     if (recused.has(h.userId) || h.userId === applicant) continue;
     out.set(h.roleId, [...(out.get(h.roleId) ?? []), h.name]);
