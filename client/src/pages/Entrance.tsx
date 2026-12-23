@@ -76,11 +76,9 @@ export function openedRole(doc: Document = document, at: string = window.locatio
  *
  * Here and not in index.css: that sheet is every page's first download, and only the entrance needs this.
  */
-const SHORT_PHONE = `@media (max-width: 767px) and (max-height: 740px) {
-  .entrance-hero { padding-bottom: var(--tabbar-h) }
-  .entrance-ring { display: none }
-  .entrance-come-in { position: sticky; bottom: var(--tabbar-h); margin: 0 -1rem; padding: 1.5rem 1rem 1rem; background: linear-gradient(to top, #0a1614 70%, #0a161400) }
-}`; // theme-ok: the shade over the village's own film, as HERO's
+// theme-ok: the shade over the village's own film, as HERO's
+const BAND = "#0a1614";
+const SHORT_PHONE = `@media (max-width:767px) and (max-height:740px){.entrance-hero{padding-bottom:var(--tabbar-h)}.entrance-ring{display:none}.entrance-come-in{position:sticky;bottom:var(--tabbar-h);margin:0 -1rem;padding:1.5rem 1rem 1rem;background:linear-gradient(to top,${BAND} 70%,transparent)}}`;
 
 type MicField = typeof import("@/components/form/MicInput").default;
 
