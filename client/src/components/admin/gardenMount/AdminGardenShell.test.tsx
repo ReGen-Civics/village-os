@@ -356,10 +356,11 @@ describe("what a place shows after its row (the pages beside Admin)", () => {
     const after = screen.getByTestId("board-off");
     const page = screen.getByTestId("page");
     expect(after.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // It stands in one box, the line a phone scrolls sideways (gardenMount.css), straight under the place's head.
+    // It stands in one box, in the place's one line of rooms (the line a phone slides sideways, gardenMount.css), in its head.
     const beside = after.closest("[data-garden-beside]");
     expect(beside).not.toBeNull();
-    expect(beside!.parentElement!.matches("[data-garden-place-head], [data-garden-place]")).toBe(true);
+    expect(beside!.parentElement!.matches("[data-garden-line]")).toBe(true);
+    expect(beside!.closest("[data-garden-place-head], [data-garden-place]")).not.toBeNull();
     cleanup();
     show({ tab: "ledger", afterRow });
     expect(screen.queryByTestId("board-off")).toBeNull();
