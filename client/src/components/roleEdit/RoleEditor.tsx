@@ -31,7 +31,7 @@ import BringInCard from "./BringInCard";
 import SeraPanel from "./SeraPanel";
 import HistoryPanel from "./HistoryPanel";
 import RootPicker from "@/components/roots/RootPicker";
-import SectionsFields, { sectionsFormOf, sectionsOf, type SectionsForm } from "./SectionsFields";
+import SectionsFields, { sectionsFormOf, sectionsOf, type FocusField, type SectionsForm } from "./SectionsFields";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
 
