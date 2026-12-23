@@ -100,6 +100,13 @@ export interface PageWords {
   yes: string;
   no: string;
   thanks: string;
+  // ── A time, written the way a Spanish sentence needs it ("el sábado, 19 de diciembre a las 8:00 p. m.") ──
+  /** "<title>, <when>." in a paragraph: the English as it always was; the Spanish puts the article before the day. */
+  titleWhen(title: string, when: string): string;
+  /** A line that is only the time, with no full stop (the can't-make-it page). */
+  whenAlone(when: string): string;
+  /** A line that is only the time, with a full stop. */
+  whenSentence(when: string): string;
   // ── A time vote (`time_vote`) ──
   voteSetTitle(title: string): string;
   voteSet: string;
@@ -160,6 +167,9 @@ const EN: PageWords = {
     erased: "This address was erased from the village, so no email goes to it.",
   },
   seatBackTitle: "Seat given back",
+  titleWhen: (title, when) => `${title}, ${when}.`,
+  whenAlone: (when) => when,
+  whenSentence: (when) => `${when}.`,
   seatBackNote: (title, when) => `Your seat at ${title}, ${when}, goes to the next person waiting.`,
   cancelledTitle: (title) => `${title} is cancelled`,
   cancelledNote: (when) => `It was planned for ${when}. Nothing to do.`,
@@ -224,7 +234,7 @@ const EN: PageWords = {
   unsubscribeHoldNothing: "Done. We hold nothing for this address.",
   unsubscribeDone: (kind, v) =>
     kind === "all"
-      ? `Done. You will not get any email except the kind you ask for from ${v}.`
+      ? `Done. ${upper(v)} will only email you what you ask for, like a password link.`
       : `Done. You will not get ${EN_KIND_LOWER[kind]} from ${v}.`,
   kindLabel: { events: "Gathering reminders", paths: "Path emails", letters: "Letters", notices: "Your notifications by email" },
   guestRefusal: {
@@ -240,6 +250,9 @@ const EN: PageWords = {
     guests_off: "This one is for members. Ask a member to bring you.",
   },
 };
+
+/** A name that starts a sentence: "the village" is "The village". */
+const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The English kind names, lower-cased the way the answer has always put them in the middle of a sentence. */
 const EN_KIND_LOWER: Record<KindKey, string> = { events: "gathering reminders", paths: "path emails", letters: "letters", notices: "your notifications by email" };
@@ -271,13 +284,16 @@ const ES: PageWords = {
     erased: "Esta dirección se borró de la aldea, así que no se le envía ningún correo.",
   },
   seatBackTitle: "Lugar devuelto", // needs-native-review
-  seatBackNote: (title, when) => `Su lugar en ${title}, ${when}, pasa a la siguiente persona en espera.`, // needs-native-review
+  titleWhen: (title, when) => `${title}, el ${when}.`, // needs-native-review
+  whenAlone: (when) => upper(when), // needs-native-review
+  whenSentence: (when) => `${upper(when)}.`, // needs-native-review
+  seatBackNote: (title, when) => `Su lugar en ${title} (el ${when}) pasa a la siguiente persona en espera.`, // needs-native-review
   cancelledTitle: (title) => `${title} se canceló`, // needs-native-review
-  cancelledNote: (when) => `Estaba previsto para ${when}. No hay nada que hacer.`, // needs-native-review
+  cancelledNote: (when) => `Estaba previsto para el ${when}. No hay nada que hacer.`, // needs-native-review
   endedTitle: (title) => `${title} ya terminó`, // needs-native-review
-  endedNote: (when) => `Fue ${when}.`, // needs-native-review
+  endedNote: (when) => `Fue el ${when}.`, // needs-native-review
   noSeatTitle: "Sin lugar reservado", // needs-native-review
-  noSeatNote: (title, when) => `Usted no figura entre quienes asisten a ${title}, ${when}.`, // needs-native-review
+  noSeatNote: (title, when) => `Usted no figura entre quienes asisten a ${title}, el ${when}.`, // needs-native-review
   noSeatAdvice: "Si al final quiere asistir, diga que sí en el calendario.", // needs-native-review
   cantTitle: (title) => `¿No puede asistir a ${title}?`, // needs-native-review
   cantNote: "Devuelva su lugar y pasa a la siguiente persona en espera.", // needs-native-review
@@ -297,7 +313,7 @@ const ES: PageWords = {
   placeGivenBack: "Lugar devuelto", // needs-native-review
   placeGoesOn: "Pasa a quien lleva más tiempo esperando.", // needs-native-review
   inTitle: "¡Ya tiene su lugar!", // needs-native-review
-  seeYou: (title, when) => `Nos vemos en ${title}, ${when}.`, // needs-native-review
+  seeYou: (title, when) => `Nos vemos en ${title}, el ${when}.`, // needs-native-review
   filledUp: (title) => `${title} se llenó, así que usted está en la lista de espera. Le escribiremos en cuanto se libere un lugar.`, // needs-native-review
   priced: "Este encuentro tiene un precio por lugar. Cree una cuenta para asistir.", // needs-native-review
   alreadyBegun: "Ya comenzó", // needs-native-review
@@ -305,7 +321,7 @@ const ES: PageWords = {
   saveSeatTitle: (title) => `Guarde un lugar en ${title}`, // needs-native-review
   saveSeat: "Guárdenme un lugar", // needs-native-review
   hostSees: "La persona anfitriona ve su respuesta y su nombre.", // needs-native-review
-  about: (title, when) => `Sobre ${title}, ${when}.`, // needs-native-review
+  about: (title, when) => `Sobre ${title}, el ${when}.`, // needs-native-review
   youWrote: (answer) => `Usted escribió: ${answer}`, // needs-native-review
   yourAnswer: "Su respuesta", // es.po: "Your answer"
   yes: "Sí", // needs-native-review
@@ -343,7 +359,7 @@ const ES: PageWords = {
   unsubscribeDone: (kind, v) => {
     switch (kind) {
       case "all":
-        return `Listo. Usted no recibirá ningún correo de ${v}, salvo los que usted pida.`; // needs-native-review
+        return `Listo. ${upper(v)} solo le enviará los correos que usted pida, como un enlace de contraseña.`; // needs-native-review
       case "events":
         return `Listo. Usted no recibirá recordatorios de encuentros de ${v}.`; // needs-native-review
       case "paths":

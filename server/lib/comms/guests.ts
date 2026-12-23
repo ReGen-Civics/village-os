@@ -343,7 +343,7 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
         return {
           ...base,
           title: w.onListTitle,
-          paragraphs: [`${title}, ${whenFor(found, lang)}.`, w.onListNote],
+          paragraphs: [w.titleWhen(title, whenFor(found, lang)), w.onListNote],
           choices: [{ value: "release", label: w.onListGive }],
         };
       }
@@ -351,7 +351,7 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
         return {
           ...base,
           title: w.waitlistTitle(stand.place),
-          paragraphs: [`${title}, ${whenFor(found, lang)}.`, w.waitlistNote],
+          paragraphs: [w.titleWhen(title, whenFor(found, lang)), w.waitlistNote],
           choices: [{ value: "release", label: w.waitlistLeave }],
         };
       }
@@ -361,7 +361,7 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
       return {
         ...base,
         title: w.confirmTitle(title),
-        paragraphs: [`${whenFor(found, lang)}.`, w.confirmNote],
+        paragraphs: [w.whenSentence(whenFor(found, lang)), w.confirmNote],
         choices: [{ value: "confirm", label: w.confirmPlace, primary: true }],
       };
   }

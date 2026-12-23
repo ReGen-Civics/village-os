@@ -40,11 +40,17 @@ export function languageOfRequest(headers: { cookie?: string | undefined; accept
   return null;
 }
 
-/** The language a page answers in. `hints` name the contact (or member) the link is about; they are read only when the browser says nothing. */
+/**
+ * Who the link is about, as the hints the language reader wants, or a function that finds out. A function is called ONLY at the last step, inside
+ * the same guard as the read it feeds, so a page that already knows its language never reads for it, and a read that fails cannot break it.
+ */
+export type PageHints = RecipientHints | (() => Promise<RecipientHints | null>) | null;
+
+/** The language a page answers in. `hints` name the contact (or member) the link is about; they are asked for only when nothing else says. */
 export async function pageLanguage(
   pool: Pool | null,
   headers: { cookie?: string | undefined; acceptLanguage?: string | undefined },
-  hints: RecipientHints | null,
+  hints: PageHints,
   sent?: unknown,
 ): Promise<MailLanguage> {
   // What the page says it is drawing in wins, always: a sentence in one language beside a page in another is the defect this prevents.
@@ -52,7 +58,8 @@ export async function pageLanguage(
   const own = languageOfRequest(headers);
   if (own) return own;
   try {
-    return await recipientLanguages(pool).of(hints ?? {});
+    const who = typeof hints === "function" ? await hints() : hints;
+    return await recipientLanguages(pool).of(who ?? {});
   } catch (err) {
     console.warn("[comms] a page's language could not be read; English is used", err);
     return "en";

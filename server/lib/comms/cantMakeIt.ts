@@ -104,7 +104,7 @@ export function cantMakeItAction(deps: CantMakeItDeps): ActionHandler {
     return {
       ...base,
       title: w.cantTitle(g.title),
-      paragraphs: [when, w.cantNote],
+      paragraphs: [w.whenAlone(when), w.cantNote],
       choices: [{ value: GIVE_BACK, label: w.cantGive, primary: true }],
       current: null,
     };

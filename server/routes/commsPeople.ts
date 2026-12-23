@@ -89,7 +89,7 @@ import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 import type { MailLanguage } from "../../shared/mailLanguage";
 import { pageLanguage } from "../lib/comms/pageLanguage";
 import { pageWords } from "../lib/comms/pageWords";
-import type { RecipientHints } from "../lib/comms/recipientLanguage";
+import type { PageHints } from "../lib/comms/pageLanguage";
 
 export type PublicDeps = Pick<
   AppDeps,
@@ -148,7 +148,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
   const people = preferencesDepsOf(deps);
   const ctx = (lang?: MailLanguage): ActionContext => ({ village: villageOf(deps, lang), lang });
   /** The language this request's page answers in: the one the page says it draws in; else the browser's own choice, then the person the link is about, then the village's default. */
-  const pageLang = (req: Request, hints: RecipientHints | null): Promise<MailLanguage> =>
+  const pageLang = (req: Request, hints: PageHints): Promise<MailLanguage> =>
     pageLanguage(deps.getPool(), { cookie: req.headers.cookie, acceptLanguage: req.headers["accept-language"] }, hints, req.query.lang);
   const limited = async (req: Request, res: Response): Promise<boolean> => {
     if (await overLimit(`comms-public:${clientIp(req)}`, PER_IP, WINDOW_MS)) {
@@ -243,7 +243,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     if (await limited(req, res)) return;
     const found = resolveActionLink(tokenOf(req));
     if (!found) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
-    const lang = await pageLang(req, found.handler.hints ? await found.handler.hints(found.payload) : null);
+    const lang = await pageLang(req, found.handler.hints ? () => found.handler.hints!(found.payload) : null);
     const description = await found.handler.describe(found.payload, ctx(lang));
     if (!description) return refuse(res, 404, "comms.whatLinkAboutNotHere", "What this link was about is not here any more.");
     res.json({ purpose: found.purpose, description });
@@ -254,7 +254,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     const found = resolveActionLink(tokenOf(req));
     if (!found) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? (req.body as Record<string, unknown>) : {};
-    const lang = await pageLang(req, found.handler.hints ? await found.handler.hints(found.payload) : null);
+    const lang = await pageLang(req, found.handler.hints ? () => found.handler.hints!(found.payload) : null);
     const result = await found.handler.act(found.payload, body, ctx(lang));
     if (!result.ok) return res.status(result.status).json({ error: result.error });
     res.json({ purpose: found.purpose, outcome: result.outcome });

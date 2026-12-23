@@ -28,6 +28,20 @@ describe("the language of a page", () => {
     expect(await pageLanguage(null, { cookie: undefined, acceptLanguage: "en-US" }, null, ["es"])).toBe("en");
   });
 
+  it("asks who the link is about only at the last step, and a lookup that throws cannot break the answer", async () => {
+    let asked = 0;
+    const throwing = async () => {
+      asked += 1;
+      throw new Error("the address book is down");
+    };
+    expect(await pageLanguage(null, { cookie: undefined, acceptLanguage: undefined }, throwing, "es")).toBe("es");
+    expect(await pageLanguage(null, { cookie: "vos_locale=es", acceptLanguage: undefined }, throwing)).toBe("es");
+    expect(await pageLanguage(null, { cookie: undefined, acceptLanguage: "en-US" }, throwing)).toBe("en");
+    expect(asked, "the page's language, the cookie and the browser each answered before anyone was asked").toBe(0);
+    expect(await pageLanguage(null, { cookie: undefined, acceptLanguage: "de" }, throwing)).toBe("en");
+    expect(asked).toBe(1);
+  });
+
   it("falls to English when nothing can be read at all, without a database", async () => {
     expect(await pageLanguage(null, { cookie: undefined, acceptLanguage: "de" }, null)).toBe("en");
     expect(await pageLanguage(null, { cookie: "vos_locale=es", acceptLanguage: "de" }, null)).toBe("es");

@@ -73,8 +73,9 @@ const errorOf = (a: Answer, fallback: string): string => String(a.body?.error ??
 /** The reason a change was refused, then the one fact that stays true: nothing moved. */
 const unchanged = (reason: string): string => i18n._(msg({ message: `${reason} Nothing changed.`, context: "email pages, a change was refused and nothing moved" }));
 
-const dateWords = (iso: string): string =>
-  new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+// The page's own language, not the browser's: a Spanish page opened in an English browser writes its date in Spanish.
+export const dateWords = (iso: string): string =>
+  new Date(iso).toLocaleDateString(i18n.locale, { day: "numeric", month: "long", year: "numeric" });
 
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (

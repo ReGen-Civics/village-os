@@ -158,6 +158,27 @@ describe.skipIf(!configured)("the one-click pages answer in the reader's languag
     expect((await call("GET", `/api/comms/action${t(link)}&lang=en`, { headers: { Cookie: "vos_locale=es" } })).body.description.title).toBe("Letters from Test Village");
   });
 
+  it("a hints lookup that throws never breaks a page: it is not even asked when the page sent its language", async () => {
+    let asked = 0;
+    registerAction({
+      purpose: "rsvp_next",
+      describe: async (_payload, ctx) => ({ purpose: "rsvp_next", title: String(ctx.lang), paragraphs: [], choices: [], current: null }),
+      act: async () => ({ ok: false, status: 400, error: "no" }),
+      hints: async () => {
+        asked += 1;
+        throw new Error("the address book is down");
+      },
+    });
+    const link = signLink("rsvp_next", { e: "ev-none", p: "someone" }, 30);
+    expect((await call("GET", `/api/comms/action${t(link)}&lang=es`)).body.description.title).toBe("es");
+    expect(asked, "the page said its language, so nobody was asked who the link is about").toBe(0);
+    // Nothing sent, nothing in the browser: the lookup IS asked, it throws, and the page still answers (in English).
+    const unsent = await call("GET", `/api/comms/action${t(link)}`);
+    expect(unsent.status).toBe(200);
+    expect(unsent.body.description.title).toBe("en");
+    expect(asked).toBe(1);
+  });
+
   it("records the words the person actually saw as the evidence of a yes, in the language of the page", async () => {
     const es = await contact("es");
     const link = signLink("letters_confirm", { c: es.id }, 7);
@@ -191,7 +212,7 @@ describe.skipIf(!configured)("the one-click pages answer in the reader's languag
     const other = await contact("en");
     const otherLink = signLink("unsubscribe", { c: other.id }, 365);
     expect((await call("POST", `/api/comms/unsubscribe${t(otherLink)}`, { body: {}, headers: { Cookie: "vos_locale=es" } })).body.sentence).toBe(
-      "Listo. Usted no recibirá ningún correo de Test Village, salvo los que usted pida.",
+      "Listo. Test Village solo le enviará los correos que usted pida, como un enlace de contraseña.",
     );
   });
 
@@ -228,11 +249,11 @@ describe.skipIf(!configured)("the one-click pages answer in the reader's languag
     const page = (await call("GET", `/api/comms/action${t(esLink)}`)).body.description;
     expect(page.title).toBe("¿No puede asistir a Cena comunitaria?");
     expect(page.paragraphs[1]).toBe("Devuelva su lugar y pasa a la siguiente persona en espera.");
-    expect(page.paragraphs[0]).toMatch(/diciembre|enero|febrero/i);
+    expect(page.paragraphs[0]).toMatch(/^[A-ZÁÉÍÓÚ][a-záéíóú]+, \d+ de [a-z]+ a las .+m\.$/);
     expect(page.choices[0].label).toBe("Devolver mi lugar");
     const back = await call("POST", `/api/comms/action${t(esLink)}`, { body: { choice: "cant" } });
     expect(back.body.outcome.title).toBe("Lugar devuelto");
-    expect(back.body.outcome.paragraphs[0]).toMatch(/^Su lugar en Cena comunitaria, .+, pasa a la siguiente persona en espera\.$/);
+    expect(back.body.outcome.paragraphs[0]).toMatch(/^Su lugar en Cena comunitaria \(el .+\) pasa a la siguiente persona en espera\.$/);
     const again = (await call("GET", `/api/comms/action${t(esLink)}`)).body.description;
     expect(again.title).toBe("Sin lugar reservado");
     expect(again.paragraphs[1]).toBe("Si al final quiere asistir, diga que sí en el calendario.");

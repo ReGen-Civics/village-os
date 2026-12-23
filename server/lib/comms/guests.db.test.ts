@@ -382,7 +382,7 @@ describe.skipIf(!configured)("attendance and the recap, against a real schema", 
     const [row] = await q("SELECT body_html FROM comms_messages WHERE origin = 'event.recap' AND to_email = 'gale@example.test'");
     const yes = tokenIn(String(row.body_html), "recap_answer", 0).payload;
     const recap = await recapAnswerAction(deps()).describe(yes, es);
-    expect(recap?.paragraphs[0]).toMatch(/^Sobre Gathering ev-recap, .+\.$/);
+    expect(recap?.paragraphs[0]).toMatch(/^Sobre Gathering ev-recap, el .+\.$/);
     expect(recap?.paragraphs[1]).toBe("La persona anfitriona ve su respuesta y su nombre.");
     expect(recap?.choices.map((c) => c.label)).toEqual(["Sí", "No"]);
     const english = await recapAnswerAction(deps()).describe(yes, { village: "Test Village" });
@@ -404,7 +404,7 @@ describe.skipIf(!configured)("attendance and the recap, against a real schema", 
     expect(open?.choices).toEqual([{ value: "going", label: "Guárdenme un lugar", primary: true }]);
     const again = await rsvpNextAction(deps()).act(galeNext, { choice: "going" }, es);
     expect(again).toMatchObject({ ok: true, outcome: { title: "¡Ya tiene su lugar!" } });
-    if (again.ok) expect(again.outcome.paragraphs[0]).toMatch(/^Nos vemos en Gathering ev-next, .+\.$/);
+    if (again.ok) expect(again.outcome.paragraphs[0]).toMatch(/^Nos vemos en Gathering ev-next, el .+\.$/);
 
     // An expired guest request, in Spanish.
     await addEvent("ev-late-es");

@@ -465,13 +465,13 @@ export function rsvpNextAction(deps: RecapDeps): ActionHandler {
     const base = { purpose: "rsvp_next" as const, input: null, current: null };
     const stand = await standingOf(pool, evening.row.id, t.personKey, evening.occurrenceKey);
     if (stand.going) {
-      return { ...base, title: w.onListTitle, paragraphs: [`${evening.title}, ${whenOf(evening, lang)}.`], choices: [{ value: "release", label: w.onListGive }] };
+      return { ...base, title: w.onListTitle, paragraphs: [w.titleWhen(evening.title, whenOf(evening, lang))], choices: [{ value: "release", label: w.onListGive }] };
     }
     if (stand.place) {
       return {
         ...base,
         title: w.waitlistTitle(stand.place),
-        paragraphs: [`${evening.title}, ${whenOf(evening, lang)}.`, w.waitlistNote],
+        paragraphs: [w.titleWhen(evening.title, whenOf(evening, lang)), w.waitlistNote],
         choices: [{ value: "release", label: w.waitlistLeave }],
       };
     }
@@ -481,7 +481,7 @@ export function rsvpNextAction(deps: RecapDeps): ActionHandler {
     return {
       ...base,
       title: w.saveSeatTitle(evening.title),
-      paragraphs: [`${whenOf(evening, lang)}.`],
+      paragraphs: [w.whenSentence(whenOf(evening, lang))],
       choices: [{ value: "going", label: w.saveSeat, primary: true }],
     };
   }

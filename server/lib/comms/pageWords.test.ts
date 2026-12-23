@@ -78,7 +78,6 @@ describe("the English is exactly what the handlers wrote before", () => {
       "We sent you an email. Press the button in it and your letters start.",
     ]);
     expect([en.theVillage, en.unsubscribeEveryLabel, en.unsubscribeHoldNothing]).toEqual(["the village", "Every email", "Done. We hold nothing for this address."]);
-    expect(en.unsubscribeDone("all", "Test Village")).toBe("Done. You will not get any email except the kind you ask for from Test Village.");
     expect(en.unsubscribeDone("events", "Test Village")).toBe("Done. You will not get gathering reminders from Test Village.");
     expect(en.unsubscribeDone("paths", "Test Village")).toBe("Done. You will not get path emails from Test Village.");
     expect(en.unsubscribeDone("letters", "Test Village")).toBe("Done. You will not get letters from Test Village.");
@@ -93,7 +92,9 @@ describe("the English is exactly what the handlers wrote before", () => {
 });
 
 /** Every function of a table, called with sample values, so a sentence that drops one of its parts shows. */
-const SAMPLES = { village: "Aldea Prueba", title: "Cena comunitaria", when: "sábado 20 de diciembre", label: "sáb 18:00", answer: "sopa", list: "sáb 18:00; dom 18:00" };
+// A REAL time, not a made-up one: the shape the pages are handed ("sábado, 19 de diciembre a las 8:00 p. m.", with its comma and no article).
+const REAL_WHEN = whenIn("es", new Date("2026-12-20T02:00:00Z"), "America/Costa_Rica", null);
+const SAMPLES = { village: "Aldea Prueba", title: "Cena comunitaria", when: REAL_WHEN, label: "sáb 18:00", answer: "sopa", list: "sáb 18:00; dom 18:00" };
 function sentencesOf(w: PageWords): Array<[string, string]> {
   const { village, title, when, label, answer, list } = SAMPLES;
   const out: Array<[string, string]> = [];
@@ -169,6 +170,42 @@ describe("the Spanish", () => {
     expect(es.blocked.unsubscribed_all).toBe("Usted nos pidió detener todo correo a esta dirección.");
     expect(es.kindLabel.events).toBe("Recordatorios de encuentros");
     expect(es.yourEmailFrom("X")).toBe("Su correo de X");
+  });
+});
+
+describe("a Spanish time inside a sentence (read aloud, with the real shape of the time)", () => {
+  const when = REAL_WHEN;
+  it("is the shape the pages are handed", () => {
+    expect(when).toBe("sábado, 19 de diciembre a las 8:00 p. m.");
+  });
+  it("puts the article before the day in every sentence that holds a time", () => {
+    expect(es.seatBackNote("Cena comunitaria", when)).toBe("Su lugar en Cena comunitaria (el sábado, 19 de diciembre a las 8:00 p. m.) pasa a la siguiente persona en espera.");
+    expect(es.noSeatNote("Cena comunitaria", when)).toBe("Usted no figura entre quienes asisten a Cena comunitaria, el sábado, 19 de diciembre a las 8:00 p. m.");
+    expect(es.about("Cena comunitaria", when)).toBe("Sobre Cena comunitaria, el sábado, 19 de diciembre a las 8:00 p. m.");
+    expect(es.seeYou("Cena comunitaria", when)).toBe("Nos vemos en Cena comunitaria, el sábado, 19 de diciembre a las 8:00 p. m.");
+    expect(es.endedNote(when)).toBe("Fue el sábado, 19 de diciembre a las 8:00 p. m.");
+    expect(es.cancelledNote(when)).toBe("Estaba previsto para el sábado, 19 de diciembre a las 8:00 p. m. No hay nada que hacer.");
+    expect(es.titleWhen("Cena comunitaria", when)).toBe("Cena comunitaria, el sábado, 19 de diciembre a las 8:00 p. m.");
+  });
+  it("starts a line that is only the time with a capital", () => {
+    expect(es.whenAlone(when)).toBe("Sábado, 19 de diciembre a las 8:00 p. m.");
+    expect(es.whenSentence(when)).toBe("Sábado, 19 de diciembre a las 8:00 p. m.");
+    expect(en.whenAlone("Saturday, December 19 at 8:00 PM")).toBe("Saturday, December 19 at 8:00 PM");
+    expect(en.whenSentence("Saturday, December 19 at 8:00 PM")).toBe("Saturday, December 19 at 8:00 PM.");
+    expect(en.titleWhen("Supper", "Saturday")).toBe("Supper, Saturday.");
+  });
+  it("every sentence of the table that holds the time holds the real time whole", () => {
+    for (const [k, v] of sentencesOf(es)) if (/seatBackNote|noSeatNote|about|seeYou|endedNote|cancelledNote|titleWhen|whenAlone|whenSentence/.test(k)) expect(v.toLowerCase(), k).toContain(when.toLowerCase());
+  });
+});
+
+describe("a deliberate pin update (23 Dec 2026): the unsubscribe-everything sentence", () => {
+  // OLD, from main: "Done. You will not get any email except the kind you ask for from <village>."  NEW below, in both languages. Only this sentence moved.
+  it("says what the village WILL do, in both languages, and starts a sentence with a capital", () => {
+    expect(en.unsubscribeDone("all", "Test Village")).toBe("Done. Test Village will only email you what you ask for, like a password link.");
+    expect(en.unsubscribeDone("all", "the village")).toBe("Done. The village will only email you what you ask for, like a password link.");
+    expect(es.unsubscribeDone("all", "Test Village")).toBe("Listo. Test Village solo le enviará los correos que usted pida, como un enlace de contraseña.");
+    expect(es.unsubscribeDone("all", "la aldea")).toBe("Listo. La aldea solo le enviará los correos que usted pida, como un enlace de contraseña.");
   });
 });
 
