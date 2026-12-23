@@ -17,8 +17,8 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import type { GateComment } from "@shared/gateCards";
-import { useDayWords } from "@/components/openProposal/dayWords";
-import { AskOnce, LOOK, WholeCallView, WholeCallWriter, useHowLong, useNotSaved, useWaiting, type SaveAnswer, type WholeCallLook } from "@/components/openProposal/WholeCall";
+import { useDayWords, useHowLong, useNotSaved, type SaveAnswer } from "@/hooks/useNoteWords";
+import { AskOnce, LOOK, WholeCallView, WholeCallWriter, useWaiting, type WholeCallLook } from "@/components/openProposal/WholeCall";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 
 const base = (ref: string) => `/api/admin/gate-cards/${encodeURIComponent(ref)}`;
@@ -69,7 +69,7 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
   const [open, setOpen] = useState(quietWhenRefused);
   const [comments, setComments] = useState<GateComment[] | null | "failed" | "refused">(null);
   const place = `gate-comment:${cardRef}`;
-  const { box, waiting } = useWaiting(place, open);
+  const { box, waiting } = useWaiting(place);
   const look: WholeCallLook = { ...LOOK, box: "", label: cls.line, ...cls, alert: cls.over ?? LOOK.alert };
 
   const loadComments = useCallback(async () => {

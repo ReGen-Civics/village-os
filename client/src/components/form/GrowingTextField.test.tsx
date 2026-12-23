@@ -105,6 +105,22 @@ describe("the standard long box", () => {
     made.mockRestore();
   });
 
+  it("reads the phone's tab bar from one probe that stays in the page, so a key puts nothing into it", () => {
+    render(<Note start="one" />);
+    const probes = () => document.querySelectorAll("[data-tabbar-probe]").length;
+    expect(probes()).toBe(1);
+    const put = vi.spyOn(document.body, "appendChild");
+    for (const words of ["one t", "one tw", "one two"]) fireEvent.change(box(), { target: { value: words } });
+    expect(put).not.toHaveBeenCalled();
+    expect(probes()).toBe(1);
+    // CONTROL: a page that was cleared gets a new one, so the height is never read from a probe that is gone.
+    document.querySelector("[data-tabbar-probe]")!.remove();
+    fireEvent.change(box(), { target: { value: "one two three" } });
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(probes()).toBe(1);
+    put.mockRestore();
+  });
+
   it("keeps a Save drawn in a row of its own above the keyboard, when the page marks what holds both", async () => {
     const { keepSendInView } = await import("./growRoom");
     const at = (top: number, bottom: number, inside: HTMLElement = document.body) => {

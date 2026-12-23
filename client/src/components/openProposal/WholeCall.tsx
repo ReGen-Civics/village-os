@@ -13,16 +13,18 @@
  * it and a copy takes it, and it folds again from its head or its foot.
  *
  * The members' pages have little room left, so the two hosts share these to the last button: one look, one way to ask
- * before something goes, one way to say how long a call was.
+ * before something goes. What they say about a note is hooks/useNoteWords.ts.
  */
-import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useDeferredValue, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { useKept, useStored } from "@/components/form/useKept";
 import { BTN_NOTICE, BTN_SECONDARY, FIELD, HINT, LABEL } from "@/components/journey/look";
+import { useAskBeforeLeaving } from "@/hooks/useAskBeforeLeaving";
+import { useTalk, type SaveAnswer } from "@/hooks/useNoteWords";
 import { gameFetch } from "@/lib/gameApi";
-import { aboutWords, FOLDED_FROM, speakersIn, talkLength, WHOLE_CALL_MAX, type RestOfText } from "@shared/wholeCall";
+import { aboutWords, FOLDED_FROM, speakersIn, WHOLE_CALL_MAX, type RestOfText } from "@shared/wholeCall";
 
 /** The class each part wears: the member look. A host with classes of its own lays them over these. */
 export const LOOK = {
@@ -46,72 +48,20 @@ export const LOOK = {
 };
 export type WholeCallLook = Record<keyof typeof LOOK, string>;
 
-/** What became of a save, in the reader's words. */
-export interface SaveAnswer {
-  ok: boolean;
-  words: string;
-}
 type Save = (words: string) => Promise<SaveAnswer>;
-
-/** About how much talk so many characters hold: "45 minutes", "1.5 hours". */
-function useTalk(): (chars: number) => string {
-  const { t } = useLingui();
-  return (chars) => {
-    const { minutes, hours } = talkLength(chars);
-    return hours
-      ? t({ message: `${hours} hours`, context: "how long a written conversation is, inside a sentence: about 3 hours of talk" })
-      : t({ message: `${minutes} minutes`, context: "how long a written conversation is, inside a sentence: about 45 minutes of talk" });
-  };
-}
-
-/** How long a folded call was, to say after its writer and its day; nothing after a short note, which is all there. */
-export function useHowLong(): (rest?: RestOfText) => string {
-  const { t } = useLingui();
-  const talk = useTalk();
-  return (rest) => {
-    if (!rest) return "";
-    const length = talk(rest.chars);
-    return ` · ${t({ message: `about ${length} of talk`, context: "how long a long note or comment is, after its writer and day" })}`;
-  };
-}
-
-/** Why a save did not go through, by the server's answer (null when none came), and always where the words are now. */
-export function useNotSaved(): (res: Response | null) => Promise<SaveAnswer> {
-  const { t } = useLingui();
-  const why = (status: unknown, code: unknown): string => {
-    if (status === 401) return t({ message: "You are signed out, so this did not save. Copy your words first, then sign in again and paste them.", context: "a long note or comment: the save was refused because the sign-in ran out" });
-    if (code === "decided") return t({ message: "This application has been decided, so it takes no new notes. Your words are still in the box, to copy.", context: "a long note or comment: the save was refused" });
-    if (code === "not_open") return t({ message: "This conversation has not opened yet, so it takes no notes. Your words are still in the box.", context: "a long note or comment: the save was refused" });
-    if (status === 429) return t({ message: "That is a lot in a short while, so this did not save. Your words are still in the box. Try again in a few minutes.", context: "a long note or comment: the save was refused" });
-    return t({ message: "This did not save. Every word is still in the box. Try again.", context: "a long note or comment: the save failed" });
-  };
-  return async (res) => ({ ok: false, words: why(res?.status, (await res?.json().catch(() => null))?.error) });
-}
 
 /**
  * The words that wait unsaved in a box, for the place that folds it away: what the box holds once it is drawn, and what
  * waits in this tab before that. One card can stand twice on a board, so the tab is asked each time and the box is drawn
  * only when it is opened: the words may have been saved from the other.
- *
- * A closed tab takes them with it, so while a long text waits the browser asks first.
  */
-export function useWaiting(place: string, open: boolean): { box: RefObject<HTMLTextAreaElement | null>; waiting: boolean } {
+export function useWaiting(place: string): { box: RefObject<HTMLTextAreaElement | null>; waiting: boolean } {
   const box = useRef<HTMLTextAreaElement>(null);
   const stored = useStored(place);
-  const waiting = !!(box.current ? box.current.value : stored);
-  const watch = open || waiting;
-  useEffect(() => {
-    if (!watch) return;
-    const ask = (e: BeforeUnloadEvent) => {
-      if ((box.current?.value ?? stored).length <= FOLDED_FROM) return;
-      e.preventDefault();
-      // Older engines ask only when this is set.
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [watch, stored]);
-  return { box, waiting };
+  // A closed tab takes the words with it, so while a long text waits the browser asks first. Once the box is drawn it asks
+  // for itself, by what it holds at that moment.
+  useAskBeforeLeaving(!box.current && stored.length > FOLDED_FROM);
+  return { box, waiting: !!(box.current ? box.current.value : stored) };
 }
 
 /** A button that goes off or away takes the focus with it, so it lands on what stands there now; never while somebody writes. */
@@ -153,6 +103,7 @@ export function WholeCallWriter({ place, box, label, saveLabel, onSave, wayOut, 
   const long = settled.length > FOLDED_FROM;
   const words = useMemo(() => i18n.number(aboutWords(settled)), [settled, i18n]);
   const length = talk(settled.length);
+  useAskBeforeLeaving(long);
 
   const send = async (how: Save) => {
     setSending(true);

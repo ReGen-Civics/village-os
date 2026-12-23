@@ -234,6 +234,17 @@ describe("a conversation's note holds a whole call", () => {
     // The form closed, the words still wait in this tab.
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(asks()).toBe(true);
+    // Read again after a reload, before anybody opens a box: on a card, they are only said to wait.
+    cleanup();
+    leave(COMMENT_SLOT, CALL);
+    drawCard();
+    expect(commentBox()).toBeNull();
+    expect(asks()).toBe(true);
+    cleanup();
+    window.sessionStorage.removeItem(COMMENT_SLOT);
+    drawNotes();
+    expect(noteBox().value.endsWith(LAST_LINE.en)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
     openForm();
     fireEvent.click(screen.getByRole("button", { name: "Save the note" }));
     await waitFor(() => expect(noteBox().value).toBe(""));

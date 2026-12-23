@@ -27,8 +27,8 @@ import BookedIt, { bookedLine } from "@/components/openProposal/BookedIt";
 import { GuideLine, useGuideQuestion } from "@/components/openProposal/ConversationGuide";
 import PrivacyNote from "@/components/openProposal/PrivacyNote";
 import PrivateFile from "@/components/openProposal/PrivateFile";
-import { useDayWords } from "@/components/openProposal/dayWords";
-import { AskOnce, WholeCallView, WholeCallWriter, useHowLong, useNotSaved, useWaiting, type SaveAnswer } from "@/components/openProposal/WholeCall";
+import { useDayWords, useHowLong, useNotSaved, type SaveAnswer } from "@/hooks/useNoteWords";
+import { AskOnce, WholeCallView, WholeCallWriter, useWaiting } from "@/components/openProposal/WholeCall";
 
 export { useDayWords };
 
@@ -95,7 +95,7 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
   // Null until the form is opened. Words from before a reload that were never saved open it by themselves. Closed, it is
   // hidden and stays drawn, with its words and the file somebody chose.
   const [adding, setAdding] = useState<boolean | null>(null);
-  const { box, waiting } = useWaiting(place, !!adding);
+  const { box, waiting } = useWaiting(place);
   if (waiting && adding === null) setAdding(true);
   const notSaved = useNotSaved();
   const [kind, setKind] = useState<FileKind>("transcript");
