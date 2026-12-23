@@ -13,7 +13,8 @@
  *                    two terms to talk about, confirms, reads the status page.
  *   3. member        An existing member proposing a role for next season through
  *                    the member's door, step by step, and submitting.
- *   4. steward       The steward who decides: reads persona 2's proposal,
+ *   4. steward       The steward who decides: opens the Gate and sees who waits
+ *                    on them first, reads persona 2's proposal,
  *                    says yes in our review, which sends it straight to the
  *                    circle (this role names no conversations), offers
  *                    different terms, then adopts; then answers persona 1's
@@ -524,6 +525,33 @@ export async function steward(w, ctx) {
       for (let i = 0; i < 20 && (await said()) !== next; i++) await page.waitForTimeout(500);
       if ((await said()) !== next) throw new Error(`the page says "${(await said()).slice(0, 110)}", the server "${next.slice(0, 110)}"`);
     });
+  // THE PEOPLE BEFORE THE TOOLS (23 Dec 2026). A founder with ten minutes opens the Gate to see who needs them, and with four
+  // people in it not one stood on the first screen of a desktop. Measured here, because only a browser knows.
+  const waiting = page.locator("[data-gate-first]").first();
+  await w.step("the Gate opens on who waits on the steward, on the first screen", async () => {
+    await w.goto("/admin?place=gate&view=board");
+    await waiting.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    if ((await page.locator("[data-gate-first-up]").getAttribute("data-gate-first-up")) !== "yours") throw new Error("two proposals wait on the steward, and the board says none does");
+    const at = await waiting.boundingBox();
+    // Whole and above the phone's own foot bar; on a wide screen, right under the place's name.
+    const foot = await page.evaluate(() => Math.min(innerHeight, ...Array.from(document.querySelectorAll("[data-kit-foot]"), (e) => e.getBoundingClientRect()).filter((r) => r.height > 1).map((r) => r.top)));
+    const most = w.vp === "phone" ? foot - at.height : 460;
+    if (at.y > most) throw new Error(`the first person starts ${Math.round(at.y)}px down the page, and ${Math.round(most)}px is the most`);
+  });
+  await w.look("gate", { next: waiting, journey: false });
+  await w.step("a press on that person opens their proposal where the act is done", async () => {
+    await waiting.click();
+    const act = page.locator("#walk-act");
+    await act.waitFor();
+    // The page lands on the act its address names, and again as it grows.
+    await page.waitForTimeout(2_500);
+    const { y } = await act.boundingBox();
+    if (y < 0 || y > page.viewportSize().height * 0.75) throw new Error(`the act stands at ${Math.round(y)}px of a ${page.viewportSize().height}px screen`);
+    const covered = await act.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + 4); return el.contains(top) ? "" : (top?.closest("header, nav, section")?.id || top?.tagName || "nothing"); });
+    if (covered) throw new Error(`the act is there, and ${covered} covers it`);
+  });
+  await w.look("gate-application", { next: page.locator("#walk-act a, #walk-act button").first(), journey: false });
   const applicant = ctx.carry[`professional-${w.vp}`]?.email;
   let id;
   await w.step("find the professional's proposal", async () => {
