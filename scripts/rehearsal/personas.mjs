@@ -563,10 +563,8 @@ export async function steward(w, ctx) {
   await w.step("accept the proposal", async () => {
     // What is left is named on the page, each with its own tick: a step the proposal has not been through, terms still
     // being talked about, and, for a second width whose places the first took, a place or a limit already full.
-    for (const tick of [/Yes, accept it anyway/i, /I know, and I want to adopt anyway/i, /Accept them for when a place opens/i, /Yes, continue above the limit/i]) {
-      const box = page.getByRole("checkbox", { name: tick });
-      if (await box.count()) await box.first().check();
-    }
+    // Whatever it asks for is ticked, by the box they stand in and not by their words.
+    for (const box of await page.locator("[data-settle-first] input[type=checkbox]").all()) await box.check();
     const accept = page.getByRole("button", { name: /^Accept the proposal/i }).first();
     await accept.scrollIntoViewIfNeeded();
     if (await accept.isDisabled()) throw new Error("the page still holds Accept back after every tick it asked for");

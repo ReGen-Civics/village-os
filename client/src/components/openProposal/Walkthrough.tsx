@@ -380,8 +380,8 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
         )}
         {!decided && primary && <div id="walk-act" className="mt-3 scroll-mt-24" data-walk-act="">{primary}</div>}
         {said?.text && <p role={said.ok ? "status" : "alert"} className={`mt-2 text-sm ${said.ok ? "text-foreground" : "text-destructive"}`}>{said.text}</p>}
-        {/* At our review the step above is this sentence word for word. */}
-        {!(saidAsStep && t.primary === "review") && (
+        {/* At our review and at the first reply the step above is this sentence; later ones add what follows from the act. */}
+        {!(saidAsStep && (t.primary === "review" || t.primary === "first_reply")) && (
           <>
             {t.primary !== "none" && <p className={`mt-3 ${LABEL}`}>{OW.whatNext}</p>}
             <p className="text-foreground" data-walk-what="">{t.next}</p>

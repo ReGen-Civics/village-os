@@ -153,8 +153,8 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
       <h4 id="gate-next-title" ref={head} tabIndex={-1} className="gate-role">{name}</h4>
       <p className="gate-lede" data-gate-whose-move="">
         <Trans context="admin gate, whose move it is">Whose move: {who}.</Trans>
-        {/* "Your next step" above says the same act to the person whose move it is: once is enough. */}
-        {stepSays(served.primary, served.mine.acts) ? null : ` ${served.next}`}
+        {/* "Your next step" above names one act, the first: when it is this one, once is enough. */}
+        {stepSays(served.primary, served.mine.acts.slice(0, 1)) ? null : ` ${served.next}`}
       </p>
       {act && may ? (
         <>
