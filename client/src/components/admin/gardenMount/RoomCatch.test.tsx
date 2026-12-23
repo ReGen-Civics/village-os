@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * ONE ROOM THAT CANNOT BE DRAWN (RoomCatch.tsx): its name, one sentence and Try again stand where it would be, and what is
+ * ONE ROOM THAT CANNOT BE DRAWN (gardenRead.tsx): its name, one sentence and Try again stand where it would be, and what is
  * round it stays. Every room of Admin is opened with its reads refused in pages/Admin.arrival.test.tsx.
  */
 import { Component, type ReactNode } from "react";
@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const told = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/crashReport", () => ({ reportCrash: told }));
-import { RoomCatch } from "./RoomCatch";
+import { RoomCatch } from "./gardenRead";
 
 let breaks = true;
 let draws = 0;

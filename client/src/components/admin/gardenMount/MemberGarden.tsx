@@ -17,7 +17,7 @@ import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, GroundsBa
 import { VIEW_HOMES } from "@shared/gardenHomes";
 import { memberMayOpenView } from "@shared/gardenOpensTo";
 import type { AdminPlace } from "@shared/adminTabs";
-import { RoomCatch } from "./RoomCatch";
+import { RoomCatch } from "./gardenRead";
 import { lazyPart, viewAddress, viewFromSearch, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 
 /** The raised-hand path: asking to hold a power. */
@@ -128,7 +128,7 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
   const states: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) =>
     open.has(place) && doors[place] ? { place, href: doors[place], ...(place === "gate" && moves !== null ? { waiting: moves } : {}) } : { place, closed: true, onAsk: () => ask(place) },
   );
-  // The open page's own name, for the line that stands in its place when it cannot be drawn (RoomCatch.tsx).
+  // The open page's own name, for the line that stands in its place when it cannot be drawn (gardenRead.tsx).
   const roomName = (v: OpenView): string => {
     const label = viewsOf(v.place, true).find((x) => x.key === v.view)?.label ?? "";
     return typeof label === "string" ? label : i18n._(label);

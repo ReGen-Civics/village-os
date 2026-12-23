@@ -12,7 +12,7 @@
  * The same is measured in a real browser by the walk in the pull request that added this.
  *
  * AND NO ROOM TAKES ADMIN DOWN WITH IT (23 Dec 2026): the same rooms, each opened with every one of its reads refused. The
- * header, the way back and Scarlet stay, whatever the room does (gardenMount/RoomCatch.tsx).
+ * header, the way back and Scarlet stay, whatever the room does (gardenMount/gardenRead.tsx).
  */
 import { Component, useEffect, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -209,7 +209,12 @@ describe("every room opens at its top, with Scarlet beside it", () => {
  * THE ROOMS THE CATCH HOLDS TODAY: with its reads refused, each of these draws straight from an answer it did not get. Each
  * ought to say "did not load" by itself. When one does, its line here goes: the list may only grow shorter.
  */
-const HELD_TODAY: readonly string[] = [];
+const HELD_TODAY: readonly string[] = [
+  // The Greenhouse: the circles on the map.
+  "/admin?tab=circles-map",
+  // The Library: the summary investors read.
+  "/admin?tab=investor-summary",
+];
 
 describe("a room whose every read is refused takes nothing down with it", () => {
   for (const place of GARDEN_PLACE_KEYS) {

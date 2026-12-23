@@ -45,7 +45,7 @@ import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHom
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { gardenNeeds } from "./needs";
-import { RoomCatch } from "./RoomCatch";
+import { RoomCatch } from "./gardenRead";
 import { publishNeedsBrief, type NeedsBrief } from "./needsBrief";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
 import type { InboxSource } from "@shared/reviewInboxSources";
