@@ -3,10 +3,15 @@
  * evolution, PR 3). The lead's words: "I should be able to search for 'mail
  * settings' and then find the send me a test button."
  *
- * Opened by its field in the header, by "/" (outside a text field), or by
- * Ctrl K / Cmd K. Ctrl / stays with the guide (AdminHelperHost).
+ * Opened by its field in the header, by "/" (outside a text field), by
+ * Ctrl K / Cmd K, or by a door elsewhere on the page (FindDoor below: the
+ * garden's thumb bar on a phone). Ctrl / stays with the guide (AdminHelperHost).
+ * On a touch screen the list opens without the keyboard over it: a press on the
+ * field brings the keyboard.
  *
- *   before typing   recent places on this device
+ *   before typing   recent places on this device, then EVERY PAGE this person may open, grouped by its place in the
+ *                   garden (or by the menu's groups outside it), so a page somebody knows is one press away. The arrows
+ *                   follow the columns, Page Up and Page Down go place by place (gridMove.ts)
  *   typing          pages, controls, dials and steward pages, best first
  *                   (rankAdminSearch, shared/adminSearch.ts); under the best
  *                   page, the controls that live on it
@@ -21,19 +26,38 @@
  * GET /api/admin/search-index, which asked the one gate, so a control this
  * person cannot use is never offered.
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Search, X, ArrowRight, Clock } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Search, X, ArrowRight } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { RosterPerson } from "@shared/findAdmin";
 import { adminSearchHref, controlsOn, rankAdminSearch, type AdminSearchEntry } from "@shared/adminSearch";
 import { API_BASE, authHeaders } from "../adminApi";
 import type { NavGroup } from "../adminNavGroups";
-import { usePlaceEntries } from "./placeIndex";
+import { usePlaceEntries, usePlaceGroups, type PlaceGroup } from "./placeIndex";
+import { moveInGrid } from "./gridMove";
+import "./findAll.css";
 import { useCanEditWords } from "@/components/words/wordsSwitch";
-import { goTo, isSearchShortcut, readRecent, rememberPlace, rosterEntries, searchEntries, type RecentPlace } from "./adminSearchModel";
+import { goTo, isSearchShortcut, readRecent, rememberAt, rememberPlace, rosterEntries, searchEntries, type RecentPlace } from "./adminSearchModel";
+
+/** Said on `window` by a door that opens the search from somewhere else on the page. */
+const OPEN_EVENT = "admin-search:open";
+
+/** A button that opens the search, for a spot its own field is not in: the garden's bar at the foot of a phone. */
+export function FindDoor({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <button type="button" aria-haspopup="dialog" className={className} data-find-door="" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
+      {children}
+    </button>
+  );
+}
+
+/** Whether this screen is worked by touch, where a focused field raises a keyboard over half the list. */
+const byTouch = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
 
 type Row =
   | { type: "entry"; entry: AdminSearchEntry }
+  | { type: "page"; page: PlaceGroup["pages"][number]; group: string }
   | { type: "recent"; place: RecentPlace }
   | { type: "guide" };
 
@@ -68,6 +92,7 @@ export default function AdminSearch({
   };
   const playersLine = t({ message: "On the Players page, in the Hall", context: "admin search, where a person from the roster opens" });
   const places = usePlaceEntries();
+  const inGarden = usePlaceGroups();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [served, setServed] = useState<AdminSearchEntry[] | null>(null);
@@ -75,6 +100,24 @@ export default function AdminSearch({
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  // Where the focus goes back to: whatever opened the search, its own field when nothing else did.
+  const from = useRef<HTMLElement | null>(null);
+  const [touch, setTouch] = useState(false);
+  const openNow = useCallback(() => {
+    from.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    setTouch(byTouch());
+    setActive(0);
+    setOpen(true);
+  }, []);
+  useEffect(() => {
+    window.addEventListener(OPEN_EVENT, openNow);
+    return () => window.removeEventListener(OPEN_EVENT, openNow);
+  }, [openNow]);
+  // With no field focused, the dialog itself holds the focus, so Escape, Tab and a screen reader start inside it.
+  useEffect(() => {
+    if (open && touch) dialog.current?.focus();
+  }, [open, touch]);
   const listId = useId();
 
   // The keys that open it, anywhere in Admin.
@@ -82,11 +125,11 @@ export default function AdminSearch({
     const onKey = (e: KeyboardEvent) => {
       if (open || !isSearchShortcut(e)) return;
       e.preventDefault();
-      setOpen(true);
+      openNow();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, openNow]);
 
   // The index, fetched the first time search opens. A failure leaves the pages.
   useEffect(() => {
@@ -159,19 +202,25 @@ export default function AdminSearch({
   const best = ranked[0]?.kind === "page" ? ranked[0] : null;
   const jumps = useMemo(() => (best?.tab ? controlsOn(best.tab, all) : []), [best, all]);
 
+  // Every page, by its place; outside the garden, by the menu's own groups.
+  const everyPage: readonly PlaceGroup[] = useMemo(
+    () => (inGarden.length ? inGarden : groups.map((g) => ({ key: g.title, name: g.title, pages: g.items.map((i) => ({ id: `room.${i.key}`, title: i.label, href: `/admin?tab=${encodeURIComponent(i.key)}` })) }))),
+    [inGarden, groups],
+  );
+
   const rows: Row[] = useMemo(() => {
-    if (!query.trim()) return recent.map((place) => ({ type: "recent" as const, place }));
+    if (!query.trim()) return [...recent.map((place) => ({ type: "recent" as const, place })), ...everyPage.flatMap((g) => g.pages.map((page) => ({ type: "page" as const, page, group: g.key })))];
     const list: Row[] = ranked.map((entry) => ({ type: "entry" as const, entry }));
     if (onHelper) list.push({ type: "guide" });
     return list;
-  }, [query, ranked, recent, onHelper]);
+  }, [query, ranked, recent, onHelper, everyPage]);
 
   useEffect(() => setActive(0), [query]);
 
   const close = useCallback(() => {
     setOpen(false);
     setQuery("");
-    requestAnimationFrame(() => opener.current?.focus());
+    requestAnimationFrame(() => (from.current?.isConnected ? from.current : opener.current)?.focus());
   }, []);
 
   // Escape closes it wherever the focus is while it is open.
@@ -194,10 +243,13 @@ export default function AdminSearch({
         onHelper?.();
         return;
       }
-      if (row.type === "recent") {
+      if (row.type === "recent" || row.type === "page") {
+        const at = row.type === "recent" ? row.place : row.page;
+        // Said with its place: two places have a room called Settings.
+        if (row.type === "page") rememberAt({ ...row.page, title: `${everyPage.find((g) => g.key === row.group)?.name ?? ""}: ${row.page.title}` });
         setOpen(false);
         setQuery("");
-        goTo(row.place.href);
+        goTo(at.href);
         return;
       }
       setRecent(rememberPlace(row.entry));
@@ -205,16 +257,35 @@ export default function AdminSearch({
       setQuery("");
       goTo(adminSearchHref(row.entry));
     },
-    [onHelper],
+    [onHelper, everyPage],
   );
 
-  const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+  const optionAt = (i: number) => document.getElementById(optionId(i));
+  const move = (to: number) => {
+    setActive(to);
+    // The highlighted page is brought into sight: the list is far longer than the dialog.
+    optionAt(to)?.scrollIntoView?.({ block: "nearest" });
+  };
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLElement>) => {
+    // Before a word is typed the list is laid out in columns and has the arrows to itself; Home and End too.
+    if (!query && e.key !== "Enter") {
+      const drawn = rows.map((row, i) => {
+        const box = optionAt(i)?.getBoundingClientRect();
+        return { left: box?.left ?? 0, top: box?.top ?? 0, group: row.type === "page" ? row.group : "" };
+      });
+      const to = moveInGrid(e.key, active, drawn);
+      if (to !== null) {
+        e.preventDefault();
+        move(to);
+        return;
+      }
+    }
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive((i) => (rows.length ? (i + 1) % rows.length : 0));
+      move(rows.length ? (active + 1) % rows.length : 0);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setActive((i) => (rows.length ? (i - 1 + rows.length) % rows.length : 0));
+      move(rows.length ? (active - 1 + rows.length) % rows.length : 0);
     } else if (e.key === "Enter") {
       e.preventDefault();
       const row = rows[active];
@@ -231,7 +302,7 @@ export default function AdminSearch({
       <button
         ref={opener}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openNow}
         aria-haspopup="dialog"
         aria-label={t({ message: "Search Admin", context: "admin search, opens the search" })}
         data-admin-search-field={field ? "" : undefined}
@@ -249,22 +320,26 @@ export default function AdminSearch({
         </span>
       </button>
 
-      {open && (
+      {open && inPage(
         <div className="fixed inset-0 z-50" role="presentation">
           <div className="absolute inset-0 bg-black/40" aria-hidden="true" onClick={close} />
           <div
+            ref={dialog}
             role="dialog"
             aria-modal="true"
+            tabIndex={-1}
+            onKeyDown={(e) => { if (e.target === dialog.current) onKeyDown(e); }}
             aria-label={t({ message: "Search Admin", context: "admin search, dialog name" })}
             className="absolute inset-x-0 top-0 flex max-h-full flex-col bg-card text-card-foreground shadow-sm sm:inset-x-auto sm:left-1/2 sm:top-[10vh] sm:max-h-[75vh] sm:w-[40rem] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:border-border"
           >
-            <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+            <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
               <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <input
                 ref={input}
                 // The field takes the focus the moment it mounts, so the first
-                // key typed after "/" or Ctrl K is already a search.
-                autoFocus
+                // key typed after "/" or Ctrl K is already a search. Not on a
+                // touch screen, where it would raise the keyboard over the list.
+                autoFocus={!touch}
                 // text, not search: a search field draws the browser's own clear
                 // cross beside the close button, two crosses for two acts.
                 type="text"
@@ -292,29 +367,32 @@ export default function AdminSearch({
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto py-2">
-              {!query.trim() && (
-                <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  {recent.length ? <Trans context="admin search, heading">Recent places</Trans> : <Trans context="admin search, heading">Type what you are looking for</Trans>}
-                </p>
-              )}
-              {!query.trim() && !recent.length && (
-                <p className="px-4 pb-3 text-sm text-muted-foreground">
-                  <Trans context="admin search, empty hint">A page, a setting or a button: “mail settings”, “send test”, “who runs comms”.</Trans>
-                </p>
-              )}
-
+              {!query.trim() ? (
+                <div id={listId} role="listbox" aria-label={t({ message: "Every page, by its place", context: "admin search, the list before a word is typed" })} className="find-all">
+                  {recent.length ? (
+                    <FindGroup name={t({ message: "Recent places", context: "admin search, heading" })}>
+                      {recent.map((place, i) => (
+                        <FindPage key={place.id} id={optionId(i)} selected={i === active} title={place.title} here={isHere(place.href)} onOpen={() => choose({ type: "recent", place })} />
+                      ))}
+                    </FindGroup>
+                  ) : null}
+                  {everyPage.map((g, n) => {
+                    const first = recent.length + everyPage.slice(0, n).reduce((sum, was) => sum + was.pages.length, 0);
+                    return (
+                      <FindGroup key={g.key} name={g.name}>
+                        {g.pages.map((page, i) => (
+                          <FindPage key={page.id} id={optionId(first + i)} selected={first + i === active} title={page.title} here={isHere(page.href)} onOpen={() => choose({ type: "page", page, group: g.key })} />
+                        ))}
+                      </FindGroup>
+                    );
+                  })}
+                </div>
+              ) : (
               <ul id={listId} role="listbox" aria-label={t({ message: "Results", context: "admin search, results list" })} className="px-2">
                 {rows.map((row, i) => {
                   const selected = i === active;
                   const base = `flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${selected ? "bg-muted ring-1 ring-ring" : ""}`;
-                  if (row.type === "recent") {
-                    return (
-                      <li key={row.place.id} id={optionId(i)} role="option" aria-selected={selected} className={base} onMouseEnter={() => setActive(i)} onClick={() => choose(row)}>
-                        <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate text-foreground">{row.place.title}</span>
-                      </li>
-                    );
-                  }
+                  if (row.type === "recent" || row.type === "page") return null;
                   if (row.type === "guide") {
                     return (
                       <li key="guide" id={optionId(i)} role="option" aria-selected={selected} className={base} onMouseEnter={() => setActive(i)} onClick={() => choose(row)}>
@@ -344,6 +422,7 @@ export default function AdminSearch({
                   );
                 })}
               </ul>
+              )}
 
               {query.trim() && ranked.length === 0 && (
                 <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
@@ -352,13 +431,51 @@ export default function AdminSearch({
               )}
             </div>
 
-            <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-xs text-muted-foreground">
-              <span><Trans context="admin search, footer">↑ ↓ to move, Enter to open, Esc to close.</Trans></span>
+            <p className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+              {touch ? null : query.trim() ? (
+                <span><Trans context="admin search, footer">↑ ↓ to move, Enter to open, Esc to close.</Trans></span>
+              ) : (
+                <span><Trans context="admin search, footer while every page is listed">Arrows to move, Page Down for the next place, Enter to open, Esc to close.</Trans></span>
+              )}
               <span><Trans context="admin search, footer">Search only takes you there. Nothing runs from here.</Trans></span>
             </p>
           </div>
-        </div>
+        </div>,
+        opener.current,
       )}
     </>
+  );
+}
+
+/**
+ * The search drawn at the garden's own root when it is opened inside the garden, wherever its field stands: on a phone the
+ * field is in a sheet that is shut and moved away, and a dialog inside it would go with it. The garden's root keeps the
+ * night's colours. Outside the garden it is drawn where it stands.
+ */
+function inPage(dialog: ReactNode, field: HTMLElement | null): ReactNode {
+  const root = field?.closest("[data-admin-garden]");
+  return root ? createPortal(dialog, root) : dialog;
+}
+
+/** Whether an address is the page open now, so the list says where the person is. */
+function isHere(href: string): boolean {
+  return href === `${window.location.pathname}${window.location.search}`;
+}
+
+function FindGroup({ name, children }: { name: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} data-find-group={name}>
+      <p id={id} className="find-all-place">{name}</p>
+      <div className="find-all-pages">{children}</div>
+    </div>
+  );
+}
+
+function FindPage({ id, selected, title, here, onOpen }: { id: string; selected: boolean; title: string; here: boolean; onOpen: () => void }) {
+  return (
+    <div id={id} role="option" aria-selected={selected} aria-current={here ? "page" : undefined} className="find-all-page" data-find-page="" onClick={onOpen}>
+      {title}
+    </div>
   );
 }

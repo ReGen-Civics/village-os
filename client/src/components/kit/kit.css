@@ -113,6 +113,8 @@
   border-radius: 0.75rem; border: 1px solid var(--kit-line); background-color: var(--kit-ground);
   color: var(--kit-soft); font: inherit; font-size: 1rem; text-align: left; cursor: pointer;
 }
+.kit-bar-row { display: flex; gap: 0.5rem; }
+.kit-bar + .kit-bar { width: auto; flex: none; color: var(--kit-ink); }
 .kit-bar-dot { display: inline-block; flex: none; width: 0.625rem; height: 0.625rem; border-radius: 999px; background-color: var(--kit-gold); }
 
 /*
@@ -124,6 +126,7 @@
  *   changes anything beside the work, from 1280.
  */
 @media (width < 80rem) {
+  :root:has(.kit-bar-row) [data-mobile-fab] { bottom: calc(var(--kit-stack-h, 4.25rem) + 0.75rem); }
   :root:has(.kit-foot > .kit-bar) [data-mobile-fab] { bottom: calc(var(--kit-stack-h, 4.25rem) + 0.75rem); }
   .kit-panel :is([data-guide-close], [data-testid="guide-dock-shape"]) { display: none; }
 }
