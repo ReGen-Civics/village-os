@@ -108,12 +108,8 @@ describe.skipIf(!configured)("the letters confirmation, through the real sender"
     expect(en.html).toMatch(link);
     expect(en.html + en.text).not.toMatch(/Usted recibe|Elija qué correos/);
 
-    // The unsubscribe line: a signed one-click link and the address to write to, on both, identical in shape whatever the language.
-    for (const m of [es, en]) {
-      expect(m.listUnsubscribe?.url, m.to as string).toContain("/api/comms/unsubscribe?t=");
-      expect(m.listUnsubscribe?.mailto, m.to as string).toBe("hello@village.example.test");
-      expect(m.text).toContain("https://village.example.test/email/preferences?t=");
-    }
+    // (The letters confirmation is an essential, urgent email: it carries no List-Unsubscribe header by design. The gathering email below does.)
+    for (const m of [es, en]) expect(m.text).toContain("https://village.example.test/email/preferences?t=");
   });
 
   it("writes a nameless reader's greeting in the email's own language, never an English 'there' inside a Spanish email", async () => {
@@ -186,6 +182,14 @@ describe.skipIf(!configured)("the calendar file follows the email's one decided 
     const spanish = changed(es.email);
     expect(spanish, "the Spanish member got the changed email").toBeDefined();
     expect(spanish!.html).toContain('<html lang="es">');
+    // The footer and the unsubscribe line of a gathering email, in the FINAL html the provider was handed, in both languages.
+    expect(spanish!.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Usted recibe este correo porque dijo que sí a un encuentro en");
+    expect(spanish!.html).toMatch(/<a [^>]*href="https:\/\/village\.example\.test\/email\/preferences\?t=[^"]+"[^>]*>\s*Elija qué correos recibe\s*<\/a>/);
+    expect(spanish!.listUnsubscribe?.url).toContain("/api/comms/unsubscribe?t=");
+    expect(spanish!.listUnsubscribe?.mailto).toBe("hello@village.example.test");
+    expect(changed(en.email)!.html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ")).toContain("You're getting this because you said yes to a gathering at");
+    expect(changed(en.email)!.html).toMatch(/>\s*Choose which emails you get\s*<\/a>/);
+    expect(changed(en.email)!.listUnsubscribe?.url).toContain("/api/comms/unsubscribe?t=");
     expect(icsText(spanish)).toContain("En línea: https://");
     expect(icsText(spanish)).not.toContain("Join online");
     for (const m of [en, none]) {
