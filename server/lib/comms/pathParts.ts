@@ -55,7 +55,7 @@ import type { PostResult } from "../../../shared/comms/contracts";
 import { pathJourneyKey } from "../../../shared/comms/defaults/journeys";
 import { pathTitle } from "../../../shared/comms/defaults/templates";
 import { guestPersonKey } from "../../../shared/comms/kinds";
-import { gatheringWhenBoth, type MergeValues } from "../../../shared/comms/mergeFields";
+import { gatheringWhenBoth, localizedValue, type MergeValues } from "../../../shared/comms/mergeFields";
 import { windowZone, nextInWindow } from "../../../shared/comms/quietHours";
 import { nextGatheringOrder, type NextCandidate } from "../../../shared/comms/recap";
 import { villagePathLabel } from "../villagePaths";
@@ -126,12 +126,16 @@ export function pathNameOf(pathId: string): string {
   return villagePathLabel(pathId) ?? pathTitle(pathId);
 }
 
-/** The next step on each shipped path, in a few words, and where it is taken. A fork's own path falls back to its page. */
-const NEXT_STEPS: Readonly<Record<string, { step: string; route: string }>> = {
-  resident: { step: "tell us what you're looking for", route: "/reserve" },
-  investor: { step: "ask for the investor packet", route: "/investor" },
-  steward: { step: "see the roles that are open and raise a hand", route: "/steward" },
-  "prosperity-creator": { step: "tell us what you'd like to build", route: "/work-with-us" },
+/**
+ * The next step on each shipped path, in a few words, and where it is taken. A fork's own path falls back to its page. The step is written in
+ * both languages (`stepEs`), and the render picks the ONE it decided for the email (`{ localized }`, shared/comms/mergeFields.ts), so a Spanish
+ * email never carries an English step. The Spanish words are the site's own (es.po: "paquete", "inversionistas", "roles", "levantó la mano").
+ */
+const NEXT_STEPS: Readonly<Record<string, { step: string; stepEs: string; route: string }>> = {
+  resident: { step: "tell us what you're looking for", stepEs: "cuéntenos qué busca", route: "/reserve" },
+  investor: { step: "ask for the investor packet", stepEs: "pida el paquete para inversionistas", route: "/investor" },
+  steward: { step: "see the roles that are open and raise a hand", stepEs: "vea los roles abiertos y levante la mano", route: "/steward" },
+  "prosperity-creator": { step: "tell us what you'd like to build", stepEs: "cuéntenos qué le gustaría construir", route: "/work-with-us" },
 };
 
 // ── The person a journey is about ───────────────────────────────────────────
@@ -324,7 +328,7 @@ export async function pathValues(deps: PathPartsDeps, pool: Pool, pathId: string
   const base = site.replace(/\/+$/, "");
   return {
     "path.name": pathNameOf(pathId),
-    ...(next ? { "path.nextStep": next.step, ...(base ? { "path.nextStepLink": `${base}${next.route}` } : {}) } : {}),
+    ...(next ? { "path.nextStep": localizedValue(next.step, next.stepEs), ...(base ? { "path.nextStepLink": `${base}${next.route}` } : {}) } : {}),
     ...(contact.roleName ? { "path.contactName": contact.roleName } : {}),
     ...(pathInbox(deps, pathId) ? { "path.contactEmail": pathInbox(deps, pathId)! } : {}),
   };

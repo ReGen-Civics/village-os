@@ -133,14 +133,13 @@ export default function SeatVendorFacts({
     );
   }
 
-  const rows = facts ?? [];
-  if (facts === null || rows.length === 0) return null;
+  // A record with no field to read draws nothing, and with none left neither does this, so the host's line goes too.
+  const rows = (facts ?? []).map((fact) => ({ fact, pairs: ordered(fact.fields) })).filter((r) => r.pairs.length > 0);
+  if (rows.length === 0) return null;
 
   return (
     <div className="space-y-3">
-      {rows.map((fact) => {
-        const pairs = ordered(fact.fields);
-        if (pairs.length === 0) return null;
+      {rows.map(({ fact, pairs }) => {
         return (
           <div key={fact.vendorRecordId} className="space-y-2">
             <p className="text-sm">

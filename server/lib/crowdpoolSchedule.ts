@@ -11,7 +11,8 @@
  * - A ROLE, one row per period of its band (a month, a moon or a year) across its years, each due at the period's end.
  *   At the contract's value every full period is worth `rolePeriodValueMinor`, the figure the engine values a delivered
  *   period with, and a part-period at the end takes what is left of `roleValueMinor`. A role at a steward's agreed
- *   value splits that value evenly across the same periods, the remainder on the last.
+ *   value splits that value evenly across the same periods (a month each when its card lists no pay), the remainder on
+ *   the last. A role still at the person's own figure (R55) is not scheduled until a steward agrees it.
  * - CASH, one row per date the person proposed (Q21), with that amount; two proposals on one day are one row. With no
  *   dates, one row for the whole, due by the end of its years.
  * - EVERY OTHER PART (a thing given or lent, land, knowledge, connections), one row at its agreed value, due by the end
@@ -108,6 +109,12 @@ export function deliverySchedule(
       unscheduled.push({ partId: part.id, reason: "UNPRICED" });
       continue;
     }
+    // K19: a thing, land, knowledge, a connection, and a role at the person's own figure (R55) count only at a value a
+    // steward agreed. Cash counts at face and a role its card prices at that price, so the contract marks both agreed.
+    if (!value.agreed) {
+      unscheduled.push({ partId: part.id, reason: "AWAITING_VALUATION" });
+      continue;
+    }
     const due: Array<{ dueOn: string; valueMinor: number }> = [];
     if (part.kind === "cash" && part.instalments && part.instalments.length > 0) {
       for (const i of part.instalments) due.push({ dueOn: i.dueOn, valueMinor: i.amountMinor });
@@ -133,11 +140,6 @@ export function deliverySchedule(
     } else if (part.kind === "cash") {
       due.push({ dueOn: endOfYears(confirmedOn, part.years), valueMinor: value.valueMinor });
     } else {
-      // K19: a thing, land, knowledge or a connection counts only at a steward's agreed value.
-      if (!value.agreed) {
-        unscheduled.push({ partId: part.id, reason: "AWAITING_VALUATION" });
-        continue;
-      }
       due.push({ dueOn: endOfYears(confirmedOn, part.years), valueMinor: value.valueMinor });
     }
     const byDay = new Map<string, number>();

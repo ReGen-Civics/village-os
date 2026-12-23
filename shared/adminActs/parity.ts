@@ -115,6 +115,10 @@ export const CONTROL_PARITY: Readonly<Record<string, readonly string[]>> = {
   // The visit program had a tab of its own. It is a setting inside Pages now.
   "visit.program": ["A30"],
   "project.fiatCurrency": ["F8", "G19"],
+  "look.name": ["F4"],
+  "look.pack": ["F25"],
+  // The two PDFs came after the ledger was counted: the row they share is the save bar that publishes them.
+  "look.guides": ["F33"],
 };
 
 /** The rows the pages beside Admin cover. A page with no row here is not one the ledger tracks. */

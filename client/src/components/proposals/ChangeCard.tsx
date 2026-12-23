@@ -134,7 +134,7 @@ function Head({ face, summary, targetLabel, where, flags, aside, code }: { face:
   const { i18n } = useLingui();
   return (
     <div className="relative flex min-w-0 items-start gap-3">
-      {code && <CodeChip code={code} className="absolute -top-1 right-0" />}
+      {code && <CodeChip code={code} className="absolute -top-3 right-0" />}
       <FaceTile face={face} />
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className={`text-xs font-semibold uppercase tracking-widest text-notice ${code ? "pr-24" : ""}`} data-testid="change-kind">{faceWords(i18n, face)}</p>

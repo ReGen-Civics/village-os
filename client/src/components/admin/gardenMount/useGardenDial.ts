@@ -16,16 +16,17 @@
  * chosen the old admin. Nothing here decides who may do what: every page keeps
  * its own route and its own gate.
  *
- * WITH THE SWITCH OFF, ADMIN IS EXACTLY TODAY. While the answer is not known
- * the old shell draws, with no loader and nothing new on screen, and a read
- * that fails is read as off. So a village that never turns the switch on sees
- * no change, and the garden's code is never fetched for it. A reader the
- * variables route refuses (anyone who is not an admin) is never in the garden.
+ * WITH THE SWITCH OFF, ADMIN IS EXACTLY TODAY, and the garden's code is never
+ * fetched for that village.
  *
- * The village's last answer is kept on the device, so a village that HAS turned
- * it on opens on the garden at once on the next visit, without the old shell
- * flashing first. The kept answer is replaced by the real one as soon as it
- * arrives, in either direction.
+ * The village's last answer is kept on the device, so the next visit opens on it
+ * at once, garden or old admin, and the real answer replaces it as soon as it
+ * arrives, in either direction. ONLY AN ANSWER IS KEPT. A read that fails or is
+ * refused says nothing about the switch: the device goes on with what it was
+ * last told, and a device that was never told says so and offers to read again
+ * (`phase`, AdminWait.tsx). It used to be read as "off", so one failed request
+ * put a person in the old admin and kept them there on the next visit too. A
+ * reader the variables route refuses is never brought into the garden by it.
  *
  * KEEP THIS FILE SMALL AND FREE OF THE GARDEN'S LOOK. Pages outside Admin (the
  * road's redirects) ask the same question, so it imports nothing from the
@@ -126,32 +127,51 @@ export function useGardenDial(token: string | null): boolean {
   return useGardenDialState(token).on;
 }
 
+/**
+ * What this page can draw: `ready` (the switch is known, or this device was told it before), `reading` (the first answer
+ * is on its way), `failed` (it did not come), `refused` (the sign-in was not accepted).
+ */
+export type GardenPhase = "ready" | "reading" | "failed" | "refused";
+
 /** The village's switch, and whether this page has heard the village's own answer yet (or its read failed). */
-export function useGardenDialState(token: string | null): { on: boolean; known: boolean } {
+export function useGardenDialState(token: string | null): { on: boolean; known: boolean; phase: GardenPhase; retry: () => void } {
   const [known, setKnown] = useState(false);
   const [on, setOn] = useState<boolean>(() => storedText("local", GARDEN_DIAL_KEPT) === "1");
+  const [phase, setPhase] = useState<GardenPhase>(() => (/^[01]$/.test(storedText("local", GARDEN_DIAL_KEPT) ?? "") ? "ready" : "reading"));
+  const [tries, setTries] = useState(0);
+  const retry = useCallback(() => {
+    setPhase("reading");
+    setTries((n) => n + 1);
+  }, []);
   useEffect(() => {
     if (!token) return;
     let live = true;
+    // Nothing is known from a read that failed, so nothing is kept from it.
+    const missed = (why: GardenPhase) => {
+      setPhase((was) => (was === "ready" ? was : why));
+      setKnown(true);
+    };
     fetch(`${API_BASE}/admin/variables`, { headers: authHeaders(token) })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => {
+      .then(async (r) => {
+        const body = r.ok ? await r.json() : null;
         if (!live) return;
+        if (!r.ok) return missed(r.status === 401 || r.status === 403 ? "refused" : "failed");
         const answer = gardenDialFrom(body);
-        // An answer that does not carry the dial (an older server, a refusal) is read as off.
+        // An answer that does not carry the dial (an older server) is read as off.
         const next = answer === true;
         writeStored("local", GARDEN_DIAL_KEPT, next ? "1" : "0");
         setOn(next);
         setKnown(true);
+        setPhase("ready");
       })
       .catch(() => {
-        if (live) { setOn(false); setKnown(true); }
+        if (live) missed("failed");
       });
     return () => {
       live = false;
     };
-  }, [token]);
-  return { on, known };
+  }, [token, tries]);
+  return { on, known, phase, retry };
 }
 
 export interface InGarden {
@@ -163,6 +183,10 @@ export interface InGarden {
   oldChosen: boolean;
   /** The village's own answer has arrived (or its read failed): `switchOn` is no longer the kept one. */
   known: boolean;
+  /** What the page can draw now. Always `ready` for a person who chose the old admin: they wait for nothing. */
+  phase: GardenPhase;
+  /** Read the village's switch again. */
+  retry: () => void;
   /** "See the old admin dashboard": this person leaves the garden, remembered on this device. */
   seeOldAdmin: () => void;
   /** "Return to the garden": this person comes back. */
@@ -174,7 +198,7 @@ export interface InGarden {
  * people on one device each keep their own choice.
  */
 export function useInGarden(token: string | null, personKey?: string): InGarden {
-  const { on: switchOn, known } = useGardenDialState(token);
+  const { on: switchOn, known, phase, retry } = useGardenDialState(token);
   // A link to a garden place opens the garden: the old choice never shows first (namesGardenPlace above).
   const [oldChosen, setOldChosen] = useState<boolean>(() => oldAdminChosen(personKey) && !namesGardenPlace());
   useEffect(() => {
@@ -194,5 +218,5 @@ export function useInGarden(token: string | null, personKey?: string): InGarden 
     chooseOldAdmin(personKey, true);
   }, [personKey]);
   const returnToGarden = useCallback(() => chooseOldAdmin(personKey, false), [personKey]);
-  return { inGarden: inGardenNow(switchOn, oldChosen), switchOn, oldChosen, known, seeOldAdmin, returnToGarden };
+  return { inGarden: inGardenNow(switchOn, oldChosen), switchOn, oldChosen, known, phase: oldChosen ? "ready" : phase, retry, seeOldAdmin, returnToGarden };
 }

@@ -7,14 +7,18 @@ import { createContext, useContext, useEffect, useId, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
-import { APPRAISED_KINDS, partValue, rolePeriodValueMinor, type AppraisedKind, type CashPart, type GoodsPart, type RolePart } from "@shared/crowdpool";
+import { APPRAISED_KINDS, isCountedKind, partValue, rolePeriodValueMinor, type AppraisedKind, type CashPart, type GoodsPart, type RolePart } from "@shared/crowdpool";
 import CommitmentSlider from "@/components/roleCard/CommitmentSlider";
+import { useNumber } from "@/components/form/LimitSigns";
 import MicInput from "@/components/form/MicInput";
+import { trimWords } from "@/components/form/trimWords";
 import ValueCallout from "@/components/roleCard/ValueCallout";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL, NOTE, TICK, TILE } from "@/components/journey/look";
 import type { CampaignRead, CrowdpoolRole, OfferDraft } from "./api";
 import { minorFromTyped, moneyMinor, moneyNeeded, moneyRate, typedFromMinor } from "./format";
-import { MAKER_REF, addPart, newCashPart, newGoodsPart, newRolePart, removePart, switchRole, updatePart } from "./offerDraft";
+import { limitState, overBy } from "@shared/applyLimits";
+import { OFFER_WORDS_MAX } from "@shared/crowdpoolRoutes";
+import { MAKER_REF, addPart, newCashPart, newGoodsPart, newRolePart, removePart, roleByFigure, switchRole, updatePart } from "./offerDraft";
 import { partKindWord, perWord } from "./words";
 import type { BuilderProps } from "./Builder";
 
@@ -56,7 +60,7 @@ function yearsOptions(max: number): number[] {
 export const UnreadableAmounts = createContext<(id: string, unreadable: boolean) => void>(() => undefined);
 
 /** A money field in whole units that keeps what the person typed while they type it. */
-function MoneyField({ id, minor, currency, onChange, label }: { id: string; minor: number; currency: string; onChange: (minor: number) => void; label: string }) {
+function MoneyField({ id, minor, currency, onChange, label, hintId }: { id: string; minor: number; currency: string; onChange: (minor: number) => void; label: string; hintId?: string }) {
   const { t } = useLingui();
   const mark = useContext(UnreadableAmounts);
   const [text, setText] = useState(minor > 0 ? typedFromMinor(minor, currency) : "");
@@ -74,7 +78,7 @@ function MoneyField({ id, minor, currency, onChange, label }: { id: string; mino
         className={`${FIELD} aria-invalid:border-destructive`}
         value={text}
         aria-invalid={bad ? true : undefined}
-        aria-describedby={bad ? `${id}-unreadable` : undefined}
+        aria-describedby={[bad ? `${id}-unreadable` : null, hintId ?? null].filter(Boolean).join(" ") || undefined}
         onChange={(e) => {
           setText(e.target.value);
           const m = e.target.value.trim() === "" ? 0 : minorFromTyped(e.target.value, currency);
@@ -93,6 +97,36 @@ function MoneyField({ id, minor, currency, onChange, label }: { id: string; mino
   );
 }
 
+/**
+ * How many of a thing: it keeps what the person typed while they type it, so the field can be emptied and written again,
+ * and it selects itself on focus. It used to hold a number alone, so typing after its first "1" made 11 (live test, 17 Dec
+ * 2026). Left empty or at nothing, it goes back to the last number that counted.
+ */
+function QuantityField({ id, quantity, onChange, label }: { id: string; quantity: number; onChange: (n: number) => void; label: string }) {
+  const [text, setText] = useState(String(quantity));
+  return (
+    <div className="grid gap-1">
+      <label htmlFor={id} className={LABEL}>{label}</label>
+      <input
+        id={id}
+        type="number"
+        min={1}
+        step={1}
+        inputMode="numeric"
+        className={FIELD}
+        value={text}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = Number(e.target.value);
+          if (e.target.value.trim() !== "" && Number.isFinite(n) && n > 0) onChange(n);
+        }}
+        onBlur={() => setText(String(quantity))}
+      />
+    </div>
+  );
+}
+
 // ── 3. The role (R5, R8, R20; research REC-06, REC-14) ───────────────────────
 
 function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: RolePart; read: CampaignRead; roles: CrowdpoolRole[]; draft: OfferDraft; onChange: (d: OfferDraft) => void; seasons: NonNullable<BuilderProps["seasons"]> }) {
@@ -104,6 +138,10 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
   const period = rolePeriodValueMinor(part, cur);
   const role = roles.find((r) => r.roleId === part.roleId) ?? null;
   const hidden = role?.bandHidden === true;
+  // R55: its card lists no pay in this campaign's currency, so the person proposes what it is worth.
+  const byFigure = roleByFigure(part, s, hidden ? [part.roleId] : []);
+  const y = part.years;
+  const years = t({ message: `${plural(y, { one: "# year", other: "# years" })}`, context: "crowdpool builder: a number of years" });
   const set = (change: Partial<RolePart>) => onChange(updatePart(draft, part.id, (p) => ({ ...(p as RolePart), ...change })));
   const holderName = (ref: string) => (ref === MAKER_REF ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : draft.holderLabels[ref] || ref);
   // Walk 3 W12: a role part starts with no role chosen; the rest of the block waits for the choice.
@@ -191,13 +229,32 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
         </div>
       )}
 
-      <div className="grid gap-1" data-role-value={hidden ? "hidden" : value.valueMinor === null ? "unpriced" : value.valueMinor}>
+      {byFigure && (
+        <div className="grid gap-1" data-role-figure={part.statedValueMinor ?? 0}>
+          <MoneyField
+            key={part.roleId}
+            id={`${ids}-figure`}
+            minor={part.statedValueMinor ?? 0}
+            currency={cur}
+            onChange={(m) => set({ statedValueMinor: m })}
+            label={t({ message: `What you think this role is worth, at ${part.commitmentPct}% for ${years}`, context: "crowdpool builder: the figure a person proposes for a role with no listed pay, R55" })}
+            hintId={`${ids}-figure-hint`}
+          />
+          <p id={`${ids}-figure-hint`} className={HINT}>
+            {t({ message: `This role lists no pay in ${cur} yet, so you propose its value for the whole time you offer. A steward agrees the value with you. Until then your figure counts.`, context: "crowdpool builder: why a role asks the person for a figure, R55" })}
+          </p>
+        </div>
+      )}
+
+      {/* With no figure yet the field above says what to do, and a value past the cap is said with the total. */}
+      {(hidden || value.valueMinor !== null) && (
+      <div className="grid gap-1" data-role-value={hidden ? "hidden" : value.valueMinor ?? undefined}>
         <p className="font-display text-xl text-notice">
           {hidden
             ? t({ message: "The village works out this role's value from what it pays for it, and counts it toward your place.", context: "crowdpool builder: a role whose band this reader may not read" })
-            : value.valueMinor !== null
-            ? t({ message: `This role is worth ${moneyMinor(value.valueMinor, cur)} toward your place.`, context: "crowdpool builder: a role's value, research REC-14" })
-            : t({ message: "A steward agrees this role's value with you, because its card lists no pay in this campaign's currency.", context: "crowdpool builder: a role nobody can price yet" })}
+            : byFigure && !value.agreed
+            ? t({ message: `Your figure counts ${moneyMinor(value.valueMinor ?? 0, cur)} toward your place until a steward agrees the value.`, context: "crowdpool builder: a role at the figure its person proposes, R55" })
+            : t({ message: `This role is worth ${moneyMinor(value.valueMinor ?? 0, cur)} toward your place.`, context: "crowdpool builder: a role's value, research REC-14" })}
         </p>
         {!hidden && value.valueMinor !== null && period !== null && part.band && (
           <p className={HINT} data-role-method="">
@@ -208,6 +265,7 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
           </p>
         )}
       </div>
+      )}
       <ValueCallout />
       </>
       )}
@@ -228,7 +286,7 @@ export function RoleSection({ read, roles, draft, onChange, seasons }: { read: C
     <section className={CARD} aria-labelledby={`${ids}-h`} data-builder-roles="">
       <h2 id={`${ids}-h`} className={H2}>{t({ message: "3. Your role", context: "crowdpool builder: step heading" })}</h2>
       <p className={`${NOTE} mt-2`}>
-        {t({ message: "Every co-founder takes a role. It is how you help build the village, and it counts toward your place at the role's pay for the years you offer.", context: "crowdpool builder: the role-required line, research section 13" })}
+        {t({ message: "Every co-founder takes a role. It is how you help build the village, and what it is worth over the years you offer counts toward your place.", context: "crowdpool builder: the role-required line, research section 13" })}
       </p>
       {roles.length === 0 && <p className={`${HINT} mt-2`}>{t({ message: "The village has not listed roles for this campaign yet.", context: "crowdpool builder: no roles in the library" })}</p>}
       <div className="mt-4 grid gap-3">
@@ -312,6 +370,30 @@ function CashBlock({ part, read, draft, onChange }: { part: CashPart; read: Camp
   );
 }
 
+/**
+ * What a person writes about a part (live test L3). The house rule for a limit is "shown and never cut"
+ * (components/form/LimitSigns.tsx): no maxLength, because that cuts a paste in silence and dictated words pass it. Every
+ * word stays, the count shows near the limit, the trim shows past it, Send waits (`wordsTooLong`), and the server
+ * refuses a longer one in place of cutting it.
+ */
+function WordsField({ id, value, onChange, placeholder }: { id: string; value: string; onChange: (v: string) => void; placeholder: string }) {
+  const { i18n } = useLingui();
+  const n = useNumber();
+  const state = limitState(value.length, OFFER_WORDS_MAX);
+  const over = state === "over";
+  return (
+    <>
+      <MicInput id={id} className={`${FIELD}${over ? " border-destructive" : ""}`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-invalid={over || undefined} aria-describedby={state === "room" ? undefined : `${id}-count`} />
+      {state !== "room" && (
+        <p id={`${id}-count`} className={over ? "text-sm font-medium text-foreground" : HINT} data-words-count={state}>
+          <span className="block tabular-nums">{`${n(value.length)} / ${n(OFFER_WORDS_MAX)}`}</span>
+          {over && <span className="block">{trimWords(overBy(value, OFFER_WORDS_MAX), i18n)}</span>}
+        </p>
+      )}
+    </>
+  );
+}
+
 function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: CampaignRead; draft: OfferDraft; onChange: (d: OfferDraft) => void }) {
   const { t, i18n } = useLingui();
   const ids = useId();
@@ -319,10 +401,13 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
   const cur = s.currency;
   const set = (change: Partial<GoodsPart>) => onChange(updatePart(draft, part.id, (p) => ({ ...(p as GoodsPart), ...change })));
   const guide = read.table.guides[part.kind as AppraisedKind] ?? null;
+  // What a person knows and who they know is shared, never lent or counted (contract `SHARED_KINDS`): one field asks it.
+  const counted = isCountedKind(part.kind);
   return (
     <div className={`${TILE} grid gap-3`} data-part-block={part.id} data-part-kind={part.kind}>
       <p className="font-semibold text-foreground">{partKindWord(i18n, part.kind)}</p>
       <BroughtBy part={part} draft={draft} onChange={onChange} />
+      {counted && (
       <fieldset className="flex flex-wrap gap-4">
         <legend className="sr-only">{t({ message: "Give or lend", context: "crowdpool builder: goods mode, for screen readers" })}</legend>
         {(["give", "lend"] as const).map((m) => (
@@ -332,16 +417,32 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
           </label>
         ))}
       </fieldset>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="grid gap-1">
-          <label htmlFor={`${ids}-qty`} className={LABEL}>{t({ message: "How many", context: "crowdpool builder: goods quantity" })}</label>
-          <input id={`${ids}-qty`} type="number" min={1} step={1} inputMode="numeric" className={FIELD} value={part.quantity} onChange={(e) => set({ quantity: Number(e.target.value) })} />
-        </div>
+      )}
+      {counted ? (
+      <div className="grid grid-cols-[minmax(6rem,1fr)_2fr] gap-2">
+        <QuantityField id={`${ids}-qty`} quantity={part.quantity} onChange={(quantity) => set({ quantity })} label={t({ message: "How many", context: "crowdpool builder: goods quantity" })} />
         <div className="grid gap-1">
           <label htmlFor={`${ids}-unit`} className={LABEL}>{t({ message: "Of what", context: "crowdpool builder: goods unit" })}</label>
-          <MicInput id={`${ids}-unit`} className={FIELD} value={part.unit} onChange={(e) => set({ unit: e.target.value })} placeholder={t({ message: "tools, seedlings, introductions", context: "crowdpool builder: goods unit examples" })} />
+          <WordsField id={`${ids}-unit`} value={part.unit} onChange={(unit) => set({ unit })} placeholder={t({ message: "small tractors, seedlings", context: "crowdpool builder: goods unit examples" })} />
         </div>
       </div>
+      ) : (
+        <div className="grid gap-1" data-part-shared="">
+          <label htmlFor={`${ids}-unit`} className={LABEL}>
+            {part.kind === "knowledge"
+              ? t({ message: "What you know", context: "crowdpool builder: the know-how a person brings" })
+              : t({ message: "Who you can connect the village with", context: "crowdpool builder: the connections a person brings" })}
+          </label>
+          <WordsField
+            id={`${ids}-unit`}
+            value={part.unit}
+            onChange={(unit) => set({ unit, quantity: 1, mode: "give" })}
+            placeholder={part.kind === "knowledge"
+              ? t({ message: "permaculture design, building with bamboo", context: "crowdpool builder: know-how examples" })
+              : t({ message: "a land lawyer, a seed bank", context: "crowdpool builder: connection examples" })}
+          />
+        </div>
+      )}
       <MoneyField id={`${ids}-value`} minor={part.statedValueMinor} currency={cur} onChange={(m) => set({ statedValueMinor: m })} label={t({ message: "What you think it is worth", context: "crowdpool builder: stated value" })} />
       <p className={HINT}>
         {t({ message: "A steward agrees the value with you. Until then your figure counts.", context: "crowdpool builder: stated values are agreed later" })}

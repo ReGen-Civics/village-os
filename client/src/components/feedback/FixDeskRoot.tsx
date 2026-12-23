@@ -45,12 +45,13 @@ const FixDeskPanel = lazy(() => import("./GuideFeedback").then((m) => ({ default
  * ADMIN'S OWN FOOT ON A PHONE. Two bars can hold it, read and never imported: the old admin's phone bar
  * (components/admin/AdminMobileNav.tsx, `[data-admin-bottom-bar]`: a 1px top border, `pt-1`, one 44px row and
  * `pb-[max(0.5rem,env(safe-area-inset-bottom))]`), and the garden's foot (components/kit/KitPage.tsx, `[data-kit-foot]`:
- * its dock and the "Find and the guide" bar, as tall as what it holds). The button stands 0.75rem clear of whichever
+ * its dock and the "Find and the guide" bar, as tall as what it holds). A steward who is not an admin reads /admin/review
+ * in the member's layout, whose tab bar (`[data-mobile-tabbar]`) is then the foot. The button stands 0.75rem clear of whichever
  * is drawn, MEASURED from its box on the page (the garden's grows with its dock); until it is measured, it stands
  * clear of the old bar's height read off its classes.
  */
 export const ABOVE_ADMIN_BAR = "calc(max(0.5rem, env(safe-area-inset-bottom, 0px)) + 3rem + 1px + 0.75rem)";
-export const ADMIN_FEET = "[data-admin-bottom-bar], [data-kit-foot]";
+export const ADMIN_FEET = "[data-admin-bottom-bar], [data-kit-foot], [data-mobile-tabbar]";
 
 /** How far above the window's foot Admin's own bars reach, in px; 0 when none is drawn. Pure over the page. */
 export function adminFootReach(doc: Document = document, innerHeight: number = window.innerHeight): number {

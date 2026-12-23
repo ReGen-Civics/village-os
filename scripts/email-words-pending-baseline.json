@@ -1,22 +1,9 @@
 {
  "note": "English-only text a recipient reads in an email, held per file as `entry: count`, where an entry is the first 48 characters of a string the email-words reader (scripts/lib/emailWords.mjs) finds in a file that scripts/email-words-scope.json lists as recipient-facing, or a default template key or footer reason line with no Spanish (the two tables). This list only ever shrinks: new email text goes through the recipient's language, and an entry that gets Spanish leaves the list. server/lib/comms/emailWords.gate.test.ts fails on a new English-only literal, on a new email producer on no list, and on an entry that no longer matches the source. scripts/check-ratchet-baselines.mjs fails a number that rises. Written by scripts/email-words-pending.ts --update.",
- "total": 204,
+ "total": 171,
  "files": {
   "(default templates)": {
-   "investor.packet": 1,
-   "investor.thanks": 1,
-   "letter.layout": 1,
-   "path.<custom>.check_in": 1,
-   "path.<custom>.first_step": 1,
-   "path.<custom>.meet_us": 1,
-   "path.<custom>.stories": 1,
-   "path.<custom>.welcome": 1,
-   "path.investor.check_in": 1,
-   "path.investor.first_step": 1,
-   "path.investor.meet_us": 1,
-   "path.investor.stories": 1,
-   "path.investor.welcome": 1,
-   "path.rung": 1
+   "letter.layout": 1
   },
   "server/lib/comms/actions.ts": {
    "If you did not ask for this, close this page. No": 1,
@@ -62,32 +49,16 @@
    "You're on the list": 1,
    "filled up, so you're in the queue. We'll email y": 1
   },
-  "server/lib/comms/ics.ts": {
-   "Google Calendar": 1,
-   "Join online:": 1
-  },
-  "server/lib/comms/letters.ts": {
-   "An audience this village no longer has": 1,
-   "No provider key is set, so nothing can be sent. ": 1,
-   "No sender address is set, so nothing can be sent": 1,
-   "Nobody was marked as having come, so this is eve": 1,
-   "This letter has gone out. Its words stay as they": 1,
-   "This letter is scheduled. Cancel it before chang": 1,
-   "a role no longer on the chart": 1
-  },
   "server/lib/comms/linkPerson.ts": {
    "Sign in to answer this gathering.": 1
   },
   "server/lib/comms/preferences.ts": {
-   "Confirm your letters from {{village.name}}": 1,
    "Done. The only email that still comes is the kin": 1,
    "Email from the village can reach you again.": 1,
    "Paused for days. It starts again by itself.": 1,
-   "Press the link below to start getting letters fr": 1,
    "We send you an email to confirm first.": 1,
    "We sent you an email. Press the button in it and": 1,
    "Which notifications come by email is set in your": 1,
-   "Yes, send me letters:": 1,
    "You asked us to stop every email. Press Start ag": 1,
    "Your email has started again.": 1,
    "the village": 1
@@ -119,13 +90,8 @@
    "Pick the times you can make": 1,
    "Take back": 1,
    "The time is set.": 1,
-   "The vote has to close before the earliest time o": 1,
-   "The vote has to close in the future.": 1,
    "Vote saved": 1,
    "Your picks: .": 1
-  },
-  "server/lib/investorPacketMail.ts": {
-   ", on the site": 1
   },
   "server/lib/invoiceMail.ts": {
    "(code name )": 1,
@@ -194,14 +160,9 @@
    "Your notifications by email": 1
   },
   "shared/comms/recap.ts": {
-   "Already sent.": 1,
    "One person": 1,
-   "Opens once the gathering begins.": 1,
    "Thank you to everyone who came.": 2,
-   "The time to send this recap has passed.": 1,
-   "Village email is off. Turn on Village Comms to s": 1,
    "We met for .": 1,
-   "Write the recap first.": 1,
    "said yes to .": 1,
    "the gathering": 1
   },

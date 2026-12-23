@@ -159,7 +159,7 @@ export default function TypographyPanel({ password }: { password: string }) {
 
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-6 mt-6">
-      <h3 className="font-semibold text-gray-900 mb-1"><Trans context="TypographyPanel, h3">Typography</Trans></h3>
+      <h3 className="font-semibold text-gray-900 mb-1"><Trans context="library, look and names: a part">Fonts</Trans></h3>
       <p className="text-xs text-muted-foreground mb-4">
         <Trans context="TypographyPanel, p">Every catalogue font is self-hosted and licensed for the web (SIL Open Font License), so
         choosing one is always safe. Changes apply live, no deploy.

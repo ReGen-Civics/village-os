@@ -10,8 +10,11 @@
  * The This week drawer sits on the card's edge (a bar at its foot on a phone, opening a sheet): the page hands it
  * its contents, so the log never reads the calendar itself.
  *
- * Three reads, in parallel, each the one the profile already made for its own card: the task board (only with Live
- * Sessions on), the asks between members, and the asks raised with a role. A read that is CLOSED to this member (a
+ * AN AGREEMENT THAT WAITS ON YOU leads the log and counts in its heading: a new holder whose role's terms waited to be
+ * aligned with read "Nothing waits on you" here (the rehearsal, 22 Dec 2026).
+ *
+ * Four reads, in parallel, each one the profile already made for its own card: the task board (only with Live
+ * Sessions on), the asks between members, the asks raised with a role, and the agreements you are a party to. A read that is CLOSED to this member (a
  * module off, a guest) is simply absent. A read that FAILED says so with a retry, because a short list would
  * otherwise claim nothing waits.
  *
@@ -29,6 +32,8 @@ import { TASKS_MINE_URL, taskDateWords, taskDoneUrl, type TaskBoardPayload } fro
 import { ASKS_URL, type AsksPayload } from "@shared/memberAsks";
 import { RAISED_ASKS_API, readRaisedAsks, type RaisedAsk } from "@shared/priorities";
 import { readerToday } from "@/components/profile/TasksWaitingCard";
+import { waitingOnYou } from "@/components/alignment/waitingOnYou";
+import type { ServedAlignment } from "@/components/alignment/alignmentsApi";
 import { followUpRows, type FollowRow } from "./followUpRows";
 import { useMemberReads } from "@/lib/memberReads";
 
@@ -75,6 +80,7 @@ export default function FollowUps({ sessionsOn, onGo, action, week, also }: Foll
   const [board, setBoard] = useState<Read<TaskBoardPayload>>(null);
   const [asks, setAsks] = useState<Read<AsksPayload>>(null);
   const [raised, setRaised] = useState<Read<RaisedAsk[]>>(null);
+  const [aligns, setAligns] = useState<Read<ServedAlignment[]>>(null);
   const [loaded, setLoaded] = useState(false);
   const [ticking, setTicking] = useState<string | null>(null);
   const [ticked, setTicked] = useState<string[]>([]);
@@ -89,11 +95,13 @@ export default function FollowUps({ sessionsOn, onGo, action, week, also }: Foll
       sessionsOn ? read(TASKS_MINE_URL, (b) => b as TaskBoardPayload) : Promise.resolve(null),
       read(ASKS_URL, (b) => b as AsksPayload),
       member ? read(RAISED_ASKS_API, (b) => readRaisedAsks((b as { asks?: unknown })?.asks)) : Promise.resolve(null),
-    ]).then(([b, a, r]) => {
+      read("/api/profile/alignments", (b) => waitingOnYou((b as { alignments?: ServedAlignment[] })?.alignments)),
+    ]).then(([b, a, r, g]) => {
       if (!live) return;
       setBoard(b);
       setAsks(a);
       setRaised(r);
+      setAligns(g);
       setTicked([]);
       setLoaded(true);
     });
@@ -123,13 +131,14 @@ export default function FollowUps({ sessionsOn, onGo, action, week, also }: Foll
   if (!loaded) return null;
 
   const ok = <T,>(r: Read<T>): T | null => (r === "failed" ? null : r);
-  const failed = [board, asks, raised].some((r) => r === "failed");
+  const failed = [board, asks, raised, aligns].some((r) => r === "failed");
   const rows = followUpRows({ board: ok(board), asks: ok(asks), raised: ok(raised), today: readerToday() });
   const part = (k: keyof typeof LOG_PARTS) => rows.filter((r) => (LOG_PARTS[k] as readonly string[]).includes(r.source));
   const asked = part("asked");
   const tasks = part("tasks");
   const waiting = part("waiting");
-  const mine = asked.length + tasks.length;
+  const toAlign = ok(aligns) ?? [];
+  const mine = asked.length + tasks.length + toAlign.length;
 
   const act = async (row: FollowRow, what: "done" | "not-mine" = "done") => {
     if (!row.tick || ticking) return;
@@ -298,6 +307,25 @@ export default function FollowUps({ sessionsOn, onGo, action, week, also }: Foll
             </div>
             {action}
           </div>
+
+          {toAlign.length ? (
+            <div className="mt-5" data-follow-group="align" role="group" aria-labelledby={`${base}-align`}>
+              {partHead(`${base}-align`, t({ message: "Your move", context: "profile, what waits on you" }), toAlign.length)}
+              <ul className="m-0 list-none p-0">
+                {toAlign.map((a) => {
+                  const title = a.title;
+                  return (
+                    <li key={`${a.textId ?? a.title}-${a.version}`}>
+                      <a href={a.href ?? "/season#aligned"} className={`${LINK} inline-flex min-h-11 items-center gap-2`}>
+                        {t({ message: `Align with ${title}`, context: "profile, your move" })}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
 
           <div className="mt-5" data-follow-group="asked" aria-labelledby={`${base}-asked`} role="group">
             {partHead(`${base}-asked`, t({ message: "Asked of you", context: "quest log: a part" }), asked.length)}

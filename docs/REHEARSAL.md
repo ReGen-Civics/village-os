@@ -15,9 +15,9 @@ comms module's "rehearsal inbox", which is a mode for real email.)
 
 | id | who | what they do |
 |---|---|---|
-| `neighbour` | A Spanish-speaking neighbour, sent a link on a messaging app (`es-CR`) | Taps an old link first and lands on the 404, takes its one door home, then reads /roles, picks the Land Steward, fills the open proposal form, sends it, opens the confirm link from her email, reads her status page. |
-| `professional` | A professional from the newsletter (`en-GB`) | Arrives on /steward, finds a role, opens the Finance Steward's card on the founding team and reads its pieces (Purpose, Deliverables, Who we hope for, Rewards, Holding it well), proposes with two terms to talk about, confirms, reads the status page. |
-| `member` | An existing member | Opens the member's door (/role-proposals/new), answers each step, adds a seasonal goal when asked, submits for next season and confirms. |
+| `neighbour` | A Spanish-speaking neighbour, sent a link on a messaging app (`es-CR`) | Taps an old link to one role first: its page says kindly that the role is not there and names the roles open now, and its one door takes her to them. Then a broken link lands her on the 404, whose one door takes her home. Then she reads /roles, picks the Land Steward, fills the open proposal form, sends it, opens the confirm link from her email, reads her status page. |
+| `professional` | A professional from the newsletter (`en-GB`) | Arrives on /steward, finds a role, opens the Finance Steward's card on the founding team and reads its five tabs (The role, Deliverables, How we co-create, The path in, You and compensation), comes back to the role by its own link, proposes from there with two terms to talk about, confirms, reads the status page. |
+| `member` | An existing member | Reads the season page, where the village's goals are drawn as the commons with moss in the one reached. Opens the member's door (/role-proposals/new), answers each step, adds a seasonal goal when asked, submits for next season and confirms. |
 | `steward` | The steward who decides | Opens the professional's proposal, invites them to the conversations (our review comes first), offers different terms (allowance and bonus), saves the revision, then adopts. Checks the applicant was emailed each time. Then answers the neighbour's application with the not-invited letter and checks it went. |
 | `holder` | The professional again, adopted | Opens the invitation, makes an account, aligns with confidentiality and the terms, checks with the server that nothing still waits before the role starts, reads the profile, and finds our first 14 days there as a strip of days (the village's onboarding path, seeded through Admin). Finds her light on the map off on her settings, turns it on (checked with the server), and reads the circles map, whose today card names circles and never people. |
 | `reviewer` | The founder, on the review page | An agent proposes a batch of three changes through the connector (a page, a role card, an FAQ). The founder opens `/admin/proposals`, edits the role's aim in place, selects the batch, accepts it, and the card and the lessons read show the edit. |
@@ -47,6 +47,10 @@ to their word.
 ## Run it against MariaDB
 
 The nightly run uses MySQL. A local MariaDB needs `SET GLOBAL character_set_server='utf8mb4'` first.
+
+`SET GLOBAL` changes a server other lanes share, and each run drops and rebuilds a schema. On a machine where lanes
+share one MariaDB, start a private one instead: `mariadb-install-db` into an empty folder with its own `--port`, run
+`mariadbd` on it with `--character-set-server=utf8mb4`, and point `REHEARSAL_DB_SERVER` at it.
 
 MariaDB has no JSON cast, so server SQL writes a JSON value with `JSON_EXTRACT(?, '$')` and never with
 `CAST(? AS JSON)`. `server/noJsonCastInSql.test.ts` fails on a cast to JSON in any SQL string under `server/` and
@@ -105,17 +109,28 @@ Each run is a folder under `.rehearsal/runs/<time>/` (in CI, the `rehearsal-<run
 
 **What fails a run** is an act that did not complete: someone could not get through. The summary
 names the person, the width and the act, and the exit code is 1 (2 when the rehearsal itself could
-not start). A walk stops at its first failed act, because the rest depend on it.
+not start). A walk stops at its first failed act, because the rest depend on it. A walk that is still going
+after five minutes is standing still: it fails by the name of the act or the page it stood at, and the next
+person walks on in a browser of their own.
 
-**Everything else is reported and fails nothing, at first:**
+**A control too small to press at 390 also fails the run.** Every control must give a finger 44px both ways
+(`scripts/rehearsal/tapTargets.mjs`). What counts is what a finger reaches, not what is drawn: an unseen 44px box round a
+small button counts, a label's whole row counts for its radio button, and a box that a parent clips or a neighbour covers
+does not. The summary lists each one with the size it is drawn at and the size a finger gets. Two things are let off: a link
+inside a running sentence, and the short named list `TAP_EXEMPT` in that file, where each entry says why. Fix the control
+before you add to the list. The ruler measures a small page whose answers are known before anybody walks, so it cannot go
+blind without stopping the run. What nobody meets on a walk is not measured: a page no walk opens, a closed panel or menu.
+Where a look is there for one control, it names it (`meets`), and the run fails if that control leaves the page.
+
+**Everything else is reported and fails nothing:**
 
 - Console errors and failed requests, per person and width. Some are expected today (the password
   re-check before aligning answers 403 first, by design); read `<run>/walks.json` for which.
 - Sideways scroll on any page.
 - Axe violations: contrast, names, labels, landmarks and heading order.
-- **Phone findings at 390:** sideways scroll, tap targets under 44px (each reported once per walk,
-  so the footer is not counted on every page; inline links in running text are exempt), and a next
-  act outside thumb reach: not kept on screen and not in the lower part of the first screen.
+- **Phone findings at 390:** sideways scroll, a control whose unseen 44px box lies over a neighbour (each
+  reported once per walk, so the footer is not counted on every page), and a next act outside thumb
+  reach: not kept on screen and not in the lower part of the first screen.
 - **Desktop findings at 1280:** a journey page whose content spans under 600px with nothing beside
   it, which is a phone column stretched onto a desktop.
 - Visual change: a screenshot whose pixels moved by more than 24 of 255 in any channel on more than
@@ -130,13 +145,16 @@ changes a page on purpose may stop a walk the next night. Update the act in
 `scripts/rehearsal/personas.mjs` in the same pull request, and run the rehearsal locally for that
 person before you push. The next complete run becomes the new baseline by itself.
 
+Find things by what a person sees, a role and its name (`getByRole`), before a test id or a data attribute, so a small
+redesign does not make a walk stale.
+
 ## In CI
 
 `.github/workflows/rehearsal.yml` runs at 04:41 UTC every day and on demand (Actions, rehearsal,
 Run workflow). It never runs on a pull request. It boots the same MySQL as `ci.yml`, builds, installs
 Playwright and axe-core outside the repository at exact versions, restores the last complete run's
 screenshots from the actions cache, rehearses, saves tonight's screenshots for tomorrow only when
-every act passed, and uploads the run folder as an artifact kept for 14 days. A first run, or a run
+the run passed, and uploads the run folder as an artifact kept for 14 days. A first run, or a run
 after the cache expired, compares with nothing and says so.
 
 ## The launch rehearsal

@@ -134,7 +134,7 @@ import { register as registerJoinAnswerRoutes } from "./routes/joinAnswers";
 import { register as registerRitesRoutes, ritesAdmission, stampRitesOfModule } from "./routes/rites";
 import { makeInviteDoor } from "./lib/inviteDoor";
 import { passwordLetter, register as registerRecoveryRoutes } from "./routes/authRecovery";
-import { languageOfMember } from "./lib/mailLanguage";
+import { languageForAddress, languageOfMember } from "./lib/mailLanguage";
 import { register as registerVerifyEmailRoutes } from "./routes/verifyEmail";
 import { register as registerMemberEmailRoutes } from "./routes/memberEmails";
 import { ownerOfAddress } from "./repos/memberEmails";
@@ -18035,8 +18035,17 @@ Send an empty drafts array when you are still listening. A role payload is {name
        * promises a reply by any time.
        */
       const documents = packet.map((d) => ({ title: String(d.title ?? "Document"), href: absolute(String(d.url ?? "")), pageHref: d.pageLink ? absolute(String(d.pageLink)) : null }));
+      /*
+       * THE RECEIPT READS IN THE VISITOR'S LANGUAGE, by the platform's one mail rule (shared/mailLanguage.ts): the language saved for this
+       * address, else the language this page was shown in (the site's own rule, `shellLocale`: the visitor's saved choice, their browser, the village's
+       * default), else English.
+       */
+      const packetReceiptLanguage = (to: string) =>
+        languageForAddress(getPool(), to, {
+          request: shellLocale({ cookie: req.headers.cookie, acceptLanguage: req.headers["accept-language"], villageDefault: String(stringVar("village.default_locale")), offered: villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))) }),
+        });
       try {
-        if (!(await overLimit(recipientBucket("investor-packet", email), 3, 24 * 60 * 60 * 1000))) await sendResendEmail({ to: [email], origin: "investor.packet", ...(await investorPacketEmail(getPool, origin, { name: String(name), documents })) });
+        if (!(await overLimit(recipientBucket("investor-packet", email), 3, 24 * 60 * 60 * 1000))) await sendResendEmail({ to: [email], origin: "investor.packet", ...(await investorPacketEmail(getPool, origin, { name: String(name), documents, lang: await packetReceiptLanguage(email) })) });
       } catch (err) {
         console.error("[investor] the packet email could not be rendered, so it was not sent", err);
       }

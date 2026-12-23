@@ -32,7 +32,7 @@ import { LayoutList} from "lucide-react";
 import { GrowthRings } from "@/components/sacred/living";
 import { useLingui } from "@lingui/react/macro";
 import type { RoleFill } from "@shared/commitmentRange";
-import { applyByParts, comingSoonSeat, filledSeat, frontKind, frontPay, pillKind, volunteerLine } from "./frontWords";
+import { applyByParts, applyByPassed, comingSoonSeat, filledSeat, frontKind, frontPay, pillKind, volunteerLine } from "./frontWords";
 import { cardPay, NO_VILLAGE_PAY, type VillagePay } from "@shared/roleCardSections";
 import { useShareNames } from "@/components/ContributionWord";
 import { roleCardView } from "@shared/roleCardView";
@@ -197,6 +197,7 @@ export default function FoundingLineup({ roles, filled, fill = {}, view, onView,
                   pay={pay}
                   volunteer={volunteerLine(i18n, kind)}
                   applyBy={applyBy}
+                  passed={applyByPassed(i18n, r.sections?.applyBy)}
                   circle={r.circleName}
                   commitment={commitmentLabel(i18n, r.seat) || (typeof r.seat.timeCommitment === "string" ? r.seat.timeCommitment : null)}
                   where={where}

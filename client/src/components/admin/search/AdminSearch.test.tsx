@@ -142,8 +142,7 @@ describe("Admin search", () => {
     await userEvent.keyboard("{ArrowUp}{Enter}");
     expect(JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]")[0].title).toBe("Sent mail");
     dialog = await open();
-    expect(within(dialog).getByText("Recent places")).toBeTruthy();
-    expect(within(dialog).getByRole("option").textContent).toContain("Sent mail");
+    expect(within(within(dialog).getByRole("group", { name: "Recent places" })).getByRole("option").textContent).toBe("Sent mail");
   });
 
   it("says plainly when nothing matches, and offers the guide with the same words", async () => {

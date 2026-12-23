@@ -94,6 +94,8 @@ import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import AdminWait from "@/components/admin/AdminWait";
+import { useRoomStates } from "@/components/admin/useRoomStates";
 import { FeedbackMoved } from "@/components/admin/FeedbackMoved"; // the old Feedback tab's pointer to the garden's board
 import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
 import { hasAdminAccess } from "@/lib/adminAccess";
@@ -734,7 +736,10 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
     window.addEventListener("admin:snooze", on);
     return () => window.removeEventListener("admin:snooze", on);
   }, []);
-  const visible = submissions.filter((s) => snoozeTick >= 0 && !isSnoozed(s.id));
+  // In the garden the forms put off for later on this device can be shown again, so a wrong Tomorrow is never out of reach.
+  const [showLater, setShowLater] = useState(false);
+  const later = submissions.filter((s) => snoozeTick >= 0 && isSnoozed(s.id)).length;
+  const visible = submissions.filter((s) => snoozeTick >= 0 && ((oneSystem && showLater) || !isSnoozed(s.id)));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -752,6 +757,7 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
   return (
     <SubmissionDesk password={password} filter={filter} onFilter={setFilter} rows={visible} onChanged={load}>
       <OpenProposalsPanel password={password} />
+      {oneSystem && later > 0 && <button type="button" data-forms-later={later} aria-pressed={showLater} onClick={() => setShowLater((v) => !v)} className="mb-3 inline-flex min-h-[44px] items-center rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground">{showLater ? t({ message: "Hide what you put off", context: "Admin, submissions: hides the forms put off for later" }) : t({ message: plural(later, { one: "Show # form you put off", other: "Show # forms you put off" }), context: "Admin, submissions: shows the forms put off for later" })}</button>}
       {loading ? (
         <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading...</Trans></div>
       ) : problem ? (
@@ -7287,7 +7293,7 @@ export function ModuleOff({ module, heading, children }: { module: string; headi
 
 export default function Admin() {
   const [password, setPassword] = useState<string | null>(null);
-  const { user } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
+  const { user, logout } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
   // Live config, same hook the rest of the app already reads its identity
   // from. The panel header used to hardcode "Amora Admin" over
   // "game.amora.cr" — the first screen a founder on a fresh instance opens,
@@ -7386,9 +7392,11 @@ export default function Admin() {
   const [setupComplete, setSetupComplete] = useState(false);
 
   // The honest nav (L1): which module tabs render follows which modules are
-  // on. AdminGoLive below owns the one /api/admin/modules read and hands the
-  // lifecycle map up here; until it arrives this stays null and the filter
-  // passes everything through, so a slow link never flashes an empty rail.
+  // on. AdminGoLive below reads /api/admin/modules above an old room and hands
+  // the lifecycle map up here; until it arrives this stays null and the rail's
+  // filter passes everything through, so a slow link never flashes an empty
+  // rail. The garden, which draws no old room on its grounds, asks for itself
+  // (useRoomStates.ts).
   const [moduleLifecycles, setModuleLifecycles] = useState<Record<string, ModuleLifecycle> | null>(null);
 
   // The needs scope, so this rail and the wizard agree about "finished".
@@ -7411,6 +7419,7 @@ export default function Admin() {
   const personKey = String(user?.id ?? "");
   const gardenNow = useInGarden(password, personKey);
   const garden = gardenNow.inGarden;
+  const roomStates = useRoomStates(password, garden, moduleLifecycles, setModuleLifecycles);
   // A signed-in person without admin access, while no admin sign-in has happened: the village may draw them the garden,
   // every place closed but those their own keys open (Rye, 28 Nov 2026). Asked only for them; nobody else waits on it.
   const memberGarden = useMemberGarden(!password && !!user && !hasAdminAccess(user));
@@ -7502,7 +7511,7 @@ export default function Admin() {
 
   // The retired Module Library tab, and every old link to it, land on the
   // library itself. Before the gate: the library is public.
-  const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete, garden), moduleLifecycles), simpleNav(user?.role));
+  const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete, garden), roomStates), simpleNav(user?.role));
   // In the garden the Greenhouse draws the Module Library in place; on a device that has seen the garden on, the old
   // address waits for the sign-in and the dial (useGardenDial.ts). Everywhere else it leaves for the library, as today.
   if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra" && !(modulesTabWaitsForGarden() && (!password || garden))) {
@@ -7533,6 +7542,11 @@ export default function Admin() {
       );
     }
     return <AdminGate onAuth={setPassword} />;
+  }
+
+  // The village's switch is not known on this device: say so, never the old frame while waiting or when the read fails.
+  if (gardenNow.phase !== "ready") {
+    return <AdminWait key={gardenNow.phase} failed={gardenNow.phase !== "reading"} refused={gardenNow.phase === "refused"} onRetry={gardenNow.retry} onSignIn={() => { logout(); setPassword(null); }} />;
   }
 
   // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
@@ -7589,7 +7603,7 @@ export default function Admin() {
       <ProposedChangesLink password={password} always={activeTab === "home"} />
       {above.health && <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />}
       {above.help && <AdminHelp tab={activeTab} quiet={above.help === "line"} />}
-      {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
+      {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} garden={garden} /></Suspense>}
       {activeTab === "modules" && <SeraAdminHome />}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
         onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
@@ -7660,7 +7674,7 @@ export default function Admin() {
 
   if (garden) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<AdminWait onRetry={() => window.location.reload()} />}>
         <WithLaunchLines password={password}>{(launch) => (
         <AdminGardenShell
           personKey={personKey}

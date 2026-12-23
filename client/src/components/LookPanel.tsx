@@ -183,7 +183,7 @@ export default function LookPanel({ password }: { password: string }) {
 
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-6 mt-6">
-      <h3 className="font-semibold text-gray-900 mb-1"><Trans context="LookPanel, h3">Look</Trans></h3>
+      <h3 className="font-semibold text-gray-900 mb-1"><Trans context="library, look and names: a part">Colours and style</Trans></h3>
       <p className="text-xs text-muted-foreground mb-4">
         <Trans context="LookPanel, p">Three decisions; everything else derives. Leave the colour empty to keep the platform's
         neutral look. Every derived pairing is contrast-checked, so your colour keeps its hue,

@@ -47,6 +47,13 @@ export const CROWDPOOL_ROUTE_CODES = [
 ] as const;
 export type CrowdpoolRouteCode = (typeof CROWDPOOL_ROUTE_CODES)[number];
 
+/**
+ * The most characters the words for a thing or a skill hold ("2 small tractors", "permaculture design and water
+ * systems"): the store's column (drizzle 0473), the server and the builder's field share this one number. Longer words
+ * are never cut: the field keeps them and says what to trim, Send waits, and the server refuses them.
+ */
+export const OFFER_WORDS_MAX = 160;
+
 /** The steward's routes. */
 export const CROWDPOOL_ADMIN_CODES = [
   "BAD_BODY",

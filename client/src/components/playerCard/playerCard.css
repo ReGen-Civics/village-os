@@ -171,6 +171,7 @@
 .pc-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -842,8 +843,14 @@ a.pc-app:hover {
 .pc-histcol.pc-now {
   border: 1px solid var(--pc-gold-deep);
 }
+/* The status under the words: beside them it cannot break, and "Waiting on the role's holder" pushed the row out of its panel. */
 .pc-histcol .pc-app {
   background: var(--pc-panel);
+  grid-template-columns: minmax(0, 1fr);
+}
+.pc-histcol .pc-state {
+  justify-self: start;
+  white-space: normal;
 }
 .pc-histcol ul {
   margin: 0;

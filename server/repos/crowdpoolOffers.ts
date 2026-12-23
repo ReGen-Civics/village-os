@@ -169,7 +169,7 @@ function partValues(offerId: string, p: OfferPart, sort: number, now: Date): unk
     offerId, p.id, p.kind, p.needId ?? null, p.years, role?.startSeasonId ?? null, p.addOn ?? null,
     role ? role.holderRef : ((cash ?? goods)?.holderRef ?? null), role?.roleId ?? null, role?.commitmentPct ?? null, role?.band ? JSON.stringify(role.band) : null, role?.commitmentMin ?? null,
     cash?.amountMinor ?? null, cash?.instalments ? JSON.stringify(cash.instalments) : null,
-    goods?.mode ?? null, goods?.quantity ?? null, goods?.unit ?? null, goods?.statedValueMinor ?? null,
+    goods?.mode ?? null, goods?.quantity ?? null, goods?.unit ?? null, (goods ?? role)?.statedValueMinor ?? null,
     // A body the maker writes never carries an agreed value: only a steward's press writes one.
     null, null, null, null, null, null, null, null, sort, now,
   ];
@@ -776,6 +776,7 @@ function partOf(r: RowDataPacket, delivered: number): OfferPart {
       commitmentPct: num(r.commitment_pct) ?? 0,
       band: jsonOf<PayCeiling | null>(r.band_json, null),
       commitmentMin: num(r.commitment_min),
+      ...(r.stated_value_minor == null ? {} : { statedValueMinor: Number(r.stated_value_minor) }),
       ...(r.start_season_id == null ? {} : { startSeasonId: String(r.start_season_id) }),
     } satisfies RolePart;
   }

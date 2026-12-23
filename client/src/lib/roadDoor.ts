@@ -85,7 +85,8 @@ export function useDoorDial(admin: boolean, opts: { trustKeptOff?: boolean } = {
       .then((body) => {
         if (!live) return;
         const on = doorDialFrom(body) === true;
-        writeStored("local", DOOR_DIAL_KEPT, on ? "1" : "0");
+        // Only an answer is kept: a refused read says nothing about the switch, for this page or the next.
+        if (body) writeStored("local", DOOR_DIAL_KEPT, on ? "1" : "0");
         setDial(on ? "on" : "off");
       })
       .catch(() => {

@@ -1,0 +1,164 @@
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, opens what she reads, never reads and may prepare"
+msgid "What I can see"
+msgstr "Lo que puedo ver"
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see, a list's name"
+msgid "I read"
+msgstr "Leo"
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see, a list's name, brief"
+msgid "Reads"
+msgstr "Lee"
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see, a list's name"
+msgid "I never read"
+msgstr "Nunca leo"
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see, a list's name, brief"
+msgid "Never reads"
+msgstr "Nunca lee"
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see, a list's name"
+msgid "I can prepare, for you to press"
+msgstr "Puedo preparar, para que usted lo apruebe"
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see, a list's name, brief"
+msgid "Prepares, for your press"
+msgstr "Prepara, para que usted lo apruebe"
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see, a list's name: what stays with people"
+msgid "Always yours"
+msgstr "Siempre suyo"
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she reads"
+msgid "Settings, help text and the shape of the org chart. Never who holds a role."
+msgstr "Los ajustes, los textos de ayuda y la forma del organigrama. Nunca quién ocupa un rol."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she reads while the village's dock is off"
+msgid "Settings that are not about money or choosing people, help text, and the shape of the org chart. Never who holds a role."
+msgstr "Los ajustes que no tratan de dinero ni de elegir personas, los textos de ayuda y la forma del organigrama. Nunca quién ocupa un rol."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she reads"
+msgid "The proposals you can open at the Gate: who sent each one, what they wrote, and where it stands."
+msgstr "Las propuestas que usted puede abrir en el Portal: quién envió cada una, qué escribió y en qué paso está."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she reads, after the proposals"
+msgid "Your team's comments and written notes on them."
+msgstr "Los comentarios y las notas escritas de su equipo sobre ellas."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what Sera never reads"
+msgid "Proposals, or your team's comments on them."
+msgstr "Las propuestas, ni los comentarios de su equipo sobre ellas."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she never reads while the village's dock is off"
+msgid "Your team's comments on a proposal."
+msgstr "Los comentarios de su equipo sobre una propuesta."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she never reads"
+msgid "A setting that can hold a key or somebody's private details."
+msgstr "Un ajuste que pueda guardar una clave o datos privados de alguien."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what Sera never reads"
+msgid "The terms or pay of a role."
+msgstr "Los términos ni la paga de un rol."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she never reads"
+msgid "A voice recording, a score, or how anybody voted."
+msgstr "Una grabación de voz, una puntuación, ni cómo votó nadie."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she never reads"
+msgid "The terms or pay of a role or a proposal."
+msgstr "Los términos ni la paga de un rol o de una propuesta."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she never reads"
+msgid "The contact details or references on a proposal."
+msgstr "Los datos de contacto ni las referencias de una propuesta."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she may prepare, the village's money dial on"
+msgid "A change to a setting, money settings among them. Not where money goes, choosing people, agents or my own switches."
+msgstr "Un cambio en un ajuste, también en los de dinero. No en adónde va el dinero, en elegir personas, en los agentes ni en mis propios interruptores."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she may prepare, the village's money dial on, brief"
+msgid "A change to a setting, money settings among them. Not where money goes, choosing people, agents or the guide's own switches."
+msgstr "Un cambio en un ajuste, también en los de dinero. No en adónde va el dinero, en elegir personas, en los agentes ni en los interruptores de la propia guía."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she may prepare"
+msgid "A change to a setting. Not one about money, choosing people, agents or my own switches."
+msgstr "Un cambio en un ajuste. No en los de dinero, los de elegir personas, los de agentes ni mis propios interruptores."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she may prepare, brief"
+msgid "A change to a setting. Not one about money, choosing people, agents or the guide's own switches."
+msgstr "Un cambio en un ajuste. No en los de dinero, los de elegir personas, los de agentes ni los interruptores de la propia guía."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she may prepare"
+msgid "For your review page: a new question and answer, or a module's switch. Not a module that carries money."
+msgstr "Para su página de revisión: una nueva pregunta con su respuesta, o el interruptor de un módulo. No el de un módulo que maneja dinero."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what she may prepare"
+msgid "On a proposal you may act on: an invitation, a refusal, the next step, a letter or a note."
+msgstr "En una propuesta sobre la que usted puede actuar: una invitación, un rechazo, el siguiente paso, una carta o una nota."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: after what she may prepare"
+msgid "Nothing is saved, sent or moved until you press."
+msgstr "Nada se guarda, se envía ni se mueve hasta que usted lo apruebe."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what stays with people"
+msgid "Choosing people. I never rank, score or recommend anybody."
+msgstr "Elegir personas. Nunca ordeno, puntúo ni recomiendo a nadie."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what stays with people, brief"
+msgid "Choosing people. No ranking, scoring or recommending."
+msgstr "Elegir personas. Sin ordenar, puntuar ni recomendar."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what stays with people"
+msgid "Money, votes and signatures. I can explain and suggest, and a person acts."
+msgstr "El dinero, los votos y las firmas. Puedo explicar y sugerir, y una persona actúa."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what stays with people, brief"
+msgid "Money, votes and signatures. Suggestions only, and a person acts."
+msgstr "El dinero, los votos y las firmas. Solo sugerencias, y una persona actúa."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "guide, what I can see: what stays with people while the village's dock is off"
+msgid "Money, votes and signatures."
+msgstr "El dinero, los votos y las firmas."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "game variable platform.admin_helper, description"
+msgid "Lets admins ask the village guide for help inside Admin: finding a page or setting, explaining a control, and proposing a settings change that an admin applies with a click. It reads settings, help text, the shape of the org chart, and the proposals the admin asking may open, with the team's comments on them while the guide's dock is on. It never reads a voice recording, a score, a person's contact details, terms or pay, and it never ranks or chooses people for roles. It turns on by itself once the village connects an AI key: its own Anthropic key, or Sera when the org memory connection is set up. Turn this off to keep it off."
+msgstr "Permite que las personas administradoras pidan ayuda a la guía de la aldea dentro de Administración: encontrar una página o un ajuste, explicar un control y proponer un cambio de ajustes que una persona administradora aplica con un clic. Lee ajustes, textos de ayuda, la forma del organigrama y las propuestas que puede abrir la persona administradora que pregunta, con los comentarios del equipo sobre ellas mientras el panel de la guía está encendido. Nunca lee una grabación de voz, una puntuación, los datos de contacto de una persona, términos ni pagos, y nunca ordena ni elige personas para los roles. Se enciende solo cuando la aldea conecta una clave de IA: su propia clave de Anthropic, o Sera cuando está configurada la conexión con la memoria de la organización. Apáguelo para mantenerlo apagado."
+
+# needs-native-review: what the guide can see and do, 23 Dec 2026
+msgctxt "admin helper panel"
+msgid "I read settings, help text and the shape of the org chart. When Claude answers, I also read the proposals you can open, never a score, a recording, terms or pay. Choosing people and money stay with you."
+msgstr "Leo los ajustes, los textos de ayuda y la forma del organigrama. Cuando responde Claude, también leo las propuestas que usted puede abrir, nunca una puntuación, una grabación, los términos ni la paga. Elegir personas y el dinero quedan en sus manos."

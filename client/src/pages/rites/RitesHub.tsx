@@ -18,6 +18,7 @@ import { BottomNav, Qr, RitesWorld, Stamps, TopBar } from "@/components/rites/pa
 import { ritesGet, ritesSend, type MeView, type RitesError } from "@/components/rites/ritesApi";
 import ModuleGate from "@/components/modules/ModuleGate";
 import { gameFetch } from "@/lib/gameApi";
+import { copyText, saySecretCopy, startSecretCopy } from "@/lib/secretCopy";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 interface Newcomers {
@@ -94,12 +95,18 @@ function Invite() {
           type="button"
           className="btn gold small"
           onClick={async () => {
+            const clip = startSecretCopy();
             setError("");
             const r = await gameFetch("/api/invites", { method: "POST", body: "{}" });
             const b = await r.json().catch(() => ({}));
-            if (!r.ok) return setError(String(b.error ?? r.status));
+            if (!r.ok) {
+              clip.drop();
+              return setError(String(b.error ?? r.status));
+            }
+            const url = `${window.location.origin}${b.path}`;
             setId(String(b.id));
-            setLink(`${window.location.origin}${b.path}`);
+            setLink(url);
+            void clip.give(url, { kind: "link" }).then(setCopied);
           }}
         >
           <Trans context="rites">Make an invitation</Trans>
@@ -130,7 +137,7 @@ function Invite() {
             {saved ? <Trans context="rites">Saved</Trans> : <Trans context="rites">Put it on the letter</Trans>}
           </button>
           <p className="small" style={{ marginTop: 12, wordBreak: "break-all" }}>{link}</p>
-          <button type="button" className="btn ghost small" style={{ marginTop: 8 }} onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}>
+          <button type="button" className="btn ghost small" style={{ marginTop: 8 }} onClick={() => void copyText(link).then((ok) => (ok ? setCopied(true) : saySecretCopy(false, { kind: "field" })))}>
             {copied ? <Trans context="rites">Copied</Trans> : <Trans context="rites">Copy the link</Trans>}
           </button>
         </>

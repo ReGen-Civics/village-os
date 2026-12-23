@@ -34,7 +34,7 @@ import { readConfigDocument } from "../../repos/appConfigDocs";
 import { villagePaths } from "../villagePaths";
 import { tokenDef } from "../ledger";
 import type { MailLanguage } from "../../../shared/mailLanguage";
-import type { RecipientLanguages } from "./recipientLanguage";
+import { recipientLanguages, type RecipientLanguages } from "./recipientLanguage";
 import { signLink } from "./links";
 import { readLiveWords, type TemplateWords } from "./templates";
 import { decideWords, type TranslationLookup } from "./translatedWords";
@@ -92,6 +92,12 @@ export interface RenderedEmail {
   version: number | null;
   source: TemplateWords["source"];
   kind: EmailKind;
+  /**
+   * The language this email was COMPOSED in: the one decision `decideWords` made (never the recipient's preference). A
+   * calendar file or any other part that carries words of its own and is written after the render reads it, so it can never be in one
+   * language beside a body in the other.
+   */
+  lang: MailLanguage;
   /** Fields with no value that rendered their fallback. */
   missing: string[];
   /** Optional fields with no value, whose lines were left out. */
@@ -257,6 +263,7 @@ export async function renderTemplate(templateKey: string, vars: MergeValues, ctx
     version: stored ? stored.version : null,
     source: stored ? stored.source : "draft",
     kind,
+    lang: decided.lang,
   };
 }
 
@@ -277,7 +284,10 @@ export async function renderLettersConfirm(
   contactId?: string | null,
 ): Promise<{ subject: string; html: string; text: string; preheader: string }> {
   const village = await loadEmailVillage(getPool(), origin);
-  const email = await renderTemplate("letters.confirm", vars, { getPool, village, contactId: contactId ?? null });
+  // `languages`: the reader's language is read once from the address book (and the member's own choice), and the ONE decision of the
+  // render (decideWords) makes the whole email Spanish only when the platform's Spanish default was what composed. Without it the
+  // Spanish default of this email could never reach anybody.
+  const email = await renderTemplate("letters.confirm", vars, { getPool, village, contactId: contactId ?? null, languages: recipientLanguages(getPool()) });
   return { subject: email.subject, html: email.html, text: email.text, preheader: email.preheader };
 }
 

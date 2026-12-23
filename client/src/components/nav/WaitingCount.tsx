@@ -118,9 +118,12 @@ export function useWaiting(who: string): number | null {
  * `badge`: the number, beside a row's words (the "Waiting on you" row, as Messages carries its unread count).
  * `dot`: a small mark on a group's name or the account button, with the number for a screen reader.
  */
-/** `at`: where the dot sits on its host (the phone's More tab keeps it inside the screen's edge). */
+/**
+ * `at`: where the dot sits on its host (the phone's More tab keeps it inside the screen's edge). In the header it rises
+ * off the button's corner, clear of the chevron at the button's right edge: at `-top-1` it hid the chevron at every width.
+ */
 /** `bare`: on a row already named "Waiting on you", read just the number, so the name is not said twice. */
-export default function WaitingCount({ who, variant = "badge", at = "-right-1.5 -top-1", bare = false }: { who: string | number; variant?: "badge" | "dot"; at?: string; bare?: boolean }) {
+export default function WaitingCount({ who, variant = "badge", at = "-right-1.5 -top-3", bare = false }: { who: string | number; variant?: "badge" | "dot"; at?: string; bare?: boolean }) {
   const { t } = useLingui();
   const { n, floor } = useWaitingRead(String(who));
   if (!n || n <= 0) return null;

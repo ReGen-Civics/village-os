@@ -52,6 +52,12 @@ describe("where the door opens", () => {
     expect(doorStone({ ...facts, setting: "menu.module-name", current: "purpose" })).toBe("purpose");
   });
 
+  it("a setup step's link opens the stone that holds the step, launched or not", () => {
+    expect(doorStone({ ...facts, setting: "step.needs", current: "host" })).toBe("purpose");
+    expect(doorStone({ ...facts, setting: "step.technical", launched: true, remembered: "money" })).toBe("host");
+    expect(doorStone({ ...facts, setting: "step.nothing", current: "host" })).toBe("host");
+  });
+
   it("before launch, the first stone not yet walked, whatever this browser kept", () => {
     expect(doorStone({ ...facts, current: "purpose", remembered: "money" })).toBe("purpose");
   });
