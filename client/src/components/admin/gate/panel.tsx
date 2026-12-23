@@ -32,7 +32,8 @@ export function View({ view, token, params, onOpenView }: PlaceViewProps) {
   if (view === "application") {
     return (
       <GateFrame>
-        <ApplicationPath appRef={params.id} role={params.role} onOpenView={onOpenView} />
+        {/* Previous and Next change only the id. Keyed by it, so nothing typed or ticked for one person stands there for the next. */}
+        <ApplicationPath key={params.id ?? ""} appRef={params.id} role={params.role} onOpenView={onOpenView} />
       </GateFrame>
     );
   }

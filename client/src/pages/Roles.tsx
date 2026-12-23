@@ -286,7 +286,7 @@ function RoleCard({ role, expanded, onToggle, canTagNeeds, sheet }: RoleCardProp
                   when it keeps its org chart in a document. Fetched only once
                   a reader opens the card. */}
               {!role.isExample && (
-                <div className="pt-4 border-t border-border">
+                <div className="pt-4 border-t border-border empty:hidden">
                   <SeatHistory roleId={role.id} canSeePeople={sheet.historyShown} />
                 </div>
               )}
@@ -295,7 +295,7 @@ function RoleCard({ role, expanded, onToggle, canTagNeeds, sheet }: RoleCardProp
                   who may sit here is decided by `org.seat` and by nothing
                   written on this line. */}
               {!role.isExample && (
-                <div className="pt-4 border-t border-border">
+                <div className="pt-4 border-t border-border empty:hidden">
                   <SeatNeeds roleId={role.id} canEdit={canTagNeeds} />
                 </div>
               )}
