@@ -78,7 +78,8 @@ describe("when the page cannot be read", () => {
     net.read = [first, opens()];
     render(<ApplicationStatus />);
     const heading = await screen.findByRole("heading", { name: "We couldn't open your proposal just now" });
-    expect(document.activeElement).toBe(heading);
+    // The heading takes the focus in an effect, a moment after it is drawn, so this waits for it.
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByText("It is safe with us. Try again in a moment.")).toBeTruthy();
     expect(document.querySelector("[data-missing-link]")).toBeNull();
     expect(document.body.textContent).not.toMatch(/does not match|closed/);

@@ -1519,6 +1519,15 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   if (NATURAL_KIT.test(id) && !/natural[\\/](?:Celebration|celebrationPlan|MoonProgress|moonGeometry)\./.test(id)) {
     return "natural";
   }
+  // SMALL DRAWINGS THAT LOAD TOGETHER (release 1.6.3): each is 1 to 2 KB and paid a 4 KB block of its own. The seed and the
+  // vesica ride one file, because most pages that draw one already load the other; the moon, its geometry, the fern and
+  // the sprout ride a second, apart, because /propose-a-role draws none of them and sits at its first-view budget. The
+  // first-page check above comes first, so nothing here joins the first page.
+  const drawn = id.replace(/\\/g, "/");
+  if (/components\/journey\/nature\/(?:SeedOfLife|Vesica)\.tsx$/.test(drawn)) return "nature-seed";
+  if (/components\/journey\/nature\/(?:MoonPhase|FernUnfurl)\.tsx$|\/moonGeometry\.ts$|\/Sprout\.tsx$/.test(drawn)) return "nature-moon";
+  // Rollup's own CommonJS helper is 100 bytes that the shell's libraries always need: with them, it costs no file.
+  if (id.startsWith("\0commonjsHelpers")) return "shell-libs";
   // SMALL SHARED MODULES, two lazy chunks: see SMALL_MODULE_BYTES above.
   // Only modules the entry does NOT import statically, so the first
   // page load fetches nothing it did not fetch before.
