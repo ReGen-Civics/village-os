@@ -55,6 +55,7 @@ import SeatTradingCard from "@/components/power/SeatTradingCard";
 import SeatTermsDrawer from "@/components/power/SeatTermsDrawer";
 import PlayerRoleCard from "@/components/playerCard/PlayerRoleCard";
 import { loadOrg } from "@/components/governance/pickSources";
+import { useWhenWords } from "@/components/openProposal/whenWords";
 import {
   fetchApplication,
   putApplicationToVillage,
@@ -174,6 +175,8 @@ function ApplicationCard({ app }: { app: ServedApplication }) {
     <>
     <ApplicantGeneKeys userId={app.candidate.id} firstName={(app.candidate.name ?? t({ message: "The candidate", context: "role application page, name shown when the candidate has none" })).split(" ")[0]} />
     <PlayerRoleCard
+      // Read again when the answer changes: the card of a person just accepted is another card.
+      key={app.status}
       applicationId={app.id}
       // Once adopted the card reads as hers: the model fills it from the adopted application (verify item 7).
       mode={app.status === "adopted" ? "adopted" : "proposal"}
@@ -254,6 +257,7 @@ function SeatCards({ app }: { app: ServedApplication }) {
 
 function SeatApplication() {
   const { t } = useLingui();
+  const when = useWhenWords();
   const params = useParams<{ id: string }>();
   const id = String(params.id ?? "");
   const { user } = useAuth();
@@ -269,12 +273,15 @@ function SeatApplication() {
   // Adopting while a setting is still being talked about asks once more (joining lane PR 4).
   const [knowsOpenTalks, setKnowsOpenTalks] = useState(false);
   const [aboveLimit, setAboveLimit] = useState(false);
+  /** Raised each time the application has been read: the pieces below that ask the server themselves ask again on it. */
+  const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
     const answer = await fetchApplication(id);
     if (answer.ok) {
       setApp(answer.data.application);
       setState("ready");
+      setVersion((v) => v + 1);
     } else if (answer.status === 401) setState("members");
     else if (answer.status === 404) setState("missing");
     else {
@@ -298,6 +305,8 @@ function SeatApplication() {
       await load();
     } else {
       setSaid({ ok: false, text: answer.error });
+      // A refusal is news too: somebody else may have answered it first. No answer at all is not, and the page stays.
+      if (answer.status) await load();
     }
     setBusy(false);
   };
@@ -451,7 +460,7 @@ function SeatApplication() {
             </section>
 
             {app.you && !app.you.isCandidate && app.readsSavedSplit && <HeldByThem applicationRef={app.id} />}
-            {app.offer && <TermsWeOffer offer={app.offer} mayEdit={!!app.you?.mayEditTerms} savePath={`/api/governance/role-applications/${encodeURIComponent(app.id)}/terms`} onSaved={() => void load()} prefill={prefillFromSearch(window.location.search)} />}
+            {app.offer && <TermsWeOffer offer={app.offer} mayEdit={!!app.you?.mayEditTerms} savePath={`/api/governance/role-applications/${encodeURIComponent(app.id)}/terms`} onSaved={() => void load()} decided={waitsOnHolder || app.status === "voting" || !app.decidedOn ? null : { day: when.day(app.decidedOn), accepted: app.status === "adopted" }} prefill={prefillFromSearch(window.location.search)} />}
             <AboutYouView about={app.aboutYou} />
             {/* Beyond the role: the candidate's own words back, read-only (the lead, 1 Dec 2026). Nothing when empty. */}
             {app.you?.isCandidate && <BeyondTheRoleRead answers={app.beyond} mode="own" />}
@@ -515,7 +524,7 @@ function SeatApplication() {
             {app.status === "adopted" && app.startsOn && <p className="text-foreground">{i18n._(APPLICATION_WORDS.laterLine)}</p>}
 
             <Suspense fallback={null}>
-              {app.you?.isCandidate ? <OwnReferences applicationRef={app.id} /> : app.you && app.readsWalkthrough ? <Walkthrough applicationRef={app.id} decideHref="#sa-holder-card" onChanged={() => void load()} /> : null}
+              {app.you?.isCandidate ? <OwnReferences applicationRef={app.id} version={version} /> : app.you && app.readsWalkthrough ? <Walkthrough applicationRef={app.id} version={version} outcome={app.status === "awaiting-holder" || app.status === "voting" ? null : app.statusWords} decideHref="#sa-holder-card" onChanged={() => void load()} /> : null}
             </Suspense>
 
             {app.you && app.status === "awaiting-holder" && app.you.holdsThePower && (

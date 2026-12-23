@@ -510,6 +510,19 @@ export async function steward(w, ctx) {
     if (!(await terms.isVisible())) await page.locator("summary").filter({ hasText: /^\s*Cards and terms/ }).click();
     await terms.waitFor();
   };
+  /**
+   * After an act, "Where this proposal stands" says what the server says (23 Dec 2026). The panel asks the server itself, so
+   * an act made elsewhere on the page has to be told to it. Read here from the same route, and compared word for word.
+   */
+  const standsTrue = (ref, after) =>
+    w.step(`after it is ${after}, the page says where it stands as the server does`, async () => {
+      const res = await fetch(`${ctx.base}/api/governance/applications/${ref}/walkthrough`, { headers: { authorization: `Bearer ${ctx.seed.founder}` } });
+      const next = String((await res.json()).walkthrough?.track?.next ?? "").trim();
+      if (!next) throw new Error("the server says nothing about where it stands");
+      const said = () => page.evaluate(() => (document.querySelector("[data-walk-what]")?.textContent ?? "").trim());
+      for (let i = 0; i < 20 && (await said()) !== next; i++) await page.waitForTimeout(500);
+      if ((await said()) !== next) throw new Error(`the page says "${(await said()).slice(0, 110)}", the server "${next.slice(0, 110)}"`);
+    });
   const applicant = ctx.carry[`professional-${w.vp}`]?.email;
   let id;
   await w.step("find the professional's proposal", async () => {
@@ -533,6 +546,7 @@ export async function steward(w, ctx) {
     const said = (await page.locator("[data-decision-said]").innerText().catch(() => "")).trim();
     if (!/^Invited/.test(said)) throw new Error(`invite not answered as invited: ${said.slice(0, 200)}`);
   });
+  await standsTrue(id, "invited");
   await w.look("invited");
   await w.step("the applicant is invited to the conversations", () => waitForMail(ctx.mail, applicant, /invitation to talk/i));
   await w.step("offer different terms", async () => {
@@ -563,6 +577,7 @@ export async function steward(w, ctx) {
     const said = (await answer.innerText()).trim();
     if (!/^Accepted/.test(said)) throw new Error(`not answered as accepted: ${said.slice(0, 200)}`);
   });
+  await standsTrue(id, "accepted");
   await w.look("accepted");
   await w.step("the applicant is invited", () => waitForMail(ctx.mail, applicant, /said yes to your proposal|accepted your proposal/i));
   // The neighbour's application, answered with the not-invited letter: warm, never personal.
@@ -579,8 +594,13 @@ export async function steward(w, ctx) {
   await w.step("send the not-invited letter", async () => {
     await page.getByRole("button", { name: /Send the not-invited letter/i }).first().click();
     await page.getByRole("button", { name: /Yes, send the letter/i }).click();
-    await settle(page, 1500);
+    // It waits ten seconds with an Undo beside it, as every letter that ends an application does (23 Dec 2026).
+    await page.getByRole("button", { name: /^Undo/i }).first().waitFor();
+    await page.waitForFunction(() => !!document.querySelector("[data-decision-said]")?.innerText.trim(), null, { timeout: 25_000 });
+    const said = (await page.locator("[data-decision-said]").innerText()).trim();
+    if (!/not-invited letter went|Recorded as not invited/.test(said)) throw new Error(`not answered as not invited: ${said.slice(0, 200)}`);
   });
+  await standsTrue(nid, "not invited");
   await w.look("not-invited");
   await w.step("the neighbour receives the not-invited letter", () => waitForMail(ctx.mail, neighbour, /Gracias por su propuesta|Thank you for your proposal/i));
 }

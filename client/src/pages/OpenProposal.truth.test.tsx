@@ -1,0 +1,333 @@
+// @vitest-environment jsdom
+/**
+ * EVERY LINE IS TRUE AFTER A PRESS (23 Dec 2026). "Where this proposal stands", the scorecards and the buddy list each ask
+ * the server themselves, so each is told when anything on the page has been done. A small village stands behind these tests:
+ * a press changes it, and what the panel should then say comes from the server's own rule (`trackOf`), never from this file.
+ */
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ONBOARDING_WORDS, trackOf, type TrackFacts } from "@shared/applicantOnboarding";
+import { PANEL_WORDS } from "@shared/applicationReview";
+import { DECIDE_WORDS, DOOR } from "@shared/openProposalDecide";
+import { consentOf } from "@/test/roleProposalFixture";
+
+const ID = "op-0123456789abcdef0123";
+vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+vi.mock("@/contexts/AuthContext", () => {
+  const me = { user: { id: "u-wren" } };
+  return { useAuth: () => me, useOptionalAuth: () => me };
+});
+vi.mock("@/modules/ModuleProvider", () => ({
+  useModules: () => ({ loaded: true, modules: [{ id: "governance", lifecycle: "members" }] }),
+  useModule: () => ({ id: "governance", lifecycle: "members" }),
+  useModuleOn: () => false,
+}));
+vi.mock("@/components/natural/useReducedMotion", () => ({ useReducedMotion: () => true, prefersReducedMotion: () => true }));
+vi.mock("wouter", async (orig) => ({ ...(await orig<typeof import("wouter")>()), useParams: () => ({ id: ID }) }));
+
+import OpenProposal from "./OpenProposal";
+import { cancelUndo, holdUndo, setUndoWaitMs } from "@/lib/undoHold";
+
+type Stands = "review" | "invited" | "adopted" | "not_invited";
+let stands: Stands;
+/** The terms and the things to settle that a test puts on the page; most need none. */
+let terms: unknown;
+let before: unknown;
+/** What a press does to the village before it answers: another person can be quicker. */
+let press: (act: string) => Response;
+let readsBack: boolean;
+let cardsBreak: boolean;
+let gets: string[];
+let sent: Array<{ act: string; body: unknown }>;
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+/** What the server's own rule says about where the application stands. */
+function track(at: Stands = stands) {
+  const facts: TrackFacts = {
+    decided: at === "adopted" ? "adopted" : at === "not_invited" ? "declined" : null,
+    reviewStage: at === "invited" || at === "adopted" ? "invited" : at,
+    firstReplied: false,
+    shortlist: null,
+    refsAsked: false,
+    refsGiven: false,
+    references: [],
+    interviews: [{ state: at === "invited" ? "open" : "waiting", final: false, role: "Kitchen Steward", booked: false }],
+    sentToCircle: false,
+    finalExpected: false,
+    jumpedTo: null,
+  };
+  return trackOf(facts, { welcome: "Welcome Steward", followup: null, finalCall: null, anchorCircle: "Anchor Circle", placing: "Operations" });
+}
+
+const proposal = () => ({
+  id: ID,
+  href: `/open-proposals/${ID}`,
+  status: stands === "adopted" ? "adopted" : stands === "not_invited" ? "declined" : "confirmed",
+  statusWords: { review: "Waiting for our review", invited: "Invited to the conversations", adopted: "Accepted on 23 Dec", not_invited: "Not invited, on 23 Dec" }[stands],
+  proposer: "Rowan",
+  season: { id: "s-next", name: "Season of Roots", startsOn: "2037-01-01" },
+  roles: [{ id: "r-chef", name: "Chef", circle: "Kitchen Circle", note: "" }],
+  why: "I cook.",
+  aim: "",
+  confirmedOn: "2026-11-01",
+  decidedOn: stands === "adopted" || stands === "not_invited" ? "2026-12-23" : null,
+  decided: stands === "adopted" ? "Adopted by Operations" : null,
+  consent: consentOf("open", { you: { asked: false, answer: null, mayAnswer: false } }),
+  door: { because: DOOR.aRoleHolds, words: "" },
+  invitation: stands === "adopted" ? { state: "open", sentAt: new Date().toISOString(), emailed: true, askedAt: null } : null,
+  founding: { knowUs: [], rampUp: false },
+  offer: terms,
+  beforeAdopt: before,
+  review: { stage: stands === "review" ? "review" : "invited", conversations: [] },
+  you: { holdsThePower: true, own: false, mayAdopt: stands === "invited", mayDecline: stands === "invited", mayReview: stands === "review", mayReissue: false, readsTeamNotes: false },
+});
+const walkthrough = () => ({
+  track: track(),
+  shortlist: null,
+  references: { asked: false, given: false, list: [], total: 0, mayAssign: false },
+  roles: [],
+  members: stands === "review" || stands === "invited" ? [{ id: "u-ana", name: "Ana" }] : [],
+  scorecards: null,
+  roleNames: { followup: null, finalCall: null },
+  guide: { items: [{ key: "q:1", kind: "quality", text: "Calm hands" }, { key: "q:2", kind: "quality", text: "Early riser" }], notes: [{ key: "q:1", by: "Wren", note: "Steady at the stove.", mine: true }] },
+  yourSteps: stands === "review" ? ["review"] : [],
+  you: { mayShortlist: false, mayAskReferences: false, mayAddFinal: false, isFinalCall: false, holdsPower: true },
+});
+const scorecards = () => ({
+  criteria: [{ id: "c1", text: "Feeds a crowd calmly" }],
+  mayRead: false,
+  mayScore: stands === "invited" ? { interviewId: 7, position: 1, minutes: 30 } : null,
+  interviews: [{ position: 1, roleName: "Kitchen Steward", minutes: 30, final: false, state: stands === "invited" ? "open" : "waiting", entries: null }],
+});
+
+beforeEach(() => {
+  setUndoWaitMs(0);
+  stands = "review";
+  readsBack = true;
+  cardsBreak = false;
+  gets = [];
+  sent = [];
+  terms = null;
+  before = null;
+  press = (act) => {
+    if (act === "invite") stands = "invited";
+    if (act === "adopt") stands = "adopted";
+    if (act === "not-invited") stands = "not_invited";
+    return json({ success: true, message: `${act} went through.` });
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      const at = String(url);
+      const act = at.split("/").at(-1) ?? "";
+      if (init?.method === "POST") {
+        sent.push({ act, body: JSON.parse(init.body ?? "{}") });
+        return press(act);
+      }
+      gets.push(at);
+      if (at === `/api/governance/open-proposals/${ID}`) return readsBack ? json({ proposal: proposal() }) : json({ error: "down" }, 503);
+      if (at.endsWith("/walkthrough")) return json({ walkthrough: walkthrough() });
+      if (at.endsWith("/scorecards")) return cardsBreak ? json({ error: "down" }, 503) : json({ scorecards: scorecards(), words: null });
+      return json({}, 404);
+    }),
+  );
+});
+afterEach(() => {
+  cancelUndo();
+  setUndoWaitMs(10_000);
+  cleanup();
+  window.sessionStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+const says = () => document.querySelector("[data-walk-what]")?.textContent;
+const asks = (end: string) => gets.filter((g) => g.endsWith(end)).length;
+const opened = async () => {
+  render(<OpenProposal />);
+  await waitFor(() => expect(says()).toBe(track("review").next));
+};
+
+describe("the application's page, after each press", () => {
+  it("INVITED: the panel says what is next now, the first conversation opens for its scorecard, and each is asked once", async () => {
+    await opened();
+    expect(screen.queryByRole("button", { name: PANEL_WORDS.submit })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.invite }));
+    await waitFor(() => expect(says()).toBe(track("invited").next));
+    expect(track("invited").next).not.toBe(track("review").next);
+    expect(await screen.findByRole("button", { name: PANEL_WORDS.submit })).toBeTruthy();
+    // Nothing is left of the step that is over.
+    expect(document.querySelector("[data-walk-yours]")).toBeNull();
+    expect(screen.queryByRole("link", { name: ONBOARDING_WORDS.primary.review })).toBeNull();
+    // One read when the page opened and one after the act, the buddy's list among them (it comes with the panel's read).
+    expect([asks("/walkthrough"), asks("/scorecards"), asks(ID)]).toEqual([2, 2, 2]);
+    expect(await screen.findByRole("option", { name: "Ana" })).toBeTruthy();
+  });
+
+  it("ACCEPTED: it looks decided. What happened, who welcomes them and what is next; no act, and no box for a step that is over", async () => {
+    stands = "invited";
+    render(<OpenProposal />);
+    await waitFor(() => expect(says()).toBe(track("invited").next));
+    expect(screen.getAllByRole("button", { name: "Save my note" })).toHaveLength(2);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    await waitFor(() => expect(says()).toBe(track("adopted").next));
+    const panel = document.querySelector("[data-walkthrough]") as HTMLElement;
+    expect(panel.querySelector("[data-walk-decided]")?.getAttribute("data-walk-decided")).toBe("welcome");
+    expect(panel.querySelector("[data-walk-outcome]")?.textContent).toBe("Accepted on 23 Dec");
+    expect(panel.querySelector("[data-walk-who]")?.textContent).toBe("Welcome Steward");
+    expect(panel.querySelector("[data-walk-act]")).toBeNull();
+    expect(panel.querySelectorAll("textarea, input, select, button")).toHaveLength(0);
+    // What was written is still there to read; the question nobody answered is gone.
+    expect(panel.textContent).toContain("Steady at the stove.");
+    expect(panel.textContent).not.toContain("Early riser");
+    expect(screen.getByRole("link", { name: "The decision" })).toBeTruthy();
+  });
+
+  it("NOT INVITED: one calm line on what happened and that nothing is left, and nobody is asked to do anything", async () => {
+    await opened();
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.notInvite }));
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.notInviteYes }));
+    await waitFor(() => expect(says()).toBe(track("not_invited").next));
+    const tile = document.querySelector("[data-walk-decided]") as HTMLElement;
+    expect(tile.textContent).toBe(`Not invited, on 23 Dec${track("not_invited").next}`);
+    expect(screen.queryByText(ONBOARDING_WORDS.whoActs)).toBeNull();
+  });
+
+  it("REFUSED because somebody else was quicker: the refusal is said, and the page shows what they decided", async () => {
+    stands = "invited";
+    render(<OpenProposal />);
+    await waitFor(() => expect(says()).toBe(track("invited").next));
+    press = () => {
+      stands = "adopted";
+      return json({ error: "raced", message: DECIDE_WORDS.raced }, 409);
+    };
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    await waitFor(() => expect(says()).toBe(track("adopted").next));
+    expect(screen.getByRole("alert").textContent).toContain(DECIDE_WORDS.raced);
+    expect(screen.queryByRole("button", { name: DECIDE_WORDS.adopt })).toBeNull();
+  });
+
+  it("ONE PART NOT READ AGAIN: the scorecards say they may be old, keep a half-written one, and a press tries again", async () => {
+    stands = "invited";
+    render(<OpenProposal />);
+    const heard = (await screen.findByLabelText(PANEL_WORDS.evidenceLabel)) as HTMLInputElement;
+    fireEvent.change(heard, { target: { value: "Cooked for sixty." } });
+    cardsBreak = true;
+    press = () => json({ error: "raced", message: DECIDE_WORDS.raced }, 409);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    const old = await waitFor(() => document.querySelector('[data-review-panel] [data-did-not-load="old"]') ?? Promise.reject(new Error("the scorecards do not say it")));
+    expect((screen.getByLabelText(PANEL_WORDS.evidenceLabel) as HTMLInputElement).value).toBe("Cooked for sixty.");
+    cardsBreak = false;
+    fireEvent.click(old.querySelector("button") as HTMLElement);
+    await waitFor(() => expect(document.querySelector("[data-did-not-load]")).toBeNull());
+  });
+
+  it("NOT READ AGAIN: the page stays, says it may be old, and a press tries again", async () => {
+    await opened();
+    readsBack = false;
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.invite }));
+    const old = await waitFor(() => document.querySelector("[data-op-old]") ?? Promise.reject(new Error("nothing says it is old")));
+    expect(old.getAttribute("role")).toBe("alert");
+    expect(screen.getByText("invite went through.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    readsBack = true;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(says()).toBe(track("invited").next));
+    expect(document.querySelector("[data-op-old]")).toBeNull();
+  });
+});
+
+const TERMS = {
+  revision: 1,
+  rows: [
+    { key: "allowance", label: "Allowance", suggested: "Paid for.", current: "Tools each moon.", theirs: { choice: "talk", note: "" }, state: "waiting", changed: true },
+    { key: "ending", label: "Ending", suggested: "One moon's notice.", current: "Two moons' notice.", theirs: { choice: "accept", note: "" }, state: "accept", changed: true },
+  ],
+  theirCommitment: 60,
+  roleCommitment: 100,
+  ourCommitment: 60,
+  history: [{ n: 1, at: "2025-11-30T09:00:00.000Z", by: "Wren", changes: [] }],
+  openTalks: ["Allowance"],
+};
+const FULL = { ask: "", roles: [{ roleId: "r-chef", name: "Chef", used: 100, adding: 100, target: 100, words: "" }] };
+
+describe("what to settle before accepting (23 Dec 2026)", () => {
+  it("stands together above the buddy and the buttons, and a grey Accept says what it waits for until each is ticked", async () => {
+    stands = "invited";
+    terms = TERMS;
+    before = { conversations: [], seatsFull: [], seatsWords: null, overLimit: FULL };
+    render(<OpenProposal />);
+    const accept = (await screen.findByRole("button", { name: DECIDE_WORDS.adopt })) as HTMLButtonElement;
+    const box = document.querySelector("[data-settle-first]") as HTMLElement;
+    expect(box.querySelector("[data-open-talks]")).not.toBeNull();
+    expect(box.querySelector("[data-over-limit]")).not.toBeNull();
+    const buddy = await waitFor(() => document.querySelector("[data-buddy-picker]") ?? Promise.reject(new Error("no buddy yet")));
+    for (const after of [buddy, accept]) expect(box.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const why = () => document.querySelector("[data-what-waits]");
+    expect(why()?.textContent).toBe("To settle first: the open terms and a role above its limit.");
+    expect(why()?.getAttribute("href")).toBe("#op-settle");
+    expect([accept.disabled, accept.getAttribute("aria-describedby")]).toEqual([true, why()?.id]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "I know, and I want to adopt anyway" }));
+    expect([accept.disabled, why()?.textContent]).toEqual([true, "To settle first: a role above its limit."]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Yes, continue above the limit" }));
+    expect([accept.disabled, why()]).toEqual([false, null]);
+    fireEvent.click(accept);
+    await waitFor(() => expect(sent).toEqual([{ act: "adopt", body: { confirmOpenTalks: true, confirmOverLimit: true } }]));
+  });
+});
+
+describe("a decided application reads as decided (23 Dec 2026)", () => {
+  it("ACCEPTED: the heading, the terms as recorded with nobody waiting, and when the invitation went as a person says it", async () => {
+    stands = "adopted";
+    terms = TERMS;
+    render(<OpenProposal />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Rowan, accepted for Chef" })).toBeTruthy();
+    const panel = document.querySelector("[data-terms-we-offer]") as HTMLElement;
+    expect(panel.querySelector("[data-terms-line]")?.textContent).toMatch(/^Recorded as worded on 23 December( \d{4})?\.$/);
+    // "Agreed" stands; what was still open waits for nobody any more, and no word says we "would" agree.
+    expect(Array.from(panel.querySelectorAll("[data-term-state]")).map((e) => e.textContent)).toEqual(["Agreed"]);
+    expect(panel.textContent).not.toMatch(/Waiting for their answer|We'd agree|We agree it together/);
+    expect(panel.textContent).toContain("Our side: 60%");
+    expect(panel.querySelector("[data-terms-history]")?.textContent).toContain("Revision 1, 30 November 2025, by Wren");
+    expect(document.querySelector("[data-invitation-sent]")?.textContent).toMatch(/^The invitation went to them by email today at \d{1,2}:\d{2}\.$/);
+    expect(document.querySelector("[data-open-proposal-lede]")).toBeNull();
+  });
+
+  it("NOT INVITED: the heading is past, and the terms were not taken on", async () => {
+    stands = "not_invited";
+    terms = TERMS;
+    render(<OpenProposal />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Rowan applied for Chef" })).toBeTruthy();
+    expect(document.querySelector("[data-terms-line]")?.textContent).toMatch(/They were not taken on\.$/);
+  });
+
+  it("control: while it waits, it applies, the terms are offered and an answer is waited for", async () => {
+    stands = "invited";
+    terms = TERMS;
+    render(<OpenProposal />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Rowan applies for Chef" })).toBeTruthy();
+    const panel = document.querySelector("[data-terms-we-offer]") as HTMLElement;
+    expect(panel.textContent).toContain("Waiting for their answer");
+    expect(panel.textContent).toContain("We'd agree 60%");
+  });
+});
+
+describe("the not-invited letter waits for Undo, as every letter that ends an application does (23 Dec 2026)", () => {
+  it("sends nothing while the bar shows, and Undo keeps the application open", async () => {
+    setUndoWaitMs(10_000);
+    await opened();
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.notInvite }));
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.notInviteYes }));
+    expect(await screen.findByText("Sending Rowan the not-invited letter. You have 10 seconds.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    // The wait is over for whatever was still held: nothing was.
+    act(() => {
+      holdUndo("Another act.", () => {}, "another");
+      cancelUndo();
+    });
+    expect(sent).toEqual([]);
+    expect(screen.getByRole("button", { name: DECIDE_WORDS.review.invite })).toBeTruthy();
+  });
+});

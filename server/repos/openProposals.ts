@@ -237,29 +237,44 @@ export async function rewriteTerm(db: Db, id: string, term: { startsOn: string; 
 
 /**
  * Confirm the proposal a token's hash names: only an unconfirmed one made after
- * `notBefore`, and only once, because the hash is cleared as it is used. The
- * proposal it confirmed, or null.
+ * `notBefore`, and only once, because its status moves as it is used. The
+ * proposal it confirmed, or null. The hash stays, so the same link pressed again
+ * is known for what it is (`proposalOfLink`).
+ *
+ * TWO PRESSES AT ONCE (a phone that tries again by itself): the row is locked as
+ * it is read, so the second waits for the first and then finds it confirmed.
  *
  * `addressUnconfirmed`: the server confirms it itself because its confirmation
  * email did not go, and the note that says so is written in the same UPDATE,
- * so the proposal is never confirmed without it.
+ * so the proposal is never confirmed without it. Nobody holds that link, so its
+ * hash goes.
  */
 export async function confirmOpenProposal(db: Db, confirmHash: string, notBefore: Date, now: Date, opts: { addressUnconfirmed?: boolean } = {}): Promise<StoredOpenProposal | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT id FROM open_role_proposals WHERE confirm_hash = ? AND status = 'unconfirmed' AND created_at > ? LIMIT 1",
+    "SELECT id FROM open_role_proposals WHERE confirm_hash = ? AND status = 'unconfirmed' AND created_at > ? LIMIT 1 FOR UPDATE",
     [confirmHash, notBefore],
   );
   const id = rows[0]?.id ? String(rows[0].id) : null;
   if (!id) return null;
   const note = opts.addressUnconfirmed
-    ? ", body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.addressUnconfirmed', JSON_OBJECT('since', ?))"
+    ? ", confirm_hash = NULL, body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.addressUnconfirmed', JSON_OBJECT('since', ?))"
     : "";
   const [result] = await db.query<ResultSetHeader>(
-    `UPDATE open_role_proposals SET status = 'confirmed', confirmed_at = ?, confirm_hash = NULL${note} WHERE id = ? AND status = 'unconfirmed' AND confirm_hash = ?`,
+    `UPDATE open_role_proposals SET status = 'confirmed', confirmed_at = ?${note} WHERE id = ? AND status = 'unconfirmed' AND confirm_hash = ?`,
     opts.addressUnconfirmed ? [now, now.toISOString(), id, confirmHash] : [now, id, confirmHash],
   );
   if (Number(result.affectedRows ?? 0) !== 1) return null;
   return readOpenProposal(db, id);
+}
+
+/**
+ * The proposal a confirmation link was sent for, whatever has become of it since, or null when none knows the link. It only
+ * reads. On a weak connection our answer can be lost after the work is done, and people press the link in the email again
+ * to find their way back: the route tells both what is true now. `cleared`: its details were removed.
+ */
+export async function proposalOfLink(db: Db, confirmHash: string): Promise<{ proposal: StoredOpenProposal; cleared: boolean } | null> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS}, anonymised_at IS NOT NULL AS cleared FROM open_role_proposals WHERE confirm_hash = ? LIMIT 1`, [confirmHash]);
+  return rows[0] ? { proposal: rowOf(rows[0]), cleared: Number(rows[0].cleared) === 1 } : null;
 }
 
 /**
@@ -465,10 +480,13 @@ export async function openProposalsOfMember(db: Db, who: { emailKey: string; use
   return Array.from(ids).sort();
 }
 
-/** An application still waiting (unconfirmed or confirmed) is closed as withdrawn, before it is anonymised. True when this call closed it. */
+/**
+ * An application still waiting (unconfirmed or confirmed) is closed as withdrawn, before it is anonymised. True when this
+ * call closed it. Its link confirms nothing from then on, and says that it was withdrawn (`proposalOfLink`).
+ */
 export async function withdrawForErasure(db: Db, id: string, now: Date): Promise<boolean> {
   const [result] = await db.query<ResultSetHeader>(
-    "UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ?, confirm_hash = NULL WHERE id = ? AND status IN ('unconfirmed', 'confirmed')",
+    "UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ? WHERE id = ? AND status IN ('unconfirmed', 'confirmed')",
     [now, id],
   );
   return Number(result.affectedRows ?? 0) === 1;
@@ -539,20 +557,20 @@ export async function noteKeptConfirmationSent(db: Db, id: string, at: Date): Pr
   );
 }
 
-/** The kept proposal a confirmation link's hash names, whatever its status, or null. */
+/** The kept proposal a confirmation link's hash names, unless it was withdrawn, or null. */
 export async function keptByConfirmHash(db: Db, confirmHash: string): Promise<StoredOpenProposal | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE confirm_hash = ? AND status <> 'unconfirmed' AND anonymised_at IS NULL ` +
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE confirm_hash = ? AND status NOT IN ('unconfirmed', 'withdrawn') AND anonymised_at IS NULL ` +
       "AND JSON_EXTRACT(body_json, '$.addressUnconfirmed') IS NOT NULL LIMIT 1",
     [confirmHash],
   );
   return rows[0] ? rowOf(rows[0]) : null;
 }
 
-/** The address of a kept proposal opened its link: the note goes, and the hash with it, once. True when this call did. */
+/** The address of a kept proposal opened its link: the note goes, once. True when this call did. The hash stays (`proposalOfLink`). */
 export async function confirmKeptAddress(db: Db, id: string, confirmHash: string): Promise<boolean> {
   const [result] = await db.query<ResultSetHeader>(
-    "UPDATE open_role_proposals SET confirm_hash = NULL, body_json = JSON_REMOVE(body_json, '$.addressUnconfirmed') WHERE id = ? AND confirm_hash = ? AND JSON_EXTRACT(body_json, '$.addressUnconfirmed') IS NOT NULL",
+    "UPDATE open_role_proposals SET body_json = JSON_REMOVE(body_json, '$.addressUnconfirmed') WHERE id = ? AND confirm_hash = ? AND JSON_EXTRACT(body_json, '$.addressUnconfirmed') IS NOT NULL",
     [id, confirmHash],
   );
   return Number(result.affectedRows ?? 0) === 1;
