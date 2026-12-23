@@ -1946,6 +1946,11 @@ msgctxt "investor interest: name"
 msgid "Name"
 msgstr "Name"
 
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, why the mint button cannot be pressed"
+msgid "Name it first."
+msgstr "Name it first."
+
 #: client/src/components/admin/setupProgress.ts
 msgctxt "admin setup wizard, content step, an editor hint"
 msgid "Keep the starter quests that fit, clear the rest, and post your own."
@@ -8517,6 +8522,11 @@ msgctxt "a season week's number"
 msgid "Week {0}"
 msgstr "Week {0}"
 
+#: client/src/components/calendar/CalendarFeedCard.tsx
+msgctxt "calendar feed card, a new private address was not copied"
+msgid "This browser would not copy it for you. Press the copy button."
+msgstr "This browser would not copy it for you. Press the copy button."
+
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, what the list means while the story pages are off"
 msgid "Your story pages are off as a whole, so visitors see none of the pages below while they stay off. Each page's own switch sets whether it shows when they come on. A page you show to visitors on its own opens to them at once."
@@ -10500,6 +10510,11 @@ msgstr "No quests on the board yet."
 msgctxt "HyphaModulePanel, reason the account lookup failed"
 msgid "The lookup failed"
 msgstr "The lookup failed"
+
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, why the mint button cannot be pressed"
+msgid "Tick at least one thing it may do."
+msgstr "Tick at least one thing it may do."
 
 #: client/src/pages/ToolsHub.tsx
 msgctxt "tools page, Hypha card, link button"
@@ -36391,6 +36406,11 @@ msgctxt "role guide panel: the name of the season goals field, when the role wor
 msgid "Season goals"
 msgstr "Season goals"
 
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your link is ready. Press Copy: this browser would not copy it for you."
+msgstr "Your link is ready. Press Copy: this browser would not copy it for you."
+
 #: client/src/lib/serverWords/families/companion.ts
 msgctxt "server message: companions"
 msgid "{roleWithHolders} has more than one holder. Edit the draft to name one."
@@ -38849,6 +38869,11 @@ msgstr "Write the proposal"
 msgctxt "role card rewards explainer: your agreement"
 msgid "You work as a contractor. Your proposal says what you'll deliver each moon and how much of yourself it takes, and that becomes your agreement. Each moon you recap what you delivered, and pay follows what you deliver."
 msgstr "You work as a contractor. Your proposal says what you'll deliver each moon and how much of yourself it takes, and that becomes your agreement. Each moon you recap what you delivered, and pay follows what you deliver."
+
+#: client/src/components/calendar/CalendarFeedCard.tsx
+msgctxt "calendar feed card, a new private address was copied"
+msgid "Already copied to your clipboard."
+msgstr "Already copied to your clipboard."
 
 #: client/src/components/admin/fire/FixesView.tsx
 msgctxt "the Fire, fixes board: nothing reported yet"
@@ -48640,6 +48665,11 @@ msgctxt "governance canvas, a suggested change to the exit terms: how a contribu
 msgid "How a departing member's contribution is valued: {method}"
 msgstr "How a departing member's contribution is valued: {method}"
 
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. Your token for {name} is on your clipboard."
+msgstr "Copied. Your token for {name} is on your clipboard."
+
 #: client/src/components/TimeZoneField.tsx
 msgctxt "time zone field"
 msgid "Saved."
@@ -55558,6 +55588,11 @@ msgctxt "GeneKeys, button"
 msgid "Back"
 msgstr "Back"
 
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your address is ready. Press Copy: this browser would not copy it for you."
+msgstr "Your address is ready. Press Copy: this browser would not copy it for you."
+
 #: client/src/components/comms/HostRecapPanel.tsx
 msgctxt "host recap, after the draft is made from your notes"
 msgid "Drafted, with your notes polished. Read it over, then save or send."
@@ -61744,6 +61779,11 @@ msgctxt "game variable library.escrow_pct, label"
 msgid "Borrowing escrow, % of value"
 msgstr "Borrowing escrow, % of value"
 
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, the browser refused a copy"
+msgid "This browser would not copy it. Select it and copy it yourself."
+msgstr "This browser would not copy it. Select it and copy it yourself."
+
 #: client/src/components/admin/gate/CardVotes.tsx
 msgctxt "admin gate card, a vote that did not save"
 msgid "Your vote did not save. Try again."
@@ -65822,6 +65862,11 @@ msgctxt "the Tower, automatic heading"
 msgid "Sent by itself"
 msgstr "Sent by itself"
 
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, button when the value was already copied"
+msgid "Copy again"
+msgstr "Copy again"
+
 #: client/src/components/crowdpool/words.ts
 msgctxt "crowdpool status: next step, the confirm waits under the minimum, K36 a"
 msgid "A steward needs to look at it with you first. Confirm opens on this page once your offer reaches it."
@@ -68638,6 +68683,12 @@ msgctxt "draft page"
 msgid "A short note on why (optional)"
 msgstr "A short note on why (optional)"
 
+#. placeholder {0}: revealed.name
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, a freshly minted token that was copied, shown once"
+msgid "Your token for <0>{0}</0>. Already copied. This is the only time it is shown; give it to your agent as <1>{envVar}</1>."
+msgstr "Your token for <0>{0}</0>. Already copied. This is the only time it is shown; give it to your agent as <1>{envVar}</1>."
+
 #: client/src/components/BuildProgress.tsx
 msgctxt "build progress, milestone status chip"
 msgid "Planned"
@@ -70921,6 +70972,11 @@ msgstr "Loading…"
 #: client/src/components/sessions/OwnCalendarPanel.tsx
 msgid "Only events whose title holds"
 msgstr "Only events whose title holds"
+
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your token is ready. Press Copy: this browser would not copy it for you."
+msgstr "Your token is ready. Press Copy: this browser would not copy it for you."
 
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
@@ -88828,6 +88884,11 @@ msgstr "None ticked yet."
 msgctxt "YourListCard, button"
 msgid "Remove"
 msgstr "Remove"
+
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. Your inbox secret is on your clipboard."
+msgstr "Copied. Your inbox secret is on your clipboard."
 
 #: client/src/components/fireflyPath/limitProblems.ts
 msgctxt "founding application check, a box over its limit"
@@ -107224,9 +107285,9 @@ msgid "Submitted work waiting for the human gate. Act on the review list, under 
 msgstr "Submitted work waiting for the human gate. Act on the review list, under Finished work to witness."
 
 #: client/src/components/YourAgentPanel.tsx
-msgctxt "YourAgentPanel, aria-label"
-msgid "Copy"
-msgstr "Copy"
+#~ msgctxt "YourAgentPanel, aria-label"
+#~ msgid "Copy"
+#~ msgstr "Copy"
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: PACK_REFUSAL_WORDS: too_big"
@@ -111096,6 +111157,11 @@ msgstr "This timeline is for the people who see the cards."
 #~ msgctxt "founding application confirm"
 #~ msgid "That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within {OPEN_CONFIRM_HOURS} hours."
 #~ msgstr "That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within {OPEN_CONFIRM_HOURS} hours."
+
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. The link is on your clipboard."
+msgstr "Copied. The link is on your clipboard."
 
 #: client/src/components/profile/MoonCyclePanel.tsx
 msgctxt "moon popover: the review's send-by day"
@@ -123038,6 +123104,11 @@ msgctxt "the Tower, an ask, change nothing"
 msgid "Keep it as it is"
 msgstr "Keep it as it is"
 
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your secret is ready. Press Copy: this browser would not copy it for you."
+msgstr "Your secret is ready. Press Copy: this browser would not copy it for you."
+
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: proposeThisRole"
 msgid "Propose this role for next season"
@@ -134360,6 +134431,11 @@ msgctxt "game variable org.reassignment_cadence, choice pattern_change, hint"
 msgid "A founding season can run across several turns without reopening every role each time."
 msgstr "A founding season can run across several turns without reopening every role each time."
 
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. Your private address is on your clipboard."
+msgstr "Copied. Your private address is on your clipboard."
+
 #: client/src/pages/OAuthAuthorize.tsx
 msgctxt "OAuthAuthorize, span"
 msgid "(writes)"
@@ -144650,6 +144726,12 @@ msgstr "Planning opens one moon before the next season starts."
 msgctxt "photo reports queue"
 msgid "Dismissed."
 msgstr "Dismissed."
+
+#. placeholder {0}: revealed.name
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, a freshly minted token the browser would not copy, shown once"
+msgid "Your token for <0>{0}</0>. Press Copy: this browser would not copy it for you. This is the only time it is shown; give it to your agent as <1>{envVar}</1>."
+msgstr "Your token for <0>{0}</0>. Press Copy: this browser would not copy it for you. This is the only time it is shown; give it to your agent as <1>{envVar}</1>."
 
 #: client/src/components/setupGame/FieldNotes.tsx
 msgctxt "FieldNotes, th"
@@ -158279,6 +158361,11 @@ msgstr "That check-in is not open yet."
 msgctxt "CrowdpoolCampaign, p"
 msgid "You finish the claim on the hub's page."
 msgstr "You finish the claim on the hub's page."
+
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "This browser would not copy it. Select it and copy it yourself."
+msgstr "This browser would not copy it. Select it and copy it yourself."
 
 #: client/src/components/EmailFromVillage.tsx
 msgctxt "account settings, email from the village, link to the page where email is started again"

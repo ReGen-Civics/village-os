@@ -2312,6 +2312,12 @@ msgctxt "investor interest: name"
 msgid "Name"
 msgstr "Nombre"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, why the mint button cannot be pressed"
+msgid "Name it first."
+msgstr "Primero póngale un nombre."
+
 # needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
 #: client/src/components/admin/setupProgress.ts
 msgctxt "admin setup wizard, content step, an editor hint"
@@ -10125,6 +10131,12 @@ msgctxt "a season week's number"
 msgid "Week {0}"
 msgstr "Semana {0}"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/calendar/CalendarFeedCard.tsx
+msgctxt "calendar feed card, a new private address was not copied"
+msgid "This browser would not copy it for you. Press the copy button."
+msgstr "Este navegador no quiso copiarla por usted. Toque el botón de copiar."
+
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, what the list means while the story pages are off"
@@ -12469,6 +12481,12 @@ msgstr "Todavía no hay misiones en el tablero."
 msgctxt "HyphaModulePanel, reason the account lookup failed"
 msgid "The lookup failed"
 msgstr "La búsqueda falló"
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, why the mint button cannot be pressed"
+msgid "Tick at least one thing it may do."
+msgstr "Marque al menos una cosa que pueda hacer."
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/ToolsHub.tsx
@@ -43142,6 +43160,12 @@ msgctxt "role guide panel: the name of the season goals field, when the role wor
 msgid "Season goals"
 msgstr "Metas de la temporada"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your link is ready. Press Copy: this browser would not copy it for you."
+msgstr "Su enlace está listo. Toque Copiar: este navegador no quiso copiarlo por usted."
+
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/companion.ts
 msgctxt "server message: companions"
@@ -46046,6 +46070,12 @@ msgstr "Escribir la propuesta"
 msgctxt "role card rewards explainer: your agreement"
 msgid "You work as a contractor. Your proposal says what you'll deliver each moon and how much of yourself it takes, and that becomes your agreement. Each moon you recap what you delivered, and pay follows what you deliver."
 msgstr "Usted trabaja como contratista. Su propuesta dice lo que entregará cada luna y cuánto de usted requiere, y eso se convierte en su acuerdo. Cada luna usted resume lo que entregó, y el pago sigue a lo que entrega."
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/calendar/CalendarFeedCard.tsx
+msgctxt "calendar feed card, a new private address was copied"
+msgid "Already copied to your clipboard."
+msgstr "Ya está copiada en el portapapeles."
 
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixesView.tsx
@@ -57649,6 +57679,12 @@ msgctxt "governance canvas, a suggested change to the exit terms: how a contribu
 msgid "How a departing member's contribution is valued: {method}"
 msgstr "Cómo se valora el aporte de un miembro que se va: {method}"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. Your token for {name} is on your clipboard."
+msgstr "Copiado. Su token para {name} está en el portapapeles."
+
 #: client/src/components/TimeZoneField.tsx
 msgctxt "time zone field"
 msgid "Saved."
@@ -65870,6 +65906,12 @@ msgctxt "GeneKeys, button"
 msgid "Back"
 msgstr "Atrás"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your address is ready. Press Copy: this browser would not copy it for you."
+msgstr "Su dirección está lista. Toque Copiar: este navegador no quiso copiarla por usted."
+
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/comms/HostRecapPanel.tsx
 msgctxt "host recap, after the draft is made from your notes"
@@ -73204,6 +73246,12 @@ msgctxt "game variable library.escrow_pct, label"
 msgid "Borrowing escrow, % of value"
 msgstr "Depósito de préstamo, % del valor"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, the browser refused a copy"
+msgid "This browser would not copy it. Select it and copy it yourself."
+msgstr "Este navegador no quiso copiarlo. Selecciónelo y cópielo usted."
+
 # needs-native-review: votes and comments on the Gate's cards (6C2), 30 Nov 2026
 #: client/src/components/admin/gate/CardVotes.tsx
 msgctxt "admin gate card, a vote that did not save"
@@ -78055,6 +78103,12 @@ msgctxt "the Tower, automatic heading"
 msgid "Sent by itself"
 msgstr "Enviado solo"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, button when the value was already copied"
+msgid "Copy again"
+msgstr "Copiar de nuevo"
+
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
 #: client/src/components/crowdpool/words.ts
 msgctxt "crowdpool status: next step, the confirm waits under the minimum, K36 a"
@@ -81390,6 +81444,13 @@ msgctxt "draft page"
 msgid "A short note on why (optional)"
 msgstr "Una nota breve sobre el porqué (opcional)"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#. placeholder {0}: revealed.name
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, a freshly minted token that was copied, shown once"
+msgid "Your token for <0>{0}</0>. Already copied. This is the only time it is shown; give it to your agent as <1>{envVar}</1>."
+msgstr "Su token para <0>{0}</0>. Ya está copiado. Esta es la única vez que se muestra; désele a su agente como <1>{envVar}</1>."
+
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/BuildProgress.tsx
 msgctxt "build progress, milestone status chip"
@@ -84089,6 +84150,12 @@ msgstr "Cargando…"
 #: client/src/components/sessions/OwnCalendarPanel.tsx
 msgid "Only events whose title holds"
 msgstr "Solo eventos cuyo título contiene"
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your token is ready. Press Copy: this browser would not copy it for you."
+msgstr "Su token está listo. Toque Copiar: este navegador no quiso copiarlo por usted."
 
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
@@ -105318,6 +105385,12 @@ msgstr "Aún no hay ninguno marcado."
 msgctxt "YourListCard, button"
 msgid "Remove"
 msgstr "Quitar"
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. Your inbox secret is on your clipboard."
+msgstr "Copiado. El secreto de su buzón está en el portapapeles."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/fireflyPath/limitProblems.ts
@@ -127170,9 +127243,9 @@ msgstr "Trabajo entregado que espera la revisión de una persona. Atiéndalo en 
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/YourAgentPanel.tsx
-msgctxt "YourAgentPanel, aria-label"
-msgid "Copy"
-msgstr "Copiar"
+#~ msgctxt "YourAgentPanel, aria-label"
+#~ msgid "Copy"
+#~ msgstr "Copiar"
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -131767,6 +131840,12 @@ msgstr "Esta cronología es para quienes ven las tarjetas."
 #~ msgctxt "founding application confirm"
 #~ msgid "That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within {OPEN_CONFIRM_HOURS} hours."
 #~ msgstr "Ese enlace venció o ya se usó. Si ya lo abrió antes, su solicitud ya está con nosotros, y el correo que le enviamos entonces tiene el enlace a su página. Si no, envíe su solicitud de nuevo y abra el enlace nuevo dentro de {OPEN_CONFIRM_HOURS} horas."
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. The link is on your clipboard."
+msgstr "Copiado. El enlace está en el portapapeles."
 
 # needs-native-review: the moon popover and its dates, 8 Dec 2026
 #: client/src/components/profile/MoonCyclePanel.tsx
@@ -145928,6 +146007,12 @@ msgctxt "the Tower, an ask, change nothing"
 msgid "Keep it as it is"
 msgstr "Dejarlo como está"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your secret is ready. Press Copy: this browser would not copy it for you."
+msgstr "Su secreto está listo. Toque Copiar: este navegador no quiso copiarlo por usted."
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: proposeThisRole"
@@ -159379,6 +159464,12 @@ msgctxt "game variable org.reassignment_cadence, choice pattern_change, hint"
 msgid "A founding season can run across several turns without reopening every role each time."
 msgstr "Una temporada fundacional puede extenderse por varios cambios sin reabrir cada rol cada vez."
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. Your private address is on your clipboard."
+msgstr "Copiado. Su dirección privada está en el portapapeles."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/OAuthAuthorize.tsx
 msgctxt "OAuthAuthorize, span"
@@ -171557,6 +171648,13 @@ msgstr "La planificación se abre una luna antes de que empiece la próxima temp
 msgctxt "photo reports queue"
 msgid "Dismissed."
 msgstr "Descartado."
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#. placeholder {0}: revealed.name
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, a freshly minted token the browser would not copy, shown once"
+msgid "Your token for <0>{0}</0>. Press Copy: this browser would not copy it for you. This is the only time it is shown; give it to your agent as <1>{envVar}</1>."
+msgstr "Su token para <0>{0}</0>. Toque Copiar: este navegador no quiso copiarlo por usted. Esta es la única vez que se muestra; désele a su agente como <1>{envVar}</1>."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/FieldNotes.tsx
@@ -187692,6 +187790,12 @@ msgstr "Ese registro todavía no está abierto."
 msgctxt "CrowdpoolCampaign, p"
 msgid "You finish the claim on the hub's page."
 msgstr "Usted termina el reclamo en la página del centro."
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "This browser would not copy it. Select it and copy it yourself."
+msgstr "Este navegador no quiso copiarlo. Selecciónelo y cópielo usted."
 
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/EmailFromVillage.tsx
