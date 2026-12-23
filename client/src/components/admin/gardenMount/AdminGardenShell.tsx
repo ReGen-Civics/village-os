@@ -147,11 +147,11 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, header, about, pagesClass, switches, rowsFor, afterRow, dock, find, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
-  // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
   // Whether the village's guide is on (its own dial). Off, the panel shows Find alone and one quiet line, never an empty box.
   const guideOn = useGuidePresent();
   // A village nobody has begun, the first time this person opens it: she opens wide, with her welcome (useFirstEvening.ts).
   const firstEvening = useFirstEvening(guideOn && tab === null && !view, token);
+  // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
   const guideAt = useGuideInGarden({ firstEvening });
   // Her width beside the grounds, dragged by this person and kept in their browser (Rye, 29 Nov 2026), and her full size:
   // her own corner arrows expand her over the whole grounds area and contract her back, and Escape contracts her.
