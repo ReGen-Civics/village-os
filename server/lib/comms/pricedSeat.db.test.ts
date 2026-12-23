@@ -242,7 +242,7 @@ describe.skipIf(!configured)("a letter that offers the next gathering", () => {
     expect((await markAttendance(deps(), "ev-recap-a", "", { marks: [{ personKey: "u-ana", status: "came" }] }, "u-host")).ok).toBe(true);
     expect((await saveRecap(deps(), "ev-recap-a", "", { bodyMd: "We planted the bed." }, "u-ana")).ok).toBe(true);
     expect(await sendRecap(deps(), "ev-recap-a", "")).toMatchObject({ ok: true, posted: 1 });
-    const free = String((await q("SELECT body_html FROM comms_messages WHERE origin = 'event.recap' ORDER BY id"))[0]?.body_html);
+    const free = String((await q("SELECT body_html FROM comms_messages WHERE idempotency_key = ?", ["recap:ev-recap-a::u-ana"]))[0]?.body_html);
     expect(free).toContain("Save me a seat");
     expect(free).toMatch(/\/email\/a\?t=/);
 
@@ -254,12 +254,12 @@ describe.skipIf(!configured)("a letter that offers the next gathering", () => {
     expect((await markAttendance(deps(), "ev-recap-b", "", { marks: [{ personKey: "u-ana", status: "came" }] }, "u-host")).ok).toBe(true);
     expect((await saveRecap(deps(), "ev-recap-b", "", { bodyMd: "We watered it." }, "u-ana")).ok).toBe(true);
     expect(await sendRecap(deps(), "ev-recap-b", "")).toMatchObject({ ok: true, posted: 1 });
-    const rows = await q("SELECT body_html, body_text FROM comms_messages WHERE origin = 'event.recap' ORDER BY id");
-    const priced = String(rows[1]?.body_html);
+    const rows = await q("SELECT body_html, body_text FROM comms_messages WHERE idempotency_key = ?", ["recap:ev-recap-b::u-ana"]);
+    const priced = String(rows[0]?.body_html);
     expect(priced).toContain("See the gathering");
     expect(priced).not.toContain("Save me a seat");
     expect(priced).toMatch(/href="https:\/\/village\.example\.test\/events/);
     expect(priced).not.toMatch(/rsvp_next/);
-    expect(String(rows[1]?.body_text)).toContain("See the gathering");
+    expect(String(rows[0]?.body_text)).toContain("See the gathering");
   });
 });
