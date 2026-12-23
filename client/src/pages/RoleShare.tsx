@@ -235,12 +235,13 @@ export default function RoleShare() {
                     </div>
                     )}
                     <RaiseTension roleId={String(role.id)} roleName={String(role.name ?? "")} />
+                    {/* A part with nothing to say to this reader takes its line with it (`empty:hidden`, 23 Dec 2026). */}
                     {/* The seat's whole record, ended holdings included. */}
-                    <div className="border-t border-border pt-4">
+                    <div className="border-t border-border pt-4 empty:hidden">
                       <SeatHistory roleId={String(role.id)} canSeePeople={historyShown} />
                     </div>
                     {/* Which of the village's needs this seat carries (R18): a description, never a condition on holding it. */}
-                    <div className="border-t border-border pt-4">
+                    <div className="border-t border-border pt-4 empty:hidden">
                       <SeatNeeds roleId={String(role.id)} canEdit={canTagNeeds} />
                     </div>
                     <div className="border-t border-border pt-4 empty:hidden empty:border-t-0 empty:pt-0">

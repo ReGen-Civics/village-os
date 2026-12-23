@@ -18,6 +18,7 @@
  * button that makes one once it is stopped. The contract and every word are
  * shared/sessionCalendar.ts.
  */
+import { copyText, saySecretCopy, startSecretCopy } from "@/lib/secretCopy";
 import CircleName from "@/components/circles/CircleName";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -141,23 +142,28 @@ export default function FollowCalendar() {
     });
 
   // Unsaved ticks are saved first, so a new address carries what the member chose.
-  const makeAddress = () =>
+  const makeAddress = () => {
+    const clip = startSecretCopy();
     void run(
       async () => {
         if (dirty) {
           const saved = await saveFollows();
-          if (!saved.ok) return saved;
+          if (!saved.ok) { clip.drop(); return saved; }
           take(saved.body);
         }
-        return call<{ url: string }>(FOLLOW_KEY_API, "POST");
+        const made = await call<{ url: string }>(FOLLOW_KEY_API, "POST");
+        if (!made.ok) clip.drop();
+        return made;
       },
       (b) => {
+        void clip.give(b.url, { kind: "address" });
         setAddress(b.url);
         setData((d) => (d ? { ...d, address: { madeAt: new Date().toISOString(), lastReadAt: null } } : d));
         setSaid(CALENDAR_COPY.ready);
         focusNext.current = "address";
       },
     );
+  };
 
   const stopAddress = () =>
     void run(
@@ -172,12 +178,9 @@ export default function FollowCalendar() {
 
   const copy = async () => {
     if (!address) return;
-    try {
-      await navigator.clipboard.writeText(address);
-      setSaid(CALENDAR_COPY.copied);
-    } catch {
-      addressBox.current?.select();
-    }
+    if (await copyText(address)) return setSaid(CALENDAR_COPY.copied);
+    addressBox.current?.select();
+    saySecretCopy(false, { kind: "field" });
   };
 
   const toggle = (id: string) => {

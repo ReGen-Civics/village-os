@@ -573,7 +573,7 @@ describe("the founding card, piece by piece (Rye, 14 Nov 2026; replaces the D-03
     org.roles[0] = seat("finance", "Lead Finance Steward", { card: { ...seat("x", "x").card, commitmentPct: 100, whereWorked: "both" } });
     const card = await open();
     const header = card.querySelector("header") as HTMLElement;
-    expect(within(header).getByTestId("open-seat").textContent).toBe("Open role");
+    expect(within(header).getByTestId("open-seat").textContent).toBe("Open paid role"); // its row's own words
     // jsdom is narrow, so this is the phone: the tiles follow the one-minute panel (its Apply on the first screen), and
     // leave commitment and where to the panel right above them. The desktop's seat-column tiles: roleCardRedesign.test.tsx.
     const facts = within(card).getByTestId("card-facts");

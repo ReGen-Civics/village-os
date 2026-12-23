@@ -11,6 +11,7 @@ import { BTN_SECONDARY, EYEBROW, FIELD, HINT, LABEL, TILE } from "@/components/j
 import PrivacyNote from "@/components/openProposal/PrivacyNote";
 import { GUIDE_LIMITS, type GuideItem, type GuideView } from "@shared/conversationGuide";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { useKept } from "@/components/form/useKept";
 
 /** A guide line said as a question, in the reader's language. Shared with each conversation's notes (QA round 1). */
 export function useGuideQuestion(): (i: GuideItem) => string {
@@ -50,14 +51,17 @@ export function GuideLine({ item, q, base, notes, onSaved, quiet = false }: { it
   const { t } = useLingui();
   const mine = notes.find((n) => n.mine);
   const others = notes.filter((n) => !n.mine);
-  const [text, setText] = useState(mine?.note ?? "");
+  // Changed and not saved, a note waits for this application and question alone (useKept).
+  const [text, setText, forget] = useKept(`guide:${base}:${item.key}`, mine?.note ?? "");
   const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const save = async () => {
     setState("saving");
     try {
       const r = await gameFetch(`${base}/guide-notes`, { method: "POST", body: JSON.stringify({ key: item.key, note: text }) });
       setState(r.ok ? "saved" : "failed");
-      if (r.ok) onSaved();
+      if (!r.ok) return;
+      forget();
+      onSaved();
     } catch {
       setState("failed");
     }
