@@ -4,13 +4,17 @@
  *
  * Each row opens the tab that already knows how to handle it. The kind of
  * list you were looking at stays in the address and on this device.
+ *
+ * A LIST THAT DID NOT LOAD IS NAMED. Each read that is refused or fails keeps
+ * the rows the others brought, and the page says which list is missing, so it
+ * never passes for an empty one.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { storedText, writeStored } from "@/lib/safeStorage";
 import { requestRow } from "./waitingWork";
 import RoleApplicationsList from "./RoleApplicationsList";
-import { fetchWaitingRoleApplications, type RoleApplicationRow } from "./roleApplicationsWaiting";
+import { fetchWaitingRoleApplications, NO_ROLE_APPLICATIONS_READ, type RoleApplicationsRead } from "./roleApplicationsWaiting";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -62,36 +66,50 @@ export default function UnifiedInbox({ password, onOpen }: { password: string; o
   const { t } = useLingui();
   const [items, setItems] = useState<InboxItem[]>([]);
   const [kind, setKind] = useState<InboxKind>(() => inboxViewFrom(window.location.search));
-  const [problem, setProblem] = useState<string | null>(null);
-  const [roleApps, setRoleApps] = useState<RoleApplicationRow[]>([]);
+  // The kinds with a list that did not load.
+  const [unread, setUnread] = useState<InboxItem["kind"][]>([]);
+  const [roleApps, setRoleApps] = useState<RoleApplicationsRead>({ rows: [], unread: 0 });
+  const [turn, setTurn] = useState(0);
+  const again = useCallback(() => setTurn((n) => n + 1), []);
 
   useEffect(() => {
     let gone = false;
-    fetchWaitingRoleApplications(password).then((rows) => { if (!gone) setRoleApps(rows); }).catch(() => undefined);
+    fetchWaitingRoleApplications(password).catch(() => NO_ROLE_APPLICATIONS_READ).then((read) => { if (!gone) setRoleApps(read); });
     return () => { gone = true; };
-  }, [password]);
+  }, [password, turn]);
 
   useEffect(() => {
     let gone = false;
+    // One list, or null when it was refused, failed, or came back with no list in it.
+    const read = (path: string, listIn: (body: any) => unknown): Promise<any[] | null> =>
+      fetch(`${API_BASE}${path}`, { headers: authHeaders(password) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((body) => { const list = listIn(body); return Array.isArray(list) ? list : null; })
+        .catch(() => null);
     Promise.all([
-      fetch(`${API_BASE}/admin/submissions`, { headers: authHeaders(password) }).then((r) => (r.ok ? r.json() : [])),
-      fetch(`${API_BASE}/admin/feedback`, { headers: authHeaders(password) }).then((r) => (r.ok ? r.json() : { items: [] })),
-      fetch(`${API_BASE}/admin/member-tasks/bridge`, { headers: authHeaders(password) }).then((r) => (r.ok ? r.json() : { review: [] })),
+      read("/admin/submissions", (b) => b),
+      read("/admin/feedback", (b) => b?.items),
+      read("/admin/member-tasks/bridge", (b) => b?.review),
       // Quest work turned in and waiting for a check (the lead, 27 Nov 2026), from the consent queue itself.
-      fetch(`${API_BASE}/admin/quest-claims`, { headers: authHeaders(password) }).then((r) => (r.ok ? r.json() : [])),
+      read("/admin/quest-claims", (b) => b),
     ]).then(([subs, feedback, bridge, claims]) => {
       if (gone) return;
-      const requests = (Array.isArray(subs) ? subs : []).slice(0, 30).map((s: { id?: string; type?: string; status?: string; submittedAt?: string; data?: { name?: string } }) => {
+      const lost: InboxItem["kind"][] = [];
+      if (!subs || !claims) lost.push("requests");
+      if (!feedback) lost.push("feedback");
+      if (!bridge) lost.push("sera");
+      setUnread(lost);
+      const requests = (subs ?? []).slice(0, 30).map((s: { id?: string; type?: string; status?: string; submittedAt?: string; data?: { name?: string } }) => {
         const row = requestRow({ id: s.id, name: s.data?.name, type: s.type, status: s.status, submittedAt: s.submittedAt });
         return { ...inboxItem("requests", row.id, row.title, "submissions"), detail: row.detail, next: row.next };
       });
       // A feedback row carries `title` (server/routes/feedback.ts); reading `body` showed "A note" for every one.
-      const notes = (Array.isArray(feedback?.items) ? feedback.items : []).slice(0, 30).map((f: { id?: string; title?: string; body?: string; message?: string }) =>
+      const notes = (feedback ?? []).slice(0, 30).map((f: { id?: string; title?: string; body?: string; message?: string }) =>
         inboxItem("feedback", String(f.id ?? ""), String(f.title || f.body || f.message || t({ message: "A note", context: "admin inbox: a feedback row with no words" })), "feedback"));
-      const tasks = (Array.isArray(bridge?.review) ? bridge.review : []).slice(0, 30).map((task: { feedbackId?: string; title?: string }) =>
+      const tasks = (bridge ?? []).slice(0, 30).map((task: { feedbackId?: string; title?: string }) =>
         inboxItem("sera", String(task.feedbackId ?? ""), String(task.title || t({ message: "A Sera task", context: "admin inbox: a Sera task row with no title" })), "modules"));
       // Only work waiting on a check shows; a quest still in somebody's hands asks nothing of an admin.
-      const work = (Array.isArray(claims) ? claims : [])
+      const work = (claims ?? [])
         .filter((c: { status?: string }) => c.status === "submitted")
         .slice(0, 30)
         .map((c: { id?: string; questTitle?: string; userName?: string }) => ({
@@ -101,11 +119,15 @@ export default function UnifiedInbox({ password, onOpen }: { password: string; o
           href: "/review",
         }));
       setItems([...work, ...requests, ...notes, ...tasks]);
-    }).catch(() => { if (!gone) setProblem(t({ message: "The inbox did not load. Try again in a moment.", context: "admin inbox: the lists did not load" })); });
+    });
     return () => { gone = true; };
-  }, [password]);
+  }, [password, turn]);
 
   const shown = items.filter((item) => kind === "all" || item.kind === kind);
+  const missing = unread.filter((k) => kind === "all" || k === kind);
+  const chip = (value: InboxKind) =>
+    value === "all" ? t({ message: "All", context: "admin inbox, filter chip: every kind" }) : value === "requests" ? t({ message: "Requests", context: "admin inbox, filter chip: requests only" }) : value === "feedback" ? t({ message: "Feedback", context: "admin inbox, filter chip: feedback only" }) : t({ message: "Sera tasks", context: "admin inbox, filter chip: Sera tasks only" });
+  const missingNames = missing.map(chip).join(", ");
   const choose = (next: InboxKind) => {
     setKind(next);
     rememberInboxView(next);
@@ -113,17 +135,22 @@ export default function UnifiedInbox({ password, onOpen }: { password: string; o
 
   return (
     <section aria-label={t({ message: "Inbox", context: "UnifiedInbox, aria-label" })} className="mt-4">
-      <div className="mb-4"><RoleApplicationsList rows={roleApps} /></div>
+      <div className="mb-4"><RoleApplicationsList rows={roleApps.rows} unread={roleApps.unread} onRetry={again} /></div>
       <div className="flex flex-wrap gap-2">
         {(["all", "requests", "feedback", "sera"] as InboxKind[]).map((value) => (
           <button key={value} type="button" aria-pressed={kind === value} onClick={() => choose(value)} className="inline-flex min-h-[44px] items-center rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900">
-            {value === "all" ? t({ message: "All", context: "admin inbox, filter chip: every kind" }) : value === "requests" ? t({ message: "Requests", context: "admin inbox, filter chip: requests only" }) : value === "feedback" ? t({ message: "Feedback", context: "admin inbox, filter chip: feedback only" }) : t({ message: "Sera tasks", context: "admin inbox, filter chip: Sera tasks only" })}
+            {chip(value)}
           </button>
         ))}
       </div>
-      {problem && <p role="alert" className="mt-2 text-sm text-gray-900">{problem}</p>}
+      {missing.length > 0 && (
+        <div role="alert" className="mt-2" data-inbox-unread={missing.join(" ")}>
+          <p className="text-sm text-gray-900"><Trans context="admin inbox: the lists that did not load, named">Did not load: {missingNames}. More may be waiting there.</Trans></p>
+          <button type="button" onClick={again} className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900"><Trans context="admin inbox: read the lists again">Try again</Trans></button>
+        </div>
+      )}
       <ul className="mt-3 space-y-2">
-        {shown.length === 0 && !problem ? <li className="text-sm text-gray-700"><Trans context="UnifiedInbox, li">Nothing in this view.</Trans></li> : shown.map((item) => (
+        {shown.length === 0 ? missing.length > 0 ? null : <li className="text-sm text-gray-700"><Trans context="UnifiedInbox, li">Nothing in this view.</Trans></li> : shown.map((item) => (
           <li key={item.id}>
             <button type="button" onClick={() => item.href ? window.location.assign(item.href) : item.kind === "sera" ? window.location.assign("/modules/saberra") : onOpen(item.tab)} className="flex min-h-[44px] w-full flex-col items-start rounded-xl border border-gray-200 bg-white px-3 py-2 text-left">
               <span className="text-base font-medium text-gray-900">{item.title}</span>
