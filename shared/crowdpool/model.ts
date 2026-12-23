@@ -170,10 +170,22 @@ export const APPRAISED_KINDS = ["equipment", "land", "materials", "connections",
 export type AppraisedKind = (typeof APPRAISED_KINDS)[number];
 
 /**
+ * v1.2.15: the kinds a person brings as themselves, what they know and who they know. They are shared, never handed
+ * over or lent, and "how many" means nothing for them, so no page asks either and no surface prints "1 given" beside
+ * one. The parts keep their `quantity` (1) and `mode` ("give"): the stored shape does not change.
+ */
+export const SHARED_KINDS = ["connections", "knowledge"] as const;
+/** Whether a part of this kind is a thing with a count and a mode (`SHARED_KINDS` are not). */
+export function isCountedKind(kind: PartKind): boolean {
+  return kind !== "role" && kind !== "cash" && !(SHARED_KINDS as readonly string[]).includes(kind);
+}
+
+/**
  * How each kind is valued: the platform half of the value table (R0, "one value table per village"). The
  * village half is `ValueTable`.
  *   face        cash counts at its amount
- *   role-band   the role card's own pay band at the offered commitment, over the offered years (R3)
+ *   role-band   the role card's own pay band at the offered commitment, over the offered years (R3); where the card
+ *               lists no pay the campaign can read, the person's own figure, which a steward agrees (R55)
  *   appraised   the offerer states a value and a steward agrees it
  */
 export type ValueBasis = "face" | "role-band" | "appraised";
@@ -218,8 +230,9 @@ interface PartBase {
   years: number;
   /**
    * A steward's agreed value in minor units, cash aside. Null or absent until a steward agrees one. It counts only
-   * within `agreedValueCeiling` (K18): never above what the person stated for the part; where they stated none, at
-   * most the campaign's largest place minimum and only with a second key from another holder (`agreedSecondKeyBy`).
+   * within `agreedValueCeiling` (K18): never above what the person stated for the part; where they stated none (a role
+   * nothing prices, R55), at most the campaign's largest place minimum and only with a second key from another holder
+   * (`agreedSecondKeyBy`).
    */
   agreedValueMinor?: number | null;
   /** Who agreed the value. */
@@ -249,6 +262,13 @@ export interface RolePart extends PartBase {
   band: PayCeiling | null;
   /** The role card's `commitment_min` (drizzle 0385), or null when it sets none (R8). */
   commitmentMin: number | null;
+  /**
+   * R55 (v1.2.15): what the person proposes the role is worth, at the commitment and over the years they offer, in the
+   * campaign's minor units. Read only where the card's band cannot price the role (none, or one in another currency,
+   * `roleTakesFigure`): a band that prices it always wins. It is stated like a thing's value: it counts for the
+   * person's own Send, and for the village once a steward agrees it (K19). Null, absent or 0: none proposed.
+   */
+  statedValueMinor?: number | null;
   /**
    * The season the role starts, a season id (`term_season_id`, drizzle 0257), shown beside its commitment and years
    * (research REC-06). Null or absent: not chosen yet, and the role shows its commitment and years alone.
