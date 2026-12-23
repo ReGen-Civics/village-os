@@ -11,7 +11,6 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VARIABLES_BY_KEY, applyTimingOf, ringOf } from "@shared/gameVariables";
 import { MODULES, modulesOwning } from "@shared/modules";
-import { FIRST_CATEGORIES } from "@/components/admin/VariablesTab";
 import { cardPath, dialsByKind, findDials, flattenDials, interimPath, type DialRow, type VariablesAnswer } from "./dials";
 import { saveDials } from "./dialSave";
 
@@ -64,7 +63,7 @@ describe("found by plain question", () => {
   const answer = answerFromRegistry();
   const dials = flattenDials(answer);
   const names = new Map(answer.moduleSettings!.map((m) => [m.id, m.name]));
-  /** Game Mechanics' own search (VariablesTab.tsx): every word must match, over the dials no module owns. */
+  /** The search the old Game Mechanics tab had: every word must match, over the dials no module owns. */
   const oldSearch = (q: string) => {
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
     return dials.filter((v) => !(v.modules ?? []).length).filter((v) => terms.every((t) => [v.label, v.key, v.description, v.category, v.unit ?? "", v.value ?? ""].join(" ").toLowerCase().includes(t)));

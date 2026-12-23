@@ -161,6 +161,7 @@ node scripts/check-text-boxes.mjs --update-baseline  # only ever downward
 |---|---|---|---|---|
 | Recorded at `b2b14cf0`, before the sweep | 131 | 234 | 76 | 232 |
 | After the members' sweep | 0 | 0 | 76 | 226 |
+| After the old admin dashboard went | 0 | 0 | 72 | 222 |
 
 (The admin side's inputs fell by six with no file touched there: honeypots and four-character codes are exempt by rule.)
 
@@ -225,7 +226,6 @@ The garden builders bring these up to the standard as each place is built: `Grow
 | `client/src/components/admin/MapChipsPanel.tsx` | 0 | 4 |
 | `client/src/components/IdentityPackPanel.tsx` | 3 | 0 |
 | `client/src/components/admin/NoticeWordsPanel.tsx` | 1 | 2 |
-| `client/src/components/admin/VariablesTab.tsx` | 1 | 2 |
 | `client/src/components/admin/comms/CommsPeople.tsx` | 1 | 2 |
 | `client/src/components/admin/comms/LetterComposer.tsx` | 1 | 2 |
 | `client/src/components/admin/comms/WordsEditor.tsx` | 1 | 2 |

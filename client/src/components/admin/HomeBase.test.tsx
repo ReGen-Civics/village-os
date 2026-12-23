@@ -79,9 +79,6 @@ describe("home", () => {
     await userEvent.click(screen.getByRole("button", { name: /Inbox/ }));
     await userEvent.click(screen.getByRole("button", { name: /All forms/ }));
     expect(onOpenTab).toHaveBeenCalledWith("submissions");
-    await userEvent.click(screen.getByRole("checkbox", { name: "Start on the form list instead" }));
-    expect(localStorage.getItem("admin.homeBase")).toBe("0");
-    expect(onOpenTab).toHaveBeenCalledWith("submissions");
   });
 
   it("says no second total: the old 'requests' and 'things' sentences are gone", async () => {

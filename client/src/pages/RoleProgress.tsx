@@ -18,9 +18,9 @@
  *   3. Days at each stage (shared/applicationStageTiming.ts, the one stage clock).
  *   4. Each circle, opening to its two chains.
  *
- * FOLDED INTO THE GATE'S BOARD (the lead, 2 Dec 2026): an admin or founder in the garden who opens this address lands
+ * FOLDED INTO THE GATE'S BOARD (the lead, 2 Dec 2026): an admin or founder who opens this address lands
  * on the board with its "How roles are going" panel open, filtered to the circle named (shared/roleProgressHome.ts).
- * A circle's lead who is neither, and anyone in the old admin, keeps this page: nothing is lost.
+ * A circle's lead who is neither keeps this page: nothing is lost.
  *
  * No names anywhere on the page. Every count shows, 1s and 2s included; "no data" only where nothing was recorded.
  * `?circle=<id>` filters to one circle (a circle's page links here that way); `#role-measures` lands on the title,

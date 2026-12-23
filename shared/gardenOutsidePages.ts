@@ -3,10 +3,9 @@
  * outside pages).
  *
  * Fifty-three of the parity ledger's functions live on pages beside Admin: the review hall, the mint, the
- * Treasury desks, role progress, the module pages, the Village board. With the village's dial
- * `platform.admin_garden` on, a person who may open Admin finds each of these pages inside its place, at its own
- * address, drawn unchanged inside the garden's frame. With the dial off, for a person who chose the old admin, and
- * for anybody who cannot open Admin, the page opens exactly as it does today.
+ * Treasury desks, role progress, the module pages, the Village board. A person who may open Admin finds each of
+ * these pages inside its place, at its own address, drawn unchanged inside the garden's frame. For anybody else the
+ * page opens as itself.
  *
  * ONE ROW PER ROUTE, TYPED ONCE. Each `path` is the route's path exactly as the client router declares it
  * (client/src/App.tsx), `:name` parts included. The router wraps that route in `inGarden` and names nothing else:

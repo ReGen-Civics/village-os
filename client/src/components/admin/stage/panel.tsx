@@ -5,8 +5,6 @@
  * with the story line, so what visitors see is never more than a glance away (design STAGE.md 2.3). Nothing here
  * ever draws the not-found page (2.8, the founder's rule of 28 Nov: never a 404, a plain line that says so, and the
  * switch).
- *
- * With the village's garden dial off this file is never fetched.
  */
 import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import StageFrame from "./frame";

@@ -18,7 +18,7 @@
  *
  * NIGHT, LIKE THE REST OF ADMIN (the lead, 30 Nov 2026: "night wins", rule 14 of docs/admin-garden/README.md). The
  * page sets the semantic tokens to the night palette itself (`NIGHT`, the same mapping gardenScope.css makes), so it is
- * night whatever the site's day or night setting, and /admin loads no garden code with the dial off.
+ * night whatever the site's day or night setting, and /admin loads no garden code for it.
  * The 2026-09-04 light-only ruling no longer holds here.
  */
 import { useEffect, useState } from "react";

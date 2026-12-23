@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { VIEW_HOMES, formerHomeOfView, homeOfView } from "@shared/gardenHomes";
-import { PLACE_KEYS, hasView, hallFromReview, movedAddress, placeWhenOff, viewFromSearch, viewWhenOff } from "./placeKit";
+import { PLACE_KEYS, hasView, hallFromReview, movedAddress, viewFromSearch } from "./placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 
 const parts = (ref: string) => ref.split(":") as [GardenPlaceKey, string];
@@ -56,13 +56,11 @@ describe("every address opens what it did, while no row is followed", () => {
       if (hasView(tp, tv)) continue;
       expect(viewFromSearch(`?place=${fp}&view=${fv}`), r.from).toEqual({ place: fp, view: fv, params: {} });
       expect(movedAddress(`?place=${fp}&view=${fv}`), r.from).toBeNull();
-      expect(placeWhenOff(fp, fv)).toBe(fp);
     }
   });
 
-  it("the review list's address and the Hall's page with the garden off are as before", () => {
+  it("the review list's address is as before", () => {
     if (hasView("fire", "waiting")) return; // step 4 has landed; placeKit.homes.test.ts holds the new answer
     expect(hallFromReview("?view=held")).toBe("/admin?place=hall&view=held");
-    expect(viewWhenOff("hall", "held")).toBe("/admin/review?view=held");
   });
 });

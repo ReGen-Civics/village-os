@@ -82,6 +82,18 @@ describe("Admin(): a key whose control left Admin redirects to that page", () =>
   });
 });
 
+describe("Admin(): the Module Library's old address, for a person who is not an admin", () => {
+  it("lands on the public library, the module named kept, and no sign-in is asked", async () => {
+    for (const [from, to] of [["/admin?tab=modules", "/modules"], ["/admin?tab=modules&module=stays", "/modules/stays"]]) {
+      window.history.replaceState({}, "", from);
+      render(<Admin />);
+      await waitFor(() => expect(here(), from).toBe(to));
+      expect(screen.queryByTestId("gate"), from).toBeNull();
+      cleanup();
+    }
+  });
+});
+
 describe("Admin(): a key whose control moved to another tab is settled in place", () => {
   it("every such key has its address rewritten to the tab that holds the control, with what the tab needs to open on it", async () => {
     for (const [key, moved] of Object.entries(MOVED_TABS)) {

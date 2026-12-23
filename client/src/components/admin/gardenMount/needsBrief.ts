@@ -7,7 +7,7 @@
  *
  * The garden's shell publishes it from gardenNeeds (needs.ts) while the grounds are drawn; the guide's host, which sits
  * outside the shell, reads it. Plain words only, already in the reader's language. It imports nothing of the garden:
- * the host is in Admin's own load, which fetches no garden code while the garden's dial is off.
+ * the host is in Admin's own load, which fetches no garden code before the garden is drawn.
  */
 import { useSyncExternalStore } from "react";
 

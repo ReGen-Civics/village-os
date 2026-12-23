@@ -234,10 +234,6 @@ export const DIAL_WORDS_3: Readonly<Record<string, DialWords>> = {
       },
     },
   },
-  "platform.admin_garden": {
-    label: msg({ message: "The garden in Admin", context: "game variable platform.admin_garden, label" }),
-    description: msg({ message: "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.", context: "game variable platform.admin_garden, description" }),
-  },
   "platform.admin_guide_money": {
     label: msg({ message: "The guide prepares money settings", context: "game variable platform.admin_guide_money, label" }),
     description: msg({ message: "On unless your village turns it off. On, and with the guide's dock on, the guide can prepare a change to a village-wide money setting, and nothing changes until a person saves it. A setting that names where value goes or who holds it is set by a person alone, and so are pay, payments and anything about one person. Off, the guide still says what it would do about money, and prepares no money setting. This does nothing while the guide's dock is off.", context: "game variable platform.admin_guide_money, description" }),

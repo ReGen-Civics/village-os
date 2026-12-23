@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
-import { ADMIN_AREAS, homeBaseOn, setHomeBaseOn, tabsInArea, type AreaId } from "./adminAreas";
+import { ADMIN_AREAS, tabsInArea, type AreaId } from "./adminAreas";
 import { connectionRows, glanceSentence, readLastGlance, rememberGlance, sinceLastVisit, type ConnectionRow } from "./todayGlance";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { useReviewInbox } from "@/components/reviewInbox/useReviewInbox";
@@ -62,14 +62,12 @@ function Mark({ shape }: { shape: Needs["shape"] }) {
 }
 
 export default function HomeBase({
-  password, onOpenTab, groups, role, garden = false,
+  password, onOpenTab, groups, role,
 }: {
   password: string;
   onOpenTab: (tab: string) => void;
   groups: NavGroup[];
   role?: string;
-  /** Drawn in the garden, where /admin opens the grounds whatever this device saved: no start page to choose. */
-  garden?: boolean;
 }) {
   const { t } = useLingui();
   const auth = useOptionalAuth();
@@ -84,8 +82,6 @@ export default function HomeBase({
   const [updated, setUpdated] = useState<string | null>(null);
   const [area, setArea] = useState<AreaId>("today");
   const [roleApps, setRoleApps] = useState<RoleApplicationRow[]>([]);
-  // The start page this device saved. The box below shows it: it used to draw unticked whatever was saved.
-  const [formListFirst, setFormListFirst] = useState(() => !homeBaseOn());
   const allowed = new Set(groups.flatMap((group) => group.items.map((item) => item.key)));
 
   const load = () => {
@@ -208,19 +204,6 @@ export default function HomeBase({
       </div>
         <GentleQuests />
         <FeelSettings role={role} onChanged={() => onOpenTab("home")} />
-        {!garden && <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 py-2 text-sm text-gray-900">
-        <input
-          type="checkbox"
-          className="h-6 w-6 shrink-0"
-          checked={formListFirst}
-          onChange={(e) => {
-            setFormListFirst(e.target.checked);
-            setHomeBaseOn(!e.target.checked);
-            if (e.target.checked) onOpenTab("submissions");
-          }}
-        />
-        <Trans context="Home, checkbox label for starting on the form list">Start on the form list instead</Trans>
-      </label>}
     </div>
   );
 }

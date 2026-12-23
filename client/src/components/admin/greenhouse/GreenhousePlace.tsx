@@ -6,8 +6,8 @@
  *   ?place=greenhouse&view=shelf&module=<id>   one module's leaf: its switch, what each rung changes, needs, dials, history, doors
  *   ?place=greenhouse&view=dials               every dial in one list; `&variable=<key>` opens that dial's card
  *
- * The old addresses (`?tab=modules`, `?tab=variables`, with their words) land here in the garden through the shell's own
- * `serves` (place.ts). With the village's garden dial off this file is never fetched, and they draw today's pages.
+ * The old addresses (`?tab=modules`, `?tab=variables`, with their words) land here through the shell's own `serves`
+ * (place.ts).
  */
 import { lazy, Suspense, useState } from "react";
 import SaveBar from "@/components/SaveBar";

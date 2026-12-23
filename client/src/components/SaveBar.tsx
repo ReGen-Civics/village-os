@@ -31,7 +31,7 @@ type Status = "idle" | "saving" | "saved" | "failed";
 
 const UNREACHABLE = msg`The save could not reach the server.`;
 
-const BOTTOM_BARS = "[data-admin-bottom-bar], [data-mobile-tabbar]";
+const BOTTOM_BARS = "[data-kit-foot], [data-mobile-tabbar]";
 
 /** The room the bar keeps at the end of the page while it shows: the old spacer's 7rem. */
 export const SAVE_BAR_ROOM = "7rem";

@@ -34,7 +34,7 @@
  *   --skip-apply            SMOKE_SKIP_APPLY=1
  *   --require-garden        SMOKE_REQUIRE_GARDEN=1   the garden's doors step cannot be skipped
  *                           SMOKE_GARDEN_EMAIL, SMOKE_GARDEN_PASSWORD
- *                                               an admin of a village whose dial `platform.admin_garden` is ON:
+ *                                               an admin of the village:
  *                                               the smoke signs in as that admin, opens /admin and presses the
  *                                               middle of every place's painting. Without them the step is skipped
  *   --json FILE             SMOKE_JSON          also write the results as JSON
@@ -708,7 +708,7 @@ export const GARDEN_WIDTHS = [
 ];
 
 /**
- * EVERY PAINTING OPENS ITS PLACE. A village with the garden's dial on draws /admin as the grounds: one painted
+ * EVERY PAINTING OPENS ITS PLACE. /admin is the grounds: one painted
  * place per area. Signed in as the village's admin the way a person is (the sign-in card, then the grounds), for
  * each place the mouse moves to the middle of its painting, which opens the place's quick row, and presses there.
  * The press must take the page away from the grounds' address (a place opens its first view or page by the address,

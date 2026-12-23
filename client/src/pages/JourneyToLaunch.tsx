@@ -184,7 +184,7 @@ export default function JourneyToLaunch() {
   const brochureOn = useBrochurePages() === true;
   const { user, loading } = useAuth();
   const isAdmin = hasAdminAccess(user);
-  // With the village's dial on, this page sends an admin to the road, each view to its stone (shared/roadDoors.ts).
+  // This page sends an admin to the road, each view to its stone (shared/roadDoors.ts).
   const roadDoor = useOldDoor(user, loading);
   const [status, setStatus] = useState<any>(null);
   /**

@@ -30,7 +30,7 @@ const seated = (roleCapabilities: string[]): CapabilityCtx =>
 
 describe("the Tower opens to a member who runs the mail and is not an admin", () => {
   it("a member holding comms.manage opens the Tower, its door the desk", () => {
-    const g = gardenFor("member", seated(["comms.manage"]), false, true);
+    const g = gardenFor("member", seated(["comms.manage"]), false);
     expect(g.member).toBe(true);
     expect(g.places).toContain("tower");
     expect(g.doors.tower).toBe(DESK);
@@ -39,16 +39,16 @@ describe("the Tower opens to a member who runs the mail and is not an admin", ()
   });
 
   it("the Comms and joining group opens both the Gate and the Tower", () => {
-    const g = gardenFor("member", seated(["intake.moderate", "applicants.read", "comms.manage"]), false, true);
+    const g = gardenFor("member", seated(["intake.moderate", "applicants.read", "comms.manage"]), false);
     expect(g.places).toContain("gate");
     expect(g.places).toContain("tower");
     expect(g.doors.tower).toBe(DESK);
   });
 
   it("a member without comms.manage keeps the Tower closed, and an agent account gets no garden for holding it", () => {
-    expect(gardenFor("member", seated([]), false, true).places).not.toContain("tower");
-    expect(gardenFor("member", seated(["intake.moderate"]), false, true).places).not.toContain("tower");
-    const agent = gardenFor("member", seated(["comms.manage"]), false, true, { agent: true, welcoming: false });
+    expect(gardenFor("member", seated([]), false).places).not.toContain("tower");
+    expect(gardenFor("member", seated(["intake.moderate"]), false).places).not.toContain("tower");
+    const agent = gardenFor("member", seated(["comms.manage"]), false, { agent: true, welcoming: false });
     expect(agent.places).toEqual([]);
     expect(agent.doors).toEqual({});
   });

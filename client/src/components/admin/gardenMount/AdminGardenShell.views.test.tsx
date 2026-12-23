@@ -41,7 +41,7 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
   const header = vi.fn((title: { name: string; help: string } | null) => <div data-testid="header">{title ? `${title.name} | ${title.help}` : "tab title"}</div>);
   const view = render(
     <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={null}
-      onOpenTab={onOpenTab} onOpenView={onOpenView} token="tok" onHome={vi.fn()} onSeeOldAdmin={vi.fn()} header={header} pagesClass="admin-root sheet-night" {...over}>
+      onOpenTab={onOpenTab} onOpenView={onOpenView} token="tok" onHome={vi.fn()} header={header} pagesClass="admin-root sheet-night" {...over}>
       <main data-testid="page">the old page</main>
     </AdminGardenShell>,
   );

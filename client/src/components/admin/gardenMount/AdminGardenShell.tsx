@@ -1,10 +1,8 @@
 /**
  * THE GARDEN, MOUNTED ON /admin (the Admin Garden rework, the mount).
  *
- * Admin has one set of pages and two ways to draw the shell around them. This
- * is the second: the garden. It is drawn only when the village's dial
- * `platform.admin_garden` is on, and it is loaded only then, so with the dial
- * off nothing here reaches a browser.
+ * This is the frame every admin page is drawn in, for every village and
+ * every admin (the old dashboard went in December 2026).
  *
  * WHAT IT DRAWS
  *   - HOME, when the address names no tab: the grounds. Through the Grounds
@@ -15,9 +13,8 @@
  *     the place's pages as a row, and then the page itself.
  *
  * WHAT IT DOES NOT DO
- *   - It rewrites no page. `children` is the open tab's page exactly as the
- *     old shell draws it, handed in by Admin, on Admin's own night look. That
- *     is what makes every function reachable here on the first day.
+ *   - It rewrites no page. `children` is the open tab's page handed in by
+ *     Admin, on the look Admin's own rooms are drawn in.
  *   - It decides nothing about who may open anything. The rows behind a door
  *     are the menu's own, already filtered the way the rail filters them
  *     (groundTabs.ts). Every page keeps its own route and its own gate.
@@ -28,20 +25,12 @@
  *     slots they go in. The band carries the lens toggle on the grounds,
  *     where it changes what is drawn.
  *
- * THE WAY OUT AND BACK (the founder, 28 Nov 2026: "yes new one live with the
- * old as a 'return to old' button for now", and "Okay a 'see the old admin
- * dashboard' button"). The band's far end carries "See the old admin
- * dashboard" on every garden page. `ReturnRow`, exported from this same
- * chunk, is what the old shell draws for a person who chose it. Where the
- * choice is kept is useGardenDial.ts, the one reader of "is this person in
- * the garden right now".
- *
  * `?tab=<key>` is still the whole address of a page. Its place is derived, so
  * every link ever sent still lands on its control, now inside its place.
  */
 import { Suspense, useEffect, useId, useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, GroundsBack, useGardenPanelWidth, ReturnToGarden, type NeedsItem, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, GroundsBack, useGardenPanelWidth, type NeedsItem, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { gardenNeeds } from "./needs";
@@ -60,6 +49,7 @@ import { FindDoor } from "@/components/admin/search/AdminSearch";
 import { outsidePagesIn } from "@/components/admin/gardenOutside/outsidePagesIn";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
+import OldAdminGone from "./OldAdminGone";
 import "./gardenMount.css";
 
 /** The road to launch, the band's one door while the village has not launched. */
@@ -95,8 +85,6 @@ export interface AdminGardenShellProps {
   onHome: () => void;
   /** An old tab key to the tab that holds it now (adminTabAliases.ts `tabLanding`). Left out: keys are taken as they are. */
   settle?: (key: string) => string;
-  /** "See the old admin dashboard": this person leaves the garden, remembered on this device (useGardenDial.ts). */
-  onSeeOldAdmin: () => void;
   /** Admin's header as it is today: search, language, night, sign out, the helper. */
   header: ReactNode | ((place: { name: string; help: string } | null, inline?: ReactNode) => ReactNode);
   /** The class Admin's pages draw on (its night look or its light one). */
@@ -122,7 +110,7 @@ export interface AdminGardenShellProps {
    * the grounds and in every place, so the guide's conversation and a typed search survive a move. A sheet on a phone.
    */
   find?: ReactNode;
-  /** The open tab's page, exactly as the old shell draws it. */
+  /** The open tab's page. */
   children: ReactNode;
 }
 
@@ -135,7 +123,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, find, children }: AdminGardenShellProps) {
+function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, header, pagesClass, switches, rowsFor, afterRow, dock, find, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
   // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
@@ -340,9 +328,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
       // "Open the next" (FIRE.md: it belongs to the band): the first thing waiting, from the same brief as the guide's
       // first words, so the band and her greeting can never name two different things.
       switches={<>{switches ?? <GardenSwitches />}{brief?.first?.door ? <OpenTheNext door={brief.first.door} onOpenTab={onOpenTab} /> : null}</>}
-      // On a phone the short line is the road's door and the exit says "Old admin", so the band is one row beside it.
+      // On a phone the short line is the road's door, so the band is one row.
       compact={phone}
-      exit={<SeeOldAdmin onPress={onSeeOldAdmin} short={phone} />}
     />
   );
 
@@ -536,6 +523,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   return (
     <div className="min-h-screen" data-admin-garden="">
       {typeof header === "function" ? header(placeTitle, folded ? band : undefined) : header}
+      <OldAdminGone personKey={personKey} />
       <GardenFrame band={folded && typeof header === "function" ? undefined : band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
         {back}
         {find ? (
@@ -562,20 +550,6 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         </div>
         ) : work}
       </GardenFrame>
-    </div>
-  );
-}
-
-/**
- * "Return to the garden", for the OLD shell: drawn above Admin's header for a person who chose the old admin
- * dashboard while the village's garden is on. It sits outside the garden's night, on the old page's own colours
- * (garden/oldAdmin.tsx says why that is safe). Admin loads it lazily, so a village with the garden off never
- * fetches it.
- */
-export function ReturnRow({ personKey, onReturn }: { personKey: string; onReturn: () => void }) {
-  return (
-    <div className="flex justify-end border-b border-border bg-card px-4 sm:px-6" data-garden-return="">
-      <ReturnToGarden personKey={personKey} onPress={onReturn} />
     </div>
   );
 }

@@ -24,7 +24,7 @@ describe("admin polish", () => {
 
   it("keeps What is this readable, and the answer is in the tab order after the button", async () => {
     const view = render(<AdminHelp tab="players" />);
-    const button = screen.getByRole("button", { name: "What is this?" });
+    const button = screen.getByRole("button", { name: "What is this room?" });
     await userEvent.click(button);
     expect(screen.getByRole("region", { name: /What is this/ })).toBeTruthy();
     expectReadable(view.container);

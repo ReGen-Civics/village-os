@@ -38,7 +38,7 @@ The side panel must be the SAME panel on the grounds and in every place, so it i
 3. **Night first.** The work area is the garden's night surface, not the light sheet. If the shell still draws your page on the light sheet, say so in your report; do not restyle the shell.
 4. **Pictures and faces are kept** wherever today's page shows them.
 5. **Size.** Nothing of yours may add a byte to the members' side or to any first view: no change to `client/src/App.tsx` beyond a lazy route, no change to a file every member downloads, no lucide icon that member pages do not already use. **And no new Tailwind class** (added 28 Nov, measured by the frame lane): Tailwind compiles every utility class it finds in ANY source file into the one stylesheet every member page loads, whether or not a member page imports that file. So in admin code use only utilities the app already uses, and put any new look in your place's own `.css` file, imported by your own files, as plain classes named for your place. Arbitrary values are the costly kind (`grid-cols-[...]`, `[color:var(--x)]`, `w-[37rem]`): never write a new one. The kit's own look lives in `kit/kit.css` for this reason. Report three figures with every head, from `node scripts/check-dist-budget.mjs` on your tree: admin-only, members' side, and the first view of "/ (story pages off)". Your stack states its measured admin-only cost; the ceiling moves by exactly that number.
-6. **With the garden's dial off, today's pages are unchanged.** No permission change, no new gate. Anything your design's last section marks as waiting for Rye is not built; anything he answered yes to that changes who may do or see something is its own pull request.
+6. **A place changes how a thing is reached, never who may do it.** No permission change, no new gate. Anything your design's last section marks as waiting for Rye is not built; anything he answered yes to that changes who may do or see something is its own pull request.
 7. **Local servers:** your own port range and schema prefix only. Record the PID when you start a server and stop only that PID. Never stop a process by name. The local database only.
 8. **Never push to main, never merge.** Push your own branch. The coordinator lands.
 
@@ -56,7 +56,7 @@ The garden lane pushed the piece every place was stopped on. Merge `origin/wt/ga
    `export const PLACE: PlaceMeta = { views: [{ key: "now", label: msg\`Now\` }], first: "now", subtitle: msg\`Money: what is owed and paid\` };`
    `PlaceMeta` is imported as a type from `@/components/admin/gardenMount/placeKit`. A view key is lowercase letters, digits and hyphens.
 2. **`client/src/components/admin/<place>/panel.tsx`** (loaded only when the place opens, in its own chunk): `export function View({ view, token, onOpenTab, onOpenView })` draws one of the place's views. Your optional `Rail` and `Dock` are named exports of this same file.
-3. **The address** is `/admin?place=<place>&view=<view>`. It can be bookmarked and shared. With the garden off, or for a person on the old admin, it lands on the place's first old tab.
+3. **The address** is `/admin?place=<place>&view=<view>`. It can be bookmarked and shared.
 4. **Nothing goes in `adminNavGroups` or `shared/adminTabs.ts`.** No new tab key, no row handed through `Admin.tsx`. If you did either to reach your page, take it out now. `door.ts` is still read for an old-tab door; `place.ts`'s `first` wins when the place has views.
 5. **What the shell now does for a place's own view:** it draws on the garden's night surface with none of Admin's page under it (no "connections need you" chip, no tour, no village questions box, no light sheet), and the header reads "The Store: Now" with your subtitle. An old tab behind "More rooms" keeps the sheet and the leftovers until it is redrawn.
 6. **Not yet:** the place's lantern. It will be declared in `place.ts` as data (which waiting kinds light it), counted by the shell. Until then draw no lantern of your own.
@@ -92,7 +92,7 @@ Merge `origin/wt/frame-shared-kit` at **719941f6 or newer** (draft #1938). It ca
 - **The consequence panel and the slip** are in, each tied to the kind of act: an act that sends, moves value, lets someone in or cannot be undone cannot take the one-line form, and an act that moves value cannot be drawn without a slip.
 - **`SidePanel`** (Find anything above Scarlet) exists and the shell's owner has its props. You still pass no panel of your own.
 
-## Release 6 (28 Nov, night): the header, the subtitle, `whenOff`
+## Release 6 (28 Nov, night): the header, the subtitle
 
 Merge `origin/wt/garden-mount` at **a587acc3 or newer**.
 
@@ -100,7 +100,6 @@ Merge `origin/wt/garden-mount` at **a587acc3 or newer**.
 - A click on a place's building now opens it (the quick row sits under the plaque).
 - Inside a view the header reads the place and the view, no longer "The grounds".
 - `place.ts`'s `subtitle` reaches the plaque. If yours does not show, your branch is older than this head or your `place.ts` was dropped from the build by the trap above.
-- `place.ts` may name `whenOff` (for example `"/admin/road/{view}"`): where a view goes when the garden is off, for a place that has no old tab.
 - **The eleventh place is ruled: the Macaw Nest** (key `nest`), the Agents section, with only its own views. Its place key lands with the frame lane's and the garden lane's next round.
 
 ## Release 7 (29 Nov, early): hidden views, and old addresses rewritten
@@ -146,4 +145,4 @@ After that the place's old outside addresses land on `/admin?place=<place>&view=
 - **A place can serve PART of an old tab another place serves.** `serves: { setup: { view: "look", settings: LOOK_SETTINGS } }` in the Library's `place.ts` takes only the addresses that name one of those settings (`?tab=setup&setting=look.menu`), and hands the view the params that setting stands for. Every other `?tab=setup` address goes on to the Ceiba's road.
 - **Never link to `/admin?tab=setup` bare.** It opens the road to launch, wherever that person has got to. Say what is meant: `&setting=look.<part>` for a panel of Look and names (`library/place.ts`), `&setting=step.<step>` for a setup step on its stone (`shared/roadStones.ts`). `library/lookPlace.test.tsx` fails on a bare link.
 - **An act can name its panel.** `setting: "look.menu"` on an act (`shared/adminActs/`) puts it in the act's address, so search, the guide and the connector land on the panel.
-- **The switch is never guessed.** `useGardenDial.ts` keeps only an answer. While a device has never been told the switch, Admin draws `AdminWait.tsx` (opening, slow, failed, refused), never the old frame.
+- **There is one admin.** The old dashboard, its link and the village's switch went in December 2026. While the garden's own files are on their way, Admin draws `AdminWait.tsx` (opening, slow, failed, refused).

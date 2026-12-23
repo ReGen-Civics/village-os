@@ -48,7 +48,7 @@ function firstView(): View {
 export default function SetupGame() {
   const { t } = useLingui();
   const { user, loading } = useAuth();
-  // With the village's dial on, this page sends an admin to the road, each view to its stone (shared/roadDoors.ts).
+  // This page sends an admin to the road, each view to its stone (shared/roadDoors.ts).
   const roadDoor = useOldDoor(user, loading);
   const isFounder = hasAdminAccess(user);
   const [view, setView] = useState<View>(firstView);

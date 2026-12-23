@@ -2,17 +2,13 @@
  * THE ONE SHAPE OF AN OUTSIDE PAGE'S GARDEN GATE, as text (the Admin Garden, the outside pages).
  *
  * Each admin page that lives outside /admin (shared/gardenOutsidePages.ts) ends with the same few lines: its own
- * function stays exactly as it was, under its own name, and the module's default export sends a person who is in the
- * garden to the same page's address INSIDE the garden, `/admin?tab=outside&page=<its path and search>#<its hash>`, replacing the history
+ * function stays exactly as it was, under its own name, and the module's default export sends a person who may open
+ * Admin to the same page's address INSIDE the garden, `/admin?tab=outside&page=<its path and search>#<its hash>`, replacing the history
  * entry so Back still works. Admin draws the page there, inside its place (components/admin/gardenOutside/). Everybody
  * else gets the page itself, with nothing more fetched.
  *
- * "In the garden" here is read from what the browser already holds, the same three facts the garden's own reader
- * keeps (components/admin/gardenMount/useGardenDial.ts; gardenOutsidePages.test.ts holds the keys equal):
- *   the person may open Admin                     `hasAdminAccess(user)`
- *   the village's garden dial was last seen on     localStorage `admin.gardenDial` is "1"
- *   this person has not chosen the old admin       localStorage `admin.gardenOldAdmin:<id>` is not "1"
- * On /admin itself the gate never sends anywhere: that is where Admin draws the page.
+ * WHO GOES IN: a person who may open Admin (`hasAdminAccess(user)`). On /admin itself the gate never sends anywhere:
+ * that is where Admin draws the page.
  *
  * WHY ONE LINE, AND NOTHING FROM THE ADMIN FOLDER. Each of these pages is a route a member can open, so by the size
  * pass's rule (guard-admin-chunks, scripts/admin-on-member.json) everything it reaches is member code, and the members'

@@ -259,7 +259,7 @@ describe("/admin/role-progress", () => {
 });
 
 // FOLDED INTO THE GATE'S BOARD (the lead, 2 Dec 2026): in the garden, an admin or founder lands on the board with "How
-// roles are going" open, filtered to the circle named; a circle's lead keeps this page, and so does the old admin.
+// roles are going" open, filtered to the circle named; a circle's lead keeps this page.
 describe("/admin/role-progress folded into the Gate's board", () => {
   beforeEach(() => {
     i18n.load("en", {});
@@ -294,12 +294,11 @@ describe("/admin/role-progress folded into the Gate's board", () => {
     expect(queryByTestId("redirect")).toBeNull();
   });
 
-  it("an admin in the old admin (the page's own address) keeps the page", async () => {
+  it("an admin at the page's own address is sent to it inside the garden", () => {
     window.history.replaceState(null, "", "/admin/role-progress");
     auth.role = "admin";
-    const { findByTestId, queryByTestId } = show();
-    expect(await findByTestId("progress-right-now")).toBeTruthy();
-    expect(queryByTestId("redirect")).toBeNull();
+    const { getByTestId } = show();
+    expect(getByTestId("redirect").getAttribute("data-to")).toBe("/admin?tab=outside&page=%2Fadmin%2Frole-progress");
   });
 });
 

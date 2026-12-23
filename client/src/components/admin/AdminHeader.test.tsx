@@ -6,7 +6,6 @@ import AdminHeader from "./AdminHeader";
 import { announceHandled } from "./handledToday";
 import { NO_FILTER, PlayersFilters } from "./PlayerCard";
 import { ADMIN_FILTERS_ID, tabHasFilters } from "./adminFilters";
-import { adminNavRailClass } from "@/lib/adminNav";
 import { describeFailures, measureText, nightOverlay } from "@/test/tokenContrast";
 
 beforeEach(() => localStorage.clear());
@@ -120,15 +119,5 @@ describe("admin header", () => {
     const night = header({ night: true });
     await openYou();
     expect(describeFailures(measureText(night.container, "light", nightOverlay()))).toEqual([]);
-  });
-});
-
-describe("the docked admin rail", () => {
-  // A flex item honours z-index even when static. The docked rail carried
-  // z-40, above the sticky header's z-30, so scrolling slid the menu over the
-  // header and cut its title off (Rye, 2026-11-09).
-  it("draws no layer above the sticky header once docked", () => {
-    expect(adminNavRailClass(true)).toContain("lg:z-auto");
-    expect(adminNavRailClass(false)).not.toMatch(/(^|\s)z-\d/);
   });
 });
