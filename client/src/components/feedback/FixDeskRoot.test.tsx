@@ -192,6 +192,13 @@ describe("the phone's round button where no corner is drawn", () => {
     await waitFor(() => expect(corner.style.getPropertyValue("--fab-bottom")).toBe("calc(120px + 0.75rem)"));
   });
 
+  it("stands clear of the member's tab bar, which is the foot for a steward who is not an admin (23 Dec 2026)", () => {
+    document.body.innerHTML = '<nav data-mobile-tabbar=""></nav>';
+    const bar = document.querySelector("[data-mobile-tabbar]") as HTMLElement;
+    bar.getBoundingClientRect = () => ({ height: 64, top: window.innerHeight - 64, bottom: window.innerHeight }) as DOMRect;
+    expect(adminFootReach()).toBe(64);
+  });
+
   it("reads no reach from a bar that is not drawn", () => {
     const bar = document.createElement("div");
     bar.setAttribute("data-admin-bottom-bar", "");

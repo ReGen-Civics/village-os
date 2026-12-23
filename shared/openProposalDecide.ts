@@ -203,7 +203,7 @@ export const DECIDE_WORDS = {
   newInvitationAsked: "Their invitation expired, and they asked for a new one.",
   /** The bell's line to the holders who make invitations, by role names only. */
   newInvitationAskedNotice: (roles: string) => `An applicant for ${roles} asked for a new invitation. Their first one expired.`,
-  invitationSent: (when: string, emailed: boolean) => (emailed ? `The invitation went to them by email on ${when}.` : `The invitation was made on ${when}, and the email did not go. Send it again, or hand them the link.`),
+  invitationSent: (when: string, emailed: boolean) => (emailed ? `The invitation went to them by email ${when}.` : `The invitation was made ${when}, and the email did not go. Send it again, or hand them the link.`),
   copy: "Copy invitation",
   copied: "Copied",
 
