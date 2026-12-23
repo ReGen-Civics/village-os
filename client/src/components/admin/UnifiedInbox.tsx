@@ -145,8 +145,8 @@ export default function UnifiedInbox({ password, onOpen }: { password: string; o
       </div>
       {missing.length > 0 && (
         <div role="alert" className="mt-2" data-inbox-unread={missing.join(" ")}>
-          <p className="text-sm text-gray-900"><Trans context="admin inbox: the lists that did not load, named">Did not load: {missingNames}. More may be waiting there.</Trans></p>
-          <button type="button" onClick={again} className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900"><Trans context="admin inbox: read the lists again">Try again</Trans></button>
+          <p className="text-sm text-foreground"><Trans context="admin inbox: the lists that did not load, named">Did not load: {missingNames}. More may be waiting there.</Trans></p>
+          <button type="button" onClick={again} className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-border bg-card px-3 text-sm text-foreground"><Trans context="admin inbox: read the lists again">Try again</Trans></button>
         </div>
       )}
       <ul className="mt-3 space-y-2">
