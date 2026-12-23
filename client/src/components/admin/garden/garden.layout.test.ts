@@ -11,7 +11,7 @@
  *   - everything stays inside the land.
  *
  * A plaque's width is not known without a browser, so it is taken at its widest reasonable size from its words (from
- * 8rem to 11rem, as the stylesheet bounds it). The browser check measures the real boxes; this test holds the table
+ * 8rem to 12rem, as the stylesheet bounds it). The browser check measures the real boxes; this test holds the table
  * and the arithmetic, and fails by name when a spot, a width or a row is moved into a neighbour.
  */
 import fs from "node:fs";
@@ -21,6 +21,7 @@ import { i18n } from "@lingui/core";
 import { GARDEN_PLACE_KEYS, GARDEN_SPRITE_HEIGHT, GARDEN_SPRITE_WIDTHS, type GardenPlaceKey } from "@shared/gardenArt";
 import { rowAt, wideRows, wideUnits, wideW } from "./Grounds";
 import { GARDEN_PLACES } from "./places";
+import { ONE_LINE_LETTERS } from "./Place";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 const css = fs.readFileSync(path.join(__dirname, "garden.css"), "utf8");
@@ -57,11 +58,13 @@ const NAME_H = 16 * 1.2;
 type Box = { x: number; y: number; w: number; h: number; who: string };
 const hit = (a: Box, b: Box) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) >= 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) >= 1;
 
-/** A plaque's width from its words, as the stylesheet bounds it: 8rem to 11rem, padding 0.75rem a side. */
+/** The widest a plaque may be on the wide map, read out of the stylesheet. */
+const PLAQUE_MAX = Number(/\.gd-grounds\[data-fill="true"\] \.gd-place\[data-lens="grounds"\] > \.gd-plaque \{\s*min-width: 8rem;\s*max-width: ([0-9.]+)rem;/.exec(css)?.[1]) * REM;
+/** A plaque's width from its words, as the stylesheet bounds it: 8rem to its widest, padding 0.75rem a side. */
 function plaqueWidth(place: GardenPlaceKey): number {
   const name = i18n._(GARDEN_PLACES[place].name).length * 9.2;
   const line = Math.max(i18n._(GARDEN_PLACES[place].holds).length, "Needs you".length) * 6.6 + 16;
-  return Math.min(11 * REM, Math.max(8 * REM, Math.max(name, line) + 24));
+  return Math.min(PLAQUE_MAX, Math.max(8 * REM, Math.max(name, line) + 24));
 }
 
 /** The land's height at the least: its rows at the floor (garden.css, the land's min-height). */
@@ -96,6 +99,17 @@ function lay(W: number, given: number) {
     }),
   };
 }
+
+describe("the wide map's signs", () => {
+  it("hold every place's name on one line: a second line stood a sign over its own quick row and its neighbour's", () => {
+    expect(PLAQUE_MAX).toBeGreaterThan(0);
+    for (const k of GARDEN_PLACE_KEYS) {
+      const name = i18n._(GARDEN_PLACES[k].name);
+      expect(name.length, `${name}: past this many letters a name takes the smaller size`).toBeLessThanOrEqual(ONE_LINE_LETTERS);
+      expect(name.length * 9.2 + 24 + 2, name).toBeLessThanOrEqual(PLAQUE_MAX);
+    }
+  });
+});
 
 describe("the wide map's rows", () => {
   it("are as tall as their tallest painting, and a shorter painting stands on the same line as its row's plaques", () => {

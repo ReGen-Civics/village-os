@@ -40,7 +40,7 @@ import type { HelperProposal, HelperStatus } from "@shared/adminHelper";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import type { NavGroup } from "./adminNavGroups";
 import { applyProposal, fetchHelperStatus, readDockHint, rememberDockHint } from "./adminHelperApi";
-import { askForGuide, moveGuideSeat, setGuidePresent, useGuideSeatState, useGuideSlot } from "./dock/guideSeat";
+import { askForGuide, moveGuideSeat, setGuidePresent, useFirstMeeting, useGuideSeatState, useGuideSlot } from "./dock/guideSeat";
 // What waits on this person, from the garden's one result (gardenMount/needsBrief.ts): the guide's first words.
 import { useNeedsBrief } from "./gardenMount/needsBrief";
 
@@ -184,6 +184,7 @@ export default function AdminHelperHost({
    */
   const seat = useGuideSeatState();
   const slot = useGuideSlot();
+  const firstMeeting = useFirstMeeting();
   const seated = garden && dockOn;
   const seatNow = useRef({ seated, seat });
   seatNow.current = { seated, seat };
@@ -284,6 +285,7 @@ export default function AdminHelperHost({
                   onStatus={heardByDock}
                   oneThing={brief?.first ?? null}
                   nothingWaits={brief?.nothingWaits ?? false}
+                  firstMeeting={firstMeeting}
                 />
               </Suspense>,
               slot,

@@ -19,6 +19,7 @@ import { VIEW_HOMES } from "@shared/gardenHomes";
 import { memberMayOpenView } from "@shared/gardenOpensTo";
 import type { AdminPlace } from "@shared/adminTabs";
 import { lazyPart, viewAddress, viewFromSearch, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
+import { usePlaceHolders } from "./usePlaceHolders";
 
 /** The raised-hand path: asking to hold a power. */
 export const ASK_TO_HOLD = "/powers";
@@ -126,8 +127,11 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
   const ask = onAsk ?? (() => window.location.assign(ASK_TO_HOLD));
   const gateOpen = open.has("gate") && !!doors.gate;
   const moves = useGateMoves(gateOpen && !view, token);
+  // Who holds each place, on every one of them: the open ones, and the closed ones this person could ask to hold.
+  const holders = usePlaceHolders(!view, token);
+  const heldBy = (place: GardenPlaceKey) => (holders?.[place] ? { holders: holders[place] } : {});
   const states: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) =>
-    open.has(place) && doors[place] ? { place, href: doors[place], ...(place === "gate" && moves !== null ? { waiting: moves } : {}) } : { place, closed: true, onAsk: () => ask(place) },
+    open.has(place) && doors[place] ? { place, href: doors[place], ...heldBy(place), ...(place === "gate" && moves !== null ? { waiting: moves } : {}) } : { place, closed: true, ...heldBy(place), onAsk: () => ask(place) },
   );
   const View = view ? lazyPart<PlaceViewProps>(view.place, "View") : null; // i18n-ok: key, the name of the export lazyPart loads
   const band = (

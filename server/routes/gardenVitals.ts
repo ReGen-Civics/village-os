@@ -20,6 +20,15 @@
  *
  * READ-ONLY. Each route is read once per request, however many vitals share it. The `/admin/` prefix names the page,
  * not a gate: a steward who is not an admin reads this and is refused only the vitals whose rooms are closed to them.
+ *
+ *   GET /api/garden/holders                 who holds each building, for its line on the grounds
+ *
+ * WHO HOLDS EACH BUILDING (Rye, 28 Nov 2026: "name the roles (and the people in parentheses next to the role name) over
+ * every building when we hover over it or click on it in mobile so we can 1. see who's holding things but also 2. see
+ * what gaps there"). The platform's one answer to "who holds this power" (GET /api/village/powers), read over the same
+ * loopback as the person asking and folded by place (shared/gardenPlacesFor.ts). THE NAMES FOLLOW THE CIRCLE CARD'S RULE
+ * (server/routes/circleCard.ts `readsHolderNames`): a signed-in member whose account is live reads first names, anybody
+ * else signed in reads the roles alone, and a visitor is asked to sign in.
  */
 import type express from "express";
 import type { Express } from "express";
@@ -30,6 +39,8 @@ import { isAgentAccount } from "../repos/agentAccounts";
 import { getPool } from "../db/pool";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { AI_APPROVAL_DOC, parseAiApproval } from "../../shared/agentProposals";
+import { holdersByPlace, type PowerRowHolders } from "../../shared/gardenPlacesFor";
+import { readsHolderNames } from "./circleCard";
 import { answerVital, GARDEN_VITALS, VITAL_ROUTES, type GardenVitalsBody, type RouteRead, type ServerVitalId, type VitalAnswers, type VitalRoute } from "../../shared/gardenVitals";
 
 export type ReadAs = (path: string) => Promise<RouteRead>;
@@ -43,6 +54,8 @@ type Deps = Pick<AppDeps, "authedUser" | "overLimit"> & {
   isAgent?: (userId: string) => Promise<boolean>;
   /** Whether the village has approved AI agents reading applicant data. Left out everywhere but a test: its own document. */
   applicantDataOpen?: () => Promise<boolean>;
+  /** Whether this person reads the holders' first names. Left out everywhere but a test: the circle card's own rule. */
+  readsNames?: (user: { id: unknown; role?: unknown }) => Promise<boolean>;
 };
 
 /** Each route's own read, as the person in this request. Timed out or unreadable is a failed read, never an empty one. */
@@ -135,5 +148,19 @@ export function register(app: Express, deps: Deps): void {
     const body: GardenVitalsBody = { at: new Date().toISOString(), vitals };
     res.set("Cache-Control", "no-store");
     res.json(body);
+  });
+
+  const readsNames = deps.readsNames ?? ((u) => readsHolderNames(getPool(), u, u.role === "admin" || u.role === "founder"));
+  app.get("/api/garden/holders", async (req, res) => {
+    const user = await authedUser(req);
+    if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first." });
+    if (await overLimit(`garden-holders:${String(user.id)}`, 60, 60_000)) return res.status(429).json({ error: "too_many" });
+    const read = (deps.readAs ?? ((r) => loopback(r, deps)))(req);
+    const powers = await read("/api/village/powers");
+    const rows = (powers.body as { powers?: PowerRowHolders[] } | null)?.powers;
+    // Never "nobody holds it" for an answer that did not arrive: the buildings then say nothing about who holds them.
+    if (powers.status !== 200 || !Array.isArray(rows)) return res.status(502).json({ error: "unreadable" });
+    res.set("Cache-Control", "private, no-store");
+    res.json({ places: holdersByPlace(rows, await readsNames(user)) });
   });
 }

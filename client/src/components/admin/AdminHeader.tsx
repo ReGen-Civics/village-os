@@ -22,7 +22,7 @@
  * place's, the language and the You menu, a finger tall. The room's line is
  * read aloud and said on the page itself; Edit words is a row of the You menu.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, LogOut, MessageCircle } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
@@ -213,6 +213,9 @@ function useHandledToday(): number {
 }
 
 /** One button in the corner; the personal and device settings open under it. */
+/** What the page adds to the You menu, from inside its own chunk: in the garden, a person's own names for the buildings (gardenMount/BuildingNames.tsx). */
+export const YouMenuMore = createContext<ReactNode>(null);
+
 function YouMenu({
   userName,
   onSignOut,
@@ -226,6 +229,7 @@ function YouMenu({
   words?: ReactNode;
 }) {
   const { t } = useLingui();
+  const more = useContext(YouMenuMore);
   const [open, setOpen] = useState(false);
   const handled = useHandledToday();
   const day = useAdminLook() === "day";
@@ -279,7 +283,7 @@ function YouMenu({
           id={panelId}
           role="group"
           aria-label={t({ message: "Your settings", context: "admin header, menu button" })}
-          className="absolute right-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-2 text-card-foreground shadow-lg"
+          style={{ maxHeight: "calc(100dvh - 5rem)", overflowY: "auto" }} className="absolute right-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-2 text-card-foreground shadow-lg"
         >
           {name && (
             <div className="px-3 pb-2 pt-1">
@@ -303,6 +307,7 @@ function YouMenu({
               </button>
             </div>
           )}
+          {more}
           <div className="border-t border-border px-3 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">

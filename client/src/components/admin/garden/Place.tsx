@@ -36,19 +36,24 @@
  * its light, its words, its mark and its edge, never by hue alone. It never
  * shows a lantern, and it is no link and no button: it goes nowhere.
  *
- * WHO HOLDS IT (`holders`): one line naming each role with its people in
- * brackets, "Held by Treasurer (Rick).", or, where only the founders or
- * stewards hold it by default, the gap: "Held by default: Steward (Rye).
- * Nobody holds this place by name yet." The shell hands in the roles and the
- * people; the frame only says them.
+ * WHO HOLDS IT (`holders`; Rye, 28 Nov 2026: "name the roles (and the people
+ * in parentheses next to the role name) over every building when we hover over
+ * it or click on it in mobile so we can 1. see who's holding things but also
+ * 2. see what gaps there"). One line on EVERY place, open or closed, naming
+ * each role with its people in brackets, "Held by Treasurer (Rick).", or,
+ * where only the founders or stewards hold it by default, the gap: "Held by
+ * default: Steward (Rye). Nobody holds this place by name yet." The shell
+ * hands in the roles and the people; the frame only says them.
  *
- * HOW THE LINE IS REACHED. A closed place is focusable as a plain item (a
- * group, in the tab order, never a door), and the line shows on hover, on
- * focus and on a tap. Focus was picked over a description alone because a
- * sighted person on a keyboard or a phone has to SEE who holds the place, and
- * a description is heard and never shown. The same line is also the group's
- * description, so a screen reader hears it after the name with no extra step.
- * Escape hides it again.
+ * HOW THE LINE IS REACHED. On the map it is a plate standing on the place's own
+ * plaque, over its painting, on hover and on keyboard focus: it covers no other
+ * place, and it lets a press through, so the building still opens. Where the
+ * places are rows (a phone, the Desk) there is room, so it is always there to
+ * read and no tap is spent on it: a tap on an open place still opens it. A
+ * closed place is focusable as a plain item (a group, in the tab order, never
+ * a door), so a person on a keyboard sees its line too, and on the map a tap
+ * shows it. The same line is part of the place's description, so a screen
+ * reader hears it after the name with no extra step. Escape hides it again.
  *
  * `onAsk` adds a real button, "Ask to hold this", on a closed place only.
  *
@@ -79,10 +84,13 @@ import { useGardenWords } from "./speaking";
 import "./gardenScope.css";
 import "./garden.css";
 
+/** The letters a plaque on the wide map holds on one line at the full size (garden.css, its 12rem): "The Sun Watchtower". */
+export const ONE_LINE_LETTERS = 18;
+
 /** Who holds a place, as the shell knows it. Every word here is the shell's: the frame never invents a name. */
 export interface GardenHolders {
-  /** Each role that holds the place, with the people seated in it. A role with nobody in it is said alone. */
-  roles: ReadonlyArray<{ role: string; people: readonly string[] }>;
+  /** Each role that holds the place, with the people seated in it. A role with nobody in it is said alone. `byDefault`: a founding role that looks after what no role holds by name yet. */
+  roles: ReadonlyArray<{ role: string; people: readonly string[]; byDefault?: boolean }>;
   /** True where the place is held only by default (the founders or the stewards), and nobody holds it by name yet. */
   byDefaultOnly: boolean;
 }
@@ -135,7 +143,7 @@ export interface PlaceProps {
   current?: boolean;
   /** Closed to this person: the painting stays, dimmed, with no lantern, and it is no link and no button. `href`, `onOpen` and `waiting` are then not used. */
   closed?: boolean;
-  /** Who holds the place: one line, shown on a closed place on hover, on focus and on a tap. */
+  /** Who holds the place: one line, over the painting on hover and on focus, and always there where the places are rows. Left out (not read, or not this person's to read), nothing is said. */
   holders?: GardenHolders;
   /** Given on a closed place, it carries a real button, "Ask to hold this". Not drawn on an open place. */
   onAsk?: () => void;
@@ -191,7 +199,8 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
   if (closed) {
     const shownName = name ?? names.nameOf(place);
     const held = holders ? words.holders(holders) : "";
-    const open = held !== "" && !dismissed && (hovered || focused || tapped);
+    // Shown with it, the way to ask: so a place with nobody to name still opens to the button.
+    const open = (held !== "" || !!onAsk) && !dismissed && (hovered || focused || tapped);
     const src = gardenSpriteUrl(place, scaffolding);
     const width = GARDEN_SPRITE_WIDTHS[place][scaffolding ? "scaffold" : "built"];
     const onAskButton = (e: MouseEvent) => e.target instanceof Element && e.target.closest(".gd-ask") !== null;
@@ -238,27 +247,28 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
           <img className="gd-sprite" src={src} alt="" width={width} height={GARDEN_SPRITE_HEIGHT} loading="lazy" decoding="async" draggable={false} onError={() => setMissingArt(src)} />
         )}
         <span className="gd-plaque">
-          <span className="gd-place-name font-display text-base">{shownName}</span>
+          <span className="gd-place-name font-display text-base" data-long={shownName.length > ONE_LINE_LETTERS ? "" : undefined}>{shownName}</span>
           <span className="gd-place-line text-xs">
             <Latch />
             <span>{words.closed}</span>
           </span>
+          {/* On the map it is out of sight until the place is hovered, focused or tapped, and still the group's description. */}
+          {held ? (
+            <span id={heldId} className="gd-held text-xs">
+              {held}
+            </span>
+          ) : null}
         </span>
         {onAsk ? (
           <button type="button" className="gd-ask inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold" onClick={onAsk}>
             {words.askToHold}
           </button>
         ) : null}
-        {held ? (
-          // Hidden from sight until shown, and still the group's description: a screen reader hears it with the name.
-          <span id={heldId} className="gd-held text-xs" hidden={!open}>
-            {held}
-          </span>
-        ) : null}
       </div>
     );
   }
 
+  const held = holders ? words.holders(holders) : "";
   const shown = name ?? names.nameOf(place);
   const state: PlaceLantern = lantern ?? (Number.isFinite(waiting) && Math.floor(waiting) > 0 ? "lit" : "dark");
   const lit = !scaffolding && state === "lit";
@@ -291,7 +301,7 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
         <img className="gd-sprite" src={src} alt="" width={width} height={GARDEN_SPRITE_HEIGHT} loading="lazy" decoding="async" draggable={false} onError={() => setMissingArt(src)} />
       )}
       <span className="gd-plaque">
-        <span className="gd-place-name font-display text-base">{shown}</span>
+        <span className="gd-place-name font-display text-base" data-long={shown.length > ONE_LINE_LETTERS ? "" : undefined}>{shown}</span>
         <span className="gd-place-line text-xs">
           {scaffolding ? null : <Lantern lit={lit} />}
           {scaffolding ? (
@@ -333,6 +343,11 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
             )}
           </span>
         ) : null}
+        {held ? (
+          <span id={heldId} className="gd-held text-xs">
+            {held}
+          </span>
+        ) : null}
       </span>
     </>
   );
@@ -345,7 +360,7 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
     "data-lantern": scaffolding ? undefined : state,
     "data-scaffolding": scaffolding ? "true" : "false",
     "aria-label": label,
-    "aria-describedby": dark ? `${detailId} ${lanternId}` : detailId,
+    "aria-describedby": [detailId, dark ? lanternId : "", held ? heldId : ""].filter(Boolean).join(" "),
     "aria-current": current ? ("page" as const) : undefined,
   };
 
@@ -403,6 +418,7 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
       ref={wrapRef}
       className="gd-place-wrap"
       data-rooms-open={showRooms ? "true" : "false"}
+      data-dismissed={dismissed ? "true" : undefined}
       onMouseEnter={() => {
         setHovered(true);
         setDismissed(false);

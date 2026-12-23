@@ -1,0 +1,224 @@
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/review"
+msgid "Review"
+msgstr "Revisión"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/proposals"
+msgid "Proposed changes"
+msgstr "Cambios propuestos"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/work"
+msgid "Approvals"
+msgstr "Aprobaciones"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/decisions"
+msgid "Decisions"
+msgstr "Decisiones"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /review/structure/:batchId"
+msgid "Structure review"
+msgstr "Revisión de la estructura"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/decisions/:id"
+msgid "A decision"
+msgstr "Una decisión"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/decisions/changes/:id"
+msgid "A change request"
+msgstr "Una solicitud de cambio"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/consent/:id"
+msgid "A proposal sent for consent"
+msgstr "Una propuesta enviada para consentimiento"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/decisions/drafts/:draftId"
+msgid "An org chart draft"
+msgstr "Un borrador del organigrama"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /forum"
+msgid "Forum proposals"
+msgstr "Propuestas del foro"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /powers"
+msgid "Powers"
+msgstr "Poderes"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /map/circles"
+msgid "How the village holds power"
+msgstr "Cómo la aldea reparte el poder"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/role-progress"
+msgid "Role progress"
+msgstr "Avance de los roles"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /open-proposals/:id"
+msgid "A proposal"
+msgstr "Una propuesta"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /open-proposals/:id/references"
+msgid "A proposal's references"
+msgstr "Las referencias de una propuesta"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /role-applications/:id"
+msgid "A role proposal"
+msgstr "Una propuesta para un rol"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /roles"
+msgid "Roles and waiting lists"
+msgstr "Roles y listas de espera"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /season"
+msgid "Role renewals"
+msgstr "Renovaciones de roles"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /rites"
+msgid "Door requests"
+msgstr "Solicitudes en el Portal"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/treasury"
+msgid "Treasury"
+msgstr "Tesorería"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/mint"
+msgid "Mint"
+msgstr "Casa de la Moneda"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /wallet"
+msgid "Redemptions"
+msgstr "Canjes"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /profile"
+msgid "Moon review"
+msgstr "Revisión de la luna"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /funding-rounds"
+msgid "Funding pots"
+msgstr "Fondos para repartir"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /modules"
+msgid "Module Library"
+msgstr "Biblioteca de módulos"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /modules/:id"
+msgid "A module"
+msgstr "Un módulo"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /network"
+msgid "Network"
+msgstr "Red"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /map"
+msgid "Map editor"
+msgstr "Editor del mapa"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /places"
+msgid "Place photos"
+msgstr "Fotos de los lugares"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /season-places/circles"
+msgid "Season places"
+msgstr "Lugares de temporada"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/how"
+msgid "Rule changes"
+msgstr "Cambios de reglas"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /quests"
+msgid "Quests on the board"
+msgstr "Misiones en el tablero"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /village-health"
+msgid "Village health"
+msgstr "Salud de la aldea"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /project-history"
+msgid "Village board"
+msgstr "Tablón de la aldea"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance"
+msgid "Agreements and public lines"
+msgstr "Acuerdos y líneas públicas"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /sessions"
+msgid "Meeting templates"
+msgstr "Plantillas de reunión"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /events"
+msgid "Event check-in"
+msgstr "Registro de llegada a eventos"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/road"
+msgid "The road to launch"
+msgstr "El camino al lanzamiento"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/road/:stone"
+msgid "A stone on the road"
+msgstr "Una piedra del camino"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, the You menu's fold where a person names the buildings for themselves"
+msgid "Your names for the buildings"
+msgstr "Sus nombres para los edificios"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, naming a building: which one"
+msgid "Building"
+msgstr "Edificio"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, naming a building: one the person has named, its real name first"
+msgid "{real}: yours is {own}"
+msgstr "{real}: el suyo es {own}"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "admin garden, under a building's own-name title: the name everybody else sees"
+msgid "{0} to everybody else"
+msgstr "{0} para los demás"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "garden place holders, some of its powers held by name and the rest by the founding roles"
+msgid "Held by {named}. The rest is with {rest} until it is handed on."
+msgstr "A cargo de {named}. El resto lo lleva {rest} hasta que se entregue."
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+msgctxt "garden place holders, some of its powers held by name and the rest by the founding roles, brief"
+msgid "Holders: {named}. The rest: {rest}."
+msgstr "A cargo: {named}. El resto: {rest}."

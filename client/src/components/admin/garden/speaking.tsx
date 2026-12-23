@@ -201,9 +201,9 @@ export function useGardenWords(opts: { personKey?: string; now?: Date } = {}): G
 
   const holders: GardenWords["holders"] = ({ roles, byDefaultOnly }) => {
     const said = roles
-      .map(({ role, people }) => ({ role: role.trim(), people: people.map((p) => p.trim()).filter(Boolean) }))
+      .map(({ role, people, byDefault }) => ({ role: role.trim(), people: people.map((p) => p.trim()).filter(Boolean), byDefault: byDefault === true }))
       .filter(({ role }) => role !== "")
-      .map(({ role, people }) => (people.length > 0 ? t({ message: `${role} (${joined(people)})`, context: "garden place holders, a role and the people seated in it" }) : role));
+      .map(({ role, people, byDefault }) => ({ byDefault, words: people.length > 0 ? t({ message: `${role} (${joined(people)})`, context: "garden place holders, a role and the people seated in it" }) : role }));
     if (said.length === 0) {
       return byDefaultOnly
         ? say(
@@ -215,7 +215,16 @@ export function useGardenWords(opts: { personKey?: string; now?: Date } = {}): G
             t({ message: "No holders yet.", context: "garden place holders, nobody at all, brief" }),
           );
     }
-    const list = joined(said);
+    // The roles that hold it by name, and the founding ones that look after what no role holds by name yet: the gap.
+    const named = joined(said.filter((h) => !h.byDefault).map((h) => h.words));
+    const rest = joined(said.filter((h) => h.byDefault).map((h) => h.words));
+    if (!byDefaultOnly && named && rest) {
+      return say(
+        t({ message: `Held by ${named}. The rest is with ${rest} until it is handed on.`, context: "garden place holders, some of its powers held by name and the rest by the founding roles" }),
+        t({ message: `Holders: ${named}. The rest: ${rest}.`, context: "garden place holders, some of its powers held by name and the rest by the founding roles, brief" }),
+      );
+    }
+    const list = joined(said.map((h) => h.words));
     return byDefaultOnly
       ? say(
           t({ message: `Held by default: ${list}. Nobody holds this place by name yet.`, context: "garden place holders, held only by default" }),

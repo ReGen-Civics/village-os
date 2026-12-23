@@ -33,6 +33,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, GroundsBack, useGardenPanelWidth, type NeedsItem, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
+import { usePlaceHolders } from "./usePlaceHolders";
+import { useFirstEvening } from "./useFirstEvening";
+import { BuildingNames } from "./BuildingNames";
+import { YouMenuMore } from "@/components/admin/AdminHeader";
 import { gardenNeeds } from "./needs";
 import { publishNeedsBrief, type NeedsBrief } from "./needsBrief";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
@@ -40,14 +44,15 @@ import type { InboxSource } from "@shared/reviewInboxSources";
 import { setPlaces, type PlaceFind } from "@/components/admin/search/placeIndex";
 import { firstView, hasView, lazyPart, PLACE_META, servedWhole, usePlaceParts, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
-import { useGuidePresent } from "@/components/admin/dock/guideSeat";
+import { moveGuideSeat, useGuidePresent } from "@/components/admin/dock/guideSeat";
 import { fetchHelperStatus } from "@/components/admin/adminHelperApi";
 // From the kit's own files, never its barrel (the barrel pulls the whole kit into whatever imports it).
-import { KitPage } from "@/components/kit/KitPage";
+import { KIT_ROOM_MIN_PX, KitPage } from "@/components/kit/KitPage";
 import { SidePanel } from "@/components/kit/SidePanel";
 import { FindDoor } from "@/components/admin/search/AdminSearch";
 import { outsidePagesIn } from "@/components/admin/gardenOutside/outsidePagesIn";
 import { outsidePageAt } from "@shared/gardenOutsidePages";
+import { outsideName } from "@/components/admin/gardenOutside/outsideWords";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 import OldAdminGone from "./OldAdminGone";
@@ -142,9 +147,11 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
   // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
-  const guideAt = useGuideInGarden();
   // Whether the village's guide is on (its own dial). Off, the panel shows Find alone and one quiet line, never an empty box.
   const guideOn = useGuidePresent();
+  // A village nobody has begun, the first time this person opens it: she opens wide, with her welcome (useFirstEvening.ts).
+  const firstEvening = useFirstEvening(guideOn && tab === null && !view, token);
+  const guideAt = useGuideInGarden({ firstEvening });
   // Her width beside the grounds, dragged by this person and kept in their browser (Rye, 29 Nov 2026), and her full size:
   // her own corner arrows expand her over the whole grounds area and contract her back, and Escape contracts her.
   const panelSize = useGardenPanelWidth();
@@ -178,6 +185,8 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
   // only. A read that failed is said at the Hall, never shown as a quiet garden. A server one release behind sends
   // no split: the whole count then lights the Hall, as before.
   const lanterns = useLanterns(ground === null);
+  // Who holds each building, for its line over the painting (usePlaceHolders.ts).
+  const holders = usePlaceHolders(ground === null && !!token, token);
   // The one result the lanterns, the Fire's list and the guide's greeting read (needs.ts): no place counts on its own.
   const needs = gardenNeeds(lanterns);
   // Since when a row waits, in words ("Since 2 Nov"), never the stored time stamp: the strip shows it on hover and says it
@@ -267,7 +276,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
     // A place with views of its own opens its first view, even when lit: its own view is where its waiting work lives.
     const ownFirst = onOpenView ? firstView(place) : null;
     const subtitle = PLACE_META[place]?.subtitle;
-    const line = subtitle ? { note: words(subtitle) } : {};
+    const line = { ...(subtitle ? { note: words(subtitle) } : {}), ...(holders?.[place] ? { holders: holders[place] } : {}) };
     const lead = GROUND_LEADS[place];
     const count = waitingAt(place);
     // Two states and no number (Rye): the plaque says "Needs you" when lit, from the one result.
@@ -299,7 +308,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
           ...rowsOnGround(tabs, place, groups)
             .filter((r) => !servedWhole(r.key) && !(onOpenView && viewsOf(place).some((v) => words(v.label) === r.label)))
             .map((r) => ({ key: r.key, label: r.label, href: `/admin?tab=${encodeURIComponent(r.key)}` })),
-          ...outsidePagesIn(place, runs).map(({ page, href }) => ({ key: page.path, label: page.label, href })),
+          ...outsidePagesIn(place, runs).map(({ page, href }) => ({ key: page.path, label: outsideName(page), href })),
         ],
       });
     if (ownFirst && onOpenView) {
@@ -315,8 +324,8 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
     // Nothing behind this door is open to this person: it is drawn, and it is not a door. While something waits there it
     // is drawn CLOSED (5d: never dark while rows wait), and a closed place shows no lantern and leaks no count (Rye, 28
     // Nov: "the gate light won't be on and they won't be able to click on it").
-    if (count > 0) return { place, closed: true };
-    return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
+    if (count > 0) return { place, closed: true, ...(holders?.[place] ? { holders: holders[place] } : {}) };
+    return { place, ...line, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
   });
 
   // Handed to search when what is found changes, and taken back when the garden is no longer drawn.
@@ -367,8 +376,8 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
   const roomRows = rows.filter((r) => !viewNames.has(r.label));
   const foldedOpen = !openView && tab !== null ? rows.find((r) => r.key === tab && viewNames.has(r.label)) : undefined;
   // A page beside Admin drawn as a place's view goes by the page's own name, never by the view's ("A page").
-  const beside = openView?.params?.page ? outsidePageAt(openView.params.page.replace(/[?#].*$/, ""))?.page.label : undefined;
-  const viewLabel = openView ? (beside ?? words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label)) : "";
+  const beside = openView?.params?.page ? outsidePageAt(openView.params.page.replace(/[?#].*$/, ""))?.page : undefined;
+  const viewLabel = openView ? (beside ? outsideName(beside) : words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label)) : "";
   const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null; // i18n-ok: key, the name of the export lazyPart loads
   // A place's own Rail and Dock (its panel.tsx), once loaded: a place that exports no Rail gets no rail column at all.
   const parts = usePlaceParts(ground);
@@ -431,6 +440,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
               <div className="min-w-0">
                 {/* Admin's header holds the page's first heading (the open page's name), so the place is the second. */}
                 <h2 id={`${rowLabel}-name`} className="font-display text-2xl leading-tight text-foreground">{placeName}</h2>
+                {names.isRenamed(ground) && <p className="text-sm text-muted-foreground" data-village-name=""><Trans context="admin garden, under a building's own-name title: the name everybody else sees">{names.villageNameOf(ground)} to everybody else</Trans></p>}
                 <p className="text-sm text-muted-foreground">{PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds)}</p>
               </div>
             </div>
@@ -553,7 +563,9 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
 
   return (
     <div className="min-h-screen" data-admin-garden="">
-      {typeof header === "function" ? header(placeTitle, folded ? band : undefined, phone ? { back: ground ? <GroundsBack arrow onHome={onHome} /> : null } : undefined) : header}
+      <YouMenuMore.Provider value={<BuildingNames key={ground ?? ""} here={ground} />}>
+        {typeof header === "function" ? header(placeTitle, folded ? band : undefined, phone ? { back: ground ? <GroundsBack arrow onHome={onHome} /> : null } : undefined) : header}
+      </YouMenuMore.Provider>
       <OldAdminGone personKey={personKey} />
       {/* On a phone the launch strip stands on the grounds alone: in a room it stood over every page it had nothing to do with. */}
       <GardenFrame band={(folded && typeof header === "function") || (phone && ground !== null) ? undefined : band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
@@ -572,6 +584,9 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
           panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
           panelWidth={panelSize.width}
           onPanelWidthChange={panelSize.setWidth}
+          // A room reflows, so the panel's edge has a real way to go there; the map keeps the width its paintings need.
+          workMinPx={ground ? KIT_ROOM_MIN_PX : undefined}
+          onPanelPulled={guideOn && !dock ? () => moveGuideSeat("expanded") : undefined}
           panelFull={panelFull}
           barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
           // On a phone the field stands in the shut sheet, so the bar carries its own door: every page is two presses away.

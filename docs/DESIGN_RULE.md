@@ -188,6 +188,15 @@ and pay are exactly as they were.
   a door that leads to the vote or the round, shown only when the server says the reader is asked
   and has not answered. **Never on an answer:** a light on Yes, Consent or Accept leans the reader
   toward it. On a phone the door is a bar under the thumb; from `lg` up it sits beside the words.
+- **One exception: a value prepared for review (28 Nov 2026).** Where the guide has PREPARED a
+  value for a person to look over, the page takes the person to it and fireflies mark the prepared
+  value and the control that accepts it. Rye, on Sera's prefill of a pay figure: "with the UI
+  taking the person there and the firefly's flying around the pay amount and acceptance buttons on
+  the visible screen". The guide never presses the control: a person does. One place draws these
+  lights today, the pay control the valuation engine fills
+  (`client/src/components/valuation/RolePayWithEngine.tsx`), and only while a prepared figure and
+  its named source are there. Everywhere else the rule above stands: no light sits on Accept,
+  Consent or Yes.
 - **Two circles meet once, for a consent reached.** A `Vesica` on a decision the village made by
   consent and on a circle that consented, never on a vote still open or a majority count.
 - **Arrival order only.** What waits on a decider reads oldest first (`byArrival`,
