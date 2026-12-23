@@ -10,12 +10,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { checkOffer, lotMinimumMinor, needsValuation, offerValue, roleValueMinor, shortlistCheck, type CashPart, type GoodsPart, type OfferCheck, type RolePart } from "@shared/crowdpool";
 import { fixtureCampaign, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
-import type { CampaignRead, OfferDraft } from "./api";
+import { offerBody, type CampaignRead, type CrowdpoolRole, type OfferDraft } from "./api";
 import Builder from "./Builder";
 import { DOOR_SIZE } from "./Cofounder";
 import { moneyMinor } from "./format";
 import { MAKER_REF, addHolder, addPart, asContractOffer, chooseCategory as chooseCategoryOf, emptyDraft, newRolePart, rankLot, setSeatKind } from "./offerDraft";
 import { EUR, role } from "@shared/crowdpool/__fixtures__/campaign";
+import { OFFER_WORDS_MAX } from "@shared/crowdpoolRoutes";
 
 vi.mock("@/components/roleCard/ValueCallout", () => ({ default: () => <div data-testid="value-callout" /> }));
 vi.mock("wouter", () => ({
@@ -30,12 +31,12 @@ vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => nu
 afterEach(cleanup);
 
 let last: OfferDraft | null = null;
-function Harness({ read, start, serverCheck = null }: { read: CampaignRead; start?: OfferDraft; serverCheck?: OfferCheck | null }) {
+function Harness({ read, start, serverCheck = null, roles = FIXTURE_ROLES }: { read: CampaignRead; start?: OfferDraft; serverCheck?: OfferCheck | null; roles?: CrowdpoolRole[] }) {
   const [draft, setDraft] = useState<OfferDraft>(start ?? emptyDraft(read.settings));
   last = draft;
   // A fixed day, never the clock: the check refuses a payment date already past (v1.2.2), so the real date would make
   // these tests change answer as time goes by.
-  return <Builder read={read} roles={FIXTURE_ROLES} draft={draft} onChange={setDraft} saveState="idle" onRetrySave={() => undefined} onSend={() => undefined} sending={false} serverRefusals={[]} serverRoute={null} serverCheck={serverCheck} today={TODAY} />;
+  return <Builder read={read} roles={roles} draft={draft} onChange={setDraft} saveState="idle" onRetrySave={() => undefined} onSend={() => undefined} sending={false} serverRefusals={[]} serverRoute={null} serverCheck={serverCheck} today={TODAY} />;
 }
 
 const TODAY = "2026-12-12";
@@ -714,6 +715,136 @@ describe("walk 4: whole units in the builder (W29), and a role not chosen yet (W
     expect(q("[data-role-unchosen-note]")).toBeNull();
     expect(q('[data-summary-part-value="unchosen"]')).toBeNull();
     expect(document.body.textContent).not.toContain(W30);
+  });
+});
+
+describe("R55: a role with no listed pay asks its person for a figure", () => {
+  // As on the live village: no role's card lists pay; one lists it in another currency.
+  const UNPAID: CrowdpoolRole[] = FIXTURE_ROLES.map((r) => ({ ...r, band: r.roleId === "role-b" ? { amount: 2500, currency: "USD", per: "month" as const } : null }));
+  const figure = () => q("[data-role-figure] input") as HTMLInputElement;
+  const send = () => q("[data-send]") as HTMLButtonElement;
+  const roleOf = () => last!.parts.find((p) => p.kind === "role") as RolePart;
+  const HOLD = "Send opens once this is done: Write what you think your role is worth.";
+
+  it("a role alone reaches the lot's minimum at the person's figure, and Send opens (the live test's blocker)", () => {
+    render(<Harness read={read} roles={UNPAID} />);
+    chooseCategory(CAT_A);
+    addRole();
+    expect(send().disabled).toBe(true);
+    expect(q("[data-send-locked]")?.textContent).toBe(HOLD);
+    // The page asks for the figure; it never says a steward will settle it while the offer cannot be sent.
+    expect(q("[data-role-value]")).toBeNull();
+    expect(q("[data-unpriced]")).toBeNull();
+    fireEvent.change(figure(), { target: { value: "60000" } });
+    expect(roleOf().statedValueMinor).toBe(EUR(60_000));
+    expect(q("[data-role-value]")?.textContent).toBe(`Your figure counts ${moneyMinor(EUR(60_000), "EUR")} toward your place until a steward agrees the value.`);
+    expect(q("[data-total]")?.dataset.total).toBe(String(EUR(60_000)));
+    expect(q("[data-awaiting-valuation]")?.dataset.awaitingValuation).toBe("1");
+    expect(q(`[data-summary-part="${roleOf().id}"] [data-summary-awaiting]`)?.textContent).toBe("The value you gave, awaiting a steward's valuation");
+    expect(send().disabled).toBe(false);
+    expect((offerBody(last!).parts[0] as RolePart).statedValueMinor).toBe(EUR(60_000));
+  });
+
+  it("the field names the commitment and years the figure is for, and follows them as they change", () => {
+    render(<Harness read={read} roles={UNPAID} />);
+    chooseCategory(CAT_A);
+    addRole();
+    const label = () => (document.querySelector(`label[for="${figure().id}"]`) as HTMLElement).textContent;
+    expect(label()).toBe("What you think this role is worth, at 50% for 7 years (EUR)");
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "1" } });
+    expect(label()).toBe("What you think this role is worth, at 50% for 1 year (EUR)");
+    expect(document.getElementById(figure().getAttribute("aria-describedby")!)?.textContent).toContain("This role lists no pay in EUR yet");
+  });
+
+  it("short of the minimum, the next step is one that helps: more years add nothing to a figure", () => {
+    render(<Harness read={read} roles={UNPAID} />);
+    chooseCategory(CAT_A);
+    addRole("role-b");
+    fireEvent.change(figure(), { target: { value: "100" } });
+    const refusal = q('[data-refusal="VALUE_BELOW_MINIMUM"]') as HTMLElement;
+    expect(refusal.textContent).toContain("Add another part, or look again at what you think your role is worth.");
+    expect(refusal.textContent).not.toContain("Add years");
+  });
+
+  it("another role clears the figure, and a role with listed pay asks for none", () => {
+    render(<Harness read={read} roles={[...UNPAID.slice(0, 2), FIXTURE_ROLES[2]]} />);
+    chooseCategory(CAT_A);
+    addRole();
+    fireEvent.change(figure(), { target: { value: "60000" } });
+    fireEvent.change(q("[data-role-pick]") as HTMLSelectElement, { target: { value: "role-b" } });
+    expect([figure().value, roleOf().statedValueMinor]).toEqual(["", null]);
+    fireEvent.change(figure(), { target: { value: "70000" } });
+    fireEvent.change(q("[data-role-pick]") as HTMLSelectElement, { target: { value: "role-c" } });
+    expect(q("[data-role-figure]")).toBeNull();
+    expect(q("[data-role-value]")?.dataset.roleValue).toBe(String(roleValueMinor(roleOf(), "EUR")));
+  });
+
+  it("a role whose pay this reader may not see is never asked for a figure: the server knows its pay", () => {
+    render(<Harness read={read} roles={UNPAID} />);
+    chooseCategory(CAT_A);
+    addRole("role-d");
+    expect(q("[data-role-figure]")).toBeNull();
+    expect(q("[data-role-value]")?.dataset.roleValue).toBe("hidden");
+    expect(q("[data-send-locked]")?.textContent ?? "").not.toContain("what you think your role is worth");
+  });
+
+  it("a thing with no value yet holds Send too, by its name: a steward values down, never up (K18)", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    addRole();
+    expect(send().disabled).toBe(false);
+    fireEvent.click(q('[data-add-part="equipment"]') as HTMLElement);
+    expect(send().disabled).toBe(true);
+    expect(q("[data-send-locked]")?.textContent).toBe("Send opens once this is done: Write what you think this is worth: Equipment.");
+    fireEvent.change(q('[data-part-kind="equipment"] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "8000" } });
+    expect(send().disabled).toBe(false);
+  });
+});
+
+describe("the live test's form findings (17 Dec 2026)", () => {
+  const goodsOf = (kind: string) => last!.parts.find((p) => p.kind === kind) as GoodsPart;
+  const openPart = (kind: string) => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    fireEvent.click(q(`[data-add-part="${kind}"]`) as HTMLElement);
+    return q(`[data-part-kind="${kind}"]`) as HTMLElement;
+  };
+
+  it("L4: \"How many\" selects itself on focus, can be emptied and written again, and never keeps nothing", () => {
+    const count = openPart("equipment").querySelector('input[type="number"]') as HTMLInputElement;
+    const select = vi.spyOn(count, "select");
+    fireEvent.focus(count);
+    expect(select).toHaveBeenCalled();
+    fireEvent.change(count, { target: { value: "" } });
+    expect([count.value, goodsOf("equipment").quantity]).toEqual(["", 1]);
+    fireEvent.change(count, { target: { value: "3" } });
+    expect([count.value, goodsOf("equipment").quantity]).toEqual(["3", 3]);
+    fireEvent.change(count, { target: { value: "" } });
+    fireEvent.blur(count);
+    expect([count.value, goodsOf("equipment").quantity]).toEqual(["3", 3]);
+  });
+
+  it("L5: know-how and connections ask what they are, never how many or whether they are lent", () => {
+    for (const [kind, label] of [["knowledge", "What you know"], ["connections", "Who you can connect the village with"]] as const) {
+      const block = openPart(kind);
+      expect(block.querySelector('input[type="number"]')).toBeNull();
+      expect(block.querySelector('input[type="radio"]')).toBeNull();
+      const words = screen.getByLabelText(label) as HTMLInputElement;
+      fireEvent.change(words, { target: { value: "permaculture design" } });
+      expect(goodsOf(kind)).toMatchObject({ unit: "permaculture design", quantity: 1, mode: "give" });
+      const line = q(`[data-summary-part="${goodsOf(kind).id}"]`)?.textContent ?? "";
+      expect(line).toContain(": permaculture design");
+      expect(line).not.toMatch(/1 permaculture|given|lent/);
+      cleanup();
+    }
+  });
+
+  it("L3: the words field holds exactly what the server keeps, so nothing is cut after it is read", () => {
+    for (const kind of ["equipment", "knowledge"]) {
+      const words = openPart(kind).querySelector(`#${CSS.escape((q(`[data-part-kind="${kind}"] label[for$="-unit"]`) as HTMLLabelElement).htmlFor)}`) as HTMLInputElement;
+      expect(words.maxLength).toBe(OFFER_WORDS_MAX);
+      cleanup();
+    }
   });
 });
 

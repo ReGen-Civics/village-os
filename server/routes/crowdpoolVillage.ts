@@ -92,7 +92,7 @@ import {
 } from "../../shared/crowdpool";
 import { emailKeyOf } from "../../shared/comms/address";
 import { ipBucket } from "../../shared/openProposals";
-import { PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
+import { OFFER_WORDS_MAX, PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 import type { Capability } from "../../shared/capabilities";
 import type { ModuleLifecycle } from "../../shared/modules";
 import { todayIn } from "../../shared/canvasSeason";
@@ -331,8 +331,12 @@ export async function readOfferBody(raw: unknown, maker: Maker, cards: Crowdpool
       if (typeof q.holderRef !== "string" || !REF.test(q.holderRef)) return bad(`parts.${q.id}.holderRef`);
       const pct = q.commitmentPct;
       if (!(typeof pct === "number" && Number.isInteger(pct) && pct >= 0 && pct <= 100)) return bad(`parts.${q.id}.commitmentPct`);
+      // R55: the figure the person proposes for a role its card does not price. Blank or 0 is none; the contract reads it
+      // only where the band copied off the card below prices nothing.
+      const figure = whole(q.statedValueMinor ?? 0);
+      if (figure === null) return bad(`parts.${q.id}.statedValueMinor`);
       roleIds.add(q.roleId);
-      parts.push({ ...base, kind: "role", roleId: q.roleId, holderRef: q.holderRef, commitmentPct: pct, band: null, commitmentMin: null });
+      parts.push({ ...base, kind: "role", roleId: q.roleId, holderRef: q.holderRef, commitmentPct: pct, band: null, commitmentMin: null, ...(figure > 0 ? { statedValueMinor: figure } : {}) });
     } else if (q.kind === "cash") {
       const amount = whole(q.amountMinor);
       if (amount === null) return bad(`parts.${q.id}.amountMinor`);
@@ -351,7 +355,7 @@ export async function readOfferBody(raw: unknown, maker: Maker, cards: Crowdpool
       if (!(GOODS_MODES as readonly string[]).includes(q.mode)) return bad(`parts.${q.id}.mode`);
       const quantity = twoPlaces(q.quantity, 0, 1e11);
       const stated = whole(q.statedValueMinor);
-      const unit = text(q.unit, 40);
+      const unit = text(q.unit, OFFER_WORDS_MAX);
       if (quantity === null) return bad(`parts.${q.id}.quantity`);
       if (stated === null) return bad(`parts.${q.id}.statedValueMinor`);
       if (unit === false) return bad(`parts.${q.id}.unit`);

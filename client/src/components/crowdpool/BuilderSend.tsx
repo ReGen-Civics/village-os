@@ -14,11 +14,17 @@ import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
 import { moneyMinor, moneyNeeded, villageDay, zonePlace } from "./format";
 import OfferSummary, { NameField } from "./OfferSummary";
-import { MAKER_REF, cashIsZero, categoryChosen, roleUnchosen } from "./offerDraft";
-import { refusalWords, routeWordsFor, type RefusalFacts } from "./words";
+import { MAKER_REF, cashIsZero, categoryChosen, figureMissing, roleByFigure, roleUnchosen } from "./offerDraft";
+import { partKindWord, refusalWords, routeWordsFor, type RefusalFacts } from "./words";
 import type { BuilderProps } from "./Builder";
 
-export function refusalFacts(check: OfferCheck, read: CampaignRead, roleMin: number | null): RefusalFacts {
+/** R55: whether the offer has roles and each stands at its person's own figure. */
+export function everyRoleByFigure(draft: OfferDraft, read: CampaignRead, hiddenRoleIds: readonly string[] = []): boolean {
+  const roles = draft.parts.filter((p) => p.kind === "role");
+  return roles.length > 0 && roles.every((p) => roleByFigure(p, read.settings, hiddenRoleIds));
+}
+
+export function refusalFacts(check: OfferCheck, read: CampaignRead, roleMin: number | null, rolesByFigure = false): RefusalFacts {
   const cur = read.settings.currency;
   return {
     mode: read.settings.mode,
@@ -29,6 +35,7 @@ export function refusalFacts(check: OfferCheck, read: CampaignRead, roleMin: num
     maxYears: read.settings.maxYears,
     minRoleYears: read.settings.minRoleYears,
     roleMin,
+    rolesByFigure,
   };
 }
 
@@ -81,8 +88,11 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
   const unchosenIds = new Set(draft.parts.filter(roleUnchosen).map((p) => p.id));
   const awaitingIds = needsValuation(draft, s, read.table).filter((id) => !unchosenIds.has(id));
   const noFigure = new Set(check.unpriced.map((u) => u.partId));
-  const waitingOnStewards = awaitingIds.filter((id) => noFigure.has(id)).length;
-  const statedAwaiting = awaitingIds.length - waitingOnStewards;
+  // R55: a part whose figure the person has still to put asks them for it, and waits on no steward yet. With a hidden
+  // band the page shows no figure at all, so nothing here is asked (`hideFigures`; the role block asks where it can).
+  const askedIds = new Set(hideFigures ? [] : draft.parts.filter((p) => figureMissing(p, s, [])).map((p) => p.id));
+  const waitingOnStewards = awaitingIds.filter((id) => noFigure.has(id) && !askedIds.has(id)).length;
+  const statedAwaiting = awaitingIds.filter((id) => !noFigure.has(id) && !askedIds.has(id)).length;
   const sub = (parts: OfferPart[]) => offerValue({ parts }, s, read.table).valueMinor;
   // Each member's share, the contract's own (`subtotalsByHolder`, v1.2.5): the stated value, and of it what still
   // awaits a steward's valuation (K19). The person's own page may show the stated figure; public pages never do.
@@ -217,7 +227,7 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
         <ul className="mt-4 grid gap-2" data-refusals="">
           {refusals.map((r) => {
             const part = r.partId ? draft.parts.find((p) => p.id === r.partId) : undefined;
-            const w = refusalWords(r.code, refusalFacts(check, read, part && part.kind === "role" ? part.commitmentMin : null));
+            const w = refusalWords(r.code, refusalFacts(check, read, part && part.kind === "role" ? part.commitmentMin : null, everyRoleByFigure(draft, read)));
             return (
               <li key={`${r.code}:${r.partId ?? ""}`} className={QUIET} data-refusal={r.code}>
                 <p className="text-foreground">{i18n._(w.says)}</p>
@@ -245,7 +255,9 @@ export function SendSection({ props, check, unreadableAmounts = false }: { props
   // K44 a: and cash of 0, which the contract takes today and counts as 0 (ENGINE refuses it too, by a code to come).
   const unchosenRole = draft.parts.some(roleUnchosen);
   const zeroCash = draft.parts.some(cashIsZero);
-  const held = unreadableAmounts || unchosenRole || zeroCash;
+  // R55: and a part the person has put no figure on yet, a role its card does not price or a thing (K18: valued down, never up).
+  const noFigure = draft.parts.find((p) => figureMissing(p, s, hiddenRoleIds)) ?? null;
+  const held = unreadableAmounts || unchosenRole || zeroCash || noFigure !== null;
   const lockedBy = !categoryChosen(draft.place)
     ? t({ message: "Choose a lot category to begin.", context: "crowdpool builder: no category yet" })
     : unreadableAmounts
@@ -254,6 +266,10 @@ export function SendSection({ props, check, unreadableAmounts = false }: { props
         ? t({ message: "Write an amount above 0, or remove cash.", context: "crowdpool builder: Send waits while cash is 0, K44 a" })
         : unchosenRole
         ? t({ message: "Choose which role you will take.", context: "crowdpool builder: Send waits for a role to be chosen, walk W12" })
+        : noFigure !== null
+        ? noFigure.kind === "role"
+          ? t({ message: "Write what you think your role is worth.", context: "crowdpool builder: Send waits for a figure on a role with no listed pay, R55" })
+          : t({ message: `Write what you think this is worth: ${partKindWord(i18n, noFigure.kind)}.`, context: "crowdpool builder: Send waits for a figure on a thing or a skill, by its kind" })
         : first
           ? i18n._(refusalWords(first.code, refusalFacts(check, read, null)).says)
           : null;
@@ -300,7 +316,7 @@ export function SendSection({ props, check, unreadableAmounts = false }: { props
         {serverRefusals.length > 0 && (
           <ul className="grid gap-2" role="alert" data-server-refusals="">
             {serverRefusals.map((code) => {
-              const w = refusalWords(code, refusalFacts(check, read, null));
+              const w = refusalWords(code, refusalFacts(check, read, null, everyRoleByFigure(draft, read, hiddenRoleIds)));
               return (
                 <li key={code} className={QUIET}>
                   <p className="text-foreground">{i18n._(w.says)}</p>

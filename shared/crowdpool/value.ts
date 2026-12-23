@@ -5,7 +5,8 @@
  *   1. a steward's agreed value, when one is written (it wins for every kind, cash aside);
  *   2. the kind's own basis (`VALUE_BASIS`, model.ts): cash at face; a role from its card's band at the offered
  *      commitment over the offered years (R3, "setting the pay for roles");
- *   3. for an appraised kind, the offerer's stated value until a steward agrees one.
+ *   3. for an appraised kind, and for a role its card does not price (R55), the offerer's stated value until a steward
+ *      agrees one.
  * village equity a holder already has counts toward the offer's MINIMUM only (R25; `heldMinor`), never toward its value in a
  * tally: it is standing the person brings, and the campaign's totals count what is newly pooled.
  * A part that cannot be priced values at null and carries a reason. Totals count it as 0 and list it, so a
@@ -14,7 +15,8 @@
  * A ROLE'S VALUE reuses the role system's own arithmetic, never a second copy: `ceilingAt` (the band at a
  * commitment, shared/commitmentRange.ts) per period, times the periods in a year, times the years. A band in
  * another currency than the campaign's is not converted here (II.27 flags an unconvertible currency and never
- * blocks): it waits for a steward's agreed value.
+ * blocks): the person proposes a figure for the role, as for a card with no price at all (R55, v1.2.15), and it waits
+ * for a steward's agreed value. With no figure either, the role is unpriced.
  *
  * Pure: no clock, no database.
  */
@@ -81,17 +83,30 @@ export function partValueCapMinor(settings: ValueSettings): number {
   return Math.max(formula, raised);
 }
 
-/** What the contract itself computes for a part, before any steward's figure: a role's band value, goods' stated value. */
+/**
+ * R55: whether a role is worth what its person proposes, because its card's band cannot price it: no band, a band that
+ * comes to nothing at this commitment, or a band in another currency than the campaign's. False once the band prices it.
+ */
+export function roleTakesFigure(part: Pick<RolePart, "band" | "commitmentPct" | "years">, settings: Pick<CampaignSettings, "currency">): boolean {
+  return roleValueMinor(part, settings.currency) === null;
+}
+
+/**
+ * What the contract itself computes for a part, before any steward's figure: a role's band value, or the person's own
+ * figure where no band prices it (R55); goods' stated value.
+ */
 function computedValue(part: OfferPart, settings: Pick<CampaignSettings, "currency">): PartValue {
   switch (part.kind) {
     case "cash":
       return isWhole(part.amountMinor) ? { valueMinor: part.amountMinor, agreed: true } : { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
     case "role": {
-      if (part.band && settings.currency && part.band.currency.toUpperCase() !== settings.currency.toUpperCase()) {
-        return { valueMinor: null, agreed: false, reason: "ROLE_OTHER_CURRENCY" };
-      }
       const v = roleValueMinor(part, settings.currency);
-      return v === null ? { valueMinor: null, agreed: false, reason: "ROLE_UNPRICED" } : { valueMinor: v, agreed: true };
+      if (v !== null) return { valueMinor: v, agreed: true };
+      const figure = part.statedValueMinor ?? 0;
+      if (!isWhole(figure)) return { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
+      if (figure > 0) return { valueMinor: figure, agreed: false };
+      const otherCurrency = part.band && settings.currency && part.band.currency.toUpperCase() !== settings.currency.toUpperCase();
+      return { valueMinor: null, agreed: false, reason: otherCurrency ? "ROLE_OTHER_CURRENCY" : "ROLE_UNPRICED" };
     }
     default:
       return isWhole(part.statedValueMinor) ? { valueMinor: part.statedValueMinor, agreed: false } : { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
@@ -120,16 +135,17 @@ export function largestPlaceMinimumMinor(settings: Pick<CampaignSettings, "mode"
 export interface ValueCeiling {
   /** The most a steward may agree for this part, in the campaign's minor units. Null: nothing may be agreed. */
   ceilingMinor: number | null;
-  /** Whether an agreed value also needs a second key from another holder: only where the person stated none. */
+  /** Whether an agreed value also needs a second key from another holder: only for a role with no price and no figure. */
   needsSecondKey: boolean;
 }
 
 /**
  * K18, stewards value down, never up. The one function every surface asks before a steward's figure is written or
  * counted. The ceiling is what the person stated for the part: a role's band at their commitment over their years,
- * goods' or help's stated value. To go higher, the person edits their own offer. Where they stated none (a role
- * band in another currency, S10, or a card with no price), the ceiling is the campaign's largest place minimum and
- * the figure needs a second key. Cash is never agreed, and goods with no valid stated value are a bad part.
+ * goods' or help's stated value, or their own figure for a role its card does not price (R55). To go higher, the
+ * person edits their own offer. Where a role has neither (a band in another currency, S10, or a card with no price,
+ * and no figure proposed), the ceiling is the campaign's largest place minimum and the figure needs a second key.
+ * Cash is never agreed, and goods with no valid stated value are a bad part.
  */
 export function agreedValueCeiling(part: OfferPart, settings: ValueSettings): ValueCeiling {
   if (part.kind === "cash") return { ceilingMinor: null, needsSecondKey: false };
@@ -191,7 +207,7 @@ export interface OfferValue {
   deliveredCashMinor: number;
   /** Parts that could not be priced, with the reason. */
   unpriced: Array<{ partId: string; reason: UnpricedReason }>;
-  /** Appraised parts still at the offerer's own figure. */
+  /** Parts still at the offerer's own figure: appraised ones, and a role its card does not price (R55). */
   unagreed: string[];
   /** Add-ons still waiting for a steward's answer, or declined: counted toward nothing. */
   setAside: string[];
@@ -363,9 +379,8 @@ export function effectiveTargets(settings: Pick<CampaignSettings, "mode" | "valu
 const AWAITS_VALUATION: readonly UnpricedReason[] = ["ROLE_UNPRICED", "ROLE_OTHER_CURRENCY", "NEEDS_SECOND_KEY", "ABOVE_CEILING"];
 
 /**
- * K19: the parts of an offer still awaiting a steward's valuation, in the offer's order: goods and help at the
- * person's own stated figure, and a role the contract cannot price (a band in another currency, a card with no
- * price). Shortlisting refuses while any remain; the member page shows each as "awaiting valuation".
+ * K19: the parts of an offer still awaiting a steward's valuation, in the offer's order: goods, help and a role at the
+ * person's own stated figure (R55), and a role with no price and no figure. Shortlisting refuses while any remain; the member page shows each as "awaiting valuation".
  */
 export function needsValuation(offer: Pick<Offer, "parts" | "heldUnits">, settings: ValueSettings, table: ValueTable): string[] {
   const v = offerValue(offer, settings, table);

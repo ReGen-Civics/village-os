@@ -392,6 +392,21 @@ describe("walk 3, fix wave 5: the lot, the offer, the figures and the time, as a
     ]);
   });
 
+  it("v1.2.15: know-how and connections read as the person wrote them, with no count and no \"given\", in both languages; a role at its person's figure shows it (R55)", () => {
+    const parts = [
+      { id: "r1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 7, band: null, commitmentMin: null, statedValueMinor: 10_000_000 },
+      { id: "k1", kind: "knowledge", mode: "give", quantity: 1, unit: "permaculture design", statedValueMinor: 200_000, years: 1 },
+      { id: "n1", kind: "connections", mode: "give", quantity: 1, unit: "a seed bank", statedValueMinor: 50_000, years: 1 },
+      { id: "g1", kind: "equipment", mode: "lend", quantity: 2, unit: "small tractors", statedValueMinor: 1_800_000, years: 1 },
+    ] as OfferPart[];
+    const bring = letterPartsOf(parts, { ...defaultCampaignSettings(), mode: "seats", currency: "USD", valuePerSeatMinor: 10_000_000 }, emptyValueTable(), () => "Garden lead");
+    const letter = (lang: "en" | "es") => crowdpoolLetter(base({ ...ACCEPTED, parts: bring }, { lang })).text;
+    expect(letter("en")).toContain("- Garden lead, 50% for 7 years: $100,000\n- permaculture design: $2,000\n- a seed bank: $500\n- 2 small tractors, lent: $18,000");
+    expect(letter("es")).toContain("\n- permaculture design: ");
+    expect(letter("es")).not.toMatch(/permaculture design, (donado|prestado)/);
+    expect(letter("es")).toContain("small tractors, prestado");
+  });
+
   it("W28: with no line of the village's own, a Spanish letter's co-founder line is Spanish, and the English is the page's line word for word", () => {
     expect(CROWDPOOL_DISCLAIMER_DEFAULT.en).toBe(
       "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.",
