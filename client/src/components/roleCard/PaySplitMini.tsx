@@ -12,6 +12,8 @@
  * The shares are the ones the opened card's "How compensation works" piece shows (`cardPay`: the card's own shape,
  * else the village's default), with the village's own token names (frontWords.ts `payMixParts`). Each part keeps one
  * colour wherever it is drawn: cash the real-money green, the contribution token gold, credits the sheet's accent.
+ * By day the token takes the day's own gold (`dash-token`, 22 Dec 2026): `dash-gold` is the teal accent there, which
+ * read as one colour with the cash green.
  * The bar is decoration; the legend carries the words a screen reader hears.
  */
 import { useLingui } from "@lingui/react/macro";
@@ -21,7 +23,7 @@ import type { PayShare } from "@shared/roleCardSections";
 import { noMixWords, payMixParts, type FrontPay, type MixPart } from "./frontWords";
 
 /** Each part's colour, as a class; a share the card names in its own words takes the next in turn. */
-const PART_FILL: Record<Exclude<MixPart["part"], "named">, string> = { cash: "bg-dash-cash", equity: "bg-dash-gold", credits: "bg-notice" };
+const PART_FILL: Record<Exclude<MixPart["part"], "named">, string> = { cash: "bg-dash-cash", equity: "bg-dash-token", credits: "bg-notice" };
 const NAMED_FILLS = ["bg-dash-cash", "bg-dash-gold", "bg-notice", "bg-muted-foreground"];
 
 export function fillOf(p: MixPart, i: number): string {
