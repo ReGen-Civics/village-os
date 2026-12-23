@@ -114,9 +114,9 @@ function PayRouteForm({ data, reload }: { data: MyMoonData; reload: () => Promis
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className={LABEL}>{MW.myMoon.routeChoice}</legend>
         {data.routeChoices.map((c) => (
-          <label key={c.route} className="flex min-h-11 items-center gap-2 text-sm text-foreground">
-            <input type="radio" name="pay-route" value={c.route} checked={form.route === c.route} onChange={(e) => isPayRoute(e.target.value) && set({ route: e.target.value })} className="shrink-0" />
-            <span>{c.words}</span>
+          <label key={c.route} className="flex min-h-11 flex-wrap content-center items-start gap-2 text-sm text-foreground">
+            <input type="radio" name="pay-route" value={c.route} checked={form.route === c.route} onChange={(e) => isPayRoute(e.target.value) && set({ route: e.target.value })} className="mt-1 shrink-0" />
+            <span className="min-w-0 flex-1">{c.words}</span>
           </label>
         ))}
       </fieldset>

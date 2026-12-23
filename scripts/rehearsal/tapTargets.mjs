@@ -62,9 +62,10 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
         if (reached(top) !== el) return { drawn, width: 0, height: 0, by: top };
         const arm = (dx, dy) => {
           let d = 0;
-          // Half pixels out to the edge, then tenths, so a box of exactly 44px does not lose its last half on each side.
           for (const step of [0.5, 0.1]) while (d < MIN && at(x + dx * (d + step), y + dy * (d + step)) === el) d += step;
-          return d;
+          // The browser rounds a touch to half a pixel at this scale, which adds 0.4px at each end: boxes of 43 and 44px
+          // read 43.8 and 44.8, wherever they stood (measured 23 Dec 2026).
+          return Math.max(0, d - 0.4);
         };
         const [left, right, up, down] = [arm(-1, 0), arm(1, 0), arm(0, -1), arm(0, 1)];
         const over = new Set();
@@ -99,13 +100,13 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
         el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
         await frames();
         let m = measure(el);
-        const short = () => m.width < MIN - 0.75 || m.height < MIN - 0.75;
+        const short = () => m.width < MIN - 0.5 || m.height < MIN - 0.5;
         // A card that has just come into view is still growing to its size (`.m-germ`): ask again once it has settled.
         if (short()) {
           await pause(700);
           m = measure(el);
         }
-        const lacks = ["width", "height"].filter((side) => m[side] < MIN - 0.75).map((side) => `${Math.round(m[side])}px of ${side}`);
+        const lacks = ["width", "height"].filter((side) => m[side] < MIN - 0.5).map((side) => `${Math.round(m[side])}px of ${side}`);
         const finger = m.by === undefined ? `only ${lacks.join(" and ")}` : `nothing: it lies under ${m.by ? name(m.by) : "the edge of the screen"}`;
         if (short()) small.push({ what: name(el), drawn: `${Math.round(m.drawn.width)}x${Math.round(m.drawn.height)}`, finger });
         else for (const o of m.over) overlaps.push({ what: name(el), over: name(o) });
@@ -138,6 +139,7 @@ const RULER_PAGE = `<!doctype html><meta name="viewport" content="width=device-w
 <div><button class="grown">upper</button></div><div style="height:4px"></div><div><button class="grown">lower</button></div><div class="gap"></div>
 <select style="height:35px;width:130px"><option>choice</option></select><div class="gap"></div>
 <button style="height:44px">tall enough</button><div class="gap"></div>
+<button style="height:43px">one short</button><div class="gap"></div>
 <details><summary style="height:44px">a closed panel</summary><button>shut away</button></details><div class="gap"></div>`;
 
 export async function checkTheRuler(browser, phone) {
@@ -148,8 +150,8 @@ export async function checkTheRuler(browser, phone) {
     const { measured, small } = await measureTapTargets(page);
     const found = small.map((t) => t.what.replace(/^\w+ "|"$/g, ""));
     // "upper" has a 44px box of its own, and "lower" lies over the foot of it.
-    const want = ["bare", "clipped", "bare radio", "alone in a list", "upper", "choice"];
-    if (JSON.stringify(found) !== JSON.stringify(want) || measured !== 12) {
+    const want = ["bare", "clipped", "bare radio", "alone in a list", "upper", "choice", "one short"];
+    if (JSON.stringify(found) !== JSON.stringify(want) || measured !== 13) {
       throw new Error(`the tap target ruler is wrong: of ${measured} controls it calls ${JSON.stringify(found)} small, and should call ${JSON.stringify(want)}`);
     }
   } finally {
