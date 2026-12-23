@@ -31,6 +31,14 @@ describe("the names the shell's script uses", () => {
     expect(shell).toContain(`localStorage.getItem("${SIGN_IN_STORE_KEY}")`);
   });
 
+  it("does not carry the name of the entrance's own section, which our tools find the entrance by", () => {
+    // scripts/browser-smoke.mjs and scripts/applicant-journey.mjs: "[data-entrance] form" means the entrance is drawn.
+    document.documentElement.setAttribute(ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE);
+    document.body.innerHTML = "<main><form></form></main>";
+    expect(document.querySelector("[data-entrance] form")).toBeNull();
+    document.body.innerHTML = "";
+  });
+
   it("reads the attributes the server writes, and leaves the read where the client takes it", () => {
     expect(shell).toContain(`getAttribute("${ENTRANCE_HINT_ATTR}") !== "${ENTRANCE_HINT_OUTSIDE}"`);
     expect(shell).toContain(`getAttribute("${ENTRANCE_POSTER_ATTR}")`);

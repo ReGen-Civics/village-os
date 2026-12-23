@@ -189,7 +189,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   };
   const shellHint = (html: string, req: Request): string => {
     try {
-      return withEntranceHint(html, { required: deps.boolVar("entrance.required"), path: req.path, hasEntry: !!cookieValue(req) || !!cookieValue(req, EVENT_PASS_COOKIE), poster: deps.stringVar("entrance.background_video").trim() ? deps.stringVar("entrance.background_poster") : "" });
+      return withEntranceHint(html, { required: deps.boolVar("entrance.required"), path: req.path, hasEntry: !!cookieValue(req) || !!cookieValue(req, EVENT_PASS_COOKIE) || carriesPass(req, deps.passToken()), poster: deps.stringVar("entrance.background_video").trim() ? deps.stringVar("entrance.background_poster") : "" });
     } catch {
       // Dials not loaded yet: the page goes out as it always did.
       return html;

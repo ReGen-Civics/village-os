@@ -233,6 +233,18 @@ describe("a page that leads nowhere until its visitor acts", () => {
     });
   }
 
+  // Named, and not only in the loop above: the loop reads the list, so it would not miss a name that left it.
+  it("lets go for a screen reader's press, which can reach the page as a click and nothing else", () => {
+    const w = fakeWindow("complete");
+    const t = touchWindow();
+    quietUntilTouched(t.win);
+    const task = vi.fn();
+    afterFirstView(task, w.win);
+    t.fire("click");
+    w.idleCalls[0].cb();
+    expect(task).toHaveBeenCalledTimes(1);
+  });
+
   it("does not hold the page's own later pieces", () => {
     const w = fakeWindow("complete");
     quietUntilTouched(touchWindow().win);

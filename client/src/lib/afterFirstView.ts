@@ -65,8 +65,11 @@ export function holdFirstView(win: Pick<Window, "setTimeout"> = window): () => v
  * they were some ninety files and a quarter of a megabyte on a first visit, most of them a phone's. On such a page
  * the extras wait for the visitor's first touch, key, focus or scroll, and then arrive one per idle moment as
  * always. The page's own later pieces do not wait (`afterFirstDraw`). Answers the release, for a page that leaves.
+ *
+ * `click` is in the list for a screen reader: its press can reach the page as a click alone, with no pointer, key or
+ * focus before it (VoiceOver pressing a button in Safari).
  */
-export const TOUCH_EVENTS = ["pointerdown", "keydown", "touchstart", "focusin", "wheel", "scroll"] as const;
+export const TOUCH_EVENTS = ["pointerdown", "keydown", "touchstart", "focusin", "click", "wheel", "scroll"] as const;
 let quiet = 0;
 const onTouched: Array<() => void> = [];
 
