@@ -10,7 +10,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 
 vi.mock("./useLanterns", () => ({ useLanterns: () => ({ phase: "ready", decisions: 0, byPlace: {}, firstAt: {}, bySource: {}, split: true }) }));
 
-import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
+import AdminGardenShell, { PHONE, type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { ADMIN_TABS } from "@shared/adminTabs";
 import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
@@ -24,7 +24,8 @@ const props = (over: Partial<AdminGardenShellProps> = {}): AdminGardenShellProps
 beforeEach(() => {
   localStorage.clear();
   forgetPageCopy();
-  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
+  // A wide screen: it says yes to every question but the phone's, which would make it both at once.
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q !== PHONE, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
   window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
 });
 afterEach(() => {
@@ -79,20 +80,22 @@ describe("the kit's page in the garden", () => {
     expect(document.querySelector('section[data-garden-place="store"] nav')).toBeTruthy();
   });
 
-  it("on a phone keeps the place's name for a screen reader only when the header already names the place", () => {
-    const header = (title: unknown) => <div data-testid="header">{title ? "named" : "unnamed"}</div>;
-    // With its own views, the Store is named in the header ("The Store"), so its own name gives way on a phone.
-    render(<AdminGardenShell {...props({ tab: "ledger", header, onOpenView: vi.fn() })} />);
-    expect(screen.getByTestId("header").textContent).toBe("named");
-    const name = document.querySelector("[data-garden-place-name]")!;
-    expect(name.className).toContain("max-md:sr-only");
-    // It stays in the page for a screen reader: hidden by class, never removed.
-    expect(name.querySelector("h2")?.textContent).toBeTruthy();
-    // CONTROL: where the header names no place, the place's own name shows on a phone too.
-    cleanup();
-    render(<AdminGardenShell {...props({ tab: "ledger", header })} />);
+  it("the header names every place, so on a phone the place's own name is kept for a screen reader alone", () => {
+    const header = (title: { place?: string } | null) => <div data-testid="header">{title?.place ?? "unnamed"}</div>;
+    // With views of its own, and without them.
+    for (const over of [{ onOpenView: vi.fn() }, {}]) {
+      render(<AdminGardenShell {...props({ tab: "ledger", header, ...over })} />);
+      expect(screen.getByTestId("header").textContent).toBe("The Store");
+      const name = document.querySelector("[data-garden-place-name]")!;
+      expect(name.className).toContain("max-md:sr-only");
+      // It stays in the page for a screen reader: hidden by class, never removed.
+      expect(name.querySelector("h2")?.textContent).toBeTruthy();
+      cleanup();
+    }
+    // CONTROL: the grounds are no place, so the header is given no place's name there and none is drawn.
+    render(<AdminGardenShell {...props({ header })} />);
     expect(screen.getByTestId("header").textContent).toBe("unnamed");
-    expect(document.querySelector("[data-garden-place-name]")!.className).not.toContain("sr-only");
+    expect(document.querySelector("[data-garden-place-name]")).toBeNull();
   });
 
   it("without Find handed in, the garden is drawn as before, with the guide in the frame's own slot", () => {

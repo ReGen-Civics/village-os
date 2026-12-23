@@ -18,7 +18,7 @@ vi.mock("./placeKit", async (load) => {
   return { ...real, lazyPart: () => Part, usePlaceParts: (p: string | null) => (railed.on && p ? { Rail } : null) };
 });
 
-import AdminGardenShell from "./AdminGardenShell";
+import AdminGardenShell, { PHONE } from "./AdminGardenShell";
 import MemberGarden from "./MemberGarden";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { ADMIN_TABS } from "@shared/adminTabs";
@@ -48,7 +48,8 @@ function expectTheWayBack(section: Element, place: string) {
 beforeEach(() => {
   localStorage.clear();
   forgetPageCopy();
-  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
+  // A wide screen: it says yes to every question but the phone's, which would make it both at once.
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q !== PHONE, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
   window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
 });
 afterEach(() => {
@@ -76,6 +77,27 @@ describe("the way back to the grounds", () => {
     expect(container.querySelectorAll("[data-garden-home-door]").length, place).toBe(1);
     expect(row!.compareDocumentPosition(section!) & Node.DOCUMENT_POSITION_FOLLOWING, place).toBeTruthy();
     fireEvent.click(row!.querySelector("[data-garden-home-door]")!);
+    expect(onHome).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(GARDEN_PLACE_KEYS.map((p) => [p]))("%s on a phone has it once, first in the header, and it goes home", (place) => {
+    window.matchMedia = ((q: string) => ({ matches: q === PHONE, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    const how = opening(place);
+    const onHome = vi.fn();
+    const { container } = render(
+      <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={how.tab ?? null} view={how.view ?? null}
+        onOpenTab={vi.fn()} onOpenView={vi.fn()} token="tok" onHome={onHome} header={(_room, _inline, phone) => <header>{phone?.back}</header>} pagesClass="admin-root sheet-night">
+        <main>the old page</main>
+      </AdminGardenShell>,
+    );
+    const doors = container.querySelectorAll("[data-garden-home-door]");
+    expect(doors.length, place).toBe(1);
+    expect(doors[0].closest("header"), place).not.toBeNull();
+    expect(doors[0].className, place).toBe(GROUNDS_BACK);
+    expect(doors[0].getAttribute("aria-label"), place).toBe("Back to the grounds");
+    // The place spends no row of its own on it.
+    expect(container.querySelector("[data-garden-back-row]"), place).toBeNull();
+    fireEvent.click(doors[0]);
     expect(onHome).toHaveBeenCalledTimes(1);
   });
 

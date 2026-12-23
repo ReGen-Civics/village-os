@@ -38,6 +38,7 @@ import { useFirstEvening } from "./useFirstEvening";
 import { BuildingNames } from "./BuildingNames";
 import { YouMenuMore } from "@/components/admin/AdminHeader";
 import { gardenNeeds } from "./needs";
+import { RoomCatch } from "./gardenRead";
 import { publishNeedsBrief, type NeedsBrief } from "./needsBrief";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
 import type { InboxSource } from "@shared/reviewInboxSources";
@@ -360,6 +361,8 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
   // ON A PHONE a place's rows are one line that scrolls sideways (gardenMount.css, "a place's rows on a phone"): the open page
   // is brought into view in its line, so the row says where you are without a swipe.
   const navHere = `${ground ?? ""}|${tab ?? ""}|${openView?.view ?? ""}`;
+  // The whole address, for the catch round a room: another card, or another page beside Admin, is another thing to draw.
+  const openNow = `${navHere}|${typeof window === "undefined" ? "" : window.location.search}`;
   // "More rooms" is a button in the row's one line; its rooms open UNDER the line, outside its sideways scroll, so they
   // are never clipped and never open sideways (the kit's rooms row does the same, KitRooms.tsx). A new page closes it.
   const [moreOpen, setMoreOpen] = useState(false);
@@ -404,6 +407,8 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
       window.clearTimeout(later);
     };
   }, [navHere, phone, parts]);
+  /** What stands beside the work here, by its own name ("Find", "Needs you"): the button it folds behind on a phone. */
+  const railName = ground && PLACE_META[ground]?.rail ? words(PLACE_META[ground]!.rail!) : undefined;
   // THE WAY BACK holds the top-left corner of every place (the lead, 1 Dec 2026): one row above the place, outside the
   // rail and the work, so a place's rail (the Store's, which a phone draws under the work) can never move it. It is the
   // place's first stop for the keyboard.
@@ -547,13 +552,15 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
             {openView && View ? (
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
+                <RoomCatch name={viewLabel} of={openNow}>
                 <Suspense fallback={<p role="status" className="text-sm text-muted-foreground"><Trans context="admin garden, a place's page is on its way">Opening {viewLabel}.</Trans></p>}>
                   <View view={openView.view} params={openView.params} token={token} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(openView.place, v, p)} />
                 </Suspense>
+                </RoomCatch>
               </div>
             ) : (
               <div className={`${pagesClass} rounded-2xl`} data-garden-pages="">
-                {children}
+                <RoomCatch name={rows.find((r) => r.key === tab)?.label ?? placeName} of={openNow}>{children}</RoomCatch>
               </div>
             )}
           </section>
@@ -591,10 +598,10 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
           barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
           // On a phone the field stands in the shut sheet, so the bar carries its own door: every page is two presses away.
           barBeside={<FindDoor className="kit-bar"><Trans context="admin garden, the phone's door to the list of every page">All pages</Trans></FindDoor>}
-          railName={ground && PLACE_META[ground]?.rail ? words(PLACE_META[ground]!.rail!) : undefined}
+          railName={railName}
           railOf={navHere}
-          rail={Rail && ground ? <div data-garden-rail=""><Rail tab={tab} view={openView?.view ?? null} params={openView?.params ?? {}} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></div> : undefined}
-          dock={PlaceDock ? <PlaceDock tab={tab} view={openView?.view ?? null} /> : undefined}
+          rail={Rail && ground ? <div data-garden-rail=""><RoomCatch part name={railName ?? t({ message: "Side tools", context: "admin garden, the name of what stands beside a room, when it could not be drawn" })} of={openNow}><Rail tab={tab} view={openView?.view ?? null} params={openView?.params ?? {}} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></RoomCatch></div> : undefined}
+          dock={PlaceDock ? <RoomCatch part name={placeName} of={openNow}><PlaceDock tab={tab} view={openView?.view ?? null} /></RoomCatch> : undefined}
         >
           {work}
         </KitPage>
