@@ -559,12 +559,14 @@ export async function steward(w, ctx) {
     const accept = page.getByRole("button", { name: /^Accept the proposal/i }).first();
     await accept.scrollIntoViewIfNeeded();
     if (await accept.isDisabled()) throw new Error("the page still holds Accept back after every tick it asked for");
+    const wasSaid = (await page.locator("[data-decision-said]").innerText().catch(() => "")).trim();
     await accept.click();
     // The press waits ten seconds with an Undo beside it (11 Dec 2026), and leaving the page would drop it: she stays,
     // and the page must say it was accepted before she goes on.
     await page.getByRole("button", { name: /^Undo/i }).first().waitFor();
     const answer = page.locator("[data-decision-said]").filter({ hasText: /\S/ });
-    await page.waitForFunction(() => /^(Accepted|[^I])/.test(document.querySelector("[data-decision-said]")?.innerText.trim() ?? ""), null, { timeout: 25_000 });
+    // The line of the press before this one stands until this one is answered.
+    await page.waitForFunction((was) => { const now = document.querySelector("[data-decision-said]")?.innerText.trim() ?? ""; return now !== "" && now !== was; }, wasSaid, { timeout: 25_000 });
     const said = (await answer.innerText()).trim();
     if (!/^Accepted/.test(said)) throw new Error(`not answered as accepted: ${said.slice(0, 200)}`);
   });
