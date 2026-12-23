@@ -440,6 +440,9 @@ describe("changing an offer already sent (live QA, 23 Dec 2026)", () => {
     await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
   }
   const writes = () => calls.filter((c) => !c.startsWith("GET"));
+  /** A change that keeps the offer above its minimum: one more lot ranked. */
+  const rankAnother = () => fireEvent.click(q("[data-lot-picker] button:not([disabled])") as HTMLElement);
+  const ranked = () => (stored?.body.place as { preferredLotIds: string[] }).preferredLotIds;
   const save = () => q('[data-send="changes"]') as HTMLButtonElement;
 
   it("says it is sent, and offers nothing to save until something changes", async () => {
@@ -453,7 +456,7 @@ describe("changing an offer already sent (live QA, 23 Dec 2026)", () => {
   it("keeps a change on the page until it is saved, then saves it once and never sends the offer again", async () => {
     await openSent();
     const before = JSON.stringify(stored?.body);
-    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "6" } });
+    rankAnother();
     await waitFor(() => expect(q('[data-unsaved="yes"]')).not.toBeNull());
     await new Promise((r) => setTimeout(r, 30)); // longer than the autosave's pause (0 here)
     expect(writes()).toEqual([]);
@@ -461,13 +464,13 @@ describe("changing an offer already sent (live QA, 23 Dec 2026)", () => {
     fireEvent.click(save());
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/crowdpool/offer/o-9?changed=1"));
     expect(writes()).toEqual(["PUT /api/crowdpool/offers/o-9"]);
-    expect(JSON.stringify(stored?.body)).toContain('"years":6');
+    expect(ranked()).toHaveLength(2);
   });
 
   it("a refused save says the server's reason beside the button, and stays on the page", async () => {
     await openSent();
     saveAnswer = { status: 409, body: { error: "NOT_EDITABLE", state: "shortlisted" } };
-    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "6" } });
+    rankAnother();
     fireEvent.click(save());
     await waitFor(() => expect(q('[data-server-route="NOT_EDITABLE"]')).not.toBeNull());
     expect(navigate).not.toHaveBeenCalled();
@@ -492,20 +495,20 @@ describe("changing an offer already sent (live QA, 23 Dec 2026)", () => {
 describe("an older copy left open in another window (live QA, 23 Dec 2026)", () => {
   it("is refused, says so, and opens the newest version", async () => {
     await build("5");
-    // Another window saves seven years.
+    // Another window saves four years.
     const other = JSON.parse(JSON.stringify(stored!.body)) as Body;
-    (other.parts[0] as { years: number }).years = 7;
+    (other.parts[0] as { years: number }).years = 4;
     stored = { ...stored!, body: other };
     fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "3" } });
     await waitFor(() => expect(q("[data-offer-older]")).not.toBeNull());
-    expect(JSON.stringify(stored?.body)).toContain('"years":7');
+    expect(JSON.stringify(stored?.body)).toContain('"years":4');
     expect(q("[data-builder]")).toBeNull();
     fireEvent.click(q("[data-offer-newest]") as HTMLElement);
-    await waitFor(() => expect((q("[data-role-years]") as HTMLSelectElement | null)?.value).toBe("7"));
+    await waitFor(() => expect((q("[data-role-years]") as HTMLSelectElement | null)?.value).toBe("4"));
     expect(q("[data-offer-older]")).toBeNull();
     expect(q('[data-save-state="failed"]')).toBeNull();
     // And the page saves again from there.
-    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "6" } });
-    await waitFor(() => expect(JSON.stringify(stored?.body)).toContain('"years":6'));
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "2" } });
+    await waitFor(() => expect(JSON.stringify(stored?.body)).toContain('"years":2'));
   });
 });

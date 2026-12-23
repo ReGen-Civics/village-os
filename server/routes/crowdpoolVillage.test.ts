@@ -438,19 +438,19 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const opened = (await read()).bodyMark as string;
     expect(opened).toMatch(/^[0-9a-f]{32}$/);
     // Two windows open the same offer; the first one saves.
-    const first = await put(6, opened);
+    const first = await put(4, opened);
     expect(first.status).toBe(200);
     expect(first.body.bodyMark).not.toBe(opened);
     expect((await read()).bodyMark).toBe(first.body.bodyMark);
-    const second = await put(4, opened);
+    const second = await put(5, opened);
     expect([second.status, second.body]).toEqual([409, { error: "OFFER_CHANGED", field: "basedOn" }]);
-    expect((await offerById(pool, id))!.offer.parts[0].years).toBe(6);
+    expect((await offerById(pool, id))!.offer.parts[0].years).toBe(4);
     // The mark is the person's own words: a value a steward agrees does not move it.
     expect(await agreePartValue(pool, id, "g1", 4_000_00, "u-steward")).toBe(true);
     expect((await read()).bodyMark).toBe(first.body.bodyMark);
     expect((await put(5, first.body.bodyMark)).status).toBe(200);
     // A page from before this mark sends none, and still saves.
-    expect((await put(7)).status).toBe(200);
+    expect((await put(4)).status).toBe(200);
   });
 
   // ── ENGINE-6 ──────────────────────────────────────────────────────────────
