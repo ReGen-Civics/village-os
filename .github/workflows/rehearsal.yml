@@ -1,140 +1,60 @@
-# The nightly rehearsal: five made-up people walk the whole joining path
-# against a freshly built server on a scratch database, at 390 and at 1280,
-# with screenshots, captured emails and a stub AI endpoint. The summary flags
-# anything that changed since the last complete run. docs/REHEARSAL.md is the
-# guide; scripts/rehearsal/ is the code.
-#
-# WHY A SCHEDULE AND NEVER A PULL REQUEST GATE. The walks follow real pages
-# with real selectors, so a deliberate page change can stop a walk until the
-# walk is updated. As a gate that would block unrelated work. As a nightly run
-# it is a list somebody reads in the morning, and a red run means a person
-# could not get through on main last night.
-#
-# WHAT FAILS THE RUN: an act that did not complete, and at 390 a control that
-# gives a finger less than 44px. Console errors, failed requests, sideways
-# scroll, axe violations, the other phone and desktop findings and visual change
-# are reported in the summary and fail nothing.
-#
-# NEVER PRODUCTION. The runner refuses any base URL that is not loopback and
-# any database that is not a loopback schema named village_rehearsal*, mail goes
-# to a fake, the AI endpoint is a stub, and every browser request that leaves
-# loopback is aborted and listed. This workflow holds no secrets.
-name: rehearsal
-
+# Proof only, never merged: the tests of two merged pull requests against the code from before each fix. They have to fail.
+name: Rehearsal
 on:
-  schedule:
-    # 04:41 UTC daily: before the daily release (05:17), off the hour, and in
-    # the evening for the village it was first written for.
-    - cron: "41 4 * * *"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: rehearsal
+  group: rehearsal-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
-  rehearse:
+  red:
+    name: red ${{ matrix.pr }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    services:
-      # The same MySQL as ci.yml's jobs, for the same reasons; read the comments
-      # on ci.yml's verify service before changing either.
-      mysql:
-        image: mirror.gcr.io/library/mysql:9.7.2
-        env:
-          MYSQL_ROOT_PASSWORD: ci-test
-        ports:
-          - 3306:3306
-        options: >-
-          --tmpfs /var/lib/mysql:rw,size=4g
-          --health-cmd "mysqladmin ping -h localhost -pci-test"
-          --health-interval 5s --health-timeout 3s --health-retries 20
-    env:
-      REHEARSAL_DB_SERVER: mysql://root:ci-test@127.0.0.1:3306
-      REHEARSAL_SCHEMA: village_rehearsal
-      REHEARSAL_DEPS: ${{ github.workspace }}/../rehearsal-deps
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: "2561"
+            tests: 7c7438c7523f4c5299ccd691c28d5417e7493c3b
+            before: 7bdd1422373ff1935e82e0168d8e2bb04771775d
+            files: client/src/pages/OpenProposal.truth.test.tsx client/src/components/openProposal/Walkthrough.test.tsx client/src/components/today/FirstFourteenDays.test.tsx client/src/components/feedback/FixDeskRoot.test.tsx client/src/components/governance/YourTurn.lift.test.tsx client/src/components/admin/gate/NextAct.test.tsx client/src/pages/SeatApplication.test.tsx
+            only: ""
+          - pr: "2551"
+            tests: a13e4576e19e9e640a0e7bf7190d53da32f54556
+            before: ac0eb64aaf09bfda96f7c60a119ae103f20bc442
+            files: client/src/components/admin/gate/nextStartsClean.test.tsx client/src/pages/OpenProposal.test.tsx
+            only: "Previous and Next in the Gate|an Accept still counting down|belongs to one person and one letter"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
+        with:
+          ref: ${{ matrix.tests }}
+          fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Match production's sql_mode
-        # The same statement as ci.yml, so the server migrates under the mode
-        # production runs.
-        run: >-
-          node -e "const m=require('mysql2/promise');(async()=>{const c=await m.createConnection(process.env.REHEARSAL_DB_SERVER+'/mysql');
-          await c.query(\"SET GLOBAL sql_mode='IGNORE_SPACE,ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'\");
-          const [r]=await c.query('SELECT VERSION() AS v, @@GLOBAL.sql_mode AS m');console.log(r[0]);await c.end()})().catch(e=>{console.error(e);process.exit(1)})"
-
-      - name: Build
-        run: pnpm build
-
-      - name: Install the browser and axe
-        # Outside the repository on purpose: Playwright and axe-core are tools
-        # of this one workflow, so they stay out of package.json and the
-        # lockfile. Exact versions, so a night's change is the app's and not
-        # the tool's.
-        run: |
-          mkdir -p "$REHEARSAL_DEPS"
-          cd "$REHEARSAL_DEPS"
-          echo '{"name":"rehearsal-deps","private":true}' > package.json
-          npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.10.2
-          npx playwright install --with-deps chromium
-
-      - name: Restore the last complete run's screenshots
-        # The newest cache under this prefix is the previous complete run. A
-        # first run, or one after the cache expired, compares with nothing and
-        # says so in the summary.
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .rehearsal/baseline
-          key: rehearsal-shots-${{ github.run_id }}
-          restore-keys: rehearsal-shots-
-
-      - name: Rehearse
-        id: rehearse
-        # The exit code is read on the next line, never through a pipe.
+      - run: pnpm install --frozen-lockfile
+      - name: As it is, then with the code from before
+        env:
+          BEFORE: ${{ matrix.before }}
+          FILES: ${{ matrix.files }}
+          ONLY: ${{ matrix.only }}
+          ALLOW_STALE_DIST: "1"
         run: |
           set +e
-          node --import tsx scripts/rehearsal/run.mjs --baseline .rehearsal/baseline --save-baseline .rehearsal/baseline
-          code=$?
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "the rehearsal exited $code"
-
-      - name: Keep these screenshots for tomorrow
-        # Only after a run that passed: the runner writes the baseline only
-        # then, and a stopped run would leave tomorrow nothing to compare most
-        # pages with.
-        if: ${{ steps.rehearse.outputs.code == '0' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          run() { if [ -n "$ONLY" ]; then npx vitest run $FILES -t "$ONLY" > "$1" 2>&1; else npx vitest run $FILES > "$1" 2>&1; fi; echo "exit $?" >> "$1"; }
+          show() { sed 's/\x1b\[[0-9;]*m//g' "$1" | grep -E "^ *(FAIL|×|✓) |^AssertionError|^TypeError|^ReferenceError|^Error:|^TestingLibrary|Test Files|Tests  |^exit" | cut -c1-260 | awk '!seen[$0]++' | head -150; }
+          run green.log; echo "=== with the fix"; show green.log | tail -4
+          n=0; for f in $(git diff --name-only --diff-filter=MD "$BEFORE" HEAD -- client/src shared server | grep -vE '\.test\.tsx?$|/locales/|server/assets'); do mkdir -p "$(dirname "$f")"; git show "$BEFORE:$f" > "$f"; n=$((n+1)); done
+          echo "=== $n files put back to the code from before"
+          run red.log; echo "=== without the fix"; show red.log
+          exit 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: .rehearsal/baseline
-          key: rehearsal-shots-${{ github.run_id }}
-
-      - name: Upload the run
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: rehearsal-${{ github.run_id }}
+          name: red-${{ matrix.pr }}
           path: |
-            .rehearsal/runs/
-            .rehearsal/latest.txt
-          retention-days: 14
-          if-no-files-found: warn
-
-      - name: Someone was stopped
-        if: ${{ steps.rehearse.outputs.code != '0' }}
-        run: |
-          echo "::error::The rehearsal exited ${{ steps.rehearse.outputs.code }}: 1 means a person could not finish an act or met a control too small to press at 390, 2 means the rehearsal could not start. The summary is in this run's summary page and in the artifact."
-          exit 1
+            green.log
+            red.log
