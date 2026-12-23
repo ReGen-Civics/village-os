@@ -214,15 +214,22 @@ async function chromiumRuns(v) {
   const browser = await pw.chromium.launch();
   say("chromium", browser.version());
   for (let round = 1; round <= 2; round++) {
-    for (const what of ["as built", "the tag named in the eleven", "no :not in the two of the root", "both"]) {
+    for (const what of ["as built", "marks in the eleven only", "marks in the two of the root only", "marks everywhere", "marks everywhere, but the :not of the root stays", "marks everywhere, but one :checked stays"]) {
       await tried(`rewritten: ${what}`, async () => {
         const { ctx, page, box } = await openBox(browser, v, { old: false });
         const changed = await page.evaluate((what) => {
           let n = 0;
+          const eleven = what !== "as built" && what !== "marks in the two of the root only";
+          const root = what !== "as built" && what !== "marks in the eleven only";
+          let kept = 0;
           const rewrite = (sel) => {
             let out = sel;
-            if (what === "both" || what.startsWith("the tag")) out = out.replace(/:has\(:(checked|focus-visible)\)/g, ":has(input:$1)");
-            if (what === "both" || what.startsWith("no :not")) out = out.replace(/\[aria-modal="true"\]:not\([^)]*\)/g, '[aria-modal="true"]').replace(/input:not\((?:\[[^\]]*\],?\s*)+\)/g, "input");
+            // What a page would do instead: the state is a mark on the element, and :has() asks for the mark.
+            if (eleven) out = out.replace(/:has\(:(checked|focus-visible)\)/g, (m, state) => (what.endsWith("one :checked stays") && state === "checked" && kept++ === 0 ? m : `:has([data-is-${state}])`));
+            if (root) {
+              if (!what.endsWith(":not of the root stays")) out = out.replace(/\[aria-modal="true"\]:not\([^)]*\)/g, '[aria-modal="true"]');
+              out = out.replace(/:is\(input:not\((?:\[[^\]]*\],?\s*)+\), textarea, select, \[contenteditable="true"\]\):focus/g, "[data-is-written-in]");
+            }
             return out;
           };
           const walk = (parent) => {
@@ -250,10 +257,9 @@ async function chromiumRuns(v) {
           }
           return Math.round(all.sort((a, b) => a - b)[10] * 100) / 100;
         });
-        const left = await page.evaluate(() => { const out = []; const walk = (p) => { for (const r of p.cssRules) { if (r.selectorText?.includes(":has(") && /:has\((?:[^()]|\([^()]*\))*:(?!is|where)[a-z-]+/.test(r.selectorText.replace(/\\:/g, ""))) out.push(r.selectorText.slice(0, 90)); else if (r.cssRules?.length) walk(r); } }; for (const s of document.styleSheets) { try { walk(s); } catch { /* another site's */ } } return out.length; });
+        const left = await page.evaluate(() => { const out = []; const arg = (sel) => { const at = sel.indexOf(":has("); let depth = 0; for (let i = at + 4; i < sel.length; i++) { if (sel[i] === "(") depth++; if (sel[i] === ")" && --depth === 0) return sel.slice(at + 5, i); } return ""; }; const walk = (p) => { for (const r of p.cssRules) { if (r.selectorText?.includes(":has(") && /:(?!is\(|where\()/.test(arg(r.selectorText).replace(/\\:/g, ""))) out.push(r.selectorText.slice(0, 90)); else if (r.cssRules?.length) walk(r); } }; for (const s of document.styleSheets) { try { walk(s); } catch { /* another site's */ } } return out; });
         const typed = await keys(page, box, 2_000);
-        const middle = await keys(page, box, 6_000, { middle: true });
-        say(JSON.stringify({ rewritten: what, round, rulesChanged: changed, rulesThatStillAskAState: left, oneElementInAndOutMs: inAndOut, key: typed, keyInTheMiddle: middle }));
+        say(JSON.stringify({ rewritten: what, round, rulesChanged: changed, rulesThatStillAskAState: left, oneElementInAndOutMs: inAndOut  , key: typed }));
         await ctx.close();
       });
     }
