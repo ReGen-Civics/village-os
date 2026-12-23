@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import BreakGlass from "@/components/BreakGlass";
 import { FindAnythingRoot } from "@/components/search/FindAnything";
 import { FixDeskRoot } from "@/components/feedback/FixDeskRoot";
-import EditWordsRoot from "@/components/words/EditWordsRoot";
+import { useCanEditWords } from "@/components/words/wordsSwitch";
 import { isShellLess } from "@/lib/shellLess";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -388,6 +388,20 @@ function NavVisits() {
 // because the hook's file shares a chunk with the search dialog and all that dialog reaches.
 const ArrivalHighlight = lazy(() => (window.location.hash.length > 1 ? Promise.resolve() : firstViewDone()).then(() => import("@/hooks/useArrivalHighlight")));
 
+const EditWordsRoot = lazy(() => import("@/components/words/EditWordsRoot"));
+
+/**
+ * Edit words' root (components/words/EditWordsRoot.tsx) does nothing for anybody the server has not said may edit words,
+ * so it is fetched for those few, when the server says so, and no other page carries it.
+ */
+export function EditWordsDoor() {
+  return useCanEditWords() ? (
+    <Suspense fallback={null}>
+      <EditWordsRoot />
+    </Suspense>
+  ) : null;
+}
+
 /**
  * The routes, with every page and its shell reading the address through usePageLocation: a role card opened on /roles
  * shows its own address and is still the roles page (lib/pageLocation.ts, lib/roleInPlace.ts; Rye, 11 Dec 2026).
@@ -726,8 +740,7 @@ function App() {
               * every page, Admin and the not-found page included. Only listeners until asked; the panel is a lazy chunk.
               */}
             <FixDeskRoot />
-            {/* Edit words' root (components/words/EditWordsRoot.tsx): nothing until the switch is on; every screen is one lazy chunk. */}
-            <EditWordsRoot />
+            <EditWordsDoor />
             <Routes />
           </TooltipProvider>
 

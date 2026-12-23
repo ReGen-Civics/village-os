@@ -1,6 +1,6 @@
 import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { activateLocale, copyGet, copyReady, drainInlineCopy, i18n, loadCopy, PARTS_PER_TASK } from "./i18n";
+import { activateLocale, copyGet, copyReady, drainInlineCopy, i18n, loadCopy } from "./i18n";
 
 /**
  * The runtime side of moving long English out of the lazy chunks: the preload
@@ -25,51 +25,6 @@ describe("copyReady and copyGet", () => {
     expect(fetchPart).toHaveBeenCalledTimes(2);
     expect(copyGet("partJJJJJJJJ")).toEqual(["texts of partJJJJJJJJ"]);
     expect(copyGet("partKKKKKKKK")).toEqual(["texts of partKKKKKKKK"]);
-  });
-
-  it("asks for a long list in eights, a task apart, and for a short one all at once", async () => {
-    const asked: string[] = [];
-    const fetchPart = async (name: string) => {
-      asked.push(name);
-      return { messages: {}, texts: [name] };
-    };
-    const pauses: Array<() => void> = [];
-    const pause = () => new Promise<void>((r) => pauses.push(r));
-    const turn = () => new Promise<void>((r) => setTimeout(r, 0));
-
-    const short = Array.from({ length: PARTS_PER_TASK }, (_, i) => `partShort${String(i).padStart(3, "0")}`);
-    await copyReady(short, fetchPart, pause);
-    expect(asked).toEqual(short);
-    expect(pauses).toHaveLength(0);
-
-    // Parts already here cost nothing, so they do not count toward a task's eight.
-    const long = [...short, ...Array.from({ length: PARTS_PER_TASK * 2 + 3 }, (_, i) => `partLong${String(i).padStart(4, "0")}`)];
-    asked.length = 0;
-    let done = false;
-    const all = copyReady(long, fetchPart, pause).then(() => {
-      done = true;
-    });
-    expect(asked).toHaveLength(PARTS_PER_TASK);
-    for (const more of [PARTS_PER_TASK * 2, PARTS_PER_TASK * 2 + 3]) {
-      await turn();
-      expect(done).toBe(false);
-      pauses.shift()!();
-      await turn();
-      expect(asked).toHaveLength(more);
-    }
-    await all;
-    expect(pauses).toHaveLength(0);
-    expect(asked).toEqual(long.slice(short.length));
-    for (const name of long) expect(copyGet(name)).toEqual([name]);
-  });
-
-  it("fails the import when a part in a later group cannot be fetched", async () => {
-    const names = Array.from({ length: PARTS_PER_TASK + 2 }, (_, i) => `partFail${String(i).padStart(4, "0")}`);
-    const fetchPart = async (name: string) => {
-      if (name === names[PARTS_PER_TASK + 1]) throw new Error(`copy part ${name}: 404`);
-      return { messages: {}, texts: [name] };
-    };
-    await expect(copyReady(names, fetchPart, () => Promise.resolve())).rejects.toThrow("404");
   });
 
   it("throws a named error for a part nobody fetched, so the import fails loudly", () => {

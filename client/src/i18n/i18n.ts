@@ -162,38 +162,8 @@ export function drainInlineCopy(): void {
  * this BEFORE it imports the chunk (copySplit.ts, wrapPreloadHelper), so the
  * chunk itself never waits while it evaluates.
  */
-export function copyReady(names: readonly string[], fetcher: PartFetcher = fetchPart, pause: () => Promise<void> = nextTask): Promise<unknown> {
-  const all: Array<Promise<unknown>> = [];
-  const start = (from: number): Promise<void> | void => {
-    let i = from;
-    for (let asked = 0; i < names.length && asked < PARTS_PER_TASK; i++) {
-      if (!parts.has(names[i])) asked += 1;
-      all.push(loadCopy(names[i], fetcher));
-    }
-    if (i < names.length) return pause().then(() => start(i));
-  };
-  return Promise.resolve(start(0)).then(() => Promise.all(all));
-}
-
-/**
- * How many parts one task asks for (page speed, 18 Dec 2026). The shell's later pieces share a chunk that reaches
- * some forty others, each with a part, and asking for forty in one task held a phone's thread for a twentieth of a
- * second with nothing drawn for it. In eights, with the page free to answer in between, the last part is asked for
- * a few milliseconds later. A page's own import seldom has more than eight and starts them all at once, as before.
- */
-export const PARTS_PER_TASK = 8;
-
-/** The next task: after anything the browser already has waiting, without a timer's minimum wait. */
-function nextTask(): Promise<void> {
-  return new Promise((resolve) => {
-    if (typeof MessageChannel !== "function") return void setTimeout(resolve, 0);
-    const c = new MessageChannel();
-    c.port1.onmessage = () => {
-      c.port1.close();
-      resolve();
-    };
-    c.port2.postMessage(0);
-  });
+export function copyReady(names: readonly string[], fetcher: PartFetcher = fetchPart): Promise<unknown> {
+  return Promise.all(names.map((p) => loadCopy(p, fetcher)));
 }
 
 /**

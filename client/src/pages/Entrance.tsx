@@ -40,9 +40,10 @@ import type { EntranceBackdrop as EntranceBackdropValue } from "@shared/entrance
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, STATEMENT, WORLD } from "@/components/journey/look";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { suggestEmail } from "@shared/emailCheck";
-import { crowdpoolIsOn, INTERESTS, OPENED_ROLE_META, portalDestination, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
+import { INTERESTS, OPENED_ROLE_META, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
 import { firstDrawDone } from "@/lib/afterFirstView";
 import { useModule } from "@/modules/ModuleProvider";
+import { crowdpoolIsOn, portalDestination } from "@/components/crowdpool/doors";
 
 /**
  * The film behind the entrance, for the code step (EntranceCode.tsx), handed over as a value of this file's own: the
