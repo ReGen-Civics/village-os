@@ -750,13 +750,15 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
   }
   /**
    * Until `n` transactions on this schema wait on a lock (testDb's `untilALockIsAwaited`, counting): polled every 150 ms,
-   * since InnoDB refills the buffer behind innodb_trx only once 0.1 s have passed since its last read.
+   * since InnoDB refills the buffer behind innodb_trx only once 0.1 s have passed since its last read. That buffer can
+   * also hold a finished transaction whose connection the pool has handed to somebody else (the poll itself, seen on
+   * 23 Dec), so a waiter counts only while the live process list shows its connection still running the waiting statement.
    */
   async function untilWaiting(n: number, timeoutMs = 15_000): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     for (;;) {
       const [rows] = (await pool.query( // module-review-ok: InnoDB's own lock table, read for this scratch schema
-        "SELECT COUNT(*) AS n FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE()",
+        "SELECT COUNT(*) AS n FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE() AND p.command = 'Query' AND p.info = t.trx_query",
       )) as any;
       if (Number(rows[0]?.n ?? 0) >= n) return;
       if (Date.now() > deadline) throw new Error(`fewer than ${n} transactions waited on a lock within ${timeoutMs} ms`);
