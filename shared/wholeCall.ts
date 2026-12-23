@@ -24,8 +24,8 @@ export const WHOLE_CALL_MAX = 200_000;
 export const FOLDED_FROM = 3_000;
 
 /** A long text's opening, as it is first drawn: enough to know which call it is, a third of a phone's screen at most. */
-export const OPENING_CHARS = 320;
-export const OPENING_LINES = 4;
+export const OPENING_CHARS = 240;
+export const OPENING_LINES = 3;
 
 /** About how many characters a minute of talk writes, names included: the application's own measure (shared/applyLimits.ts). */
 export const TALK_CHARS_PER_MINUTE = 1_050;
