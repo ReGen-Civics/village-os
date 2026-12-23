@@ -39,6 +39,7 @@ import EntranceBackdrop, { GLASS, GLASS_PANEL, HERO, ON_VIDEO, VIDEO_WORLD, useR
 import type { EntranceBackdrop as EntranceBackdropValue } from "@shared/entrance";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, STATEMENT, WORLD } from "@/components/journey/look";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
+import { suggestEmail } from "@shared/emailCheck";
 import { crowdpoolIsOn, INTERESTS, OPENED_ROLE_META, portalDestination, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
 import { firstDrawDone } from "@/lib/afterFirstView";
 import { useModule } from "@/modules/ModuleProvider";
@@ -258,15 +259,6 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   }, [error]);
 
   const fieldId = (f: string) => `${ids}-${f}`;
-  /** "Did you mean": looked up once an address has been typed. It says nothing when it cannot be fetched, or when the address has changed since. */
-  const suggest = (field: HTMLInputElement) => {
-    const typed = field.value.trim();
-    if (!typed) return;
-    void import("@shared/emailCheck").then(
-      ({ suggestEmail }) => field.value.trim() === typed && setSuggestion(suggestEmail(typed)),
-      () => undefined,
-    );
-  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -411,7 +403,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
               <label htmlFor={fieldId("email")} className={LABEL}>
                 {t({ message: "Your email", context: "portal entrance: email field" })}
               </label>
-              <input id={fieldId("email")} name="email" type="email" autoComplete="email" inputMode="email" required maxLength={320} value={email} onChange={(e) => { setEmail(e.target.value); setSuggestion(null); }} onBlur={(e) => suggest(e.currentTarget)} className={`${FIELD} min-h-11`} {...invalid("email")} />
+              <input id={fieldId("email")} name="email" type="email" autoComplete="email" inputMode="email" required maxLength={320} value={email} onChange={(e) => { setEmail(e.target.value); setSuggestion(null); }} onBlur={() => setSuggestion(suggestEmail(email.trim()))} className={`${FIELD} min-h-11`} {...invalid("email")} />
               {suggestion && (
                 <p className={HINT}>
                   {t({ message: "Did you mean", context: "portal entrance: before a suggested email address" })}{" "}

@@ -36,7 +36,8 @@ export interface PreparedText {
   source: string;
 }
 
-const isNarrow = () => typeof window !== "undefined" && window.innerWidth < NARROW_PX;
+/** Asked only in effects, so there is always a window. */
+const isNarrow = () => window.innerWidth < NARROW_PX;
 
 /**
  * Grow a textarea to its words, capped at a share of what is visible (or of its panel), and keep its foot in sight
@@ -143,7 +144,7 @@ export function useWriteFullScreen(
   const [long, setLong] = useState(false);
   useLayoutEffect(() => {
     const el = box.current;
-    setLong(Boolean(enabled && el && isNarrow() && ((rows ?? 2) >= 3 || el.offsetHeight >= 100)));
+    setLong(!!(enabled && el && isNarrow() && ((rows ?? 2) >= 3 || el.offsetHeight >= 100)));
   }, [box, value, rows, enabled]);
   const label = t({ message: "Write full screen", context: "text box: opens the box full screen on a phone" });
   const corner =
