@@ -133761,6 +133761,11 @@ msgctxt "ProposalWizard, span"
 msgid ". Go to this step"
 msgstr ". Go to this step"
 
+#: client/src/components/openProposal/decideHold.ts
+msgctxt "open proposal: whose decision the line under it is about, said when the reader has gone on to somebody else's page"
+msgid "On {who}'s page"
+msgstr "On {who}'s page"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: a door to one recap's road"
 msgid "Open {name}'s pay road"

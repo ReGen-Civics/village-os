@@ -158671,6 +158671,12 @@ msgctxt "ProposalWizard, span"
 msgid ". Go to this step"
 msgstr ". Ir a este paso"
 
+# needs-native-review: whose decision an answer is about, said after the reader has gone on to the next person, 23 Dec 2026
+#: client/src/components/openProposal/decideHold.ts
+msgctxt "open proposal: whose decision the line under it is about, said when the reader has gone on to somebody else's page"
+msgid "On {who}'s page"
+msgstr "En la página de {who}"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: a door to one recap's road"
 msgid "Open {name}'s pay road"
