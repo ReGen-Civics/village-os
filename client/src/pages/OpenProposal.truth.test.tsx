@@ -237,6 +237,14 @@ describe("the application's page, after each press", () => {
     await waitFor(() => expect(document.querySelector("[data-did-not-load]")).toBeNull());
   });
 
+  it("THE SCORECARD speaks to the people who hold the talks, never with the applicant's own sentence", async () => {
+    stands = "invited";
+    render(<OpenProposal />);
+    await screen.findByRole("button", { name: PANEL_WORDS.submit });
+    expect(document.querySelector("[data-talk-order]")?.textContent).toBe("They talk with Kitchen Steward.");
+    expect(document.querySelector("[data-review-panel]")?.textContent).not.toMatch(/you book/i);
+  });
+
   it("NOT READ AGAIN: the page stays, says it may be old, and a press tries again", async () => {
     await opened();
     readsBack = false;

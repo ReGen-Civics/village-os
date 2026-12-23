@@ -85,6 +85,7 @@ import {
   notInvitedLetter,
   notInvitedWords,
   standsOf,
+  decidingRoleId,
   DECIDE_WORDS,
   stepsSkippedNow,
   type SkippableStep,
@@ -719,12 +720,15 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         switchOffPlatform: AGENT_PROPOSAL_WORDS.switchOffPlatform,
       };
     }
+    // The role whose power accepted it, for a page that says so in its reader's language. Never the person.
+    const decidedThrough = p.status === "adopted" ? decidingRoleId(p.decision.authority) : null;
     res.set("Cache-Control", "no-store").json({
       proposal: {
         id: p.id,
         href: openProposalHref(p.id),
         status: p.status,
         stands: standsOf(p.status, stage),
+        decidedBy: decidedThrough ? ((await roleNamesById(pool, [decidedThrough])).get(decidedThrough) ?? null) : null,
         statusWords: p.decision.words ?? (stage === "review" && open ? DECIDE_WORDS.review.inReview : stage === "invited" && open ? DECIDE_WORDS.review.invited : STATUS_WORDS[p.status as keyof typeof STATUS_WORDS] ?? ""),
         proposer: greetingName(p.name),
         season: season ? { id: String(season.id), name: String(season.name ?? "") || null, startsOn: String(season.startsOn) } : null,

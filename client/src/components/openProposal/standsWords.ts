@@ -1,19 +1,32 @@
 /**
- * WHERE A PROPOSAL STANDS, in the reader's language: one line at the head of its page and in the decision, from the key the
- * server gives (`standsOf`, shared/openProposalDecide.ts) and the day it was decided. Whose power decided it stays in the
- * record beside the circle's answer.
+ * WHERE A PROPOSAL STANDS, in the reader's language: one line at the head of its page, in the decision and beside the circle's
+ * answer. In English it is the record's own words, with whatever they add ("for the moon running now"). In another language it
+ * is said from the key the server gives (`standsOf`, shared/openProposalDecide.ts), the day, and the role whose power accepted it.
  */
 import { useLingui } from "@lingui/react/macro";
+import type { ConsentState } from "@shared/roleProposalConsent";
 import type { Stands } from "@shared/openProposalDecide";
 import { useDecideWords } from "./decideWords";
 import { useWhenWords } from "./whenWords";
 
+export interface ServedStands {
+  /** Absent from a server a version older, which says it in its own English. */
+  stands?: Stands | null;
+  statusWords: string;
+  decidedOn: string | null;
+  /** The role whose power accepted it, by name. */
+  decidedBy?: string | null;
+  consent: { state: ConsentState };
+}
+
 export function useStandsWords() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const DW = useDecideWords();
   const when = useWhenWords();
-  return (p: { stands?: Stands | null; statusWords: string; decidedOn: string | null }): string => {
+  return (p: ServedStands): string => {
+    if (!p.stands || !i18n.locale || /^en\b/.test(i18n.locale)) return p.statusWords;
     const day = p.decidedOn ? when.day(p.decidedOn) : null;
+    const role = p.decidedBy;
     switch (p.stands) {
       case "in_review":
         return DW.review.inReview;
@@ -22,16 +35,17 @@ export function useStandsWords() {
       case "waiting":
         return DW.status.confirmed;
       case "accepted":
-        return day ? t({ message: `Accepted on ${day}`, context: "open proposal: where it stands, once decided" }) : DW.status.adopted;
+        if (!day) return DW.status.adopted;
+        if (p.consent.state === "consented") return t({ message: `Accepted on ${day} after the circle consented`, context: "open proposal: where it stands, once decided" });
+        return role
+          ? t({ message: `Accepted on ${day} by the ${role}`, context: "open proposal: where it stands, once decided; the name is a role, never a person" })
+          : t({ message: `Accepted on ${day}`, context: "open proposal: where it stands, once decided" });
       case "not_invited":
         return day ? t({ message: `Not invited, on ${day}`, context: "open proposal: where it stands, once decided" }) : DW.status.declined;
       case "declined":
         return day ? t({ message: `Declined on ${day}`, context: "open proposal: where it stands, once decided" }) : DW.status.declined;
       case "withdrawn":
         return day ? t({ message: `Withdrawn on ${day}`, context: "open proposal: where it stands, once decided" }) : DW.status.withdrawn;
-      default:
-        // An answer from a server a version older says it in its own English.
-        return p.statusWords;
     }
   };
 }

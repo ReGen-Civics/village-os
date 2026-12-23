@@ -1083,6 +1083,11 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(mail?.text).toContain("Your roles start when Season of Roots begins");
       expect(mail?.idempotencyKey).toMatch(new RegExp(`^open-proposal:${id}:adopted:[0-9a-f]{16}$`));
 
+      // The page says it in its reader's language from the key, the day and the role, never the person.
+      const page = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
+      expect(page.body.proposal).toMatchObject({ stands: "accepted", statusWords: r.body.decided });
+      expect(String(page.body.proposal.decidedBy).toLowerCase()).toBe("founder");
+
       // Decided: a second adopt and a decline are refused, and answers close.
       expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).status).toBe(409);
       expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id)).status).toBe(409);

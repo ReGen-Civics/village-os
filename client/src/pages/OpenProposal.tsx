@@ -128,6 +128,8 @@ export interface ServedOpenProposal {
   statusWords: string;
   /** Where it stands, by key (`standsOf`): the page says it in the reader's language. */
   stands?: Stands;
+  /** The role whose power accepted it, by name. */
+  decidedBy?: string | null;
   proposer: string | null;
   season: { id: string; name: string | null; startsOn: string } | null;
   /** Set when the proposal is for a moon (shared/openProposalTerm.ts). */
@@ -408,7 +410,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
     if (answer.ok) noteLetterAnswer(id, answer.data);
     // The plain answers are said in the reader's language. One that names a reason or a day comes in the server's own words.
     const act = path.split("/").at(-1);
-    const plain = !answer.ok || !answer.data.emailed ? null : act === "invite" ? DW.review.invitedEmailed : act === "not-invited" ? DW.review.notInvitedEmailed : act === "decline" ? DW.declinedEmailed : null;
+    const plain = !answer.ok || !answer.data.emailed ? null : act === "invite" && p?.review?.conversations.length ? DW.review.invitedEmailed : act === "not-invited" ? DW.review.notInvitedEmailed : act === "decline" ? DW.declinedEmailed : null;
     landed(answer.ok ? { ok: true, text: plain ?? String(answer.data.message ?? ""), link: answer.data.invitation?.link ?? answer.data.link ?? null, note: sent } : { ok: false, text: answer.error });
   };
 
@@ -701,7 +703,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               <CircleConsent
                 applicationId={p.id}
                 consent={p.consent}
-                decided={p.status === "adopted" ? p.decided : null}
+                decided={p.status === "adopted" ? standsNow : null}
                 waiting={p.status === "confirmed"}
                 onAnswered={reread}
                 answer={answerConsent}

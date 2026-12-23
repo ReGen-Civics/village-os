@@ -77,7 +77,7 @@ export interface OpenDecision {
   authority: string | null;
 }
 
-/** "Declined on 4 Nov". The day is the caller's, in the village's zone. */
+/** "Declined on 4 November". The day is the caller's, in the village's zone. */
 export const declinedWords = (shortDay: string): string => `Declined on ${shortDay}`;
 /**
  * WHERE A PROPOSAL STANDS, by key, for a page to say in its reader's own language: the row's status and our review's answer.
@@ -91,7 +91,13 @@ export function standsOf(status: string, stage: "review" | "invited" | "not_invi
   return stage === "review" ? "in_review" : stage === "invited" ? "invited" : "waiting";
 }
 
-/** "Not invited, on 4 Nov": our review's answer, kept as the decision's words. */
+/** The role a decision was made through, out of its recorded authority ("org.seat@<role>"), or null for a badge or none. PURE. */
+export function decidingRoleId(authority: string | null | undefined): string | null {
+  const id = String(authority ?? "").split("@")[1] ?? "";
+  return id && id !== "badge" ? id : null;
+}
+
+/** "Not invited, on 4 November": our review's answer, kept as the decision's words. */
 export const notInvitedWords = (shortDay: string): string => `Not invited, on ${shortDay}`;
 
 /** Why an email did not go out, in the decider's words. */
