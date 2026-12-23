@@ -117,6 +117,12 @@ export type NavGroup = {
    * place in the order below for a member (the lead, 27 Nov 2026: "having join be first").
    */
   leads?: "newcomers";
+  /**
+   * The group's glyph, by key (config/routeIconSet.ts, `group:<key>`), so the drawer and the More sheet draw one
+   * beside the group's name (the lead, 27 Nov 2026: "getting each of the pages their own Menu icon"). A key and not
+   * an icon, so the glyphs load after the first paint with the rest of the set.
+   */
+  glyph?: string;
 };
 
 export type NavEntry = NavLink | NavGroup;
@@ -152,6 +158,7 @@ export const NAV: readonly NavEntry[] = [
    */
   {
     label: "Village",
+    glyph: "village",
     items: [
       /**
        * The map is the village's primary surface, and it spent a release buried as the first item of a nine-item
@@ -179,6 +186,7 @@ export const NAV: readonly NavEntry[] = [
   },
   {
     label: "Community",
+    glyph: "community",
     items: [
       { href: "/feed", label: "Feed", module: "feed", newcomers: "in-use" },
       { href: "/forum", label: "Forum", module: "forum", newcomers: "in-use" },
@@ -203,6 +211,7 @@ export const NAV: readonly NavEntry[] = [
      * reads; the season's pages share one folder and the other views and doors a second, so it keeps five rows.
      */
     label: "Governance",
+    glyph: "governance",
     href: "/governance",
     items: [
       // The Now view (26 Nov 2026): what the village is deciding and what waits on you. Open to a guest too.
@@ -239,6 +248,7 @@ export const NAV: readonly NavEntry[] = [
   },
   {
     label: "Join",
+    glyph: "join",
     leads: "newcomers",
     items: [
       // One glyph per path everywhere: the same four the bottom bar draws for a member's path (the lead, 25 Nov 2026).
@@ -268,6 +278,7 @@ export const NAV: readonly NavEntry[] = [
   },
   {
     label: "About",
+    glyph: "about",
     items: [
       { href: "/how-we-create", brochure: true, label: "How We Create", sub: "Our story" },
       { href: "/master-plan", brochure: true, label: "Master Plan", sub: "Our story" },

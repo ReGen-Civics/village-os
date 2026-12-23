@@ -489,7 +489,10 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                         aria-current={lit?.group === entry.label ? "true" : undefined}
                         className={`flex items-center justify-between w-full text-white hover:underline transition-colors text-sm py-2 ${lit?.group === entry.label ? "font-semibold" : ""}`}
                       >
-                        <span className="relative">{entry.label}{lit?.group === entry.label ? <LitRule /> : null}</span>
+                        <span className="inline-flex items-center gap-2">
+                          {entry.glyph ? <MenuIcon href={`group:${entry.glyph}`} bare /> : null}
+                          <span className="relative">{entry.label}{lit?.group === entry.label ? <LitRule /> : null}</span>
+                        </span>
                         <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${openMobileGroup === entry.label ? "rotate-180" : ""}`} />
                       </button>
                       <AnimatePresence>

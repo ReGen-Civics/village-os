@@ -26,6 +26,9 @@ describe("the set", () => {
   it("names only addresses a menu entry or a bar slot uses, so every row is drawn somewhere", () => {
     const known = new Set([...NAV.flatMap((e) => (isGroup(e) ? e.items : [e])), ...ACCOUNT_MENU].map((l) => l.href));
     for (const s of TAB_SLOTS) if (s.path) known.add(s.path);
+    // A folder's and a group's glyph (27 Nov 2026) are keyed by a folder the menu has and a group's glyph key.
+    for (const l of [...NAV.flatMap((e) => (isGroup(e) ? e.items : [e])), ...ACCOUNT_MENU]) if (l.sub) known.add(`folder:${l.sub}`);
+    for (const g of NAV.filter(isGroup)) if (g.glyph) known.add(`group:${g.glyph}`);
     for (const href of Object.keys(ROUTE_ICON_SET)) expect(known.has(href), href).toBe(true);
   });
 

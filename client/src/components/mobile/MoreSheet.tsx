@@ -279,6 +279,7 @@ function Sheet({ entries, itemsOf, account, onClose, villageDefault, lit = null 
                   >
                     <span className="inline-flex items-center gap-2">
                       {lit?.group === e.label ? <span aria-hidden="true" data-lit-dot="" className="size-2 rounded-full bg-notice" /> : null}
+                      {e.glyph ? <MenuIcon href={`group:${e.glyph}`} bare /> : null}
                       {e.label}
                     </span>
                     <ChevronDown aria-hidden="true" className={`size-4 transition-transform ${openGroup === e.label ? "rotate-180" : ""}`} />

@@ -43,6 +43,7 @@ export default function MenuRows({
             rowClassName={rowClassName}
             listClassName={listClassName}
             asListItem={asListItems}
+            iconKey={`folder:${row.label}`}
           />
         ),
       )}

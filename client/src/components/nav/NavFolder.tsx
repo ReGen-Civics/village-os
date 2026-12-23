@@ -9,6 +9,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import type { NavLink } from "@/config/nav";
+import MenuIcon from "@/components/nav/MenuIcon";
 
 export default function NavFolder({
   label,
@@ -18,6 +19,7 @@ export default function NavFolder({
   rowClassName,
   listClassName,
   asListItem = false,
+  iconKey,
 }: {
   /** The folder's name, already in the reader's language. */
   label: string;
@@ -29,6 +31,8 @@ export default function NavFolder({
   listClassName: string;
   /** Drawn inside a list (the More sheet's <ul>): the folder is an <li>, and its links a <ul> of <li>. */
   asListItem?: boolean;
+  /** The folder's glyph in the icon set (config/routeIconSet.ts, `folder:<name>`), drawn beside its name. */
+  iconKey?: string;
 }) {
   const [open, setOpen] = useState(holdsHere);
   const listId = useId();
@@ -42,7 +46,10 @@ export default function NavFolder({
       aria-current={holdsHere ? "true" : undefined}
       className={`${rowClassName} ${holdsHere ? "font-semibold" : ""}`}
     >
-      <span>{label}</span>
+      <span className="inline-flex items-center gap-2">
+        {iconKey ? <MenuIcon href={iconKey} /> : null}
+        {label}
+      </span>
       <ChevronDown aria-hidden="true" className={`size-3.5 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
     </button>
   );
