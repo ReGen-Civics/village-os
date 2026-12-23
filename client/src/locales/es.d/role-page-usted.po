@@ -1,0 +1,83 @@
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "roles page, other ways to join"
+msgid "Other ways to join"
+msgstr "Otras formas de unirse"
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "roles page, roles after the founding team"
+msgid "sign up for our newsletter"
+msgstr "suscribirse a nuestro boletín"
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "roles page, roles after the founding team"
+msgid "join a community call"
+msgstr "unirse a una llamada comunitaria"
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgid "The roles list is catching its breath. Please refresh in a moment."
+msgstr "La lista de roles está tomando aire. Por favor, recargue la página en un momento."
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "roles page, the open ventures' eyebrow"
+msgid "Build with us"
+msgstr "Construya con nosotros"
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "roles page, open ventures: what a venture is"
+msgid "A venture is a business you build and run on the land with the village. You earn from what you build; it is separate from a paid role."
+msgstr "Un emprendimiento es un negocio que usted construye y dirige en la tierra junto a la aldea. Usted gana con lo que construye; es aparte de un rol remunerado."
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "roles page, other ways to join"
+msgid "Propose a new role"
+msgstr "Proponga un nuevo rol"
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "roles page, other ways to join"
+msgid "Become a Founding Seeder"
+msgstr "Hágase Semilla Fundadora"
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "roles page, other ways to join"
+msgid "Take a quest, alone or with others"
+msgstr "Tome una misión, a solas o con otras personas"
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "roles page archetypes"
+msgid "Choose the <0>root</0> you grow from"
+msgstr "Elija la <0>raíz</0> de la que crece"
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "roles page goals"
+msgid "Explore the goals"
+msgstr "Explore las metas"
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "four ways to build: a venture, in one line"
+msgid "Build and own a business on the land. The village shares in it through a lease or a profit share."
+msgstr "Construya un negocio propio en la tierra. La aldea participa mediante un arrendamiento o un reparto de ganancias."
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "four ways to build: a role, in one line"
+msgid "Hold a role on the team, with its own accountabilities and terms."
+msgstr "Ocupe un rol en el equipo, con sus propias responsabilidades y condiciones."
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "four ways to build: the label before what you get back"
+msgid "You get back"
+msgstr "Usted recibe"
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "role card rewards: a role that can be shared"
+msgid "Take on all of it, or part of it: we're open to proposals from {lo}% to 100%. One person can hold the whole role, or a few people can share it."
+msgstr "Tome todo el rol o una parte: recibimos propuestas desde el {lo}% hasta el 100%. Una persona puede ocupar el rol completo, o varias pueden compartirlo."
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "role card rows: how it is filled, when the booking link comes"
+msgid "Once you are shortlisted, we send you a link to book each conversation."
+msgstr "Cuando usted esté en la preselección, le enviamos un enlace para reservar cada conversación."
+
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
+msgctxt "root picker, a fourth root"
+msgid "Up to {MAX_ROOTS_ON_WORK} roots. Take one off first."
+msgstr "Hasta {MAX_ROOTS_ON_WORK} raíces. Quite una primero."
