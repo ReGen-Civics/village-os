@@ -108,9 +108,9 @@ describe("the connector's move-on and notes tools", () => {
   });
 
   it("passes on a first name, the roles, the step and the acts, and nothing else", async () => {
-    const f = fake(() => ({ status: 200, body: { rows: [{ ref: REF, firstName: "Rowan", roles: ["Lead Steward"], stage: "review", acts: ["score"], scoreRole: "Channel Role", email: "rowan@example.test", answers: { why: "x" } }] } }));
+    const f = fake(() => ({ status: 200, body: { rows: [{ ref: REF, firstName: "Rowan", roles: ["Lead Steward"], stage: "review", acts: ["score"], waiting: ["write_times"], waits: "team", turn: "writes", scoreRole: "Channel Role", email: "rowan@example.test", answers: { why: "x" } }] } }));
     const out = await tool("my_next_steps").run({}, f.ctx);
-    expect(out).toEqual({ ok: true, result: { rows: [{ ref: REF, firstName: "Rowan", roles: ["Lead Steward"], stage: "review", acts: ["score"] }] } });
+    expect(out).toEqual({ ok: true, result: { rows: [{ ref: REF, firstName: "Rowan", roles: ["Lead Steward"], stage: "review", acts: ["score"], waiting: ["write_times"] }] } });
     expect(f.calls).toEqual([{ method: "GET", path: "/api/governance/applications/next-steps" }]);
   });
 

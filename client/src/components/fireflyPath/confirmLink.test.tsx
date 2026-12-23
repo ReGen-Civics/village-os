@@ -68,7 +68,6 @@ describe("no answer from the village", () => {
     serve(first, says(200, CONFIRMED));
     open();
     const heading = await screen.findByRole("heading", { name: UNREAD });
-    // The heading takes the focus in an effect, a moment after it is drawn, so this waits for it.
     await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByText("Your proposal is safe. Try again in a moment. The link works for 48 hours after you sent your proposal.")).toBeTruthy();
     nothingLost();

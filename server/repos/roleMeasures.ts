@@ -85,7 +85,7 @@ export async function applicationFacts(pool: Pool): Promise<ApplicationFact[]> {
   const steps = await rows(
     pool,
     "SELECT application_ref AS ref, kind, UNIX_TIMESTAMP(MIN(stamped_at)) AS t FROM application_steps " +
-      "WHERE kind IN ('confirmed','first_reply','interview','decided','shortlist','refs_asked','to_circle','consent','scores_in') GROUP BY application_ref, kind",
+      "WHERE kind IN ('confirmed','first_reply','review','interview','decided','shortlist','refs_asked','to_circle','consent','scores_in') GROUP BY application_ref, kind",
   );
   if (steps.length === 0) return [];
   const byRef = new Map<string, Record<string, number | null>>();
@@ -138,7 +138,7 @@ export async function applicationFacts(pool: Pool): Promise<ApplicationFact[]> {
       refsAskedAt: t.refs_asked ?? null,
       refsAllFollowedUpAt: followed.get(ref) ?? null,
       // Sent to the anchor circle, or the consent round in flight before it: the one rule a card's chip reads too.
-      toCircleAt: toCircleAtOf({ sentAt: t.to_circle ?? null, consentAt: t.consent ?? null, scoresInAt: t.scores_in ?? null, conversations: (talks.get(ref) ?? []).length }),
+      toCircleAt: toCircleAtOf({ sentAt: t.to_circle ?? null, consentAt: t.consent ?? null, scoresInAt: t.scores_in ?? null, reviewAt: t.review ?? null, conversations: (talks.get(ref) ?? []).length }),
       interviews: talks.get(ref) ?? [],
       countered: p?.countered ?? false,
     });
