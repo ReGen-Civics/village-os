@@ -409,6 +409,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   // may be scrolled past it: out of sight, it is said at the top of the screen too, a refusal until it is closed.
   const answerAt = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    // On a laptop the panel scrolls by itself, and the press was further down in it: the answer is at its head.
+    if (said) answerAt.current?.closest("aside")?.scrollTo?.({ top: 0 });
     if (!said || !answerAt.current || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(([seen]) => {
       io.disconnect();
