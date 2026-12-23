@@ -17,7 +17,7 @@ describe("the old rooms' classes follow the look", () => {
   const src = path.resolve(import.meta.dirname, "..", "..");
   const rooms = [path.join(src, "pages", "Admin.tsx")];
   for (const dir of ["components/admin", "components/power"]) for (const f of fs.readdirSync(path.join(src, dir), { recursive: true }) as string[]) if (/\.tsx$/.test(f) && !/\.test\./.test(f)) rooms.push(path.join(src, dir, f));
-  const escaped = (c: string) => `.${c.replace(/[:/]/g, "\\$&")}`;
+  const escaped = (c: string) => `.${c.replace(/[\\:/]/g, "\\$&")}`;
 
   it("moves every pale wash and every dark ink a room rests in, whichever village shows it", () => {
     const used = new Set<string>();

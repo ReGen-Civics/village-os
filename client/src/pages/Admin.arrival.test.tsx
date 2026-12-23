@@ -33,7 +33,6 @@ import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { ADMIN_TABS } from "@shared/adminTabs";
 import { gardenPlaceOf } from "@shared/gardenMounts";
 import { viewAddress, viewsOf } from "@/components/admin/gardenMount/placeKit";
-import { GARDEN_DIAL } from "@/components/admin/gardenMount/useGardenDial";
 
 /** What moved the page since the room was asked for, and what asked. */
 const moved: string[] = [];
@@ -59,14 +58,12 @@ beforeEach(() => {
   window.matchMedia = globalThis.matchMedia;
   vi.stubGlobal("fetch", vi.fn(async (url: unknown) => {
     const u = String(url);
-    const body = u.endsWith("/admin/variables")
-      ? { categories: [{ id: "platform", variables: [{ key: GARDEN_DIAL, value: "true", default: "true" }] }] }
-      : u.endsWith("/admin/modules")
-        ? { modules: [] }
-        : u.endsWith("/admin/helper")
-          // Scarlet is on, with the village's own key: what moved every page.
-          ? { on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, rules: { wide: true, moneyDials: true } }
-          : {};
+    const body = u.endsWith("/admin/modules")
+      ? { modules: [] }
+      : u.endsWith("/admin/helper")
+        // Scarlet is on, with the village's own key: what moved every page.
+        ? { on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, rules: { wide: true, moneyDials: true } }
+        : {};
     return { ok: true, status: 200, headers: new Headers(), json: async () => body, text: async () => JSON.stringify(body) };
   }));
 });
