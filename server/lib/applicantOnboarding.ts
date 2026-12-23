@@ -23,6 +23,7 @@ import {
   FOLLOWUP_ROLE_VARIABLE,
   mayClaimReference,
   mayReadReference,
+  mayBookOf,
   memberTrackOf,
   ONBOARDING_NOTICES,
   ONBOARDING_WORDS,
@@ -30,6 +31,7 @@ import {
   parseShortlistAnswer,
   shortlistOf,
   shortlistRoundOf,
+  talkTurnOf,
   trackOf,
   trackStates,
   sentToCircleOf,
@@ -50,7 +52,8 @@ import { REFERENCE_QUESTIONS_VARIABLE } from "../../shared/referenceQuestions";
 import { finalFreezes, mayRefine, PROPOSAL_VERSIONS_MAX, readRefined, readVersions, REFINE_ERRORS, type ProposalVersion, type RefineView } from "../../shared/proposalRefine";
 import { changedKeys, changedSince, editEntry, editLock, EDIT_REFUSALS, keysAcross, readEdits, withEdit, type EditKey, type EditRefusal, type ProposalEdit } from "../../shared/proposalEdits";
 import { counterOfferOf } from "../../shared/counterOffer";
-import { myStepsOf, type MyAct, type MyNextStepsRow } from "../../shared/myNextStep";
+import { myStepsOf, waitingOf, type MyAct, type MyNextStepsRow, type MyStepFacts, type WaitingAct } from "../../shared/myNextStep";
+import { consentState } from "../../shared/roleProposalConsent";
 import { lastReadOf, markRead } from "../repos/applicationReads";
 import { kindOfRef, parseCriteria, reviewStageOf } from "../../shared/applicationReview";
 import * as review from "../repos/applicationReview";
@@ -80,7 +83,8 @@ import { asksFor } from "../repos/roleProposals";
 import { inTransaction } from "../repos/liveSessions";
 import { readApplication as readSeatApplication } from "../repos/seatApplications";
 import { applicationHref } from "../../shared/seatApplications";
-import { finalCallHolders, isApplicant, openAfterShortlist, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
+import { finalCallHolders, isApplicant, openAfterShortlist, stepBookingOf, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
+import { applicantOffer } from "./counterOffer";
 import { BOOKED_WORDS, readBookedAt } from "../../shared/callBooked";
 import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
@@ -112,6 +116,8 @@ export interface Standing {
   isFinalCall: boolean;
   /** Holds a conversation role of this application (its list, or the final-call role): "Interviewers + placers". */
   isInterviewer: boolean;
+  /** The circle asks them whether they consent, and they have not answered while its window is open. */
+  owesConsent: boolean;
   /** The roles the viewer holds now, to tell which references they own. */
   roles: Set<string>;
   /**
@@ -129,11 +135,12 @@ export async function standingOf(deps: ReviewDeps, ref: string, viewerId: string
   // The placers: the live holders of `org.seat` and the people deciding beside them, the welcoming role and the
   // community role (server/lib/onboardingRole.ts).
   const holdsPower = !own && (await applicationDeciders(deps)).includes(viewerId);
-  const asked = kindOfRef(ref) === "open" ? ((await asksFor(pool, [ref])).get(ref) ?? []).some((a) => a.userId === viewerId) : false;
+  const ask = kindOfRef(ref) === "open" ? ((await asksFor(pool, [ref])).get(ref) ?? []).find((a) => a.userId === viewerId) : undefined;
   const isFinalCall = !own && (await finalCallHolders(pool)).includes(viewerId);
   const roles = new Set(await review.rolesHeldBy(pool, viewerId));
   const isInterviewer = !own && (isFinalCall || (await review.interviewsOf(pool, ref)).some((i) => roles.has(i.roleId)));
-  return { isApplicant: own, recused, isReviewer: !own && (holdsPower || asked), holdsPower, isFinalCall, isInterviewer, roles, guide: false };
+  const owesConsent = !own && !!ask && !ask.answer && ask.closesAt.getTime() > deps.now().getTime();
+  return { isApplicant: own, recused, isReviewer: !own && (holdsPower || !!ask), holdsPower, isFinalCall, isInterviewer, owesConsent, roles, guide: false };
 }
 
 /** The reference rule's reader, from a standing ("Interviewers + placers"). */
@@ -211,6 +218,9 @@ export async function answerShortlist(deps: ReviewDeps, ref: string, viewerId: s
   if (reviewStageOf(steps) === "not_invited") return refuse(409, "decided", ONBOARDING_WORDS.decided);
   // One answer per round: a reopened shortlist takes its next answer in a round of its own (subject "again-<n>").
   if (shortlistOf(steps) !== null) return refuse(409, "done", ONBOARDING_WORDS.shortlistDone);
+  // A role with no conversations goes to the circle at our review's yes: there is no shortlist left to answer, and a
+  // "no" here would take the proposal back out of the circle's hands.
+  if (sentToCircleOf(steps, await review.interviewsOf(pool, ref))) return refuse(409, "with_circle", "This proposal is with the circle now, so there is no shortlist to answer.");
   const round = shortlistRoundOf(steps);
   if (!(await review.stampStep(pool, { ref, kind: "shortlist", subject: round ? `again-${round}` : "", at: deps.now(), actorUserId: viewerId, detail: { answer } }))) return refuse(409, "done", ONBOARDING_WORDS.shortlistDone);
   // A yes begins References and proposal: the conversation held back for it opens (reviewed first, QA round 5), and
@@ -556,8 +566,10 @@ export interface Walkthrough {
   proposalEdits: ProposalEdit[];
   /** The answers changed since this reader last read the application; empty the first time they read it. */
   changedSinceRead: EditKey[];
-  /** The acts waiting on this reader now, in order (shared/myNextStep.ts): the top of the card and "My next steps". */
+  /** What this reader does next here, in order (shared/myNextStep.ts `myStepsOf`): the top of the application's page. */
   yourSteps: MyAct[];
+  /** The part that is due from them now (`waitingOf`): the Gate's "your move", and nothing else is. */
+  waiting: WaitingAct[];
   /** The conversation the reader writes up, by role, when `score` is one of `yourSteps`. */
   scoreRole: string | null;
   you: { mayFirstReply: boolean; /** A letter to the applicant from this reader, at any step (the write route's rule). */ mayWrite: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean; /** A shortlist "no" this reader may reopen (`reopenShortlist`). */ mayReopenShortlist: boolean };
@@ -596,23 +608,14 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
   const welcomeRole = stringVar("org.onboarding_role").trim();
   const names = await review.roleNamesById(pool, [followRole, finalRole, welcomeRole, ...stored.map((r) => r.ownerRoleId), ...interviews.map((i) => i.roleId)].filter(Boolean));
+  const facts = member ? null : await factsFrom(pool, ref, steps, interviews, stored.map((r) => ({ followedUp: !!r.followedUpAt })), { now: deps.now(), names });
   const shortlist = member ? null : shortlistOf(steps);
   const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
   const placing = await placingRolesWords(pool, welcomeName);
   const track = member
     ? memberTrackOf({ decided: member.decided, refsAsked: steps.some((x) => x.kind === "refs_asked"), refsGiven: steps.some((x) => x.kind === "refs_given"), references: stored.map((r) => ({ followedUp: !!r.followedUpAt })) }, placing)
     : trackOf(
-    {
-      decided: how === "adopted" || how === "declined" || how === "withdrawn" ? how : decidedStep ? "declined" : null,
-      reviewStage: reviewStageOf(steps),
-      firstReplied: steps.some((x) => x.kind === "first_reply"),
-      shortlist,
-      refsAsked: steps.some((x) => x.kind === "refs_asked"),
-      refsGiven: steps.some((x) => x.kind === "refs_given"),
-      references: stored.map((r) => ({ followedUp: !!r.followedUpAt })),
-      interviews: interviews.map((i) => ({ state: i.state, final: i.final, role: names.get(i.roleId) ?? null, booked: !!i.bookedAt })),
-      sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(), jumpedTo: jumpedToOf(steps),
-    },
+    facts!,
     { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing },
   );
   // Start (ruling 8): the day they start, and which rule chose it, for the team.
@@ -665,7 +668,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     // applicationReview.ts `write`): the welcoming role or the power to fill roles, never the applicant, an open
     // proposal only. Read by the guide, so a letter she drafts is offered only to a person who may send it (Rye, 11 Dec 2026).
     mayWrite: !member && kindOfRef(ref) === "open" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
-    mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
+    mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited" && !facts?.sentToCircle,
     // The same people, the same rule as `reopenShortlist`: a "no", nothing decided.
     mayReopenShortlist: !member && open && s.holdsPower && !s.recused && !s.isApplicant && shortlist === "no" && !steps.some((x) => x.kind === "decided"),
     mayAskReferences: open && s.holdsPower && !s.recused && (member ? member.firstRole : shortlist === "yes" && kindOfRef(ref) === "open") && !steps.some((x) => x.kind === "refs_asked"),
@@ -687,7 +690,9 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     isFinalCall: s.isFinalCall,
     holdsPower: s.holdsPower,
   };
-  const yourSteps = s.recused || s.guide ? [] : myStepsOf({ primary: track.primary, mayScore: !!scorecards?.mayScore, ownsOpenReference: list.some((r) => r.mine && !r.followedUp), you });
+  const mine: MyStepFacts = { primary: track.primary, turn: track.turn, mayScore: !!scorecards?.mayScore, ownsOpenReference: list.some((r) => r.mine && !r.followedUp), you };
+  const yourSteps = s.recused || s.guide ? [] : myStepsOf(mine);
+  const waiting = s.recused || s.guide || !open ? [] : waitingOf({ ...mine, turn: track.turn, waits: track.waits, asked: s.owesConsent, claims: await claimsWaitOn(pool, s, stored, followRole) });
   const scoreRole = scorecards?.mayScore ? (names.get(interviews.find((i) => i.id === scorecards.mayScore!.interviewId)?.roleId ?? "") ?? null) : null;
   return {
     track,
@@ -714,8 +719,20 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     // What waits on this reader (shared/myNextStep.ts): the same flags as the buttons above, so the top of the card
     // and "My next steps" never offer what a button would refuse.
     yourSteps,
+    waiting,
     scoreRole,
   };
+}
+
+/**
+ * WHO A REFERENCE NOBODY HAS TAKEN ON WAITS FOR: the people holding the village's follow-up role, as the reminder does
+ * (server/lib/applicantNudges.ts), and where nobody holds it, the people who place others in roles. Nobody is named an
+ * owner any more (ruling 22), so without this a list of references could sit with every reader told it was not theirs.
+ */
+async function claimsWaitOn(pool: Pool, s: Standing, stored: readonly repo.StoredReference[], followRole: string): Promise<boolean> {
+  if (!stored.some((r) => !r.ownerUserId && !r.followedUpAt)) return false;
+  const holders = followRole ? await review.liveHoldersOfRole(pool, followRole) : [];
+  return holders.length ? s.roles.has(followRole) : s.holdsPower;
 }
 
 // ── The stage of every open application, for the admin list ─────────────────
@@ -741,45 +758,89 @@ export function placingWords(carrying: readonly string[], welcome: string | null
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
 }
 
-export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next" | "primary"> & { jumped: boolean; jumpedFrom: TrackStage | null }>> {
+export interface BoardStage extends Omit<Track, "stages"> {
+  /** The time said for the call of the conversation in play (ISO), or null. */
+  callAt: string | null;
+  /** Moved to Agreement offline and not moved back (the board offers the way back; shared/gateBoard.ts), and from where. */
+  jumped: boolean;
+  jumpedFrom: TrackStage | null;
+}
+
+export async function stagesOf(deps: Pick<ReviewDeps, "getPool" | "now">, refs: readonly string[]): Promise<Map<string, BoardStage>> {
   const pool = deps.getPool();
-  const out = new Map<string, Pick<Track, "now" | "who" | "next" | "primary"> & { jumped: boolean; jumpedFrom: TrackStage | null }>();
+  const out = new Map<string, BoardStage>();
   const follow = await repo.followUpsOf(pool, refs);
   const followRole = stringVar(FOLLOWUP_ROLE_VARIABLE).trim();
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
   const welcomeRole = stringVar("org.onboarding_role").trim();
-  const names = await review.roleNamesById(pool, [followRole, finalRole, welcomeRole].filter(Boolean));
-  const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
-  const roles = { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing: await placingRolesWords(pool, welcomeName) };
+  const read: Array<{ ref: string; steps: review.StoredStep[]; interviews: review.StoredInterview[] }> = [];
   for (const ref of refs) {
     const steps = await review.stepsOf(pool, ref);
-    if (!steps.some((s) => s.kind === "confirmed")) continue;
-    const decidedStep = steps.find((x) => x.kind === "decided");
-    const how = decidedStep?.detail?.how;
-    const t = trackOf(
-      {
-        decided: how === "adopted" || how === "declined" || how === "withdrawn" ? how : decidedStep ? "declined" : null,
-        reviewStage: reviewStageOf(steps),
-        firstReplied: steps.some((x) => x.kind === "first_reply"),
-        shortlist: shortlistOf(steps),
-        refsAsked: steps.some((x) => x.kind === "refs_asked"),
-        refsGiven: steps.some((x) => x.kind === "refs_given"),
-        references: follow.get(ref) ?? [],
-        interviews: (await review.interviewsOf(pool, ref)).map((i) => ({ state: i.state, final: i.final })),
-        sentToCircle: sentToCircleOf(steps, await review.interviewsOf(pool, ref)), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(), jumpedTo: jumpedToOf(steps),
-      },
-      roles,
-    );
-    // `jumped`: moved to Agreement offline and not moved back (the board offers the way back; shared/gateBoard.ts).
-    const jumped = jumpedToOf(steps) !== null && !decidedStep;
-    out.set(ref, { now: t.now, who: t.who, next: t.next, primary: t.primary, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
+    if (steps.some((s) => s.kind === "confirmed")) read.push({ ref, steps, interviews: await review.interviewsOf(pool, ref) });
+  }
+  // The role holding each conversation too: the board names who acts on it, as the application's own page does.
+  const names = await review.roleNamesById(pool, Array.from(new Set([followRole, finalRole, welcomeRole, ...read.flatMap((r) => r.interviews.map((i) => i.roleId))].filter(Boolean))));
+  const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
+  const roles = { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing: await placingRolesWords(pool, welcomeName) };
+  for (const { ref, steps, interviews } of read) {
+    const { stages: _stages, ...t } = trackOf(await factsFrom(pool, ref, steps, interviews, follow.get(ref) ?? [], { now: deps.now(), names }), roles);
+    const jumped = jumpedToOf(steps) !== null && !steps.some((x) => x.kind === "decided");
+    const call = t.turn ? interviews.find((i) => i.state === "open")?.bookedAt : null;
+    out.set(ref, { ...t, callAt: call ? call.toISOString() : null, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
   }
   return out;
 }
 
 /**
- * MY NEXT STEPS (14 Dec 2026): every open application with an act waiting on this reader, and the acts, read through
- * the walkthrough's own rules (`walkthroughFor`, peeking: nothing is marked read). Open proposals still in review only;
+ * THE TRACK'S FACTS FROM WHAT IS STORED, read in one place for the team's walkthrough, the Gate's board and the
+ * applicant's own page. `team` adds what only the team's lines say: whose turn the open conversation is, from the very
+ * links the applicant's letter and page carry (`stepBookingOf`), and at Agreement, where the circle's round stands and
+ * whether the applicant still has our counter-offer to answer.
+ */
+async function factsFrom(
+  pool: Pool,
+  ref: string,
+  steps: readonly review.StoredStep[],
+  interviews: readonly review.StoredInterview[],
+  references: TrackFacts["references"],
+  team?: { now: Date; names: ReadonlyMap<string, string> },
+): Promise<TrackFacts> {
+  const has = (kind: string) => steps.some((x) => x.kind === kind);
+  const decidedStep = steps.find((x) => x.kind === "decided");
+  const how = decidedStep?.detail?.how;
+  const facts: TrackFacts = {
+    decided: how === "adopted" || how === "declined" || how === "withdrawn" ? how : decidedStep ? "declined" : null,
+    reviewStage: reviewStageOf(steps),
+    firstReplied: has("first_reply"),
+    shortlist: shortlistOf(steps),
+    refsAsked: has("refs_asked"),
+    refsGiven: has("refs_given"),
+    references,
+    interviews: interviews.map((i) => ({ state: i.state, final: i.final, role: team?.names.get(i.roleId) ?? null })),
+    sentToCircle: sentToCircleOf(steps, interviews),
+    finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(),
+    jumpedTo: jumpedToOf(steps),
+  };
+  if (!team || facts.decided) return facts;
+  // Nothing is booked before a person's yes (`mayBookOf`), so until then an open conversation is nobody's turn.
+  const open = interviews.findIndex((i) => i.state === "open");
+  if (open >= 0 && mayBookOf(steps)) {
+    const step = await stepBookingOf(pool, ref, interviews[open].roleId);
+    const turn = talkTurnOf({ callAt: interviews[open].bookedAt?.getTime() ?? null, bookable: step.links.length > 0, held: step.held !== false }, team.now.getTime());
+    facts.interviews = facts.interviews.map((i, n) => (n === open ? { ...i, turn } : i));
+  }
+  if (!facts.jumpedTo && trackStates(facts).now === "agreement") {
+    const offer = await applicantOffer(pool, ref);
+    facts.offerWaits = !!offer?.mayAnswer && offer.open > 0;
+    facts.round = consentState((await asksFor(pool, [ref])).get(ref) ?? [], team.now);
+  }
+  return facts;
+}
+
+/**
+ * MY NEXT STEPS (14 Dec 2026): every open application this reader does something next on, the acts, and which of them are
+ * due now, read through the walkthrough's own rules (`walkthroughFor`, peeking: nothing is marked read). The Gate's
+ * board counts "your move" from the same rows, so the two never disagree. Open proposals still in review only;
  * a member's own first-role application keeps its own page. Ordered by stage, then by the day it came in. A first name,
  * the roles and the stage: never a note, a score, a contact or a reference.
  */
@@ -789,8 +850,8 @@ export async function nextStepsFor(deps: ReviewDeps, viewerId: string): Promise<
   const rows: Array<MyNextStepsRow & { at: number }> = [];
   for (const p of open) {
     const w = await walkthroughFor(deps, p.id, viewerId, { peek: true }).catch(() => null);
-    if (!w || !w.yourSteps.length) continue;
-    rows.push({ ref: p.id, firstName: String(p.name ?? "").trim().split(/\s+/)[0] ?? "", roles: await roleNamesOfApplication(pool, p.id), stage: w.track.now, acts: w.yourSteps, scoreRole: w.scoreRole, at: p.confirmedAt ? new Date(p.confirmedAt).getTime() : 0 });
+    if (!w || !(w.yourSteps.length || w.waiting.length)) continue;
+    rows.push({ ref: p.id, firstName: String(p.name ?? "").trim().split(/\s+/)[0] ?? "", roles: await roleNamesOfApplication(pool, p.id), stage: w.track.now, acts: w.yourSteps, waiting: w.waiting, waits: w.track.waits, turn: w.track.turn, scoreRole: w.scoreRole, at: p.confirmedAt ? new Date(p.confirmedAt).getTime() : 0 });
   }
   rows.sort((a, b) => TRACK.indexOf(a.stage as TrackStage) - TRACK.indexOf(b.stage as TrackStage) || a.at - b.at);
   return rows.map(({ at: _at, ...r }) => r);
@@ -1053,22 +1114,10 @@ async function trackFactsOf(deps: Pick<ReviewDeps, "getPool">, ref: string): Pro
   const pool = deps.getPool();
   const steps = await review.stepsOf(pool, ref);
   if (!steps.some((s) => s.kind === "confirmed")) return null;
-  const decidedStep = steps.find((x) => x.kind === "decided");
-  const how = decidedStep?.detail?.how;
   const interviews = await review.interviewsOf(pool, ref);
   const follow = await repo.followUpsOf(pool, [ref]);
   return {
-    facts: {
-      decided: how === "adopted" || how === "declined" || how === "withdrawn" ? how : decidedStep ? "declined" : null,
-      reviewStage: reviewStageOf(steps),
-      firstReplied: steps.some((x) => x.kind === "first_reply"),
-      shortlist: shortlistOf(steps),
-      refsAsked: steps.some((x) => x.kind === "refs_asked"),
-      refsGiven: steps.some((x) => x.kind === "refs_given"),
-      references: follow.get(ref) ?? [],
-      interviews: interviews.map((i) => ({ state: i.state, final: i.final })),
-      sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(), jumpedTo: jumpedToOf(steps),
-    },
+    facts: await factsFrom(pool, ref, steps, interviews, follow.get(ref) ?? []),
     finals: interviews.filter((i) => i.final).map((i) => ({ state: i.state, booked: !!i.bookedAt })),
   };
 }

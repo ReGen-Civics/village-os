@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { myStepsOf, type MyStepFacts } from "./myNextStep";
+import { myStepsOf, WAITING_ACT_ANCHOR, WAITING_ACTS, waitingOf, type MyStepFacts, type WaitingFacts } from "./myNextStep";
 
 const you = (more: Partial<MyStepFacts["you"]> = {}): MyStepFacts["you"] => ({ mayShortlist: false, mayAskReferences: false, mayAddFinal: false, holdsPower: false, isFinalCall: false, ...more });
 
@@ -16,5 +16,68 @@ describe("what waits on you (14 Dec 2026)", () => {
     expect(myStepsOf({ primary: "decide", mayScore: false, ownsOpenReference: true, you: you({ holdsPower: true, mayAskReferences: true, mayFirstReply: true }) })).toEqual(["first_reply", "ask_references", "follow_up", "decide"]);
     expect(myStepsOf({ primary: "review", mayScore: false, ownsOpenReference: false, you: you({ holdsPower: true }) })).toEqual(["review"]);
     expect(myStepsOf({ primary: "decide", mayScore: false, ownsOpenReference: false, you: you({ isFinalCall: true }) })).toEqual(["decide"]);
+  });
+  it("lists no write-up while the conversation has no time, nor a shortlist that waits for it", () => {
+    for (const turn of ["writes", "unheld"] as const) expect(myStepsOf({ primary: "conversation", turn, mayScore: true, ownsOpenReference: false, you: you({ mayShortlist: true, holdsPower: true }) }), turn).toEqual([]);
+    // Booked, or theirs to book: what this reader does after it is on the page already.
+    for (const turn of ["books", "ahead", "held"] as const) expect(myStepsOf({ primary: "conversation", turn, mayScore: true, ownsOpenReference: false, you: you({ mayShortlist: true, holdsPower: true }) }), turn).toEqual(["score", "shortlist"]);
+    // Somebody else holds the conversation: the shortlist after it is not theirs yet.
+    expect(myStepsOf({ primary: "conversation", turn: "held", mayScore: false, ownsOpenReference: false, you: you({ mayShortlist: true, holdsPower: true }) })).toEqual([]);
+  });
+});
+
+/*
+ * WHAT IS DUE NOW (23 Dec 2026): the Gate's "your move". A founder may accept every proposal, so counting what a person MAY do
+ * called every card theirs and showed them nothing. Each case here is one a founder would open.
+ */
+describe("what is due from you now", () => {
+  const founder = { mayShortlist: true, holdsPower: true };
+  const facts = (more: Partial<WaitingFacts> = {}): WaitingFacts => ({ primary: "none", turn: null, waits: "team", mayScore: false, ownsOpenReference: false, asked: false, claims: false, you: you(), ...more });
+
+  it("our review, the first reply and a decision nobody else is making", () => {
+    expect(waitingOf(facts({ primary: "review", you: you(founder) }))).toEqual(["review"]);
+    expect(waitingOf(facts({ primary: "first_reply", you: you({ ...founder, mayFirstReply: true }) }))).toContain("first_reply");
+    expect(waitingOf(facts({ primary: "decide", you: you({ holdsPower: true }) }))).toEqual(["decide"]);
+  });
+
+  it("nothing while the applicant books, a call is still to come, or somebody else writes it up", () => {
+    for (const turn of ["books", "ahead"] as const) expect(waitingOf(facts({ primary: "conversation", turn, waits: turn === "books" ? "applicant" : "call", mayScore: true, you: you(founder) })), turn).toEqual([]);
+    expect(waitingOf(facts({ primary: "conversation", turn: "held", you: you(founder) }))).toEqual([]);
+  });
+
+  it("a conversation nobody can book is its interviewer's, and one nobody can hold is the people's who place somebody", () => {
+    expect(waitingOf(facts({ primary: "conversation", turn: "writes", mayScore: true, you: you(founder) }))).toEqual(["write_times"]);
+    expect(waitingOf(facts({ primary: "conversation", turn: "writes", you: you(founder) }))).toEqual([]);
+    expect(waitingOf(facts({ primary: "conversation", turn: "unheld", you: you(founder) }))).toEqual(["fill_role"]);
+  });
+
+  it("a held call is its interviewer's to write up, with the shortlist beside it when both are theirs", () => {
+    expect(waitingOf(facts({ primary: "conversation", turn: "held", mayScore: true, you: you(founder) }))).toEqual(["score", "shortlist"]);
+    // Beside the references too, where the stage's own act is the applicant's.
+    expect(waitingOf(facts({ primary: "wait_applicant", waits: "team", turn: "held", mayScore: true, you: you({ holdsPower: true }) }))).toEqual(["score"]);
+    // Every conversation written up: the shortlist alone.
+    expect(waitingOf(facts({ primary: "shortlist", you: you(founder) }))).toEqual(["shortlist"]);
+  });
+
+  it("references: one they took on, and one nobody has where they are who it waits for", () => {
+    expect(waitingOf(facts({ primary: "follow_up", ownsOpenReference: true }))).toEqual(["follow_up"]);
+    expect(waitingOf(facts({ primary: "follow_up", claims: true }))).toEqual(["claim"]);
+    expect(waitingOf(facts({ primary: "follow_up", you: you({ holdsPower: true }) }))).toEqual([]);
+  });
+
+  it("the circle's question is due from the person it asks; the decision only once the circle, or the applicant, has answered", () => {
+    expect(waitingOf(facts({ primary: "decide", waits: "circle", asked: true, you: you({ holdsPower: true }) }))).toEqual(["consent"]);
+    expect(waitingOf(facts({ primary: "decide", waits: "circle", you: you({ holdsPower: true }) }))).toEqual([]);
+    expect(waitingOf(facts({ primary: "decide", waits: "team", you: you({ holdsPower: true }) }))).toEqual(["decide"]);
+  });
+
+  it("sending it to the circle is the applicant's to press: a person who may do it for them is never told it waits on them", () => {
+    expect(waitingOf(facts({ primary: "send_to_circle", waits: "applicant", you: you({ holdsPower: true, maySendToCircle: true }) }))).toEqual([]);
+    // CONTROL: they still may, and the page offers it.
+    expect(myStepsOf(facts({ primary: "send_to_circle", waits: "applicant", you: you({ holdsPower: true, maySendToCircle: true }) }))).toEqual(["send_to_circle"]);
+  });
+
+  it("every act that can be due has a place on the page", () => {
+    for (const act of WAITING_ACTS) expect(WAITING_ACT_ANCHOR[act], act).toMatch(/^[a-z][a-z-]+$/);
   });
 });

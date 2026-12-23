@@ -605,6 +605,13 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect((await walk(id, FOUNDER.id)).body.walkthrough.yourSteps).toEqual(expect.arrayContaining(["shortlist"]));
       const mine = (await steps(IA.id)).body.rows.find((r: any) => r.ref === id);
       expect(mine).toMatchObject({ firstName: "Rowan", stage: "review", acts: ["score"], scoreRole: "Channel Role" });
+      // What is due now is its own answer: the first reply comes first here, so nothing waits on the interviewer yet, and the
+      // placer's is that reply alone, never the shortlist after it.
+      expect(iv.waiting).toEqual(mine.waiting);
+      expect(mine.waiting).toEqual([]);
+      const placers = (await steps(FOUNDER.id)).body.rows.find((r: any) => r.ref === id);
+      expect(placers.waiting).toEqual((await walk(id, FOUNDER.id)).body.walkthrough.waiting);
+      expect(placers.waiting).not.toContain("shortlist");
       // Nobody else's list carries it, and an outsider's carries nothing of it.
       expect((await steps(OUTSIDER.id)).body.rows.some((r: any) => r.ref === id)).toBe(false);
       expect((await steps(OUTSIDER.id)).status).toBe(200);
