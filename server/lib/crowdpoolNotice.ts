@@ -31,7 +31,8 @@ import type { RollNotice } from "./ballotNotices";
 import type { BallotSetup } from "./ballotSetup";
 import { closeBallot, openBallot, openBallotFor } from "./ballots";
 import type { CampaignRecord, Db } from "../repos/crowdpool";
-import type { OfferRecord } from "../repos/crowdpoolOffers";
+import { offerById, underCampaignLock, type GoneRow, type OfferRecord } from "../repos/crowdpoolOffers";
+import { campaignById } from "../repos/crowdpool";
 import {
   endNotice,
   expireNoticeIfDue,
@@ -131,7 +132,9 @@ export function namedOn(rec: OfferRecord): NamedPeople {
 export type OpenAnswer =
   | { ok: true; notice: NoticeRow; opened: boolean }
   | { ok: false; code: "NOTICE_STOPPED"; notice: NoticeRow }
-  | { ok: false; code: "NOTICE_UNAVAILABLE"; why: string };
+  | { ok: false; code: "NOTICE_UNAVAILABLE"; why: string }
+  | { ok: false; code: "NOTICE_WORDS_CHANGED" }
+  | { ok: false; code: "GONE"; gone: GoneRow };
 
 /**
  * The steward's own button (K49 point 1): one notice on the offer, and with it its stop vote and one bell. Refused when
@@ -154,7 +157,16 @@ export async function openOfferNotice(
     if (!membersCanVote(deps.stopVote.governanceLifecycle())) return { ok: false, code: "NOTICE_UNAVAILABLE", why: "voting is not open to members in this village" };
   }
   const fingerprint = noticeFingerprint(input.campaign, input.rec, input.lotId);
-  const made = await openNotice(pool, { campaignId: input.campaign.id, offerId: input.rec.offer.id, personKey: input.by, lotId: input.lotId, fingerprint, test }, now);
+  // K50 finding 4: the notice is written under the campaign's lock and the offer's, on both as they stand there: a
+  // removal meanwhile writes nothing, and an offer or a campaign that changed since the words were read opens nothing.
+  const locked = await underCampaignLock(pool, input.campaign.id, input.rec.offer.id, async (conn) => {
+    const [campaign, rec] = [await campaignById(conn, input.campaign.id), await offerById(conn, input.rec.offer.id)];
+    if (!campaign || !rec || noticeFingerprint(campaign, rec, input.lotId) !== fingerprint) return null;
+    return openNotice(conn, { campaignId: input.campaign.id, offerId: input.rec.offer.id, personKey: input.by, lotId: input.lotId, fingerprint, test }, now);
+  });
+  if (!locked.ok) return { ok: false, code: "GONE", gone: locked.gone };
+  if (locked.value === null) return { ok: false, code: "NOTICE_WORDS_CHANGED" };
+  const made = locked.value;
   if (!made.opened || test) return { ok: true, notice: made.notice, opened: made.opened };
   const vote = await openStopVote(pool, deps.stopVote!, made.notice, input.rec, input.words);
   if (!vote.ok) {

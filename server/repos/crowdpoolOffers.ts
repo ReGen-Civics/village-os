@@ -49,6 +49,7 @@ import {
 } from "../../shared/crowdpool";
 import type { PayCeiling } from "../../shared/crowdpool";
 import { inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
+import { lostConcurrencyRace } from "../db/concurrency";
 
 /** Someone on the offer who may hold a role, with what only the maker and the stewards read. */
 export interface StoredHolder {
@@ -220,11 +221,14 @@ export async function underCampaignLock<T>(
   campaignId: string,
   offerId: string | null,
   fn: (conn: Db) => Promise<T>,
+  opts: { exclusive?: boolean } = {},
 ): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> {
   const run = async (conn: Db): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> => {
     // Both locks before any plain read, so no read view predates a lock (MariaDB's snapshot isolation refuses a locking
     // read of a row changed since). A locking read reads the row as committed now: gone once a removal committed.
-    const [c] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", [campaignId]);
+    // K50 finding 8: a press that takes a lot takes the campaign EXCLUSIVELY (`exclusive`), so two presses never give
+    // one lot to two offers; it checks the lot again inside.
+    const [c] = await conn.query<RowDataPacket[]>(`SELECT \`id\` FROM \`crowdpool_campaigns\` WHERE \`id\` = ? ${opts.exclusive ? "FOR UPDATE" : "LOCK IN SHARE MODE"}`, [campaignId]);
     if (c.length === 0) return { ok: false, gone: "campaign" };
     if (offerId !== null) {
       const [o] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? AND `campaign_id` = ? FOR UPDATE", [offerId, campaignId]);
@@ -232,8 +236,20 @@ export async function underCampaignLock<T>(
     }
     return { ok: true, value: await fn(conn) };
   };
-  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
+  if (typeof (db as Pool).getConnection !== "function") return run(db);
+  // K50 finding 1 (a): on a pool, a lost race (a deadlock with a removal scanning its table, a lock wait, MariaDB's
+  // ER_CHECKREAD) is asked again here, the whole transaction, so no door answers a 503 alone. Bounded: the last loss throws.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await inTransaction(db as Pool, run);
+    } catch (err) {
+      if (attempt >= CAMPAIGN_LOCK_TRIES || !lostConcurrencyRace(err)) throw err;
+    }
+  }
 }
+
+/** K50 finding 1 (a): how many times `underCampaignLock` runs a transaction that lost a race. */
+export const CAMPAIGN_LOCK_TRIES = 3;
 
 /**
  * A new offer, as a draft. Returns its id, or null when its campaign is gone (K47: nothing is written). `also` writes

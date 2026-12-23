@@ -728,6 +728,44 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
   const ballotCount = async () => Number(((await pool.query("SELECT COUNT(*) AS n FROM `ballots` WHERE `subject_type` = 'crowdpool_notice'")) as any)[0][0].n); // module-review-ok: fixture SQL, how many stop votes exist
   const panel = (offerId: string, user = "u-steward") => call("GET", `/api/admin/crowdpool/offers/${offerId}/notice`, { user });
   const openPanel = (offerId: string, body: Record<string, unknown>, user = "u-steward") => call("POST", `/api/admin/crowdpool/offers/${offerId}/notice`, { user, body });
+  /**
+   * K50: a row held by a transaction of the test's own while `press` runs and waits on it; `meanwhile` then runs in
+   * that transaction (a removal, a withdrawal) and it commits, so the order of the race is fixed, never a timing's luck.
+   */
+  async function whileHeld<T>(lock: { sql: string; args: unknown[] }, press: () => Promise<T>, meanwhile: (conn: mysql.PoolConnection) => Promise<unknown> = async () => undefined, waiters = 1): Promise<T> {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.query(lock.sql, lock.args); // module-review-ok: fixture SQL, a row another transaction holds
+      const out = press().then((v) => ({ v }), (e) => ({ e }));
+      await untilWaiting(waiters);
+      await meanwhile(conn);
+      await conn.commit();
+      const got: { v?: T; e?: unknown } = await out;
+      if ("e" in got) throw got.e;
+      return got.v as T;
+    } finally {
+      conn.release();
+    }
+  }
+  /**
+   * Until `n` transactions on this schema wait on a lock (testDb's `untilALockIsAwaited`, counting): polled every 150 ms,
+   * since InnoDB refills the buffer behind innodb_trx only once 0.1 s have passed since its last read.
+   */
+  async function untilWaiting(n: number, timeoutMs = 15_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const [rows] = (await pool.query( // module-review-ok: InnoDB's own lock table, read for this scratch schema
+        "SELECT COUNT(*) AS n FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE()",
+      )) as any;
+      if (Number(rows[0]?.n ?? 0) >= n) return;
+      if (Date.now() > deadline) throw new Error(`fewer than ${n} transactions waited on a lock within ${timeoutMs} ms`);
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+  const campaignHeld = (id: string) => ({ sql: "SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", args: [id] });
+  /** K50: what a TEST campaign's removal leaves of the campaign row, standing in for it in the held transaction. */
+  const removeRow = (id: string) => (conn: mysql.PoolConnection) => conn.query("DELETE FROM `crowdpool_campaigns` WHERE `id` = ?", [id]); // module-review-ok: fixture SQL standing in for a TEST campaign's removal
 
   it("K49 (H3, H6, H7): a press answers NOTICE_NEEDED and writes nothing; the panel opens ONE notice and ONE vote, and the act goes ahead once it passes", async () => {
     const DAY = 86_400_000;
@@ -1299,6 +1337,88 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       expect((await campaignById(pool, ids.seats))!.settings.valuePerSeatMinor).toBe(seats[round % 2]);
     }
     expect((await campaignById(pool, ids.seats))!.status).toBe("accepting");
+  });
+
+  // ── K50 (the review of the locks at 67317499) ──────────────────────────────
+
+  it("K50 finding 8: two stewards' presses at once never give one lot to two offers", async () => {
+    const body = () => bodyOf([roleIn()], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1"] } });
+    const one = await sent("lots", { user: "u-wren" }, body());
+    const two = await sent("lots", { user: "u-ana" }, body());
+    // Both find the lot free before their locks, then wait on the campaign row a third transaction holds.
+    const [a, b] = await whileHeld(campaignHeld(ids.lots), () => Promise.all([steward("shortlisted", one, { lotId: "a1" }), steward("shortlisted", two, { lotId: "a1" })]), undefined, 2);
+    expect([a.status, b.status].sort(), JSON.stringify([a.body, b.body])).toEqual([200, 409]);
+    expect([a, b].find((r) => r.status === 409)!.body).toMatchObject({ error: "LOT_TAKEN", field: "lotId" });
+    const onA1 = (await offersOfCampaign(pool, ids.lots, { withDrafts: false })).filter((o) => o.offer.state === "shortlisted" && o.offer.place.kind === "lot" && o.offer.place.assignedLotId === "a1");
+    expect(onA1.length).toBe(1);
+  });
+
+  it("K50 finding 1 (c): accept all is one transaction under the campaign's exclusive lock, everybody in its set or nobody", async () => {
+    const a = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    const b = await sent("seats", { user: "u-ana" }, bodyOf([roleIn()]));
+    await steward("shortlisted", a);
+    await steward("shortlisted", b);
+    const c = (await campaignById(pool, ids.seats))!;
+    await updateCampaign(pool, c.id, writeOf({ ...c.settings, acceptFloors: { valueMinor: 1, cashMinor: 0 } }, "seats", { status: c.status, title: c.title }));
+    const preview = await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", query: { preview: "1" } });
+    expect([...preview.body.preview.toAccept].sort()).toEqual([a, b].sort());
+    // The press passes its checks, then meets b's row held; its person withdraws it meanwhile.
+    const r = await whileHeld(
+      { sql: "SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", args: [b] },
+      () => call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: preview.body.preview.toAccept } }),
+      (conn) => conn.query("UPDATE `crowdpool_offers` SET `state` = 'withdrawn' WHERE `id` = ?", [b]), // module-review-ok: fixture SQL standing in for the person's withdrawal
+    );
+    expect([r.status, r.body.error], JSON.stringify(r.body)).toEqual([409, "PREVIEW_STALE"]);
+    expect((await offerById(pool, a))!.offer.state).toBe("shortlisted");
+    expect((await campaignById(pool, ids.seats))!.status).toBe("open");
+    expect(events.some((e) => e.kind === "offers-accepted")).toBe(false);
+  });
+
+  it("K50 finding 6: accept all on a campaign a removal took while it waited answers 404 CAMPAIGN_GONE, never a 200 with nobody in it", async () => {
+    const a = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    await steward("shortlisted", a);
+    const c = (await campaignById(pool, ids.seats))!;
+    await updateCampaign(pool, c.id, writeOf({ ...c.settings, acceptFloors: { valueMinor: 1, cashMinor: 0 } }, "seats", { status: c.status, title: c.title }));
+    const preview = await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", query: { preview: "1" } });
+    expect(preview.body.preview.toAccept).toEqual([a]);
+    const r = await whileHeld(campaignHeld(ids.seats), () => call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: [a] } }), removeRow(ids.seats));
+    expect([r.status, r.body]).toEqual([404, { error: "CAMPAIGN_GONE" }]);
+    expect((await offerById(pool, a))!.offer.state).toBe("shortlisted");
+    expect(events.some((e) => e.kind === "offers-accepted")).toBe(false);
+  });
+
+  it("K50 finding 4: a campaign write that waited on a removal writes nothing and answers 404 CAMPAIGN_GONE", async () => {
+    const count = async (table: string, id: string) => Number(((await pool.query(`SELECT COUNT(*) AS n FROM \`${table}\` WHERE \`campaign_id\` = ?`, [id])) as any)[0][0].n); // module-review-ok: fixture SQL, rows a door wrote
+    const doors = [
+      { name: "an update", table: "crowdpool_updates", go: (id: string) => call("POST", `/api/admin/crowdpool/campaigns/${id}/updates`, { user: "u-steward", body: { title: "News", body: "The well is dug." } }) },
+      { name: "the agreement", table: "crowdpool_agreements", go: (id: string) => call("POST", `/api/admin/crowdpool/campaigns/${id}/agreement`, { user: "u-steward", body: { title: "Co-founder agreement", body: "The words." } }) },
+      { name: "the approvals", table: "crowdpool_approvals", go: (id: string) => call("POST", `/api/admin/crowdpool/campaigns/${id}/approvals`, { user: "u-steward", body: { note: "Council met." } }) },
+      { name: "the needs", table: "crowdpool_needs", go: (id: string) => call("PUT", `/api/admin/crowdpool/campaigns/${id}/needs`, { user: "u-steward", body: { needs: [{ kind: "role", label: "Hosts", unit: "people", wanted: 2 }] } }) },
+    ];
+    for (const [i, d] of doors.entries()) {
+      const id = await campaign(`gone-${i}`, seatSettings());
+      const before = await count(d.table, id);
+      const r = await whileHeld(campaignHeld(id), () => d.go(id), removeRow(id));
+      expect([r.status, r.body], d.name).toEqual([404, { error: "CAMPAIGN_GONE" }]);
+      expect(await count(d.table, id), d.name).toBe(before);
+    }
+  });
+
+  it("K50 finding 4: the member notice that waited on a removal opens nothing, no notice and no vote", async () => {
+    noticeVote = k49Vote();
+    try {
+      const votesBefore = await ballotCount();
+      const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()]));
+      holders = new Set(["u-steward"]);
+      const read = await panel(mine);
+      expect(read.body.canOpen).toBe(true);
+      const r = await whileHeld(campaignHeld(ids.seats), () => openPanel(mine, { wordsHash: read.body.wordsHash }), removeRow(ids.seats));
+      expect([r.status, r.body]).toEqual([404, { error: "CAMPAIGN_GONE" }]);
+      const [rows] = (await pool.query("SELECT COUNT(*) AS n FROM `crowdpool_notices` WHERE `offer_id` = ?", [mine])) as any; // module-review-ok: fixture SQL, notices written
+      expect([Number(rows[0].n), (await ballotCount()) - votesBefore]).toEqual([0, 0]);
+    } finally {
+      noticeVote = undefined;
+    }
   });
 
   it("K41 a: a core part is never agreed at 0, and an add-on valued 0 while it waits is never accepted", async () => {

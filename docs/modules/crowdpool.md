@@ -137,6 +137,20 @@ campaign's lock alone), and the stewards' move, lot, value, add-on answer, freed
 steward's door answers `CAMPAIGN_GONE` / `OFFER_GONE` too (both in `CROWDPOOL_ADMIN_CODES`), and a steward's view
 after a write reads the offer again and answers the same 404 when it went.
 
+**One lock order, and a lost race asked again (K50, the review of the locks).** Every door takes its rows in one order:
+the campaign, the offer, its parts, its holders, its deliveries, its events. A delivery's press reads its offer before
+its transaction opens (a delivery's offer never changes) and locks the offer first; a TEST campaign's removal locks
+its offers right after the campaign row, before any of their children. `underCampaignLock` runs its transaction
+again, three tries in all, when it lost a race (a deadlock, a lock wait, MariaDB's `ER_CHECKREAD`), so no door answers
+a 503 alone. The person's yes moves the offer and writes its event in that one transaction. Accept all is ONE
+transaction under the campaign row's EXCLUSIVE lock: it reads the campaign, its offers and each own offer's notice
+again there, and accepts everybody in its set or nobody (`PREVIEW_STALE`); a campaign gone meanwhile is
+`CAMPAIGN_GONE`, never a 200 with nobody in it, and the room counts the people it emailed from the answer. A press
+that takes a lot (a shortlist on a lot, the lot press, a freed place) holds the campaign row exclusively too and checks
+the lot again inside, so two stewards at once never give one lot to two offers. Every campaign write (lots,
+categories, needs, guides, the agreement, an update, approvals, the CSV import), the member notice's own row and the
+lease note take the campaign row and find it still there (`CampaignGoneError`, 404 `CAMPAIGN_GONE`), or write nothing.
+
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
 carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,
 server/routes/crowdpoolVillage.ts). Confirmed, it would count 0 with nothing to schedule. A draft may hold one while it

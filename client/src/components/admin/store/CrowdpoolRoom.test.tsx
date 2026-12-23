@@ -562,6 +562,18 @@ describe("ROOM-5: accept all", () => {
     expect(posts()[0]!.url).toContain("/api/admin/crowdpool/campaigns/camp/accept-all");
     expect(posts()[0]!.body).toEqual({ expect: v.toAccept });
   });
+  it("K50 finding 6: the note after the press counts the offers the server accepted, never the list the press sent", async () => {
+    const b = fixtureBoardOpen();
+    const v = acceptAll(b.offers, b.settings, b.table);
+    expect(v.toAccept.length).toBeGreaterThan(1);
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      init?.method === "POST" && String(url).includes("/accept-all") ? new Response(JSON.stringify({ accepted: [v.toAccept[0]], skipped: [] }), { status: 200 }) : base(url, init),
+    );
+    room(b, "shortlist");
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    await waitFor(() => expect(document.body.textContent).toContain("Done. 1 person was emailed to confirm."));
+  });
   it("shows the lot conflicts the contract finds", () => {
     room(fixtureBoard(), "shortlist");
     const lots = Array.from(document.querySelectorAll("[data-crowdpool-conflict]")).map((e) => e.getAttribute("data-crowdpool-conflict"));

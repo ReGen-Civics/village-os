@@ -108,7 +108,6 @@ import {
   ackVersionOf,
   addInterest,
   campaignById,
-  lockCampaignShared,
   campaignBySlug,
   currentAgreement,
   listCampaigns,
@@ -1038,14 +1037,17 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!(await acknowledged(maker, campaign, res))) return;
     if (rec.offer.state === "confirmed" || rec.offer.state === "delivering" || rec.offer.state === "complete") {
       await tagRoles(campaign, rec.offer.id, deps.now(), maker);
-      return res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today())), already: true });
+      // K50 finding 5: a repeat press racing a removal reads the offer gone, and says so; never a 500 on the missing row.
+      const view = await viewAfterWrite(res, campaign, rec.offer.id);
+      return view ? res.json({ ...view, already: true }) : undefined;
     }
     const move = canMove(rec.offer.state, "confirmed", "person");
     if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
     const now = deps.now();
     if (rec.acceptedAt && lapseDue(new Date(rec.acceptedAt), campaign.settings.confirmWindowDays, now)) return no(res, 409, "WINDOW_PASSED");
     const agreement = await currentAgreement(pool(), campaign.id);
-    if (!agreement) return no(res, 409, "NO_AGREEMENT");
+    // K50 finding 7: no agreement because a TEST campaign's removal took it meanwhile is the campaign gone.
+    if (!agreement) return (await campaignById(pool(), campaign.id)) ? no(res, 409, "NO_AGREEMENT") : gone(res, "campaign");
     if (req.body?.agreementId !== agreement.id || req.body?.agreementHash !== agreement.contentHash) {
       return no(res, 409, "AGREEMENT_CHANGED", { agreement: { id: agreement.id, version: agreement.version, hash: agreement.contentHash } });
     }
@@ -1054,17 +1056,25 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     // K39 c: the campaign row is taken under a shared lock before the offer's, in the same transaction, and read beside
     // the offer; every settings write takes that row exclusively first. So the check runs on the campaign and the offer
     // as both stand at the move, and no minimum a steward raises in the same instant slips under the yes (ADV round 6).
-    const moved = await moveOfferIf<NonNullable<ReturnType<typeof confirmRefusal>> | { code: "NO_CAMPAIGN"; extra: Record<string, unknown> }, CampaignRecord | null>(
-      pool(),
-      rec.offer.id,
-      "accepted",
-      "confirmed",
-      (fresh, held) => (held ? confirmRefusal(fresh.offer, held.settings, held.table, shown) : { code: "NO_CAMPAIGN", extra: {} }),
-      { confirmedAt: now, agreementTextId: agreement.id, agreementTextHash: agreement.contentHash },
-      now,
-      offerById,
-      { lock: (conn) => lockCampaignShared(conn, campaign.id), read: (conn) => campaignById(conn, campaign.id) },
-    );
+    // K50 finding 1 (b): the move and its event in ONE transaction, under the campaign's lock and the offer's, asked
+    // again on a lost race; so a press that answers is never confirmed without its event, and a removal meanwhile is gone.
+    const locked = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+      const out = await moveOfferIf<NonNullable<ReturnType<typeof confirmRefusal>> | { code: "NO_CAMPAIGN"; extra: Record<string, unknown> }, CampaignRecord | null>(
+        conn,
+        rec.offer.id,
+        "accepted",
+        "confirmed",
+        (fresh, held) => (held ? confirmRefusal(fresh.offer, held.settings, held.table, shown) : { code: "NO_CAMPAIGN", extra: {} }),
+        { confirmedAt: now, agreementTextId: agreement.id, agreementTextHash: agreement.contentHash },
+        now,
+        offerById,
+        { lock: async () => undefined, read: (c) => campaignById(c, campaign.id) },
+      );
+      if (out.outcome === "moved") await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "moved", fromState: "accepted", toState: "confirmed", actorRole: "the person", note: `agreement ${agreement.id}` }, now);
+      return out;
+    });
+    if (!locked.ok) return gone(res, locked.gone);
+    const moved = locked.value;
     // The new figures are read again from the offer, so the page shows what changed (or what fails) before it asks again.
     if (moved.outcome === "refused") return no(res, moved.refusal.code === "NO_CAMPAIGN" ? 404 : 409, moved.refusal.code, moved.refusal.extra);
     if (moved.outcome !== "moved") {
@@ -1072,9 +1082,6 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       if (again && inTier(again.offer.state, "confirmed")) return res.json({ ...(await makerView(pool(), campaign, again, deps.today())), already: true });
       return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     }
-    // K48: the event under the campaign's lock and the offer's; one removed meanwhile gets none, and the answer says so.
-    const told = await underCampaignLock(pool(), campaign.id, rec.offer.id, (conn) => appendOfferEvent(conn, { offerId: rec.offer.id, kind: "moved", fromState: "accepted", toState: "confirmed", actorRole: "the person", note: `agreement ${agreement.id}` }, now));
-    if (!told.ok) return gone(res, told.gone);
     await tagRoles(campaign, rec.offer.id, now, maker);
     await emitCrowdpoolEvent({ kind: "offer-confirmed", campaignId: campaign.id, offerId: rec.offer.id });
     const view = await viewAfterWrite(res, campaign, rec.offer.id);

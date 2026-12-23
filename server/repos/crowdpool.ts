@@ -399,9 +399,29 @@ export async function lockCampaignShared(conn: Db, id: string): Promise<void> {
   await conn.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", [id]);
 }
 
-/** K39 c: the campaign row taken exclusively, first, by a settings write that runs in a transaction of its own. */
+/** K50 finding 4: a campaign write met a campaign a TEST campaign's removal took meanwhile; nothing was written. */
+export class CampaignGoneError extends Error {
+  constructor(id: string) {
+    super(`crowdpool campaign ${id} is gone`);
+    this.name = "CampaignGoneError";
+  }
+}
+
+/**
+ * K39 c: the campaign row taken exclusively, first, by a settings write that runs in a transaction of its own. K50
+ * finding 4: and found still there, or the write throws `CampaignGoneError` and writes nothing.
+ */
 async function lockCampaignForWrite(conn: Db, id: string): Promise<void> {
-  await conn.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [id]);
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [id]);
+  if (rows.length === 0) throw new CampaignGoneError(id);
+}
+
+/** K50 finding 4: one campaign write in its own transaction, under the campaign row's exclusive lock (`CampaignGoneError` when it went). */
+export async function withCampaignWrite<T>(pool: Pool, campaignId: string, fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
+  return inTransaction(pool, async (conn) => {
+    await lockCampaignForWrite(conn, campaignId);
+    return fn(conn);
+  });
 }
 
 // ── K46: a TEST campaign ────────────────────────────────────────────────────
@@ -534,8 +554,10 @@ export async function removeTestCampaign(pool: Pool, campaignId: string, lanes: 
   return inTransaction(pool, async (conn) => {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
     if (!rows[0]) return { outcome: "no-campaign" as const };
+    // K50 finding 3: its offers' rows next, before any plain read and before their children (campaign, offer, parts,
+    // holders, deliveries, events), so a press holding one of them finishes first and nothing waits in a ring.
+    const [offerRows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = ? ORDER BY `id` FOR UPDATE", [campaignId]);
     if (!(await readTestMark(conn, campaignId))) return { outcome: "not-test" as const };
-    const [offerRows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = ?", [campaignId]);
     const offerIds = offerRows.map((o) => String(o.id));
     let deliveryIds: string[] = [];
     if (offerIds.length > 0) {
@@ -621,6 +643,8 @@ export async function addDraftLots(db: Db, campaignId: string, lots: readonly Lo
  */
 export async function setCategoryDescription(pool: Pool, campaignId: string, categoryId: string, description: string | null): Promise<boolean> {
   return inTransaction(pool, async (conn) => {
+    // K50 finding 4: the campaign row first, exclusively, and still there.
+    await lockCampaignForWrite(conn, campaignId);
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? AND `id` = ? FOR UPDATE", [campaignId, categoryId]);
     if (rows.length === 0) return false;
     await conn.query("UPDATE `crowdpool_lot_categories` SET `description` = ? WHERE `campaign_id` = ? AND `id` = ?", [description, campaignId, categoryId]);
@@ -671,6 +695,8 @@ export async function confirmLots(db: Db, campaignId: string, lotIds: readonly s
 
 export async function replaceValueGuides(pool: Pool, campaignId: string, guides: ValueTable["guides"]): Promise<void> {
   await inTransaction(pool, async (conn) => {
+    // K50 finding 4: the campaign row first, exclusively, and still there.
+    await lockCampaignForWrite(conn, campaignId);
     await conn.query("DELETE FROM `crowdpool_value_guides` WHERE `campaign_id` = ?", [campaignId]);
     for (const kind of APPRAISED_KINDS) {
       const g = guides[kind];
@@ -709,6 +735,8 @@ export async function needsOf(db: Db, campaignId: string): Promise<StoredNeed[]>
 /** Replaces the campaign's needs whole. A need keeps its id when the caller hands it back. */
 export async function replaceNeeds(pool: Pool, campaignId: string, needs: ReadonlyArray<Omit<StoredNeed, "id"> & { id?: string | null }>): Promise<string[]> {
   return inTransaction(pool, async (conn) => {
+    // K50 finding 4: the campaign row first, exclusively, and still there.
+    await lockCampaignForWrite(conn, campaignId);
     await conn.query("DELETE FROM `crowdpool_needs` WHERE `campaign_id` = ?", [campaignId]);
     const ids: string[] = [];
     let sort = 0;

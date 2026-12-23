@@ -101,7 +101,8 @@ function standIn(o: StandIn) {
       if (/COUNT\(\*\) AS `n` FROM `crowdpool_offers`/.test(q)) return [[{ n: o.offers ?? 0 }], []];
       if (/FROM `crowdpool_deliveries` d JOIN/.test(q)) return [[{ n: o.issuedDeliveries ?? 0 }], []];
       if (/COUNT\(\*\) AS `n` FROM `crowdpool_token_carry`/.test(q)) return [[{ n: o.carry ?? 0 }], []];
-      if (/^SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = \?$/.test(q)) return [(o.offerIds ?? []).map((id) => ({ id })), []];
+      // K50 finding 3: the removal locks its offers' rows next after the campaign's, before any plain read or child.
+      if (/^SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = \?( ORDER BY `id` FOR UPDATE)?$/.test(q)) return [(o.offerIds ?? []).map((id) => ({ id })), []];
       if (/^SELECT `id` FROM `crowdpool_offers` WHERE `id` = \? AND `campaign_id` = \? FOR UPDATE$/.test(q)) return [o.offerGone ? [] : [{ id: "co-1" }], []];
       if (/^SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` IN \(\?\)/.test(q)) return [(o.deliveryIds ?? []).map((id) => ({ id })), []];
       if (/^(INSERT|DELETE|UPDATE)\b/.test(q)) return [{ affectedRows: /crowdpool_lots`/.test(q) ? 3 : /crowdpool_deliveries`/.test(q) ? 4 : 1 }, []];
@@ -272,6 +273,9 @@ describe("K46 (e): the store removes a TEST campaign whole, or nothing", () => {
     expect(await store.removeTestCampaign(s.pool, "cp-1")).toEqual({ outcome: "removed", offers: 1, lots: 3, deliveries: 4, lanes: {} });
     const order = shape(s.said);
     expect(order[0]).toBe("SELECT crowdpool_campaigns X");
+    // K50 finding 3: its offers' rows next, exclusively, before any plain read and before any of their children, in the
+    // order every door takes them (campaign, offer, parts, holders, deliveries, events).
+    expect(order[1]).toBe("SELECT crowdpool_offers X");
     const deletes = order.filter((q) => q.startsWith("DELETE"));
     expect(deletes).toEqual([
       "DELETE crowdpool_offer_holders",

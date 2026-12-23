@@ -12,7 +12,19 @@ const mem = vi.hoisted(() => ({
   emails: new Map<string, string>(),
   refuseBallot: null as null | string,
   n: 0,
+  /** K50 finding 4: the campaign and the offer as the notice's write reads them under its lock, or the row gone there. */
+  locked: { campaign: null as any, rec: null as any },
+  changeUnderLock: null as null | ((rec: any) => any),
+  goneUnderLock: null as null | "campaign" | "offer",
 }));
+
+vi.mock("../repos/crowdpoolOffers", async (importOriginal) => ({
+  ...(await importOriginal<any>()),
+  underCampaignLock: async (db: unknown, _campaignId: string, _offerId: string | null, fn: (conn: unknown) => Promise<unknown>) =>
+    mem.goneUnderLock ? { ok: false, gone: mem.goneUnderLock } : { ok: true, value: await fn(db) },
+  offerById: async () => (mem.changeUnderLock ? mem.changeUnderLock(mem.locked.rec) : mem.locked.rec),
+}));
+vi.mock("../repos/crowdpool", async (importOriginal) => ({ ...(await importOriginal<any>()), campaignById: async () => mem.locked.campaign }));
 
 vi.mock("../repos/crowdpoolNotices", async (importOriginal) => {
   const m: any = await importOriginal();
@@ -108,7 +120,11 @@ const campaign = (over: Record<string, unknown> = {}) =>
 const rec = (over: Record<string, unknown> = {}, holders: any[] = [{ ref: "self", userId: "u-steward", emailKey: null }, { ref: "h2", userId: null, emailKey: "partner@example.test" }]) =>
   ({ userId: "u-steward", emailKey: "sam@example.test", offer: { id: "co-1", campaignId: "cp-1", state: "submitted", seatKind: "household", place: { kind: "seat" }, parts: [{ id: "g1", kind: "equipment", unit: "tractor", statedValueMinor: 1_000_000 }], ...over }, holders }) as any;
 const words = { campaignTitle: "Seed houses", stewardFirst: "Sam", people: 2, totalWords: "$10,000.00", kindWords: ["equipment $10,000.00"], lot: null, ruleSentence: "At least 1 of 3 vote, and more say yes than no." };
-const open = (over: { campaign?: any; rec?: any; lotId?: string | null; by?: string } = {}) => lib.openOfferNotice(deps(), { campaign: over.campaign ?? campaign(), rec: over.rec ?? rec(), by: over.by ?? "u-steward", lotId: over.lotId ?? null, words });
+const open = (over: { campaign?: any; rec?: any; lotId?: string | null; by?: string } = {}) => {
+  const [c, r] = [over.campaign ?? campaign(), over.rec ?? rec()];
+  mem.locked = { campaign: c, rec: r };
+  return lib.openOfferNotice(deps(), { campaign: c, rec: r, by: over.by ?? "u-steward", lotId: over.lotId ?? null, words });
+};
 const allows = (act: any, over: { campaign?: any; rec?: any } = {}) => lib.noticeAllows({} as any, { campaign: over.campaign ?? campaign(), rec: over.rec ?? rec(), by: "u-steward", act, now: clock });
 const SHORTLIST = { act: "shortlist" as const, lotId: null };
 const closer = lib.crowdpoolNoticeCloser(() => ({ pool: {} as any, now: () => clock, governanceLifecycle: () => governance }));
@@ -120,6 +136,8 @@ beforeEach(() => {
   mem.closed.length = 0;
   mem.emails.clear();
   mem.refuseBallot = null;
+  mem.changeUnderLock = null;
+  mem.goneUnderLock = null;
   told.length = 0;
   governance = "members";
   clock = T0;
@@ -131,6 +149,22 @@ describe("K49 point 1: one notice an offer, opened on purpose, one vote, one bel
     expect(await open()).toMatchObject({ ok: true, opened: false, notice: { id: mem.rows[0].id } });
     expect([mem.rows.length, mem.ballots.length, told.length]).toEqual([1, 1, 1]);
     expect(told[0]).toMatchObject({ type: "ballot_opened", keySuffix: "open", words: { key: "roll.crowdpoolNotice", params: { stewardFirst: "Sam", campaignTitle: "Seed houses", voteDays: 7 } } });
+  });
+});
+
+describe("K50 finding 4: the notice is written under the campaign's lock and the offer's", () => {
+  it("an offer that changed between the words' read and the lock opens nothing: no notice, no vote, no bell", async () => {
+    mem.changeUnderLock = (r) => ({ ...r, offer: { ...r.offer, parts: [{ ...r.offer.parts[0], statedValueMinor: 2_000_000 }] } });
+    expect(await open()).toEqual({ ok: false, code: "NOTICE_WORDS_CHANGED" });
+    expect([mem.rows.length, mem.ballots.length, told.length]).toEqual([0, 0, 0]);
+  });
+
+  it("a campaign or an offer a removal took meanwhile writes nothing, and says which", async () => {
+    for (const gone of ["campaign", "offer"] as const) {
+      mem.goneUnderLock = gone;
+      expect(await open()).toEqual({ ok: false, code: "GONE", gone });
+    }
+    expect([mem.rows.length, mem.ballots.length, told.length]).toEqual([0, 0, 0]);
   });
 });
 

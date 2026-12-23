@@ -45,6 +45,9 @@ export default function CrowdpoolNoticePanel({ token, offerId, w, zone, reload }
     }
     if (r.code === "NOTICE_WORDS_CHANGED" && r.extra.words && typeof r.extra.wordsHash === "string") {
       setRead({ ...read, words: r.extra.words as { title: string; doc: string }, wordsHash: r.extra.wordsHash });
+    } else if (r.code === "NOTICE_WORDS_CHANGED") {
+      // K50 finding 4: the offer changed under the lock; the words are read again from the server.
+      reload();
     }
     setSaid(w.pressRefused(r.code, r.message));
   };
