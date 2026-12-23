@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Suspense, createContext, lazy, useContext, useState, type ReactNode } from "react";
-import { KitPage } from "./KitPage";
+import { KitPage, useKitRailCount } from "./KitPage";
 
 afterEach(cleanup);
 
@@ -117,6 +117,42 @@ describe("KitPage", () => {
     const bare = render(page({ rail: <nav aria-label="Ways in">Ways in</nav> })).container.querySelector("[data-kit-work]")!;
     expect(bare.hasAttribute("data-head")).toBe(false);
     expect(bare.querySelector("[data-kit-head]")).toBeNull();
+  });
+
+  it("a rail with a name folds behind one button under 1024, shut, and shuts again when the room changes", () => {
+    const view = render(page({ head: <h2>The Hall</h2>, rail: <nav aria-label="Ways in">Ways in</nav>, railName: "Find", railOf: "hall|org-chart" }));
+    const work = view.container.querySelector("[data-kit-work]")!;
+    expect(work.hasAttribute("data-rail-folds")).toBe(true);
+    // The button stands between the head and the rail, so the keyboard meets it before what it opens.
+    expect(Array.from(work.children).map((c) => c.className)).toEqual(["kit-head", "kit-control kit-rail-toggle", "kit-rail", "kit-reading"]);
+    const button = screen.getByRole("button", { name: "Find" });
+    const rail = view.container.querySelector("[data-kit-rail]")!;
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.getAttribute("aria-controls")).toBe(rail.id);
+    expect(rail.hasAttribute("data-open")).toBe(false);
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(rail.hasAttribute("data-open")).toBe(true);
+    view.rerender(page({ head: <h2>The Hall</h2>, rail: <nav aria-label="Ways in">Ways in</nav>, railName: "Find", railOf: "hall|players" }));
+    expect(rail.hasAttribute("data-open")).toBe(false);
+    // What shows and hides is the stylesheet's, under 1024 alone: beside the work the rail is always there, with no button.
+    const css = fs.readFileSync(path.join(import.meta.dirname, "kit.css"), "utf8").replace(/\r\n/g, "\n");
+    expect(css).toMatch(/\n\.kit-rail-toggle \{ display: none; \}\n@media \(width < 64rem\) \{/);
+    expect(css).toMatch(/\.kit-work\[data-rail-folds\] > \.kit-rail:not\(\[data-open\]\) \{ display: none; \}/);
+  });
+
+  it("CONTROL: a rail with no name stands open, with no button", () => {
+    const { container } = render(page({ head: <h2>The Ceiba</h2>, rail: <nav aria-label="Trail">Trail</nav> }));
+    expect(container.querySelector("[data-kit-work]")!.hasAttribute("data-rail-folds")).toBe(false);
+    expect(container.querySelector("[data-kit-rail-toggle]")).toBeNull();
+  });
+
+  it("a folded rail's button says how many things in it wait, and nothing when none do", () => {
+    const Needs = ({ n }: { n: number }) => { useKitRailCount(n); return <p>Needs</p>; };
+    const view = render(page({ head: <h2>The Tower</h2>, rail: <Needs n={2} />, railName: "Needs you" }));
+    expect(screen.getByRole("button", { name: /^Needs you/ }).textContent).toBe("Needs you2");
+    view.rerender(page({ head: <h2>The Tower</h2>, rail: <Needs n={0} />, railName: "Needs you" }));
+    expect(screen.getByRole("button", { name: /^Needs you/ }).textContent).toBe("Needs you");
   });
 
   it("from 1024 runs the rail beside both the head and the reading column, and keeps one column below", () => {

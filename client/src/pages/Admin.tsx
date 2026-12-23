@@ -37,7 +37,7 @@ import { currencySymbol, figureWithCurrency } from "@shared/money";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { legacyModulesTabTarget } from "@shared/moduleSetupLink";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD, LABEL, LINK_DOOR, TICK } from "@/components/journey/look";
-import AdminHeader from "@/components/admin/AdminHeader";
+import AdminHeader, { aboutRoom, type AdminTitle } from "@/components/admin/AdminHeader";
 import { useAdminPageLook } from "@/components/admin/adminLook";
 import AdminHelperHost from "@/components/admin/AdminHelperHost";
 import ProposedChangesLink from "@/components/admin/ProposedChangesLink";
@@ -7116,9 +7116,9 @@ export default function Admin() {
 
   // The header, the helper and the pages, handed to the garden's shell (gardenMount/AdminGardenShell.tsx).
   const adminFind = <AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} field />;
-  const headerFor = (title: { name: string; help: string } | null = null, inline?: ReactNode) => (
+  const headerFor = (title: AdminTitle | null = null, inline?: ReactNode, phone?: { back: ReactNode | null }) => (
     <AdminHeader
-      inline={inline}
+      inline={inline} phone={phone}
       villageName={villageName}
       siteUrl={siteUrl}
       tab={activeTab}
@@ -7249,7 +7249,7 @@ export default function Admin() {
         find={adminFind}
         settle={(key) => tabLanding(key).tab}
         pagesClass="admin-root sheet-night bg-gray-50"
-        header={(title, inline) => <>{headerFor(outside?.found ? { name: outside.found.page.label, help: "" } : title, inline)}{helper}<UndoBar /></>}
+        about={aboutRoom} header={(title, inline, phone) => <>{headerFor(outside?.found ? { place: title?.place, name: outside.found.page.label, help: "" } : title, inline, phone)}{helper}<UndoBar /></>}
       >
         {pages}
       </AdminGardenShell>

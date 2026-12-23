@@ -27,7 +27,7 @@ vi.mock("./useLanterns", () => ({
 }));
 
 import type { ReactNode } from "react";
-import AdminGardenShell, { PHONE, SHORT_WIDE, type AdminGardenShellProps } from "./AdminGardenShell";
+import AdminGardenShell, { PHONE, SHORT_WIDE, type AdminGardenShellProps, type RoomTitle } from "./AdminGardenShell";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { GARDEN_LENS_KEY } from "@/components/admin/garden";
 import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
@@ -369,15 +369,66 @@ describe("what a place shows after its row (the pages beside Admin)", () => {
   });
 });
 
-describe("the header inside a place that draws its own views", () => {
-  it("carries the place's name and what it holds, and a place with the generic row keeps the tab's own title", () => {
-    const header = vi.fn((title: { name: string; help: string } | null) => <div data-testid="header">{title ? title.name : "the tab's own title"}</div>);
-    const rowsFor = (place: string) => (place === "hall" ? <nav>the Hall's own views</nav> : null);
-    // The guide's drafts stand in for a Hall room (All forms moved to the Fire, rooms audit, 1 Dec 2026).
-    show({ tab: "drafts", rowsFor, header });
-    expect(screen.getByTestId("header").textContent).toBe("The Hall");
+describe("the header names the room", () => {
+  const header = vi.fn((title: RoomTitle | null) => <div data-testid="header">{title ? [title.place, title.name, title.help].join(" | ") : "no room"}</div>);
+  const about = (tab: string) => ({ name: `the page ${tab}`, help: `What ${tab} is for.`, filters: null });
+
+  it("every old room of the Library by its own name, never by the Library's", () => {
+    const rooms = ADMIN_TABS.filter((t) => t.place === "library" && !t.sameAs).map((t) => t.key);
+    expect(rooms.length).toBeGreaterThan(15);
+    const said = new Set<string>();
+    for (const tab of rooms) {
+      show({ tab, header, about });
+      const words = screen.getByTestId("header").textContent!;
+      expect(words, tab).toMatch(/^The Library \| /);
+      expect(words, tab).toContain(`What ${tab} is for.`);
+      expect(words.split(" | ")[1], tab).not.toBe("The Library");
+      said.add(words.split(" | ")[1]);
+      cleanup();
+    }
+    // Nineteen rooms, nineteen names.
+    expect(said.size).toBe(rooms.length);
+  });
+
+  it("a room of a place with no views of its own, the same way", () => {
+    show({ tab: "drafts", header, about });
+    expect(screen.getByTestId("header").textContent).toMatch(/^The Hall \| The Guide's Drafts \| What drafts is for\.$/);
+  });
+});
+
+describe("on a phone a room is the room", () => {
+  const phone = () => { window.matchMedia = ((q: string) => ({ matches: q === PHONE, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia; };
+  const header = (_title: RoomTitle | null, _inline?: ReactNode, onPhone?: { back: ReactNode | null }) => <header data-testid="header">{onPhone ? (onPhone.back ?? "no way back") : "wide"}</header>;
+  const launch = { short: "Launch: 2 open", full: "Journey to Launch: 2 blocking items open" };
+
+  it("the way back is the header's, the launch strip is on the grounds alone, and no row of its own stands over a room", () => {
+    phone();
+    const { container, onHome } = show({ tab: "ledger", header, launch });
+    const back = within(screen.getByTestId("header")).getByRole("button", { name: "Back to the grounds" });
+    fireEvent.click(back);
+    expect(onHome).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("[data-garden-back-row]")).toBeNull();
+    expect(container.querySelectorAll("[data-garden-home-door]")).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: "Where the village stands" })).toBeNull();
     cleanup();
-    show({ tab: "ledger", rowsFor, header });
-    expect(screen.getByTestId("header").textContent).toBe("the tab's own title");
+    show({ tab: null, header, launch });
+    expect(screen.getByTestId("header").textContent).toBe("no way back");
+    expect(screen.getByRole("region", { name: "Where the village stands" })).toBeTruthy();
+  });
+
+  it("CONTROL: on a desktop the way back and the strip stand where they did", () => {
+    const { container } = show({ tab: "ledger", header, launch });
+    expect(screen.getByTestId("header").textContent).toBe("wide");
+    expect(container.querySelector("[data-garden-back-row] [data-garden-home-door]")).toBeTruthy();
+  });
+
+  it("the rooms, the pages beside Admin and the page's own filters are one line, and the side tools a button", () => {
+    phone();
+    const about = (tab: string) => ({ name: tab, help: "", filters: <a href="#filters">Change the filters</a> });
+    const { container } = show({ tab: "players", header, about, afterRow: () => <nav aria-label="Beside">Powers</nav>, find: <input aria-label="Find" /> });
+    const line = container.querySelector("[data-garden-line]")!;
+    expect(line.querySelector("[data-admin-tab='players'][aria-current='page']")).toBeTruthy();
+    expect(within(line as HTMLElement).getByRole("navigation", { name: "Beside" })).toBeTruthy();
+    expect(within(line as HTMLElement).getByRole("link", { name: "Change the filters" })).toBeTruthy();
   });
 });

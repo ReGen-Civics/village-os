@@ -17,17 +17,14 @@ describe("the garden on /admin, on a phone", () => {
     expect(mount).toMatch(/\[data-admin-garden\],\s*:root:has\(\[data-admin-garden\]\)\s*\{\s*--tabbar-h:\s*0px;\s*\}/);
   });
 
-  it("draws every place's rows as one line that scrolls sideways under 768 px, a row with More rooms included", () => {
+  it("draws every room of a place on ONE line that scrolls sideways under 768 px: its rooms, the pages beside Admin and the moved ones", () => {
     const phone = mount.slice(mount.indexOf("@media (max-width: 47.99rem)"));
-    expect(phone).toMatch(/:is\(\[data-garden-place\], \[data-garden-place-head\]\) > nav \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
+    expect(phone).toMatch(/\[data-garden-line\] \{[^}]*display: flex;[^}]*overflow-x: auto;/);
+    expect(phone).toMatch(/\[data-garden-line\] nav, \[data-garden-line\] > \[data-garden-beside\] \{ display: flex; flex-direction: row; flex-wrap: nowrap;/);
+    // One scroller: no row inside it keeps a sideways scroll of its own.
+    expect(phone.match(/overflow-x: auto;/g)).toHaveLength(1);
     // Control: no exception left for a row holding a fold, which kept the Fire, the Store and the Tower wrapping.
     expect(mount).not.toContain(":has(> details)");
-  });
-
-  it("puts the pages beside Admin and the moved rooms on ONE sideways line under the rooms on a phone", () => {
-    const phone = mount.slice(mount.indexOf("@media (max-width: 47.99rem)"));
-    expect(phone).toMatch(/> \[data-garden-beside\] \{[^}]*flex-direction: row;[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
-    expect(phone).toMatch(/> \[data-garden-beside\] > nav \{ flex: none; flex-wrap: nowrap; \}/);
   });
 
   it("leaves garden.css to its container rules: none of this went there", () => {

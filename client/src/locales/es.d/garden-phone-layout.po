@@ -1,0 +1,14 @@
+# needs-native-review: the garden on a phone, 23 Dec 2026
+msgctxt "admin garden, a phone: the button that opens a place's own finder and side tools"
+msgid "Find"
+msgstr "Buscar"
+
+# needs-native-review: the garden on a phone, 23 Dec 2026
+msgctxt "admin garden, a phone: the button that opens what waits in the Tower"
+msgid "Needs you"
+msgstr "Le necesita"
+
+# needs-native-review: the garden on a phone, 23 Dec 2026
+msgctxt "admin garden, a phone: the button that opens the Nest's filters"
+msgid "Filters"
+msgstr "Filtros"

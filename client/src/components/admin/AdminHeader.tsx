@@ -15,6 +15,12 @@
  *
  * The count never leaves the browser, and the look is remembered on this
  * device only.
+ *
+ * ON A PHONE IT IS ONE ROW (`phone`; 23 Dec 2026). The page's name, its line
+ * and the village's address took up to 131 px of every room, over a strip and
+ * a row for the way back. Now: the way back, the room's own name under its
+ * place's, the language and the You menu, a finger tall. The room's line is
+ * read aloud and said on the page itself; Edit words is a row of the You menu.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, LogOut, MessageCircle } from "lucide-react";
@@ -27,6 +33,39 @@ import { ADMIN_FILTERS_ID, focusAdminFilters, tabHasFilters } from "./adminFilte
 import { ADMIN_HEADER_ID } from "./AdminHelperHost";
 import { setAdminLook, useAdminLook } from "./adminLook";
 import "./adminNight.css";
+
+/** What the header names: a room by its own name, and the place it is in. */
+export interface AdminTitle {
+  name: string;
+  help: string;
+  /** The place the room is in ("The Library"). Left out: the name stands alone (the grounds, the Desk, a place itself). */
+  place?: string;
+  /** The page of the tab table the room is, when it is one, so its own filters can be offered. */
+  tab?: string;
+}
+
+/** The door to the open page's own filters. */
+function FiltersLink({ className }: { className: string }) {
+  return (
+    <a
+      href={`#${ADMIN_FILTERS_ID}`}
+      onClick={(e) => {
+        if (focusAdminFilters()) e.preventDefault();
+      }}
+      className={className}
+    >
+      <Trans context="admin header, jumps to the page's own filters">Change the filters</Trans>
+    </a>
+  );
+}
+
+/**
+ * What a page of the tab table is called and for, handed to the garden's shell (which never imports the table), with the
+ * door to its filters for a phone, whose header has one row and no room for it.
+ */
+export function aboutRoom(tab: string): { name: string; help: string; filters: ReactNode | null } {
+  return { ...whatIsThis(tab), filters: tabHasFilters(tab) ? <FiltersLink className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground" /> : null };
+}
 
 export default function AdminHeader({
   villageName,
@@ -41,6 +80,7 @@ export default function AdminHeader({
   onHelper,
   search,
   inline,
+  phone,
 }: {
   villageName: string;
   siteUrl: string;
@@ -49,7 +89,7 @@ export default function AdminHeader({
   /** True on the garden's grounds, where no page is open: the header names the grounds, never the last page opened. */
   grounds?: boolean;
   /** Inside a place that draws its own views: the place's name and what it holds, in place of the open tab's. */
-  title?: { name: string; help: string } | null;
+  title?: AdminTitle | null;
   userName?: string;
   onSignOut: () => void;
   extra?: ReactNode;
@@ -61,11 +101,13 @@ export default function AdminHeader({
   search?: ReactNode;
   /** The garden's band, folded into this row on a short window so the map keeps its height. */
   inline?: ReactNode;
+  /** On a phone: one row, with the way back to the grounds in its corner (null on the grounds themselves). */
+  phone?: { back: ReactNode | null };
 }) {
   const { t } = useLingui();
   const host = siteUrl.replace(/^https?:\/\//, "");
   // A title the garden hands in wins (a place, or the Desk lens on the grounds); else the grounds, else the tab.
-  const page = title ?? (grounds
+  const page: AdminTitle = title ?? (grounds
     ? {
         name: t({ message: "The grounds", context: "admin header, on the garden's grounds" }),
         help: t({ message: "Every admin page lives in a place here. Open one to work there.", context: "admin header, on the garden's grounds" }),
@@ -75,6 +117,30 @@ export default function AdminHeader({
   const eyebrow = village
     ? t({ message: `${village} admin`, context: "admin header" })
     : t({ message: "Admin", context: "admin header" });
+
+  const helpId = useId();
+
+  if (phone) {
+    // A long name takes the smaller size and two lines, so it is whole: never cut, and never a third line.
+    const long = page.name.length > 18;
+    return (
+      <header id={ADMIN_HEADER_ID} data-header-phone="" className="sticky top-0 z-30 border-b border-border bg-card text-card-foreground">
+        <div className="flex items-center gap-2 px-3 py-1.5">
+          {phone.back}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs leading-tight text-muted-foreground">{page.place ?? eyebrow}</p>
+            <h1 aria-describedby={page.help ? helpId : undefined} className={`line-clamp-2 break-words font-display font-semibold leading-tight text-foreground ${long ? "text-sm" : "text-lg"}`}>{page.name}</h1>
+            {page.help ? <p id={helpId} className="sr-only">{page.help}</p> : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {search}
+            <LanguagePicker tone="onSheet" villageDefault={defaultLocale} />
+            <YouMenu userName={userName} onSignOut={onSignOut} onHelper={onHelper} words={<EditWordsHeaderButton row />} />
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header id={ADMIN_HEADER_ID} className="sticky top-0 z-30 border-b border-border bg-card text-card-foreground">
@@ -92,19 +158,11 @@ export default function AdminHeader({
           </p>
           {/* On a phone the page's name and its line may take two lines each: one line cut them both mid-word ("The Store:
               Comma…"). From 768 they keep to one line, whole on hover. */}
-          <h1 className="line-clamp-2 break-words font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl md:line-clamp-1">{page.name}</h1>
+          <h1 className="line-clamp-2 break-words font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl md:line-clamp-1">{page.place ? `${page.place}: ${page.name}` : page.name}</h1>
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
             <p className="line-clamp-2 min-w-0 max-w-full text-muted-foreground md:line-clamp-1" title={page.help}>{page.help}</p>
-            {!grounds && !title && tabHasFilters(tab) && (
-              <a
-                href={`#${ADMIN_FILTERS_ID}`}
-                onClick={(e) => {
-                  if (focusAdminFilters()) e.preventDefault();
-                }}
-                className="-my-3 inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-medium text-foreground underline underline-offset-2"
-              >
-                <Trans context="admin header, jumps to the page's own filters">Change the filters</Trans>
-              </a>
+            {!grounds && tabHasFilters(title ? title.tab ?? "" : tab) && (
+              <FiltersLink className="-my-3 inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-medium text-foreground underline underline-offset-2" />
             )}
           </div>
         </div>
@@ -150,10 +208,13 @@ function YouMenu({
   userName,
   onSignOut,
   onHelper,
+  words,
 }: {
   userName: string;
   onSignOut: () => void;
   onHelper?: () => void;
+  /** Edit words, as a row of this menu: on a phone, whose header has one row. */
+  words?: ReactNode;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
@@ -217,6 +278,7 @@ function YouMenu({
               <p className="text-xs text-muted-foreground"><Trans context="admin header">Signed in to admin</Trans></p>
             </div>
           )}
+          {words ? <div className="border-t border-border py-1 empty:hidden" data-you-words="">{words}</div> : null}
           {onHelper && (
             <div className="border-t border-border py-1">
               <button

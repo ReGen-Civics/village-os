@@ -9,7 +9,14 @@ import { NO_FILTER, PlayersFilters } from "./PlayerCard";
 import { ADMIN_FILTERS_ID, tabHasFilters } from "./adminFilters";
 import { describeFailures, measureText, nightOverlay } from "@/test/tokenContrast";
 
-beforeEach(() => localStorage.clear());
+/** Whether this person may edit words (words/wordsSwitch.ts asks the server). */
+const session = vi.hoisted(() => ({ may: false }));
+vi.mock("@/components/words/wordsSwitch", async (load) => ({ ...(await load<typeof import("@/components/words/wordsSwitch")>()), useCanEditWords: () => session.may }));
+
+beforeEach(() => {
+  localStorage.clear();
+  session.may = false;
+});
 
 function header({ tab = "tokens", onSignOut = vi.fn() } = {}) {
   return render(
@@ -43,6 +50,42 @@ describe("admin header", () => {
   it("on the garden's home with no title, it says the grounds", () => {
     render(<AdminHeader villageName="North Wind" siteUrl="" tab={null as never} userName="Rye" onSignOut={vi.fn()} grounds />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("The grounds");
+  });
+
+  it("names the room by its own name, under its place", () => {
+    render(<AdminHeader villageName="North Wind" siteUrl="" tab="faqs" userName="Rye" onSignOut={vi.fn()} title={{ place: "The Library", name: "FAQs", help: "Answers people can read before they ask.", tab: "faqs" }} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("The Library: FAQs");
+  });
+
+  it("on a phone is one row: the way back, the room's name under its place's, the language and the You menu, its line read aloud", async () => {
+    session.may = true;
+    const { container } = render(
+      <AdminHeader villageName="North Wind" siteUrl="north.example" tab="faqs" userName="Rye Ashby" onSignOut={vi.fn()} title={{ place: "The Library", name: "FAQs", help: "Answers people can read before they ask.", tab: "faqs" }} phone={{ back: <button type="button">Back to the grounds</button> }} />,
+    );
+    const bar = container.querySelector("header")!;
+    expect(bar.hasAttribute("data-header-phone")).toBe(true);
+    // The way back is the first thing in the header, for the thumb and for the keyboard.
+    expect(bar.querySelector("button")!.textContent).toBe("Back to the grounds");
+    const name = screen.getByRole("heading", { level: 1 });
+    expect(name.textContent).toBe("FAQs");
+    expect(name.previousElementSibling!.textContent).toBe("The Library");
+    // Its line takes no height: it is the heading's description.
+    const line = screen.getByText("Answers people can read before they ask.");
+    expect(line.classList.contains("sr-only")).toBe(true);
+    expect(name.getAttribute("aria-describedby")).toBe(line.id);
+    expect(screen.getByRole("button", { name: /^Language: English \(EN\)/ })).toBeTruthy();
+    // Edit words is a row of the You menu there, and nowhere else in the header.
+    expect(screen.queryByRole("switch", { name: "Edit words" })).toBeNull();
+    const menu = await openYou();
+    expect(within(menu).getByRole("switch", { name: "Edit words" })).toBeTruthy();
+  });
+
+  it("on a phone draws a long room's name whole, in the smaller size, and never the village's in its place", () => {
+    render(<AdminHeader villageName="North Wind" siteUrl="" tab="legal" userName="Rye" onSignOut={vi.fn()} title={{ place: "The Library", name: "Legal & Jurisdiction Notices", help: "", tab: "legal" }} phone={{ back: null }} />);
+    const name = screen.getByRole("heading", { level: 1 });
+    expect(name.className.split(/\s+/)).toEqual(expect.arrayContaining(["text-sm", "line-clamp-2"]));
+    expect(name.getAttribute("title")).toBeNull();
+    expect(screen.queryByText(/North Wind admin/)).toBeNull();
   });
 
   it("names the open page and its one-line purpose, under the village", () => {

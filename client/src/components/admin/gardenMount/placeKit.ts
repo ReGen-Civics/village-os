@@ -64,6 +64,11 @@ export interface PlaceMeta {
   /** The plaque's line under the place's name. Left out: what the place holds. */
   subtitle?: PlaceWords;
   /**
+   * What the place's rail is, in a word or two: the button it folds behind on a phone (KitPage's `railName`). Left out,
+   * the rail stands open there (the Ceiba's trail, which is one line on a phone already).
+   */
+  rail?: PlaceWords;
+  /**
    * Old Admin tabs this place now draws as one of its views, tab key to view key: `{ modules: "shelf" }`. In the
    * garden an old address (`?tab=modules&module=x`) opens that view, the rest of its address handed over as params,
    * so every link ever sent lands in the new page. Outside the garden the tab opens as it always did.

@@ -58,6 +58,7 @@ export const PLACE: PlaceMeta = {
   // link to that tab is the road to launch's (./../ceiba/place.ts).
   serves: { setup: { view: "look", settings: LOOK_SETTINGS } },
   subtitle: msg({ message: "Words, documents, pictures, and what the guide is told", context: "the Library, the line under its name" }),
+  rail: msg({ message: "Find", context: "admin garden, a phone: the button that opens a place's own finder and side tools" }),
 };
 
 export type LibraryView = "words" | "word" | "look";

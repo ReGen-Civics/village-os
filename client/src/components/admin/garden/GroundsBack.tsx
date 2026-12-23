@@ -14,7 +14,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 
 export const GROUNDS_BACK = "gd-back";
 
-export default function GroundsBack(props: { onHome: () => void } | { href: string }) {
+export default function GroundsBack({ arrow = false, ...props }: ({ onHome: () => void } | { href: string }) & { /** The arrow alone, for a phone's one-row header: the same solid fill, a finger square, its name read aloud. */ arrow?: boolean }) {
   const { t } = useLingui();
   const label = t({ message: "Back to the grounds", context: "garden, the way back from any place: its name for a screen reader" });
   const inner = (
@@ -22,17 +22,19 @@ export default function GroundsBack(props: { onHome: () => void } | { href: stri
       <span aria-hidden="true" className="gd-back-arrow">
         {"←"}
       </span>
-      <span>
-        <Trans context="garden, the way back from any place">The grounds</Trans>
-      </span>
+      {arrow ? null : (
+        <span>
+          <Trans context="garden, the way back from any place">The grounds</Trans>
+        </span>
+      )}
     </>
   );
   return "href" in props ? (
-    <a href={props.href} className={GROUNDS_BACK} aria-label={label} data-garden-home-door="">
+    <a href={props.href} className={GROUNDS_BACK} data-arrow={arrow ? "" : undefined} aria-label={label} data-garden-home-door="">
       {inner}
     </a>
   ) : (
-    <button type="button" onClick={props.onHome} className={GROUNDS_BACK} aria-label={label} data-garden-home-door="">
+    <button type="button" onClick={props.onHome} className={GROUNDS_BACK} data-arrow={arrow ? "" : undefined} aria-label={label} data-garden-home-door="">
       {inner}
     </button>
   );

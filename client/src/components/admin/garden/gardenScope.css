@@ -228,6 +228,14 @@
   outline: 2px solid var(--garden-gold-lit);
   outline-offset: 2px;
 }
+/* In a phone's one-row header the arrow stands alone: the same solid fill in the same corner, a finger square. */
+.gd-back[data-arrow] {
+  align-self: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
 .gd-back-arrow {
   font-size: 1.25rem;
   line-height: 1;
