@@ -92,7 +92,8 @@ const walkthrough = () => ({
   members: stands === "review" || stands === "invited" ? [{ id: "u-ana", name: "Ana" }] : [],
   scorecards: null,
   roleNames: { followup: null, finalCall: null },
-  guide: { items: [{ key: "q:1", kind: "quality", text: "Calm hands" }, { key: "q:2", kind: "quality", text: "Early riser" }], notes: [{ key: "q:1", by: "Wren", note: "Steady at the stove.", mine: true }] },
+  // Nobody has talked with them while our review waits, so nothing is written yet.
+  guide: { items: [{ key: "q:1", kind: "quality", text: "Calm hands" }, { key: "q:2", kind: "quality", text: "Early riser" }], notes: stands === "review" ? [] : [{ key: "q:1", by: "Wren", note: "Steady at the stove.", mine: true }] },
   yourSteps: stands === "review" ? ["review"] : [],
   you: { mayShortlist: false, mayAskReferences: false, mayAddFinal: false, isFinalCall: false, holdsPower: true, mayStartNow },
 });
