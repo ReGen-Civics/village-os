@@ -35,12 +35,12 @@ msgstr "Proponga un nuevo rol"
 # needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 msgctxt "roles page, other ways to join"
 msgid "Become a Founding Seeder"
-msgstr "Hágase Sembrador Fundador"
+msgstr "Hágase Semilla Fundadora"
 
 # needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 msgctxt "roles page, other ways to join"
 msgid "Take a quest, alone or with others"
-msgstr "Tome una misión, sola o con otras personas"
+msgstr "Tome una misión, a solas o con otras personas"
 
 # needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 msgctxt "roles page archetypes"
