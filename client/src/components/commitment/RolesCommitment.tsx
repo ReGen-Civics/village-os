@@ -168,6 +168,11 @@ export default function RolesCommitment({ seats, mine: given }: { seats: readonl
             <span className="w-14 text-right font-display text-xl font-bold text-foreground" aria-hidden="true">{total}%</span>
           )}
         </label>
+        {fromAgreement ? (
+          <p id="my-commitment-from" className={`-mt-2 basis-full ${HINT}`} data-commitment-from="agreement">
+            {t({ message: "From your agreement", context: "commitment on the roles card: the percent is the one the member's role was agreed at, until they save their own" })}
+          </p>
+        ) : null}
         <select
           className={`${FIELD} min-h-11 w-auto`}
           value={shownPeriod}
@@ -179,11 +184,6 @@ export default function RolesCommitment({ seats, mine: given }: { seats: readonl
           ))}
         </select>
       </div>
-      {fromAgreement ? (
-        <p id="my-commitment-from" className={HINT} data-commitment-from="agreement">
-          {t({ message: "From your agreement", context: "commitment on the roles card: the percent is the one the member's role was agreed at, until they save their own" })}
-        </p>
-      ) : null}
 
       {many && (
         <details className="mt-3 rounded-lg border border-border/60 px-3" open={fold === "apart" || saved !== null || undefined} data-commitment-split="">

@@ -166,6 +166,9 @@ describe("the moment a role starts, on the holder's own profile", () => {
     await waitFor(() => expect(screen.getByText("Held since 23 December 2026, until 7 January 2027")).toBeTruthy());
     expect(document.querySelector("[data-stage-now]")?.getAttribute("data-stage-now")).toBe("role-holder");
     expect(screen.queryByText(/No roles held yet/)).toBeNull();
+    // What they hold is read before the long list of paths anybody may walk.
+    const seat = document.querySelector("[data-seat-days]")!;
+    expect(seat.compareDocumentPosition(document.getElementById("sheet-paths")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The gold button has somewhere to go.
     const act = document.querySelector("[data-next-act]") as HTMLAnchorElement;
     expect(act.textContent).toContain("Open our first days");
