@@ -18,8 +18,8 @@ import { LazyStateNote } from "@/components/ComingSoonLazy";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
-import { useGameConfig } from "@/lib/gameApi";
-import { ArrowRight, MailOpen, PenLine, UserRound } from "lucide-react";
+import { gameFetch, useGameConfig } from "@/lib/gameApi";
+import { ArrowRight, Check, MailOpen, PenLine, UserRound } from "lucide-react";
 import Layout from "@/components/Layout";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, DOOR, EYEBROW, H1, HINT, LEDE, TILE, WORLD } from "@/components/journey/look";
 import { Fireflies, Vesica } from "@/components/journey/nature";
@@ -28,7 +28,7 @@ import { NextForRoles } from "@/components/openProposal/RoleCardBridge";
 import { i18n } from "@/i18n/i18n";
 import { LOCALE_STORAGE_KEY, useLocale } from "@/i18n/LocaleProvider";
 import { storedText } from "@/lib/safeStorage";
-import { isApplicantLanguage } from "@shared/applicantWords";
+import { isApplicantLanguage, LINK_AGAIN_PATH, wordsIn } from "@shared/applicantWords";
 import { OPEN_CONFIRM_HOURS, type StepAfterSubmit } from "@shared/openProposals";
 import { confirmBy, inboxFor, replyByMoons } from "./stones";
 import { ownStatusPath, stepsFrom } from "./sentNote";
@@ -43,8 +43,10 @@ export const VISITOR_APPLICATIONS_HREF = "/visitor#applications";
 
 /**
  * "CHECK IT ANY TIME IN YOUR PROFILE" (ops, 7 Dec 2026: at the end, remind them they can check their status in their
- * profile, with a link). Every threshold after Send carries it, so the last screen of the journey names the place to
- * come back to. A member's profile shows the waiting application on its first tab; a visitor's lists every one of theirs.
+ * profile, with a link). A member's profile shows the waiting application on its first tab; a visitor's lists every one of
+ * theirs. Drawn only when the server says the profile this device opens shows this proposal (`inProfile`,
+ * server/routes/openProposals.ts): to anybody else it asks for a code first, or holds nothing of it, so their way back is
+ * the proposal's own page (23 Dec 2026). Before the address is confirmed no profile shows it, so those screens say nothing.
  */
 export function FollowInProfile() {
   const { t } = useLingui();
@@ -90,6 +92,10 @@ export interface SentNote {
    */
   confirmed?: boolean;
   steps?: StepAfterSubmit[];
+  /** False when the letter with the link to their page did not go, so the page never says it did. */
+  emailed?: boolean;
+  /** The profile this device opens shows the proposal. */
+  inProfile?: boolean;
 }
 
 
@@ -105,6 +111,9 @@ export function Shell({ children, wide = false }: { children: React.ReactNode; w
 }
 
 
+/** The status page's own words, in the language this site is read in: the names of a step's state, and "Send me my link again". */
+const statusWords = () => wordsIn(isApplicantLanguage(i18n.locale) ? i18n.locale : null).status;
+
 /** A day and time in the reader's own language and zone, for a dated step. */
 function whenWords(d: Date, withTime: boolean): string {
   try {
@@ -115,13 +124,10 @@ function whenWords(d: Date, withTime: boolean): string {
 }
 
 /**
- * WHAT HAPPENS NEXT, after an application is sent and after it is confirmed:
- * the one place these words live on this side (Phase A coordination note).
- * Lane A2 owns the applicant's list of steps after submit (received, our
- * review, invitation, conversations, decision, first cycle). The confirmed
- * page draws that list whenever the confirm route carries it (`steps`, from
- * `stepsAfterSubmit` in shared/openProposals.ts, A2's one list); these
- * two short lines are the fallback, and the sent page's own two.
+ * WHAT HAPPENS NEXT, on the sent page: open the link, then our review. Once the
+ * address is confirmed, the confirmed page draws the applicant's whole list of
+ * steps, which the confirm route carries (`steps`, from `stepsAfterSubmit` in
+ * shared/openProposals.ts).
  */
 export function useWhatComesNext(): (at: { confirmBy?: string; replyBy?: string }) => string[] {
   const { t } = useLingui();
@@ -207,75 +213,164 @@ export function ReplyPromise({ moons }: { moons: number | null }) {
   );
 }
 
-/** The link in the confirmation email: a threshold, where you and the village meet. */
+/** How long one press waits: long enough for a slow line, and then the page says what is true and offers to try again. */
+const CONFIRM_WAIT_MS = 20_000;
+/** A try that fails at once still shows as a try, so a press is never answered by nothing. */
+const TRY_SHOWS_MS = 600;
+
+/**
+ * What the server answered to the link, or null when no answer came: the line dropped, or nothing came back in time. The
+ * clock is raced and the request given up, because a refusal's words load on the way here (lib/serverWords/install.ts) and
+ * a stall there would outlast the request.
+ */
+async function pressLink(token: string): Promise<{ status: number; data: any } | null> {
+  const stop = new AbortController();
+  let late = 0;
+  const silence = new Promise<null>((r) => {
+    late = window.setTimeout(() => {
+      stop.abort();
+      r(null);
+    }, CONFIRM_WAIT_MS);
+  });
+  // With the sign-in when there is one, so the server can say whether this profile shows the proposal.
+  const answer = gameFetch("/api/open-proposals/confirm", { method: "POST", body: JSON.stringify({ token }), signal: stop.signal })
+    .then(async (r) => ({ status: r.status, data: await r.json().catch(() => null) }))
+    .catch(() => null);
+  const first = await Promise.race([answer, silence]);
+  window.clearTimeout(late);
+  return first;
+}
+
+type Confirmed = { statusPath: string | null; replyMoons: number | null; steps: StepAfterSubmit[]; emailed: boolean; inProfile: boolean; already: boolean };
+/**
+ * `unread`: nothing was learned, so nothing is claimed. `over`: the proposal was withdrawn or cleared. `here`: the link ran
+ * out, and the proposal is with us all the same (server/routes/openProposals.ts `nothingLeftToConfirm`).
+ */
+type Pressed = { kind: "asking" } | { kind: "unread"; crowded: boolean } | { kind: "gone"; what: "link" | "over" | "here"; message: string } | ({ kind: "confirmed" } & Confirmed);
+
+/**
+ * The link in the confirmation email: a threshold, where you and the village meet.
+ *
+ * ON A WEAK CONNECTION (23 Dec 2026). Somebody who wrote for twenty five minutes is told their link is gone only when the
+ * server says so. Anything else (the line dropped, no answer in time, a busy server, a fault of ours) says that their
+ * proposal is safe, and offers to try again; the page also tries by itself when the connection returns. Pressing twice is
+ * safe: the server confirms once and answers the second press with what is true.
+ */
 export function ConfirmProposal() {
   const { t } = useLingui();
   const locale = useLocale();
   const gone = t({ message: `That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within ${OPEN_CONFIRM_HOURS} hours.`, context: "founding application confirm" });
-  const [said, setSaid] = useState<{ ok: boolean; message: string; statusPath?: string | null; replyMoons?: number | null; steps?: StepAfterSubmit[] } | null>(null);
+  const [said, setSaid] = useState<Pressed>({ kind: "asking" });
+  const [trying, setTrying] = useState(false);
   const [met, setMet] = useState(false);
-  useEffect(() => {
+  const waiting = useRef(false);
+
+  const press = async (again: boolean) => {
     const token = new URLSearchParams(window.location.search).get("token") ?? "";
     // No token, nothing to confirm: say so here and send nothing, so opening the bare address never writes.
-    if (!token) {
-      setSaid({ ok: false, message: gone });
-      return;
+    if (!token) return setSaid({ kind: "gone", what: "link", message: gone });
+    if (waiting.current) return;
+    waiting.current = true;
+    setTrying(again);
+    const began = Date.now();
+    const got = await pressLink(token);
+    const data = got?.data;
+    if (got?.status === 200 && data?.confirmed === true) {
+      // The page speaks the language they proposed in, unless this browser has already chosen one.
+      if (isApplicantLanguage(data.locale) && data.locale !== i18n.locale && !storedText("local", LOCALE_STORAGE_KEY) && locale.supported.includes(data.locale)) locale.setLocale(data.locale);
+      // Their own page (role journey L5), only an address of its own; the steps after submit, in their language.
+      setSaid({ kind: "confirmed", statusPath: ownStatusPath(data.statusPath), replyMoons: typeof data.replyMoons === "number" ? data.replyMoons : null, steps: stepsFrom(data.steps), emailed: data.emailed !== false, inProfile: data.inProfile === true, already: data.already === true });
+    } else if (got?.status === 410) {
+      const over = data?.code === "apply.confirmWithdrawn" || data?.code === "apply.confirmCleared";
+      setSaid({ kind: "gone", what: over ? "over" : data?.code === "apply.confirmLate" ? "here" : "link", message: typeof data?.error === "string" ? applyWordT(data.error) : gone });
+    } else {
+      if (again) await new Promise((r) => window.setTimeout(r, TRY_SHOWS_MS - (Date.now() - began)));
+      setSaid({ kind: "unread", crowded: got?.status === 429 });
     }
-    fetch("/api/open-proposals/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) })
-      .then(async (r) => {
-        const data = await r.json().catch(() => ({}));
-        // The applicant's own page (role journey L5): shown once here as well as mailed, and only an address of its own.
-        const statusPath = ownStatusPath(data?.statusPath);
-        // The page speaks the language they proposed in, unless this browser has already chosen one.
-        if (r.ok && isApplicantLanguage(data?.locale) && data.locale !== i18n.locale && !storedText("local", LOCALE_STORAGE_KEY) && locale.supported.includes(data.locale)) locale.setLocale(data.locale);
-        const replyMoons = typeof data?.replyMoons === "number" ? data.replyMoons : null;
-        // The steps after submit, in their language, when the server carries them (the slot in shared/openProposals.ts).
-        const steps = stepsFrom(data?.steps);
-        setSaid({ ok: r.ok, message: typeof data?.message === "string" ? data.message : typeof data?.error === "string" ? data.error : gone, statusPath, replyMoons, steps });
-      })
-      .catch(() => setSaid({ ok: false, message: gone }));
+    waiting.current = false;
+    setTrying(false);
+  };
+  useEffect(() => {
+    void press(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // The connection came back while we had no answer: one try, by itself.
+  useEffect(() => {
+    if (said.kind !== "unread") return;
+    const back = () => void press(true);
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [said.kind]);
   // The two circles meet once the page is up, so the meeting is seen.
   useEffect(() => {
-    if (!said?.ok) return;
+    if (said.kind !== "confirmed") return;
     const id = window.setTimeout(() => setMet(true), prefersStill() ? 0 : 250);
     return () => window.clearTimeout(id);
-  }, [said?.ok]);
+  }, [said.kind]);
 
-  if (!said) {
+  if (said.kind === "asking") {
     return (
       <Shell>
         <BreathingLoader label={t({ message: "Confirming your proposal", context: "founding application confirm" })} showLabel />
       </Shell>
     );
   }
-  if (!said.ok) {
+  if (said.kind === "unread") {
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
     return (
       <Shell>
-        <Notice title={t`That link didn't work`}>
-          <p>{applyWordT(said.message)}</p>
-          <a href="/propose-a-role" className={`${BUTTON} mt-6`}>
-            {t({ message: "Make a proposal again", context: "founding application confirm" })}
-          </a>
+        <Notice key="unread" title={said.crowded ? t({ message: "Please try again a little later", context: "the confirmation link: too many links opened from this connection" }) : t({ message: "We couldn't reach the village just now", context: "the confirmation link: no answer came" })}>
+          <p data-confirm-unread={said.crowded ? "crowded" : "no-answer"}>
+            {said.crowded
+              ? t({ message: `Your proposal is safe. Many links were opened from your connection in the last hour, so try again in about an hour. The link works for ${OPEN_CONFIRM_HOURS} hours after you sent your proposal.`, context: "the confirmation link: too many links opened from this connection" })
+              : t({ message: `Your proposal is safe. Try again in a moment. The link works for ${OPEN_CONFIRM_HOURS} hours after you sent your proposal.`, context: "the confirmation link: no answer came" })}
+          </p>
+          {offline && <p className="mt-3">{t({ message: "You are offline just now. Keep this page open, and it tries again by itself when your connection is back.", context: "the confirmation link: no answer came" })}</p>}
+          <button type="button" aria-disabled={trying} className={`${BUTTON} mt-6 aria-disabled:opacity-50`} onClick={() => void press(true)} data-try-again="">
+            {trying ? t({ message: "Trying again...", context: "the confirmation link: no answer came, a try under way" }) : t({ message: "Try again", context: "the confirmation link: no answer came" })}
+          </button>
         </Notice>
       </Shell>
     );
   }
-  return <ConfirmedBody met={met} replyMoons={said.replyMoons ?? null} steps={said.steps} statusPath={said.statusPath ?? null} />;
+  if (said.kind === "gone") {
+    return (
+      <Shell>
+        <Notice key="gone" title={said.what === "over" ? t({ message: "There is nothing to confirm", context: "the confirmation link of a proposal that was withdrawn or cleared" }) : said.what === "here" ? t({ message: "Your proposal is with us", context: "the confirmation link ran out, and the proposal is here all the same" }) : t`That link didn't work`}>
+          <p>{said.message}</p>
+          <div className="mt-6 flex flex-wrap gap-3" data-link-gone={said.what}>
+            {said.what !== "here" && (
+              <a href="/propose-a-role" className={BUTTON}>
+                {t({ message: "Make a proposal again", context: "founding application confirm" })}
+              </a>
+            )}
+            {/* They may have used it already, before links remembered: their page's link goes to their own address again. */}
+            {said.what !== "over" && (
+              <a href={LINK_AGAIN_PATH} className={BTN_SECONDARY} data-link-again-door="">
+                {statusWords().linkAgain.button}
+              </a>
+            )}
+          </div>
+        </Notice>
+      </Shell>
+    );
+  }
+  return <ConfirmedBody met={met} {...said} />;
 }
 
+/** Where they stand on the confirmed page: the proposal is here, and our review is now. */
+const STANDS: Partial<Record<string, "done" | "now">> = { received: "done", review: "now" };
+
 /**
- * THE CONFIRMED PAGE: the circles met, the dated steps, the status link and the profile. The emailed link opens it
- * (ConfirmProposal), and so does a send from an address already proved at the entrance (SentThreshold). `children`
- * go under the profile line: the other roles, after a send.
+ * THE CONFIRMED PAGE: the circles met, the way to their own page, where they stand on the path, and the profile when it
+ * shows this proposal. The emailed link opens it (ConfirmProposal), and so does a send from an address already proved at
+ * the entrance (SentThreshold). `already`: the link had done its work before, perhaps days ago, so the page leads to the
+ * proposal and claims nothing about the step it is at. `children` go last: the other roles, after a send.
  */
-function ConfirmedBody({ met, replyMoons, steps, statusPath, children }: { met: boolean; replyMoons: number | null; steps?: StepAfterSubmit[]; statusPath: string | null; children?: React.ReactNode }) {
+function ConfirmedBody({ met, replyMoons, steps, statusPath, emailed, inProfile, already, children }: { met: boolean; children?: React.ReactNode } & Confirmed) {
   const { t } = useLingui();
-  const whatComesNext = useWhatComesNext();
-  const said = { replyMoons, steps, statusPath };
-  const by = said.replyMoons ? replyByMoons(new Date(), said.replyMoons) : null;
-  const byWords = by ? whenWords(by, false) : "";
+  const stand = statusWords();
   return (
     <Shell wide>
       <div data-hides-fab-phone="" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start" data-threshold="confirmed">
@@ -284,33 +379,51 @@ function ConfirmedBody({ met, replyMoons, steps, statusPath, children }: { met: 
             <Vesica met={met} size="lg" label={t({ message: "You and the village, met", context: "open proposal confirmed drawing" })} names={[t({ message: "You", context: "open proposal confirmed drawing" }), t({ message: "The village", context: "open proposal confirmed drawing" })]} />
           </div>
           <ConfirmedHeading title={t({ message: "Confirmed", context: "open proposal confirm" })} />
-          <p className={`${LEDE} mx-auto lg:mx-0`}>{t({ message: "Your proposal is with us now. We read every word, and we write to you by email.", context: "founding application confirm" })}</p>
-          <ReplyPromise moons={said.replyMoons ?? null} />
-          <ol className="grid gap-2 text-left text-sm text-foreground" data-dated-steps="">
-            {said.steps?.length
-              ? said.steps.map((step) => (
-                  <li key={step.key || step.name} className={TILE} data-step-after={step.key}>
-                    <span className="font-semibold">{step.name}</span> <span className="text-muted-foreground">{step.when}</span>
-                  </li>
-                ))
-              : whatComesNext(by ? { replyBy: byWords } : {}).map((line) => (
-                  <li key={line} className={TILE}>
-                    {line}
-                  </li>
-                ))}
-          </ol>
-          {said.statusPath && (
-            <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 grid justify-items-center gap-2 lg:static lg:justify-items-start">
+          <p className={`${LEDE} mx-auto lg:mx-0`}>
+            {already
+              ? t({ message: "Your proposal is already with us, so this link has done its work. Its own page shows where it is and what comes next.", context: "the confirmation link, pressed again after it worked" })
+              : t({ message: "Your proposal is with us now. We read every word, and we write to you by email.", context: "founding application confirm" })}
+          </p>
+          <ReplyPromise moons={replyMoons} />
+          {/* The one act, where it is needed: under when we reply and above the path, on top of no words (23 Dec 2026). */}
+          {statusPath && (
+            <div className="grid justify-items-center gap-4 lg:justify-items-start">
               <Fireflies block>
-                <a href={said.statusPath} className={`${BUTTON} w-full sm:w-auto`} data-status-link="">
+                <a href={statusPath} className={`${BUTTON} w-full sm:w-auto`} data-status-link="">
                   {t({ message: "Follow your proposal", context: "founding application confirm" })}
                   <ArrowRight className="size-5" aria-hidden="true" />
                 </a>
               </Fireflies>
+              {!already && (
+                <p className={HINT} data-emailed={emailed ? "" : "no"}>
+                  {emailed
+                    ? t`We emailed you this link too. Keep it to yourself: it is how we know it is you.`
+                    : t({ message: "Keep this link: we couldn't email it to you. Keep it to yourself too: it is how we know it is you.", context: "open proposal kept" })}
+                </p>
+              )}
             </div>
           )}
-          {said.statusPath && <p className={HINT}>{t`We emailed you this link too. Keep it to yourself: it is how we know it is you.`}</p>}
-          <FollowInProfile />
+          {/* The path, drawn as their own page draws it one press from here: walked, here, and ahead. */}
+          {steps.length > 0 && (
+            <ol className="jw-trail-v text-left" style={{ ["--jw-at" as string]: "23px" }} data-dated-steps="">
+              {steps.map((step, i) => {
+                const at = STANDS[step.key] ?? "later";
+                return (
+                  <li key={step.key || step.name} className="flex items-start gap-3 py-2" data-step-after={step.key} data-path-state={at} aria-current={at === "now" ? "step" : undefined} style={{ ["--jw-delay" as string]: `${i * 80}ms` }}>
+                    <span className="jw-stone flex w-11 shrink-0 justify-center" data-state={at === "now" ? "here" : at === "done" ? "done" : "ahead"} aria-hidden="true">
+                      <span className="jw-stone-face !m-0">{at === "done" ? <Check className="size-4" /> : null}</span>
+                    </span>
+                    <span className="grid min-w-0 gap-0.5 pt-0.5">
+                      <span className={at === "later" ? "text-muted-foreground" : at === "now" ? "font-bold text-foreground" : "font-medium text-foreground"}>{step.name}</span>
+                      <span className="text-sm text-muted-foreground">{step.when}</span>
+                    </span>
+                    <span className="sr-only">{at === "done" ? stand.stateDone : at === "now" ? stand.stateNow : stand.stateLater}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {inProfile && <FollowInProfile />}
           {children}
         </section>
         <aside className="grid gap-4">
@@ -355,7 +468,7 @@ function KeptThreshold({ sent, roles, onAnother }: { sent: SentNote; roles: Comp
             <Vesica met={false} size="lg" label={t({ message: "You and the village, about to meet", context: "open proposal sent drawing" })} names={[t({ message: "You", context: "open proposal sent drawing" }), t({ message: "The village", context: "open proposal sent drawing" })]} />
           </div>
           <ConfirmedHeading title={t({ message: "We have your proposal", context: "open proposal kept" })} />
-          <p className={LEDE}>{sent.message}</p>
+          <p className={`${LEDE} break-words`}>{sent.message}</p>
           <ReplyPromise moons={sent.replyMoons} />
           <LazyStateNote role={sent} />
           {sent.statusPath && (
@@ -369,7 +482,6 @@ function KeptThreshold({ sent, roles, onAnother }: { sent: SentNote; roles: Comp
             </div>
           )}
           {sent.statusPath && <p className={HINT}>{t({ message: "Keep this link: we couldn't email it to you. Keep it to yourself too: it is how we know it is you.", context: "open proposal kept" })}</p>}
-          <FollowInProfile />
           <div className="grid gap-2">
             <h2 className={EYEBROW}>{t({ message: "What comes next", context: "open proposal sent" })}</h2>
             <NextForRoles roles={roles} />
@@ -399,7 +511,7 @@ function SentConfirmedThreshold({ sent, roles, onAnother }: { sent: SentNote; ro
     return () => window.clearTimeout(id);
   }, []);
   return (
-    <ConfirmedBody met={met} replyMoons={sent.replyMoons} steps={sent.steps} statusPath={sent.statusPath ?? null}>
+    <ConfirmedBody met={met} replyMoons={sent.replyMoons} steps={sent.steps ?? []} statusPath={sent.statusPath ?? null} emailed={sent.emailed !== false} inProfile={!!sent.inProfile} already={false}>
       <div className="grid gap-2 text-left">
         <NextForRoles roles={roles} />
         {onAnother && <AnotherRoleDoor onChoose={onAnother} />}
@@ -426,7 +538,8 @@ function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: S
             <Vesica met={false} size="lg" label={t({ message: "You and the village, about to meet", context: "open proposal sent drawing" })} names={[t({ message: "You", context: "open proposal sent drawing" }), t({ message: "The village", context: "open proposal sent drawing" })]} />
           </div>
           <ConfirmedHeading title={t({ message: "Check your email", context: "open proposal sent" })} />
-          <p className={LEDE}>{sent.message}</p>
+          {/* The address stands here and on the button below: both break anywhere, however long it is. */}
+          <p className={`${LEDE} break-words`}>{sent.message}</p>
           <ReplyPromise moons={sent.replyMoons} />
           <LazyStateNote role={sent} />
           {sent.afterFounding && !sent.comingSoon && !sent.futureVenture && (
@@ -445,12 +558,12 @@ function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: S
             )}
             <button
               type="button"
-              className={BTN_SECONDARY}
+              className={`${BTN_SECONDARY} max-w-full`}
               data-fix-address=""
               onClick={onFixAddress}
             >
-              <PenLine className="size-4" aria-hidden="true" />
-              {t({ message: `Not ${sentTo}? Fix the address`, context: "open proposal sent" })}
+              <PenLine className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{t({ message: `Not ${sentTo}? Fix the address`, context: "open proposal sent" })}</span>
             </button>
           </div>
           <div className="grid gap-2">
@@ -466,7 +579,6 @@ function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: S
             <NextForRoles roles={roles} />
             {onAnother && <AnotherRoleDoor onChoose={onAnother} />}
           </div>
-          <FollowInProfile />
           <p className={HINT}>{t({ message: "No email after a few minutes? Look in spam or promotions, or fix the address and send again. A proposal nobody confirms is deleted on its own.", context: "founding application sent" })}</p>
         </section>
         <aside className="grid gap-4">

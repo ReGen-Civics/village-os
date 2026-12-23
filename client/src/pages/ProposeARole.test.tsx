@@ -1192,7 +1192,9 @@ describe("the confirmation link", () => {
     await screen.findByRole("heading", { name: "Confirmed" });
     const items = Array.from(document.querySelectorAll("[data-step-after]")).map((li) => li.getAttribute("data-step-after"));
     expect(items).toEqual(["received", "review"]);
-    expect(document.querySelector('[data-step-after="review"]')?.textContent).toBe("Our review Within 7 days");
+    // Where they stand: the proposal is here, and our review is now (each name and its line apart: fireflyPath/confirmLink.test.tsx).
+    expect(document.querySelector('[aria-current="step"]')?.getAttribute("data-step-after")).toBe("review");
+    expect(document.querySelector('[aria-current="step"]')?.textContent).toMatch(/Our review.*Within 7 days/);
   });
 
   it("a bare address with no token sends nothing, says the link is not usable, and offers to apply again", async () => {
@@ -1388,22 +1390,20 @@ describe("a form that would not load (performance QA sweep, resilience P2-6)", (
   });
 });
 
-describe("the journey's end names the profile (ops, 7 Dec 2026)", () => {
-  it("the sent threshold links a visitor to their applications on their visitor profile", async () => {
+describe("the journey's end names the profile (ops, 7 Dec 2026), where the profile shows it (23 Dec 2026)", () => {
+  it("before the address is confirmed no profile shows the proposal, so the sent threshold names only the email", async () => {
     await applyFor("r-gate", FORM, { status: 200, body: { sent: true, message: OPEN_WORDS.sent("rowan@gmail.com") } });
     await completeAll();
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@gmail.com" } });
     sendNow();
     await screen.findByRole("heading", { name: "Check your email" });
-    const line = document.querySelector("[data-follow-in-profile]") as HTMLElement;
-    expect(line.textContent).toMatch(/check where your proposal is any time in your profile/);
-    expect(within(line).getByRole("link", { name: /Open your profile/ }).getAttribute("href")).toBe("/visitor#applications");
+    expect(document.querySelector("[data-follow-in-profile]")).toBeNull();
   });
 
-  it("the confirmed threshold links a member to their own profile", async () => {
+  it("the confirmed threshold links a member to their own profile, when the server says it is there", async () => {
     auth.user = { name: "Rowan", email: "rowan@example.test" };
     window.history.pushState({}, "", "/propose-a-role/confirm?token=abc");
-    serve({}, { status: 200, body: { confirmed: true, message: OPEN_WORDS.confirmed, statusPath: "/application-status/op-1?token=s3cret" } });
+    serve({}, { status: 200, body: { confirmed: true, message: OPEN_WORDS.confirmed, statusPath: "/application-status/op-1?token=s3cret", inProfile: true } });
     render(<ConfirmProposal />);
     await screen.findByRole("heading", { name: "Confirmed" });
     expect(within(document.querySelector("[data-follow-in-profile]") as HTMLElement).getByRole("link", { name: /Open your profile/ }).getAttribute("href")).toBe("/profile");
