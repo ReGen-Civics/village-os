@@ -14,6 +14,7 @@ import { applyByParts, ceilingAmounts, comingSoonSeat, filledSeat, frontKind, fr
 import FoundingTeam, { type FoundingRole } from "./FoundingTeam";
 import ComingSoonRoles from "./ComingSoonRoles";
 import PaySplitMini from "./PaySplitMini";
+import { FillMeter } from "./lineupParts";
 
 vi.mock("@/lib/natureArt", () => ({ useRoleArt: () => () => null }));
 
@@ -216,6 +217,21 @@ describe("the team sheet's front", () => {
     // The old "Open paid role ·" line is gone, and no amount shows on the front.
     expect(container.textContent).not.toContain("Open paid role ·");
     expect(frame("a").textContent).not.toMatch(/\$/);
+  });
+});
+
+describe("the bar that says how much of a role is held", () => {
+  afterEach(cleanup);
+  // Two thin bars of one shape, the pay split's and this one (the live site, 22 Dec 2026).
+  it("is a short, edged gauge on the line of its words, where the pay split's bar runs the width of its legend", () => {
+    const { container } = render(<><PaySplitMini shape={[{ label: "Cash", pct: 60 }, { label: "Equity", pct: 40 }]} names={NAMES} /><FillMeter f={{ heldPct: 0, targetPct: 100, openPct: 100, covered: false }} /></>);
+    const meter = container.querySelector("[data-fill-meter]") as HTMLElement;
+    const bar = meter.querySelector("[data-fill-bar]") as HTMLElement;
+    expect(meter.className).toContain("flex items-center");
+    expect(bar.className).toMatch(/w-16 .*border-border/);
+    expect(bar.className).not.toContain("w-full");
+    expect(bar.nextElementSibling?.textContent).toBe("0% held · 100% open");
+    expect((container.querySelector("[data-pay-segment]")?.parentElement as HTMLElement).className).toContain("w-full");
   });
 });
 
