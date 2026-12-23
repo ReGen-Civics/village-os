@@ -20,6 +20,7 @@ import { PAY_BOARD_ROUTES } from "../../shared/moonRewardReview";
 import { MY_CYCLE_ROUTE } from "../../shared/myCycle";
 import { requireModule } from "../lib/modules";
 import { gatherMoon, loadFrame, memberMoon, moonOf } from "../lib/moonRecap";
+import { insertApplication } from "../repos/seatApplications";
 import { MEMBER_MOON_PATH, register } from "./moonRecaps";
 
 type Handler = (req: any, res: any) => Promise<unknown> | unknown;
@@ -249,6 +250,33 @@ describe.skipIf(!configured)("the member doors against a real schema", () => {
     expect(out.body.recap).toBeNull();
     expect(out.body.invoice).toBeNull();
     await q("DELETE FROM season_plans"); // module-review-ok: fixture SQL against the S5 scratch schema
+  });
+
+  /** Work tagged before the duties were read clean carries the label the deciders read ("Goal: ..."). It stays under its duty. */
+  it("keeps work under the duty an older tag names, and leaves the stored tag as it was", async () => {
+    const tag = "Goal: Publish the spring map: done when it hangs in the kitchen. By 2026-11-01";
+    await insertApplication(pool, {
+      id: "sa-00000000000000d1", candidateUserId: "m-wren", proposedBy: "m-wren", seatIds: ["r-water"], note: "", deliverables: `Water keeper\n- ${tag}\nCommitment: 50%`,
+      settings: { v: 1 } as any, settingsHash: "0".repeat(64), termEndsAt: new Date("2027-01-01T00:00:00Z"), termSeasonId: "season-f", termFollowsSeason: true, startsAt: new Date("2026-09-01T12:00:00Z"), status: "adopted",
+    });
+    await q("UPDATE `org_role_assignments` SET `application_id` = 'sa-00000000000000d1' WHERE `id` = 'a-wren'"); // module-review-ok: fixture SQL against the S5 scratch schema
+    try {
+      const { recap } = await gatherMoon(pool, "m-wren", MOON, await loadFrame(pool, "m-wren", MOON, frameDeps), { ...frameDeps, accomplishments: async () => [] });
+      await q( // module-review-ok: fixture SQL against the S5 scratch schema
+        "INSERT INTO `moon_recap_items` (`id`, `recap_id`, `origin`, `dedupe_key`, `text`, `role_id`, `accountability_words`, `state`, `visibility`, `review`, `position`) VALUES ('mi-00000000000000d1',?,'hand','hand:map','Drew the springs','r-water',?,'kept','members','pending',0)",
+        [recap.id, tag],
+      );
+      const { coverage } = (await call(handlers, `GET ${MOON_ROUTES.myMoon}`, { query: { cycle: CYCLE } })).body;
+      expect(coverage.roles[0].lines.map((l: any) => [l.words, l.itemIds])).toEqual([
+        ["Keep the water clean", []],
+        ["Publish the spring map: done when it hangs in the kitchen", ["mi-00000000000000d1"]],
+      ]);
+      expect(coverage.roles[0].untagged).toEqual([]);
+      expect((await q("SELECT `accountability_words` AS w FROM `moon_recap_items`"))[0].w).toBe(tag); // module-review-ok: fixture SQL against the S5 scratch schema
+    } finally {
+      await q("UPDATE `org_role_assignments` SET `application_id` = NULL WHERE `id` = 'a-wren'"); // module-review-ok: fixture SQL against the S5 scratch schema
+      await q("DELETE FROM `seat_applications`"); // module-review-ok: fixture SQL against the S5 scratch schema
+    }
   });
 
   it("check 7 and 9: sends with no pay route, raises the role audit as a tension, locks, and takes back to Draft", async () => {
