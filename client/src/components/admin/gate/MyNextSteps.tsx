@@ -67,7 +67,7 @@ export default function MyNextSteps({ onOpenView }: { onOpenView?: (view: string
   });
 
   return (
-    <section className="gate-board" aria-labelledby="gate-my-steps-title" data-gate-my-steps="">
+    <section className="flex flex-col gap-3" aria-labelledby="gate-my-steps-title" data-gate-my-steps="">
       <h3 id="gate-my-steps-title" className="gate-role">{t({ message: "My next steps", context: "admin gate, the screen of every act waiting on you across open applications" })}</h3>
       <p className="gate-lede">
         {t({ message: "Every open application with something waiting on you, earliest step first. Each line opens the application where it is done.", context: "admin gate, my next steps: what the screen holds" })}
