@@ -10,7 +10,7 @@
  * Its own file because Profile.tsx sits under the file-lines ratchet.
  */
 import { displayLocale } from "@/lib/displayLocale";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { gameFetch } from "@/lib/gameApi";
 import { announceProfileChange } from "@/lib/profileRefresh";
@@ -358,7 +358,8 @@ export function ownDay(paths: readonly Pick<Served, "mine" | "day">[]): number |
   return mine.length ? Math.min(...mine.map((p) => p.day)) : null;
 }
 
-export default function OnboardingPath({ onDay }: { onDay?: (day: number | null) => void } = {}) {
+/** `onBuddy` hands the page the line that names their buddy, for the Roles tab: the first person to ask in these days. */
+export default function OnboardingPath({ onDay, onBuddy }: { onDay?: (day: number | null) => void; onBuddy?: (line: string) => void } = {}) {
   const PW = useOnboardingPathWords();
   const [paths, setPaths] = useState<Served[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -383,6 +384,9 @@ export default function OnboardingPath({ onDay }: { onDay?: (day: number | null)
       .catch(refused);
   }, [onDay]);
   const readAgain = useProfileRead(load);
+  const buddy = paths?.find((p) => p.mine && p.buddyName)?.buddyName;
+  const buddyLine = buddy ? PW.buddy(buddy) : "";
+  useEffect(() => onBuddy?.(buddyLine), [onBuddy, buddyLine]);
 
   if (failed) {
     return (

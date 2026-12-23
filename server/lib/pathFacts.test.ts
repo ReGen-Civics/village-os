@@ -66,6 +66,35 @@ describe("pathFor", () => {
     expect((await pathFor(env(), "u1")).state).toBe("training");
   });
 
+  /** The reader goes through every text somebody is a party to, and `me.path` is read on every page. */
+  it("asks about terms left to align with only for somebody newly seated, and puts them first", async () => {
+    openExitOf.mockResolvedValue(null);
+    recapEverSent.mockResolvedValue(false);
+    adoptedUnseatedSeats.mockResolvedValue(new Set());
+    const read = vi.fn(async () => ({ termsWaiting: [{ href: "/role-applications/a1", roleIds: ["r1"] }] }));
+    providePathFacts("termsWaiting", read);
+    const seat = (startedAt: string) => [{ roleId: "r1", role: "Land Steward", startedAt: new Date(startedAt), termEndsAt: null }];
+    ownSeatings.mockResolvedValue(seat("2026-11-10T15:00:00Z"));
+    expect((await pathFor(env(), "u1")).said).toEqual({ step: "Align with your role's terms", after: "Your role has started. Its terms are the last thing to agree.", whose: "Your move" });
+    expect(read).toHaveBeenCalledTimes(1);
+    ownSeatings.mockResolvedValue(seat("2026-09-10T15:00:00Z"));
+    expect((await pathFor(env(), "u1")).state).not.toBe("agreements");
+    ownSeatings.mockResolvedValue([]);
+    await pathFor(env(), "u1");
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("names no day for a first recap this moon does not ask for", async () => {
+    openExitOf.mockResolvedValue(null);
+    recapEverSent.mockResolvedValue(false);
+    adoptedUnseatedSeats.mockResolvedValue(new Set());
+    ownSeatings.mockResolvedValue([{ roleId: "r1", role: "Land Steward", startedAt: new Date("2026-11-10T15:00:00Z"), termEndsAt: null }]);
+    providePathFacts("moon", async () => ({ moon: { today: "2026-11-11", walkthroughDay: "2026-11-06", sendBy: "2026-11-11", recap: "none", returnedNote: false } }));
+    const path = await pathFor(env(), "u1");
+    expect(path.dates).toEqual({ seated: "2026-11-10" });
+    expect([path, ...path.also].map((a) => a.state)).not.toEqual(expect.arrayContaining(["recap-due"]));
+  });
+
   it("a reader that throws costs its own fact and nothing else", async () => {
     ownSeatings.mockRejectedValue(new Error("down"));
     openExitOf.mockResolvedValue("open");

@@ -3128,6 +3128,8 @@ export interface InvoiceView {
 /** `GET /api/me/moon?cycle=`. The moon load shows to the member only. */
 export interface MyMoonResponse {
   moon: MoonRef;
+  /** The walkthrough day of the first moon that asks this member for a recap (`recapAsks`, shared/yourPath.ts). */
+  firstRecapOn?: string;
   moons: Array<{ cycleId: string; periodWords: string; status: RecapStatus | null; statusWords: string }>;
   recap: RecapView | null;
   items: RecapItem[];

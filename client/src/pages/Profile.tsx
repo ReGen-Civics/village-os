@@ -78,7 +78,7 @@ import { AlsoWaiting } from "@/components/profileDash/TodayStrip";
 import LevelUpMoment from "@/components/profileDash/LevelUpMoment";
 import ProfileTabs, { panelId, tabButtonId, type ProfileTab, type SheetTab } from "@/components/profileDash/ProfileTabs";
 import { SheetFoot, SheetTopRow } from "@/components/profileSheet/SheetDoors";
-import NextOnRoad from "@/components/profileSheet/NextOnRoad";
+import NextOnRoad, { saysNextStep } from "@/components/profileSheet/NextOnRoad";
 import SheetHorizon, { HorizonSky } from "@/components/profileSheet/SheetHorizon";
 import { PlateKeys, PlateStats } from "@/components/profileSheet/PlateParts";
 import AgentsPanel, { NEST_HREF } from "@/components/profileSheet/AgentsPanel";
@@ -205,6 +205,7 @@ export default function Profile() {
   const [startStepsShown, setStartStepsShown] = useState(false);
   /** The reader's own onboarding day: undefined until the path is read, null with none. */
   const [pathDay, setPathDay] = useState<number | null | undefined>(undefined);
+  const [buddyLine, setBuddyLine] = useState("");
   const eventsOn = useModuleOn("events");
   const geneKeysOn = useModuleOn("gene-keys");
 
@@ -651,7 +652,7 @@ export default function Profile() {
           {/* THE HORIZON: the moon and the season, standing on the sky, to the right of the plate on a wide screen. */}
           <div className="mt-5 flex sm:mt-6 lg:justify-end">
             <div className="w-full lg:w-[440px]">
-              <SheetHorizon season={dash.season} />
+              <SheetHorizon season={dash.season} firstDays={firstDays} />
             </div>
           </div>
 
@@ -706,6 +707,7 @@ export default function Profile() {
                 <FollowUps
                   sessionsOn={sessionsOn}
                   onGo={openFromFollowUps}
+                  stepAbove={saysNextStep(path)}
                   week={week}
                   also={<AlsoWaiting data={dash} />}
                   action={
@@ -733,7 +735,7 @@ export default function Profile() {
                 </div>
               ) : null}
               <Suspense fallback={null}>
-                <CompanionWelcomeMount firstName={firstName} onTab={onPlace} />
+                <CompanionWelcomeMount firstName={firstName} onTab={onPlace} path={path} />
               </Suspense>
 
               {/* THE WHOLE LOG: the board, the asks in full, your quests and the village's board. */}
@@ -772,7 +774,7 @@ export default function Profile() {
                 {path ? (
                   <YourPathCard path={path} roleHere={!!heldSeats?.length}>
                     <RoleStartSteps embedded skipHref={path.step.href} onShown={setStartStepsShown} />
-                    {!startStepsShown && <YourMoveCard embedded />}
+                    {!startStepsShown && <YourMoveCard embedded skipHref={path.step.href} />}
                   </YourPathCard>
                 ) : (
                   <>
@@ -782,7 +784,7 @@ export default function Profile() {
                 )}
                 {/* "Our first 14 days" sits directly under the path card (audit M8). */}
                 <div className="empty:hidden">
-                  <Suspense fallback={null}><OnboardingPath onDay={setPathDay} /></Suspense>
+                  <Suspense fallback={null}><OnboardingPath onDay={setPathDay} onBuddy={setBuddyLine} /></Suspense>
                 </div>
                 <div className="grid items-start gap-6 sm:gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" data-road="">
                   {/* WHERE YOU STAND AND WHAT YOU HOLD, together: the stage, then a walked path's particulars. A path not
@@ -850,9 +852,9 @@ export default function Profile() {
                 <RolesBand
                   id="roles"
                   className="scroll-mt-28"
-                  roles={<RoleJumpLine />}
+                  roles={<><RoleJumpLine />{firstDays && buddyLine ? <p className="m-0 text-foreground" data-buddy="">{buddyLine}</p> : null}</>}
                   card={<MyRoleCards firstDays={firstDays} />}
-                  moon={<MyMoonMount reviewer={holdsReviewPower(prog?.capabilityCatalogue)} />}
+                  moon={<MyMoonMount reviewer={holdsReviewPower(prog?.capabilityCatalogue)} firstDays={me ? firstDays : meFailed ? false : null} />}
                   season={!firstDays ? <SeasonPlanSection /> : null}
                 />
               </>,

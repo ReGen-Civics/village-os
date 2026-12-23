@@ -75,13 +75,13 @@ describe("the pages an email links to", () => {
     render(<EmailPreferences />);
     expect(await screen.findByRole("heading", { name: "Your email from Test Village" })).toBeTruthy();
     expect(screen.getByText("For r•••@example.test")).toBeTruthy();
-    expect(calls).toEqual([{ url: "/api/comms/preferences?t=tok-prefs", method: "GET", body: null }]);
+    expect(calls).toEqual([{ url: "/api/comms/preferences?t=tok-prefs&lang=en", method: "GET", body: null }]);
 
     const paths = screen.getByRole("button", { name: /Path emails/ });
     expect(paths.getAttribute("aria-pressed")).toBe("false");
     await userEvent.click(paths);
     await waitFor(() => expect(screen.getByRole("button", { name: /Path emails/ }).getAttribute("aria-pressed")).toBe("true"));
-    expect(writes()).toEqual([{ url: "/api/comms/preferences?t=tok-prefs", method: "POST", body: { kind: "paths", on: true } }]);
+    expect(writes()).toEqual([{ url: "/api/comms/preferences?t=tok-prefs&lang=en", method: "POST", body: { kind: "paths", on: true } }]);
   });
 
   it("leaves a refused switch where the village holds it, and says why", async () => {
@@ -108,7 +108,7 @@ describe("the pages an email links to", () => {
     expect(writes()).toEqual([]);
     await userEvent.click(screen.getByRole("button", { name: "Yes, stop everything" }));
     await screen.findByRole("button", { name: "Start again" });
-    expect(writes()).toEqual([{ url: "/api/comms/preferences?t=tok-stop", method: "POST", body: { stopEverything: true } }]);
+    expect(writes()).toEqual([{ url: "/api/comms/preferences?t=tok-stop&lang=en", method: "POST", body: { stopEverything: true } }]);
     expect(screen.queryByRole("button", { name: /Path emails/ })).toBeNull();
   });
 
@@ -125,7 +125,7 @@ describe("the pages an email links to", () => {
     expect(screen.getByRole("link", { name: "Choose which emails you get" }).getAttribute("href")).toBe("/email/preferences?t=tok-p");
     await userEvent.click(screen.getByRole("button", { name: "Stop gathering reminders" }));
     expect(await screen.findByText("Done. You will not get gathering reminders from Test Village.")).toBeTruthy();
-    expect(writes()).toEqual([{ url: "/api/comms/unsubscribe?t=tok-unsub", method: "POST", body: null }]);
+    expect(writes()).toEqual([{ url: "/api/comms/unsubscribe?t=tok-unsub&lang=en", method: "POST", body: null }]);
   });
 
   it("draws whatever a purpose describes on the action page, and posts the answer chosen", async () => {
@@ -161,7 +161,7 @@ describe("the pages an email links to", () => {
     await userEvent.click(screen.getByRole("button", { name: "Yes, send me letters" }));
     expect(await screen.findByRole("heading", { name: "Your letters are on" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Stop my letters" })).toBeTruthy();
-    expect(writes()).toEqual([{ url: "/api/comms/action?t=tok-action", method: "POST", body: { choice: "yes", text: null } }]);
+    expect(writes()).toEqual([{ url: "/api/comms/action?t=tok-action&lang=en", method: "POST", body: { choice: "yes", text: null } }]);
   });
 
   it("says how to get a link when there is none, and calls nothing", async () => {
