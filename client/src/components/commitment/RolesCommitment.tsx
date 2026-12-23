@@ -37,7 +37,7 @@
  */
 import { useMemo, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
-import { ChartPie, History } from "lucide-react";
+import { SlidersHorizontal, History } from "lucide-react";
 import { Gourd } from "@/components/sacred/living";
 import { useMyCommitment } from "@/lib/useMyCommitment";
 import {
@@ -188,7 +188,7 @@ export default function RolesCommitment({ seats, mine: given }: { seats: readonl
       {many && (
         <details className="mt-3 rounded-lg border border-border/60 px-3" open={fold === "apart" || saved !== null || undefined} data-commitment-split="">
           <summary className={SUMMARY}>
-            <ChartPie className="h-4 w-4" aria-hidden="true" />
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             {t({ message: "Split your time across roles (optional)", context: "commitment split: the disclosure" })}
           </summary>
           <p className={`pb-2 ${HINT}`}>{foldLine}</p>

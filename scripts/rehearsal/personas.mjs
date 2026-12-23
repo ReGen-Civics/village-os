@@ -655,8 +655,8 @@ export async function holder(w, ctx) {
     await nextStep.filter({ hasText: /Read and align/i }).click();
     await page.getByRole("heading", { name: /confidentiality/i }).locator("visible=true").first().waitFor();
   });
-  // The Road before her role starts: the agreement's own Align, and the door a path with no role yet still offers.
-  await w.look("agreement", { next: page.getByRole("button", { name: /^Align$/ }).locator("visible=true").first(), meets: page.getByRole("link", { name: /The roles this village names/i }) });
+  // The Road before her role starts: the act that opens the agreement, and the door a path with no role yet still offers.
+  await w.look("agreement", { next: nextStep, meets: page.getByRole("link", { name: /The roles this village names/i }) });
   await w.step("align with confidentiality", async () => {
     await alignHere();
     // The step she just took is not asked for again: the same page moves on without a reload.
