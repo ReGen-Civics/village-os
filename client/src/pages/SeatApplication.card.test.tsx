@@ -21,6 +21,7 @@ vi.mock("@/components/Layout", () => ({
 }));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { id: "u-hal" } }),
+  useOptionalAuth: () => ({ user: { id: "u-hal" } }),
 }));
 vi.mock("@/modules/ModuleProvider", () => ({
   useModules: () => ({ loaded: true, modules: [{ id: "governance", lifecycle: "members" }] }),

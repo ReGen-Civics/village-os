@@ -1,2 +1,3 @@
-mkdir -p "$REHEARSAL_DEPS" .proof/out; ( cd "$REHEARSAL_DEPS"; echo '{"name":"rehearsal-deps","private":true}' > package.json; npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.10.2 >/dev/null; npx playwright install --with-deps chromium >/dev/null )
-pnpm build > /tmp/after-build.log 2>&1 || { tail -40 /tmp/after-build.log; exit 1; }; node --import tsx .proof/hang.mjs
+bash .proof/setup.sh || exit 1
+budget() { ( cd "$1" && node scripts/check-dist-budget.mjs 2>&1 | grep -aE "KB of|two sides" | sed "s/^ */PROOF $2: /" ); }
+budget ../before before; budget . after; node .proof/size.mjs ../before . | head -60

@@ -33,7 +33,8 @@ import { NO_SHARED, onboardingFor, type RoleCardShared } from "@shared/roleCardS
 import { TipText } from "./CardTips";
 import RoleOneMinute, { type OneMinuteProps } from "./RoleOneMinute";
 import { cardViewWords } from "@/components/power/cardViewWords";
-import { comingSoonSeat } from "./frontWords";
+import { comingSoonSeat, frontKind, pillKind } from "./frontWords";
+import { OpenPill } from "./lineupParts";
 
 // The timeline loads when a card has dated deliverables, off the first view of /roles (route-first-view.json).
 const DeliverablesGantt = lazy(() => import("./DeliverablesGantt"));
@@ -453,9 +454,9 @@ export default function FoundingRoleCard(p: FoundingRoleCardProps) {
           <div className="relative aspect-[4/5] max-w-full overflow-hidden rounded-2xl border border-notice/40">
             <ArtImage portrait src={art} className="absolute inset-0" imgClassName="object-top motion-safe:transition-transform motion-safe:duration-[2000ms] motion-safe:hover:scale-105" />
             {open && (
-              <span className="absolute left-2.5 top-2.5 hidden items-center gap-1.5 rounded-full border border-notice bg-background/80 @md:inline-flex px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-widest text-notice" data-testid="open-seat">
-                <span className="size-1.5 rounded-full bg-notice motion-safe:animate-pulse" aria-hidden="true" />
-                {t({ message: "Open role", context: "founding card: nobody holds this role yet" })}
+              // The row's own pill (23 Dec 2026): the card said "Open role" where its row says "Open paid role".
+              <span className="absolute inset-x-2.5 top-2.5 hidden @md:block" data-testid="open-seat">
+                <OpenPill kind={pillKind(frontKind(seat, p.sections))} />
               </span>
             )}
           </div>

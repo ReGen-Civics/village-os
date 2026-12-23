@@ -30,9 +30,7 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
     async ({ exempt, MIN }) => {
       const CONTROL = "button, a[href], select, summary, input[type=checkbox], input[type=radio], [role=button], [role=checkbox], [role=radio], [role=switch], [role=tab]";
       const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-      // Two drawn frames, so a scroll has landed, or a quarter of a second: a browser that stops drawing gives no more
-      // frames, and a wait on them alone never ended (two rehearsals stood still here until their time ran out, 23 Dec 2026).
-      const frames = () => Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), pause(250)]);
+      const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const has = (r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom;
 
       /** The control a tap at this point would reach. A label answers for its own control. */

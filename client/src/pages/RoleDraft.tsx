@@ -45,6 +45,8 @@ import DiscoverStep from "@/components/roleDraft/DiscoverStep";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, CHIP_SOFT, DOOR, EYEBROW, H1, H2, LEDE, LINK, WORLD } from "@/components/journey/look";
 import SelectStepper from "@/components/roleDraft/SelectStepper";
 import ArtImage from "@/components/roleDraft/ArtImage";
+import { bannerCrop } from "@/components/roleDraft/bannerCrop";
+import { useRoleArt } from "@/lib/natureArt";
 import { centring } from "@/components/roleDraft/centring";
 import Burst, { reducedMotion } from "@/components/roleDraft/Burst";
 import { Fireflies } from "@/components/journey/nature";
@@ -207,6 +209,9 @@ export default function RoleDraft() {
     return /^Commitment: \d{1,3}%$/.test(fromCard ?? "") ? (fromCard as string) : t({ message: "Part or full commitment", context: "role draft stat" });
   };
   const cardRef = useRef<HTMLDivElement | null>(null);
+  // The role's painted animal or plant, as every other role surface shows it, else its character's art.
+  const roleArt = useRoleArt();
+  const roleArtSmall = useRoleArt("sm");
   const season = useSeason();
 
   const [load, setLoad] = useState<Load>({ kind: "loading" });
@@ -518,6 +523,7 @@ export default function RoleDraft() {
 
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {shown.map(({ role, fits }) => {
+                  const painting = roleArt(role.id);
                   const drafted = picks.includes(role.id);
                   const roleName = role.name;
                   const fitsNames = fits.map(castName).join(", ");
@@ -527,9 +533,16 @@ export default function RoleDraft() {
                   const seats = role.seats;
                   return (
                     <article key={role.id} data-on={drafted} className={`sel-lift jw-pick flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 bg-card shadow-sm ${isOpen ? "sm:col-span-2" : ""} ${drafted ? "border-notice" : "border-border"}`}>
-                      <div className="relative h-36 overflow-hidden bg-primary text-primary-foreground">
-                        <ArtImage src={roleArtFor(role)} className="absolute inset-0" imgClassName="object-top" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/55 to-transparent" aria-hidden="true" />
+                      {/* Opened, the card is twice as wide, so its strip is taller too: a wide low one cut the head off. */}
+                      {/* At night `primary` is gold, which fogged the picture under dark words. On this strip it is the page's own
+                          green with the page's cream, so the card is the same by night as by day. */}
+                      <div className={`relative h-36 overflow-hidden bg-primary text-primary-foreground [[data-mode=dark]_&]:[--primary:var(--background)] [[data-mode=dark]_&]:[--primary-foreground:var(--foreground)] ${isOpen ? "sm:h-64" : ""}`}>
+                        <ArtImage src={painting ?? roleArtFor(role)} className="absolute inset-0" imgClassName="object-top" imgPosition={painting ? bannerCrop(painting) : undefined} />
+                        {/* The wash stands behind the words alone, so the animal keeps its colour. */}
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary via-primary/85 via-60% to-transparent px-4 pb-3 pt-10">
+                          <h3 className="font-display text-lg leading-tight break-words">{roleName}</h3>
+                          <p className="text-sm text-primary-foreground/90">{role.circleName}</p>
+                        </div>
                         {fits.length > 0 && (
                           <span className="absolute right-2 top-2 rounded-full bg-notice px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-background">
                             <SeedGlint className="mr-1 inline size-3" aria-hidden="true" />
@@ -541,10 +554,6 @@ export default function RoleDraft() {
                             <Check className="size-4" />
                           </span>
                         )}
-                        <div className="absolute inset-x-0 bottom-0 px-4 pb-3">
-                          <h3 className="font-display text-lg leading-tight break-words">{roleName}</h3>
-                          <p className="text-sm text-primary-foreground/90">{role.circleName}</p>
-                        </div>
                       </div>
                       <dl className="grid grid-cols-2 border-b border-border text-center text-sm">
                         <div className="border-r border-border px-2 py-2">
@@ -649,7 +658,7 @@ export default function RoleDraft() {
                     const rn = r.name;
                     return (
                       <li key={id} className="sel-rise flex min-h-12 items-center gap-2 rounded-xl border border-border px-2 py-1 text-sm">
-                        <ArtImage src={roleArtFor(r)} className="relative size-10 shrink-0 rounded-lg" />
+                        <ArtImage src={roleArtSmall(r.id) ?? roleArtFor(r)} className="relative size-10 shrink-0 rounded-lg" />
                         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-notice text-xs font-bold text-background" aria-hidden="true">{i + 1}</span>
                         <span className="min-w-0 flex-1 font-semibold text-card-foreground break-words">{rn}</span>
                         <button type="button" onClick={() => togglePick(id)} aria-label={t`Remove ${rn} from your selection`} className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
