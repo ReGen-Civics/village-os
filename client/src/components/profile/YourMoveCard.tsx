@@ -19,16 +19,19 @@ import { onProfileRefresh } from "@/lib/profileRefresh";
 
 export { waitingOnYou };
 
-/** `embedded`: inside the profile's "Your path" card (the Root), as a list with a small heading and no frame or footer of its own. */
-export default function YourMoveCard({ embedded = false }: { embedded?: boolean } = {}) {
+/**
+ * `embedded`: inside the profile's "Your path" card (the Root), as a list with a small heading and no frame or footer of
+ * its own. `skipHref`: the step that card already opens, so the same text is not asked for twice in one card.
+ */
+export default function YourMoveCard({ embedded = false, skipHref }: { embedded?: boolean; skipHref?: string | null } = {}) {
   const { t } = useLingui();
-  const [waiting, setWaiting] = useState<ServedAlignment[]>([]);
+  const [all, setAll] = useState<ServedAlignment[]>([]);
   useEffect(() => {
     if (!authToken()) return;
     let alive = true;
     const load = () =>
       void fetchMyAlignments().then((r) => {
-        if (alive && r.ok) setWaiting(waitingOnYou(r.data?.alignments));
+        if (alive && r.ok) setAll(waitingOnYou(r.data?.alignments));
       });
     load();
     const off = onProfileRefresh(load);
@@ -37,6 +40,7 @@ export default function YourMoveCard({ embedded = false }: { embedded?: boolean 
       off();
     };
   }, []);
+  const waiting = skipHref ? all.filter((a) => a.href !== skipHref) : all;
   if (!waiting.length) return null;
   return (
     <section aria-labelledby="your-move" className={embedded ? "rounded-xl border border-border bg-muted p-4" : "rounded-2xl border-2 border-primary/40 bg-card p-5"} data-your-move="">

@@ -26,13 +26,14 @@ export function holdsReviewPower(rows: ReadonlyArray<{ key: string; held: boolea
   return rows.some((r) => r.held && REVIEW_POWERS.includes(r.key));
 }
 
-export default function MyMoonMount({ reviewer }: { reviewer?: boolean }) {
+/** `firstDays` is null while the page does not know yet: My moon waits for it, so it never opens as one page and turns into the other. */
+export default function MyMoonMount({ reviewer, firstDays = false }: { reviewer?: boolean; firstDays?: boolean | null }) {
   const on = useModuleOn(MOON_REVIEW_MODULE);
   if (!on) return null;
   return (
     <Suspense fallback={null}>
       <div id="my-moon" className="flex scroll-mt-28 flex-col gap-6">
-        <MyMoon />
+        <MyMoon firstDays={firstDays} />
         {reviewer === true && <ReviewQueue />}
       </div>
     </Suspense>

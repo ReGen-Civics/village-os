@@ -45,6 +45,7 @@ import {
 } from "../../shared/moonRecap";
 import { EMPTY_RHYTHM, RHYTHM_DOC_KEY, parseRhythm, type RhythmDoc } from "../../shared/moonRhythm";
 import { dutiesFrom, dutyWords, sameWords } from "../../shared/roleDuties";
+import { recapAsks } from "../../shared/yourPath";
 import type { CycleBounds, CycleClock } from "../../shared/cycleClock";
 import { civilDateKey } from "../../shared/lunar";
 import type { AccomplishmentMoon } from "../../shared/taskAccomplishments";
@@ -712,6 +713,9 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
   const roleNames: Record<string, string> = Object.fromEntries([...frame.roles.map((r) => [r.roleId, r.name]), ...belongsCards.map((c) => [c.id, c.name])]);
   const lastGoals = await store.goalsFor(pool, userId, moon.bounds.id);
   const nextBounds = deps.clock.boundsFor(new Date(moon.bounds.endsAt.getTime() + 1000));
+  const rhythm = await rhythmDoc(pool);
+  // Somebody who took up their first role on this moon's walkthrough day or after it is asked by the next moon.
+  const tookUp = frame.seatings.map((s) => s.startedOn ?? "").sort()[0] || null;
   const nextGoals = await store.goalsFor(pool, userId, nextBounds.id);
   const flag = <G extends { carryCount: number }>(g: G) => ({ ...g, flagged: carriedTooOften(g) });
   // A Treasurer's proposal on a voided revision shows on the draft, so the member reads it before re-sending.
@@ -720,6 +724,7 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
 
   return {
     moon: moon.ref,
+    firstRecapOn: recapAsks(tookUp, moon.ref.endOfMoonFriday) ? moon.ref.endOfMoonFriday : moonOf(nextBounds, deps.timeZone, rhythm).ref.endOfMoonFriday,
     moons,
     recap: recap ? recapView(recap, !!stored, deps.timeZone) : null,
     items: shown,
@@ -746,7 +751,7 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
     setupGaps: setupGaps(payers, settings),
     attestationWords: attestationWords(settings),
     cashPayHolders: await deps.cashPayHolderNames(),
-    guideUrl: (await rhythmDoc(pool)).guideUrl || null,
+    guideUrl: rhythm.guideUrl || null,
     thanks: thanksOf(recap?.thanksJson ?? null),
   };
 }

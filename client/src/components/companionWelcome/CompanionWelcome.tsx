@@ -11,7 +11,7 @@
  *   4 family       the hatch, and one companion per role, each nameable
  *   5 tour         the companion hops across the real sections, one spotlight at a time
  *   6 moon         the moon promise: pay follows what you truly got done
- *   7 bonded       the badge, and the first question waiting
+ *   7 bonded       the badge, and one real thing to do: the first question waiting, or the member's own next step
  *
  * Loaded only when it opens (CompanionWelcomeMount), so the first page stays light.
  *
@@ -51,6 +51,9 @@ import { MoonPromise, NameBox } from "./WelcomeParts";
 import { guideLabelIn } from "@/lib/guideNameWords";
 import "./companionWelcome.css";
 import MicInput from "@/components/form/MicInput";
+import NextAct from "@/components/path/NextAct";
+import type { PathView } from "@/lib/usePath";
+import { sayPath } from "@shared/yourPath";
 
 // i18n-ok: given names offered as ideas for the companion, proper names kept as typed
 const NAME_IDEAS = ["Pip", "Juniper", "Bramble", "Nova"];
@@ -77,8 +80,8 @@ const STOPS: Stop[] = [
     id: "card",
     tab: "log",
     find: sectionOf("hero-name"),
-    act: msg({ message: "Tap your ring", context: "companion welcome, tour stop, button on the profile card stop" }),
-    say: ({ first }) => i18n._(msg({ message: `This is you, ${first}. Your portrait, your stage and your XP ring. Watch it fill as you play.`, context: "companion welcome, tour stop, the profile card" })),
+    act: msg({ message: "Tap your portrait", context: "companion welcome, tour stop, button on the profile card stop" }),
+    say: ({ first }) => i18n._(msg({ message: `This is you, ${first}. Your portrait, your badges, and a card others can read.`, context: "companion welcome, tour stop, the profile card" })),
   },
   {
     id: "today",
@@ -115,8 +118,8 @@ const STOPS: Stop[] = [
     id: "progress",
     tab: "powers",
     find: sectionOf("powers-h"),
-    act: msg({ message: "Unlock a glow", context: "companion welcome, tour stop, button on the progression stop" }),
-    say: () => i18n._(msg({ message: "Progression shows the powers you've unlocked. New ones glow when you earn them.", context: "companion welcome, tour stop, the progression" })),
+    act: msg({ message: "Light it up", context: "companion welcome, tour stop, button on the powers stop" }),
+    say: () => i18n._(msg({ message: "Powers shows what the village has trusted you with, and what opens next.", context: "companion welcome, tour stop, the powers" })),
   },
   {
     id: "treasury",
@@ -143,7 +146,10 @@ export interface CompanionWelcomeProps {
   startBeat: number;
   /** Opens a phone tab, so the tour can find a section that lives on it. */
   onTab: (t: ProfileTab) => void;
-  onClose: (status: WelcomeStatus, beat: number, companionName: string) => void;
+  /** `leaving`: they pressed their first step, so the page goes there and nothing pulls it back to the top. */
+  onClose: (status: WelcomeStatus, beat: number, companionName: string, leaving?: boolean) => void;
+  /** The member's one next step (shared/yourPath.ts), for the last screen to hand over. */
+  path?: PathView | null;
   /** The welcome was finished in another tab: the server kept it finished, so this one closes and reloads. */
   onFinishedElsewhere?: () => void;
 }
@@ -156,8 +162,8 @@ export default function CompanionWelcome(props: CompanionWelcomeProps) {
   return createPortal(<Welcome {...props} />, document.body);
 }
 
-function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, onFinishedElsewhere }: CompanionWelcomeProps) {
-  const { t } = useLingui();
+function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, onFinishedElsewhere, path = null }: CompanionWelcomeProps) {
+  const { t, i18n: reader } = useLingui();
   /** What a dial's position means in words, for a screen reader (aria-valuetext). */
   const dialText = (v: number, lowWord: string, highWord: string): string => {
     const low = lowWord.toLowerCase();
@@ -240,10 +246,10 @@ function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, on
   );
 
   const leave = useCallback(
-    (status: WelcomeStatus) => {
+    (status: WelcomeStatus, leaving = false) => {
       cancel();
       save(status === "done" ? WELCOME_BEATS.length - 1 : beat, status);
-      onClose(status, beat, cname);
+      onClose(status, beat, cname, leaving);
     },
     [beat, cancel, cname, onClose, save],
   );
@@ -807,6 +813,16 @@ function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, on
   } else if (beat === 6) {
     body = <MoonPromise who={cname} kind={kind} tint={tint} motion={motion} speak={speak} quiet={quiet} onNext={next} />;
   } else {
+    // What it promises is there when they press: its own question only while one waits, else the member's next step.
+    const asks = personal?.questions.some((q) => q.status === "open") ?? false;
+    const step = !asks && path?.step.href ? sayPath(path, reader.locale).step.replace(/[\s.]+$/, "") : null;
+    const last = asks
+      ? t({ message: `That's the whole place, ${firstName}! My first question is waiting for you in Your companions. Call me any time, I'm always on your profile.`, context: "companion welcome, what the companion says" })
+      : !step
+        ? t({ message: `That's the whole place, ${firstName}! Call me any time, I'm always on your profile.`, context: "companion welcome, what the companion says at the end, with no question waiting and no step to name" })
+        : path?.whose === "ours"
+          ? t({ message: `That's the whole place, ${firstName}. First, from us: ${step}.`, context: "companion welcome, what the companion says at the end, when the member's next step is one the village takes for them" })
+          : t({ message: `That's the whole place, ${firstName}. Your first step: ${step}.`, context: "companion welcome, what the companion says at the end, with the member's own next step" });
     body = (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <div className="flex flex-wrap items-end justify-center gap-2.5">
@@ -825,9 +841,14 @@ function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, on
         <h2 id="cw-title" className="m-0 font-display text-[26px] text-dash-gold-lit">
           <Trans context="companion welcome">{cname} is yours.</Trans>
         </h2>
-        <Bubble key="bonded" who={cname} text={t({ message: `That's the whole place, ${firstName}! My first question is waiting for you in Your companions. Call me any time, I'm always on your profile.`, context: "companion welcome, what the companion says" })} speak={speak} quiet={quiet} />
-        <div className="flex flex-wrap justify-center gap-2.5">
-          <button type="button" className={BTN_GOLD} onClick={() => leave("done")}>
+        <Bubble key="bonded" who={cname} text={last} speak={speak} quiet={quiet} />
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          {step && path ? (
+            <span onClickCapture={() => leave("done", true)} data-first-step="">
+              <NextAct state={path.state} href={path.step.href} />
+            </span>
+          ) : null}
+          <button type="button" className={step ? BTN_LINE : BTN_GOLD} onClick={() => leave("done")}>
             <Trans context="companion welcome">Go to my profile</Trans>
           </button>
           <button type="button" className={BTN_LINE} onClick={() => go(5)}>
