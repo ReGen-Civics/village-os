@@ -93,6 +93,8 @@ describe("K49 point 13 (M6, H7): the words", () => {
     expect(long.length).toBeLessThanOrEqual(80);
     expect(long.endsWith(" ")).toBe(false);
     expect(oneLineTitle(" Seed\u2028houses ")).toBe("Seed houses");
+    // A control character that is no space (an escape, a bell) is taken out too, so nothing invisible rides in the title.
+    expect(oneLineTitle("Seed\u001b[2Jhouses\u0007")).toBe("Seed [2Jhouses");
   });
 
   it("a person by their first name only", () => {
