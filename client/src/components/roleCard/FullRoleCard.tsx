@@ -57,7 +57,8 @@ import { Fireflies } from "@/components/journey/nature";
 import RoleCardParams from "@/components/power/RoleCardParams";
 import EditRoleButton from "@/components/roleEdit/EditRoleButton";
 import { ApplyByPassedNote } from "@/components/roleEdit/NoCeilingNote";
-import { applyByPassed } from "./frontWords";
+import { ApplyByRibbon } from "./ApplyByStamp";
+import { applyByParts, applyByPassed } from "./frontWords";
 import FoundingRoleCard from "./FoundingRoleCard";
 import RootsSlot from "./RootsSlot";
 import { useWide } from "./useWide";
@@ -195,11 +196,11 @@ export interface FullRoleCardProps {
    * footer. The role's own page is the live-card host since /roles became an index (20 Nov 2026).
    */
   settings?: ReactNode;
-  /** The row this card opened in already says its last day to apply has passed, so the card does not say it again. */
-  passedNoted?: boolean;
+  /** The row this card opened in already says its last day to apply, to come or gone by, so the card does not say it again. */
+  dayNoted?: boolean;
 }
 
-export default function FullRoleCard({ seat: givenSeat, circleName = null, register = "game", sections: given, labelledBy, showTitle = true, villagePay: givenPay = null, lifted = false, after, noAct = false, allPieces = false, marks, commitmentChosen = null, sharePath, settings, passedNoted = false }: FullRoleCardProps) {
+export default function FullRoleCard({ seat: givenSeat, circleName = null, register = "game", sections: given, labelledBy, showTitle = true, villagePay: givenPay = null, lifted = false, after, noAct = false, allPieces = false, marks, commitmentChosen = null, sharePath, settings, dayNoted = false }: FullRoleCardProps) {
   const W = useCardHeadings();
   const SW = useSectionReaderWords(); // the section headings in the reader's language (./sectionWords.ts)
   const H3 = lifted ? "h2" : "h3";
@@ -286,6 +287,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
 
   // A coming-soon role leads to its waitlist (the lead, 19 Nov 2026): the notice and "Join the waitlist", never Apply.
   const soon = !noAct && seat?.comingSoon === true && seat?.futureVenture !== true && seat?.state !== "filled";
+  const lastDay = apply && !soon && !dayNoted ? applyByParts(i18n, sections?.applyBy) : null;
   const act = soon ? (
     <div className="flex flex-col gap-3" data-card-waitlist={id}>
       {/* On a phone the note follows the button, so the act stays on the first screen (the lead, 20 Nov 2026). */}
@@ -317,6 +319,8 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </Fireflies>
+      {/* The last day to apply, right under the act (23 Dec 2026): a reader who came by a shared link has no row to read it on. */}
+      {lastDay && <ApplyByRibbon parts={lastDay} />}
       {seat?.futureVenture !== true && <ProposalTip className="mt-2" />}
       {/* A venture's pitch note is long: on a phone it follows Apply, so Apply is on the first screen. */}
       {!wide && <StateNote role={seat} className="mt-3" />}
@@ -343,7 +347,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
   );
 
   // Still taking proposals after its last day to apply: said to the people who may edit the card, and to nobody else.
-  const passed = apply && !soon && !passedNoted ? applyByPassed(i18n, sections?.applyBy) : null;
+  const passed = apply && !soon && !dayNoted ? applyByPassed(i18n, sections?.applyBy) : null;
   const passedNote = passed && <ApplyByPassedNote roleId={id} day={passed} onSaved={() => window.location.reload()} className={founding ? "px-5 pt-4 sm:px-7" : ""} />;
 
   // THE POINT OF PAY, drawn once: in the founding card it is the "How rewards work" piece, whose
