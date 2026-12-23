@@ -11,7 +11,8 @@ import os from "node:os";
 import path from "node:path";
 import { assertLocalBase, assertScratchDb, isLoopbackUrl } from "./guard.mjs";
 import { decodePng, diffImages, encodePng } from "./png.mjs";
-import { compareShots } from "./report.mjs";
+import { buildSummary, compareShots, summaryMarkdown } from "./report.mjs";
+import { TAP_EXEMPT, tapLine } from "./tapTargets.mjs";
 
 test("only a loopback base URL is accepted", () => {
   for (const ok of ["http://localhost:5871", "http://127.0.0.1:5871/x", "http://[::1]:5871"]) assert.equal(isLoopbackUrl(ok), true, ok);
@@ -81,6 +82,29 @@ test("compareShots names changed, new and gone screenshots", () => {
   assert.ok(fs.existsSync(path.join(dir, "diff", "moved.png")));
   assert.equal(compareShots(now, null, path.join(dir, "d2")).note, "no previous run to compare with");
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("a control too small to press fails the run, and is named; an overlap is only reported", () => {
+  const run = (findings, step = { name: "act", ok: true }) => {
+    const s = buildSummary({
+      walks: [{ persona: "holder", width: 390, steps: [step], pages: [{ name: "map", overflow: 0, axe: [], findings }], console: [], failedRequests: [], blockedExternal: [] }],
+      emails: [], aiCalls: [], visual: { changed: [], added: [], removed: [], compared: 0 }, meta: { startedAt: "t", seconds: 1 },
+    });
+    return { ok: s.ok, md: summaryMarkdown(s) };
+  };
+  const small = tapLine({ what: 'button "Now"', drawn: "58x40", finger: "58x40" });
+  assert.equal(small, 'button "Now" drawn 58x40, a finger gets 58x40');
+  const bad = run([{ kind: "small-targets", fails: true, detail: "1", samples: [small] }]);
+  assert.equal(bad.ok, false);
+  assert.match(bad.md, /too small to press/);
+  assert.match(bad.md, /holder at 390, map: button "Now" drawn 58x40/);
+  assert.equal(run([{ kind: "tap-overlap", detail: "1", samples: [tapLine({ what: "a", over: "b" })] }]).ok, true);
+  assert.equal(run([]).ok, true);
+  assert.match(run([], { name: "act", ok: false, error: "no" }).md, /someone was stopped/);
+});
+
+test("each target let off by name says why", () => {
+  for (const e of TAP_EXEMPT) assert.ok(e.name && e.selector && e.why.length > 20, e.name);
 });
 
 // ── The roles rehearsal village (roles-village.mjs, letters.mjs) ─────────────────────────────────────────────────────

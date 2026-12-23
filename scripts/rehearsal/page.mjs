@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { isLoopbackUrl } from "./guard.mjs";
+import { measureTapTargets, tapLine } from "./tapTargets.mjs";
 
 export async function loadBrowserDeps() {
   const dir = process.env.REHEARSAL_DEPS;
@@ -159,9 +160,13 @@ export class Walk {
     if (this.vp === "phone") {
       // A target reported once in this walk (the footer, the menu) is not reported again.
       this.seenSmall ??= new Set();
-      const small = (await smallTargets(page)).filter((t) => !this.seenSmall.has(t));
-      for (const t of small) this.seenSmall.add(t);
-      if (small.length) rec.findings.push({ kind: "small-targets", detail: `${small.length} tap target(s) under 44px`, samples: small.slice(0, 6) });
+      const taps = await measureTapTargets(page);
+      rec.tapTargets = taps.measured;
+      const fresh = (list) => list.map(tapLine).filter((line) => !this.seenSmall.has(line) && this.seenSmall.add(line));
+      const small = fresh(taps.small);
+      if (small.length) rec.findings.push({ kind: "small-targets", fails: true, detail: `${small.length} tap target(s) give a finger less than 44px`, samples: small });
+      const over = fresh(taps.overlaps);
+      if (over.length) rec.findings.push({ kind: "tap-overlap", detail: `${over.length} tap target(s) reach over a neighbour`, samples: over });
       if (next) {
         const reach = await thumbReach(page, next);
         if (reach) rec.findings.push({ kind: "thumb-reach", detail: reach });
@@ -230,40 +235,6 @@ export async function settle(page, ms = 600) {
     await page.waitForLoadState("networkidle", { timeout: 8000 });
   } catch {}
   await page.waitForTimeout(ms);
-}
-
-/**
- * Visible tap targets under 44px in either direction. Inline links inside running text are exempt (WCAG 2.5.8).
- *
- * Each small one is brought into view and measured again before it is reported: a card below the fold is drawn at
- * 98.5% until it scrolls in (`.m-germ`), so a 44px button there reads 43 from the top of the page. What counts is its
- * size when a thumb can reach it.
- */
-async function smallTargets(page) {
-  return page.evaluate(async () => {
-    const out = [];
-    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    for (const el of document.querySelectorAll("button, a[href], [role=button], input[type=checkbox], input[type=radio], select")) {
-      let r = el.getBoundingClientRect();
-      // Zero or one pixel is a visually hidden skip link, which grows when focused.
-      if (r.width <= 2 || r.height <= 2) continue;
-      const cs = getComputedStyle(el);
-      if (cs.visibility === "hidden" || cs.display === "none") continue;
-      if (el.tagName === "A" && cs.display === "inline" && el.closest("p,li")) continue;
-      // A box inside a 44px label row is reached through the row.
-      if ((el.type === "checkbox" || el.type === "radio") && el.closest("label")?.getBoundingClientRect().height >= 44) continue;
-      if (r.width < 44 || r.height < 44) {
-        el.scrollIntoView({ block: "center", behavior: "instant" });
-        await frames();
-        r = el.getBoundingClientRect();
-      }
-      if (r.width < 44 || r.height < 44) {
-        const label = (el.innerText || el.getAttribute("aria-label") || el.getAttribute("name") || "").trim().replace(/\s+/g, " ").slice(0, 30);
-        out.push(`${el.tagName.toLowerCase()} "${label}" ${Math.round(r.width)}x${Math.round(r.height)}`);
-      }
-    }
-    return out;
-  });
 }
 
 /**
