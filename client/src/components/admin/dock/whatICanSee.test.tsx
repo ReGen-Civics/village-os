@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * "WHAT I CAN SEE" IS TRUE (../admin/helperPieces.tsx, `WhatICanSee`). For three weeks the guide told every admin, on every
+ * "WHAT I CAN SEE" IS TRUE (./WhatICanSee.tsx). For three weeks the guide told every admin, on every
  * page, that she did not read proposals or interviews, after she had begun to read them (Rye, 30 Nov and 11 Dec 2026). So
  * each sentence is held here to the code that makes it so: her readers, what they leave out, the settings she may see and
  * prepare, the changes she may draft and the acts she may prepare. A reader or an act added there without its words here
@@ -13,7 +13,7 @@ import path from "node:path";
 import { VARIABLES } from "@shared/gameVariables";
 import { DOCK_SWITCH, FREE_TEXT_MONEY, HANDS_OFF_CATEGORIES, HELPER_SWITCH, MONEY_SWITCH, guideMaySee, mayPropose, proposalRefusal, type GuideRules } from "@shared/adminHelper";
 import { GUIDE_ACT_KINDS, type GuideActKind } from "@shared/guideActs";
-import { WhatICanSee, type GuideSight } from "./helperPieces";
+import { WhatICanSee, type GuideSight } from "./WhatICanSee";
 
 afterEach(cleanup);
 
