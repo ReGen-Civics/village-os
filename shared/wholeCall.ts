@@ -79,40 +79,26 @@ export function openingOf(text: string): string {
   return `${lines.slice(0, end).trimEnd()}…`;
 }
 
-/** About how much talk so many characters hold, as a person says it: minutes, then half hours from about 100 minutes. */
-export function talkLength(chars: number): { unit: "minutes" | "hours"; n: number } {
-  const minutes = Math.max(1, chars / TALK_CHARS_PER_MINUTE);
-  if (minutes < 10) return { unit: "minutes", n: Math.round(minutes) };
-  if (minutes < 97.5) return { unit: "minutes", n: Math.round(minutes / 5) * 5 };
-  return { unit: "hours", n: Math.round(minutes / 30) / 2 };
+/** About how much talk so many characters hold, as a person says it: minutes, to the five from ten on, then half hours. */
+export function talkLength(chars: number): { minutes?: number; hours?: number } {
+  const minutes = chars / TALK_CHARS_PER_MINUTE;
+  if (minutes > 97) return { hours: Math.round(minutes / 30) / 2 };
+  return { minutes: minutes < 10 ? Math.round(minutes) : Math.round(minutes / 5) * 5 };
 }
 
-/** About how many words a text holds: to the hundred, or to the fifty under a thousand. */
-export function aboutWords(text: string): number {
-  let words = 0;
-  const run = /\S+/g;
-  while (run.test(text)) words++;
-  return words < 1_000 ? Math.round(words / 50) * 50 : Math.round(words / 100) * 100;
-}
+/** About how many words a long text holds, to the hundred. */
+export const aboutWords = (text: string): number => Math.round(text.trim().split(/\s+/).length / 100) * 100;
 
 /**
  * WHO IS TALKING. A pasted call names its speakers at the start of a line ("Speaker 1:", "Them:", "[00:12] Ana:"). The
- * text comes back in pieces, the names marked so the page can draw them stronger. A name counts only when it speaks twice
- * or more, so a heading said once stays plain. Joined, the pieces are the text, character for character.
+ * text comes back in `parts`, three to a speaker: what was said before, the line's indent and time, the name. Joined, they
+ * are the text, character for character. `names` are the ones the page draws stronger: a name counts only when it speaks
+ * twice or more, so a heading said once stays plain.
  */
-export function speakersIn(text: string): Array<{ text: string; name?: true }> {
-  const at = /^([ \t]*(?:[[(]?\d{1,2}(?::\d{2}){1,2}[\])]?[ \t]+)?)([^\s:][^:\n]{0,39}:)(?=\s|$)/gm;
-  const found = Array.from(text.matchAll(at), (m) => ({ from: m.index + m[1]!.length, name: m[2]! }));
-  const times = new Map<string, number>();
-  for (const f of found) times.set(f.name, (times.get(f.name) ?? 0) + 1);
-  const out: Array<{ text: string; name?: true }> = [];
-  let done = 0;
-  for (const f of found) {
-    if (times.get(f.name)! < 2) continue;
-    if (f.from > done) out.push({ text: text.slice(done, f.from) });
-    out.push({ text: f.name, name: true });
-    done = f.from + f.name.length;
-  }
-  if (done < text.length) out.push({ text: text.slice(done) });
-  return out;
+export function speakersIn(text: string): { parts: string[]; names: Set<string> } {
+  const parts = text.split(/^([ \t]*(?:[[(]?\d{1,2}(?::\d{2}){1,2}[\])]?[ \t]+)?)([^\s:][^:\n]{0,39}:)(?=\s|$)/m);
+  const once = new Set<string>();
+  const names = new Set<string>();
+  for (let i = 2; i < parts.length; i += 3) (once.has(parts[i]!) ? names : once).add(parts[i]!);
+  return { parts, names };
 }

@@ -17,10 +17,10 @@
  * WholeCall.tsx. What is written and not saved stays in this tab for each conversation: after a reload the form opens on
  * it by itself, and while the form is closed one line says that it is there.
  */
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { authToken, gameFetch } from "@/lib/gameApi";
-import { BTN_NOTICE, BTN_SECONDARY, EYEBROW, FIELD, H2, HINT, LABEL } from "@/components/journey/look";
+import { BTN_NOTICE, BTN_SECONDARY, EYEBROW, H2, HINT, LABEL } from "@/components/journey/look";
 import type { ConversationNoteKind, ConversationNotesView, ServedNote } from "@shared/conversationNotes";
 import type { GuideView } from "@shared/conversationGuide";
 import BookedIt, { bookedLine } from "@/components/openProposal/BookedIt";
@@ -28,24 +28,12 @@ import { GuideLine, useGuideQuestion } from "@/components/openProposal/Conversat
 import PrivacyNote from "@/components/openProposal/PrivacyNote";
 import PrivateFile from "@/components/openProposal/PrivateFile";
 import { useDayWords } from "@/components/openProposal/dayWords";
-import { WholeCallView, WholeCallWriter, useHeldWords, useNotSaved, useTalk, type WholeCallClasses, type SaveAnswer } from "@/components/openProposal/WholeCall";
+import { AskOnce, WholeCallView, WholeCallWriter, useHowLong, useNotSaved, useWaiting, type SaveAnswer } from "@/components/openProposal/WholeCall";
 
 export { useDayWords };
 
 type FileKind = Exclude<ConversationNoteKind, "text">;
 const FILE_KINDS: readonly FileKind[] = ["transcript", "recording", "file"];
-
-/** The shared pieces in this panel's look. */
-const LONG: WholeCallClasses = {
-  stack: "grid grid-cols-[minmax(0,1fr)] gap-2",
-  text: "whitespace-pre-wrap break-words text-foreground",
-  line: HINT,
-  over: "border-l-4 border-destructive pl-3 font-semibold text-foreground",
-  alert: "text-sm text-destructive",
-  row: "flex flex-wrap items-center gap-2",
-  button: BTN_SECONDARY,
-  gold: BTN_NOTICE,
-};
 
 /** The anchor the interviewers' bell notice lands on (server/lib/applicantOnboarding.ts `notesHref`). */
 export const CONVERSATION_NOTES_ID = "conversation-notes";
@@ -103,13 +91,12 @@ export default function ConversationNotes({
 function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotesView; onSaved: () => void }) {
   const { t, i18n } = useLingui();
   const day = useDayWords();
-  const draftKey = `conversation-note:${c.interviewId}`;
-  const { held, waiting, setWaiting, unsaved } = useHeldWords(draftKey);
-  // Words from before a reload that were never saved: the form opens on them by itself, whatever the conversation's state.
-  const [adding, setAdding] = useState(unsaved);
-  useEffect(() => {
-    if (unsaved) setAdding(true);
-  }, [unsaved]);
+  const place = `conversation-note:${c.interviewId}`;
+  // Null until the form is opened. Words from before a reload that were never saved open it by themselves. Closed, it is
+  // hidden and stays drawn, with its words and the file somebody chose.
+  const [adding, setAdding] = useState<boolean | null>(null);
+  const { box, waiting } = useWaiting(place, !!adding);
+  if (waiting && adding === null) setAdding(true);
   const notSaved = useNotSaved();
   const [kind, setKind] = useState<FileKind>("transcript");
   const [chosen, setChosen] = useState<string>("");
@@ -129,20 +116,20 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
 
   const saveText = async (words: string): Promise<SaveAnswer> => {
     const res = await gameFetch(door, { method: "POST", body: JSON.stringify({ body: words }) }).catch(() => null);
-    if (!res?.ok) return { ok: false, words: notSaved(res?.status ?? 0, (await res?.json().catch(() => null))?.error) };
+    if (!res?.ok) return notSaved(res);
     onSaved();
     return { ok: true, words: saved };
   };
 
   /** One file to the conversation's door: what the picker chose, or a note too long to be one. */
-  const postFile = async (as: FileKind, file: File): Promise<{ ok: boolean; status: number; data: any }> => {
+  const postFile = async (as: FileKind, file: File): Promise<Response | null> => {
     const fd = new FormData();
     fd.append("kind", as);
     fd.append("file", file);
     const token = authToken();
     const res = await fetch(door, { method: "POST", body: fd, headers: token ? { Authorization: `Bearer ${token}` } : {} }).catch(() => null);
     if (res?.ok) onSaved();
-    return { ok: !!res?.ok, status: res?.status ?? 0, data: res ? await res.json().catch(() => null) : null };
+    return res;
   };
 
   const sendFile = async () => {
@@ -150,10 +137,11 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
     if (!f) return;
     setBusy(true);
     setSaid(null);
-    const out = await postFile(kind, f);
+    const res = await postFile(kind, f);
+    const why = res?.ok ? null : await res?.json().catch(() => null);
     setBusy(false);
-    setSaid({ ok: out.ok, text: out.ok ? saved : String(out.data?.message ?? failed) });
-    if (out.ok) {
+    setSaid({ ok: !!res?.ok, text: res?.ok ? saved : String(why?.message ?? failed) });
+    if (res?.ok) {
       if (fileRef.current) fileRef.current.value = "";
       setChosen("");
     }
@@ -162,23 +150,22 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
   /** The way out past the limit: every word of it, kept as a transcript file. The name stays plain letters, as the door's download does. */
   const saveAsFile = async (words: string): Promise<SaveAnswer> => {
     const name = `${t({ message: "transcript", context: "conversation notes: the file name of a note too long to be one, plain letters without accents" })}-${new Date().toISOString().slice(0, 10)}.txt`;
-    const out = await postFile("transcript", new File([words], name, { type: "text/plain" }));
-    return out.ok ? { ok: true, words: t({ message: "Kept whole, as a transcript file. The other interviewers have a notice.", context: "conversation notes: a text too long for a note was saved as a file" }) } : { ok: false, words: notSaved(out.status, out.data?.error) };
+    const res = await postFile("transcript", new File([words], name, { type: "text/plain" }));
+    return res?.ok ? { ok: true, words: t({ message: "Kept whole, as a transcript file. The other interviewers have a notice.", context: "conversation notes: a text too long for a note was saved as a file" }) } : notSaved(res);
   };
 
-  const remove = async (n: ServedNote): Promise<boolean> => {
+  const remove = async (n: ServedNote) => {
     setBusy(true);
     const res = await gameFetch(`${base}/conversation-notes/${n.id}`, { method: "DELETE" }).catch(() => null);
     setBusy(false);
     if (res?.ok) onSaved();
     else setSaid({ ok: false, text: failed });
-    return !!res?.ok;
   };
 
   return (
     <li className="min-w-0 py-4" data-conversation={c.interviewId}>
       {/* QA pass 2: the walkthrough ran 6,432 to 9,240 px. A conversation written up folds to its one line. */}
-      <details open={c.state === "open" || unsaved} data-conversation-fold={c.state}>
+      <details open={c.state === "open" || adding !== null} data-conversation-fold={c.state}>
       <summary className="flex min-h-11 cursor-pointer items-center font-display text-lg font-semibold text-foreground">{c.label}</summary>
       {/* The call's date when somebody said it ("I've booked it"); the team may set or correct it while it is open. */}
       {c.mayBook ? (
@@ -196,30 +183,24 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
         </ul>
       )}
 
-      {!adding ? (
+      {adding ? null : (
         <>
-          {waiting ? <p className={`mt-3 ${HINT}`} data-note-waiting="">{t({ message: "Your note here is not saved yet.", context: "conversation notes: the form was closed with words in it" })}</p> : null}
+          {waiting ? <p className={`mt-3 ${HINT}`}>{t({ message: "Your note here is not saved yet.", context: "conversation notes: the form was closed with words in it" })}</p> : null}
           <button type="button" className={`mt-3 ${BTN_NOTICE}`} onClick={() => setAdding(true)} data-conversation-add="">
             {t({ message: "Add a note or file", context: "conversation notes: opens the note box and the file picker" })}
           </button>
         </>
-      ) : (
-        <div className="mt-3 grid min-w-0 gap-3" data-conversation-form="">
+      )}
+      {adding === null ? null : (
+        <div className="mt-3 grid min-w-0 gap-3" hidden={!adding}>
           <WholeCallWriter
-            held={held}
-            draftKey={draftKey}
+            place={place}
+            box={box}
             label={t({ message: "Write a note", context: "conversation notes: the note box" })}
-            labelClass={LABEL}
-            fieldClass="grid min-w-0 gap-2"
-            boxClass={`min-h-24 w-full min-w-0 ${FIELD}`}
-            boxMark={{ "data-note-field": "" }}
             saveLabel={t({ message: "Save the note", context: "conversation notes: save a written note" })}
             onSave={saveText}
             wayOut={t({ message: "Keep it whole as a transcript file, or put the rest in a second note.", context: "conversation notes: what to do with a text past the limit" })}
-            asFile={{ label: t({ message: "Keep it as a transcript file", context: "conversation notes: one press saves a text past the limit as a file" }), send: saveAsFile }}
-            onWaiting={setWaiting}
-            busy={busy}
-            cls={LONG}
+            asFile={saveAsFile}
           />
 
           <fieldset className="grid min-w-0 gap-2">
@@ -257,39 +238,24 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
 }
 
 /** One note or file as a quiet row, with "Take it off" asking once before it goes. */
-function NoteRow({ n, kind, on, busy, onRemove }: { n: ServedNote; kind: string; on: string; busy: boolean; onRemove: (n: ServedNote) => Promise<boolean> }) {
+function NoteRow({ n, kind, on, busy, onRemove }: { n: ServedNote; kind: string; on: string; busy: boolean; onRemove: (n: ServedNote) => void }) {
   const { t } = useLingui();
-  const talk = useTalk();
-  const [asking, setAsking] = useState(false);
-  const length = n.rest ? talk(n.rest.chars) : "";
+  const howLong = useHowLong();
   return (
     <li className="min-w-0 py-3" data-conversation-note={n.kind}>
       <p className={LABEL}>
-        {kind} · {n.author} · {on}
-        {length ? <> · {t({ message: `about ${length} of talk`, context: "how long a long note or comment is, after its writer and day" })}</> : null}
+        {kind} · {n.author} · {on}{howLong(n.rest)}
       </p>
       {n.body !== null ? (
         <div className="mt-1 min-w-0">
-          <WholeCallView body={n.body} rest={n.rest} name={`${kind}, ${n.author}, ${on}`} cls={LONG} />
+          <WholeCallView body={n.body} rest={n.rest} name={`${kind}, ${n.author}, ${on}`} />
         </div>
       ) : null}
       {n.fileHref ? <p className="mt-1 min-w-0"><PrivateFile href={n.fileHref} name={n.fileName ?? kind} /></p> : null}
       {n.mine ? (
-        asking ? (
-          <div className="mt-2 flex flex-wrap items-center gap-2" role="group" data-note-confirm="">
-            <span className="text-sm text-foreground">{t({ message: "Take this off for good?", context: "conversation notes: confirm before deleting" })}</span>
-            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void onRemove(n).then(() => setAsking(false))}>
-              {t({ message: "Yes, take it off", context: "conversation notes: confirm the delete" })}
-            </button>
-            <button type="button" className={BTN_SECONDARY} onClick={() => setAsking(false)}>
-              {t({ message: "Keep it", context: "conversation notes: cancel the delete" })}
-            </button>
-          </div>
-        ) : (
-          <button type="button" className={`mt-2 ${BTN_SECONDARY}`} disabled={busy} onClick={() => setAsking(true)}>
-            {t({ message: "Take it off", context: "conversation notes: the author removes their note" })}
-          </button>
-        )
+        <div className="mt-2">
+          <AskOnce label={t({ message: "Take it off", context: "conversation notes: the author removes their note" })} busy={busy} onYes={() => onRemove(n)} />
+        </div>
       ) : null}
     </li>
   );

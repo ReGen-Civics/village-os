@@ -18,7 +18,7 @@ narrow and every line is taller). Past that it **scrolls inside itself**, and th
 - "What is visible" is the **visual viewport**: on a phone with the keyboard up, the keyboard is taken off, and so is
   the tab bar. The layout viewport is never used; it stays full height under the keyboard.
 - While the box has focus its foot, and the Send or Save on its row, is kept above the keyboard and the tab bar. A Save
-  the page draws in a row of its own under the box is kept there too when the page names it (`saveRow`). The box
+  the page draws in a row of its own under the box is kept there too when what holds both is marked `data-text-whole`. The box
   that scrolls it moves (a sheet, a panel's body); the page behind a pinned panel never does.
 - A panel is found by itself (`role="dialog"`, `<dialog>`, or `data-text-panel` on the panel), or named with `within`.
 - On a phone, once a box is long (three rows, or grown past about three lines), a button beside it opens it **full
@@ -49,7 +49,7 @@ something covers). On a phone the full-screen button sits at the top of the same
 
 **Two more, for the places being built.** `draftKey` keeps a box's words per place, in this tab only, for a signed-in
 member, and drops them when the box is emptied or the member signs out (`client/src/components/chat/chatDraft.ts`). A browser can refuse to keep
-them (its storage full or closed), and then `onDraftKept(false)` tells the page, so it can say so. `prepared={{ value,
+them (its storage full or closed). The older copy goes first, so a shorter one never comes back as if it were the whole. `prepared={{ value,
 source }}` marks a box that holds a value somebody prepared for review: its frame carries `data-prepared` (`as-prepared`
 until the person edits it, then `edited`) and `data-prepared-source`, so the frame's PreparedForReview mark can wrap it.
 
@@ -62,10 +62,11 @@ talk (the lead, 23 Dec 2026; `shared/wholeCall.ts`). Both are drawn by `WholeCal
 - **No `maxLength`.** A browser cuts a paste at it and says nothing, so half a call was saved as a whole one. Past the
   limit every word stays in the box, the line under it says how far over it is and what to do, and the save is off.
 - **A long text says its length in words**, under the box and when it is read back. A short one shows no count.
-- **The words leave the box, and the tab's copy, only when the server said yes.** After a reload the box opens on them.
+- **The words leave the box, and the tab's copy (`useKept`), only when the server said yes.** After a reload the box opens
+  on them. Folded away it stays drawn, with its words. When the browser keeps no copy, the page says so.
 - **Read back, a long text is its opening** until a press fetches the rest from a door that asks who the reader is again.
   Then every word is in the page, for a search and for a copy, and it folds again from its head or its foot.
-- Past 20,000 characters `GrowingTextField` no longer lays the whole text out to find its height: it is the cap.
+- Past 20,000 characters `GrowingTextField` takes its cap without measuring the text, so a key never lays it all out twice.
 
 ### Which component
 

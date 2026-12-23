@@ -35,9 +35,11 @@ import TeamNotes, { type TeamNotesClasses } from "./TeamNotes";
 
 const APP = "/api/governance/applications/op-1";
 const CARD = "/api/admin/gate-cards/op-1/comments";
-/** Where a draft waits in this tab (chat/draftStore.ts), for the conversation and for the card. */
-const NOTE_SLOT = "chat-draft:u-me:field:conversation-note:7";
-const COMMENT_SLOT = "chat-draft:u-me:field:gate-comment:op-1";
+/** Where words wait in this tab while they are not saved (form/useKept.ts), for the conversation and for the card. */
+const NOTE_SLOT = "chat-draft:u-me:kept:conversation-note:7";
+const COMMENT_SLOT = "chat-draft:u-me:kept:gate-comment:op-1";
+const waits = (slot: string): string | null => JSON.parse(window.sessionStorage.getItem(slot) ?? "null");
+const leave = (slot: string, words: string) => window.sessionStorage.setItem(slot, JSON.stringify(words));
 /** 45 minutes of talk, more than twice what a note held and twenty times what a comment did. */
 const CALL = inventedCall(47_000);
 
@@ -72,13 +74,15 @@ const paste = async (box: HTMLTextAreaElement, words: string) => {
   await user.paste(words);
 };
 const openForm = () => fireEvent.click(screen.getByRole("button", { name: "Add a note or file" }));
-const openCard = async () => {
+const turnCard = async (open: boolean) => {
   const details = document.querySelector("details[data-gate-comments]") as HTMLDetailsElement;
   await act(async () => {
-    details.open = true;
+    details.open = open;
     fireEvent(details, new Event("toggle"));
   });
 };
+const openCard = () => turnCard(true);
+const foldCard = () => turnCard(false);
 
 beforeEach(() => {
   net.calls.length = 0;
@@ -99,7 +103,7 @@ describe("a conversation's note holds a whole call", () => {
     await paste(noteBox(), CALL);
     expect(noteBox().value === CALL, "every character is in the box").toBe(true);
     // Its length, said quietly, in words and minutes.
-    expect(document.querySelector("[data-long-length]")?.textContent).toMatch(/^About [\d,]+ words, some 45 minutes of talk\.$/);
+    expect(screen.getByText(/^About [\d,]+ words, some 45 minutes of talk\.$/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Save the note" }));
     expect(await screen.findByText("Saved. The other interviewers have a notice.")).toBeTruthy();
     const sent = net.calls.find((c) => c.method === "POST")!;
@@ -116,7 +120,7 @@ describe("a conversation's note holds a whole call", () => {
     drawNotes();
     openForm();
     await paste(noteBox(), "Warm and clear about the books.");
-    expect(document.querySelector("[data-long-length], [data-long-over]")).toBeNull();
+    expect(screen.queryByText(/of talk|Too long/)).toBeNull();
     expect(noteBox().hasAttribute("maxlength")).toBe(false);
   });
 
@@ -131,7 +135,7 @@ describe("a conversation's note holds a whole call", () => {
     const three = inventedCall(WHOLE_CALL_MAX + 12_400);
     await paste(noteBox(), three);
     expect(noteBox().value === three, "nothing is cut").toBe(true);
-    const why = document.querySelector("[data-long-over]") as HTMLElement;
+    const why = screen.getByText(/^Too long to save, by/);
     expect(why.textContent).toBe("Too long to save, by 12,400 characters. Every word is still here. Keep it whole as a transcript file, or put the rest in a second note.");
     const save = screen.getByRole("button", { name: "Save the note" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
@@ -163,18 +167,18 @@ describe("a conversation's note holds a whole call", () => {
     net.answer = () => json({ error: "server" }, 500);
     fireEvent.click(screen.getByRole("button", { name: "Save the note" }));
     await screen.findByRole("alert");
-    expect(window.sessionStorage.getItem(NOTE_SLOT) === CALL).toBe(true);
+    expect(waits(NOTE_SLOT) === CALL).toBe(true);
     net.answer = () => json({ success: true });
     fireEvent.click(screen.getByRole("button", { name: "Save the note" }));
     await waitFor(() => expect(noteBox().value).toBe(""));
-    expect(window.sessionStorage.getItem(NOTE_SLOT)).toBeNull();
+    expect(waits(NOTE_SLOT)).toBeNull();
     cleanup();
     drawNotes();
     expect(screen.getByRole("button", { name: "Add a note or file" })).toBeTruthy();
   });
 
   it("opens on kept words even in a conversation that is folded away", () => {
-    window.sessionStorage.setItem(NOTE_SLOT, "Half a thought.");
+    leave(NOTE_SLOT, "Half a thought.");
     drawNotes(conversation([], "scored"));
     expect((document.querySelector("[data-conversation-fold]") as HTMLDetailsElement).open).toBe(true);
     expect(noteBox().value).toBe("Half a thought.");
@@ -194,7 +198,7 @@ describe("a conversation's note holds a whole call", () => {
     drawNotes();
     openForm();
     await paste(noteBox(), "The first lines.");
-    expect(window.sessionStorage.getItem(NOTE_SLOT)).toBe("The first lines.");
+    expect(waits(NOTE_SLOT)).toBe("The first lines.");
     const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("full", "QuotaExceededError");
     });
@@ -203,7 +207,7 @@ describe("a conversation's note holds a whole call", () => {
     expect(noteBox().value === whole).toBe(true);
     expect(screen.getByText("This browser cannot keep a copy while you write. Save before you close or reload this page.")).toBeTruthy();
     // The shorter copy that did fit is gone: after a reload it would pass for the whole.
-    expect(window.sessionStorage.getItem(NOTE_SLOT)).toBeNull();
+    expect(waits(NOTE_SLOT)).toBeNull();
     // Closing the form does not drop the words either, and says that they wait.
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByText("Your note here is not saved yet.")).toBeTruthy();
@@ -247,7 +251,7 @@ describe("a conversation's note holds a whole call", () => {
     fireEvent.change(noteBox(), { target: { value: `${CALL}\n\nOne more thing.` } });
     await act(async () => yes(json({ success: true })));
     await waitFor(() => expect(noteBox().value).toBe("One more thing."));
-    expect(window.sessionStorage.getItem(NOTE_SLOT)).toBe("One more thing.");
+    expect(waits(NOTE_SLOT)).toBe("One more thing.");
   });
 });
 
@@ -259,29 +263,40 @@ describe("a long note is read back in place", () => {
     net.answer = () => json({ body: CALL });
     drawNotes(conversation([long(CALL)]));
     const row = document.querySelector("[data-conversation-note]") as HTMLElement;
+    const words = row.querySelector('p[tabindex="-1"]') as HTMLElement;
     expect(row.textContent).toContain("Note · Iva · November 27, 2026 · about 45 minutes of talk");
     expect(row.textContent).toContain("Speaker 1: Thanks for making the time today.");
     expect(row.textContent).not.toContain(LAST_LINE.en);
     // Nothing is fetched until somebody asks.
     expect(net.calls).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: `Read the rest: ${LINE}` }));
-    const words = await waitFor(() => {
-      const el = row.querySelector("[data-long-words]") as HTMLElement;
-      expect(el).not.toBeNull();
-      return el;
-    });
-    expect(net.calls.map((c) => [c.method, c.path])).toEqual([["GET", `${APP}/conversation-notes/3/text`]]);
     // Every word is in the page itself, so a search in the page finds it and a copy takes it: not one character differs.
-    expect(words.textContent === CALL).toBe(true);
+    await waitFor(() => expect(words.textContent === CALL).toBe(true));
+    expect(net.calls.map((c) => [c.method, c.path])).toEqual([["GET", `${APP}/conversation-notes/3/text`]]);
     expect(Array.from(new Set(Array.from(words.querySelectorAll("b"), (b) => b.textContent)))).toEqual(["Speaker 1:", "Speaker 2:"]);
-    expect(document.activeElement).toBe(words);
-    fireEvent.click(row.querySelector('[data-long-fold="foot"]') as HTMLElement);
-    expect(row.querySelector("[data-long-words]")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: `Read the rest: ${LINE}` }));
-    // Opened again, it is there at once.
-    fireEvent.click(document.activeElement as HTMLElement);
-    await waitFor(() => expect(row.querySelector("[data-long-words]")).not.toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(words));
+    // It folds from its foot, and the eye and the focus come back to its first lines.
+    (document.activeElement as HTMLElement).blur();
+    const [head, foot] = screen.getAllByRole("button", { name: "Show less" }) as [HTMLElement, HTMLElement];
+    expect(words.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(words.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(foot);
+    expect(row.textContent).not.toContain(LAST_LINE.en);
+    await waitFor(() => expect(document.activeElement).toBe(words));
+    // Opened again, it is there at once, and it folds from its head as well.
+    fireEvent.click(screen.getByRole("button", { name: `Read the rest: ${LINE}` }));
+    await waitFor(() => expect(words.textContent === CALL).toBe(true));
     expect(net.calls).toHaveLength(1);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show less" })[0]!);
+    expect(row.textContent).not.toContain(LAST_LINE.en);
+  });
+
+  it("draws a name stronger only when it speaks twice, so a heading said once stays plain", async () => {
+    const text = `Budget: 500 a season\nAna: Shall we begin?\nBo: Yes.\nAna: Good.\nBo: ${"Then we begin with the water. ".repeat(120)}`;
+    net.answer = () => json({ body: text });
+    drawNotes(conversation([long(text)]));
+    fireEvent.click(screen.getByRole("button", { name: `Read the rest: ${LINE}` }));
+    await waitFor(() => expect(Array.from(document.querySelectorAll("b"), (b) => b.textContent)).toEqual(["Ana:", "Bo:", "Ana:", "Bo:"]));
   });
 
   it("says when the rest did not come, and opens on the next try", async () => {
@@ -290,10 +305,10 @@ describe("a long note is read back in place", () => {
     const opener = screen.getByRole("button", { name: `Read the rest: ${LINE}` });
     fireEvent.click(opener);
     expect((await screen.findByRole("alert")).textContent).toBe("The rest did not open. Try again.");
-    expect(document.querySelector("[data-long-words]")).toBeNull();
+    expect(document.body.textContent).not.toContain(LAST_LINE.en);
     net.answer = () => json({ body: CALL });
     fireEvent.click(opener);
-    await waitFor(() => expect(document.querySelector("[data-long-words]")).not.toBeNull());
+    await waitFor(() => expect(document.body.textContent).toContain(LAST_LINE.en));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -316,7 +331,7 @@ describe("a long note is read back in place", () => {
   it("draws a short note whole, with nothing to press", () => {
     drawNotes(conversation([{ ...long("Warm and clear."), mine: false }]));
     expect(screen.getByText("Warm and clear.")).toBeTruthy();
-    expect(document.querySelector("[data-long-open]")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Read the rest/ })).toBeNull();
   });
 });
 
@@ -336,10 +351,10 @@ describe("a comment on a card holds a whole call", () => {
     expect([sent.path, sent.body.body === CALL]).toEqual([CARD, true]);
     expect(commentBox().value).toBe("");
     fireEvent.change(commentBox(), { target: { value: inventedCall(WHOLE_CALL_MAX + 1) } });
-    expect(document.querySelector("[data-long-over]")?.textContent).toBe("Too long to save, by 1 character. Every word is still here. Put the rest in a second comment.");
+    expect(screen.getByText(/^Too long to save, by/).textContent).toBe("Too long to save, by 1 character. Every word is still here. Put the rest in a second comment.");
     expect((document.querySelector("[data-gate-comment-add]") as HTMLButtonElement).disabled).toBe(true);
     // A card takes no files, so it offers none.
-    expect(document.querySelector("[data-long-as-file]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Keep it as a transcript file" })).toBeNull();
   });
 
   it("folds a long one to its opening with who, the step, the day and its length, and opens it in place", async () => {
@@ -355,11 +370,11 @@ describe("a comment on a card holds a whole call", () => {
     expect(long.textContent).toMatch(/^Bea, at Our review · December \d+, 2026 · about 45 minutes of talkSpeaker 1: Thanks/);
     expect(short.textContent).toMatch(/^Bea, at Our reviewShort\./);
     fireEvent.click(within(long).getByRole("button", { name: /^Read the rest: Bea, at Our review/ }));
-    await waitFor(() => expect(long.querySelector("[data-long-words]")?.textContent === CALL).toBe(true));
+    await waitFor(() => expect(long.querySelector('p[tabindex="-1"]')?.textContent === CALL).toBe(true));
   });
 
   it("a folded card says that your words wait there, and opens on them", async () => {
-    window.sessionStorage.setItem(COMMENT_SLOT, CALL);
+    leave(COMMENT_SLOT, CALL);
     net.answer = served([]);
     drawCard(2);
     const summary = document.querySelector("[data-gate-comments-open]") as HTMLElement;
@@ -368,7 +383,41 @@ describe("a comment on a card holds a whole call", () => {
     expect(summary.textContent).toBe("Comments (2)");
     expect(commentBox().value === CALL).toBe(true);
     fireEvent.click(document.querySelector("[data-gate-comment-add]") as HTMLElement);
-    await waitFor(() => expect(window.sessionStorage.getItem(COMMENT_SLOT)).toBeNull());
+    await waitFor(() => expect(waits(COMMENT_SLOT)).toBeNull());
+  });
+
+  it("a fold keeps the words even where the browser has no room for a copy, and says that they wait", async () => {
+    net.answer = served([]);
+    drawCard(2);
+    await openCard();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    await paste(commentBox(), CALL);
+    expect(waits(COMMENT_SLOT)).toBeNull();
+    await foldCard();
+    expect(document.querySelector("[data-gate-comments-open]")?.textContent).toBe("Comments (2) · your draft");
+    expect(commentBox().value === CALL).toBe(true);
+  });
+
+  it("a card that stands twice on a board never says that words wait once they were saved from the other", async () => {
+    net.answer = served([]);
+    const twice = () => (
+      <I18nProvider i18n={i18n}>
+        <TeamNotes cardRef="op-1" first="Rowan" count={0} cls={CLS} />
+        <TeamNotes cardRef="op-1" first="Rowan" count={0} cls={CLS} />
+      </I18nProvider>
+    );
+    const board = render(twice());
+    const other = () => document.querySelectorAll("[data-gate-comments-open]")[1]!.textContent;
+    await openCard();
+    await paste(commentBox(), CALL);
+    board.rerender(twice());
+    expect(other()).toBe("Comment · your draft");
+    fireEvent.click(document.querySelector("[data-gate-comment-add]") as HTMLElement);
+    expect(await screen.findByText("Saved.")).toBeTruthy();
+    board.rerender(twice());
+    expect(other()).toBe("Comment");
   });
 
   it("asks once before a comment goes, and says when it did not", async () => {
@@ -379,7 +428,7 @@ describe("a comment on a card holds a whole call", () => {
     expect(net.calls.filter((c) => c.method === "DELETE")).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    fireEvent.click(screen.getByRole("button", { name: "Yes, remove it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, take it off" }));
     expect(await screen.findByText("The comment was not removed. Try again.")).toBeTruthy();
     expect(net.calls.filter((c) => c.method === "DELETE").map((c) => c.path)).toEqual([`${CARD}/5`]);
   });

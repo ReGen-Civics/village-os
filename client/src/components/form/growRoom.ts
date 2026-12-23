@@ -128,7 +128,7 @@ export function tabBarHeight(): number {
     probe.setAttribute("data-tabbar-probe", "");
     probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;width:0;height:var(--tabbar-h, 0px)";
     document.body.appendChild(probe);
-    const h = probe.offsetHeight || 0;
+    const h = probe.offsetHeight;
     probe.remove();
     tabBar = h;
     queueMicrotask(() => {
@@ -180,7 +180,7 @@ export function findPanel(el: HTMLElement): HTMLElement | null {
  */
 export function panelRoom(panel: HTMLElement, visible: number): number {
   const max = parseFloat(getComputedStyle(panel).maxHeight);
-  return Number.isFinite(max) && max > 0 ? Math.min(max, visible) : visible;
+  return max > 0 ? Math.min(max, visible) : visible;
 }
 
 /** Room left under a box's row, so it never sits flush on the tab bar or the keyboard (0.5rem). */
@@ -199,16 +199,14 @@ function insideFixed(el: HTMLElement): boolean {
  * it is hidden. The nearest box that scrolls moves (a sheet, a panel's body); the page moves only where the page itself
  * is what scrolls it, and never behind a pinned panel (QA round 1 on #1885).
  *
- * `box`: the box the row stands under, when the page draws its Save apart. The row then comes into sight only as far as
- * the top of the box stays there too, so on a very low screen the words being written win.
+ * A page that draws its Save in a row of its own under the box marks what holds both `data-text-whole`, and the foot of
+ * that is brought into sight instead.
  */
-export function keepSendInView(row: HTMLElement, box?: HTMLElement): void {
-  const room = visibleRoom(row);
-  let over = row.getBoundingClientRect().bottom - (room.bottom - SEND_MARGIN);
-  if (box) over = Math.min(over, box.getBoundingClientRect().top - room.top);
+export function keepSendInView(row: HTMLElement): void {
+  const over = (row.closest("[data-text-whole]") ?? row).getBoundingClientRect().bottom - (visibleRoom(row).bottom - SEND_MARGIN);
   if (over <= 0) return;
-  const scroller = scrollBox(row);
-  if (scroller) scroller.scrollTop += over;
+  const box = scrollBox(row);
+  if (box) box.scrollTop += over;
   else if (!insideFixed(row)) window.scrollBy?.(0, over);
 }
 

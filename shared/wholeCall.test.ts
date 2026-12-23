@@ -10,8 +10,8 @@ import { cleanComment, COMMENT_MAX, commentOver } from "./gateCards";
 import { aboutWords, FOLDED_FROM, WHOLE_CALL_MAX, OPENING_CHARS, OPENING_LINES, openingOf, readWholeCall, servedText, speakersIn, TALK_CHARS_PER_MINUTE, talkLength } from "./wholeCall";
 import { inventedCall, LAST_LINE } from "./wholeCall.fixture";
 
-const joined = (text: string) => speakersIn(text).map((p) => p.text).join("");
-const names = (text: string) => Array.from(new Set(speakersIn(text).filter((p) => p.name).map((p) => p.text)));
+const joined = (text: string) => speakersIn(text).parts.join("");
+const names = (text: string) => Array.from(speakersIn(text).names);
 
 describe("one limit, for a note, a comment and the agent's transcript", () => {
   it("is one number everywhere", () => {
@@ -98,17 +98,17 @@ describe("how long it is, as a person says it", () => {
   });
 
   it("minutes, then half hours", () => {
-    expect(talkLength(3_100)).toEqual({ unit: "minutes", n: 3 });
-    expect(talkLength(47_000)).toEqual({ unit: "minutes", n: 45 });
-    expect(talkLength(65_000)).toEqual({ unit: "minutes", n: 60 });
-    expect(talkLength(105_000)).toEqual({ unit: "hours", n: 1.5 });
-    expect(talkLength(WHOLE_CALL_MAX)).toEqual({ unit: "hours", n: 3 });
+    expect(talkLength(3_100)).toEqual({ minutes: 3 });
+    expect(talkLength(47_000)).toEqual({ minutes: 45 });
+    expect(talkLength(65_000)).toEqual({ minutes: 60 });
+    expect(talkLength(105_000)).toEqual({ hours: 1.5 });
+    expect(talkLength(155_000)).toEqual({ hours: 2.5 });
+    expect(talkLength(WHOLE_CALL_MAX)).toEqual({ hours: 3 });
   });
 
-  it("words to the hundred, or to the fifty in a short text", () => {
+  it("words to the hundred", () => {
     expect(aboutWords("word ".repeat(7_430))).toBe(7_400);
-    expect(aboutWords("word\n".repeat(520))).toBe(500);
-    expect(aboutWords("")).toBe(0);
+    expect(aboutWords("word\n".repeat(560))).toBe(600);
   });
 });
 
@@ -120,7 +120,7 @@ describe("who is talking", () => {
     }
     expect(names(inventedCall(8_000))).toEqual(["Speaker 1:", "Speaker 2:"]);
     const mixed = "Them: hello\n  Me: hi\r\n[00:12] Ana:\nyes\n(1:02:33) Ana: and no\nThem:\tbye\nMe: bye\n";
-    expect(names(mixed)).toEqual(["Them:", "Me:", "Ana:"]);
+    expect(names(mixed).sort()).toEqual(["Ana:", "Me:", "Them:"]);
     expect(joined(mixed)).toBe(mixed);
   });
 
@@ -132,7 +132,7 @@ describe("who is talking", () => {
 
   it("stays quick on a text made to be slow", () => {
     const began = performance.now();
-    for (const hard of [" ".repeat(WHOLE_CALL_MAX), "a".repeat(WHOLE_CALL_MAX), "[00:".repeat(WHOLE_CALL_MAX / 4), "a:\n".repeat(WHOLE_CALL_MAX / 3)]) expect(joined(hard)).toBe(hard);
+    for (const hard of [" ".repeat(WHOLE_CALL_MAX), "a".repeat(WHOLE_CALL_MAX), "[00:".repeat(WHOLE_CALL_MAX / 4), "a:\n".repeat(WHOLE_CALL_MAX / 3), Array.from({ length: 25_000 }, (_, i) => `w${i}: x`).join("\n").slice(0, WHOLE_CALL_MAX)]) expect(joined(hard)).toBe(hard);
     expect(performance.now() - began).toBeLessThan(3_000);
   });
 });

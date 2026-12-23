@@ -1,12 +1,12 @@
 # needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
 msgctxt "how long a written conversation is, inside a sentence: about 45 minutes of talk"
-msgid "{count} minutes"
-msgstr "{count} minutos"
+msgid "{minutes} minutes"
+msgstr "{minutes} minutos"
 
 # needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
 msgctxt "how long a written conversation is, inside a sentence: about 3 hours of talk"
-msgid "{count} hours"
-msgstr "{count} horas"
+msgid "{hours} hours"
+msgstr "{hours} horas"
 
 # needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
 msgctxt "how long a long note or comment is, after its writer and day"
@@ -154,21 +154,6 @@ msgid "{summary} · your draft"
 msgstr "{summary} · su borrador"
 
 # needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
-msgctxt "admin gate card, asked before your own comment goes"
-msgid "Remove this comment for good?"
-msgstr "¿Quitar este comentario para siempre?"
-
-# needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
-msgctxt "admin gate card, your own comment goes"
-msgid "Yes, remove it"
-msgstr "Sí, quitarlo"
-
-# needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
-msgctxt "admin gate card, your own comment stays"
-msgid "Keep it"
-msgstr "Conservarlo"
-
-# needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
 msgctxt "admin gate card, removing your own comment did not go through"
 msgid "The comment was not removed. Try again."
 msgstr "El comentario no se quitó. Inténtelo de nuevo."
@@ -182,4 +167,3 @@ msgstr "{by} sobre {name}, unos {read} de {of} minutos"
 msgctxt "guide dock, under her answer: the long notes she read only part of"
 msgid "Too long to read whole, so I read the beginning and the end: {each}."
 msgstr "Eran demasiado largas para leerlas completas, así que leí el principio y el final: {each}."
-

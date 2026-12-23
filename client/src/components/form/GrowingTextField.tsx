@@ -12,8 +12,7 @@
  * - carries the voice button in its corner (LazyMic, fetched after the page draws). Each finished phrase goes in at
  *   the caret and never replaces a selection (spoken.ts); speaking never sends, saves or submits anything;
  * - on a phone, offers "Write full screen" once the box is long, a plain screen with the box and Done;
- * - keeps a draft per place with `draftKey`, in this tab only, for a signed-in member (chat/chatDraft.ts), and tells the
- *   page through `onDraftKept` whether the browser really kept it;
+ * - keeps a draft per place with `draftKey`, in this tab only, for a signed-in member (chat/chatDraft.ts);
  * - says it holds a prepared value with `prepared`, so the review mark can wrap it (data-prepared, below).
  *
  * The browser's speech service does the listening; MicButton says where the sound goes.
@@ -24,7 +23,7 @@ import LazyMic from "./LazyMic";
 
 const FullScreenWriter = lazy(() => import("./FullScreenWriter"));
 import { caretPlaced, speakInto, typeInto } from "./spoken";
-import { useFieldName } from "./fieldName";
+import { forField, useFieldName } from "./fieldName";
 import { NARROW_PX, PANEL_SHARE, PANEL_SHARE_NARROW, SHARE, composerCap, findPanel, fitTo, FOCUS_RING, frameRow, growHeight, keepSendInView, panelRoom, revealCaret, splitField, visibleRoom } from "./growRoom";
 
 export { splitLayout } from "./growRoom";
@@ -41,8 +40,8 @@ const isNarrow = () => typeof window !== "undefined" && window.innerWidth < NARR
 
 /**
  * Past this many characters a text is taller than any box may grow, whatever its lines are: two thirds of a very tall
- * screen, in the widest column a page has, hold about 10,000. Its height is then the cap, known without laying the whole
- * text out again on every key, which a pasted call of 60,000 characters made slow on a phone (23 Dec 2026).
+ * screen, in the widest column a page has, hold about 10,000. Its height is then the cap, known without opening the box
+ * to its full height and closing it again on every key (a call pasted whole, 23 Dec 2026).
  */
 const PAST_ANY_CAP = 20_000;
 
@@ -53,7 +52,7 @@ const PAST_ANY_CAP = 20_000;
 export function useGrowingBox(
   ref: RefObject<HTMLTextAreaElement | null>,
   frame: RefObject<HTMLElement | null>,
-  { value, within, share = SHARE, saveRow }: { value?: unknown; within?: RefObject<HTMLElement | null>; share?: number; saveRow?: RefObject<HTMLElement | null> } = {},
+  { value, within, share = SHARE }: { value?: unknown; within?: RefObject<HTMLElement | null>; share?: number } = {},
 ): () => void {
   // The page's own height for the empty box (rows, h-*, min-h-*), read before the first fit.
   const floor = useRef(0);
@@ -62,39 +61,31 @@ export function useGrowingBox(
     if (!el) return;
     const hold = frame.current;
     if (!floor.current && !el.style.height && el.offsetHeight > 0) floor.current = el.offsetHeight;
-    const cap = () => {
-      const room = visibleRoom(hold ?? el);
-      const visible = room.bottom - room.top;
-      const panelEl = within?.current ?? findPanel(el);
-      const panel = panelEl ? panelRoom(panelEl, visible) : undefined;
-      return composerCap(visible, panel, share, isNarrow() ? PANEL_SHARE_NARROW : PANEL_SHARE);
-    };
-    if (el.value.length > PAST_ANY_CAP) {
-      const height = `${cap()}px`;
-      // Already there: nothing moves, and the browser keeps the caret in sight by itself.
-      if (el.style.height !== height || el.style.overflowY !== "auto") {
-        el.style.height = height;
-        el.style.overflowY = "auto";
-        revealCaret(el);
-      }
-    } else {
+    const huge = el.value.length > PAST_ANY_CAP;
+    if (!huge) {
       // Hold the frame's height while the box is measured, so the page under it never jumps.
       if (hold) hold.style.minHeight = `${hold.offsetHeight}px`;
       el.style.overflowY = "hidden";
       el.style.height = "auto";
-      if (el.scrollHeight > 0) {
-        const natural = Math.max(growHeight(el.scrollHeight, el.offsetHeight, el.clientHeight), floor.current);
-        const { height, scrolls } = fitTo(natural, cap());
-        el.style.height = `${height}px`;
-        el.style.overflowY = scrolls ? "auto" : "hidden";
-        // The newest line stays in sight inside the box.
-        if (scrolls) revealCaret(el);
-      }
-      if (hold) hold.style.minHeight = "";
     }
-    // Being written in: the box's foot stays above the keyboard and the tab bar, and so does a Save drawn under it.
-    if (hold && hold.contains(document.activeElement)) keepFoot(hold, saveRow?.current);
-  }, [ref, frame, within, share, saveRow]);
+    if (el.scrollHeight > 0) {
+      const was = el.style.height;
+      const natural = huge ? Infinity : Math.max(growHeight(el.scrollHeight, el.offsetHeight, el.clientHeight), floor.current);
+      const room = visibleRoom(hold ?? el);
+      const visible = room.bottom - room.top;
+      const panelEl = within?.current ?? findPanel(el);
+      const panel = panelEl ? panelRoom(panelEl, visible) : undefined;
+      const { height, scrolls } = fitTo(natural, composerCap(visible, panel, share, isNarrow() ? PANEL_SHARE_NARROW : PANEL_SHARE));
+      el.style.height = `${height}px`;
+      el.style.overflowY = scrolls ? "auto" : "hidden";
+      // The newest line stays in sight inside the box. A huge one keeps its height as it is typed in, and there the browser
+      // sees to the caret by itself: finding its line would lay the whole text out a second time on every key.
+      if (scrolls && el.style.height !== was) revealCaret(el);
+    }
+    if (hold) hold.style.minHeight = "";
+    // Being written in: the box's foot stays above the keyboard and the tab bar.
+    if (hold && hold.contains(document.activeElement)) keepSendInView(hold);
+  }, [ref, frame, within, share]);
 
   useLayoutEffect(fit, [value, fit]);
 
@@ -126,18 +117,13 @@ export function useGrowingBox(
   return fit;
 }
 
-function keepFoot(frame: HTMLElement, saveRow?: HTMLElement | null): void {
-  keepSendInView(frame);
-  if (saveRow) keepSendInView(saveRow, frame);
-}
-
 /** Join refs: the box's own and the page's. */
 function useJoinedRef<T>(own: RefObject<T | null>, theirs?: Ref<T>) {
   return useCallback(
     (node: T | null) => {
       own.current = node;
       if (typeof theirs === "function") theirs(node);
-      else if (theirs && typeof theirs === "object") (theirs as { current: T | null }).current = node;
+      else if (theirs) (theirs as { current: T | null }).current = node;
     },
     [own, theirs],
   );
@@ -177,7 +163,7 @@ export function useWriteFullScreen(
       <button
         type="button"
         onClick={() => setFull(true)}
-        aria-label={fieldName ? `${label}: ${fieldName}` : label}
+        aria-label={forField(label, fieldName)}
         title={label}
         className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -202,14 +188,10 @@ export type GrowingTextFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> 
   within?: RefObject<HTMLElement | null>;
   /** The share of the visible screen it may take (two thirds). */
   share?: number;
-  /** The row under the box that holds its Save, when the page draws it apart: kept above a phone's keyboard with the box. */
-  saveRow?: RefObject<HTMLElement | null>;
   /** Classes for the frame around the box and its buttons; layout classes on `className` move there by themselves. */
   frameClassName?: string;
   /** Keep the words per place, in this tab, for a signed-in member: a closed panel or a reload opens on them. */
   draftKey?: string;
-  /** With `draftKey`: told, as the words change, whether the browser really kept them (its storage can be full or closed). */
-  onDraftKept?: (kept: boolean) => void;
   /** This box holds a value somebody prepared for review: marked on the frame for PreparedForReview to wrap. */
   prepared?: PreparedText | null;
   /** Offer "Write full screen" on a phone once the box is long (default true). */
@@ -223,18 +205,14 @@ export default function GrowingTextField({
   mic = true,
   within,
   share,
-  saveRow,
   frameClassName = "",
   draftKey,
-  onDraftKept,
   prepared,
   fullScreen = true,
   footer,
   className = "",
   rows,
-  style,
   onFocus,
-  onKeyDown,
   ...rest
 }: GrowingTextFieldProps) {
   const own = useRef<HTMLTextAreaElement | null>(null);
@@ -243,7 +221,7 @@ export default function GrowingTextField({
   const fieldName = useFieldName(own);
   const quiet = rest.disabled || rest.readOnly;
   const screen = useWriteFullScreen(own, { enabled: fullScreen, rows, value: rest.value, fieldName, quiet });
-  useGrowingBox(own, frame, { value: rest.value, within, share, saveRow });
+  useGrowingBox(own, frame, { value: rest.value, within, share });
 
   // The frame wears the box's look; the textarea inside is bare; the buttons sit in a column beside it, never over it
   // (browser-smoke on train 151: a button lying over a field's own box is a field something covers).
@@ -260,13 +238,11 @@ export default function GrowingTextField({
       ref={setRef}
       rows={rows ?? 2}
       {...rest}
-      style={style}
       onFocus={(e) => {
         caretPlaced(e.currentTarget);
-        if (frame.current) keepFoot(frame.current, saveRow?.current);
+        if (frame.current) keepSendInView(frame.current);
         onFocus?.(e);
       }}
-      onKeyDown={onKeyDown}
       data-text-field=""
       className={`block min-h-6 max-w-full min-w-0 flex-auto resize-none whitespace-pre-wrap break-words border-0 bg-transparent p-0 shadow-none outline-none ${field}`}
     />
@@ -278,7 +254,7 @@ export default function GrowingTextField({
       data-text-frame=""
       className={`relative ${row.display} items-stretch ${row.outer} ${look} ${FOCUS_RING} ${frameClassName}`}
       data-prepared={shown ? (String(rest.value ?? "") === shown.value ? "as-prepared" : "edited") : undefined}
-      data-prepared-source={shown ? shown.source : undefined}
+      data-prepared-source={shown?.source}
       // A press on the frame's padding puts the caret in the box, as a press on the old box's edge did.
       onMouseDown={(e) => {
         if (e.target !== e.currentTarget || !own.current) return;
@@ -300,7 +276,7 @@ export default function GrowingTextField({
       ) : null}
       {footer}
       {screen.overlay}
-      {draftKey ? <DraftKeeper box={own} draftKey={draftKey} value={rest.value} onKept={onDraftKept} /> : null}
+      {draftKey ? <DraftKeeper box={own} draftKey={draftKey} value={rest.value} /> : null}
     </span>
   );
 }
@@ -309,12 +285,8 @@ export default function GrowingTextField({
  * THE DRAFT PER PLACE, drawn only where a page asks for one (`draftKey`), so a box without one never reads who is
  * signed in. Read once into an empty box, written on every change, dropped when the box is emptied; kept under the
  * member's id in this tab only, never for a visitor (chat/chatDraft.ts), and cleared at sign-out.
- *
- * A BROWSER CAN REFUSE TO KEEP IT, its storage full or closed, and `writeDraft` says nothing. So the draft is read back,
- * and the page is told. The last copy that did fit is then taken away: it would come back after a reload as if it were
- * the whole, with the end missing.
  */
-function DraftKeeper({ box, draftKey, value, onKept }: { box: RefObject<HTMLTextAreaElement | null>; draftKey: string; value: unknown; onKept?: (kept: boolean) => void }) {
+function DraftKeeper({ box, draftKey, value }: { box: RefObject<HTMLTextAreaElement | null>; draftKey: string; value: unknown }) {
   const userId = useOptionalAuth()?.user?.id;
   const key = draftKeyFor(userId, `field:${draftKey}`);
   useEffect(() => {
@@ -323,15 +295,8 @@ function DraftKeeper({ box, draftKey, value, onKept }: { box: RefObject<HTMLText
     const kept = readDraft(key);
     if (kept) typeInto(el, kept);
   }, [key, box]);
-  const told = useRef(onKept);
-  told.current = onKept;
   useEffect(() => {
-    if (!key || value === undefined) return;
-    const words = String(value ?? "");
-    writeDraft(key, words);
-    const kept = readDraft(key) === words;
-    if (!kept) writeDraft(key, "");
-    told.current?.(kept);
+    if (key && value !== undefined) writeDraft(key, String(value ?? ""));
   }, [key, value]);
   useEffect(() => {
     const el = box.current;
