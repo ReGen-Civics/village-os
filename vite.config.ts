@@ -905,6 +905,8 @@ function keySetPlan(info: GetModuleInfo, ids: () => IterableIterator<string>): R
 
 /** A lazily imported piece under this many bytes of source may join a "lazy-" group (see lazyGroupPlan). */
 const LAZY_PIECE_BYTES = 32000;
+/** The same for a piece only an admin route loads: the old admin's Home, just over the line above, stays in its pool. */
+const LAZY_ADMIN_PIECE_BYTES = 34000;
 /** And a "lazy-" group stops growing at this many bytes of source, smallest pieces first, so opening one piece never fetches a page's worth. */
 const LAZY_GROUP_BYTES = 80000;
 /**
@@ -913,7 +915,7 @@ const LAZY_GROUP_BYTES = 80000;
  * rides in a file a first view or another piece loads.
  */
 /** The garden's own code, in its folders and the places' folders: never pooled with what /admin loads for every viewer. */
-const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
+const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|gardenOutside|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
 const MOTION_FEATURES = /client[\\/]src[\\/]lib[\\/](?:motionFeatures|serverWords[\\/](?:words|families[\\/][a-z]+))\.ts$/;
 
 /*
@@ -1083,7 +1085,7 @@ function lazyGroupPlan(g: {
     // /admin viewer opens (Players, the helper panel...): grouped with them it was fetched with the garden's dial off,
     // and its imports with it (train 153's review: about 44.5 KB). It keeps a file of its own behind the garden's door.
     if (GARDEN_PIECE.test(id)) continue;
-    if (!m.code || weightOf(id) >= LAZY_PIECE_BYTES) continue;
+    if (!m.code || weightOf(id) >= (adminOnlyIds?.has(id) ? LAZY_ADMIN_PIECE_BYTES : LAZY_PIECE_BYTES)) continue;
     const owners = new Set(m.dynamicImporters.map((by) => base.get(by)));
     const owner = owners.size === 1 ? Array.from(owners)[0] : undefined;
     if (owner && PAGE_GROUPS.has(owner)) {
@@ -1495,6 +1497,8 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    */
   // React, React DOM, the scheduler and the small packages between them and the shell's own joined in headroom pass 3: see FIRST_PAGE above.
   if (/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:motion-dom|tailwind-merge|sonner|wouter|@lingui\/core|react|react-dom|scheduler|use-sync-external-store|regexparam|motion-utils)\//.test(id)) return "shell-libs";
+  // The garden's scope and what it remembers on this device: under 400 bytes each, and a 4 KB block each on their own.
+  if (/components\/admin\/garden\/(?:Garden\.tsx|gardenMemory\.ts)$/.test(id)) return "garden-scope";
   // The launch journey's five shared pieces, one file: see client/src/lib/launchPieces.ts.
   if (isLaunchPiece(id)) return LAUNCH_PIECES_CHUNK;
   /*
