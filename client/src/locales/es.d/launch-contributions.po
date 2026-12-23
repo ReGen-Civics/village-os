@@ -127,3 +127,18 @@ msgstr "No se pudo enviar un aporte a {name}"
 msgctxt "notice governance, body"
 msgid "{amount} {token} stays unsent: {why}. If it is still owed, send it with an ordinary mint request."
 msgstr "{amount} {token} queda sin enviar: {why}. Si todavía se debe, envíelo con una solicitud de emisión común."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "No member matches that name."
+msgstr "Ningún miembro coincide con ese nombre."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "More than one member matches. Use their handle or email."
+msgstr "Coincide más de un miembro. Use su alias o su correo."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "This person and token appear twice in the sheet."
+msgstr "Esta persona y este token aparecen dos veces en la hoja."

@@ -45,6 +45,7 @@ import { fromLedgerUnits, HEARTS, toLedgerUnits, type OwedPosting } from "./econ
 import { mintRecipientRefusal } from "./gratitude";
 import { launchedByBallotIdOf } from "./launch";
 import { launchHeldOf } from "./launchSeasonFrozen";
+import { refusalWords } from "./refuse";
 import { balanceOf, memberAccount, tokenDef } from "./ledger";
 
 const FAUCET = "sys:mint";
@@ -52,17 +53,17 @@ export const launchClaimId = (ballotId: string): string => `launch_contribution:
 
 export interface Refusal {
   status: number;
-  code: string;
+  code?: string;
   error: string;
   /** Which part of a line or a sheet row it is about. */
   cell?: "member" | "token" | "amount" | "given" | "reason" | "kind";
 }
 
-const refusal = (status: number, code: string, error: string, cell?: Refusal["cell"]): Refusal => ({ status, code, error, ...(cell ? { cell } : {}) });
+const refusal = (status: number, words: { error: string; code?: string }, cell?: Refusal["cell"]): Refusal => ({ status, ...words, ...(cell ? { cell } : {}) });
 
-export const LOCKED = refusal(409, "launch.contributionsLocked", "The launch vote carries this list as it stands, so it cannot change. Withdraw the vote to change it, then open the vote again.");
-export const CARRIED = refusal(409, "launch.contributionsCarried", "The launch vote has carried. A correction is an ordinary mint request now.");
-export const CHANGED = refusal(409, "launch.contributionsChanged", "Somebody else changed the list. Read it again before you save.");
+export const LOCKED = refusal(409, refusalWords("launch.contributionsLocked", "The launch vote carries this list as it stands, so it cannot change. Withdraw the vote to change it, then open the vote again."));
+export const CARRIED = refusal(409, refusalWords("launch.contributionsCarried", "The launch vote has carried. A correction is an ordinary mint request now."));
+export const CHANGED = refusal(409, refusalWords("launch.contributionsChanged", "Somebody else changed the list. Read it again before you save."));
 
 export interface Member {
   id: string;
@@ -92,10 +93,10 @@ type Fields = Omit<ContributionRow, "id" | "ballotId" | "revision" | "enteredBy"
 /** Why a token can never carry a line, or null. Asked when a line is written and again when it is sent. */
 export function tokenRefusal(slug: string): Refusal | null {
   const def = tokenDef(slug);
-  if (!def) return refusal(404, "launch.contributionsUnknownToken", "There is no token by that name.", "token");
-  if (slug === HEARTS) return refusal(400, "launch.contributionsThanksToken", "Thanks are only ever sent by one person to another, so they cannot be on this list.", "token");
-  if (def.isExample) return refusal(400, "launch.contributionsExampleToken", "That is an example token.", "token");
-  if (def.governance !== "platform") return refusal(400, "launch.contributionsNotOurToken", "This village does not issue that token itself.", "token");
+  if (!def) return refusal(404, refusalWords("launch.contributionsUnknownToken", "There is no token by that name."), "token");
+  if (slug === HEARTS) return refusal(400, refusalWords("launch.contributionsThanksToken", "Thanks are only ever sent by one person to another, so they cannot be on this list."), "token");
+  if (def.isExample) return refusal(400, refusalWords("launch.contributionsExampleToken", "That is an example token."), "token");
+  if (def.governance !== "platform") return refusal(400, refusalWords("launch.contributionsNotOurToken", "This village does not issue that token itself."), "token");
   return null;
 }
 
@@ -109,26 +110,26 @@ export async function checkLine(deps: Deps, ask: LineAsk): Promise<{ ok: true; f
   if (badToken) return no(badToken);
   const def = tokenDef(slug)!;
   const member = await deps.members.byId(String(ask.userId ?? ""));
-  if (!member) return no(refusal(404, "common.memberNotFound", "Member not found", "member"));
+  if (!member) return no(refusal(404, refusalWords("common.memberNotFound", "Member not found"), "member"));
   const gone = mintRecipientRefusal(member);
-  if (gone) return no(refusal(gone.status, gone.body.code ?? "launch.contributionsCannotReceive", gone.body.error, "member"));
+  if (gone) return no(refusal(gone.status, gone.body, "member"));
   const parsed = parseContributionKind(ask.kind);
-  if (!parsed) return no(refusal(400, "launch.contributionsKind", "Say cash or other.", "kind"));
+  if (!parsed) return no(refusal(400, refusalWords("launch.contributionsKind", "Say cash or other."), "kind"));
   // Only Voice is ever told apart by where it came from (the cap on cash Voice).
   const kind = def.kind === "voice" ? parsed : "other";
   const total = number(ask.total);
   const given = ask.given === undefined || ask.given === null || ask.given === "" ? 0 : number(ask.given);
-  if (!(total > 0)) return no(refusal(400, "launch.contributionsAmount", "Give an amount above zero.", "amount"));
-  if (!(given >= 0)) return no(refusal(400, "launch.contributionsGiven", "What was already given cannot be below zero.", "given"));
-  if (finerThanScale(total, def.decimals)) return no(refusal(400, "launch.contributionsTooFine", "That amount is finer than this token goes.", "amount"));
-  if (finerThanScale(given, def.decimals)) return no(refusal(400, "launch.contributionsTooFine", "That amount is finer than this token goes.", "given"));
+  if (!(total > 0)) return no(refusal(400, refusalWords("launch.contributionsAmount", "Give an amount above zero."), "amount"));
+  if (!(given >= 0)) return no(refusal(400, refusalWords("launch.contributionsGiven", "What was already given cannot be below zero."), "given"));
+  if (finerThanScale(total, def.decimals)) return no(refusal(400, refusalWords("launch.contributionsTooFine", "That amount is finer than this token goes."), "amount"));
+  if (finerThanScale(given, def.decimals)) return no(refusal(400, refusalWords("launch.contributionsTooFine", "That amount is finer than this token goes."), "given"));
   const totalUnits = toLedgerUnits(slug, total);
   const givenUnits = toLedgerUnits(slug, given);
-  if (!Number.isSafeInteger(totalUnits)) return no(refusal(400, "launch.contributionsTooLarge", "That amount is too large.", "amount"));
-  if (givenUnits >= totalUnits) return no(refusal(400, "launch.contributionsAllGiven", "All of it has been given already, so there is nothing to send.", "given"));
+  if (!Number.isSafeInteger(totalUnits)) return no(refusal(400, refusalWords("launch.contributionsTooLarge", "That amount is too large."), "amount"));
+  if (givenUnits >= totalUnits) return no(refusal(400, refusalWords("launch.contributionsAllGiven", "All of it has been given already, so there is nothing to send."), "given"));
   const reason = String(ask.reason ?? "").trim();
-  if (!reason) return no(refusal(400, "launch.contributionsReason", "Say why, in one line.", "reason"));
-  if (reason.length > REASON_MAX) return no(refusal(400, "launch.contributionsReasonLong", "That reason is too long.", "reason"));
+  if (!reason) return no(refusal(400, refusalWords("launch.contributionsReason", "Say why, in one line."), "reason"));
+  if (reason.length > REASON_MAX) return no(refusal(400, refusalWords("launch.contributionsReasonLong", "That reason is too long."), "reason"));
   return { ok: true, fields: { userId: String(member.id), tokenSlug: slug, kind, totalUnits, givenUnits, decimals: def.decimals, reason } };
 }
 
@@ -160,7 +161,7 @@ async function write<T>(deps: Deps, work: (conn: PoolConnection) => Promise<T | 
     return out;
   } catch (e: any) {
     await conn.rollback();
-    if (e?.code === "ER_DUP_ENTRY") return refusal(409, "launch.contributionsAlreadyListed", "That person already has a line in this token. Change that line.", "member");
+    if (e?.code === "ER_DUP_ENTRY") return refusal(409, refusalWords("launch.contributionsAlreadyListed", "That person already has a line in this token. Change that line."), "member");
     throw e;
   } finally {
     conn.release();
@@ -207,7 +208,7 @@ export async function removeLine(deps: Deps, id: string, revision: unknown): Pro
 export async function answerNone(deps: Deps, by: string, none: boolean): Promise<{ none: boolean } | Refusal> {
   return write(deps, async (conn) => {
     if (none && (await contributionRows(conn, true)).length > 0) {
-      return refusal(409, "launch.contributionsListNotEmpty", "The list has lines on it. Take them off first.");
+      return refusal(409, refusalWords("launch.contributionsListNotEmpty", "The list has lines on it. Take them off first."));
     }
     await writeNone(conn, none ? { by, at: new Date().toISOString() } : null);
     return { none };
@@ -252,8 +253,8 @@ export function memberNamed(everyone: Member[], who: string): Member | "none" | 
  */
 export async function importSheet(deps: Deps, by: string, input: { rows?: unknown; dryRun?: unknown; revision?: unknown }): Promise<SheetResult | Refusal> {
   const rows = Array.isArray(input.rows) ? (input.rows as Array<Record<string, unknown>>) : null;
-  if (!rows || rows.length === 0) return refusal(400, "launch.contributionsSheetEmpty", "The sheet has no rows.");
-  if (rows.length > IMPORT_MAX_ROWS) return refusal(400, "launch.contributionsSheetLong", "The sheet has too many rows.");
+  if (!rows || rows.length === 0) return refusal(400, refusalWords("launch.contributionsSheetEmpty", "The sheet has no rows."));
+  if (rows.length > IMPORT_MAX_ROWS) return refusal(400, refusalWords("launch.contributionsSheetLong", "The sheet has too many rows."));
   const dryRun = input.dryRun !== false;
   const everyone = await deps.members.all();
   const good: Array<{ row: number; fields: Fields }> = [];
@@ -261,14 +262,14 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
   const seen = new Set<string>();
   for (let i = 0; i < rows.length; i++) {
     const row = i + 1;
-    const say = (cell: string, reason: string, message: string) => void refused.push({ row, cell, reason, message });
+    const say = (cell: string, words: { error: string; code?: string }) => void refused.push({ row, cell, reason: words.code ?? "", message: words.error });
     const member = memberNamed(everyone, String(rows[i]?.member ?? ""));
-    if (member === "none") { say("member", "launch.contributionsNoSuchMember", "No member matches that name."); continue; }
-    if (member === "several") { say("member", "launch.contributionsSeveralMembers", "More than one member matches. Use their handle or email."); continue; }
+    if (member === "none") { say("member", refusalWords("launch.contributionsNoSuchMember", "No member matches that name.")); continue; }
+    if (member === "several") { say("member", refusalWords("launch.contributionsSeveralMembers", "More than one member matches. Use their handle or email.")); continue; }
     const checked = await checkLine(deps, { ...rows[i], userId: member.id, tokenSlug: rows[i].token, total: rows[i].amount });
-    if (!checked.ok) { say(checked.refusal.cell ?? "row", checked.refusal.code, checked.refusal.error); continue; }
+    if (!checked.ok) { say(checked.refusal.cell ?? "row", checked.refusal); continue; }
     const key = `${checked.fields.userId}|${checked.fields.tokenSlug}|${checked.fields.kind}`;
-    if (seen.has(key)) { say("member", "launch.contributionsTwiceInSheet", "This person and token appear twice in the sheet."); continue; }
+    if (seen.has(key)) { say("member", refusalWords("launch.contributionsTwiceInSheet", "This person and token appear twice in the sheet.")); continue; }
     seen.add(key);
     good.push({ row, fields: checked.fields });
   }

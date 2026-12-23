@@ -29,7 +29,7 @@ import {
   sendLaunchContributions,
   type SentLine,
 } from "../lib/launchContributions";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "members" | "overLimit" | "notify">;
 
@@ -62,7 +62,7 @@ export function register(app: Express, deps: Deps): void {
     }
     return id;
   };
-  const answer = (res: Response, out: object) => (isRefusal(out) ? refuse(res, out.status, out.code, out.error, undefined, out.cell ? { cell: out.cell } : {}) : res.json(out));
+  const answer = (res: Response, out: object) => (isRefusal(out) ? refuseWith(res, out.status, out, out.cell ? { cell: out.cell } : {}) : res.json(out));
 
   app.get("/api/launch/contributions/mine", async (req, res) => {
     const user = await authedUser(req);
@@ -117,7 +117,8 @@ export async function sendAndTell(deps: Pick<Deps, "getPool" | "members" | "noti
 }
 
 async function tellMember(deps: Pick<Deps, "notify">, line: SentLine): Promise<void> {
-  const { amount, tokenName: token, reason } = line;
+  const { tokenName: token, reason } = line;
+  const amount = String(line.amount);
   await deps.notify({
     userId: line.userId,
     type: "wallet",
@@ -125,19 +126,21 @@ async function tellMember(deps: Pick<Deps, "notify">, line: SentLine): Promise<v
     body: `For what you gave before the Game began: ${reason}`,
     link: "/wallet",
     dedupeKey: `launch-contribution:${line.rowId}`,
-    words: { key: "wallet.launchContribution", params: { amount: String(amount), token, reason } },
+    words: { key: "wallet.launchContribution", params: { amount, token, reason } },
   });
 }
 
 async function tellFounder(deps: Pick<Deps, "notify">, founderId: string, name: string, line: SentLine): Promise<void> {
-  const { amount, tokenName: token } = line;
+  const { tokenName: token } = line;
+  const amount = String(line.amount);
+  const why = line.why ?? "the ledger refused it";
   await deps.notify({
     userId: founderId,
     type: "governance",
     title: `A contribution could not be sent to ${name}`,
-    body: `${amount} ${token} stays unsent: ${line.why ?? "the ledger refused it"}. If it is still owed, send it with an ordinary mint request.`,
+    body: `${amount} ${token} stays unsent: ${why}. If it is still owed, send it with an ordinary mint request.`,
     link: "/journey-to-launch",
     dedupeKey: `launch-contribution-held:${line.rowId}:${founderId}`,
-    words: { key: "governance.launchContributionHeld", params: { name, amount: String(amount), token, why: String(line.why ?? "") } },
+    words: { key: "governance.launchContributionHeld", params: { name, amount, token, why } },
   });
 }

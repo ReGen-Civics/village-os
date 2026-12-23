@@ -63,7 +63,7 @@ async function openVote(counted?: string): Promise<string> {
     subjectRef: LAUNCH_SUBJECT_REF,
     title: "Start the Game",
     docMarkdown: "doc",
-    method: "sociocratic",
+    method: "majority",
     weightMode: "equal",
     weightToken: null,
     unityPct: 100,
@@ -76,7 +76,7 @@ async function openVote(counted?: string): Promise<string> {
   if (!r.ok) throw new Error(r.error);
   return r.ballot.id;
 }
-const closeVote = (id: string, status: "passed" | "failed") => q("UPDATE ballots SET status = ?, open_key = NULL WHERE id = ?", [status, id]);
+const closeVote = (id: string, status: "passed" | "failed") => q("UPDATE ballots SET status = ?, open_key = CONCAT(open_key, ':', id) WHERE id = ?", [status, id]);
 async function carry(ballotId: string): Promise<void> {
   await closeVote(ballotId, "passed");
   await recordGameStart(pool, { ballotId, startedBy: "f1", note: "test" });
