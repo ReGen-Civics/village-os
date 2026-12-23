@@ -17,6 +17,7 @@ import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, GroundsBa
 import { VIEW_HOMES } from "@shared/gardenHomes";
 import { memberMayOpenView } from "@shared/gardenOpensTo";
 import type { AdminPlace } from "@shared/adminTabs";
+import { RoomCatch } from "./RoomCatch";
 import { lazyPart, viewAddress, viewFromSearch, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 
 /** The raised-hand path: asking to hold a power. */
@@ -118,7 +119,7 @@ export function useGateMoves(enabled: boolean, token: string): number | null {
 }
 
 export default function MemberGarden({ personKey, villageName, places, doors, onSignIn, onAsk, view: asked = null, token = "" }: MemberGardenProps) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const view = memberViewOf(asked, doors);
   const open = new Set(places);
   const ask = onAsk ?? (() => window.location.assign(ASK_TO_HOLD));
@@ -127,6 +128,11 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
   const states: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) =>
     open.has(place) && doors[place] ? { place, href: doors[place], ...(place === "gate" && moves !== null ? { waiting: moves } : {}) } : { place, closed: true, onAsk: () => ask(place) },
   );
+  // The open page's own name, for the line that stands in its place when it cannot be drawn (RoomCatch.tsx).
+  const roomName = (v: OpenView): string => {
+    const label = viewsOf(v.place, true).find((x) => x.key === v.view)?.label ?? "";
+    return typeof label === "string" ? label : i18n._(label);
+  };
   const View = view ? lazyPart<PlaceViewProps>(view.place, "View") : null; // i18n-ok: key, the name of the export lazyPart loads
   const band = (
     <StatusBand
@@ -152,9 +158,11 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
               {/* The way back, the same control in the same corner of every place (garden/GroundsBack.tsx). */}
               <GroundsBack href="/admin" />
               <MemberPlaceViews view={view} />
+              <RoomCatch name={roomName(view)} of={`${view.place}|${view.view}|${JSON.stringify(view.params)}`}>
               <Suspense fallback={null}>
                 <View view={view.view} params={view.params} token={token} onOpenTab={(tab) => window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`)} onOpenView={memberOpenView(view.place)} mayOpen={(v) => mayOpenHere(view.place, v)} />
               </Suspense>
+              </RoomCatch>
             </section>
           ) : (
             <section aria-label={t({ message: "The grounds", context: "member garden, home" })} className="block p-4 sm:p-6" style={{ ["--gd-grounds-above" as string]: "9rem" }}>

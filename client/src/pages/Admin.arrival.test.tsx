@@ -10,6 +10,9 @@
  * must not have moved. A room that needs the cursor may take it with `preventScroll: true`.
  *
  * The same is measured in a real browser by the walk in the pull request that added this.
+ *
+ * AND NO ROOM TAKES ADMIN DOWN WITH IT (23 Dec 2026): the same rooms, each opened with every one of its reads refused. The
+ * header, the way back and Scarlet stay, whatever the room does (gardenMount/RoomCatch.tsx).
  */
 import { Component, useEffect, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -83,6 +86,8 @@ const NOTHING_YET: Array<[path: string, body: unknown]> = [
     tally: { orphan: { files: 0, bytes: 0 }, recent: { files: 0, bytes: 0 }, referenced: { files: 0, bytes: 0 }, unknown: { files: 0, bytes: 0 } },
   }],
 ];
+/** Every read a room asks for is refused, as when the server fails it. The shell's own three still answer. */
+let refusing = false;
 const nothingYet = (url: string): unknown => {
   const path = url.replace(/^https?:\/\/[^/]+/, "").replace(/^\/api/, "").split("?")[0];
   return NOTHING_YET.find(([p]) => p === path)?.[1] ?? {};
@@ -116,6 +121,7 @@ beforeEach(() => {
   sessionStorage.clear();
   moved.length = 0;
   threw.length = 0;
+  refusing = false;
   HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
     focus.call(this, options);
     if (!options?.preventScroll) moved.push(`${who(this)} took the focus`);
@@ -130,15 +136,17 @@ beforeEach(() => {
   window.matchMedia = globalThis.matchMedia;
   vi.stubGlobal("fetch", vi.fn(async (url: unknown) => {
     const u = String(url);
-    const body = u.endsWith("/admin/variables")
+    const shell = u.endsWith("/admin/variables")
       ? { categories: [{ id: "platform", variables: [{ key: GARDEN_DIAL, value: "true", default: "true" }] }] }
       : u.endsWith("/admin/modules")
         ? { modules: [] }
         : u.endsWith("/admin/helper")
           // Scarlet is on, with the village's own key: what moved every page.
           ? { on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, rules: { wide: true, moneyDials: true } }
-          : nothingYet(u);
-    return { ok: true, status: 200, headers: new Headers(), json: async () => body, text: async () => JSON.stringify(body) };
+          : null;
+    const ok = shell !== null || !refusing;
+    const body = shell ?? (refusing ? { error: "The server had a problem." } : nothingYet(u));
+    return { ok, status: ok ? 200 : 500, headers: new Headers(), json: async () => body, text: async () => JSON.stringify(body) };
   }));
 });
 afterEach(() => {
@@ -195,4 +203,37 @@ describe("every room opens at its top, with Scarlet beside it", () => {
     render(<input autoFocus aria-label="Name" />);
     expect(moved).toEqual(['input "Name" took the focus']);
   });
+});
+
+/**
+ * THE ROOMS THE CATCH HOLDS TODAY: with its reads refused, each of these draws straight from an answer it did not get. Each
+ * ought to say "did not load" by itself. When one does, its line here goes: the list may only grow shorter.
+ */
+const HELD_TODAY: readonly string[] = [];
+
+describe("a room whose every read is refused takes nothing down with it", () => {
+  for (const place of GARDEN_PLACE_KEYS) {
+    const rooms = roomsOf(place);
+    it(`the ${place}'s ${rooms.length} rooms`, async () => {
+      const lost: Record<string, string[]> = {};
+      const held: string[] = [];
+      for (const address of rooms) {
+        refusing = true;
+        await open(address);
+        const gone = [...threw];
+        if (!document.querySelector("header h1")) gone.push("the header went");
+        if (!document.querySelector("[data-garden-back-row]")) gone.push("the way back went");
+        if (!screen.queryByRole("textbox", { name: "Your question" })) gone.push("Scarlet went");
+        const line = document.querySelector<HTMLElement>("[data-room-caught]");
+        if (line) {
+          held.push(address);
+          if (!line.dataset.roomCaught || !/Try again/.test(line.textContent ?? "")) gone.push("its line names no room, or has no Try again");
+        }
+        if (gone.length) lost[address] = gone;
+        cleanup();
+      }
+      expect(lost).toEqual({});
+      expect(held.sort()).toEqual(HELD_TODAY.filter((a) => rooms.includes(a)).sort());
+    }, 120_000);
+  }
 });
