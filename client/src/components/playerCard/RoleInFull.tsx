@@ -162,9 +162,16 @@ function PlaysChips({ plays }: { plays: NonNullable<RoleOut["plays"]> }) {
         </li>
       ) : null}
       {plays.chips.map((c) => (
-        <li key={c.key} className="pc-chip pc-arch">
-          {/* What the chip means on its own word, where a phone can open it (a title reached only a mouse). */}
-          {blurbOf(c.key) ? <InfoTip tip={`${plays.label} ${c.name}: ${blurbOf(c.key)}`}>{c.name}</InfoTip> : c.name}
+        <li key={c.key} className={blurbOf(c.key) ? undefined : "pc-chip pc-arch"}>
+          {/* What the chip means on its own word, where a phone can open it (a title reached only a mouse). The whole
+              chip is the trigger, in a 44px box: the word alone was a 15px target (the rehearsal, 22 Dec 2026). */}
+          {blurbOf(c.key) ? (
+            <InfoTip tip={`${plays.label} ${c.name}: ${blurbOf(c.key)}`} className="info-word-group inline-flex min-h-11 items-center">
+              <span className="pc-chip pc-arch info-word-label">{c.name}</span>
+            </InfoTip>
+          ) : (
+            c.name
+          )}
         </li>
       ))}
     </>
