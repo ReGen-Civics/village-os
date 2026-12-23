@@ -28,6 +28,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { describe, expect, it } from "vitest";
 import { AWAITING_INSTRUCTION_CHECK, CLOSED_NOW, OPENED_BY_RULING, VALUE_DECIDED_BY_HAND, VALUE_ROUTES_DERIVED, namesValueRoute, valueRoutesFound, valueRoutesNamed } from "../shared/valueRoutes";
 import {
@@ -136,7 +137,10 @@ describe("every route that can move value has a place, and a new one cannot arri
   it("closes the six now, as Rye ruled (28 Nov 2026), and a ballot's vote, and names nothing else", () => {
     // The vote was found in composition with train 150: voting is a person's own act, and no ruling lets an agent vote.
     // Thanks for fixes (4 Dec 2026) was born closed: it exists only to move value, by a person's press.
-    expect([...CLOSED_NOW].sort()).toEqual([...FOUND_ON_28_NOV, "POST /api/governance/ballots/:id/vote", "POST /api/admin/fix-thanks/send"].sort());
+    // The crowdpool's second key closed with its sibling keys once money_in was wired into FLOW's seam (composition, 12 Dec 2026).
+    // Money in's reverse (lane ECON, 13 Dec 2026) was born closed: it claws units back, by a steward's press.
+    // E1, the person's own yes (K30 b, 13 Dec 2026), closed under every setting like a vote.
+    expect([...CLOSED_NOW].sort()).toEqual([...FOUND_ON_28_NOV, "POST /api/governance/ballots/:id/vote", "POST /api/admin/fix-thanks/send", "POST /api/admin/crowdpool/deliveries/:id/confirm", "POST /api/admin/crowdpool/deliveries/:id/issue", "POST /api/admin/crowdpool/deliveries/:id/second-key", "POST /api/admin/crowdpool/money-in/:id/reverse", "POST /api/crowdpool/deliveries/:id/yes"].sort());
     expect(valueRoutesNamed()).toEqual([...CLOSED_NOW].sort());
   });
 });
@@ -306,5 +310,36 @@ describe("every closed route is refused whatever the case of its words", () => {
   it("still opens what a list opens, whatever case a listed path is written in", () => {
     const doc: AgentAdminPathsDoc = { paths: [{ method: "GET", path: "/api/admin/member-tasks/access", confirm: "agent", label: "x" }] };
     expect(adminRequestDecision("GET", "/api/admin/Member-Tasks/access", doc, null).ok).toBe(true);
+  });
+});
+
+describe("the scan stays quick however often a name is handed on under itself", () => {
+  // PR #2489's CI shard hung for half an hour here (11 Dec 2026): `{ act }` with `act` a plain value doubled the list
+  // the scan keeps for the name `act`, once per such site, and forty sites is 2^40. Each arity is now kept once.
+  // Control: main's server/testkit/valueRoutes.ts on this same tree did not finish in 30 seconds.
+  it("reads forty `{ act }` shorthands beside a function `act` that pays, in moments, and still finds the route", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "value-scan-"));
+    try {
+      fs.mkdirSync(path.join(root, "server/lib"), { recursive: true });
+      fs.mkdirSync(path.join(root, "server/routes"), { recursive: true });
+      fs.writeFileSync(path.join(root, "server/lib/ledger.ts"), "export async function postTransfer(a: unknown) { return a; }\n");
+      fs.writeFileSync(
+        path.join(root, "server/index.ts"),
+        [
+          'import { postTransfer } from "./lib/ledger";',
+          'import express from "express";',
+          "const app = express();",
+          "export async function act(x: unknown) { return postTransfer(x); }",
+          'app.post("/api/pay", async (req: any, res: any) => { res.json(await act(req.body)); });',
+        ].join("\n"),
+      );
+      fs.writeFileSync(path.join(root, "server/lib/shapes.ts"), Array.from({ length: 40 }, (_, i) => `export const h${i} = (act: unknown) => ({ act });`).join("\n"));
+      const started = Date.now();
+      const scan = scanValueRoutes(root);
+      expect(Date.now() - started).toBeLessThan(10_000);
+      expect(scan.moves.map((m) => `${m.method} ${m.path}`)).toEqual(["POST /api/pay"]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

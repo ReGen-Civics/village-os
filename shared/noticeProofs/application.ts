@@ -61,6 +61,27 @@ export const APPLICATION_NOTICE_PROOFS = {
     title: { src: "ONBOARDING_NOTICES.referencesIn(names)", guards: ["!(names.length)"] },
     params: {},
   },
+  // A changed application's roles (server/lib/applicationRoles.ts): one key with the applicant's first name, one without.
+  "application.rolesAdded": {
+    title: { src: "REVIEW_WORDS.rolesAdded(name, names(r.added))", guards: ["name"] },
+    body: { src: "REVIEW_WORDS.rolesAddedBody", guards: ["name"] },
+    params: { applicant: "name", roles: "names(r.added)" },
+  },
+  "application.rolesAddedAnon": {
+    title: { src: "REVIEW_WORDS.rolesAdded(name, names(r.added))", guards: ["!(name)"] },
+    body: { src: "REVIEW_WORDS.rolesAddedBody", guards: ["!(name)"] },
+    params: { roles: "names(r.added)" },
+  },
+  "application.rolesRemoved": {
+    title: { src: "REVIEW_WORDS.rolesRemoved(name, names(r.removed))", guards: ["name"] },
+    body: { src: "REVIEW_WORDS.rolesRemovedBody", guards: ["name"] },
+    params: { applicant: "name", roles: "names(r.removed)" },
+  },
+  "application.rolesRemovedAnon": {
+    title: { src: "REVIEW_WORDS.rolesRemoved(name, names(r.removed))", guards: ["!(name)"] },
+    body: { src: "REVIEW_WORDS.rolesRemovedBody", guards: ["!(name)"] },
+    params: { roles: "names(r.removed)" },
+  },
   "application.turnWaiting": {
     title: { src: "REVIEW_WORDS.turnTitle(applicant, minutes)" },
     body: { src: "REVIEW_WORDS.turnBody" },

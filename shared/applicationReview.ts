@@ -68,7 +68,7 @@ export function kindOfRef(ref: unknown): ApplicationKind | null {
  * yes or no, in the detail), `refs_asked` (references were asked for) and
  * `refs_given` (the applicant gave them). Each fits the column's 16 characters.
  */
-export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "unbooked", "wrote", "reopened", "reissued", "ref_claimed", "to_village"] as const;
+export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "unbooked", "wrote", "reopened", "reissued", "ref_claimed", "to_village", "offline_to", "offline_undo", "roles_changed", "moved_on"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
 export const STEP_WORDS: Record<StepKind, string> = {
@@ -102,10 +102,21 @@ export const STEP_WORDS: Record<StepKind, string> = {
   reopened: "Shortlist reopened",
   // An invitation made again by a holder (subject "<n>"): the invitation row keeps only the latest maker.
   reissued: "Invitation made again",
+  // The applicant changed the roles they applied for (lane C3; subject the save's time). Detail: the roles before and
+  // after, and how many answers each removed circle had given (never who, never why: those went with the asks).
+  roles_changed: "Roles changed",
   // A member claimed a reference to follow up (subject: the reference's id; actor: who). Its name and contact never ride here.
   ref_claimed: "Reference claimed",
   // A member's application put to the village's vote (actor: who put it). The ballot itself decides; this says who asked.
   to_village: "Put to the village",
+  // MOVED ON, DONE OFFLINE (the lead, 11 Dec 2026): a decider moved the application straight to Agreement because the
+  // steps before were done offline (subject the round "1", "2"...; detail {from, to, skipped}; actor: who). No letter.
+  offline_to: "Moved on, done offline",
+  // That move undone (subject the round it undoes; actor: who). The steps before read as they really stand again.
+  offline_undo: "Offline move undone",
+  // MOVED ON TO A LATER STEP (14 Dec 2026, shared/moveOn.ts): the conversations jumped over done offline, the shortlist
+  // answered, and that step's letter sent (subject the round; detail {from, to, skipped, shortlisted, referencesAsked}).
+  moved_on: "Moved on, letter sent",
 };
 
 /** The setting that puts our review before the conversations. Read at confirm and kept on the application. */
@@ -542,6 +553,11 @@ export const REVIEW_WORDS = {
   splitAsked: "Recorded. You book each conversation at times you choose, in order.",
   splitTooLate: "The conversations have started, so they stay as booked.",
   arrived: (roleNames: readonly string[]) => `A proposal arrived for ${roleNames.join(", ")}`,
+  // Lane C3 (the lead, 9 Dec 2026, Q81): in the app only, no email.
+  rolesAdded: (applicant: string | null, roleNames: readonly string[]) => `${applicant ?? "An applicant"} now applies for ${roleNames.join(", ")}`,
+  rolesAddedBody: "They changed the roles on their application. Its conversations and the circle's asks now follow the roles it names.",
+  rolesRemoved: (applicant: string | null, roleNames: readonly string[]) => `${applicant ?? "An applicant"} no longer applies for ${roleNames.join(", ")}`,
+  rolesRemovedBody: "They changed the roles on their application. A conversation already booked or held stays on the record; an open ask for your circle is closed.",
   notYourTurn: "That conversation has not opened yet. It opens when the one before it is written up.",
   alreadyScored: "That scorecard is already in.",
   notAnInterviewer: "Only a holder of the role this conversation is with can write this scorecard.",

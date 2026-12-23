@@ -171,7 +171,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
   /** Links to their work and files, for the deciders only (Rye, 10 Nov 2026). Files are never saved in the draft. */
   const [links, setLinks] = useState<ProposalLink[]>([]);
   const [files, setFiles] = useState<File[]>([]);
-  const faces = useApplicantFaces(); // their photo and social links, both optional (the lead, 8 Dec 2026)
+  const faces = useApplicantFaces(edit.editing ? (edit.own?.faces ?? null) : undefined); // their photo and social links, both optional (the lead, 8 Dec 2026); a sent one opens on its own
   const [voice, setVoice] = useState<VoiceState>(EMPTY_VOICE); // Their voice note, sent only with their tick (components/voice/VoiceInvite.tsx).
   /** About you: facts, references and the consent (components/openProposal/AboutYou.tsx). */
   const [about, setAbout] = useState<AboutYouValue>(EMPTY_ABOUT_YOU);
@@ -284,7 +284,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
       const kept = (own?.extras ?? []).filter((x) => x.roleId !== roleId && form.roles.some((r) => r.id === x.roleId)).map((x) => ({ roleId: x.roleId, terms: { answers: {}, commitmentPct: x.terms.commitmentPct, payAsk: x.terms.payAsk, paySplit: splitOfDraft(x.terms.paySplit) } }));
       if (kept.length) setExtras((now) => [...kept, ...now.filter((x) => !kept.some((k) => k.roleId === x.roleId))].slice(0, OPEN_APPLY_ROLES - 1));
       setRampUp(d.rampUp); setPieceSuggestions(d.pieceSuggestions);
-      setPractical((p) => ({ timeZone: d.practical.timeZone || p.timeZone, windows: d.practical.windows, earliestStart: d.practical.earliestStart }));
+      setPractical((p) => ({ timeZone: editing ? d.practical.timeZone : d.practical.timeZone || p.timeZone, windows: d.practical.windows, earliestStart: d.practical.earliestStart })); // an edit keeps its own zone, blank when it had none (14 Dec 2026)
       setStone(d.step);
       setReached(d.reached);
       setRestored(server ? "server" : own ? "draft" : "carry");
@@ -488,7 +488,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
         ...faces.body,
         ...aboutYouBody(about, anyAlwaysChecked), ...(pieceSuggestions.length ? { pieceSuggestions } : {}), ...splitBody(termsStep), ...(termsStep.payAsk && (termsStep.payAsk.kind === "negotiate" || termsStep.payAsk.monthly > 0) ? { payAsk: termsStep.payAsk } : {}),
       };
-      const refused = editing ? await edit.save(proposal, files, voice, stop.signal) : undefined; // changing a sent one (fireflyPath/useEditSent.ts)
+      const refused = editing ? await edit.save(proposal, files, voice, stop.signal, faces.photo) : undefined; // changing a sent one (fireflyPath/useEditSent.ts)
       if (refused) { const p = { field: refused.field, message: refused.message ?? notSentWords(), target: targetFor(refused.field) }; setProblems([p]); show(p); }
       if (editing) return;
       // Each file, take and clip goes first in a request of its own, inside the host's five minutes, and then the
@@ -881,7 +881,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
                   together={{ voiceBytes: attachedBytes([], voice), room: attachmentRoom(form.clips.max) }}
                   invalid={error && (error.field === "links" || error.field === "files") ? { field: error.field, message: error.message } : null}
                 />
-                {!editing && faces.fields(error)}
+                {faces.fields(error)}
               </div>
               <div hidden={pane !== 2} data-about-pane="2" className="grid gap-6">
                 <ReferencesBlock value={about} onChange={setAbout} idPrefix="propose-about" alwaysChecked={anyAlwaysChecked} invalid={problems.some((p) => p.field === "checkConsent" || p.field === "references")} />
@@ -936,9 +936,9 @@ function ProposeForm({ edit }: { edit: Edit }) {
                   idPrefix="propose-terms"
                 />
                 {/* More roles in this one application, each on its own terms, and the total across them (the lead, 17 Nov 2026). */}
-                {(!editing || extras.length > 0) && (
+                {(!edit.own?.termsFixed || extras.length > 0) && (
                   <Suspense fallback={null}>
-                    <MoreRoles offered={form.roles.map(asTerms)} first={asTerms(role)} firstTerms={termsStep} extras={extras} onChange={setExtras} max={OPEN_APPLY_ROLES} problemOf={(i) => problemOn(`roles.${i}`)} fixed={!!editing} />
+                    <MoreRoles offered={form.roles.map(asTerms)} first={asTerms(role)} firstTerms={termsStep} extras={extras} onChange={setExtras} max={OPEN_APPLY_ROLES} problemOf={(i) => problemOn(`roles.${i}`)} fixed={!!edit.own?.termsFixed} onFirst={editing ? (id) => { setRoleId(id); setItems([{ ...BLANK_GOAL }]); setMarks({}); setTermsStep(EMPTY_TERMS_STEP); setExtras((now) => now.filter((x) => x.roleId !== id)); } : undefined} />
                   </Suspense>
                 )}
               </section>

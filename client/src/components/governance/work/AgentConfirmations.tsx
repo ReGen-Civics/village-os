@@ -6,6 +6,9 @@
  * agent says was approved: its statement, never a fact. Only you see these, and only you press them. A card waits an
  * hour for you, and a Yes stays good an hour after you press it (`YES_GOOD_FOR_MS`).
  *
+ * An agent's ask to move an application on (shared/moveOnAsk.ts) draws its own card: its Yes waits ten seconds for Undo,
+ * then the person's own session makes the move (./MoveOnAskCard.tsx).
+ *
  * Draws nothing for a person with nothing waiting, or whom the read refuses.
  */
 import { useCallback, useEffect, useState } from "react";
@@ -14,6 +17,7 @@ import { toast } from "sonner";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, H2, HINT, TILE } from "@/components/journey/look";
 import { authToken } from "@/lib/gameApi";
 import type { AgentConfirmation } from "@shared/agentWriteConfirm";
+import MoveOnAskCard from "./MoveOnAskCard";
 
 /**
  * Exactly what one write sends, folded away but never hidden (8 Dec 2026): a person once pressed Yes on an org draft
@@ -85,7 +89,11 @@ export default function AgentConfirmations({ headers }: { headers: () => Record<
         </p>
       </div>
       <ul className="space-y-3">
-        {waiting.map((c) => (
+        {waiting.map((c) => c.kind === "move_on" && c.detail?.move ? (
+          <li key={c.id} className={TILE} data-testid="agent-confirmation">
+            <MoveOnAskCard ask={c} move={c.detail.move} headers={headers} busy={busy === c.id} onNo={() => void press(c.id, false)} onDone={() => void load()} />
+          </li>
+        ) : (
           <li key={c.id} className={`${TILE} space-y-2`} data-testid="agent-confirmation">
             <p className="text-base font-semibold text-foreground">{c.summary}</p>
             {c.platformSays ? (

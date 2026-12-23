@@ -58,6 +58,7 @@
  "alreadyBilingual": {
   "server/lib/applicationDraftMail.ts": "the resume-link mail: a typed English and Spanish table by the applicant's language",
   "server/lib/applicantStageLetters.ts": "the applicant's stage letters: typed English and Spanish",
+  "server/lib/crowdpoolMail.ts": "the crowdpool's letters: LETTER_WORDS, a typed English and Spanish table by the recipient's language (crowdpoolLanguageOf)",
   "server/lib/applicantUpdates.ts": "the applicant's status letters: shared/applicantWords.ts, English and Spanish",
   "server/lib/applicantFollowups.ts": "the applicant's closing letter: shared/applicantWords.ts",
   "server/lib/applicantLetter.ts": "a person's own letter to an applicant: shared/applicantWords.ts",

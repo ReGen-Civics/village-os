@@ -38,12 +38,14 @@ const poolOf = (agents: Set<string> | "unreadable") =>
     },
   }) as any;
 
-async function knock(opts: { method: string; viewer: string | null; connector?: boolean; agents?: Set<string> | "unreadable" }) {
+async function knock(opts: { method: string; viewer: string | null; connector?: boolean; agents?: Set<string> | "unreadable"; url?: string; body?: unknown; type?: string }) {
   const guard = applicantDoorGuard({
     getPool: () => poolOf(opts.agents ?? new Set([AGENT])),
     authedUser: async () => (opts.viewer ? { id: opts.viewer } : null),
   });
-  const req = { method: opts.method, headers: opts.connector ? { "x-village-connector": "1" } : {} } as any;
+  const headers: Record<string, string> = opts.connector ? { "x-village-connector": "1" } : {};
+  if (opts.type ?? (opts.body !== undefined ? "application/json" : undefined)) headers["content-type"] = opts.type ?? "application/json";
+  const req = { method: opts.method, headers, originalUrl: opts.url ?? "/api/governance/applications/op-0123456789abcdef0123/shortlist", body: opts.body } as any;
   const out = { status: 0, body: null as any, passed: false };
   const res = {
     status(code: number) {
@@ -60,6 +62,49 @@ async function knock(opts: { method: string; viewer: string | null; connector?: 
   });
   return out;
 }
+
+describe("the one named opening: two writes on the person's quoted approval (the lead, 15 Dec 2026, item 116)", () => {
+  const REF = "op-0123456789abcdef0123";
+  const MOVE = `/api/governance/applications/${REF}/move-on`;
+  const NOTES = `/api/governance/applications/${REF}/interviews/12/notes`;
+  const approval = { approvedBy: "Ana", approvalNote: "Yes, move Rowan to references." };
+
+  it("lets a person's own agent make exactly these two writes when it quotes the person's approval", async () => {
+    for (const url of [MOVE, `${MOVE}?x=1`, NOTES]) {
+      const r = await knock({ method: "POST", viewer: PERSON, connector: true, url, body: { to: "references", ...approval } });
+      expect(r.passed, url).toBe(true);
+    }
+  });
+
+  it("refuses them without the quoted approval, or with half of it, or an empty or overlong one", async () => {
+    for (const body of [{ to: "references" }, { approvedBy: "Ana" }, { approvalNote: "yes" }, { approvedBy: " ", approvalNote: "yes" }, { approvedBy: "Ana", approvalNote: "   " }, { approvedBy: "Ana", approvalNote: "y".repeat(1201) }]) {
+      const r = await knock({ method: "POST", viewer: PERSON, connector: true, url: MOVE, body });
+      expect(r.passed, JSON.stringify(body)).toBe(false);
+      expect(r.body).toMatchObject({ error: "person_only" });
+    }
+  });
+
+  it("refuses every other write, even quoting an approval: another door, another method, another kind of reference, a file", async () => {
+    for (const [method, url, type] of [
+      ["POST", `/api/governance/applications/${REF}/shortlist`, undefined],
+      ["POST", `/api/governance/applications/${REF}/references/ask`, undefined],
+      ["POST", `/api/governance/applications/${REF}/move-on/extra`, undefined],
+      ["DELETE", `/api/governance/applications/${REF}/conversation-notes/3`, undefined],
+      ["PATCH", MOVE, undefined],
+      ["POST", "/api/governance/applications/sa-0123456789abcdef0123/move-on", undefined],
+      ["POST", NOTES, "multipart/form-data; boundary=x"],
+    ] as const) {
+      const r = await knock({ method, viewer: PERSON, connector: true, url, body: approval, type });
+      expect(r.passed, `${method} ${url}`).toBe(false);
+    }
+  });
+
+  it("still refuses an agent ACCOUNT, quoting or not", async () => {
+    const r = await knock({ method: "POST", viewer: AGENT, connector: true, url: MOVE, body: approval });
+    expect(r.passed).toBe(false);
+    expect(r.body).toMatchObject({ error: "agent_account" });
+  });
+});
 
 describe("the applicant doors' guard", () => {
   it("(a) refuses an agent account on a read and on a write, by name", async () => {

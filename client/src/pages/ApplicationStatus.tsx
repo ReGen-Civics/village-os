@@ -14,6 +14,7 @@
  * the doors in one column; a desktop keeps the seed and whose move it is
  * standing on the left while the rest is read on the right.
  */
+import { withBackupLine } from "@shared/backupRetention";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams } from "wouter";
 import Layout from "@/components/Layout";
@@ -698,7 +699,8 @@ export default function ApplicationStatus() {
             <WithdrawApplication
               act="erase"
               url={token ? `/api/application-status/${encodeURIComponent(ref)}/erase?token=${encodeURIComponent(token)}` : `/api/governance/applications/${encodeURIComponent(ref)}/erase`}
-              words={w.status.erase}
+              // The erasure promise names how long backups keep an earlier copy, once that number is set (shared/backupRetention.ts).
+              words={{ ...w.status.erase, ask: withBackupLine(w.status.erase.ask, w.status.erase.backups) }}
               onDone={() => setState("closed")}
             />
             {view.references && (

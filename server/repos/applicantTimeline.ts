@@ -104,6 +104,21 @@ export async function commentTimesFor(db: Db, ref: string): Promise<Array<{ by: 
   return rows.map((r) => ({ by: String(r.author_user_id), at: new Date(r.created_at) }));
 }
 
+/**
+ * The acts a person approved from the guide's card on this application (server/lib/guideActs.ts, `markGuideHelp`): which
+ * act, by whom and when, and the guide's name that day. The event's text is `<act kind>|<guide's name>` and nothing else.
+ */
+export async function guideHelpsFor(db: Db, ref: string): Promise<Array<{ by: string | null; act: string; guide: string | null; at: Date }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT actor_user_id, text, at FROM health_events WHERE entity_type = 'application_guide_help' AND entity_ref = ? AND kind = 'applicant_guide_help' ORDER BY at, id",
+    [ref],
+  );
+  return rows.map((r) => {
+    const [act, guide] = String(r.text ?? "").split("|");
+    return { by: r.actor_user_id == null ? null : String(r.actor_user_id), act: act ?? "", guide: guide ? guide : null, at: new Date(r.at) };
+  });
+}
+
 /** A member's application's own times. */
 export async function memberApplicationFor(db: Db, id: string): Promise<{ id: string; proposedBy: string; candidate: string; createdAt: Date; status: string; decidedAt: Date | null; adoptedRef: string | null; counterOffer: unknown } | null> {
   const [rows] = await db.query<RowDataPacket[]>(

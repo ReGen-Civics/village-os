@@ -6,7 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@lingui/core";
 import { cleanup, render, screen } from "@testing-library/react";
 import { ABOUT_WORDS, CHECK_WORDS, CHECK_WORDS_ALWAYS, checkConsentVersion } from "@shared/proposalAbout";
@@ -33,6 +33,25 @@ describe("the deciders' view", () => {
     expect(screen.getByText(ABOUT_WORDS.consentGiven("10 Nov 2026"))).toBeTruthy();
     // No score, no summary: the page holds only what was given.
     expect(document.querySelector("[data-aboutyou]")?.textContent).not.toMatch(/score|rank|summary/i);
+  });
+  it("offers its Spanish facts In English on this device, never its references, and says so in its promise (the lead, 11 Dec 2026)", () => {
+    vi.stubGlobal("Translator", { create: async () => ({ translate: async (x: string) => x }) });
+    try {
+      const about = { references: [REF], about: { based: "Uvita, cerca del mar", languages: "Español e inglés", story: "Nos conocimos en la feria." }, backgroundCheck: null };
+      const { container } = render(<AboutYouView about={about} typedIn="es" />);
+      // One "In English" for each fact; none beside the reference, whose name and contact are never offered.
+      expect(screen.getAllByRole("button", { name: "In English" })).toHaveLength(3);
+      expect(container.querySelector("[data-references-list] [data-typed-english-ask]")).toBeNull();
+      // The promise stays true: no AI on our side, and a decider's own device may translate.
+      expect(container.textContent).toContain(ABOUT_WORDS.shownNote);
+      expect(ABOUT_WORDS.shownNote).toContain("No AI reads them on our side. A decider may translate them on their own device; nothing is sent or saved.");
+      cleanup();
+      // CONTROL: an applicant who applied in English is offered nothing.
+      render(<AboutYouView about={about} typedIn="en" />);
+      expect(screen.queryByRole("button", { name: "In English" })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it("says a check is needed when no references were given", () => {
     render(<AboutYouView about={{ references: [], about: {}, backgroundCheck: { needed: true, because: "no_references" } }} />);

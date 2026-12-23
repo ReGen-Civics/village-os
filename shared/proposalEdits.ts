@@ -13,9 +13,11 @@
  * WHAT. Every answer the applicant wrote, their name among them (kept on the row, beside the body). Not what the village keeps about the application: its term, the letter they
  * aligned with, their language, the yes to letters, a decider's note, the counter-offer, the record itself. Three
  * locks, each said in words to the applicant:
- *  - THE ROLES THEMSELVES stay as they are for now. A role decides who reviews and which conversations are booked, so
- *    changing roles after sending comes on its own (lane C3). The notes and terms on each role can change.
- *  - THE TERMS, once a counter-offer exists, change only through the counter-offer: never two negotiations at once.
+ *  - THE ROLES may change (lane C3, the lead's call, 8 Dec 2026: "roles may change after sending, routed to the new
+ *    holders"). A new role meets the same checks as on a first send, and the review goes to its holders
+ *    (server/lib/applicationRoles.ts). The record names the roles before, by name (`appliedFor`).
+ *  - THE TERMS, once a counter-offer exists, change only through the counter-offer: never two negotiations at once. The
+ *    roles are part of the terms there (`termsOf`), so no role changes while a counter-offer is open.
  *  - THE ADDRESS is who they are: it is proved, and it never changes here.
  *
  * NOTED. Each save that changes something keeps one entry: when, which answers, and what each said before. The
@@ -31,6 +33,7 @@ import type { OpenProposalBody } from "./openProposals";
 export const EDIT_KEYS = [
   "name",
   "kind",
+  "appliedFor",
   "roles",
   "why",
   "aim",
@@ -43,6 +46,7 @@ export const EDIT_KEYS = [
   "pieceSuggestions",
   "links",
   "socials",
+  "photo",
   "files",
   "voice",
   "payAsk",
@@ -55,6 +59,7 @@ export type EditKey = (typeof EDIT_KEYS)[number];
 export const EDIT_KEY_WORDS: Record<EditKey, string> = {
   name: "Their name",
   kind: "The full proposal",
+  appliedFor: "The roles applied for",
   roles: "What they bring to each role",
   why: "Why them",
   aim: "Their aim in the role",
@@ -67,6 +72,7 @@ export const EDIT_KEY_WORDS: Record<EditKey, string> = {
   pieceSuggestions: "Suggestions on the role card",
   links: "Links to their work",
   socials: "Their social links",
+  photo: "Their photo",
   files: "Files",
   voice: "Voice note",
   payAsk: "Pay ask",
@@ -106,7 +112,14 @@ export function recordedAnswer(key: EditKey, value: unknown): unknown {
   // Their social links are for people's eyes alone (shared/applicantPhoto.ts), and the record of edits travels with the
   // application, so it says that they changed and never keeps the old ones.
   if (key === "socials") return { socialLinks: true };
+  // Their photo likewise: that it changed, never which one it was.
+  if (key === "photo") return { photo: true };
   return value;
+}
+
+/** The roles a body applies for, in its order. */
+export function roleIdsOf(body: Partial<OpenProposalBody>): string[] {
+  return (body.roles ?? []).map((r) => r.roleId);
 }
 
 /**
@@ -121,21 +134,26 @@ export function changedKeys(before: Partial<OpenProposalBody>, after: Partial<Op
       const voice = v as { notes?: Array<{ id?: string }>; clips?: Array<{ id?: string }>; transcript?: string } | undefined;
       return voice ? canonical({ notes: (voice.notes ?? []).map((n) => n.id), clips: (voice.clips ?? []).map((c) => c.id), transcript: voice.transcript ?? "" }) : "";
     }
+    if (key === "photo") return String((v as { id?: unknown } | undefined)?.id ?? "");
     if (key === "paySplit") return canonical((v as { proposed?: unknown } | undefined)?.proposed);
     if (key === "roles") return canonical(Array.isArray(v) ? v.map((r: any) => ({ roleId: r?.roleId, note: r?.note ?? "", commitmentPct: r?.commitmentPct, payAsk: r?.payAsk, proposed: r?.paySplit?.proposed })) : []);
     if (key === "kind") return v === "conversation" ? "conversation" : "full";
+    if (key === "appliedFor") return canonical(roleIdsOf(body));
     return canonical(v);
   };
   return EDIT_KEYS.filter((k) => sameness(k, before) !== sameness(k, after));
 }
 
-/** One entry for a save, or null when nothing changed. */
-export function editEntry(before: Partial<OpenProposalBody>, after: Partial<OpenProposalBody>, at: Date): ProposalEdit | null {
+/**
+ * One entry for a save, or null when nothing changed. `roleName` names a role for the record (the roles before are kept
+ * by name, so a reader needs no lookup); without it, or for a role it does not know, the id stands.
+ */
+export function editEntry(before: Partial<OpenProposalBody>, after: Partial<OpenProposalBody>, at: Date, roleName?: (id: string) => string | null | undefined): ProposalEdit | null {
   const keys = changedKeys(before, after);
   if (!keys.length) return null;
   const was: Partial<Record<EditKey, unknown>> = {};
   for (const k of keys) {
-    const kept = recordedAnswer(k, (before as Record<string, unknown>)[k]);
+    const kept = k === "appliedFor" ? roleIdsOf(before).map((id) => roleName?.(id) || id) : recordedAnswer(k, (before as Record<string, unknown>)[k]);
     if (kept === undefined) continue;
     was[k] = canonical(kept).length > EDIT_BEFORE_MAX ? { long: true } : kept;
   }
@@ -184,12 +202,12 @@ export function termsOf(body: Partial<OpenProposalBody>): string {
     payAsk: body.payAsk,
     split: (body.paySplit as { proposed?: unknown } | undefined)?.proposed,
     rampUp: body.rampUp === true,
-    roles: (body.roles ?? []).map((r) => ({ commitmentPct: r.commitmentPct, payAsk: r.payAsk, split: (r.paySplit as { proposed?: unknown } | undefined)?.proposed })),
+    roles: (body.roles ?? []).map((r) => ({ roleId: r.roleId, commitmentPct: r.commitmentPct, payAsk: r.payAsk, split: (r.paySplit as { proposed?: unknown } | undefined)?.proposed })),
   });
 }
 
 /** Why an edit was not saved. The applicant reads each in words (`EDIT_REFUSALS`). */
-export type EditRefusal = "closed" | "roles_fixed" | "terms_in_offer" | "address_fixed" | "kind_fixed" | "changed" | "unchanged" | "too_many";
+export type EditRefusal = "closed" | "roles_fixed" | "role_waiting" | "terms_in_offer" | "address_fixed" | "kind_fixed" | "changed" | "unchanged" | "too_many" | "faces_by_you";
 
 /**
  * The locks, checked against the application as it is kept. Null when the edit may be saved. The freeze and the
@@ -197,8 +215,6 @@ export type EditRefusal = "closed" | "roles_fixed" | "terms_in_offer" | "address
  */
 export function editLock(stored: OpenProposalBody, next: OpenProposalBody, sentEmail: string, storedEmail: string): EditRefusal | null {
   if (sentEmail.trim().toLowerCase() !== storedEmail.trim().toLowerCase()) return "address_fixed";
-  const ids = (b: OpenProposalBody) => (b.roles ?? []).map((r) => r.roleId).join("\n");
-  if (ids(stored) !== ids(next)) return "roles_fixed";
   // A conversation may become the full proposal (reviewers may invite them to complete it); never the other way.
   if (stored.kind !== "conversation" && next.kind === "conversation") return "kind_fixed";
   if (counterOfferOf(stored.counterOffer) && termsOf(stored) !== termsOf(next)) return "terms_in_offer";
@@ -207,11 +223,13 @@ export function editLock(stored: OpenProposalBody, next: OpenProposalBody, sentE
 
 export const EDIT_REFUSALS: Record<EditRefusal, string> = {
   closed: "Your application can no longer be changed here: it has been decided, or it has gone to the anchor circle for review.",
-  roles_fixed: "The roles you applied for stay as they are for now. Everything else on your application can change here.",
+  roles_fixed: "The roles you applied for can't change at this step. Everything else on your application can change here.",
+  role_waiting: "You already have an application waiting for that role. Change that one, or withdraw it first.",
   terms_in_offer: "Your terms are in the counter-offer now, so they change there. Everything else on your application can change here.",
   address_fixed: "Your email address stays as it is: it is how we know it's you.",
   kind_fixed: "Your full proposal stays a full proposal.",
   changed: "Your application changed in another window while you were editing. Reload it and make your changes again.",
   unchanged: "Nothing has changed since you last saved.",
   too_many: "That's a lot of saves in a short time. Please wait a few minutes and save again.",
+  faces_by_you: "Only you can change your photo and social links, on your own application. An agent can't change them for you.",
 };

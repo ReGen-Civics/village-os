@@ -40,6 +40,8 @@ import { GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, type GutAnswer, type InterviewStat
 import { onboardingWords, useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
+import YourNextSteps from "@/components/openProposal/YourNextSteps";
+import type { MyAct } from "@shared/myNextStep";
 
 /** A conversation's state in the review panel's own words. */
 const IV_STATE: Record<InterviewState, string> = { waiting: PANEL_WORDS.waiting, open: PANEL_WORDS.open, scored: PANEL_WORDS.scored, skipped: PANEL_WORDS.skipped };
@@ -81,6 +83,9 @@ interface ServedWalkthrough {
   /** Every edit the applicant made, and what changed since this reader last read it (shared/proposalEdits.ts). */
   proposalEdits?: ProposalEdit[];
   changedSinceRead?: EditKey[];
+  /** The acts waiting on this reader (shared/myNextStep.ts), shown first; the conversation they write up, by role. */
+  yourSteps?: MyAct[];
+  scoreRole?: string | null;
   you: { mayFirstReply?: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle?: boolean; mayStartNow?: boolean; startNow?: boolean; isFinalCall: boolean; holdsPower: boolean; mayReopenShortlist?: boolean };
 }
 
@@ -292,12 +297,23 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
       {/* Below sm the intro waits: the act comes first on a phone's first screen (QA round 3). */}
       <p className={`mt-1 hidden sm:block ${HINT}`}>{OW.intro}</p>
       <ChangedSinceRead keys={w.changedSinceRead ?? []} />
+      {/* What waits on this reader, first (14 Dec 2026). The shortlist's own buttons ride here while the stage's act is another. */}
+      <YourNextSteps
+        steps={w.yourSteps ?? []}
+        scoreRole={w.scoreRole ?? null}
+        shortlist={t.primary !== "shortlist" && w.you.mayShortlist ? (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void act("/shortlist", { answer: "yes" })} data-walk-shortlist-early="yes">{OW.primary.shortlist}</button>
+            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void act("/shortlist", { answer: "no" })} data-walk-shortlist-early="no">{OW.notShortlist}</button>
+          </div>
+        ) : undefined}
+      />
 
       {/* Who acts next, then the act, then what happens next (QA round 3): the act on a phone's first screen. */}
       <div className={`mt-4 ${TILE}`} data-walk-next="">
         <p className={LABEL}>{OW.whoActs}</p>
         <p className="text-foreground" data-walk-who="">{t.who}</p>
-        {primary && <div className="mt-3" data-walk-act="">{primary}</div>}
+        {primary && <div id="walk-act" className="mt-3 scroll-mt-24" data-walk-act="">{primary}</div>}
         {said?.text && <p role={said.ok ? "status" : "alert"} className={`mt-2 text-sm ${said.ok ? "text-foreground" : "text-destructive"}`}>{said.text}</p>}
         <p className={`mt-3 ${LABEL}`}>{OW.whatNext}</p>
         <p className="text-foreground" data-walk-what="">{t.next}</p>

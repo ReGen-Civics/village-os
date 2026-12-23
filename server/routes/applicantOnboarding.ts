@@ -12,11 +12,18 @@
  *   POST /api/governance/applications/:ref/references/:id/owner    give a reference to a role or a member
  *   POST /api/governance/applications/:ref/references/:id/notes    the owner's follow-up notes
  *   POST /api/governance/applications/:ref/final-conversation      add the final conversation for the final-call role
+ *   GET  /api/governance/applications/next-steps                   every open application with an act waiting on this reader
+ *   GET  /api/governance/applications/:ref/move-on?to=             what that move would do, in words; writes nothing
+ *   POST /api/governance/applications/:ref/move-on                 move it on to a later step, done offline; that step's letter goes
  *   POST /api/application-status/:ref/references?token=            the applicant gives their references, by the emailed link
  *   POST /api/governance/applications/:ref/references              the same, signed in as the applicant
  *   GET  /api/governance/applications/:ref/references/mine         a member's own first-role application: asked, and a count once given
+ *   GET  /api/governance/applications/:ref/conversations           the conversations this reader may read, without their notes'
+ *                                                                  words, for a person's own agent (shared/agentNotes.ts)
  *   POST /api/governance/applications/:ref/interviews/:id/notes    a written note, or one file, on one conversation (0444); the
- *                                                                  interviewer badge writes its holder's own (Rye, 29 Nov 2026)
+ *                                                                  interviewer badge writes its holder's own (Rye, 29 Nov 2026);
+ *                                                                  a person's own agent adds notes or a transcript on their
+ *                                                                  quoted word (the lead, 15 Dec 2026)
  *   DELETE /api/governance/applications/:ref/conversation-notes/:id         the author takes their note or file off
  *   GET  /api/governance/applications/:ref/conversation-notes/:id/file      one note's file, read again through who may read it
  *
@@ -33,7 +40,9 @@
  * what these doors serve: no tool a companion holds reaches them
  * (server/lib/applicationReview.refusal.test.ts).
  */
-import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
+import { APPLICANT_DOOR_PREFIXES, APPLICANT_DOOR_WORDS, applicantDoorGuard, quotedApproval } from "../lib/applicantDoorGuard";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
+import { recordEvent } from "../lib/events";
 import fs from "node:fs";
 import path from "node:path";
 import type { Express } from "express";
@@ -41,8 +50,14 @@ import multer from "multer";
 import { kindOfRef } from "../../shared/applicationReview";
 import { ONBOARDING_WORDS } from "../../shared/applicantOnboarding";
 import { isApplicant, statusByToken, type ReviewDeps } from "../lib/applicationReview";
-import { addFinalConversation, answerShortlist, directStartNow, reopenShortlist, askForReferences, claimReference, giveReferences, ownReferencesFor, saveFollowUp, saveGuideNote, walkthroughFor, type GiveOutcome } from "../lib/applicantOnboarding";
-import { addConversationFile, addConversationText, bookedByTeam, conversationFileFor, mayAddConversationFile, removeConversationNote } from "../lib/applicantOnboarding";
+import { moveOn, previewMoveOn } from "../lib/applicationMoveOn";
+import { MOVE_ON_ASK_WORDS, moveOnAgentAuditText, moveOnEchoOf } from "../../shared/moveOnAsk";
+import { AGENT_NOTES_WORDS, isAgentNoteKind } from "../../shared/agentNotes";
+import { echoHash } from "../lib/agentTokens";
+import { confirmationById, decideConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
+import { isMoveOnTarget, MOVE_ON_WORDS } from "../../shared/moveOn";
+import { addFinalConversation, answerShortlist, directStartNow, nextStepsFor, reopenShortlist, askForReferences, claimReference, giveReferences, ownReferencesFor, saveFollowUp, saveGuideNote, walkthroughFor, type GiveOutcome } from "../lib/applicantOnboarding";
+import { addConversationFile, addConversationNoteFromAgent, addConversationText, bookedByTeam, conversationsForAgent, conversationFileFor, mayAddConversationFile, removeConversationNote } from "../lib/applicantOnboarding";
 import { CONVERSATION_FILE_MAX_BYTES, CONVERSATION_NOTES_PER_HOUR, NOTES_WORDS, isConversationNoteKind, storedExtension } from "../../shared/conversationNotes";
 import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume } from "../lib/uploads";
 import { noteFilePath, setNoteFilesDir, writeNoteFile } from "../lib/conversationNoteFiles";
@@ -137,7 +152,83 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     res.set("Cache-Control", "private, no-store").json({ walkthrough: view, mail });
   });
 
+  /**
+   * MY NEXT STEPS (14 Dec 2026): the open applications with an act waiting on this reader, read through each
+   * walkthrough's own rules without marking anything read. Nothing for a reader with no act anywhere.
+   */
+  app.get("/api/governance/applications/next-steps", async (req, res) => {
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    if (await overLimit(`application-next-steps:${String(viewer.id)}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    res.set("Cache-Control", "private, no-store").json({ rows: await nextStepsFor(work, String(viewer.id)) });
+  });
+
   // ── The team's acts ───────────────────────────────────────────────────────
+
+  /** Move it on to a later step, done offline, and send that step's letter (shared/moveOn.ts). */
+  /**
+   * WHAT A MOVE WOULD DO (the lead, 15 Dec 2026; shared/moveOnAsk.ts): the move's own checks for this reader, and the
+   * first name, the roles marked done offline, the role the letter books and the letter in words. Writes nothing. A
+   * person's own agent reads it before it asks them, through the connector, which reads here for its holder only.
+   */
+  app.get("/api/governance/applications/:ref/move-on", async (req, res) => {
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    if (await overLimit(`application-move-preview:${String(viewer.id)}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    if (!ref) return res.status(404).json(NOT_HERE);
+    if (!isMoveOnTarget(req.query?.to)) return res.status(400).json({ error: "to", message: MOVE_ON_WORDS.to });
+    const out = await previewMoveOn(work, ref, String(viewer.id), req.query.to);
+    if (!out.ok) return answer(res, out);
+    const { ok: _ok, ...preview } = out;
+    res.set("Cache-Control", "private, no-store").json({ preview });
+  });
+
+  app.post("/api/governance/applications/:ref/move-on", letterAnswered, async (req, res) => {
+    const a = await acting(req, res, "move-on");
+    if (!a) return;
+    if (!isMoveOnTarget(req.body?.to)) return res.status(400).json({ error: "to", message: MOVE_ON_WORDS.to });
+    // A MOVE THE PERSON'S AGENT MAKES ON THEIR QUOTED WORD (the lead, 15 Dec 2026, item 116; the opening is
+    // server/lib/applicantDoorGuard.ts). Only as its holder, who must be able to press this move themselves (moveOn's
+    // own checks), only while the move reads exactly as the agent showed it (`shown`), and never by pressing a waiting
+    // ask: an agent's call never carries the person's Yes. The approval is stamped on the step and kept in the audit.
+    if (cameThroughAnAgent(req)) {
+      const approval = quotedApproval(req.body);
+      if (!approval) return res.status(403).json({ error: "person_only", message: APPLICANT_DOOR_WORDS.personOnly });
+      const shown = typeof req.body?.shown === "string" ? req.body.shown.slice(0, 200) : "";
+      if (!shown) return res.status(400).json({ error: "shown", message: MOVE_ON_ASK_WORDS.shownNeeded });
+      const now = await previewMoveOn(work, a.ref, a.viewerId, req.body.to);
+      if (!now.ok) return answer(res, now);
+      if (echoHash(moveOnEchoOf(now)) !== shown) return res.status(409).json({ error: "shown_changed", message: MOVE_ON_ASK_WORDS.shownChanged });
+      const out = await moveOn(work, a.ref, a.viewerId, req.body.to, approval);
+      if (!out.ok) return answer(res, out);
+      await recordEvent(work.getPool(), { kind: "application.moved_by_agent", text: moveOnAgentAuditText(a.ref, out.plan.to, approval.approvedBy, approval.approvalNote), actorUserId: a.viewerId, actorKind: "agent", entityType: "open_proposal", entityRef: a.ref, audience: "admin" });
+      return res.json({ success: true, to: out.plan.to, from: out.plan.from, skipped: out.skippedRoles, shortlisted: out.plan.shortlist, message: MOVE_ON_WORDS.moved });
+    }
+    // A MOVE THE PERSON'S AGENT ASKED FOR (shared/moveOnAsk.ts): run by the person's own Yes, only on their own waiting
+    // ask for exactly this application and this step, and only while the move still reads as the agent showed it.
+    const askId = typeof req.body?.confirmation === "string" ? req.body.confirmation.slice(0, 40) : null;
+    if (askId !== null) {
+      const ask = await confirmationById(work.getPool(), askId);
+      const move = ask?.detail?.move;
+      if (!ask || ask.holderUserId !== a.viewerId || ask.kind !== "move_on" || ask.status !== "waiting" || Date.parse(ask.expiresAt) <= Date.now() || move?.ref !== a.ref || move?.to !== req.body.to) {
+        return res.status(404).json({ error: "ask_not_found", message: MOVE_ON_ASK_WORDS.notYours });
+      }
+      const now = await previewMoveOn(work, a.ref, a.viewerId, req.body.to);
+      if (!now.ok) return answer(res, now);
+      if (echoHash(moveOnEchoOf(now)) !== ask.echoHash) return res.status(409).json({ error: "ask_changed", message: MOVE_ON_ASK_WORDS.changed });
+      // The press claims the ask first, so two presses move it once.
+      if (!(await decideConfirmation(work.getPool(), askId, a.viewerId, "confirmed"))) return res.status(404).json({ error: "ask_not_found", message: MOVE_ON_ASK_WORDS.notYours });
+      const out = await moveOn(work, a.ref, a.viewerId, req.body.to);
+      await spendConfirmation(work.getPool(), askId);
+      if (!out.ok) return answer(res, out);
+      return res.json({ success: true, to: out.plan.to, from: out.plan.from, skipped: out.skippedRoles, shortlisted: out.plan.shortlist, message: MOVE_ON_WORDS.moved });
+    }
+    const out = await moveOn(work, a.ref, a.viewerId, req.body.to);
+    if (!out.ok) return answer(res, out);
+    res.json({ success: true, to: out.plan.to, from: out.plan.from, skipped: out.skippedRoles, shortlisted: out.plan.shortlist, message: MOVE_ON_WORDS.moved });
+  });
+
 
   app.post("/api/governance/applications/:ref/shortlist", letterAnswered, async (req, res) => {
     const a = await acting(req, res, "shortlist");
@@ -265,11 +356,37 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     answer(res, out, out.ok ? { at: out.at } : {});
   });
 
+  /**
+   * AN APPLICATION'S CONVERSATIONS, FOR A PERSON'S OWN AGENT (shared/agentNotes.ts): the ones this reader may read,
+   * each one's id, role, state, dates and how many notes it holds. Never a note's words. The same 404 as a stranger for
+   * anybody who may read none.
+   */
+  app.get("/api/governance/applications/:ref/conversations", async (req, res) => {
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    if (await overLimit(`application-conversations:${String(viewer.id)}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    const view = ref ? await conversationsForAgent(work, ref, String(viewer.id)) : null;
+    if (!view) return res.status(404).json(NOT_HERE);
+    res.set("Cache-Control", "private, no-store").json(view);
+  });
+
   app.post("/api/governance/applications/:ref/interviews/:id/notes", async (req, res) => {
     const a = await noting(req, res);
     if (!a) return;
     const interviewId = idOf(req);
     if (!interviewId) return res.status(404).json(NOT_HERE);
+
+    // NOTES OR A TRANSCRIPT FROM THE PERSON'S OWN AGENT, on their quoted word (shared/agentNotes.ts; the opening is
+    // server/lib/applicantDoorGuard.ts). The interviewer badge is never the connector's, so only the conversation's own
+    // readers may. A file never comes this way.
+    if (cameThroughAnAgent(req)) {
+      const approval = quotedApproval(req.body);
+      if (!approval || !String(req.headers["content-type"] ?? "").startsWith("application/json")) return res.status(403).json({ error: "person_only", message: APPLICANT_DOOR_WORDS.personOnly });
+      if (!isAgentNoteKind(req.body?.kind)) return res.status(400).json({ error: "kind", message: AGENT_NOTES_WORDS.kind });
+      const out = await addConversationNoteFromAgent(work, a.ref, a.viewerId, interviewId, { kind: req.body.kind, body: req.body?.body, ...approval });
+      return out.ok ? res.json({ success: true, id: out.id, message: NOTES_WORDS.saved }) : answer(res, out);
+    }
 
     // A written note arrives as JSON.
     if (String(req.headers["content-type"] ?? "").startsWith("application/json")) {

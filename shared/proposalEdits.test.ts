@@ -69,9 +69,21 @@ describe("the record", () => {
   });
 });
 
+describe("the roles applied for (lane C3)", () => {
+  it("a role change is its own line, and the record keeps the roles before by name", () => {
+    const e = editEntry(body(), body({ roles: [{ roleId: "r-2", note: "" }] }), new Date("2026-12-09T00:00:00Z"), (id) => (id === "r-1" ? "Lead Steward" : null));
+    expect(e?.keys).toEqual(["appliedFor", "roles"]);
+    expect(e?.before.appliedFor).toEqual(["Lead Steward"]);
+    // A note changed on the same role is not a change of roles.
+    expect(changedKeys(body(), body({ roles: [{ roleId: "r-1", note: "Other words." }] }))).toEqual(["roles"]);
+    // A role no name is known for keeps its id.
+    expect(editEntry(body(), body({ roles: [{ roleId: "r-2", note: "" }] }), new Date())?.before.appliedFor).toEqual(["r-1"]);
+  });
+});
+
 describe("the locks", () => {
-  it("the roles, the address and a full proposal's kind are held", () => {
-    expect(editLock(body(), body({ roles: [{ roleId: "r-2", note: "" }] }), "a@example.test", "a@example.test")).toBe("roles_fixed");
+  it("the address and a full proposal's kind are held; the roles may change (lane C3)", () => {
+    expect(editLock(body(), body({ roles: [{ roleId: "r-2", note: "" }] }), "a@example.test", "a@example.test")).toBeNull();
     expect(editLock(body(), body(), "b@example.test", "a@example.test")).toBe("address_fixed");
     expect(editLock(body(), body({ kind: "conversation" }), "a@example.test", "a@example.test")).toBe("kind_fixed");
     // A conversation may become the full proposal.
@@ -85,5 +97,7 @@ describe("the locks", () => {
     // CONTROL: with no counter-offer the same terms change freely.
     expect(editLock(body(), body({ rampUp: true }), "a@x.test", "a@x.test")).toBeNull();
     expect(termsOf(body())).not.toBe(termsOf(body({ rampUp: true })));
+    // The roles are terms in a counter-offer: a swap on the same terms is still a change there (lane C3).
+    expect(editLock(body({ counterOffer: offer }), body({ counterOffer: offer, roles: [{ roleId: "r-2", note: "" }] }), "a@x.test", "a@x.test")).toBe("terms_in_offer");
   });
 });

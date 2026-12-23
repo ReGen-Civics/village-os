@@ -9,7 +9,8 @@ import NotFound from "@/pages/NotFound";
 import QuietLoading from "@/components/natural/QuietLoading";
 import Layout from "@/components/Layout";
 import { useLingui } from "@lingui/react/macro";
-import { Redirect, Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Router as Wouter, Switch, useLocation } from "wouter";
+import { usePageLocation } from "@/lib/pageLocation";
 import { LazyMotion, MotionConfig } from "framer-motion";
 import { LucideProvider } from "lucide-react";
 import { LIVING_STROKE } from "@/components/sacred/livingCore";
@@ -312,6 +313,12 @@ const Modules = lazyPage(() => import("./pages/Modules"));
 const ModuleDetail = lazyPage(() => import("./pages/ModuleDetail"));
 const Crowdpool = lazyPage(() => import("./pages/Crowdpool"));
 const CrowdpoolCampaign = lazyPage(() => import("./pages/CrowdpoolCampaign"));
+// The village's own campaign (crowdpool program, lane MEMBER): the list, the campaign, the builder, the status page.
+const CrowdpoolHome = lazyPage(() => import("./pages/CrowdpoolHome"));
+const CrowdpoolVillage = lazyPage(() => import("./pages/CrowdpoolVillage"));
+const CrowdpoolOffer = lazyPage(() => import("./pages/CrowdpoolOffer"));
+const CrowdpoolOfferStatus = lazyPage(() => import("./pages/CrowdpoolOfferStatus"));
+const CrowdpoolHolderConfirm = lazyPage(() => import("./pages/CrowdpoolHolderConfirm"));
 const Journal = lazyPage(() => import("./pages/Journal"));
 const Protocols = lazyPage(() => import("./pages/Protocols"));
 const HiddenMap = lazyPage(() => import("./pages/HiddenMap"));
@@ -372,6 +379,19 @@ function NavVisits() {
 
 const ArrivalHighlight = lazy(() => import("@/hooks/useArrivalHighlight"));
 
+/**
+ * The routes, with every page and its shell reading the address through usePageLocation: a role card opened on /roles
+ * shows its own address and is still the roles page (lib/pageLocation.ts, lib/roleInPlace.ts; Rye, 11 Dec 2026).
+ * Exported for its test (App.roleInPlace.test.tsx); nothing else imports it.
+ */
+export function Routes() {
+  return (
+    <Wouter hook={usePageLocation}>
+      <Router />
+    </Wouter>
+  );
+}
+
 function Router() {
   const [location] = useLocation();
   return (
@@ -421,6 +441,14 @@ function Router() {
           in the map's language. Both behind ModuleGate("crowdpool"). */}
       <Route path="/campaigns" component={Crowdpool} />
       <Route path="/campaign/:slug" component={CrowdpoolCampaign} />
+      {/* The village's own campaign, behind the visitor gate like every page inside (R29 item 6). The two
+          fixed paths come before /crowdpool/:slug so a slug never shadows them. */}
+      <Route path="/crowdpool" component={CrowdpoolHome} />
+      <Route path="/crowdpool/offer/:id" component={CrowdpoolOfferStatus} />
+      <Route path="/crowdpool/status/:token" component={CrowdpoolOfferStatus} />
+      <Route path="/crowdpool/holders/confirm" component={CrowdpoolHolderConfirm} />
+      <Route path="/crowdpool/:slug/offer" component={CrowdpoolOffer} />
+      <Route path="/crowdpool/:slug" component={CrowdpoolVillage} />
       {/* The geographic map is what /map means now. The nested-circles org
           view keeps its own address: it holds the concierge, the contact
           relay and raise-your-hand, which read live data behind the
@@ -691,7 +719,7 @@ function App() {
             <FixDeskRoot />
             {/* Edit words' root (components/words/EditWordsRoot.tsx): nothing until the switch is on; every screen is one lazy chunk. */}
             <EditWordsRoot />
-            <Router />
+            <Routes />
           </TooltipProvider>
 
         </ModuleProvider>

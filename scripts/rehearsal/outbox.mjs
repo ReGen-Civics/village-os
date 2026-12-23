@@ -36,14 +36,17 @@ export function letterPage(body, meta = {}) {
 const tag = (email, name) => (Array.isArray(email.body?.tags) ? email.body.tags.find((x) => x?.name === name)?.value : null) ?? null;
 
 /**
- * Where a letter came from in the server ("open_proposal.confirm"): the post office records it beside the message
- * whose id rides on the `msg` tag, so `lookup(msgId)` reads it from the database. Without one, the `kind` tag.
+ * Where a letter came from in the server ("open_proposal.confirm") and the key the server sent it under (a crowdpool
+ * letter's `cp:<offer>:<event>:<mark>`, K39 b): the post office records both beside the message whose id rides on the
+ * `msg` tag, so `lookup(msgId)` reads them from the database, as `{ origin, key }` or the origin alone. Without one,
+ * the `kind` tag and no key.
  */
-async function originOf(email, lookup) {
+export async function sourceOf(email, lookup) {
   const msg = tag(email, "msg");
   const found = msg && lookup ? await lookup(msg).catch(() => null) : null;
-  const key = String(found ?? tag(email, "kind") ?? "letter");
-  return key.replace(/[^a-z0-9_.-]+/gi, "-").slice(0, 48) || "letter";
+  const row = found !== null && typeof found === "object" ? found : { origin: found, key: null };
+  const origin = String(row.origin ?? tag(email, "kind") ?? "letter");
+  return { origin: origin.replace(/[^a-z0-9_.-]+/gi, "-").slice(0, 48) || "letter", letterKey: typeof row.key === "string" && row.key !== "" ? row.key : null };
 }
 
 /** Watches `mail.emails()` and writes each new one to `dir`. Returns { stop(), letters() }. */
@@ -57,10 +60,10 @@ export function writeOutbox(dir, mail, { everyMs = 400, lookup = null } = {}) {
     for (let i = written.length; i < all.length; i++) {
       const e = all[i];
       const lang = languageOfLetter(e.body);
-      const origin = await originOf(e, lookup);
+      const { origin, letterKey } = await sourceOf(e, lookup);
       const at = new Date().toISOString();
       const name = `${String(i + 1).padStart(4, "0")}-${lang}-${origin}`;
-      fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({ at, lang, origin, idempotencyKey: e.idempotencyKey, body: e.body }, null, 1));
+      fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({ at, lang, origin, letterKey, idempotencyKey: e.idempotencyKey, body: e.body }, null, 1));
       fs.writeFileSync(path.join(dir, `${name}.html`), letterPage(e.body, { lang, origin, at }));
       written.push({ n: i + 1, name, at, lang, origin, to: e.body?.to, subject: e.body?.subject });
     }

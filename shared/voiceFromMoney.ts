@@ -35,6 +35,20 @@ export const DONATION_VOICE_SOURCE = "donation_voice";
 export const INVESTMENT_VOICE_SOURCE = "investment_voice";
 /** Ledger source of the invested equity an investment bought. */
 export const INVESTMENT_EQUITY_SOURCE = "investment";
+/**
+ * Ledger source of each confirmed crowdpool role period (coordinator ruling K5).
+ * A role period is WORK, so it earns work Voice the way role pay does. The
+ * crowdpool's delivery code imports this one constant to post under it.
+ */
+export const CROWDPOOL_ROLE_SOURCE = "crowdpool_role";
+/** Ledger source of Voice a co-founder's crowdpool cash earned (crowdpool ruling R36). */
+export const CROWDPOOL_CASH_VOICE_SOURCE = "crowdpool_cash_voice";
+/**
+ * Cash earns this percent of the village's work-Voice scale (R36): constitution
+ * II.18's "investment and dues 1/10". The village dial `voice.cash_pct` holds
+ * the live value; this is its platform default.
+ */
+export const CASH_VOICE_PCT_DEFAULT = 10;
 
 /** A donation earns at the work rate (Rye, 2026-11-08). */
 export const DONATION_RATE_PCT_DEFAULT = 100;
@@ -51,8 +65,12 @@ export const INVESTMENT_RATE_PCT_DEFAULT = 10;
  * `fix_thanks` is the same hand-mint door thanking a person for a fix they reported (server/lib/fixThanks.ts, 4 Dec
  * 2026): helping evolve the village's app is work, so Voice it mints counts as work. A thanks in Gratitude posts
  * `gratitude_received`, never Voice.
+ * `crowdpool_role` is a confirmed crowdpool role period (K5): role work, posted
+ * once per period by the crowdpool in place of that seat's moon pay. Knowledge,
+ * connections and other help (`crowdpool_delivery`) are on neither list until
+ * Rye names them (S3).
  */
-export const WORK_VOICE_SOURCES: readonly string[] = ["quest_consent", "role_cycle", "proposal_accepted", "admin_mint", "fix_thanks"];
+export const WORK_VOICE_SOURCES: readonly string[] = ["quest_consent", "role_cycle", "proposal_accepted", "admin_mint", "fix_thanks", CROWDPOOL_ROLE_SOURCE];
 
 /**
  * THE SOURCES THAT ARE MONEY. `dues_dividend` is here because dues are money
@@ -62,8 +80,12 @@ export const WORK_VOICE_SOURCES: readonly string[] = ["quest_consent", "role_cyc
  * (shared/voiceSourceCaps.ts). It is the "cash" side of the per-source caps on
  * voting weight, and it is money here for the same reason, so a work-only count
  * never counts it as work. A hand-mint marked "other" keeps `admin_mint`.
+ *
+ * `crowdpool_cash_voice` is the Voice a co-founder's crowdpool cash earned (R36).
+ * Money, so the per-source cash cap on voting weight (shared/voiceSourceCaps.ts)
+ * reads it as cash, exactly as it reads investment Voice.
  */
-export const MONEY_VOICE_SOURCES: readonly string[] = [DONATION_VOICE_SOURCE, INVESTMENT_VOICE_SOURCE, "dues_dividend", "admin_mint_cash"];
+export const MONEY_VOICE_SOURCES: readonly string[] = [DONATION_VOICE_SOURCE, INVESTMENT_VOICE_SOURCE, "dues_dividend", "admin_mint_cash", CROWDPOOL_CASH_VOICE_SOURCE];
 
 export type VoiceSourceKind = "work" | "money" | "unclassified";
 

@@ -8,6 +8,10 @@ export { i18n as dialWordsRuntime4 } from "@lingui/core";
 import type { DialWords } from "./gameMechanicsDialWords";
 
 export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
+  "voice.cash_pct": {
+    label: msg({ message: "Voice for cash, as a share of the work rate", context: "game variable voice.cash_pct, label" }),
+    description: msg({ message: "How much Voice one unit of cash earns, as a percent of what one unit of paid work earns. It applies to cash from the investor path and to a co-founder's crowdpool cash alike; goods and other help earn no Voice from it. The Voice issues when the cash's own units issue, and waits with them while the village's legal switch for cash holds them. Only a member who has signed the membership agreement earns Voice, so a member who has not signed keeps it waiting until they do. At the default of 10, cash earns a tenth of what the same value of work earns. Set it to 0 and cash earns no Voice.", context: "game variable voice.cash_pct, description" }),
+  },
   "org.role_short_labels": {
     label: msg({ message: "Short role names on an applicant's booking buttons", context: "game variable org.role_short_labels, label" }),
     description: msg({ message: "What an applicant's booking button calls each role, one role per line as role-id = Label (for example ops-role = Ops). The button then reads Book with Ops, and never names a person. A role with no line here reads its full name. Paste each role id from the org chart.", context: "game variable org.role_short_labels, description" }),

@@ -30,6 +30,7 @@ import { register, tidyOpenProposals } from "./openProposals";
 import { signLink } from "../lib/comms/links";
 import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
+import { sourceHash, writeTranslation } from "../repos/contentTranslations";
 import { allHandsOnOrAfter, weekdayName, weekdayOfIso } from "../../shared/startDay";
 
 const configured = testDbConfigured();
@@ -201,8 +202,8 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     const line = mail.text.split("\n").find((l) => /https:\/\/village\.example\.test\//.test(l)) as string;
     return new URL(/(https:\/\/\S+)/.exec(line)![1]).searchParams.get("token") as string;
   };
-  const confirmed = async (email: string) => {
-    const r = await call("POST", "/api/open-proposals", { name: "Rowan Field", email, locale: "en", roles: [{ roleId: gate, note: "I keep books." }], why: "I want to hold the money well.", aim: "A clear budget." });
+  const confirmed = async (email: string, locale = "en") => {
+    const r = await call("POST", "/api/open-proposals", { name: "Rowan Field", email, locale, roles: [{ roleId: gate, note: "I keep books." }], why: "I want to hold the money well.", aim: "A clear budget." });
     expect(r.status, r.text).toBe(200);
     const mail = state.fresh.find((m) => m.to.email === email)!;
     const id = mail.idempotencyKey.split(":")[1];
@@ -914,8 +915,8 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
       return who;
     };
     /** Through the whole conversation flow, to the proposal sent on to the anchor circle. */
-    const throughTheFlow = async (email: string) => {
-      const id = await confirmed(email);
+    const throughTheFlow = async (email: string, locale = "en") => {
+      const id = await confirmed(email, locale);
       expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
       const [first] = await ivs(id);
       await score(id, Number(first.id), IA.id);
@@ -1002,6 +1003,26 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
         };
         if (mode === "moon") await inMoonMode(run);
         else await run();
+      }
+    });
+
+    it("REHEARSAL FINDING 5: a Spanish newcomer's start letter names the welcoming role by its accepted Spanish name", async () => {
+      await variable("org.onboarding_role", roleOps);
+      await writeTranslation(pool, { kind: "role_card", refKey: roleOps, field: "name", locale: "es", text: "Rol de Operaciones", sourceHash: sourceHash("Operations Role"), status: "approved", by: FOUNDER.id });
+      try {
+        const who = await account();
+        const id = await throughTheFlow(who.email, "es");
+        const { letter } = await adopt(id);
+        expect(letter.text).toContain("Rol de Operaciones");
+        expect(letter.text).not.toMatch(/Operations Role|Ops/);
+        // CONTROL: an English newcomer reads the short label, as before.
+        const en = await account();
+        const { letter: enLetter } = await adopt(await throughTheFlow(en.email));
+        expect(enLetter.text).toContain("Ops");
+        expect(enLetter.text).not.toContain("Rol de Operaciones");
+      } finally {
+        await variable("org.onboarding_role", "");
+        await q("DELETE FROM content_translations WHERE kind = 'role_card' AND locale = 'es'");
       }
     });
 

@@ -1,0 +1,389 @@
+// @vitest-environment jsdom
+/**
+ * SAVE TO FINISH LATER (MEMBER-6, research REC-19): an offer in progress saves itself through the role proposals'
+ * `useAutosave`, and closing the page halfway and coming back restores every part. Send flushes the last change,
+ * submits, sends the name tick when it is ticked, and opens the status page; a refusal from the server comes back in
+ * the builder's own sentences.
+ *
+ * The server here is an in-memory stand-in answering exactly as lane ENGINE's routes do (bodies with `self` and holder
+ * names in, `makerView` out, `{ error, codes }` on a refusal).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { checkOffer, type Offer } from "@shared/crowdpool";
+import { CAT_A, FIXTURE_ROLES, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
+import { AUTOSAVE } from "@/components/roleProposal/useAutosave";
+import { GATE_WORDS_VERSION } from "@/components/crowdpool/words";
+
+const navigate = vi.fn();
+vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+vi.mock("wouter", () => ({
+  useRoute: () => [true, { slug: "test-campaign" }],
+  useLocation: () => ["/crowdpool/test-campaign/offer", navigate],
+  Link: ({ children, href, ...rest }: { children: ReactNode; href?: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock("@/modules/ModuleProvider", () => ({ useModule: () => ({ id: "crowdpool", lifecycle: "members" }), useModules: () => ({ loaded: true }) }));
+vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => null, useSeason: () => ({ today: "2026-12-12", seasons: [{ id: "s-old", name: "Last season", startsOn: "2026-06-01", endsOn: "2026-11-30" }, { id: "s-next", name: "Next season", startsOn: "2027-01-01", endsOn: "2027-03-31" }] }) }));
+vi.mock("@/components/roleCard/ValueCallout", () => ({ default: () => null }));
+
+import CrowdpoolOffer from "./CrowdpoolOffer";
+
+/** The stand-in server: one stored body and its state, and what the next submit answers. */
+interface Body {
+  seatKind: Offer["seatKind"];
+  holders: Array<{ ref: string; name: string | null; email?: string | null }>;
+  place: Offer["place"];
+  parts: Offer["parts"];
+}
+let stored: { body: Body; state: Offer["state"] } | null = null;
+let submitAnswer: { status: number; body: unknown } | null = null;
+let shown: unknown = null;
+/** K16: the people named who have confirmed their address, as the stand-in server holds it. */
+const confirmed = new Set<string>();
+const calls: string[] = [];
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+/** ENGINE's makerView of the stored body, its check run by the contract on the village's settings. */
+function view(statusToken?: string) {
+  const { settings, table } = fixtureSettings();
+  const base = fixtureEngineOffer("draft");
+  const b = stored!.body;
+  const offer: Offer = { ...base.offer, id: "o-9", state: stored!.state, seatKind: b.seatKind, holders: b.holders.map((h) => ({ ref: h.ref })), place: b.place, parts: b.parts };
+  return {
+    ...base,
+    offer,
+    holders: b.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.ref === "self", email: h.email ?? null, verified: h.ref === "self" || confirmed.has(h.ref) })),
+    check: checkOffer(offer, settings, table),
+    ...(statusToken ? { statusToken } : {}),
+  };
+}
+
+/** K46: whether the stand-in serves the campaign marked TEST. */
+let campaignIsTest = false;
+/** K47: a door that answers ENGINE's "gone" (404 `{ error }` only), or none. */
+let goneOn: { door: "create" | "save"; code: "CAMPAIGN_GONE" | "OFFER_GONE" } | null = null;
+beforeEach(() => {
+  AUTOSAVE.delayMs = 0;
+  campaignIsTest = false;
+  goneOn = null;
+  stored = null;
+  submitAnswer = null;
+  shown = null;
+  confirmed.clear();
+  calls.length = 0;
+  navigate.mockReset();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  // The builder stands behind the crowdpool's gate (R32): these tests open it with the current words acknowledged.
+  window.localStorage.setItem("crowdpool-gate:test-campaign", JSON.stringify({ personRef: "this-browser", at: "2026-12-12T00:00:00Z", textVersion: GATE_WORDS_VERSION }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push(`${method} ${url}`);
+      if (url === "/api/crowdpool/village/test-campaign") return json({ ...fixtureEngineCampaign(), ...(campaignIsTest ? { test: true } : {}) });
+      if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: FIXTURE_ROLES });
+      if (url === "/api/crowdpool/village/test-campaign/mine") return json({ offers: stored ? [view()] : [] });
+      if (url === "/api/crowdpool/village/test-campaign/offers" && method === "POST") {
+        if (goneOn?.door === "create") return json({ error: goneOn.code }, 404);
+        stored = { body: JSON.parse(String(init?.body)), state: "draft" };
+        return json(view(), 201);
+      }
+      if (url === "/api/crowdpool/offers/o-9" && method === "PUT") {
+        if (goneOn?.door === "save") return json({ error: goneOn.code }, 404);
+        stored = { body: JSON.parse(String(init?.body)), state: stored?.state ?? "draft" };
+        return json(view());
+      }
+      if (url === "/api/crowdpool/offers/o-9" && method === "GET" && stored) return json(view());
+      if (url === "/api/crowdpool/offers/o-9/submit") {
+        if (submitAnswer) return json(submitAnswer.body, submitAnswer.status);
+        stored!.state = "submitted";
+        return json(view("tok-abcdefghijklmnopqrstuvwxyz"));
+      }
+      if (url === "/api/crowdpool/offers/o-9/show-name") {
+        shown = JSON.parse(String(init?.body));
+        return json(view());
+      }
+      return json({ error: "NO_OFFER" }, 404);
+    }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
+
+/** Walk 3 W12: a new role part starts with no role chosen, so a test adds one and picks the first role, as a person would. */
+function addRole(roleId: string = FIXTURE_ROLES[0].roleId) {
+  fireEvent.click(q("[data-add-role]") as HTMLElement);
+  const picks = Array.from(document.querySelectorAll("[data-role-pick]")) as HTMLSelectElement[];
+  fireEvent.change(picks[picks.length - 1] as HTMLSelectElement, { target: { value: roleId } });
+}
+
+async function build(years = "4") {
+  render(<CrowdpoolOffer />);
+  await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+  fireEvent.click(q(`[data-category-option="${CAT_A}"] input`) as HTMLElement);
+  fireEvent.click(q('[data-pick-lot="a2"] button') as HTMLElement);
+  addRole();
+  fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: years } });
+  await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
+}
+
+describe("save to finish later (research REC-19)", () => {
+  it("saves as the person builds, in ENGINE's body, and a return restores every part", async () => {
+    await build();
+    expect(calls).toContain("POST /api/crowdpool/village/test-campaign/offers");
+    expect(stored?.body.holders).toEqual([{ ref: "self", name: null }]);
+    expect(stored?.body.parts).toHaveLength(1);
+    cleanup();
+
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-role-block]")).not.toBeNull());
+    expect((q(`[data-category-option="${CAT_A}"] input`) as HTMLInputElement).checked).toBe(true);
+    expect(Array.from(document.querySelectorAll("[data-ranked-lot]")).map((e) => (e as HTMLElement).dataset.rankedLot)).toEqual(["a2"]);
+    expect((q("[data-role-years]") as HTMLSelectElement).value).toBe("4");
+    expect(calls.filter((c) => c === "POST /api/crowdpool/village/test-campaign/offers")).toHaveLength(1);
+  });
+
+  it("finds the offer from the server when this browser kept no pointer", async () => {
+    await build();
+    cleanup();
+    window.localStorage.removeItem("crowdpool-offer:test-campaign");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-role-block]")).not.toBeNull());
+    expect(calls).toContain("GET /api/crowdpool/village/test-campaign/mine");
+    expect(calls.filter((c) => c === "POST /api/crowdpool/village/test-campaign/offers")).toHaveLength(1);
+  });
+});
+
+describe("send (research REC-24, REC-25; R15)", () => {
+  it("submits the saved offer, keeps the private link for the receipt, and opens the status page", async () => {
+    // 30% of the role for 5 years reaches the category's minimum, so Send opens.
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/crowdpool/offer/o-9?sent=1"));
+    expect(calls).toContain("POST /api/crowdpool/offers/o-9/submit");
+    expect(window.sessionStorage.getItem("crowdpool-status:o-9")).toBe("tok-abcdefghijklmnopqrstuvwxyz");
+    expect(shown).toBeNull();
+  });
+
+  it("sends the name tick with the name to show, once the offer is sent", async () => {
+    await build("5");
+    fireEvent.click(q("[data-show-name] input") as HTMLElement);
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "Wren" } });
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(shown).toEqual({ show: true, displayName: "Wren" });
+  });
+
+  it("a refusal of the offer's rules comes back in the builder's own sentences", async () => {
+    submitAnswer = { status: 422, body: { error: "OFFER_REFUSED", codes: ["SETTINGS_INCOMPLETE"] } };
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q("[data-server-refusals]")?.textContent).toContain("The village is still setting up this campaign"));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("ENGINE's CASH_AMOUNT_ZERO (K44 a, 077ca67c) says why nothing was sent and what to do", async () => {
+    submitAnswer = { status: 422, body: { error: "CASH_AMOUNT_ZERO", parts: ["c1"] } };
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q('[data-server-route="CASH_AMOUNT_ZERO"]')?.textContent).toBe("Cash of 0 cannot be sent, so nothing changed. Write an amount above 0, or remove cash."));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("any other answer from the server is a sentence too", async () => {
+    submitAnswer = { status: 409, body: { error: "NOT_TAKING_OFFERS" } };
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q('[data-server-route="NOT_TAKING_OFFERS"]')?.textContent).toContain("This campaign is not taking offers now."));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("a role's first season (research REC-06)", () => {
+  it("offers the seasons not yet over, and saves the one chosen", async () => {
+    await build();
+    const select = q("[data-role-season] select") as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["The first season after I confirm", "Next season"]);
+    fireEvent.change(select, { target: { value: "s-next" } });
+    await waitFor(() => expect((stored?.body.parts[0] as { startSeasonId?: string }).startSeasonId).toBe("s-next"));
+  });
+});
+
+describe("the builder stands behind the crowdpool's gate (R32)", () => {
+  it("asks before the builder opens when the words are not acknowledged", async () => {
+    window.localStorage.removeItem("crowdpool-gate:test-campaign");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-cofounder-gate]")).not.toBeNull());
+    expect(q("[data-builder]")).toBeNull();
+  });
+});
+
+describe("everyone named confirms their address (K16)", () => {
+  async function withSam() {
+    await build("5");
+    fireEvent.click(q('[data-seat-kind="household"] input') as HTMLElement);
+    fireEvent.change(screen.getByLabelText("Add a person"), { target: { value: "Sam" } });
+    fireEvent.click(screen.getByText("Add"));
+    fireEvent.change(q('[data-holder="h2"] [data-holder-email]') as HTMLInputElement, { target: { value: "sam@example.org" } });
+    await waitFor(() => expect(stored?.body.holders).toContainEqual({ ref: "h2", name: "Sam", email: "sam@example.org" }));
+  }
+
+  it("the person asks again who has confirmed, and sees Sam confirmed once Sam has", async () => {
+    await withSam();
+    await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("waiting"));
+    confirmed.add("h2");
+    fireEvent.click(q("[data-holders-check]") as HTMLElement);
+    await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("confirmed"));
+    expect(calls).toContain("GET /api/crowdpool/offers/o-9");
+    expect(q("[data-holders-check]")).toBeNull();
+  });
+
+  it("takes who has confirmed from each save's answer", async () => {
+    await withSam();
+    confirmed.add("h2");
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "6" } });
+    await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("confirmed"));
+    expect(calls).not.toContain("GET /api/crowdpool/offers/o-9");
+  });
+});
+
+describe("the name sent is the one the name rule publishes (v1.2.5)", () => {
+  it("sends the cleaned name", async () => {
+    await build("5");
+    fireEvent.click(q("[data-show-name] input") as HTMLElement);
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "  A\u202Ena " } });
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(shown).toEqual({ show: true, displayName: "Ana" });
+  });
+
+  it("sends no name the rule refuses", async () => {
+    await build("5");
+    fireEvent.click(q("[data-show-name] input") as HTMLElement);
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "Ana 555-123-456" } });
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(shown).toBeNull();
+  });
+});
+
+describe("R51: a category chosen on the campaign page", () => {
+  const at = (search: string) => window.history.replaceState(null, "", `/crowdpool/test-campaign/offer${search}`);
+  afterEach(() => window.history.replaceState(null, "", "/"));
+  const chosen = () => (q('[data-category-option="cat-b"] input') as HTMLInputElement | null)?.checked;
+
+  it("opens the builder with it chosen, saves the choice, and takes it off the address", async () => {
+    at("?category=cat-b");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+    await waitFor(() => expect(chosen()).toBe(true));
+    await waitFor(() => expect(JSON.stringify(stored?.body ?? {})).toContain('"categoryId":"cat-b"'));
+    expect(window.location.search).toBe("");
+  });
+
+  it("moves an offer in another category to it, as choosing it in the builder would", async () => {
+    await build();
+    cleanup();
+    at("?category=cat-b");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(chosen()).toBe(true));
+    await waitFor(() => expect(JSON.stringify(stored?.body ?? {})).toContain('"categoryId":"cat-b"'));
+    expect(document.querySelectorAll("[data-ranked-lot]")).toHaveLength(0);
+    expect(q("[data-role-block]")).not.toBeNull();
+  });
+
+  it("a category the campaign does not list changes nothing, and leaves the address", async () => {
+    at("?category=cat-nowhere");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(document.querySelectorAll('[data-category-option] input:checked')).toHaveLength(0);
+    expect(calls).not.toContain("POST /api/crowdpool/village/test-campaign/offers");
+  });
+
+  it("waits behind the co-founder gate: nothing is saved, and the choice stays asked, until the gate is passed", async () => {
+    window.localStorage.removeItem("crowdpool-gate:test-campaign");
+    at("?category=cat-b");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-cofounder-gate]")).not.toBeNull());
+    expect(q("[data-builder]")).toBeNull();
+    expect(calls).not.toContain("POST /api/crowdpool/village/test-campaign/offers");
+    expect(window.location.search).toBe("?category=cat-b");
+  });
+});
+/** K46: the banner is there, drawn as the app's own layer, never pressed, hidden from screen readers, with one line read. */
+function expectTestBanner(word = "TEST") {
+  const layer = document.querySelector("[data-test-banner]") as HTMLElement | null;
+  expect(layer).not.toBeNull();
+  expect(layer?.getAttribute("aria-hidden")).toBe("true");
+  for (const cls of ["pointer-events-none", "fixed", "inset-0", "z-40"]) expect(layer?.className.split(" ")).toContain(cls);
+  expect(layer?.textContent).toBe(word);
+  expect(document.querySelectorAll("[data-test-campaign-said]")).toHaveLength(1);
+  expect(document.querySelector("[data-test-campaign-said]")?.className).toBe("sr-only");
+}
+
+describe("K46: the builder of a TEST campaign says so across the centre", () => {
+  it("shows the banner over the builder, which still builds and saves", async () => {
+    campaignIsTest = true;
+    await build();
+    expectTestBanner();
+    expect(calls).toContain("POST /api/crowdpool/village/test-campaign/offers");
+  });
+  it("shows nothing for a campaign not marked TEST", async () => {
+    await build();
+    expect(q("[data-test-banner]")).toBeNull();
+  });
+});
+
+describe("K47: the campaign or the offer removed while a press waited (ENGINE 6957d758)", () => {
+  const pointer = () => window.localStorage.getItem("crowdpool-offer:test-campaign");
+
+  it("a save answered OFFER_GONE: says nothing was saved, shows no form, forgets the offer and leads back to the campaign", async () => {
+    await build();
+    expect(pointer()).toBe("o-9");
+    goneOn = { door: "save", code: "OFFER_GONE" };
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "3" } });
+    await waitFor(() => expect(q('[data-offer-gone="OFFER_GONE"]')).not.toBeNull());
+    expect(q("[data-offer-gone]")?.getAttribute("role")).toBe("alert");
+    expect(q("[data-offer-gone]")?.textContent).toContain("This offer is no longer here, so nothing was saved. Go back to the campaign to make a new one.");
+    expect(q("[data-offer-gone-next]")?.getAttribute("href")).toBe("/crowdpool/test-campaign");
+    expect(q("[data-builder]")).toBeNull();
+    expect(pointer()).toBeNull();
+  });
+
+  it("Send answered CAMPAIGN_GONE: says so, shows no form, and leads to the campaigns", async () => {
+    submitAnswer = { status: 404, body: { error: "CAMPAIGN_GONE" } };
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q('[data-offer-gone="CAMPAIGN_GONE"]')).not.toBeNull());
+    expect(q("[data-offer-gone]")?.textContent).toContain("This campaign is no longer here, so nothing was saved. Go back to the campaigns to see what is open.");
+    expect(q("[data-offer-gone-next]")?.getAttribute("href")).toBe("/crowdpool");
+    expect(q("[data-builder]")).toBeNull();
+    expect(q("[data-server-route]")).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(pointer()).toBeNull();
+  });
+
+  it("making the offer answered CAMPAIGN_GONE: no offer is kept, and the form goes", async () => {
+    goneOn = { door: "create", code: "CAMPAIGN_GONE" };
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+    fireEvent.click(q(`[data-category-option="${CAT_A}"] input`) as HTMLElement);
+    await waitFor(() => expect(q('[data-offer-gone="CAMPAIGN_GONE"]')).not.toBeNull());
+    expect(q("[data-builder]")).toBeNull();
+    expect(pointer()).toBeNull();
+    expect(stored).toBeNull();
+  });
+});

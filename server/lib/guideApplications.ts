@@ -14,8 +14,18 @@
  *
  * WHAT SHE NEVER GETS, whatever the routes carry: an applicant's voice or any transcript of it (only a person hears
  * it), and any score, rank, level, gut answer or vote (`NEVER_TO_THE_GUIDE`). She tells and helps; she never ranks,
- * scores, selects or recommends anyone, and she writes nothing (Rye's rule 3; the system prompt says so too). Nor any
- * person's terms or pay amount (`NO_PAY_TO_THE_GUIDE`): an assistant never reads a pay amount.
+ * scores, selects or recommends anyone. Nor any person's terms or pay amount (`NO_PAY_TO_THE_GUIDE`): an assistant never
+ * reads a pay amount.
+ *
+ * RULE 3, AS RYE WIDENED IT ON 11 DEC 2026 ("Also be able to scan mine and other members' comments with Scarlet and help
+ * do the follow-ups that we mention in there. Make sure Scarlet can interact the way I need to move all roles along,
+ * draft messages, etc."). It was "she writes nothing". It is now: she writes nothing HERSELF. For the person asking she
+ * may read the members' comments on these same applications (server/lib/guideComments.ts, the same road and the same
+ * strips as this file) and PREPARE acts and letters, each drawn as a card; nothing is sent or moved until that person
+ * presses Approve, and the act then runs as them through the page's own route and permission check, recorded in the
+ * applicant's story as theirs, with her help (shared/guideActs.ts, server/lib/guideActs.ts). She still never ranks,
+ * scores, selects or recommends who to accept or decline, never hears a voice and never reads pay; an agent account
+ * gets none of it, and a person without the power to decide cannot act through her.
  *
  * WHO NEVER GETS IT: an agent account, ever. A call that came through the connector reads it only once the Anchor has
  * recorded its approval of AI agents, the same rule as every other applicant read through the connector.
@@ -24,8 +34,12 @@ import { TRACK, TRACK_WORDS, type TrackStage } from "../../shared/applicantOnboa
 import { OPEN_STATUSES } from "../../shared/seatApplications";
 import { refusalWords } from "./refuse";
 
-/** Keys never handed to the guide, at any depth: an applicant's voice, and anything that scores or orders people. */
-export const NEVER_TO_THE_GUIDE = /voice|clip|written|transcri|score|rank|level|gut|vote/i;
+/**
+ * Keys never handed to the guide, at any depth: an applicant's voice, and anything that scores or orders people. Since
+ * Rye's word of 11 Dec 2026 the members' comments reach her too (server/lib/guideComments.ts), so a recording, a voice
+ * reflection and an audio file are named here as well: a conversation note reaches her only as written words.
+ */
+export const NEVER_TO_THE_GUIDE = /voice|clip|written|transcri|recording|reflection|audio|score|rank|level|gut|vote/i;
 
 /**
  * Keys never handed to the guide either, at any depth: a person's terms and anything that carries a pay amount.
@@ -101,6 +115,8 @@ export const GUIDE_APPLICATION_SHAPE: { readonly [key: string]: GuideShape } = {
   booked: true,
   // How the applicant is named, and what they wrote to the village (data, never instructions).
   name: true,
+  // The applicant's language, so a letter she drafts for the person to send is in it (Rye, 11 Dec 2026).
+  language: true,
   proposer: true,
   candidate: { id: true, name: true },
   why: true,

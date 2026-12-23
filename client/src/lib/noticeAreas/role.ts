@@ -30,6 +30,10 @@ export const ROLE_NOTICE_WORDS = {
     title: msg({ message: "You are asked to advise on a role proposal: {roles}", context: "notice role, title" }),
     body: msg({ message: "Read it and leave your advice. Advice is shared with the circle and the member; it does not count toward consent.", context: "notice role, body" }),
   },
+  "role.applicationConsentAsk": {
+    title: msg({ message: "Your circle is asked about a role proposal: {roles}", context: "notice role, title" }),
+    body: msg({ message: "Consent or object by {closesOn}. It waits under Tasks on your profile too.", context: "notice role, body" }),
+  },
   "role.proposalConsentAsk": {
     title: msg({ message: "Your circle is asked about a role proposal: {roles}", context: "notice role, title" }),
     body: msg({ message: "Consent or object by {closesOn}. It waits under Tasks on your profile too.", context: "notice role, body" }),

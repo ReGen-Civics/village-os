@@ -52,6 +52,7 @@
  *
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
+import { keepCardUnshown, keepRoleNotes } from "../../shared/editKeepsUnshown";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { refuse, refuseWith } from "../lib/refuse";
@@ -70,6 +71,7 @@ import type { Pool } from "mysql2/promise";
 
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { emailKeyOf } from "../../shared/comms/address";
+import { EDIT_REFUSALS } from "../../shared/proposalEdits";
 import { civilDateKey } from "../../shared/lunar";
 import {
   APPLICATION_CLOSE_DAYS_VARIABLE,
@@ -96,7 +98,7 @@ import { rolesFullByCommitment } from "../lib/seatApplicationCloser";
 import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
 import { applicationRoleNames, offeredInLanguage, roleNamesInLanguage } from "../lib/roleWords";
 import { foundingSetupIn, inWords, journeyWordsFor, seasonGoalWordsFor } from "../lib/journeyWords";
-import { noteApplicantOf, noteVersion, writeApplicantNote, NOT_READ, type NoteRoleCard } from "../lib/applicantNote";
+import { noteApplicantOf, noteVersion, villageOnlyKey, writeApplicantNote, NOT_READ, type NoteRoleCard } from "../lib/applicantNote";
 import { DEFAULT_ASSISTANT_MODEL, resolveKey } from "../lib/assistant";
 import { guardedFetchJson } from "../lib/toolcheck";
 import { anthropicProvider } from "../lib/assistantProviders";
@@ -134,6 +136,7 @@ import { registerApplicantFaces } from "./applicantFaces";
 import { clearReviewOf, refsDueForClearing } from "../repos/applicationReview";
 import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/applicantOnboarding";
 import { stagesOf } from "../lib/applicantOnboarding";
+import { waitsOnOf } from "../../shared/gateBoard";
 import { byStageThenDate, inFirstWeek, TRACK_WORDS } from "../../shared/applicantOnboarding";
 import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { LETTERS_TICK_VARIABLE, lettersTickWords, lettersYesFrom } from "../../shared/proposalLettersYes";
@@ -170,7 +173,7 @@ import { ATTACHMENT_WORDS, PROPOSAL_FILES_MAX, PROPOSAL_FILE_MAX_BYTES } from ".
 import { VOICE_CLIPS_CEILING, VOICE_CLIPS_DEFAULT, VOICE_NOTES_MAX, VOICE_NOTE_ID, VOICE_NOTE_MAX_BYTES, VOICE_NOTE_TYPES, VOICE_WORDS, applicationClipLimits, parseSentVoice, servedClips, voiceNoteHref } from "../../shared/voiceNotes";
 import { registerVoiceDraft } from "./openProposalVoiceDraft";
 import { registerVoiceTranscribe, type VoiceTranscribeDeps } from "./openProposalVoiceTranscribe";
-import { startWaitingRun, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
+import { englishStored, startWaitingRun, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
 import { providersNow, readTranscriptionChoice, transcriptionSettings, writeSelfHosted, writeTranscriptionChoice } from "../lib/voiceTranscription";
 import { SELF_HOSTED_WORDS, TRANSCRIPTION_CHOICES, transcriptionChoiceOf } from "../../shared/voiceTranscribe";
 import { countInWindow, limitState } from "../repos/rateHits";
@@ -188,6 +191,8 @@ type Deps = Pick<
   postEmail?: (email: OutgoingEmail) => Promise<PostResult>;
   /** The neutral AI note's one model call (server/lib/applicantNote.ts). Absent: the village's own key. A suite hands in a fake. */
   noteAsk?: (system: string, message: string) => Promise<string | null>;
+  /** Whether the village's own AI key is set, for the factual note (tests); absent, the village's key is read. */
+  noteKeyReady?: () => boolean;
   /** The governance module's lifecycle; the roles are its own. */
   governanceLifecycle?: () => string;
   /** The read-side gate (server/index.ts), so Compare can open its quest part alone to a holder of `quest.approve`. */
@@ -993,7 +998,9 @@ export function register(app: Express, deps: Deps): void {
    *  - a key the request does not carry keeps its kept answer, so a partial edit never empties the rest.
    *  - the roles it was sent for, the goals its card named and the ways to know us it ticked are still known, and its
    *    card's dates are read against the day it was sent, so an answer nobody touched is never refused for time passing.
-   *  - a role keeps the early mark it was sent with.
+   *  - a role keeps the early mark it was sent with. A role added now (lane C3) is checked as on a first send: offered
+   *    now, marked early if it is coming soon, and refused when another application from the same address waits for it.
+   *    A card the edit does not send loses the parts that named a role no longer applied for.
    *  - files are kept by id (`keepFiles`; absent, all are kept) and new ones come as parts sent ahead. The voice note is
    *    kept (`keepVoice`, or nothing about it sent), replaced by new recordings, or taken off.
    *  - the public form's door, its term and its caps are not asked again.
@@ -1047,11 +1054,14 @@ export function register(app: Express, deps: Deps): void {
     keepIfNotSent(["pieceSuggestions"], ["pieceSuggestions"]);
     keepIfNotSent(["payAsk"], ["payAsk"]);
     keepIfNotSent(["rampUp"], ["rampUp"]);
-    // Their social links stay unless the edit sends new ones. Their photo and what they declined are not answers (the
-    // photo comes as a part, added later on their status page), and an edit writes only the answers that changed.
+    // Their social links stay unless the edit sends new ones. What they declined is not an answer, and an edit writes
+    // only the answers that changed; the photo is settled with the parts below.
     keepIfNotSent(["socials"], ["socials"]);
     // The goals' words as the village wrote them, as a sent card keeps them.
     if (sent("card") && next.card) next.card = { ...next.card, serves: next.card.serves.map((x) => ({ ...x, goal: goals.get(x.goalId) ?? "" })) };
+    // What today's form never asks stays as it was: a card none of whose shown answers changed is the card it was, and
+    // a changed one carries the parts the form does not show (shared/editKeepsUnshown.ts).
+    if (sent("card") && next.card) next.card = keepCardUnshown(was.card, next.card, new Set(next.roles.map((r) => r.roleId)));
     // The same consent is the same consent: its date stays the day it was given.
     const consentWas = was.backgroundCheck?.consent;
     if (next.backgroundCheck?.consent && consentWas && next.backgroundCheck.consent.version === consentWas.version) next.backgroundCheck = { ...next.backgroundCheck, consent: consentWas };
@@ -1065,20 +1075,42 @@ export function register(app: Express, deps: Deps): void {
       const old = keptRoles.get(r.roleId);
       const { early: _early, paySplit: judgedSplit, ...rest } = r;
       const split = several ? (sentRoles[i] && typeof sentRoles[i] === "object" && "paySplit" in sentRoles[i] ? judgedSplit : old?.paySplit) : undefined;
-      return { ...rest, ...(split ? { paySplit: split } : {}), ...(old?.early ? { early: true as const } : {}) };
+      const early = old ? old.early : _early;
+      return { ...rest, ...(split ? { paySplit: split } : {}), ...(early ? { early: true as const } : {}) };
     });
+    // ROLES ADDED (lane C3): never one another application from this address already waits for.
+    const added = next.roles.map((r) => r.roleId).filter((id) => !keptIds.has(id));
+    if (added.length) {
+      const other = await store.waitingFromAddress(getPool(), emailKeyOf(stored.email ?? ""), added);
+      if (other && other.id !== stored.id) return { ok: false, status: 409, error: "role_waiting", message: EDIT_REFUSALS.role_waiting };
+    }
+    // A card names only the roles applied for now: what it said for a role taken off goes with the role. This holds for
+    // a kept card and for a sent one stored as it was because nothing the form shows changed (shared/editKeepsUnshown.ts).
+    const nowIds = new Set(next.roles.map((r) => r.roleId));
+    if (next.card && next.card.roles.some((r) => !nowIds.has(r.roleId))) {
+      next.card = { ...next.card, roles: next.card.roles.filter((r) => nowIds.has(r.roleId)), serves: next.card.serves.filter((x) => !x.roleId || nowIds.has(x.roleId)) };
+    }
+    // Each role's note, which today's form sends empty: kept as it was for each role still applied for. A role added
+    // has no note to keep, and a role taken off goes with its note (shared/editKeepsUnshown.ts).
+    next.roles = keepRoleNotes(was.roles, next.roles);
     const split = sent("paySplit") ? terms.value.paySplit.paySplit : was.paySplit;
     if (split) next.paySplit = split as OpenProposalBody["paySplit"];
     else delete next.paySplit;
     // Files: the kept ones by id, the new ones from parts sent ahead, every new one checked before any is written.
     const partIds = partIdsOf(raw.parts);
-    const named = partIds.files.length + partIds.voice.length + partIds.clips.length;
-    const staged = named ? await resolveParts(incoming, partIds) : { files: [], voice: [], clips: [] };
-    if (!staged) return fail((res) => refuse(res, 400, "open.somethingAttachedDidNotReach", ATTACHMENT_WORDS.uploadGone, undefined, { field: partIds.files.length ? "files" : "voice" }));
+    const named = partIds.files.length + partIds.voice.length + partIds.clips.length + partIds.photo.length;
+    // Their photo and social links (the lead, 8 Dec 2026: "they can edit EVERYTHING") change only by the applicant
+    // themselves, never through an agent, as on their status page (routes/applicantFaces.ts).
+    if ((partIds.photo.length || raw.removePhoto === true || sent("socials")) && cameThroughAnAgent(req)) return { ok: false, status: 403, error: "faces_by_you", message: EDIT_REFUSALS.faces_by_you };
+    const staged = named ? await resolveParts(incoming, partIds) : { files: [], voice: [], clips: [], photo: [] };
+    if (!staged) return fail((res) => refuse(res, 400, "open.somethingAttachedDidNotReach", ATTACHMENT_WORDS.uploadGone, undefined, { field: partIds.files.length ? "files" : partIds.photo.length ? "photo" : "voice" }));
     const keepIds = new Set(Array.isArray(raw.keepFiles) ? raw.keepFiles.map((x) => String(x)) : (was.files ?? []).map((f) => f.id));
     const keptFiles = (was.files ?? []).filter((f) => keepIds.has(f.id));
     if (keptFiles.length + staged.files.length > PROPOSAL_FILES_MAX) return fail((res) => refuse(res, 400, "proposal.attachUpFiles", ATTACHMENT_WORDS.tooManyFiles, undefined, { field: "files" }));
     const dir = deps.proposalFileDir;
+    if (staged.photo.length && !dir) return fail((res) => res.status(400).json({ error: PHOTO_WORDS.photoUnreadable, field: "photo" }));
+    const photoOk = await checkApplicantPhoto(staged.photo);
+    if (!photoOk.ok) return fail((res) => res.status(photoOk.error === PHOTO_WORDS.photoTooBig ? 413 : 400).json({ error: photoOk.error, field: "photo" }));
     if ((staged.files.length || staged.voice.length || staged.clips.length) && !dir) return fail((res) => refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field: "files" }));
     const checked = await checkProposalFiles(staged.files);
     if (!checked.ok) return fail((res) => refuseWith(res, checked.error === ATTACHMENT_WORDS.fileTooBig ? 413 : 400, checked, { field: "files" }));
@@ -1098,7 +1130,11 @@ export function register(app: Express, deps: Deps): void {
     const written: Array<{ id: string; kind: string }> = [];
     let newFiles: Awaited<ReturnType<typeof writeProposalFiles>> = [];
     let voiceNow = keepVoice ? was.voice : undefined;
+    let pictured: Awaited<ReturnType<typeof writeApplicantPhoto>> = null;
     try {
+      // A photo sent with the edit takes the place of the one before, kept in the same private folder.
+      pictured = staged.photo.length && dir ? await writeApplicantPhoto(dir, stored.id, staged.photo) : null;
+      if (pictured) written.push(pictured);
       newFiles = staged.files.length && dir ? await writeProposalFiles(dir, stored.id, staged.files) : [];
       written.push(...newFiles);
       if (!keepVoice && sentVoice) {
@@ -1118,9 +1154,18 @@ export function register(app: Express, deps: Deps): void {
     else delete next.files;
     if (voiceNow) next.voice = voiceNow;
     else delete next.voice;
-    const dropped = [...(was.files ?? []).filter((f) => !keepIds.has(f.id)), ...(keepVoice ? [] : [...(was.voice?.notes ?? []), ...(was.voice?.clips ?? [])])];
+    // The photo: the one sent now, none when they took it off, else the one they had.
+    const photoNow = pictured ?? (raw.removePhoto === true ? undefined : was.photo);
+    if (photoNow) next.photo = photoNow;
+    else delete next.photo;
+    const photoGone = was.photo && was.photo.id !== photoNow?.id ? [was.photo] : [];
+    const dropped = [...(was.files ?? []).filter((f) => !keepIds.has(f.id)), ...(keepVoice ? [] : [...(was.voice?.notes ?? []), ...(was.voice?.clips ?? [])]), ...photoGone];
     const sentEmail = typeof raw.email === "string" && raw.email.trim() ? raw.email : (stored.email ?? "");
-    return { ok: true, plan: { name: parsed.value.name, body: next, sentEmail, written, dropped } };
+    // The roles by name, for the record of edits: the ones offered now, and any kept role no longer offered.
+    const roleNames: Record<string, string> = {};
+    for (const r of roles) roleNames[r.id] = r.name;
+    if (was.roles.some((r) => !roleNames[r.roleId])) for (const r of await listOrgRoles(getPool())) roleNames[r.id] ??= r.name;
+    return { ok: true, plan: { name: parsed.value.name, body: next, sentEmail, written, dropped, roleNames } };
   }
 
   /**
@@ -1345,7 +1390,9 @@ export function register(app: Express, deps: Deps): void {
         id: p.id,
         // In its first week after adoption (`inFirstWeek` above): shown under Start, never counted as waiting for a decision.
         ...(p.status === "adopted" ? { adopted: true } : {}),
-        stage: stages.get(p.id) ? { key: stages.get(p.id)!.now, label: TRACK_WORDS[stages.get(p.id)!.now], who: stages.get(p.id)!.who, next: stages.get(p.id)!.next } : null,
+        // `primary` and `waits` (the lead, 11 Dec 2026): the board's status line names the next act and colours by who acts
+        // (shared/gateBoard.ts `waitsOnOf`), read from the track's own act, never its words.
+        stage: stages.get(p.id) ? { key: stages.get(p.id)!.now, label: TRACK_WORDS[stages.get(p.id)!.now], who: stages.get(p.id)!.who, next: stages.get(p.id)!.next, primary: stages.get(p.id)!.primary, waits: waitsOnOf(stages.get(p.id)!), ...(stages.get(p.id)!.jumped ? { jumped: true, jumpedFrom: stages.get(p.id)!.jumpedFrom } : {}) } : null,
         name: p.name,
         email: p.email,
         seasonId: p.targetSeasonId,
@@ -1432,6 +1479,25 @@ confirmedAt: p.confirmedAt,
     const out = await writeDownStored(storedDeps(), p, note, who, "admin");
     res.status(out.status).json(out.body);
   });
+  /*
+   * AN ENGLISH VERSION OF A WRITTEN-DOWN RECORDING (the lead, 11 Dec 2026: "need to be able to translate the spanish
+   * voice notes for me to be able to read them"). Exactly the people and the applications the door above serves, in
+   * the same order of checks: only who may write a recording down may ask for its English.
+   */
+  app.post("/api/admin/open-proposals/:id/voice/:noteId/english", async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    const who = await adminHearer(req, res);
+    if (!who) return;
+    const id = String(req.params.id ?? "");
+    const noteId = String(req.params.noteId ?? "");
+    const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;
+    const voice = p && p.status === "confirmed" ? p.body.voice : undefined;
+    const note = VOICE_NOTE_ID.test(noteId) ? [...(voice?.notes ?? []), ...(voice?.clips ?? [])].find((n) => n.id === noteId) : undefined;
+    if (!p || !note) return res.status(404).json({ error: "not_found" });
+    const out = await englishStored(storedDeps(), p, note, who, "admin");
+    res.status(out.status).json(out.body);
+  });
 
   /*
    * WHICH SERVICE WRITES RECORDINGS DOWN (the lead, 17 Nov 2026), Admin,
@@ -1502,14 +1568,19 @@ confirmedAt: p.confirmedAt,
    * a note is for people to read. It reads only what server/lib/applicantNote.ts lets it read; never a vote.
    *
    * It answers this application's note and the same facts for everyone proposing for that role, in the order they
-   * arrived. A note is written again when what it reads has changed (its version), at most ten in one ask, each through
-   * the village's own key; one not written yet stands in the table as not written.
+   * arrived. A note is written ONLY for the application a person opened (the lead, 14 Dec 2026, Technical Operations'
+   * note 107): opening one card never sends another applicant's words anywhere. Every other row reads the note already
+   * kept for it, at the version its words have now, and stands as "not written yet" until someone opens that applicant.
+   *
+   * THE VILLAGE'S OWN KEY ONLY (the lead, 14 Dec 2026, note 106): never the platform's key (`PLATFORM_ASSISTANT_KEY`)
+   * and never a member's. With no village key set, no note is written and the answer says the note is not available.
    */
-  const NOTE_WRITES_PER_ASK = 10;
+  const villageNoteKey = (): string | null => villageOnlyKey(resolveKey(process.env));
+  const noteKeyReady = (): boolean => (deps.noteKeyReady ? deps.noteKeyReady() : !!villageNoteKey());
   const noteAsk = deps.noteAsk ?? (async (system: string, message: string): Promise<string | null> => {
-    const key = resolveKey(process.env);
+    const key = villageNoteKey();
     if (!key) return null;
-    const req = anthropicProvider.request({ key: key.key, model: DEFAULT_ASSISTANT_MODEL, maxTokens: 1200, system, messages: [{ role: "user", content: message }] });
+    const req = anthropicProvider.request({ key, model: DEFAULT_ASSISTANT_MODEL, maxTokens: 1200, system, messages: [{ role: "user", content: message }] });
     // Through the pinned, range-checked dialer like every outbound call, so it carries a correlation id and lands in the
     // call record. It throws on a refusal or any answer outside 2xx, which is no note.
     try {
@@ -1551,15 +1622,14 @@ confirmedAt: p.confirmedAt,
     // Everyone proposing for this role now, this application among them.
     const all = [...(await store.listOpenProposals(pool, ["confirmed"])), ...(p.status === "adopted" ? [p] : [])].filter((x) => x.body.roles.some((r) => r.roleId === roleId));
     if (!all.some((x) => x.id === p.id)) all.push(p);
-    let writes = 0;
+    const available = noteKeyReady();
     const rows: Array<{ ref: string; name: string; arrivedAt: string | null; kept: KeptNote | null }> = [];
-    // This application first, so its own note is written even when the rest wait.
     for (const x of [p, ...all.filter((y) => y.id !== p.id)]) {
       const applicant = noteApplicantOf({ name: x.name, why: x.body.why, aim: x.body.aim, roles: x.body.roles, confirmedAt: x.confirmedAt ? new Date(x.confirmedAt).toISOString() : null }, roleId);
       const version = noteVersion(applicant, card);
       let kept = x.body.aiNotes?.[roleId] ?? null;
-      if ((!kept || kept.version !== version) && writes < NOTE_WRITES_PER_ASK) {
-        writes += 1;
+      // Written for the opened application alone, and only through the village's own key.
+      if (x.id === p.id && available && (!kept || kept.version !== version)) {
         const out = await writeApplicantNote(applicant, card, noteAsk);
         if (out.ok) {
           kept = { note: out.note, version: out.version, at: now().toISOString() };
@@ -1576,6 +1646,8 @@ confirmedAt: p.confirmedAt,
       notRead: NOT_READ,
       role: { id: roleId, name: role.name },
       note: mine.kept,
+      // False when the village has no AI key of its own: nothing was written, and the card says the note is not available.
+      available,
       table: inArrivalOrder(rows).map((r) => ({ ref: r.ref, name: r.name, arrivedAt: r.arrivedAt, facts: r.kept?.note.facts ?? null })),
     });
   });
@@ -1675,7 +1747,7 @@ confirmedAt: p.confirmedAt,
   // People's votes and comments on the Gate's cards (Rye, 29 Nov 2026): the desk's readers, and nobody on their own application.
   // The applicant adds their social links, then a headshot, later, or declines (the lead, 8 Dec 2026; routes/applicantFaces.ts).
   registerApplicantFaces(app, { decide, authedUser: deps.authedUser, overLimit: deps.overLimit, clientIp: deps.clientIp, proposalFileDir: deps.proposalFileDir, now });
-  registerGateCards(app, { getPool, authedUser: deps.authedUser, guardCapability: deps.guardCapability, liveHoldersOf: deps.liveHoldersOf, overLimit: deps.overLimit, now, isApplicant: (ref, userId) => isApplicant(decide, ref, userId), nameOf: async (id) => ((await deps.members.byId(id)) as { name?: string } | null)?.name ?? null });
+  registerGateCards(app, { getPool, authedUser: deps.authedUser, guardCapability: deps.guardCapability, liveHoldersOf: deps.liveHoldersOf, overLimit: deps.overLimit, now, isApplicant: (ref, userId) => isApplicant(decide, ref, userId), nameOf: async (id) => ((await deps.members.byId(id)) as { name?: string } | null)?.name ?? null, roleFacts: async () => (await offered()).map((r) => ({ id: r.id, name: r.name, circle: r.circle, ...(r.futureVenture === true ? { futureVenture: true } : {}) })) });
   // An agent proposed by its keeper (0374): the member door's agent side, the same proposal and the same decision.
   registerAgentProposals(app, deps, { target: async () => target((await settings()).term), offered, decide, now });
   /*

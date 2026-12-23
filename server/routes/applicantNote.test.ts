@@ -53,7 +53,7 @@ describe.skipIf(!configured)("the neutral AI note, on a real schema", () => {
   let base = "";
   let gate = "";
   let dir = "";
-  const state = { sent: [] as OutgoingEmail[], answer: { status: "sent", messageId: "m-1" } as PostResult, admin: false, free: null as number | null, user: null as { id: string; role: string } | null, on: false, asked: [] as Array<{ system: string; message: string }>, reply: GOOD };
+  const state = { sent: [] as OutgoingEmail[], answer: { status: "sent", messageId: "m-1" } as PostResult, admin: false, free: null as number | null, user: null as { id: string; role: string } | null, on: false, asked: [] as Array<{ system: string; message: string }>, reply: GOOD, keyReady: true };
   const q = (sql: string, args: unknown[] = []) => pool.query<any[]>(sql, args).then(([rows]) => rows); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
 
   beforeAll(async () => {
@@ -96,6 +96,7 @@ describe.skipIf(!configured)("the neutral AI note, on a real schema", () => {
       recordStageEvent: async () => undefined,
       proposalFileDir: dir,
       boolVar: (k: string) => (k === "gate.ai_note" ? state.on : false),
+      noteKeyReady: () => state.keyReady,
       noteAsk: async (system: string, message: string) => {
         state.asked.push({ system, message });
         return JSON.stringify(state.reply);
@@ -126,6 +127,7 @@ describe.skipIf(!configured)("the neutral AI note, on a real schema", () => {
     state.on = false;
     state.asked = [];
     state.reply = GOOD;
+    state.keyReady = true;
   });
 
   let n = 0;
@@ -172,6 +174,48 @@ describe.skipIf(!configured)("the neutral AI note, on a real schema", () => {
     // The table: arrival order, never sorted any other way, the asked-for application among them.
     expect(r.body.table.map((x: any) => x.ref)).toEqual([early, mid, late]);
     expect(r.body.table.map((x: any) => x.name)).toEqual(["Bo", "Ana", "Cy"]);
+  });
+
+  it("writes a note for the opened applicant alone; the others stand as not written until someone opens them (the lead, note 107)", async () => {
+    await q("UPDATE open_role_proposals SET status = 'withdrawn' WHERE status = 'confirmed'");
+    const a = await applies("Gil First", 5);
+    const b = await applies("Hal Second", 3);
+    const c = await applies("Ivy Third", 1);
+    state.on = true;
+    asReviewer();
+    const r = await get(`/api/admin/open-proposals/${b}/ai-note?role=${gate}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.available).toBe(true);
+    // One call, carrying only the opened applicant's words.
+    expect(state.asked).toHaveLength(1);
+    expect(state.asked[0].message).toContain("Hal");
+    for (const other of ["Gil", "Ivy"]) expect(state.asked[0].message).not.toContain(other);
+    const facts = new Map((r.body.table as any[]).map((x) => [x.ref, x.facts]));
+    expect(facts.get(b)).not.toBeNull();
+    expect(facts.get(a)).toBeNull();
+    expect(facts.get(c)).toBeNull();
+    expect((await readOpenProposal(pool, a))?.body.aiNotes).toBeUndefined();
+    // Opening another writes that one alone; the first one's row now reads the stored note, with no new call for it.
+    const r2 = await get(`/api/admin/open-proposals/${c}/ai-note?role=${gate}`);
+    expect(state.asked).toHaveLength(2);
+    expect(state.asked[1].message).toContain("Ivy");
+    const facts2 = new Map((r2.body.table as any[]).map((x) => [x.ref, x.facts]));
+    expect(facts2.get(b)).not.toBeNull();
+    expect(facts2.get(c)).not.toBeNull();
+    expect(facts2.get(a)).toBeNull();
+  });
+
+  it("only the village's own key: with none set, no call, no note, and the answer says it is not available (the lead, note 106)", async () => {
+    const id = await applies("Jo Test", 2);
+    state.on = true;
+    state.keyReady = false;
+    asReviewer();
+    const r = await get(`/api/admin/open-proposals/${id}/ai-note?role=${gate}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.available).toBe(false);
+    expect(r.body.note).toBeNull();
+    expect(state.asked).toEqual([]);
+    expect((await readOpenProposal(pool, id))?.body.aiNotes).toBeUndefined();
   });
 
   it("sends the model the role card and the application's own words, and nothing of the person besides", async () => {

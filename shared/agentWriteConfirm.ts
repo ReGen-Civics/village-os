@@ -27,7 +27,11 @@ export const LEAD_APPROVED_NEEDS_PRESS = true;
 export const YES_GOOD_FOR_MS = 60 * 60 * 1000;
 
 /** What kind of write waits for the press. */
-export const CONFIRM_KINDS = ["full_access", "lead_approved", "accept_proposals", "batch"] as const;
+/**
+ * `move_on` (the lead, 15 Dec 2026; shared/moveOnAsk.ts): an application moved on to a later step. Its Yes is pressed on
+ * its own card and runs the move from the person's own session; the agent never makes it, and the plain Yes refuses it.
+ */
+export const CONFIRM_KINDS = ["full_access", "lead_approved", "accept_proposals", "batch", "move_on"] as const;
 
 /**
  * ONE YES FOR A BATCH (the lead, 8 Dec 2026: "Go with your suggestions", Option A). The connector's `admin_batch`
@@ -75,6 +79,8 @@ export interface AgentConfirmation {
     power?: { group: string; adds: string[]; removes: string[]; person: string | null; action: "add" | "remove" | null; sentence: string };
     /** Every write this yes covers, in the order it is made, with exactly what it sends (8 Dec 2026). */
     writes?: ConfirmWrite[];
+    /** One application moved on (shared/moveOnAsk.ts): its first name, the steps, and everything the move does in words. */
+    move?: { ref: string; first: string | null; from: string; to: "references" | "final_interview"; says: string };
   } | null;
   /** What the agent says was approved: its statement, never a fact. */
   agentSays: { by: string; note: string } | null;

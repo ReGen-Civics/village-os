@@ -43,6 +43,253 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.1 (2026-12-17)
+
+### What changed for your village
+
+- **The Tower opens to the people who run the village's mail.** A member who holds `comms.manage` through a seat or a power group, and is not an admin, now finds the Tower lit on the garden map, with its door to the desk. They reach the desk, This week, Automatic and Record, which already answered to that power.
+- **Connection stays an admin's place.** The mail provider's key, the sending domain and the delivery reports' setup are out of a non-admin's row, and an old link to Connection draws the desk instead.
+- Admins see the Tower exactly as before.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.6.0 (2026-12-16)
+
+### What changed for your village
+
+- **Crowdpooling for a village's own co-founders.** A village can run its own crowdpool. It lists its lots, each with a minimum value, and people offer to join as co-founders. Every offer carries a role, and the person can add cash, equipment, land, materials, connections or know-how. Cash alone is pointed to the investor route.
+  - The stewards shortlist offers, then accept them all together once the village's value and cash floors are met.
+  - Each person confirms with the co-founder agreement in front of them.
+  - Deliveries then run over the years. A role counts each moon at its pay. Things count when a steward confirms them. Cash counts when it arrives and a second key holder signs it off.
+- **The Store's Crowdpool room** runs it all: settings, lots, offers, the shortlist, confirmations, deliveries, the cash still needed and the chase lists. A cash key holder who is not a steward sees only "Waiting for your second key".
+- **Choose your lot.** On the campaign page, each lot category opens the offer builder with that category chosen.
+- **A TEST mode.** A campaign marked TEST:
+  - shows a large TEST banner across its pages;
+  - sends letters that start "TEST:";
+  - never issues units, equity or Voice;
+  - is never shared to the hub;
+  - can be removed whole by an admin when the test is done.
+- **Sharing a campaign on ReGen Civics** is a switch on each campaign, off unless a steward turns it on.
+
+### What you must do
+
+Nothing. Crowdpooling stays quiet until a steward sets up a campaign and opens it. Opening one needs its settings complete, its lots confirmed, its approvals recorded and a co-founder agreement written. Members see nothing new before that. Nothing issues units, equity or Voice until the village sets its valuation in the room's settings.
+
+### Does it touch your data
+
+Yes, by adding. Migrations 0470 to 0472 add the money-in, crowdpool campaign and role-tag tables and some empty columns, and change or remove nothing that exists. Going back one release is safe: the earlier version ignores the new tables.
+
+---
+
+## 1.5.1 (2026-12-16)
+
+### What changed for your village
+
+- **A member's own agent can move named applications on.** Through the connector, a person who could press the move themselves names the applications (up to ten at a time) and the step, References and proposal or Final conversation. The first call changes nothing and shows each move and each letter that will go, and says a letter cannot be taken back. By default the agent then files one waiting ask per application, which the person answers with Yes in the app. Only when the person has given express permission in their chat does the agent make the move on their quoted words. Each move done this way is stamped on the application's timeline with the agent, the person and the words quoted, and kept in the audit.
+- **A member's own agent can add notes and transcripts to a conversation.** It lists the conversations on an application the person may read, then adds either written notes (marked as drafted by the person's agent, with any read of fit marked as the agent's own for people to judge) or a private transcript file of up to an hour's talk. Only the conversation's own readers may add one, each needs the person's quoted approval, and the applicant never sees them.
+- **Everything else on applications stays a person's act in the app.** Through the connector, only these two writes are open, and only with the person's approval quoted. These tools also stay closed until the village's AI approval for applicant data is on.
+
+### What you must do
+
+Nothing. A member who wants their agent to use these makes a token with the new scopes in the Macaw Nest.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; moves and notes already made stay in the record.
+
+---
+
+## 1.5.0 (2026-12-15)
+
+### What changed for your village
+
+- **Your next step comes first.** Each card on the Gate board, the top of the Next act panel and the application's own page open with the act waiting on you: write up a conversation, shortlist, ask for references, follow up, move to the final conversation, send to the anchor circle, or decide. It reads the same rules the buttons use, so it never offers what a button would refuse.
+- **My next steps.** A new view lists every open application with an act waiting on you, each linking to where it is done. It opens from the "My next steps" link under the board's count line. Looking at it marks nothing read. The board stays the Gate's one page.
+- **Move an application on to a later step.** The people who answer the shortlist can move an application to References and proposal or to the Final conversation, from the card's Move to menu, by dragging it to a later column, or from the panel that explains a refused move. Conversations it jumps over are marked done offline with no scorecard, and notes already written stay. A missing shortlist answer is recorded as yes. The step's own letter goes with its booking link. Every move asks for one confirm and gives ten seconds to undo; after that the letter has gone and the move stays. The applicant's timeline and the card's story record who moved it.
+- **On the review-first track, the Shortlist buttons show beside the write-up,** without waiting for the scorecard.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; moves already made stay in the record.
+
+---
+
+## 1.4.99 (2026-12-15)
+
+### What changed for your village
+
+- **An applicant can change their photo and social links on a sent application,** on the same edit form as every other answer. The form opens on what they sent: their links filled in and their photo shown as kept, with a choice to put another in its place or take it off. Taking it off can be undone before saving.
+- **A replaced or removed photo is deleted.** The new one is checked by its bytes and kept in the application's own private folder, read only by the people deciding, as the first one was. The record of edits says the photo changed and never which photo it was.
+- **Through an agent, links and photo stay out of reach:** the applicant's answers carry neither, and an edit that touches either is refused in words.
+- **The applicant's own record of edits says "you":** "Your photo", "What you bring to each role", "Why you, before:". The reviewers' view keeps "Their ...". Spanish uses usted ("Su foto", "Por qué usted").
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; photos and links already changed stay changed.
+
+---
+
+## 1.4.98 (2026-12-14)
+
+### What changed for your village
+
+- **An applicant can change the roles they applied for after sending,** on the same edit form: add a role, take one off, or put another in place of the first. A new role must be open for applications, as on a first send. Changing roles is refused while a counter-offer is open, when another application from the same address already waits for that role, and above the limit of roles per application.
+- **The review follows the change.** Conversations not yet booked follow the new roles; ones already booked, held or scored stay on the record and are never asked for again. Where the circle was asked when the application was confirmed, a removed role's circle stops being asked and the new role's circle is asked. Access to the applicant's files follows the same asks. The application's closing day stays as it was when first confirmed.
+- **Notices in the app only:** the holders of a newly named role hear that an application now names their role, and holders of a removed role with a booked conversation or an open ask hear that it no longer does. The applicant gets no letter; the change is in their record of edits, under "The roles applied for".
+- **A role that stays keeps its note and card** when the roles change, and a removed role's card entries go with it.
+- **An older application with no time zone keeps it blank when edited,** so a save that changes nothing records nothing.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; role changes already saved stay in the record of edits.
+
+---
+
+## 1.4.97 (2026-12-14)
+
+### What changed for your village
+
+- **Changing a sent application keeps every answer the form does not show.** A save used to empty answers that today's form no longer asks for, on applications sent through an older form: each role's note, the love-letter tick, the card's hours, the terms' note, each role's and goal's moves and dates, and every role after the first. Those answers now stay exactly as they were unless the applicant changes them, and a save that changes nothing records nothing. Earlier values that were emptied are still in each application's record of edits.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.96 (2026-12-14)
+
+### What changed for your village
+
+- **Nobody votes or comments on their own application, however the application is named.** The Gate's refusal now checks every form an application's reference can take.
+- **The erasure promise can name how long backups keep an earlier copy.** A village that knows its backup period sets it once (`BACKUP_COPY_DAYS` in `shared/backupRetention.ts`), and the line appears beside "Erase my details" on an applicant's page and "Delete my account" in a member's settings. Until it is set, nothing on any page changes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.95 (2026-12-14)
+
+### What changed for your village
+
+- **An applicant follows every offer and counter-offer from their profile.** "Offers and replies" opens from their next-step card and from each confirmed application on the visitor page. Newest first, it shows what they proposed, each offer the village made (with what each setting said before it), and each reply they gave. Above the list it says what waits on whom: on them (with a link to answer), on the village, agreed, or decided. No decider's name appears, and amounts reach only the applicant's own doors.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. It reads what the application already holds.
+
+---
+
+## 1.4.94 (2026-12-14)
+
+### What changed for your village
+
+- **On a phone, an applicant's card comes before the profile's plate,** so their application is the first thing they see. On a wide screen it stays beside the plate.
+- **The factual note on an applicant uses only the village's own AI key.** It never falls back to the platform's key or a member's. With no village key set, no note is written and the card says it is not available.
+- **A factual note is written only for the applicant someone opens.** Opening one card no longer writes notes for others; the comparison reads the notes already written and shows "not written yet" for the rest. `gate.ai_note` still ships off.
+- **A correction to 1.4.81's entry:** 1.4.81 also carried the credits that expire each month, switched off (migration 0465), described under Unreleased above.
+
+### What you must do
+
+Nothing. If you turn on `gate.ai_note`, set your village's own AI key first.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.93 (2026-12-14)
+
+### What changed for your village
+
+- **A newly adopted applicant who is not a member yet opens their profile cleanly.** Their profile, menu and welcome pages no longer ask for members-only things (companions, consent, tensions, what waits on them, the beyond-the-role prompts), so nothing fails and the console stays clear. Nothing is opened up on the server.
+- **The adoption letter names the welcoming role in the newcomer's language,** in its start line and its buddy line.
+- **The ledger can no longer freeze the database under a burst of identical transfers.** A rare case where many identical pairs posted at once could hold every connection waiting for another; each one now finishes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.92 (2026-12-12)
+
+### What changed for your village
+
+- **Scarlet, the admin guide, can read your team's comments on applications and prepare the follow-ups for your press.** With the guide's dock on, she reads the card notes, written conversation notes, reference follow-up notes and the conversation guide's notes on applications the person asking may open, and lists what was promised and who owns it. She can prepare an invitation, a not-invited or declined letter, a shortlist, a request for references, a letter to the applicant in their language, or a note on the card. Nothing happens until that person presses Approve, and each card can be edited or skipped first. A decision she prepares must come from the person's own words or quote a member's comment. She never sees recordings, transcripts, files, scores, votes or pay, and the applicant's story records that the act was approved with her help (Rye, 11 Dec 2026).
+- **A test that never finished is fixed:** the scan that lists which routes move value no longer grows without end.
+
+### What you must do
+
+Nothing. With the guide's dock off, nothing changes.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.91 (2026-12-11)
+
+### What changed for your village
+
+- **The applicant board is easier to run.** Each card shows where the applicant is in the timeline. A decided proposal gets an Accepted, Declined or Withdrawn stamp once its letter is sent and moves to a Decided section, where cards can be removed (archived, and reversible) one at a time or several at once. A card can be moved to any later step, with the skipped steps recorded as done offline and nothing sent, by its Move to menu or by dragging it to a column. The column cards are compact.
+- **Applicant answers in Spanish can be read in English.** A recording's words go into English on the village's own speech server; typed answers, About you included, are translated by the reader's own browser on their device, and nothing is sent or saved.
+- **The person inviting an applicant chooses the order of the conversations** for that applicant; the letter, the status page and the booking link follow it.
+- **The not-invited and declined letters are kinder,** with three ways to stay connected: a gathering and events, the next season's roles, and the ventures. Two new settings name the gathering and where the letters point for events. The letter can be sent in English or Spanish, and the note to the applicant may be up to 2000 characters.
+- **Previous and Next on each proposal,** and a way back to all the proposals for the role.
+- **Each role card on the roles page has a Copy link,** and the address bar shows the role's own address while its card is open.
+- **A link an applicant pasted with an encoded line break at its end now opens.**
+
+### What you must do
+
+Nothing. Set the two new letter settings if you want the letters to name your gathering or your events page.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.90 (2026-12-10)
 
 ### What changed for your village

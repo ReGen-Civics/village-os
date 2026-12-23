@@ -21,6 +21,10 @@ export const APPLICATION_NOTICE_KEYS = {
   "application.referenceNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
   "application.referencesAsked": { type: "application_references_asked", values: { roles: "commaList" } },
   "application.referencesIn": { type: "application_references_in", values: { roles: "commaList" } },
+  "application.rolesAdded": { type: "application_roles_changed", values: { applicant: "text", roles: "commaList" } },
+  "application.rolesAddedAnon": { type: "application_roles_changed", values: { roles: "commaList" } },
+  "application.rolesRemoved": { type: "application_roles_changed", values: { applicant: "text", roles: "commaList" } },
+  "application.rolesRemovedAnon": { type: "application_roles_changed", values: { roles: "commaList" } },
   "application.reviewDue": { type: "application_first_reply_due", values: { roles: "commaList" } },
   "application.reviewReminder": { type: "application_first_reply_due", values: { roles: "commaList" } },
   "application.turnWaiting": { type: "application_interview_turn", values: { applicant: "text", minutes: "count" } },
@@ -77,5 +81,21 @@ export const APPLICATION_NOTICE_MESSAGES = {
   "application.turnWaitingAnon": {
     title: { message: "An applicant is waiting to talk with you for {minutes} minutes", context: "notice application, title" },
     body: { message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
+  },
+  "application.rolesAdded": {
+    title: { message: "{applicant} now applies for {roles}", context: "notice application, title" },
+    body: { message: "They changed the roles on their application. Its conversations and the circle's asks now follow the roles it names.", context: "notice application, body" },
+  },
+  "application.rolesAddedAnon": {
+    title: { message: "An applicant now applies for {roles}", context: "notice application, title" },
+    body: { message: "They changed the roles on their application. Its conversations and the circle's asks now follow the roles it names.", context: "notice application, body" },
+  },
+  "application.rolesRemoved": {
+    title: { message: "{applicant} no longer applies for {roles}", context: "notice application, title" },
+    body: { message: "They changed the roles on their application. A conversation already booked or held stays on the record; an open ask for your circle is closed.", context: "notice application, body" },
+  },
+  "application.rolesRemovedAnon": {
+    title: { message: "An applicant no longer applies for {roles}", context: "notice application, title" },
+    body: { message: "They changed the roles on their application. A conversation already booked or held stays on the record; an open ask for your circle is closed.", context: "notice application, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof APPLICATION_NOTICE_KEYS, NoticeKeyMessages>>;

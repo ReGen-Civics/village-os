@@ -21,7 +21,7 @@ import { heldSplitsOf, type HeldSplit } from "../../shared/proposalCompare";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { openBodyOf, OPEN_PROPOSAL_STATUSES, type OpenProposalBody, type OpenProposalStatus } from "../../shared/openProposals";
 import { OPEN_INVITE_PREFIX, type OpenDecision } from "../../shared/openProposalDecide";
-import type { WrittenWords } from "../../shared/voiceNotes";
+import type { EnglishWords, WrittenWords } from "../../shared/voiceNotes";
 import { deleteReferencesOf } from "./applicantOnboarding";
 
 type Db = Pool | PoolConnection;
@@ -696,6 +696,41 @@ export async function setVoiceWritten(pool: Pool, id: string, noteId: string, wo
     );
     await conn.commit();
     return Number(result.affectedRows ?? 0) === 1;
+  } catch (e) {
+    await conn.rollback().catch(() => undefined);
+    throw e;
+  } finally {
+    conn.release();
+  }
+}
+
+/**
+ * Keep an English version beside one recording's written words (shared/voiceNotes.ts `english`), only while those are
+ * still the words written down at `writtenAt`: "gone" when the proposal, its voice or the recording is not there,
+ * "moved" when the words were written down again or taken away meanwhile.
+ */
+export async function setVoiceEnglish(pool: Pool, id: string, noteId: string, writtenAt: string, english: EnglishWords): Promise<"kept" | "gone" | "moved"> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const p = await readOpenProposal(conn, id, true);
+    const voice = p?.body.voice;
+    if (!voice || ![...voice.notes, ...(voice.clips ?? [])].some((n) => n.id === noteId)) {
+      await conn.rollback();
+      return "gone";
+    }
+    const now = voice.written?.[noteId];
+    if (!now || now.at !== writtenAt) {
+      await conn.rollback();
+      return "moved";
+    }
+    const written = { ...(voice.written ?? {}), [noteId]: { ...now, english } };
+    const [result] = await conn.query<ResultSetHeader>(
+      "UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.voice.written', JSON_EXTRACT(?, '$')) WHERE id = ? AND JSON_EXTRACT(body_json, '$.voice') IS NOT NULL",
+      [JSON.stringify(written), id],
+    );
+    await conn.commit();
+    return Number(result.affectedRows ?? 0) === 1 ? "kept" : "gone";
   } catch (e) {
     await conn.rollback().catch(() => undefined);
     throw e;

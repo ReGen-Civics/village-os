@@ -59,6 +59,20 @@ describe("the record of edits", () => {
     expect(labels[1]).toMatch(/9:05\sAM UTC/);
   });
 
+  it("says \"you\" to the applicant reading their own record, and keeps the third person for the people reviewing it", () => {
+    const mine: ProposalEdit[] = [{ at: "2026-12-14T10:00:00.000Z", keys: ["roles", "card", "photo", "files"], before: { roles: [{ note: "Two mornings a week." }] } }];
+    wrap(<ProposalEdits edits={mine} own />);
+    const own = document.querySelector("[data-proposal-edit]")?.textContent ?? "";
+    expect(own).toContain("What you bring to each role, Your role card, Your photo, Files");
+    expect(own).toContain("What you bring to each role, before:");
+    expect(own).not.toMatch(/Their |they bring/);
+    cleanup();
+    wrap(<ProposalEdits edits={mine} />);
+    const theirs = document.querySelector("[data-proposal-edit]")?.textContent ?? "";
+    expect(theirs).toContain("What they bring to each role, Their role card, Their photo, Files");
+    expect(theirs).not.toMatch(/Your |you bring/);
+  });
+
   it("draws nothing with no edits", () => {
     wrap(<ProposalEdits edits={[]} />);
     expect(document.querySelector("[data-walk-proposal-edits]")).toBeNull();
