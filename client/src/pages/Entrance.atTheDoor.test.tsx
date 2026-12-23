@@ -96,7 +96,7 @@ describe("a stranger who opened one role's link", () => {
     expect(document.querySelector("[data-opened-role]")).toBeNull();
     cleanup();
     document.head.querySelectorAll(`meta[name="${OPENED_ROLE_META}"]`).forEach((m) => m.remove());
-    stand("/roles/nobody-knows-it", <Entrance next="/roles/nobody-knows-it" siteKey={null} />);
+    stand("/roles/not-a-role", <Entrance next="/roles/not-a-role" siteKey={null} />);
     expect(document.querySelector("[data-opened-role]")).toBeNull();
   });
 });
