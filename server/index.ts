@@ -26336,13 +26336,13 @@ Send an empty drafts array when you are still listening. A role payload is {name
     let html = spliceMeta(shellWithTheme(shell, getBrand), meta);
     // `/` draws the brochure landing page, and its hero photograph, only while the story pages are on (client/src/App.tsx, LandingRoute).
     if (req.path === "/" && brochureConfig().brochurePages) html = spliceHeroPreload(html, config.images.hero, uploadSrcSet(config.images.hero));
-    res.type("html").set("Cache-Control", "no-cache").send(withShellLocale(entrance.shellHint(html, req), req, res)); // and whether the entrance stands in front of it (shared/entrance.ts)
+    res.type("html").set("Cache-Control", "no-cache").send(withShellLocale(html, req, res));
   });
 
-  /** `<html lang dir>` for this visitor (spec i18n R16): the cookie, their browser, the village default. */
+  /** `<html lang dir>` for this visitor (spec i18n R16): the cookie, their browser, the village default. And whether the entrance stands in front (shared/entrance.ts): every sender of the page comes through here, a quest's and a role's own link too. */
   function withShellLocale(html: string, req: express.Request, res: express.Response): string {
     res.vary("Cookie").vary("Accept-Language");
-    return setShellLang(html, shellLocale({ cookie: req.headers.cookie, acceptLanguage: req.headers["accept-language"], villageDefault: String(stringVar("village.default_locale")), offered: villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))) }));
+    return setShellLang(entrance.shellHint(html, req), shellLocale({ cookie: req.headers.cookie, acceptLanguage: req.headers["accept-language"], villageDefault: String(stringVar("village.default_locale")), offered: villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))) }));
   }
 
   // Terminal error handler. Express 5 forwards a rejected handler promise

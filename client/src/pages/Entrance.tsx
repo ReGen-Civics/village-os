@@ -40,7 +40,7 @@ import type { EntranceBackdrop as EntranceBackdropValue } from "@shared/entrance
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, STATEMENT, WORLD } from "@/components/journey/look";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { suggestEmail } from "@shared/emailCheck";
-import { INTERESTS, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
+import { INTERESTS, OPENED_ROLE_META, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
 import { firstDrawDone } from "@/lib/afterFirstView";
 import { useModule } from "@/modules/ModuleProvider";
 import { crowdpoolIsOn, portalDestination } from "@/components/crowdpool/doors";
@@ -53,6 +53,15 @@ declare global {
       remove(id?: string): void;
     };
   }
+}
+
+/**
+ * The role whose own address this visitor opened, by the name the server wrote into the page (server/routes/roleShare.ts),
+ * or "" on every other page. The tag names its address too, so a visitor who moves on from it is not told of it again.
+ */
+export function openedRole(doc: Document = document, at: string = window.location.pathname): string {
+  const tag = doc.querySelector<HTMLMetaElement>(`meta[name="${OPENED_ROLE_META}"]`);
+  return tag?.dataset.at === at ? tag.content.trim() : "";
 }
 
 type MicField = typeof import("@/components/form/MicInput").default;
@@ -287,6 +296,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   };
 
   const siteHost = hostOf(siteUrl);
+  const role = openedRole();
   const reduceMotion = useReducedMotion();
   /** "Come in": down to the glass card, the first field ready to type in. */
   const comeIn = (e: React.MouseEvent) => {
@@ -304,6 +314,11 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
       </span>
       <p className={onVideo ? ON_VIDEO.eyebrow : EYEBROW}>{t({ message: "The portal", context: "portal entrance: eyebrow" })}</p>
       <h1 className={onVideo ? ON_VIDEO.h1 : H1}>{t({ message: `Welcome to ${village}`, context: "portal entrance: heading, with the village's name" })}</h1>
+      {role && (
+        <p className={`${onVideo ? "text-lg text-white" : "text-lg text-foreground"} font-semibold leading-snug`} data-opened-role="">
+          {t({ message: `${role} is just inside.`, context: "portal entrance: the visitor opened the link of one role, naming the role" })}
+        </p>
+      )}
       <p className={onVideo ? ON_VIDEO.lede : LEDE}>
         {t({
           message: 'Just inside are the village\'s roles, its "game" and the work of building it together. We share a lot about who we are and how we co-create, so we\'d like to know a bit about you too!',
@@ -330,17 +345,19 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   const signIn = `/login?next=${encodeURIComponent(next)}`;
 
   return (
-    <Layout headerScrollsOnPhone>
+    <Layout headerScrollsOnPhone atTheDoor>
       <div className={backdrop ? `${WORLD} ${VIDEO_WORLD}` : WORLD}>
         {backdrop && <EntranceBackdrop backdrop={backdrop} />}
         {backdrop && (
           <div className={HERO} data-entrance-hero="">
             <div className="container flex max-w-2xl flex-col gap-4 sm:gap-6">
               {intro(true)}
-              <a href={`#${fieldId("name")}`} onClick={comeIn} className={`${BTN_PRIMARY} self-start text-base`} data-entrance-come-in="">
-                {t({ message: "Come in", context: "portal entrance: the first screen's door down to the form, over the village's video" })}
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </a>
+              <div className="entrance-come-in">
+                <a href={`#${fieldId("name")}`} onClick={comeIn} className={`${BTN_PRIMARY} text-base`} data-entrance-come-in="">
+                  {t({ message: "Come in", context: "portal entrance: the first screen's door down to the form, over the village's video" })}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </a>
+              </div>
             </div>
           </div>
         )}
@@ -526,7 +543,7 @@ export function KeepInTouch({ village, goTo, sentTo = null }: { village: string;
   };
 
   return (
-    <Layout>
+    <Layout atTheDoor>
       <div className={WORLD}>
         <section className="container flex max-w-2xl flex-col gap-8 py-12 sm:py-20" data-entrance-updates="">
           <section className={`${CARD_FEATURED} flex flex-col gap-6`} aria-labelledby={`${ids}-q`}>

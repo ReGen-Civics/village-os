@@ -1,5 +1,5 @@
 /**
- * The six made-up people, each walked once at 390 and once at 1280.
+ * The six made-up people, each walked once at 390 and once at 1280, and a stranger on a small phone.
  *
  *   1. neighbour     A Spanish-speaking neighbour on a phone, sent a link on a
  *                    messaging app. The first link she taps names a role that
@@ -26,6 +26,10 @@
  *                    the circles map's today card.
  *   6. reviewer      The founder on the review page: an agent's batch of three
  *                    proposed changes, one edited in place, accepted together.
+ *   7. stranger      Signed out, in Spanish, at 390 by 664, on a village that
+ *                    keeps an entrance: opens two shared links and must find
+ *                    "Come in" whole (entrance.mjs, which also brings persona
+ *                    1 and 2 in through the entrance when a run keeps it on).
  *
  * Each walk is a list of acts. An act that fails stops that walk, and the
  * summary names it. The words typed are invented and plain.
@@ -35,7 +39,7 @@
  * and the fix is to update the act in the same pull request as the page.
  */
 import { settle } from "./page.mjs";
-import { throughTheEntrance } from "./entrance.mjs";
+import { stranger, throughTheEntrance } from "./entrance.mjs";
 import { PEOPLE } from "./seed.mjs";
 
 const emailFor = (who, vp) => `${who}.${vp}@example.test`;
@@ -907,6 +911,8 @@ export const PERSONAS = [
   { id: "steward", run: steward, locale: "en-GB", member: (seed) => seed.founder },
   { id: "holder", run: holder, locale: "en-GB", member: null },
   { id: "reviewer", run: reviewer, locale: "en-GB", member: (seed) => seed.founder },
+  // Last at its width: it turns the entrance on for itself and leaves the village as it found it.
+  { id: "stranger", run: stranger, locale: "es-CR", member: null, width: "phone" },
 ];
 
 export { PEOPLE };

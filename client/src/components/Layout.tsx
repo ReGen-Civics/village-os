@@ -55,9 +55,15 @@ interface LayoutProps {
    * 26 Nov 2026: "Header is following me on mobile"). A wide screen keeps it sticky.
    */
   headerScrollsOnPhone?: boolean;
+  /**
+   * The portal entrance is the page, whatever address was opened. The next step's strip and the breadcrumb belong to the
+   * page behind it: both lead back to this door, and above it they pushed "Come in" under a small phone's tab bar
+   * (23 Dec 2026, every shared link but `/` and `/roles`). So neither is drawn.
+   */
+  atTheDoor?: boolean;
 }
 
-export default function Layout({ children, headerScrollsOnPhone = false }: LayoutProps) {
+export default function Layout({ children, headerScrollsOnPhone = false, atTheDoor = false }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pathsOpen, setPathsOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -625,13 +631,13 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
       {/* Main Content */}
       {/* R47: the Trail, a member's one next step, on every page. */}
       {/* The site's chrome stays off paper (calendar/print.css): the header and footer here, the path strip too. */}
-      <div className="contents print:hidden"><NextStepTrail /></div>
+      {atTheDoor ? null : <div className="contents print:hidden"><NextStepTrail /></div>}
       {/* The shortcuts button floats over the page's bottom-right corner on a
           phone. The page ends with room for it, so it never sits on the last
           words (go-live pass, M4). Founding pages draw no button (MobileFab). */}
       <main id="main" tabIndex={-1} className="flex-1 min-h-svh max-md:pb-[var(--fab-clear)]">
         {/* Below its menu entry, a page gets the trail back up (nav/Breadcrumbs.tsx); an entry's own page gets none. */}
-        {lit && !lit.exact ? <Breadcrumbs group={lit.group} groupHref={lit.groupHref} folder={litSub ? folderWord(litSub, menu.folders, i18n) : null} item={{ href: lit.item.href, label: withTokenLabel(lit.item).label }} leaf={leaf} onOpen={openMenuAt} /> : null}
+        {lit && !lit.exact && !atTheDoor ? <Breadcrumbs group={lit.group} groupHref={lit.groupHref} folder={litSub ? folderWord(litSub, menu.folders, i18n) : null} item={{ href: lit.item.href, label: withTokenLabel(lit.item).label }} leaf={leaf} onOpen={openMenuAt} /> : null}
         {children}
         <MachineTranslationNote />
       </main>

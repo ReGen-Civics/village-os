@@ -88,7 +88,7 @@ export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = n
   };
 
   return (
-    <Layout>
+    <Layout atTheDoor>
       <div className={backdrop ? `${WORLD} ${VIDEO_WORLD}` : WORLD}>
         {backdrop && <EntranceBackdrop backdrop={backdrop} />}
         <section className={backdrop ? `container mt-[8svh] flex max-w-2xl flex-col gap-8 py-12 sm:py-16 ${GLASS}` : "container flex max-w-2xl flex-col gap-8 py-12 sm:py-20"} data-entrance-code="">

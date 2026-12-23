@@ -575,8 +575,8 @@ export function entranceDoorProblems(m) {
   return out;
 }
 
-/** Read the door, the bars and, after Come in, the focused field, inside the page. `after` measures the field. */
-function measureEntranceDoor(page, after = false) {
+/** Read the door, the bars and, after Come in, the focused field, inside the page. `after` measures the field. The nightly rehearsal reads it too (scripts/rehearsal/entrance.mjs). */
+export function measureEntranceDoor(page, after = false) {
   return page.evaluate((after) => {
     const name = (n) => (n ? `<${n.tagName.toLowerCase()}${n.getAttribute("class") ? ` class="${String(n.getAttribute("class")).slice(0, 60)}"` : ""}>` : "nothing");
     const r = (x) => Math.round(x);

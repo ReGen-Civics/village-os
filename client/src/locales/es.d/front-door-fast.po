@@ -1,0 +1,4 @@
+# needs-native-review: the entrance names the role whose link was opened, 23 Dec 2026
+msgctxt "portal entrance: the visitor opened the link of one role, naming the role"
+msgid "{role} is just inside."
+msgstr "{role} está aquí adentro."
