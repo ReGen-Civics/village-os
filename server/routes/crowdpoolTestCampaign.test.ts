@@ -47,6 +47,9 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
     offersOfCampaign: async () => mem.offers,
     // The holder's confirm link (K46: its answer carries the campaign's mark).
     confirmHolderByToken: async (_p: unknown, link: string) => (link === mem.link ? { offerId: "co-1", ref: "h2" } : null),
+    // K48: the link names its offer first, and the press runs under the campaign's lock and the offer's.
+    offerOfHolderToken: async (_p: unknown, link: string) => (link === mem.link ? { offerId: "co-1", campaignId: "cp-1" } : null),
+    underCampaignLock: async (_p: unknown, _c: string, _o: string | null, fn: (conn: unknown) => Promise<unknown>) => ({ ok: true, value: await fn({}) }),
     offerById: async (_p: unknown, id: string) => (id === "co-1" ? { offer: { id, campaignId: "cp-1" } } : null),
     appendOfferEvent: async () => undefined,
   };

@@ -45,6 +45,8 @@ const conn = {
     if (mem.goneUnderLock === "campaign" && /FROM `crowdpool_campaigns` WHERE `id` = \? LOCK IN SHARE MODE/.test(sql)) return [[], []];
     if (mem.goneUnderLock === "offer" && /FROM `crowdpool_offers` WHERE `id` = \? AND `campaign_id` = \? FOR UPDATE/.test(sql)) return [[], []];
     if (/FOR UPDATE|LOCK IN SHARE MODE/.test(sql)) return [[{ id: args[0] }], []];
+    // K14 and K48: a withdrawal ends the offer's member notices in its own transaction (none here).
+    if (/^UPDATE `crowdpool_notices` SET `state` = 'ended'/.test(sql)) return [{ affectedRows: 0 }, []];
     if (/^UPDATE `crowdpool_offers` SET/.test(sql)) {
       const [to] = args as [string];
       const id = args[args.length - 2] as string;
@@ -1027,6 +1029,10 @@ describe("K47: a person's door finds its campaign or offer gone under its locks,
     { name: "Send", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer({ state: "draft" }, [cash(1, { id: "c1" })]))), go: () => call("POST", `/api/crowdpool/offers/${OFFER_ID}/submit`, "u-wren") },
     { name: "Save", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer({ state: "draft" }))), go: () => call("PUT", `/api/crowdpool/offers/${OFFER_ID}`, "u-wren", body([roleIn])) },
     { name: "an add-on", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer())), go: () => call("POST", `/api/crowdpool/offers/${OFFER_ID}/add-ons`, "u-wren", { part: { id: "c9", kind: "cash", amountMinor: 50000, years: 1 } }) },
+    // K48: the person's other doors, and a steward's, write their event in the same transaction under the same locks.
+    { name: "a withdrawal", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer({ state: "submitted" }))), go: () => call("POST", `/api/crowdpool/offers/${OFFER_ID}/withdraw`, "u-wren") },
+    { name: "the name choice", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer({ state: "submitted" }))), go: () => call("PUT", `/api/crowdpool/offers/${OFFER_ID}/show-name`, "u-wren", { show: false }) },
+    { name: "a steward's value", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer())), go: () => call("POST", AGREE("g1"), "u-steward", { valueMinor: 750000 }) },
   ];
   const lockShape = () => mem.sql.filter((q) => /LOCK IN SHARE MODE$|FOR UPDATE$/.test(q)).map((q) => (/crowdpool_campaigns.*LOCK IN SHARE MODE$/.test(q) ? "campaign S" : /crowdpool_offers.*campaign_id.*FOR UPDATE$/.test(q) ? "offer X" : q));
   const reset = () => {

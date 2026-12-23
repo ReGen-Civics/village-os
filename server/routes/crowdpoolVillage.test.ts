@@ -1459,6 +1459,10 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
         },
         go: (_c, o) => call("POST", `/api/crowdpool/offers/${o}/add-ons`, { ...wren, body: { part: cashIn(50_00, { id: "c9" }) } }),
       },
+      // K48: the person's other doors and a steward's, each with its history event under the same two locks.
+      { name: "withdrawing", prep: (c) => sent(c.slug, wren, bodyOf([roleIn()])), go: (_c, o) => call("POST", `/api/crowdpool/offers/${o}/withdraw`, wren) },
+      { name: "the name choice", prep: (c) => sent(c.slug, wren, bodyOf([roleIn()])), go: (_c, o) => call("PUT", `/api/crowdpool/offers/${o}/show-name`, { ...wren, body: { show: false } }) },
+      { name: "a steward's move", prep: (c) => sent(c.slug, wren, bodyOf([roleIn()])), go: (_c, o) => steward("shortlisted", o!) },
     ];
     for (const level of ["REPEATABLE READ", "READ COMMITTED"]) {
       const levelPool = testPool(db, { connectionLimit: 6 });

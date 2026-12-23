@@ -519,6 +519,17 @@ export async function setHolderConfirmToken(db: Db, offerId: string, ref: string
   return r.affectedRows > 0;
 }
 
+/** K48: the offer and campaign a holder's link names, so its press can take their locks first. Null for an unknown token. */
+export async function offerOfHolderToken(db: Db, token: string): Promise<{ offerId: string; campaignId: string } | null> {
+  if (!token || token.length < 20) return null;
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT h.`offer_id`, o.`campaign_id` FROM `crowdpool_offer_holders` h JOIN `crowdpool_offers` o ON o.`id` = h.`offer_id` WHERE h.`confirm_token_hash` = ? LIMIT 1",
+    [statusTokenHash(token)],
+  );
+  const r = rows[0];
+  return r ? { offerId: String(r.offer_id), campaignId: String(r.campaign_id) } : null;
+}
+
 /** The holder's press on their link: verified, once. Answers which offer and holder, or null for an unknown token. */
 export async function confirmHolderByToken(db: Db, token: string, now: Date = new Date()): Promise<{ offerId: string; ref: string } | null> {
   if (!token || token.length < 20) return null;

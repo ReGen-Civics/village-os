@@ -130,8 +130,12 @@ removed with the rest) or wholly after it. Making an offer, saving an edit, send
 ONE transaction (`underCampaignLock`): the campaign row's shared lock, then the offer row's, both read again once
 granted, then every row the door writes, its history event included. A campaign gone by then answers 404
 `CAMPAIGN_GONE`, an offer gone 404 `OFFER_GONE`, and nothing is written; an offer removed after its write committed
-answers the same 404 when the door reads it back, never a 500. The person's other doors and the stewards' still write
-their history event after the move, in a transaction of their own.
+answers the same 404 when the door reads it back, never a 500. K48 does the same for every other door that writes
+under a campaign: the person's confirm (its event, and each role tag's link and event), withdrawal (which also ends the
+offer's member notices), name choice and holder's link, the acknowledgement and the interest (campaign rows, under the
+campaign's lock alone), and the stewards' move, lot, value, add-on answer, freed place and each offer of accept all. A
+steward's door answers `CAMPAIGN_GONE` / `OFFER_GONE` too (both in `CROWDPOOL_ADMIN_CODES`), and a steward's view
+after a write reads the offer again and answers the same 404 when it went.
 
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
 carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,

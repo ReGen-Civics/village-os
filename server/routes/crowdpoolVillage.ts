@@ -132,6 +132,7 @@ import {
   moveOfferIf,
   offerById,
   offerByStatusToken,
+  offerOfHolderToken,
   offerEvents,
   offersByMaker,
   offersOfCampaign,
@@ -149,6 +150,7 @@ import {
   type OfferRecord,
   type StoredHolder,
 } from "../repos/crowdpoolOffers";
+import { endNoticesOfOffer } from "../repos/crowdpoolNotices";
 
 export { CROWDPOOL_ROUTE_CODES, PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 
@@ -700,7 +702,9 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!campaign) return;
     const words = ackWordsOf(campaign);
     if (req.body?.version !== words.version) return no(res, 409, "ACKNOWLEDGEMENT_NEEDED", { acknowledgement: words });
-    await recordAcknowledgement(pool(), { userId: maker.userId, emailKey: maker.emailKey, textVersion: words.version, campaignId: campaign.id }, deps.now());
+    // K48: a campaign row, under the campaign's lock, so none lands after a removal.
+    const kept = await underCampaignLock(pool(), campaign.id, null, (conn) => recordAcknowledgement(conn, { userId: maker.userId, emailKey: maker.emailKey, textVersion: words.version, campaignId: campaign.id }, deps.now()));
+    if (!kept.ok) return gone(res, kept.gone);
     res.json({ needed: false, version: words.version });
   });
 
@@ -758,7 +762,10 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const campaign = await bySlug(req, res);
     if (!campaign) return;
     const categoryId = typeof req.body?.categoryId === "string" && campaign.settings.categories.some((c) => c.id === req.body.categoryId) ? req.body.categoryId : null;
-    await addInterest(pool(), { campaignId: campaign.id, emailKey: maker.emailKey, userId: maker.userId, categoryId }, deps.now());
+    // K48: a campaign row, under the campaign's lock.
+    const emailKey = maker.emailKey;
+    const kept = await underCampaignLock(pool(), campaign.id, null, (conn) => addInterest(conn, { campaignId: campaign.id, emailKey, userId: maker.userId, categoryId }, deps.now()));
+    if (!kept.ok) return gone(res, kept.gone);
     res.json({ ok: true });
   });
 
@@ -872,11 +879,21 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const { rec, campaign } = own;
     const move = canMove(rec.offer.state, "withdrawn", "person");
     if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
-    if (!(await moveOffer(pool(), rec.offer.id, rec.offer.state, "withdrawn", {}, deps.now()))) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
-    await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "withdrawn", actorRole: "the person" }, deps.now());
+    // K48: the move and its event in one transaction under the campaign's lock and then the offer's; K14: and the
+    // offer's member notices end, since the offer they were about has ended.
+    const now = deps.now();
+    const withdrawn = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+      if (!(await moveOffer(conn, rec.offer.id, rec.offer.state, "withdrawn", {}, now))) return false;
+      await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "withdrawn", actorRole: "the person" }, now);
+      await endNoticesOfOffer(conn, rec.offer.id, "offer-ended", now);
+      return true;
+    });
+    if (!withdrawn.ok) return gone(res, withdrawn.gone);
+    if (!withdrawn.value) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     await endLeases(rec.offer.id, rec.userId ?? "the person");
     await emitCrowdpoolEvent({ kind: "offer-withdrawn", campaignId: campaign.id, offerId: rec.offer.id });
-    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+    const view = await viewAfterWrite(res, campaign, rec.offer.id);
+    if (view) res.json(view);
   });
 
   // A part added after acceptance waits for its own answer and counts for nothing until then (REC-18).
@@ -982,12 +999,17 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
         console.error(`[crowdpool] tagged application for ${offerId}/${part.id} failed: ${e instanceof Error ? e.message : String(e)}`);
         answer = null;
       }
-      if (answer && answer.ok) {
-        await linkPartApplication(pool(), offerId, part.id, answer.kind === "application" ? { applicationId: answer.id } : { openProposalId: answer.id });
-        await appendOfferEvent(pool(), { offerId, partId: part.id, kind: answer.kind === "application" ? "role-application" : "role-open-proposal", actorRole: "the village" }, now);
-      } else {
-        await appendOfferEvent(pool(), { offerId, partId: part.id, kind: "role-application-waiting", actorRole: "the village", note: answer && !answer.ok ? String(answer.body?.error ?? answer.status) : null }, now);
-      }
+      // K48: the link and its event under the campaign's lock and the offer's; an offer removed meanwhile gets neither.
+      const tagged = answer;
+      const kept = await underCampaignLock(pool(), campaign.id, offerId, async (conn) => {
+        if (tagged && tagged.ok) {
+          await linkPartApplication(conn, offerId, part.id, tagged.kind === "application" ? { applicationId: tagged.id } : { openProposalId: tagged.id });
+          await appendOfferEvent(conn, { offerId, partId: part.id, kind: tagged.kind === "application" ? "role-application" : "role-open-proposal", actorRole: "the village" }, now);
+        } else {
+          await appendOfferEvent(conn, { offerId, partId: part.id, kind: "role-application-waiting", actorRole: "the village", note: tagged && !tagged.ok ? String(tagged.body?.error ?? tagged.status) : null }, now);
+        }
+      });
+      if (!kept.ok) return;
     }
   }
 
@@ -1040,10 +1062,13 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       if (again && inTier(again.offer.state, "confirmed")) return res.json({ ...(await makerView(pool(), campaign, again, deps.today())), already: true });
       return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     }
-    await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: "accepted", toState: "confirmed", actorRole: "the person", note: `agreement ${agreement.id}` }, now);
+    // K48: the event under the campaign's lock and the offer's; one removed meanwhile gets none, and the answer says so.
+    const told = await underCampaignLock(pool(), campaign.id, rec.offer.id, (conn) => appendOfferEvent(conn, { offerId: rec.offer.id, kind: "moved", fromState: "accepted", toState: "confirmed", actorRole: "the person", note: `agreement ${agreement.id}` }, now));
+    if (!told.ok) return gone(res, told.gone);
     await tagRoles(campaign, rec.offer.id, now, maker);
     await emitCrowdpoolEvent({ kind: "offer-confirmed", campaignId: campaign.id, offerId: rec.offer.id });
-    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+    const view = await viewAfterWrite(res, campaign, rec.offer.id);
+    if (view) res.json(view);
   });
 
   // R15: a person's own tick, unticked by default. The name is checked the way the share document
@@ -1056,9 +1081,15 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const verdict = show ? nameVerdict(String(req.body?.displayName ?? "")) : null;
     if (verdict && !verdict.ok) return no(res, 400, "NAME_NOT_PUBLISHABLE", { reason: verdict.reason });
     const name = verdict && verdict.ok ? verdict.name : null;
-    await setShowName(pool(), own.rec.offer.id, show, name, deps.now());
-    await appendOfferEvent(pool(), { offerId: own.rec.offer.id, kind: show ? "name-shown" : "name-hidden", actorRole: "the person" }, deps.now());
-    res.json(await makerView(pool(), own.campaign, (await offerById(pool(), own.rec.offer.id))!, deps.today()));
+    // K48: the choice and its event in one transaction under the campaign's lock and the offer's.
+    const now = deps.now();
+    const set = await underCampaignLock(pool(), own.campaign.id, own.rec.offer.id, async (conn) => {
+      await setShowName(conn, own.rec.offer.id, show, name, now);
+      await appendOfferEvent(conn, { offerId: own.rec.offer.id, kind: show ? "name-shown" : "name-hidden", actorRole: "the person" }, now);
+    });
+    if (!set.ok) return gone(res, set.gone);
+    const view = await viewAfterWrite(res, own.campaign, own.rec.offer.id);
+    if (view) res.json(view);
   });
 
   // K16: the holder's confirm link is `registerCrowdpoolHolderConfirm`, mounted before the module's member gate.
@@ -1201,12 +1232,22 @@ export function registerCrowdpoolHolderConfirm(app: Express, deps: HolderConfirm
     if (life !== "members" && life !== "public") return res.status(404).json({ error: "not_found" });
     if (await deps.overLimit(`crowdpool-holder:${ipBucket(deps.clientIp(req))}`, STATUS_READS_PER_HOUR, 60 * 60 * 1000)) return res.status(429).json({ error: "SLOW_DOWN" });
     const token = typeof req.body?.token === "string" ? req.body.token : "";
-    const done = /^[A-Za-z0-9_-]{20,64}$/.test(token) ? await confirmHolderByToken(pool(), token, deps.now()) : null;
-    if (!done) return res.status(404).json({ error: "NO_OFFER" });
-    await appendOfferEvent(pool(), { offerId: done.offerId, kind: "holder-confirmed", actorRole: "a named holder", note: done.ref }, deps.now());
+    if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return res.status(404).json({ error: "NO_OFFER" });
+    // K48: the press and its event in one transaction under the campaign's lock and the offer's. The token names the
+    // offer; an offer or campaign removed meanwhile confirms nothing and answers as an unknown link does.
+    const now = deps.now();
+    const target = await offerOfHolderToken(pool(), token);
+    const done = target
+      ? await underCampaignLock(pool(), target.campaignId, target.offerId, async (conn) => {
+          const d = await confirmHolderByToken(conn, token, now);
+          if (d) await appendOfferEvent(conn, { offerId: d.offerId, kind: "holder-confirmed", actorRole: "a named holder", note: d.ref }, now);
+          return d;
+        })
+      : null;
+    if (!done || !done.ok || !done.value) return res.status(404).json({ error: "NO_OFFER" });
     // K46: the confirm page has no campaign read of its own, so the answer names the campaign and its TEST mark (for
     // the banner). The campaign only, never a person: the holder's link answers nothing that names anyone.
-    const rec = await offerById(pool(), done.offerId);
+    const rec = await offerById(pool(), done.value.offerId);
     const campaign = rec ? await campaignById(pool(), rec.offer.campaignId) : null;
     res.json({ ok: true, ...(campaign ? { campaign: { slug: campaign.slug, title: campaign.title, test: campaign.test } } : {}) });
   });
