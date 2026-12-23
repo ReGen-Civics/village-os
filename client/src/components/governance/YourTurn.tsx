@@ -75,7 +75,7 @@ export default function YourTurn({ to, label, line, shape = "door", className = 
       : "";
   const aside = shape === "sticky" && typing ? "hidden lg:block" : "";
   return (
-    <div className={`${placed} ${aside} ${className}`.replace(/\s+/g, " ").trim()} data-your-turn={aside ? "sticky-aside" : shape}>
+    <div className={`${placed} ${aside} ${className}`.replace(/\s+/g, " ").trim()} data-your-turn={aside ? "sticky-aside" : shape} data-hides-fab-phone={shape === "sticky" && !aside ? "" : undefined}>
       {line && <p className="mb-2 text-sm text-muted-foreground">{line}</p>}
       <Fireflies block>{door}</Fireflies>
     </div>
