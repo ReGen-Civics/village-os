@@ -3,7 +3,8 @@
  * members will read, word for word (ENGINE's `GET /admin/crowdpool/offers/:id/notice`), and one button that opens the
  * notice: the steward's consent to show those figures. The press carries the words' hash, so what opens is what was read.
  *
- * Loaded on its own (`lazy` in CrowdpoolSaid.tsx): only a steward whose own offer it is ever draws it.
+ * In the Store's own chunk (CrowdpoolSaid.tsx says why it is not a lazy chunk of its own), which /admin fetches only
+ * behind the garden's door.
  */
 import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
