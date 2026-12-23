@@ -54,7 +54,7 @@ const el = document.createElement("div");
 const settle = () => new Promise<void>((r) => setTimeout(r, 0));
 
 describe("whenCheckNeeded", () => {
-  for (const event of ["pointerdown", "keydown", "focusin", "touchstart"]) {
+  for (const event of ["pointerdown", "keydown", "focusin", "touchstart", "click"]) {
     it(`starts at the visitor's first ${event}, before the first view is drawn`, () => {
       const w = fakeWindow();
       const start = vi.fn();

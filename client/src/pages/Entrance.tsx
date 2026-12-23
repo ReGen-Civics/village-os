@@ -122,7 +122,7 @@ function loadTurnstile(): Promise<void> {
  * check takes a moment to settle and a person takes longer than that to type a name and an address, so it is ready
  * before Enter. With no IntersectionObserver it starts at once, as it did.
  */
-const CHECK_WAKE_EVENTS = ["pointerdown", "keydown", "focusin", "touchstart"] as const;
+const CHECK_WAKE_EVENTS = ["pointerdown", "keydown", "focusin", "touchstart", "click"] as const; // click: a screen reader's press can come as that alone
 /** How far below the screen the form may be when the check starts: about a screen, so a scroll never outruns it. */
 const CHECK_NEAR_MARGIN = "100% 0px";
 
