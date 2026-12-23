@@ -121,7 +121,7 @@ describe("the first key (L5, L7, L11)", () => {
     expect(confirmStep(household, "u-maker", { today: TODAY, holders: ["u-maker", "u-steward"], noticePassed: true })).toEqual({ ok: false, code: "OWN_DELIVERY" });
     expect(confirmStep(household, "u-maker", { today: TODAY, noticePassed: true })).toEqual({ ok: false, code: "OWN_DELIVERY" });
     // And every other rule still holds: a passed notice is no way round a pause.
-    expect(confirmStep({ ...household, pausedAt: "2027-02-01T00:00:00.000Z" }, "u-maker", { today: TODAY, holders: ["u-maker"], noticePassed: true })).toEqual({ ok: false, code: "PAUSED" });
+    expect(confirmStep({ ...household, pausedAt: new Date("2027-02-01T00:00:00.000Z") }, "u-maker", { today: TODAY, holders: ["u-maker"], noticePassed: true })).toEqual({ ok: false, code: "PAUSED" });
   });
 
   it("K6, K10: a steward whose verified address is the offer's own is refused, whatever the case, with or without an account link", () => {
