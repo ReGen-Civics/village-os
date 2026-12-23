@@ -53,16 +53,19 @@ export default function MapToolStrip({
   return (
     <div className="sm:hidden mb-3" data-map-tool-strip>
       {/* A row that scrolls sideways inside itself when a village has every
-          chip on, so the page never does. */}
-      <div role="group" aria-label={t({ message: "What the map shows", context: "MapToolStrip, aria-label" })} className="flex items-center gap-1.5 overflow-x-auto px-4 pb-1">
-        <div role="group" aria-label={t({ message: "Now or Vision", context: "MapToolStrip, aria-label" })} className="shrink-0 inline-flex rounded-full border border-border overflow-hidden">
+          chip on, so the page never does. The chips are drawn 40px tall and
+          a finger gets 44 (index.css, "Touch target"): a row that scrolls
+          clips, so it keeps 4px above and below them, and the two halves
+          round their own ends rather than be cut to shape. */}
+      <div role="group" aria-label={t({ message: "What the map shows", context: "MapToolStrip, aria-label" })} className="-mt-1 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 pt-1">
+        <div role="group" aria-label={t({ message: "Now or Vision", context: "MapToolStrip, aria-label" })} className="shrink-0 inline-flex rounded-full border border-border">
           {(["now", "vision"] as const).map((m) => (
             <button
               key={m}
               type="button"
               aria-pressed={mode === m}
               onClick={() => onMode(m)}
-              className={`min-h-10 px-3.5 text-[13px] ${mode === m ? "bg-teal-deep text-white" : "bg-card text-muted-foreground"}`}
+              className={`min-h-10 px-3.5 text-[13px] ${m === "now" ? "rounded-l-full" : "rounded-r-full"} ${mode === m ? "bg-teal-deep text-white" : "bg-card text-muted-foreground"}`}
             >
               {m === "now" ? t({ message: "Now", context: "map tool strip, button for the map as it stands" }) : t({ message: "Vision", context: "map tool strip, button for the map as the village hopes to see it" })}
             </button>

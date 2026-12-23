@@ -80,13 +80,14 @@ import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/
 import OurReview, { type ServedReview } from "@/components/openProposal/OurReview";
 import { TypedEnglish, TypedEnglishWhere } from "@/components/openProposal/TypedEnglish";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
-import { useDecideHold } from "@/components/openProposal/decideHold";
+import { useDecideHold, useLanding, useWho, type Landed } from "@/components/openProposal/decideHold";
+import { useKept } from "@/components/form/useKept";
 import UndoBar from "@/components/UndoBar";
 
 /** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
 const NOTES: TeamNotesClasses = {
   details: `mt-3 ${QUIET}`,
-  summary: `cursor-pointer ${LABEL}`,
+  summary: `-my-3 cursor-pointer py-3 ${LABEL}`,
   body: "mt-3 grid gap-3",
   list: "grid gap-2",
   item: "grid gap-1 rounded-lg border border-border/60 p-3",
@@ -288,17 +289,11 @@ const PRIMARY = BTN_PRIMARY;
 const SECONDARY =
   "inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-5 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
-/** What a decision answered: its sentence, and the invitation's link when there is one to hand on. */
-interface Said {
-  ok: boolean;
-  text: string;
-  link?: string | null;
-}
-
 /** The page as a member route draws it: the member layout around the proposal named in the address. */
 function OpenProposal() {
-  const params = useParams<{ id: string }>();
-  return <OpenProposalBody id={String(params.id ?? "")} />;
+  const id = String(useParams<{ id: string }>().id ?? "");
+  // Another proposal is another page: keyed, so nothing written for one person stands there for the next.
+  return <OpenProposalBody key={id} id={id} />;
 }
 
 /**
@@ -328,13 +323,13 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const [stage, setStage] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<Said | null>(null);
+  const [said, setSaid] = useState<Landed | null>(null);
   // Decline asks once before it acts.
   const [declining, setDeclining] = useState(false);
   // The not-invited letter asks once before it goes.
   const [notInviting, setNotInviting] = useState(false);
-  // A note for the applicant, sent with an adoption or a decline.
-  const [note, setNote] = useState("");
+  // A note for the applicant, sent with an adoption or a decline. Half written, it waits for this person alone.
+  const [note, setNote] = useKept(`open-proposal:${id}:note`, "");
   /** The goodbye letter's language, when the decider chose one (GoodbyeLanguage); else the applicant's own. */
   const [goodbyeLang, setGoodbyeLang] = useState<ApplicantLanguage | null>(null);
   // Adopting while a setting is still being talked about asks once more (joining lane PR 4).
@@ -367,24 +362,27 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
     void load();
   }, [user, load]);
 
+  // What became of an act is said on this person's page, or by name when the reader has gone on (decideHold.ts).
+  const landed = useLanding(id, user?.id, useWho(p), (a) => {
+    setBusy(false);
+    setSaid(a);
+    if (!a.ok) return;
+    // The note went with that letter, so its box is empty again. Words changed since the press are kept.
+    if (a.note) setNote((now) => (now.trim() === a.note ? "" : now));
+    void load().then(() => onChanged?.());
+  });
+
   const act = async (path: string, body?: Record<string, unknown>, withNote = false) => {
     setBusy(true);
     setSaid(null);
+    const sent = withNote ? note.trim() : "";
     // The two goodbyes (decline, not invited) go in the language chosen beside them (GoodbyeLanguage), else the applicant's.
     const goodbye = /\/(decline|not-invited)$/.test(path) && goodbyeLang ? { lang: goodbyeLang } : {};
-    const payload = { ...(body ?? {}), ...(withNote && note.trim() ? { note: note.trim() } : {}), ...goodbye };
+    const payload = { ...(body ?? {}), ...(sent ? { note: sent } : {}), ...goodbye };
     const answer = await ask<{ message?: string; invitation?: { link: string } | null; link?: string }>(path, "POST", Object.keys(payload).length ? payload : undefined);
     // What really became of the letter, for the Gate's Next act (QA P4-3).
     if (answer.ok) noteLetterAnswer(id, answer.data);
-    setBusy(false);
-    if (!answer.ok) {
-      setSaid({ ok: false, text: answer.error });
-      return;
-    }
-    const link = answer.data.invitation?.link ?? answer.data.link ?? null;
-    setSaid({ ok: true, text: String(answer.data.message ?? ""), link });
-    await load();
-    onChanged?.();
+    landed(answer.ok ? { ok: true, text: String(answer.data.message ?? ""), link: answer.data.invitation?.link ?? answer.data.link ?? null, note: sent } : { ok: false, text: answer.error });
   };
 
   const answerConsent = async (answer: ConsentAnswer, reason?: string) => {

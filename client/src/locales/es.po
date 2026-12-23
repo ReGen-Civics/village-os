@@ -1596,6 +1596,12 @@ msgstr "Las Sesiones en vivo están desactivadas, así que la objeción espera e
 #~ msgid "How the seat fee works"
 #~ msgstr "Cómo funciona la cuota del puesto"
 
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: the know-how a person brings"
+msgid "What you know"
+msgstr "Lo que sabe hacer"
+
 # needs-native-review: Beyond the role, the village's own prompt (the lead, 1 Dec 2026)
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.beyond_prompt_team, label"
@@ -2305,6 +2311,12 @@ msgstr "Semana {0}"
 msgctxt "investor interest: name"
 msgid "Name"
 msgstr "Nombre"
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, why the mint button cannot be pressed"
+msgid "Name it first."
+msgstr "Primero póngale un nombre."
 
 # needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
 #: client/src/components/admin/setupProgress.ts
@@ -6795,6 +6807,13 @@ msgctxt "CrowdpoolCampaign, a"
 msgid "Open this raising on the hub <0/>"
 msgstr "Abrir esta recaudación en el hub <0/>"
 
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#. placeholder {0}: partKindWord(i18n, noFigure.kind)
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: Send waits for a figure on a thing or a skill, by its kind"
+msgid "Write what you think this is worth: {0}."
+msgstr "Escriba cuánto cree que vale esto: {0}."
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/goal.ts
 msgctxt "server message: goal link remap"
@@ -8150,6 +8169,13 @@ msgstr "{0} de {tokenName}: llegó el {1}, emitido el {2}"
 msgctxt "VillageCurrencyField, aria-label"
 msgid "Currency code, three letters"
 msgstr "Código de moneda, tres letras"
+
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#. placeholder {0}: part.commitmentPct
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: the figure a person proposes for a role with no listed pay, R55"
+msgid "What you think this role is worth, at {0}% for {years}"
+msgstr "Cuánto cree que vale este rol, al {0} % durante {years}"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -10104,6 +10130,12 @@ msgstr "{0} habla por este círculo donde se enlaza hacia afuera."
 msgctxt "a season week's number"
 msgid "Week {0}"
 msgstr "Semana {0}"
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/calendar/CalendarFeedCard.tsx
+msgctxt "calendar feed card, a new private address was not copied"
+msgid "This browser would not copy it for you. Press the copy button."
+msgstr "Este navegador no quiso copiarla por usted. Toque el botón de copiar."
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
@@ -12449,6 +12481,12 @@ msgstr "Todavía no hay misiones en el tablero."
 msgctxt "HyphaModulePanel, reason the account lookup failed"
 msgid "The lookup failed"
 msgstr "La búsqueda falló"
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, why the mint button cannot be pressed"
+msgid "Tick at least one thing it may do."
+msgstr "Marque al menos una cosa que pueda hacer."
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/ToolsHub.tsx
@@ -24691,11 +24729,11 @@ msgctxt "admin gate, the door to the control below the panel"
 msgid "Go to the act below"
 msgstr "Ir a la acción de abajo"
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/ContributorRoutes.tsx
 msgctxt "four ways to build: a venture, in one line"
 msgid "Build and own a business on the land. The village shares in it through a lease or a profit share."
-msgstr "Construye un negocio propio en la tierra. La aldea participa mediante un arrendamiento o un reparto de ganancias."
+msgstr "Construya un negocio propio en la tierra. La aldea participa mediante un arrendamiento o un reparto de ganancias."
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/profile/onboardingPathWords.ts
@@ -27705,6 +27743,12 @@ msgctxt "SeasonSummaryOffer, aria-label"
 msgid "Not now"
 msgstr "Ahora no"
 
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: connection examples"
+msgid "a land lawyer, a seed bank"
+msgstr "una abogada de tierras, un banco de semillas"
+
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, walk 2 W9 and W10
 #. placeholder {0}: moneyNeeded(c.minimumMinor, cur)
 #: client/src/components/crowdpool/BuilderPlace.tsx
@@ -28503,6 +28547,12 @@ msgctxt "VisionLayer, a"
 msgid "Open the draft's publish button <0/>"
 msgstr "Abrir el botón de publicar del borrador <0/>"
 
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: a know-how or connections part, which has no count"
+msgid "{kind}: {value}, {agreed}"
+msgstr "{kind}: {value}, {agreed}"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 15 Nov 2026
 #: client/src/components/fireflyPath/applyWordsT.ts
@@ -29109,11 +29159,11 @@ msgctxt "pay page"
 msgid "No amount yet"
 msgstr "Todavía sin monto"
 
-# needs-native-review: tooltips on the word, 27 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roleDraft/ArchetypeStep.tsx
 msgctxt "roles page archetypes"
 msgid "Choose the <0>root</0> you grow from"
-msgstr "Elige la <0>raíz</0> de la que creces"
+msgstr "Elija la <0>raíz</0> de la que crece"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/LandTab.tsx
@@ -32956,10 +33006,11 @@ msgctxt "server message: agent mcp"
 msgid "Name the task: taskId, from get_my_moon."
 msgstr "Indique la tarea: taskId, tomado de get_my_moon."
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, other ways to join"
 msgid "Other ways to join"
-msgstr "Otras formas de unirte"
+msgstr "Otras formas de unirse"
 
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/useConnectorDesk.ts
@@ -38727,6 +38778,12 @@ msgctxt "PracticePicker, aria-label"
 msgid "An unfinished page"
 msgstr "Una página sin terminar"
 
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: Send waits for a figure on a role with no listed pay, R55"
+msgid "Write what you think your role is worth."
+msgstr "Escriba cuánto cree que vale su rol."
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/messaging.ts
 msgctxt "server message: messaging"
@@ -39067,9 +39124,9 @@ msgstr "Moneda"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
-msgctxt "the Store, Crowdpool: a kind of part"
-msgid "Knowledge"
-msgstr "Conocimiento"
+#~ msgctxt "the Store, Crowdpool: a kind of part"
+#~ msgid "Knowledge"
+#~ msgstr "Conocimiento"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/ProposalWizard.tsx
@@ -43103,6 +43160,12 @@ msgctxt "role guide panel: the name of the season goals field, when the role wor
 msgid "Season goals"
 msgstr "Metas de la temporada"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your link is ready. Press Copy: this browser would not copy it for you."
+msgstr "Su enlace está listo. Toque Copiar: este navegador no quiso copiarlo por usted."
+
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/companion.ts
 msgctxt "server message: companions"
@@ -45331,6 +45394,12 @@ msgctxt "pricing desk"
 msgid "{0} open claims keep the price they were taken at."
 msgstr "{0} reclamos abiertos mantienen el precio con el que se tomaron."
 
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: an offer with no refusal whose parts still await valuation (K19)"
+msgid "Passes the checks for sending. Agree the values above to shortlist it."
+msgstr "Pasa las comprobaciones del envío. Acuerde los valores de arriba para preseleccionarla."
+
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/HeldList.tsx
 msgctxt "review inbox: held"
@@ -46001,6 +46070,12 @@ msgstr "Escribir la propuesta"
 msgctxt "role card rewards explainer: your agreement"
 msgid "You work as a contractor. Your proposal says what you'll deliver each moon and how much of yourself it takes, and that becomes your agreement. Each moon you recap what you delivered, and pay follows what you deliver."
 msgstr "Usted trabaja como contratista. Su propuesta dice lo que entregará cada luna y cuánto de usted requiere, y eso se convierte en su acuerdo. Cada luna usted resume lo que entregó, y el pago sigue a lo que entrega."
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/calendar/CalendarFeedCard.tsx
+msgctxt "calendar feed card, a new private address was copied"
+msgid "Already copied to your clipboard."
+msgstr "Ya está copiada en el portapapeles."
 
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixesView.tsx
@@ -47679,6 +47754,13 @@ msgstr "Duración de la sesión iniciada"
 msgctxt "crowdpool cash line: the rule"
 msgid "The cash still needed is shared across the open lots in proportion to their minimums, rounded up to the next whole amount."
 msgstr "El efectivo que aún falta se reparte entre los lotes abiertos en proporción a sus mínimos, redondeado hacia arriba al siguiente monto entero."
+
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#. placeholder {0}: moneyMinor(value.valueMinor ?? 0, cur)
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: a role at the figure its person proposes, R55"
+msgid "Your figure counts {0} toward your place until a steward agrees the value."
+msgstr "Su cifra cuenta {0} para su lugar hasta que un custodio acuerde el valor."
 
 # needs-native-review: reported photographs on the review list, 27 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
@@ -53534,10 +53616,11 @@ msgctxt "constitution law \"The record of value is never deleted\", enforcedBy"
 msgid "anonymizeMember and the retract-don't-delete contract (drizzle/0040)"
 msgstr "anonymizeMember y el contrato de retractar sin borrar (drizzle/0040)"
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roots/RootPicker.tsx
 msgctxt "root picker, a fourth root"
 msgid "Up to {MAX_ROOTS_ON_WORK} roots. Take one off first."
-msgstr "Hasta {MAX_ROOTS_ON_WORK} raíces. Quita una primero."
+msgstr "Hasta {MAX_ROOTS_ON_WORK} raíces. Quite una primero."
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -54307,10 +54390,11 @@ msgctxt "ErasePrepPanel, p"
 msgid "Do these first: erasing a member forgets their link to Sera."
 msgstr "Haga esto primero: borrar a un miembro olvida su vínculo con Sera."
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roleCard/rewardWords.ts
 msgctxt "role card rewards: a role that can be shared"
 msgid "Take on all of it, or part of it: we're open to proposals from {lo}% to 100%. One person can hold the whole role, or a few people can share it."
-msgstr "Toma todo el rol o una parte: recibimos propuestas desde el {lo}% hasta el 100%. Una persona puede ocupar el rol completo, o varias pueden compartirlo."
+msgstr "Tome todo el rol o una parte: recibimos propuestas desde el {lo}% hasta el 100%. Una persona puede ocupar el rol completo, o varias pueden compartirlo."
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/characters/PortraitStudio.tsx
@@ -55475,10 +55559,11 @@ msgctxt "founding application choose"
 msgid "Join the founding team"
 msgstr "Únase al equipo fundador"
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, roles after the founding team"
 msgid "sign up for our newsletter"
-msgstr "suscribirte a nuestro boletín"
+msgstr "suscribirse a nuestro boletín"
 
 # needs-native-review: the live sessions pages and the meeting rhythm, 26 Nov 2026
 #: client/src/components/sessions/sessionWords.ts
@@ -57594,6 +57679,12 @@ msgctxt "governance canvas, a suggested change to the exit terms: how a contribu
 msgid "How a departing member's contribution is valued: {method}"
 msgstr "Cómo se valora el aporte de un miembro que se va: {method}"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. Your token for {name} is on your clipboard."
+msgstr "Copiado. Su token para {name} está en el portapapeles."
+
 #: client/src/components/TimeZoneField.tsx
 msgctxt "time zone field"
 msgid "Saved."
@@ -58290,9 +58381,9 @@ msgstr "Cómo se reparte su pago entre efectivo, {0} y {1}. Su compensación se 
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 #: client/src/components/crowdpool/BuilderParts.tsx
-msgctxt "crowdpool builder: a role nobody can price yet"
-msgid "A steward agrees this role's value with you, because its card lists no pay in this campaign's currency."
-msgstr "Un custodio acuerda con usted el valor de este rol, porque su ficha no indica un pago en la moneda de esta campaña."
+#~ msgctxt "crowdpool builder: a role nobody can price yet"
+#~ msgid "A steward agrees this role's value with you, because its card lists no pay in this campaign's currency."
+#~ msgstr "Un custodio acuerda con usted el valor de este rol, porque su ficha no indica un pago en la moneda de esta campaña."
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -61543,9 +61634,9 @@ msgstr "Pagos"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 #: client/src/components/crowdpool/BuilderParts.tsx
-msgctxt "crowdpool builder: goods unit examples"
-msgid "tools, seedlings, introductions"
-msgstr "herramientas, plántulas, presentaciones"
+#~ msgctxt "crowdpool builder: goods unit examples"
+#~ msgid "tools, seedlings, introductions"
+#~ msgstr "herramientas, plántulas, presentaciones"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -65815,6 +65906,12 @@ msgctxt "GeneKeys, button"
 msgid "Back"
 msgstr "Atrás"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your address is ready. Press Copy: this browser would not copy it for you."
+msgstr "Su dirección está lista. Toque Copiar: este navegador no quiso copiarla por usted."
+
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/comms/HostRecapPanel.tsx
 msgctxt "host recap, after the draft is made from your notes"
@@ -67161,10 +67258,11 @@ msgctxt "server message: role discover"
 msgid "That's a lot of asking in an hour. The guide rests for a little while, and the board works without it."
 msgstr "Son muchas preguntas en una hora. La guía descansa un rato, y el tablero funciona sin ella."
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, roles after the founding team"
 msgid "join a community call"
-msgstr "unirte a una llamada comunitaria"
+msgstr "unirse a una llamada comunitaria"
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/VentureAccountsCard.tsx
@@ -73148,6 +73246,12 @@ msgctxt "game variable library.escrow_pct, label"
 msgid "Borrowing escrow, % of value"
 msgstr "Depósito de préstamo, % del valor"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, the browser refused a copy"
+msgid "This browser would not copy it. Select it and copy it yourself."
+msgstr "Este navegador no quiso copiarlo. Selecciónelo y cópielo usted."
+
 # needs-native-review: votes and comments on the Gate's cards (6C2), 30 Nov 2026
 #: client/src/components/admin/gate/CardVotes.tsx
 msgctxt "admin gate card, a vote that did not save"
@@ -74873,6 +74977,12 @@ msgstr "Biblioteca de módulos"
 msgctxt "the canvas foundations a season week works on"
 msgid "Foundations: {foundations}"
 msgstr "Fundamentos: {foundations}"
+
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a kind of part"
+msgid "Know-how"
+msgstr "Saberes"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/canvas/ConflictAgreementEditor.tsx
@@ -77992,6 +78102,12 @@ msgstr "Ahora"
 msgctxt "the Tower, automatic heading"
 msgid "Sent by itself"
 msgstr "Enviado solo"
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, button when the value was already copied"
+msgid "Copy again"
+msgstr "Copiar de nuevo"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 14 Dec 2026, K36 a
 #: client/src/components/crowdpool/words.ts
@@ -81328,6 +81444,13 @@ msgctxt "draft page"
 msgid "A short note on why (optional)"
 msgstr "Una nota breve sobre el porqué (opcional)"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#. placeholder {0}: revealed.name
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, a freshly minted token that was copied, shown once"
+msgid "Your token for <0>{0}</0>. Already copied. This is the only time it is shown; give it to your agent as <1>{envVar}</1>."
+msgstr "Su token para <0>{0}</0>. Ya está copiado. Esta es la única vez que se muestra; désele a su agente como <1>{envVar}</1>."
+
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/BuildProgress.tsx
 msgctxt "build progress, milestone status chip"
@@ -84028,6 +84151,12 @@ msgstr "Cargando…"
 msgid "Only events whose title holds"
 msgstr "Solo eventos cuyo título contiene"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your token is ready. Press Copy: this browser would not copy it for you."
+msgstr "Su token está listo. Toque Copiar: este navegador no quiso copiarlo por usted."
+
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
@@ -85638,6 +85767,13 @@ msgstr "Listo. El formulario de {first} está rechazado."
 msgctxt "draft page: a change's kind"
 msgid "Changed"
 msgstr "Cambiado"
+
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#. placeholder {0}: partKindWord(i18n, tooLong.kind)
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: Send waits while the words about a part are over their limit, by its kind"
+msgid "Shorten what you wrote about this: {0}."
+msgstr "Acorte lo que escribió sobre esto: {0}."
 
 # needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
@@ -92920,6 +93056,12 @@ msgctxt "game variable badges.max_featured, label"
 msgid "Featured badges per member"
 msgstr "Insignias destacadas por miembro"
 
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: the connections a person brings"
+msgid "Who you can connect the village with"
+msgstr "Con quién puede conectar a la aldea"
+
 # needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
 #: client/src/lib/noticeAreas/alert.ts
 msgctxt "notice alert, title"
@@ -95094,11 +95236,11 @@ msgctxt "year wheel, where the year's first moon follows from"
 msgid "March equinox"
 msgstr "equinoccio de marzo"
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/ContributorRoutes.tsx
 msgctxt "four ways to build: a role, in one line"
 msgid "Hold a role on the team, with its own accountabilities and terms."
-msgstr "Ocupa un rol en el equipo, con sus propias responsabilidades y condiciones."
+msgstr "Ocupe un rol en el equipo, con sus propias responsabilidades y condiciones."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/rites/RitesHub.tsx
@@ -96163,10 +96305,11 @@ msgctxt "cash desk, shown when the list was refused"
 msgid "Only a holder of the treasurer's key can read the cash the village owes."
 msgstr "Solo quien tenga la llave de tesorería puede ver el efectivo que debe la aldea."
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roleDraft/SeasonGoals.tsx
 msgctxt "roles page goals"
 msgid "Explore the goals"
-msgstr "Explora las metas"
+msgstr "Explore las metas"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsOverview.tsx
@@ -100717,10 +100860,11 @@ msgctxt "crowdpool, growth strip, first stage caption"
 msgid "the dream, drawn"
 msgstr "el sueño, dibujado"
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roles/OtherWaysTiles.tsx
 msgctxt "roles page, other ways to join"
 msgid "Propose a new role"
-msgstr "Propón un nuevo rol"
+msgstr "Proponga un nuevo rol"
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/crowdpool/PoolPieces.tsx
@@ -104124,6 +104268,12 @@ msgctxt "library shelf, words, how many are the village's"
 msgid "{n, plural, one {# page word is the village's own.} other {# page words are the village's own.}}"
 msgstr "{n, plural, one {# texto de página es propio de la aldea.} other {# textos de página son propios de la aldea.}}"
 
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/crowdpool/words.ts
+msgctxt "crowdpool offer: next step, under the minimum with a role at the person's own figure, R55"
+msgid "Add another part, or look again at what you think your role is worth."
+msgstr "Agregue otra parte, o revise cuánto cree que vale su rol."
+
 # needs-native-review: the Gate's first page, 28 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
 #~ msgctxt "admin gate, nobody is applying"
@@ -105235,6 +105385,12 @@ msgstr "Aún no hay ninguno marcado."
 msgctxt "YourListCard, button"
 msgid "Remove"
 msgstr "Quitar"
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. Your inbox secret is on your clipboard."
+msgstr "Copiado. El secreto de su buzón está en el portapapeles."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/fireflyPath/limitProblems.ts
@@ -109785,10 +109941,11 @@ msgctxt "Agents section, what an agent account may hold"
 msgid "It may hold only Sera's own tools: the account is not an admin."
 msgstr ""
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roles/OtherWaysTiles.tsx
 msgctxt "roles page, other ways to join"
 msgid "Take a quest, alone or with others"
-msgstr "Toma una misión, sola o con otras personas"
+msgstr "Tome una misión, a solas o con otras personas"
 
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/webhook.ts
@@ -123079,11 +123236,11 @@ msgctxt "server message: governing purpose"
 msgid "That is what the statement already says."
 msgstr "Eso es lo que el enunciado ya dice."
 
-# needs-native-review: new words, 20 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, the open ventures' eyebrow"
 msgid "Build with us"
-msgstr "Construye con nosotros"
+msgstr "Construya con nosotros"
 
 # needs-native-review: the org chart draft page, 26 Nov 2026
 #: client/src/pages/OrgDraft.tsx
@@ -123184,11 +123341,11 @@ msgctxt "the Store, Crowdpool: the tallies' heading"
 msgid "The tallies"
 msgstr "Los recuentos"
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, open ventures: what a venture is"
 msgid "A venture is a business you build and run on the land with the village. You earn from what you build; it is separate from a paid role."
-msgstr "Un emprendimiento es un negocio que construyes y diriges en la tierra junto a la aldea. Ganas con lo que construyes; es aparte de un rol remunerado."
+msgstr "Un emprendimiento es un negocio que usted construye y dirige en la tierra junto a la aldea. Usted gana con lo que construye; es aparte de un rol remunerado."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/roleCard/rewardWords.ts
@@ -127086,9 +127243,9 @@ msgstr "Trabajo entregado que espera la revisión de una persona. Atiéndalo en 
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/YourAgentPanel.tsx
-msgctxt "YourAgentPanel, aria-label"
-msgid "Copy"
-msgstr "Copiar"
+#~ msgctxt "YourAgentPanel, aria-label"
+#~ msgid "Copy"
+#~ msgstr "Copiar"
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -131683,6 +131840,12 @@ msgstr "Esta cronología es para quienes ven las tarjetas."
 #~ msgctxt "founding application confirm"
 #~ msgid "That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within {OPEN_CONFIRM_HOURS} hours."
 #~ msgstr "Ese enlace venció o ya se usó. Si ya lo abrió antes, su solicitud ya está con nosotros, y el correo que le enviamos entonces tiene el enlace a su página. Si no, envíe su solicitud de nuevo y abra el enlace nuevo dentro de {OPEN_CONFIRM_HOURS} horas."
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. The link is on your clipboard."
+msgstr "Copiado. El enlace está en el portapapeles."
 
 # needs-native-review: the moon popover and its dates, 8 Dec 2026
 #: client/src/components/profile/MoonCyclePanel.tsx
@@ -137470,6 +137633,12 @@ msgctxt "admin gate, a chip's door"
 msgid "Open {first}'s proposal"
 msgstr "Abrir la propuesta de {first}"
 
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: know-how examples"
+msgid "permaculture design, building with bamboo"
+msgstr "diseño de permacultura, construcción con bambú"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/OrgChartTab.tsx
 msgctxt "OrgChartTab, div"
@@ -139829,9 +139998,10 @@ msgctxt "pricing desk"
 msgid "Its worker takes the new price here"
 msgstr "Su trabajador recibe aquí el nuevo precio"
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgid "The roles list is catching its breath. Please refresh in a moment."
-msgstr "La lista de roles está tomando aire. Por favor, recarga la página en un momento."
+msgstr "La lista de roles está tomando aire. Por favor, recargue la página en un momento."
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -141280,9 +141450,9 @@ msgstr "Cargando."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 #: client/src/components/crowdpool/BuilderParts.tsx
-msgctxt "crowdpool builder: the role-required line, research section 13"
-msgid "Every co-founder takes a role. It is how you help build the village, and it counts toward your place at the role's pay for the years you offer."
-msgstr "Cada persona cofundadora toma un rol. Así ayuda a construir la aldea, y cuenta para su lugar según el pago del rol durante los años que ofrece."
+#~ msgctxt "crowdpool builder: the role-required line, research section 13"
+#~ msgid "Every co-founder takes a role. It is how you help build the village, and it counts toward your place at the role's pay for the years you offer."
+#~ msgstr "Cada persona cofundadora toma un rol. Así ayuda a construir la aldea, y cuenta para su lugar según el pago del rol durante los años que ofrece."
 
 # needs-native-review: role settings checks, usted, 2026-11-29
 #: client/src/components/governance/settingsChecks.ts
@@ -141736,6 +141906,12 @@ msgstr "Programada"
 msgctxt "letter history, note after cancelling a scheduled letter"
 msgid "Cancelled. Open it to change it or send it again."
 msgstr "Cancelada. Ábrala para cambiarla o para enviarla de nuevo."
+
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: the role-required line, research section 13"
+msgid "Every co-founder takes a role. It is how you help build the village, and what it is worth over the years you offer counts toward your place."
+msgstr "Cada persona cofundadora toma un rol. Así ayuda a construir la aldea, y lo que vale durante los años que ofrece cuenta para su lugar."
 
 # needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
 #: client/src/lib/noticeAreas/governance.ts
@@ -145831,6 +146007,12 @@ msgctxt "the Tower, an ask, change nothing"
 msgid "Keep it as it is"
 msgstr "Dejarlo como está"
 
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Your secret is ready. Press Copy: this browser would not copy it for you."
+msgstr "Su secreto está listo. Toque Copiar: este navegador no quiso copiarlo por usted."
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: proposeThisRole"
@@ -149254,11 +149436,11 @@ msgctxt "open proposal: our review, move a conversation up"
 msgid "Move {0} earlier"
 msgstr "Mover {0} antes"
 
-# needs-native-review: the role card says the booking link comes after a shortlist, 30 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/power/cardViewWords.ts
 msgctxt "role card rows: how it is filled, when the booking link comes"
 msgid "Once you are shortlisted, we send you a link to book each conversation."
-msgstr "Cuando estés en la preselección, te enviamos un enlace para reservar cada conversación."
+msgstr "Cuando usted esté en la preselección, le enviamos un enlace para reservar cada conversación."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -158574,6 +158756,12 @@ msgctxt "ProposalWizard, span"
 msgid ". Go to this step"
 msgstr ". Ir a este paso"
 
+# needs-native-review: whose decision an answer is about, said after the reader has gone on to the next person, 23 Dec 2026
+#: client/src/components/openProposal/decideHold.ts
+msgctxt "open proposal: whose decision the line under it is about, said when the reader has gone on to somebody else's page"
+msgid "On {who}'s page"
+msgstr "En la página de {who}"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: a door to one recap's road"
 msgid "Open {name}'s pay road"
@@ -159275,6 +159463,12 @@ msgstr "Dejado de lado por {ender}, {ended}."
 msgctxt "game variable org.reassignment_cadence, choice pattern_change, hint"
 msgid "A founding season can run across several turns without reopening every role each time."
 msgstr "Una temporada fundacional puede extenderse por varios cambios sin reabrir cada rol cada vez."
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "Copied. Your private address is on your clipboard."
+msgstr "Copiado. Su dirección privada está en el portapapeles."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/OAuthAuthorize.tsx
@@ -169644,9 +169838,9 @@ msgid "Remove"
 msgstr "Quitar"
 
 #: client/src/components/roleCard/FoundingRoleCard.tsx
-msgctxt "founding card: nobody holds this role yet"
-msgid "Open role"
-msgstr "Rol abierto"
+#~ msgctxt "founding card: nobody holds this role yet"
+#~ msgid "Open role"
+#~ msgstr "Rol abierto"
 
 # needs-native-review: the living map's chips, 26 Nov 2026
 #: client/src/components/map/statChipWords.ts
@@ -171454,6 +171648,13 @@ msgstr "La planificación se abre una luna antes de que empiece la próxima temp
 msgctxt "photo reports queue"
 msgid "Dismissed."
 msgstr "Descartado."
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#. placeholder {0}: revealed.name
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, a freshly minted token the browser would not copy, shown once"
+msgid "Your token for <0>{0}</0>. Press Copy: this browser would not copy it for you. This is the only time it is shown; give it to your agent as <1>{envVar}</1>."
+msgstr "Su token para <0>{0}</0>. Toque Copiar: este navegador no quiso copiarlo por usted. Esta es la única vez que se muestra; désele a su agente como <1>{envVar}</1>."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/FieldNotes.tsx
@@ -174417,13 +174618,13 @@ msgctxt "content editor, confidentiality agreement section, introduction at the 
 msgid "The words members align with before they read the village's private records, and before a role that needs them starts. Changing them asks everybody who aligned to align again."
 msgstr "Las palabras con las que los miembros se alinean antes de leer los registros privados de la aldea, y antes de que empiece un rol que las necesita. Cambiarlas les pide a todos los que se alinearon que se alineen de nuevo."
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/ContributorRoutes.tsx
 #: client/src/pages/Home.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "four ways to build: the label before what you get back"
 msgid "You get back"
-msgstr "Recibes"
+msgstr "Usted recibe"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
 #: client/src/components/crowdpool/words.ts
@@ -177225,6 +177426,12 @@ msgstr "Póngale un nombre a la conversación"
 msgctxt "crowdpool: server answer, nobody known is asking"
 msgid "Come in through the Portal or sign in first, so the offer is yours."
 msgstr "Entre por el Portal o inicie sesión primero, para que la oferta sea suya."
+
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: goods unit examples"
+msgid "small tractors, seedlings"
+msgstr "tractores pequeños, plántulas"
 
 # needs-native-review: role settings checks, usted, 2026-11-29
 #: client/src/components/governance/settingsChecks.ts
@@ -186527,6 +186734,12 @@ msgctxt "characters page, your roots"
 msgid "The quests board shows what grows from these first. You can turn that off there with one press."
 msgstr "El tablero de misiones muestra primero lo que crece de estas. Puede desactivarlo ahí con un solo toque."
 
+# needs-native-review: a role's figure and the crowdpool form (R55), usted, 22 Dec 2026
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: why a role asks the person for a figure, R55"
+msgid "This role lists no pay in {cur} yet, so you propose its value for the whole time you offer. A steward agrees the value with you. Until then your figure counts."
+msgstr "Este rol aún no indica un pago en {cur}, así que usted propone su valor por todo el tiempo que ofrece. Un custodio acuerda el valor con usted. Mientras tanto cuenta su cifra."
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, a list on the third shelf"
 msgid "Reads the connector always has"
@@ -187348,7 +187561,7 @@ msgid "Progression shows the powers you've unlocked. New ones glow when you earn
 msgstr "El progreso muestra los poderes que usted ha desbloqueado. Los nuevos brillan cuando los gana."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
-#. placeholder {0}: moneyMinor(value.valueMinor, cur)
+#. placeholder {0}: moneyMinor(value.valueMinor ?? 0, cur)
 #: client/src/components/crowdpool/BuilderParts.tsx
 msgctxt "crowdpool builder: a role's value, research REC-14"
 msgid "This role is worth {0} toward your place."
@@ -187577,6 +187790,12 @@ msgstr "Ese registro todavía no está abierto."
 msgctxt "CrowdpoolCampaign, p"
 msgid "You finish the claim on the hub's page."
 msgstr "Usted termina el reclamo en la página del centro."
+
+# needs-native-review: a new secret copies itself, 2026-12-23
+#: client/src/lib/secretCopy.ts
+msgctxt "notice after a new secret is made"
+msgid "This browser would not copy it. Select it and copy it yourself."
+msgstr "Este navegador no quiso copiarlo. Selecciónelo y cópielo usted."
 
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/EmailFromVillage.tsx
@@ -196358,11 +196577,11 @@ msgctxt "introductions, compose, kind button"
 msgid "I am seeking"
 msgstr "Estoy buscando"
 
-# needs-native-review: new words, 12 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roles/OtherWaysTiles.tsx
 msgctxt "roles page, other ways to join"
 msgid "Become a Founding Seeder"
-msgstr "Hazte Sembrador Fundador"
+msgstr "Hágase Semilla Fundadora"
 
 #: client/src/components/admin/greenhouse/frame.tsx
 msgctxt "greenhouse frame, the bar at a phone's foot"

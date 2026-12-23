@@ -14,7 +14,7 @@
  */
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { CONSENT_WORDS, type ConsentState } from "@shared/roleProposalConsent";
 import { DECIDE_WORDS, DOOR } from "@shared/openProposalDecide";
 import { OPEN_WORDS } from "@shared/openProposals";
@@ -22,6 +22,8 @@ import { consentOf } from "@/test/roleProposalFixture";
 
 const ID = "op-0123456789abcdef0123";
 let signedIn: { id: string } | null = { id: "u-ben" };
+/** The proposal the address names; another one below is another person's. */
+let address = ID;
 
 vi.mock("@/components/Layout", () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -45,11 +47,11 @@ vi.mock("@/components/natural/useReducedMotion", () => ({
 }));
 vi.mock("wouter", async (orig) => ({
   ...(await orig<typeof import("wouter")>()),
-  useParams: () => ({ id: ID }),
+  useParams: () => ({ id: address }),
 }));
 
 import OpenProposal from "./OpenProposal";
-import { cancelUndo, setUndoWaitMs } from "@/lib/undoHold";
+import { cancelUndo, holdUndo, setUndoWaitMs } from "@/lib/undoHold";
 
 const READER = { holdsThePower: false, own: false, mayAdopt: false, mayDecline: false, mayReissue: false, readsTeamNotes: true };
 const POWER = { holdsThePower: true, own: false, mayAdopt: true, mayDecline: true, mayReissue: false, readsTeamNotes: true };
@@ -90,6 +92,7 @@ beforeEach(() => {
   // here. The Undo itself is held by its own describe at the foot of this file.
   setUndoWaitMs(0);
   signedIn = { id: "u-ben" };
+  address = ID;
   asked.length = 0;
   answer = () => json({ proposal: served() });
   notes = () => json({ error: "forbidden" }, 403);
@@ -115,6 +118,7 @@ afterEach(() => {
   cancelUndo();
   setUndoWaitMs(10_000);
   cleanup();
+  window.sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -680,6 +684,57 @@ describe("the two cards side by side (Rye, 9 Nov 2026)", () => {
  * Accept and Decline send the decision letter and stamp the Gate's card, so the press waits for Undo before anything
  * goes. The control is the same press with no Undo: it is sent once the wait ends.
  */
+describe("the note for the applicant belongs to one person and one letter (23 Dec 2026)", () => {
+  const SAM = "op-fedcba9876543210fedc";
+  const box = async () => (await screen.findByLabelText("A note for the applicant (they will see this)")) as HTMLTextAreaElement;
+
+  it("another proposal's address is another page: its box is empty, and the words are back with the first one", async () => {
+    answer = () => json({ proposal: served({ you: POWER }) });
+    const fetched = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => (url === `/api/governance/open-proposals/${SAM}` ? json({ proposal: served({ id: SAM, proposer: "Sam", you: POWER }) }) : fetched(url, init))));
+    const page = render(<OpenProposal />);
+    fireEvent.change(await box(), { target: { value: "Rowan, thank you for the gate." } });
+    address = SAM;
+    page.rerender(<OpenProposal />);
+    await screen.findByRole("heading", { name: "Sam proposes to hold Gate Keeper next season" });
+    expect((await box()).value).toBe("");
+    address = ID;
+    page.rerender(<OpenProposal />);
+    await heading();
+    expect((await box()).value).toBe("Rowan, thank you for the gate.");
+  });
+
+  it("goes out with one letter and leaves the box, but words changed while the letter waited are kept", async () => {
+    // Held for the full ten seconds; an act held after another sends the one that waited, so no clock is raced.
+    setUndoWaitMs(10_000);
+    const theWaitEnds = () => act(() => { holdUndo("Another act.", () => {}, "another"); cancelUndo(); });
+    answer = () => json({ proposal: served({ you: POWER }) });
+    const sent: unknown[] = [];
+    const fetched = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") sent.push(JSON.parse(String(init.body ?? "{}")));
+      return fetched(url, init);
+    }));
+    render(<OpenProposal />);
+    fireEvent.change(await box(), { target: { value: "First words" } });
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    theWaitEnds();
+    await waitFor(async () => expect((await box()).value).toBe(""));
+    expect(sent).toEqual([{ note: "First words" }]);
+
+    fireEvent.change(await box(), { target: { value: "Second words" } });
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    fireEvent.change(await box(), { target: { value: "Second words, and one more thing" } });
+    theWaitEnds();
+    // The page has read again after the answer, so it has settled.
+    const reads = () => asked.filter((a) => a === `GET /api/governance/open-proposals/${ID}`).length;
+    const before = reads();
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    expect(sent[1]).toEqual({ note: "Second words" });
+    expect((await box()).value).toBe("Second words, and one more thing");
+  });
+});
+
 describe("accept and decline wait for Undo before anything is sent", () => {
   const posted = (what: "adopt" | "decline") => asked.filter((a) => a === `POST /api/governance/open-proposals/${ID}/${what}`).length;
   beforeEach(() => setUndoWaitMs(60));
