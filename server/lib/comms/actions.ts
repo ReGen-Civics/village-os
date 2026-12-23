@@ -41,11 +41,19 @@ import { verifyLink, type LinkPayload } from "./links";
 import { answerFor, memberOf, subscribe, unsubscribe } from "./permissions";
 import { applyPreferencesChange, preferencesToken, preferencesView, type PreferencesDeps } from "./preferences";
 import { refusalWords } from "../refuse";
+import type { RecipientHints } from "./recipientLanguage";
+import type { MailLanguage } from "../../../shared/mailLanguage";
+import { pageWords } from "./pageWords";
 
 /** What every handler is told about the request. */
 export interface ActionContext {
   /** The village's own name, for the words on the page. */
   village: string;
+  /**
+   * The language this page answers in (server/lib/comms/pageLanguage.ts: the browser's choice, then the contact's, then the village's).
+   * Absent is English, so every older caller and test reads what it always read.
+   */
+  lang?: MailLanguage;
 }
 
 export type ActResult = { ok: true; outcome: ActionOutcome } | { ok: false; status: number; error: string };
@@ -56,6 +64,11 @@ export interface ActionHandler {
   describe(payload: LinkPayload, ctx: ActionContext): Promise<ActionDescription | null>;
   /** The press. `body` is the page's POST body, as sent. */
   act(payload: LinkPayload, body: Record<string, unknown>, ctx: ActionContext): Promise<ActResult>;
+  /**
+   * Who the link is about, so the page can answer in that person's language when the browser says nothing the platform has words for.
+   * Optional: a link that names nobody the route can find answers in the village's language.
+   */
+  hints?(payload: LinkPayload): Promise<RecipientHints | null>;
 }
 
 const registry = new Map<LinkPurpose, ActionHandler>();
@@ -110,8 +123,7 @@ const gone = { ok: false as const, status: 404, ...refusalWords("comms.noLongerH
  * kept as the evidence of what they agreed to.
  */
 export function lettersConfirmAction(deps: PreferencesDeps): ActionHandler {
-  const offer = (village: string) =>
-    `Press the button and you will get letters from ${village}: news from the people here, sent only to those who ask for it.`;
+  const offer = (village: string, lang?: MailLanguage) => pageWords(lang).lettersOffer(village);
 
   async function describe(payload: LinkPayload, ctx: ActionContext): Promise<ActionDescription | null> {
     const id = contactIdOf(payload);
@@ -119,15 +131,16 @@ export function lettersConfirmAction(deps: PreferencesDeps): ActionHandler {
     if (!contact) return null;
     const held = await suppressionOf(deps.getPool(), contact.emailKey);
     const base = { purpose: "letters_confirm" as const, input: null };
+    const w = pageWords(ctx.lang);
     if (held && held.reason !== "unsubscribed_all") {
-      const sentence = isReason(held.reason) ? BLOCKED_WORDS[held.reason] : BLOCKED_WORDS.manual;
-      return { ...base, title: `Letters from ${ctx.village}`, paragraphs: [sentence], choices: [], current: null };
+      const sentence = w.blocked[isReason(held.reason) ? held.reason : "manual"];
+      return { ...base, title: w.lettersTitle(ctx.village), paragraphs: [sentence], choices: [], current: null };
     }
     if (held) {
       return {
         ...base,
-        title: `Letters from ${ctx.village}`,
-        paragraphs: ["You asked us to stop every email to this address. Start your email again first, and then letters can come."],
+        title: w.lettersTitle(ctx.village),
+        paragraphs: [w.lettersStoppedAll],
         choices: [],
         current: null,
         data: { preferencesToken: preferencesToken(contact.id) },
@@ -137,19 +150,19 @@ export function lettersConfirmAction(deps: PreferencesDeps): ActionHandler {
     if (answer.state === "yes") {
       return {
         ...base,
-        title: `You get letters from ${ctx.village}`,
-        paragraphs: ["You can stop them any time, here or from the link at the foot of each one."],
-        choices: [{ value: "no", label: "Stop my letters" }],
+        title: w.lettersOnTitle(ctx.village),
+        paragraphs: [w.lettersStopAnyTime],
+        choices: [{ value: "no", label: w.lettersStop }],
         current: "yes",
       };
     }
     return {
       ...base,
-      title: `Letters from ${ctx.village}`,
-      paragraphs: [offer(ctx.village), "If you did not ask for this, close this page. Nothing happens unless you press."],
+      title: w.lettersTitle(ctx.village),
+      paragraphs: [offer(ctx.village, ctx.lang), w.lettersIgnore],
       choices: [
-        { value: "yes", label: "Yes, send me letters", primary: true },
-        { value: "no", label: "No thanks" },
+        { value: "yes", label: w.lettersYes, primary: true },
+        { value: "no", label: w.lettersNo },
       ],
       current: answer.derived ? null : "no",
     };
@@ -158,7 +171,12 @@ export function lettersConfirmAction(deps: PreferencesDeps): ActionHandler {
   return {
     purpose: "letters_confirm",
     describe,
+    async hints(payload) {
+      const id = contactIdOf(payload);
+      return id ? { contactId: id } : null;
+    },
     async act(payload, body, ctx) {
+      const w = pageWords(ctx.lang);
       const id = contactIdOf(payload);
       const contact = id ? await contactById(deps.getPool(), id) : null;
       if (!contact) return gone;
@@ -167,8 +185,8 @@ export function lettersConfirmAction(deps: PreferencesDeps): ActionHandler {
       const held = await suppressionOf(deps.getPool(), contact.emailKey);
       if (held) {
         const sentence = isReason(held.reason) && held.reason !== "unsubscribed_all"
-          ? BLOCKED_WORDS[held.reason]
-          : "You asked us to stop every email to this address. Start your email again first.";
+          ? w.blocked[held.reason]
+          : w.lettersStoppedAllShort;
         return { ok: false, status: 409, error: sentence };
       }
       const r =
@@ -178,7 +196,8 @@ export function lettersConfirmAction(deps: PreferencesDeps): ActionHandler {
               kind: "letters",
               basis: "asked",
               source: "letters_confirm",
-              evidence: { words: offer(ctx.village), confirmedBy: "email" },
+              // The words the person actually saw beside the button, in the language the page was in.
+              evidence: { words: offer(ctx.village, ctx.lang), confirmedBy: "email" },
             })
           : await unsubscribe(deps, { contactId: contact.id, kind: "letters", basis: "asked", source: "letters_confirm" });
       if (!r.ok) return r;
@@ -186,11 +205,8 @@ export function lettersConfirmAction(deps: PreferencesDeps): ActionHandler {
         ok: true,
         outcome: {
           ok: true,
-          title: choice === "yes" ? "Your letters are on" : "No letters",
-          paragraphs:
-            choice === "yes"
-              ? [`Thank you. The next letter from ${ctx.village} will reach you.`]
-              : ["That is fine. We will not send you letters."],
+          title: choice === "yes" ? w.lettersOnDone : w.lettersOffDone,
+          paragraphs: choice === "yes" ? [w.lettersThanks(ctx.village)] : [w.lettersOffNote],
           description: await describe(payload, ctx),
         },
       };
@@ -208,11 +224,11 @@ export function lettersConfirmAction(deps: PreferencesDeps): ActionHandler {
 export function preferencesAction(deps: PreferencesDeps): ActionHandler {
   async function describe(payload: LinkPayload, ctx: ActionContext): Promise<ActionDescription | null> {
     const id = contactIdOf(payload);
-    const view = id ? await preferencesView(deps, id) : null;
+    const view = id ? await preferencesView(deps, id, ctx.lang) : null;
     if (!view) return null;
     return {
       purpose: "preferences",
-      title: `Your email from ${ctx.village}`,
+      title: pageWords(ctx.lang).yourEmailFrom(ctx.village),
       paragraphs: [],
       choices: [],
       current: null,
@@ -223,22 +239,26 @@ export function preferencesAction(deps: PreferencesDeps): ActionHandler {
   return {
     purpose: "preferences",
     describe,
+    async hints(payload) {
+      const id = contactIdOf(payload);
+      return id ? { contactId: id } : null;
+    },
     async act(payload, body, ctx) {
       const id = contactIdOf(payload);
       if (!id) return gone;
       const change = preferencesChangeOf(body);
       if (!change) return { ok: false, status: 400, ...refusalWords("comms.notChangePageMake", "That is not a change this page can make.") };
-      const result = await applyPreferencesChange(deps, id, change, "link");
+      const result = await applyPreferencesChange(deps, id, change, "link", ctx.lang);
       if (!result.ok) return result;
       return {
         ok: true,
         outcome: {
           ok: true,
-          title: result.notice ?? "Saved",
+          title: result.notice ?? pageWords(ctx.lang).saved,
           paragraphs: [],
           description: {
             purpose: "preferences",
-            title: `Your email from ${ctx.village}`,
+            title: pageWords(ctx.lang).yourEmailFrom(ctx.village),
             paragraphs: [],
             choices: [],
             current: null,
