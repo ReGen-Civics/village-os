@@ -268,7 +268,12 @@ export async function gatheringValues(pool: Pool, g: GatheringSnapshot, input: G
     "gathering.where": g.attendanceMode === "online" ? "" : g.where ?? "",
     "gathering.joinLink": meetsOnline(g) ? joinUrl(input.origin, g.eventId) : "",
     "gathering.url": page,
-    "gathering.calendarLinks": { links: calendarLinks(icsGatheringOf(g, input.origin, input.villageZone)) },
+    // The add-to-calendar links carry the online room's label in their details, so they are written in both languages and the render
+    // picks the one it decided for the email (the same rule as the dates above).
+    "gathering.calendarLinks": localizedValue(
+      { links: calendarLinks(icsGatheringOf(g, input.origin, input.villageZone), "en") },
+      { links: calendarLinks(icsGatheringOf(g, input.origin, input.villageZone), "es") },
+    ),
     "gathering.hostName": hostName ?? "",
     "gathering.description": g.description && g.description.trim() ? { markdown: g.description } : null,
     // The host's composer for this very evening (C3's panel opens from it).

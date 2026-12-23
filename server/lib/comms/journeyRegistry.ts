@@ -60,6 +60,7 @@ import type { Pool } from "mysql2/promise";
 import type { JourneyDefinition, JourneyKind, JourneyStep, OutgoingEmail, PostResult } from "../../../shared/comms/contracts";
 import type { PlanFacts } from "../../../shared/comms/journeyPlan";
 import { groupsForTemplate, type MergeGroup, type MergeValues } from "../../../shared/comms/mergeFields";
+import type { MailLanguage } from "../../../shared/mailLanguage";
 import type { EmailVillage } from "./render";
 
 // ── What every extension is handed ─────────────────────────────────────────
@@ -149,10 +150,17 @@ export interface VarsContext extends JourneyContext {
 
 export type EmailAttachment = NonNullable<OutgoingEmail["attachments"]>[number];
 
+/**
+ * An attachment that carries words of its own (a calendar file's "Join online:") is written AFTER the email's words are decided, in the
+ * language that decision made (`RenderedEmail.lang`), so it can never be in one language beside an email in the other. The engine calls it
+ * once, with that language (server/lib/comms/journeys.ts).
+ */
+export type AttachmentOf = (lang: MailLanguage) => EmailAttachment;
+
 /** What a builder adds to one email. */
 export interface StepContent {
   vars?: MergeValues;
-  attachments?: EmailAttachment[];
+  attachments?: Array<EmailAttachment | AttachmentOf>;
 }
 
 export type VarsBuilder = (ctx: VarsContext) => Promise<StepContent> | StepContent;
@@ -247,9 +255,9 @@ export function mergeFacts(base: GatheredFacts, add: Partial<GatheredFacts> | nu
 }
 
 /** Every builder's content for one step, merged. */
-export async function buildStepContent(ctx: VarsContext): Promise<{ vars: MergeValues; attachments: EmailAttachment[] }> {
+export async function buildStepContent(ctx: VarsContext): Promise<{ vars: MergeValues; attachments: Array<EmailAttachment | AttachmentOf> }> {
   let vars: MergeValues = {};
-  const attachments: EmailAttachment[] = [];
+  const attachments: Array<EmailAttachment | AttachmentOf> = [];
   for (const build of varsBuildersFor(ctx.definition, ctx.step)) {
     const got = await build(ctx);
     if (got?.vars) vars = { ...vars, ...got.vars };
