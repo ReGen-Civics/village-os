@@ -1479,8 +1479,8 @@ describe("a real lantern is never mistaken for a painted one", () => {
       expect(lantern.className.trim(), String(waiting)).toBe("gd-lantern");
       page.unmount();
     }
-    // The stylesheet draws those two and no third: the lantern, and the lantern lit.
-    expect(GARDEN_RULES.filter((r) => r.selector.includes(".gd-lantern")).map((r) => r.selector)).toEqual([".gd-lantern", '.gd-lantern[data-lit="true"]']);
+    // The stylesheet draws those two and no third: the lantern, the lantern lit, and the lit one's flame by day.
+    expect(GARDEN_RULES.filter((r) => r.selector.includes(".gd-lantern")).map((r) => r.selector)).toEqual([".gd-lantern", '.gd-lantern[data-lit="true"]', ':root[data-admin-look="day"] .gd-lantern[data-lit="true"]']);
   });
 
   it("says its state in words: lit in the place's name, dark in its description", () => {

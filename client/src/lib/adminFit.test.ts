@@ -7,7 +7,7 @@
  *
  *  1. The admin <main> carries `admin-fit`, the scope of the CSS rule.
  *  2. The rule itself: form fields lose their intrinsic min-width, long strings wrap.
- *  3. Every rail button names its tab (`data-admin-tab`), which is how
+ *  3. Every button to a room names its tab (`data-admin-tab`), which is how
  *     scripts/qa/admin-overflow.mjs finds every tab to measure.
  *  4. No admin file sets a fixed width wider than a 320px phone's content area
  *     unless an `overflow-x-auto` wrapper sits just above it. This is a textual
@@ -75,8 +75,12 @@ describe("every admin tab fits a phone", () => {
     expect(wrap[1].split(/,\s*/)).not.toContain("button");
   });
 
-  it("every rail button names its tab, so the browser sweep can find all of them", () => {
-    expect(admin).toMatch(/title=\{label\} data-admin-tab=\{key\}/);
+  it("every button to a room names its tab, so the browser sweep can find all of them", () => {
+    const shell = read("client/src/components/admin/gardenMount/AdminGardenShell.tsx");
+    // The rooms of a place, the ones its page holds, and the ones under More rooms: each opens a tab, and says which.
+    const opens = shell.match(/onOpenTab\(key\)/g) ?? [];
+    expect(opens.length).toBeGreaterThan(0);
+    expect(shell.match(/data-admin-tab=\{key\}/g) ?? []).toHaveLength(opens.length);
   });
 
   it(`no admin file fixes a width over ${WIDEST_FIXED_PX}px outside a scrolling wrapper`, () => {

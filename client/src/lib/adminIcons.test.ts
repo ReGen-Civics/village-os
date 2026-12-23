@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 
 /** Admin-only icons on 28 Nov 2026. Remove a name when admin code stops using it or a member page starts. Never add one. */
 const ADMIN_ONLY_ICONS_ALREADY = [
-  "HandCoins", "HardDrive", "HelpCircle", "LayoutTemplate", "PanelLeftClose", "PanelLeftOpen",
+  "HandCoins", "HardDrive", "HelpCircle", "LayoutTemplate",
   "ShieldCheck", "Signpost", "ToggleLeft", "TrendingUp", "Users2", "Wrench",
 ];
 

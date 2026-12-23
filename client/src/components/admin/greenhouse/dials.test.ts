@@ -11,7 +11,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VARIABLES_BY_KEY, applyTimingOf, ringOf } from "@shared/gameVariables";
 import { MODULES, modulesOwning } from "@shared/modules";
-import { cardPath, dialsByKind, findDials, flattenDials, interimPath, type DialRow, type VariablesAnswer } from "./dials";
+import { FIRST_CATEGORIES, cardPath, dialsByKind, findDials, flattenDials, interimPath, type DialRow, type VariablesAnswer } from "./dials";
 import { saveDials } from "./dialSave";
 
 /** The variables answer as the server builds it (server/index.ts, GET /api/admin/variables): every dial, by category. */
