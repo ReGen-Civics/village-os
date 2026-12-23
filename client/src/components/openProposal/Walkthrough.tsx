@@ -45,7 +45,7 @@ import GrowingTextField from "@/components/form/GrowingTextField";
 import { useKept } from "@/components/form/useKept";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 import YourNextSteps from "@/components/openProposal/YourNextSteps";
-import { stepSays, type MyAct } from "@shared/myNextStep";
+import { stepSays, type MyAct, type WaitingAct } from "@shared/myNextStep";
 
 /** A conversation's state in the review panel's own words. */
 const IV_STATE: Record<InterviewState, string> = { waiting: PANEL_WORDS.waiting, open: PANEL_WORDS.open, scored: PANEL_WORDS.scored, skipped: PANEL_WORDS.skipped };
@@ -89,6 +89,8 @@ interface ServedWalkthrough {
   changedSinceRead?: EditKey[];
   /** The acts waiting on this reader (shared/myNextStep.ts), shown first; the conversation they write up, by role. */
   yourSteps?: MyAct[];
+  /** The part that is due now (shared/myNextStep.ts `waitingOf`): the Gate's line above this panel says the first of them. */
+  waiting?: WaitingAct[];
   scoreRole?: string | null;
   you: { mayFirstReply?: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle?: boolean; mayStartNow?: boolean; startNow?: boolean; isFinalCall: boolean; holdsPower: boolean; mayReopenShortlist?: boolean };
 }
@@ -359,7 +361,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
         steps={stepsAbove ? (w.yourSteps ?? []).filter((a) => a === "shortlist" && t.primary !== "shortlist") : (w.yourSteps ?? [])}
         scoreRole={w.scoreRole ?? null}
         toCircle={toCircle}
-        circleAsks={circleAsks}
+        circleAsks={circleAsks && !(stepsAbove && w.waiting?.[0] === "consent")}
         shortlist={t.primary !== "shortlist" && w.you.mayShortlist ? (
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void act("/shortlist", { answer: "yes" })} data-walk-shortlist-early="yes">{OW.primary.shortlist}</button>

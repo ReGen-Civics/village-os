@@ -133,6 +133,129 @@ var VILLAGE_LINE_KEYS = {
   "org.founding_first_conversations": { lines: VILLAGE_WORDS.lines, each: VILLAGE_WORDS.lineEach }
 };
 
+// shared/startDay.ts
+var START_RULE_WORDS = {
+  next_season: (w) => `the first ${w} on or after the next season begins`,
+  start_now: () => "the day they were adopted, because Ops chose to start now",
+  no_season: (w) => `the first ${w} after acceptance, because no next season is set`
+};
+
+// shared/trackSays.ts
+var WRITE_UP = "write the notes and the scorecard";
+var talkEn = (t) => `${t} conversation`;
+var EN = {
+  // ── Who ──
+  or: "or",
+  /** The power that places people in roles, said the same way everywhere it stands for a role nobody named. */
+  placers: "the holders of the power to place people in roles",
+  applicant: "The applicant",
+  applicantAnd: (who) => `The applicant, and ${who}`,
+  nobody: "Nobody. The decision is made.",
+  owners: "The follow-up owners",
+  ownersBeside: (role) => `${role} and the other follow-up owners`,
+  andTalks: (who) => `${who}, and the conversation roles`,
+  accepters: "The people who accept this proposal",
+  /** The circle, at the start of a sentence and inside one. */
+  circle: (name) => name ? `The ${name}` : "The anchor circle",
+  circleIn: (name) => name ? `the ${name}` : "the anchor circle",
+  // ── The conversation in play, by whose turn it is ──
+  unheld: (t, role) => `Nobody holds ${role ?? "the role this conversation is with"} right now, so nobody can hold the ${talkEn(t)}. Seat somebody in it, or move the application on, done offline, from its card.`,
+  /** `through`: the role that can write to the applicant from here, when it is not the reader's own. */
+  writes: (t, through) => `The applicant is waiting for times to talk, because the ${talkEn(t)} has no booking link. ${through ? `Give your times to ${through}, who can write to them,` : "Write to them with times from their card at the Gate,"} or add your booking link in your profile settings so they can pick one. Then hold it, and ${WRITE_UP}.`,
+  opens: (t) => `Nothing is booked before this role's review opens. The ${talkEn(t)} follows then: hold it, and ${WRITE_UP}.`,
+  ahead: (t) => `The ${talkEn(t)} is booked. Hold it, then ${WRITE_UP}.`,
+  held: (t) => `The time booked for the ${talkEn(t)} has passed. Write the notes and the scorecard, or set a new time if you have not talked yet.`,
+  books: (t) => `The applicant books the ${talkEn(t)}${t === "first" ? ", which is part of our review" : t === "final" ? ", a chance for them to connect with the source of this village" : ""}. Hold it, then ${WRITE_UP}.`,
+  // ── What happens next, stage by stage ──
+  welcome: "Welcome them on their start day and be their buddy for the first week, unless the adoption named another buddy. Their first-week steps are on their profile.",
+  theyStart: (weekday, day, rule, buddy) => `They start ${weekday} ${day}: ${rule}.${buddy ? ` Their buddy is ${buddy}.` : ""}`,
+  startRule: START_RULE_WORDS,
+  nothingLeft: "Nothing is left to do here.",
+  notShortlisted: "Not shortlisted. Send the decline with its letter, or reopen by talking it through with the team.",
+  review: "Read the application, then invite the applicant to the conversations or send the not-invited letter.",
+  firstReply: "Send the applicant a first reply.",
+  /** Before the role's review opens: what is theirs to do, and that it is not due. */
+  notOpenYet: (next) => `This role's review has not opened yet, and nothing is booked before it does. ${next}`,
+  shortlistInvited: "Shortlist this application, or say it is not shortlisted. Shortlisting begins References and proposal.",
+  shortlist: "Shortlist this application, or say it is not shortlisted. Shortlisting opens the first conversation to book.",
+  readyForFinal: "The references are followed up and the conversations written up. When the applicant is ready, move the application to the final conversation. They keep refining their proposal.",
+  finalNoRole: "No role is named for the final call. A founder names it in the village's settings.",
+  askReferences: (andBook) => `Ask the applicant for references. The letter goes in their language. They refine their proposal ${andBook ? "and book the next conversation meanwhile" : "meanwhile"}.`,
+  addReferences: (andBook) => `The applicant adds their references${andBook ? ", refines their proposal and books the next conversation" : " and refines their proposal"}, from their status page.`,
+  followUp: "Each owner follows up with their reference and writes notes.",
+  booksMeanwhile: "The applicant books the next conversation meanwhile.",
+  goesAlongside: "The next conversation goes on alongside.",
+  sendToCircle: (circle, welcomer, deciders) => `The final conversation is written up. The applicant refines their proposal, then sends it to ${circle}. ${welcomer ?? "Ops"} or ${deciders} may send it on from here. It is fixed from that moment.`,
+  holdFinal: `Hold the final conversation, a chance for the applicant to connect with the source of this village, then ${WRITE_UP}. The applicant keeps refining their proposal.`,
+  offline: "The steps before were done offline. Accept or decline the proposal on its page; the decision letter goes as always.",
+  offerWaits: (circle) => `The applicant answers our counter-offer on their page. ${circle} reads their answers next.`,
+  consented: "The circle consented. Accept the proposal, and the letter with their next steps goes to them.",
+  objected: "Somebody in the circle objected. Read why on the proposal's page, then counter the proposal or talk it through before you decide.",
+  lapsed: "The circle's two business days passed with no answer. Accept the proposal, counter it, or talk it through with the circle first.",
+  noOtherHolders: "There is nobody else in the circle to ask. Accept the proposal, counter it or decline it.",
+  circleReads: (circle) => `${circle} accepts the proposal as it is, or counters it. Counter until both sides agree, then accept it. A placer presses accept or counter on the circle's behalf.`,
+  // ── A member's first role ──
+  memberAdds: "The member adds their references on their application's page.",
+  memberAsk: "Ask the member for references. This is their first long-term role.",
+  memberDecide: "Read the follow-up notes, then accept or decline the proposal on this page."
+};
+var TALK_ES = { first: "la primera conversaci\xF3n", next: "la siguiente conversaci\xF3n", final: "la conversaci\xF3n final" };
+var TALK_ES_AT_START = { first: "La primera conversaci\xF3n", next: "La siguiente conversaci\xF3n", final: "La conversaci\xF3n final" };
+var WRITE_UP_ES = "escriba las notas y la ficha de evaluaci\xF3n";
+var ES = {
+  or: "o",
+  placers: "quienes tienen el poder de asignar personas a roles",
+  applicant: "La persona solicitante",
+  applicantAnd: (who) => `La persona solicitante y ${who}`,
+  nobody: "Nadie. La decisi\xF3n est\xE1 tomada.",
+  owners: "Quienes dan seguimiento a las referencias",
+  ownersBeside: (role) => `${role} y las dem\xE1s personas que dan seguimiento`,
+  andTalks: (who) => `${who}, y los roles de las conversaciones`,
+  accepters: "Quienes aceptan esta propuesta",
+  circle: (name) => name ?? "El c\xEDrculo ancla",
+  circleIn: (name) => name ?? "el c\xEDrculo ancla",
+  unheld: (t, role) => `Nadie ocupa ${role ?? "el rol con el que es esta conversaci\xF3n"} en este momento, as\xED que nadie puede tener ${TALK_ES[t]}. Asigne a alguien a ese rol, o avance la solicitud, hecho fuera de l\xEDnea, desde su tarjeta.`,
+  writes: (t, through) => `La persona solicitante espera horarios para conversar, porque ${TALK_ES[t]} no tiene enlace para reservar. ${through ? `D\xE9 sus horarios a ${through}, que puede escribirle,` : "Escr\xEDbale con horarios desde su tarjeta en el Portal,"} o agregue su enlace de reservas en los ajustes de su perfil para que elija uno. Despu\xE9s converse con la persona y ${WRITE_UP_ES}.`,
+  opens: (t) => `No se reserva nada antes de que abra la revisi\xF3n de este rol. Entonces sigue ${TALK_ES[t]}: converse con la persona y ${WRITE_UP_ES}.`,
+  ahead: (t) => `${TALK_ES_AT_START[t]} ya est\xE1 reservada. Converse con la persona y luego ${WRITE_UP_ES}.`,
+  held: (t) => `Ya pas\xF3 la hora reservada para ${TALK_ES[t]}. Escriba las notas y la ficha de evaluaci\xF3n, o fije otra hora si todav\xEDa no han conversado.`,
+  books: (t) => `La persona solicitante reserva ${TALK_ES[t]}${t === "first" ? ", que es parte de nuestra revisi\xF3n" : t === "final" ? ", una oportunidad para conectar con el origen de esta aldea" : ""}. Converse con ella y luego ${WRITE_UP_ES}.`,
+  welcome: "Dele la bienvenida el d\xEDa en que empieza y acomp\xE1\xF1ele durante la primera semana, salvo que al aceptar la propuesta se haya elegido a otra persona para hacerlo. Los pasos de esa semana est\xE1n en su perfil.",
+  theyStart: (weekday, day, rule, buddy) => `Empieza el ${weekday} ${day}: ${rule}.${buddy ? ` Le acompa\xF1a ${buddy}.` : ""}`,
+  startRule: {
+    next_season: (allHands) => `el primer ${allHands} desde que empieza la pr\xF3xima temporada`,
+    start_now: () => "el d\xEDa en que se acept\xF3 la propuesta, porque Ops eligi\xF3 empezar ya",
+    no_season: (allHands) => `el primer ${allHands} despu\xE9s de la aceptaci\xF3n, porque no hay una pr\xF3xima temporada fijada`
+  },
+  nothingLeft: "No queda nada por hacer aqu\xED.",
+  notShortlisted: "No qued\xF3 en la preselecci\xF3n. Env\xEDe la respuesta negativa con su carta, o vuelva a abrirla despu\xE9s de conversarlo con el equipo.",
+  review: "Lea la solicitud y luego invite a la persona a las conversaciones, o env\xEDe la carta de no invitaci\xF3n.",
+  firstReply: "Env\xEDe una primera respuesta a la persona solicitante.",
+  notOpenYet: (next) => `La revisi\xF3n de este rol todav\xEDa no ha abierto, y no se reserva nada antes de que abra. ${next}`,
+  shortlistInvited: "Preseleccione esta solicitud, o indique que no queda en la preselecci\xF3n. Al preseleccionarla empieza Referencias y propuesta.",
+  shortlist: "Preseleccione esta solicitud, o indique que no queda en la preselecci\xF3n. Al preseleccionarla se puede reservar la primera conversaci\xF3n.",
+  readyForFinal: "Las referencias tienen seguimiento y las conversaciones est\xE1n escritas. Cuando la persona solicitante est\xE9 lista, avance la solicitud a la conversaci\xF3n final. Mientras tanto sigue afinando su propuesta.",
+  finalNoRole: "Ning\xFAn rol est\xE1 nombrado para la decisi\xF3n final. Una persona fundadora lo nombra en los ajustes de la aldea.",
+  askReferences: (andBook) => `Pida referencias a la persona solicitante. La carta va en su idioma. Mientras tanto afina su propuesta${andBook ? " y reserva la siguiente conversaci\xF3n" : ""}.`,
+  addReferences: (andBook) => `La persona solicitante agrega sus referencias${andBook ? ", afina su propuesta y reserva la siguiente conversaci\xF3n" : " y afina su propuesta"}, desde su p\xE1gina de estado.`,
+  followUp: "Cada persona da seguimiento a la referencia que tom\xF3 y escribe sus notas.",
+  booksMeanwhile: "Mientras tanto, la persona solicitante reserva la siguiente conversaci\xF3n.",
+  goesAlongside: "La siguiente conversaci\xF3n avanza al mismo tiempo.",
+  sendToCircle: (circle, welcomer, deciders) => `La conversaci\xF3n final ya est\xE1 escrita. La persona solicitante afina su propuesta y luego la env\xEDa a ${circle}. ${welcomer ?? "Ops"} o ${deciders} tambi\xE9n pueden enviarla desde aqu\xED. Desde ese momento queda fija.`.replace(" a el c\xEDrculo", " al c\xEDrculo"),
+  holdFinal: `Tenga la conversaci\xF3n final, una oportunidad para que la persona solicitante conecte con el origen de esta aldea, y luego ${WRITE_UP_ES}. La persona sigue afinando su propuesta.`,
+  offline: "Los pasos anteriores se hicieron fuera de l\xEDnea. Acepte o decline la propuesta en su p\xE1gina; la carta de la decisi\xF3n sale como siempre.",
+  offerWaits: (circle) => `La persona solicitante responde a nuestra contraoferta en su p\xE1gina. Despu\xE9s, ${circle.replace(/^El círculo ancla$/, "el c\xEDrculo ancla")} lee sus respuestas.`,
+  consented: "El c\xEDrculo dio su consentimiento. Acepte la propuesta, y sale la carta con los pr\xF3ximos pasos de la persona.",
+  objected: "Alguien del c\xEDrculo objet\xF3. Lea por qu\xE9 en la p\xE1gina de la propuesta, y luego haga una contraoferta o converse el tema antes de decidir.",
+  lapsed: "Pasaron los dos d\xEDas h\xE1biles del c\xEDrculo sin respuesta. Acepte la propuesta, haga una contraoferta, o converse antes con el c\xEDrculo.",
+  noOtherHolders: "No hay nadie m\xE1s en el c\xEDrculo a quien preguntar. Acepte la propuesta, haga una contraoferta o decl\xEDnela.",
+  circleReads: (circle) => `${circle} acepta la propuesta tal como est\xE1, o hace una contraoferta. Se responde con contraofertas hasta que ambas partes est\xE9n de acuerdo, y entonces se acepta. Quien asigna personas a roles presiona aceptar o contraofertar en nombre del c\xEDrculo.`,
+  memberAdds: "El miembro agrega sus referencias en la p\xE1gina de su solicitud.",
+  memberAsk: "Pida referencias al miembro. Este es su primer rol de largo plazo.",
+  memberDecide: "Lea las notas de seguimiento, y luego acepte o decline la propuesta en esta p\xE1gina."
+};
+var TRACK_SAYS = { en: EN, es: ES };
+
 // shared/applicantOnboarding.ts
 var ONBOARDING_REFERENCES_MAX = APPLY_COUNTS.statusReferences;
 var ONBOARDING_REFERENCES_MIN = APPLY_COUNTS.referencesMin;
@@ -158,7 +281,6 @@ function mayGoToCircle(f) {
   return f.shortlist === "yes" && talks.length > 0 && talks.every((i) => done(i.state));
 }
 var done = (s) => s === "scored" || s === "skipped";
-var PLACING_POWER_WORDS = "the holders of the power to place people in roles";
 function trackStates(f) {
   const talks = f.interviews.filter((i) => !i.final);
   const finals = f.interviews.filter((i) => i.final);
@@ -172,10 +294,11 @@ function trackStates(f) {
   const movedToFinal = finals.some((i) => i.state !== "waiting");
   const readyForFinal = reviewDone && talksDone && followedUp;
   const sent = f.sentToCircle ?? finalDone;
+  const straight = sent && !f.interviews.length && !f.refsAsked;
   const state = {
     received: "done",
     review: reviewDone || movedToFinal || sent ? "done" : "now",
-    references: no ? "skipped" : movedToFinal || sent ? "done" : reviewDone ? "now" : "later",
+    references: no || straight ? "skipped" : movedToFinal || sent ? "done" : reviewDone ? "now" : "later",
     final_interview: no ? "skipped" : sent ? finals.length ? "done" : "skipped" : movedToFinal ? "now" : "later",
     agreement: no ? "skipped" : f.decided === "adopted" ? "done" : sent ? "now" : "later",
     start: f.decided === "adopted" ? "done" : "later"
@@ -207,83 +330,104 @@ function readyForFinalOf(f) {
   const followedUp = f.refsGiven && f.references.every((r) => r.followedUp);
   return f.shortlist === "yes" && talks.every((i) => done(i.state)) && followedUp && !f.interviews.some((i) => i.final && i.state !== "waiting");
 }
-function trackOf(f, roles) {
-  const placing = roles.placing?.trim() || PLACING_POWER_WORDS;
+function talkNext(S, which, turn, role, welcome) {
+  if (turn === "writes") return S.writes(which, welcome && welcome !== role ? welcome : null);
+  return turn === "unheld" ? S.unheld(which, role) : S[turn](which);
+}
+var TURN_WAITS = { unheld: "team", opens: "day", books: "applicant", writes: "team", ahead: "day", held: "team" };
+function trackOf(f, roles, lang = "en") {
+  const S = TRACK_SAYS[lang];
+  const placing = roles.placing?.trim() || S.placers;
   const deciders = roles.finalCall ?? placing;
   const { state, now } = trackStates(f);
   const stages = TRACK.map((key) => ({ key, label: TRACK_WORDS[key], state: state[key] }));
   const talks = f.interviews.filter((i) => !i.final);
   const finals = f.interviews.filter((i) => i.final);
   const no = f.shortlist === "no" || f.reviewStage === "not_invited";
-  const anchor = roles.anchorCircle ? `The ${roles.anchorCircle}` : "The anchor circle";
+  const anchor = S.circle(roles.anchorCircle ?? null);
+  const at = (who, next, primary, waits = "team") => ({ stages, now, who, next, primary, waits, turn: null, talk: null });
+  const talking = (which, talk, primary, holder, known) => {
+    const turn = talk?.turn ?? null;
+    const who = turn === "books" ? S.applicant : turn === "unheld" ? placing : holder;
+    return { ...at(who, turn ? talkNext(S, which, turn, talk?.role ?? null, roles.welcome) : known, primary, turn ? TURN_WAITS[turn] : "team"), turn, talk: turn === "unheld" ? placing : talk?.role ?? null };
+  };
   if (f.decided === "adopted")
-    return { stages, now, who: roles.welcome ?? placing, next: "Welcome them on their start day and be their buddy for the first week, unless the adoption named another buddy. Their first-week steps are on their profile.", primary: "welcome" };
-  if (f.decided) return { stages, now, who: "Nobody. The decision is made.", next: "Nothing is left to do here.", primary: "none" };
+    return at(roles.welcome ?? placing, S.welcome, "welcome");
+  if (f.decided) return at(S.nobody, S.nothingLeft, "none");
   switch (now) {
-    case "review":
-      if (no) return { stages, now, who: deciders, next: "Not shortlisted. Send the decline with its letter, or reopen by talking it through with the team.", primary: "decide" };
-      if (f.reviewStage === "review")
-        return { stages, now, who: placing, next: "Read the application, then invite the applicant to the conversations or send the not-invited letter.", primary: "review" };
-      if (f.reviewStage === null && !f.firstReplied) return { stages, now, who: roles.welcome ?? placing, next: "Send the applicant a first reply.", primary: "first_reply" };
-      if (f.reviewStage === "invited" && f.shortlist === null && talks[0] && talks[0].state === "open")
-        return {
-          stages,
-          now,
-          who: talks[0].role ? `${talks[0].role}` : placing,
-          next: talks[0]?.booked ? "The first conversation is booked. Hold it, then write the notes and the scorecard." : "The applicant books the first conversation, which is part of our review. Hold it, then write the notes and the scorecard.",
-          primary: "conversation"
-        };
-      if (f.shortlist === null)
-        return {
-          stages,
-          now,
-          who: placing,
-          next: f.reviewStage === "invited" ? "Shortlist this application, or say it is not shortlisted. Shortlisting begins References and proposal." : "Shortlist this application, or say it is not shortlisted. Shortlisting opens the first conversation to book.",
-          primary: "shortlist"
-        };
-      return {
-        stages,
-        now,
-        who: talks[0]?.role ? `${talks[0].role}` : placing,
-        next: talks[0]?.booked ? "The first conversation is booked. Hold it, then write the notes and the scorecard." : "The applicant books the first conversation, which is part of our review. Hold it, then write the notes and the scorecard.",
-        primary: "conversation"
-      };
-    case "references":
+    case "review": {
+      if (no) return at(deciders, S.notShortlisted, "decide");
+      const ours = (who, next, primary) => f.opensAt ? at(who, S.notOpenYet(next), primary, "day") : at(who, next, primary);
+      if (f.reviewStage === "review") return ours(placing, S.review, "review");
+      if (f.reviewStage === null && !f.firstReplied) return ours(roles.welcome ?? placing, S.firstReply, "first_reply");
+      const first = talks[0];
+      const talkFirst = f.shortlist !== null || f.reviewStage === "invited" && first?.state === "open";
+      if (!talkFirst)
+        return ours(
+          placing,
+          f.reviewStage === "invited" ? S.shortlistInvited : S.shortlist,
+          "shortlist"
+        );
+      return talking("first", first, "conversation", first?.role || placing, S.books("first"));
+    }
+    case "references": {
       if (readyForFinalOf(f)) {
-        const ready = "The references are followed up and the conversations written up. When the applicant is ready, move the application to the final conversation. They keep refining their proposal.";
         const blocked = !roles.finalCall && !finals.some((i) => i.state === "waiting");
-        return { stages, now, who: deciders, next: blocked ? `${ready} ${ONBOARDING_WORDS.finalNoRole}` : ready, primary: "add_final" };
+        return at(deciders, blocked ? `${S.readyForFinal} ${S.finalNoRole}` : S.readyForFinal, "add_final");
       }
-      if (!f.refsAsked) return { stages, now, who: placing, next: "Ask the applicant for references. The letter goes in their language. They refine their proposal and book the next conversation meanwhile.", primary: "ask_references" };
-      if (!f.refsGiven) return { stages, now, who: "The applicant", next: "The applicant adds their references, refines their proposal and books the next conversation, from their status page.", primary: "wait_applicant" };
-      return {
-        stages,
-        now,
-        who: `${roles.followup ? `${roles.followup} and the other follow-up owners` : "The follow-up owners"}, and the conversation roles`,
-        next: "Each owner follows up with their reference and writes notes. The next conversation goes on alongside.",
-        primary: "follow_up"
-      };
-    case "final_interview":
+      const talk = talks.find((i) => i.state === "open");
+      const turn = talk?.turn ?? null;
+      const beside = turn && turn !== "books" ? ` ${talkNext(S, "next", turn, talk?.role ?? null, roles.welcome)}` : "";
+      const owed = turn !== null && TURN_WAITS[turn] === "team";
+      const withTalk = (t) => ({ ...t, turn, talk: turn === "unheld" ? placing : talk?.role ?? null });
+      if (!f.refsAsked)
+        return withTalk(at(placing, `${S.askReferences(!!talk && !beside)}${beside}`, "ask_references"));
+      if (!f.refsGiven)
+        return withTalk(
+          at(
+            owed ? S.applicantAnd(turn === "unheld" ? placing : talk?.role ?? placing) : S.applicant,
+            `${S.addReferences(!!talk && !beside)}${beside}`,
+            "wait_applicant",
+            owed ? "team" : "applicant"
+          )
+        );
+      if (talk && f.references.every((r) => r.followedUp)) return talking("next", talk, "conversation", talk.role ?? placing, S.books("next"));
+      const owners = roles.followup ? S.ownersBeside(roles.followup) : S.owners;
+      return withTalk(
+        at(
+          talk ? S.andTalks(owners) : owners,
+          `${S.followUp}${!talk ? "" : beside || ` ${turn === "books" ? S.booksMeanwhile : S.goesAlongside}`}`,
+          "follow_up"
+        )
+      );
+    }
+    case "final_interview": {
       if (mayGoToCircle(f))
-        return {
-          stages,
-          now,
-          who: "The applicant",
-          next: `The final conversation is written up. The applicant refines their proposal, then sends it to ${anchor.replace(/^The /, "the ")}. ${roles.welcome ?? "Ops"} or ${deciders} may send it on from here. It is fixed from that moment.`,
-          primary: "send_to_circle"
-        };
-      return { stages, now, who: deciders, next: "Hold the final conversation, a chance for the applicant to connect with the source of this village, then write the notes and the scorecard. The applicant keeps refining their proposal.", primary: "final_conversation" };
+        return at(
+          S.applicant,
+          S.sendToCircle(S.circleIn(roles.anchorCircle ?? null), roles.welcome, deciders),
+          "send_to_circle",
+          "applicant"
+        );
+      const final = finals.find((i) => i.state === "open");
+      return talking("final", final, "final_conversation", deciders, S.holdFinal);
+    }
     case "agreement":
     default:
-      if (f.jumpedTo === "agreement" && !(f.sentToCircle ?? false))
-        return { stages, now: "agreement", who: deciders, next: "The steps before were done offline. Accept or decline the proposal on its page; the decision letter goes as always.", primary: "decide" };
-      return {
-        stages,
-        now: "agreement",
-        who: anchor,
-        next: `${anchor} accepts the proposal as it is, or counters it. Counter until both sides agree, then accept it. A placer presses accept or counter on the circle's behalf.`,
-        primary: "decide"
-      };
+      if (f.jumpedTo === "agreement" && !(f.sentToCircle ?? false)) return at(deciders, S.offline, "decide");
+      if (f.offerWaits) return at(S.applicant, S.offerWaits(anchor), "wait_applicant", "applicant");
+      switch (f.round ?? "open") {
+        case "consented":
+          return at(placing, S.consented, "decide");
+        case "objected":
+          return at(placing, S.objected, "decide");
+        case "lapsed":
+          return at(placing, S.lapsed, "decide");
+        case "no-other-holders":
+          return at(placing, S.noOtherHolders, "decide");
+        default:
+          return at(anchor, S.circleReads(anchor), "decide", "circle");
+      }
   }
 }
 var ONBOARDING_WORDS = {
@@ -593,7 +737,11 @@ function isWithinBusinessDays(start, end, n, timeZone) {
 var STALE_DAYS = 10;
 var REVIEW_WORDS = {
   turnTitle: (applicant, minutes) => `${applicant ?? "An applicant"} is waiting to talk with you for ${minutes} minutes`,
-  turnBody: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.",
+  turnBody: "There is nothing to do until a time is set, and their proposal's page says who sets it. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.",
+  // The conversation has no booking link, so the applicant was told this role writes with times (shared/applicantOnboarding.ts
+  // `talkTurnOf`). The bell said "book it from the applicant's ask" then, and each waited for the other.
+  timesTitle: (applicant, minutes) => `${applicant ?? "An applicant"} is waiting for times from you, for a ${minutes} minute conversation`,
+  timesBody: "There is no booking link for it, so they were told you will write with times. Add your booking link in your profile settings and they can pick one, or give your times to the role that welcomes people. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.",
   firstReplyDue: (roleNames) => `A first reply is due for a proposal for ${roleNames.join(", ")}`,
   firstReplyReminder: (roleNames) => `A first reply is due tomorrow for ${roleNames.join(", ")}`,
   stale: (roleNames) => `A proposal for ${roleNames.join(", ")} has not moved in ${STALE_DAYS} days`,
@@ -886,12 +1034,16 @@ The ${team} team`
     headingApplication: "Where your proposal is",
     kicker: "Your proposal",
     missing: "That link does not match a proposal. Check the link in your email.",
+    unread: { heading: "We couldn't open your proposal just now", line: "It is safe with us. Try again in a moment.", again: "Try again" },
+    locked: { line: "This page opens with the link we emailed you, or when you are signed in.", signIn: "Sign in" },
     linkAgain: {
       lede: "Lost the link, or did it stop working? Type the address you proposed with and we'll send it again.",
       label: "Your email",
       button: "Send me my link again",
       sent: "If that address has a proposal with us, its link is on its way. Look in your inbox in a few minutes.",
       tooMany: "That's a lot of tries for now. Try again in an hour.",
+      failed: "That did not go through. Check your connection and try again.",
+      wrongAddress: "That address doesn't look right. Check it and try again.",
       subject: "The link to your proposal's page",
       text: "Here is the link to your proposal's page, as you asked. It shows where your proposal stands and what comes next."
     },
@@ -984,6 +1136,7 @@ The ${team} team`
         // The lead's words, 30 Nov 2026; the days from `org.agreement_step_days`.
         agreementWaiting: (anchor, days) => `Your proposal is with ${theCircle(anchor)}. Each person in it says whether they consent within two business days; the whole step usually takes up to ${days === 1 ? "1 day" : `${days} days`}.`,
         agreement: (anchor) => `${cap(theCircle(anchor))} sent a counter-offer. Answer each change below, and we'll go back and forth until we agree.`,
+        agreementAnswered: (anchor) => `We have your answers. ${cap(theCircle(anchor))} reads them next, and we'll write to you by email.`,
         start: "Welcome! You start on the terms we agreed. Your tasks show up on your profile."
       },
       tasks: {
@@ -1010,7 +1163,8 @@ The ${team} team`
         sendKeep: "Not yet",
         sendFailed: "That didn't go through. Try again in a moment.",
         terms: "The counter-offer",
-        answer: "Answer the counter-offer"
+        answer: "Answer the counter-offer",
+        changeAnswers: "Change your answers"
       },
       refine: {
         eyebrow: "Your proposal",
@@ -1330,6 +1484,9 @@ El equipo de ${team}`
     headingApplication: "D\xF3nde est\xE1 su propuesta",
     kicker: "Su propuesta",
     missing: "Ese enlace no corresponde a ninguna propuesta. Revise el enlace de su correo.",
+    // needs-native-review: the page could not be read, and how it opens, 23 Dec 2026
+    unread: { heading: "No pudimos abrir su propuesta en este momento", line: "Est\xE1 a salvo con nosotros. Int\xE9ntelo de nuevo en un momento.", again: "Intentar de nuevo" },
+    locked: { line: "Esta p\xE1gina se abre con el enlace que le enviamos por correo, o al iniciar sesi\xF3n.", signIn: "Iniciar sesi\xF3n" },
     // needs-native-review: "send me my link again", 30 Nov 2026
     linkAgain: {
       lede: "\xBFPerdi\xF3 el enlace, o dej\xF3 de funcionar? Escriba el correo con el que hizo su propuesta y se lo enviamos de nuevo.",
@@ -1337,6 +1494,10 @@ El equipo de ${team}`
       button: "Env\xEDenme mi enlace de nuevo",
       sent: "Si ese correo tiene una propuesta con nosotros, su enlace ya va en camino. Revise su bandeja de entrada en unos minutos.",
       tooMany: "Son muchos intentos por ahora. Int\xE9ntelo de nuevo en una hora.",
+      failed: "No se pudo enviar. Revise su conexi\xF3n e int\xE9ntelo de nuevo.",
+      // needs-native-review: 23 Dec 2026
+      wrongAddress: "Ese correo no parece correcto. Rev\xEDselo e int\xE9ntelo de nuevo.",
+      // needs-native-review: 23 Dec 2026
       subject: "El enlace a la p\xE1gina de su propuesta",
       text: "Aqu\xED est\xE1 el enlace a la p\xE1gina de su propuesta, como lo pidi\xF3. Muestra en qu\xE9 punto est\xE1 su propuesta y qu\xE9 sigue."
     },
@@ -1440,6 +1601,8 @@ El equipo de ${team}`
         agreementWaiting: (anchor, days) => `Su propuesta est\xE1 con ${anchor ? /^(el|la)\s/i.test(anchor) ? anchor : `el ${anchor}` : "el c\xEDrculo"}. Cada persona en \xE9l dice si da su consentimiento en un plazo de dos d\xEDas h\xE1biles; todo el paso suele tomar hasta ${days === 1 ? "1 d\xEDa" : `${days} d\xEDas`}.`,
         // needs-native-review: the lead's words, 30 Nov 2026
         agreement: (anchor) => `${anchor ?? "El c\xEDrculo"} le envi\xF3 una contraoferta. Responda cada cambio abajo, y seguimos hasta llegar a un acuerdo.`,
+        agreementAnswered: (anchor) => `Ya tenemos sus respuestas. ${anchor ? /^(el|la)\s/i.test(anchor) ? cap(anchor) : `El ${anchor}` : "El c\xEDrculo"} las lee ahora, y le escribiremos por correo.`,
+        // needs-native-review: 23 Dec 2026
         start: "\xA1Le damos la bienvenida! Usted empieza con los t\xE9rminos acordados. Sus tareas aparecen en su perfil."
       },
       tasks: {
@@ -1473,8 +1636,10 @@ El equipo de ${team}`
         // needs-native-review: ruling 7, 27 Nov 2026
         terms: "La contraoferta",
         // needs-native-review: QA round 4, 27 Nov 2026
-        answer: "Responder la contraoferta"
+        answer: "Responder la contraoferta",
         // needs-native-review: QA round 4, 27 Nov 2026
+        changeAnswers: "Cambiar sus respuestas"
+        // needs-native-review: 23 Dec 2026
       },
       refine: {
         eyebrow: "Su propuesta",
@@ -2076,6 +2241,11 @@ var OPEN_WORDS = {
   sent: (email) => `Check ${email}. We sent a link to confirm it's you. Your proposal reaches us once you open it.`,
   confirmed: "Confirmed. Your proposal is with us now, and you'll hear back by email.",
   confirmGone: "That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within 48 hours.",
+  /** The link of a proposal that is over: it says so, and nothing else about it. */
+  confirmWithdrawn: "This proposal was withdrawn. You're welcome to make a proposal again any time.",
+  confirmCleared: "This proposal is closed, and its details were removed. You're welcome to make a proposal again any time.",
+  /** The link of a proposal we kept although its first email failed (server/lib/openProposalKept.ts), pressed after its 48 hours. */
+  confirmLate: "That link has run out, and your proposal is with us all the same. There is nothing to send again: we write to you by email.",
   // Refusals, each with what to do.
   needName: "Add your name.",
   needEmail: "Add an email address we can reach you at.",
@@ -2105,8 +2275,6 @@ var OPEN_WORDS = {
   addressUnconfirmedAccount: "This address belongs to an account here and isn't confirmed yet, because our confirmation email to it failed. It can be adopted onto that account once the address is confirmed.",
   /** In the bell, to the admins, when an application is kept because its confirmation email failed. */
   keptAlertTitle: "A proposal came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour.",
-  /** A kept application's address opened the link sent later. */
-  addressConfirmed: "Thanks, your email address is confirmed. We already had your proposal.",
   /** The sending connection already had its five accepted proposals this hour. Refused tries never count toward it. */
   tooMany: "We've already received five proposals from this connection in the last hour, so we can't take another one yet. Nothing you wrote is lost on this page. Please try again in about an hour, or send from a different connection.",
   /** Many tries in a short while, valid or not: the generous outer bucket. */
