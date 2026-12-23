@@ -196,6 +196,8 @@ describe("the groups, in the order the lead asked for", () => {
     const ventures = screen.getByRole("heading", { level: 2, name: "Open ventures (1)" });
     const soon = screen.getByRole("heading", { level: 2, name: "Upcoming roles (2)" });
     const held = await screen.findByRole("heading", { level: 2, name: "Holding it now" });
+    // Its words keep the eyebrow's own face: a heading on the sheet's ground takes the thin display face (22 Dec 2026).
+    expect((held.firstElementChild as HTMLElement).className).toContain("font-body font-bold");
     const order = [open, ventures, soon, held];
     for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The founding roles come first under Open roles, then the role opening next.
