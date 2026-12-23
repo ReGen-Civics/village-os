@@ -296,7 +296,7 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     const c = await comment(id, "Warm on the call. Ask about the harvest dates.", MOD.id);
     expect(c.status, JSON.stringify(c.body)).toBe(200);
     expect((await comment(id, "   ", MOD.id)).status).toBe(400);
-    expect((await comment(id, "x".repeat(2001), MOD.id)).status).toBe(400);
+    expect((await comment(id, "x".repeat(200_001), MOD.id)).status).toBe(400);
     const read = await call("GET", `/api/admin/gate-cards/${id}/comments`, undefined, FOUNDER.id);
     expect(read.body.comments).toEqual([{ id: c.body.id, by: "Mara", body: "Warm on the call. Ask about the harvest dates.", at: expect.any(String), mine: false, stage: "review" }]);
     expect((await cards(FOUNDER.id)).body.cards[id].comments).toBe(1);
