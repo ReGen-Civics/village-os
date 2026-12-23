@@ -51113,6 +51113,11 @@ msgctxt "the Store, Crowdpool: each open place's cash share (K37 c)"
 msgid "{0} a place."
 msgstr "{0} a place."
 
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: the read failed"
+msgid "This often passes in a moment. The role may still be here."
+msgstr "This often passes in a moment. The role may still be here."
+
 #: client/src/components/path/YourPathCard.tsx
 msgctxt "your path, the profile card"
 msgid "See your whole path"
@@ -60514,6 +60519,11 @@ msgctxt "companion welcome"
 msgid "Got it"
 msgstr "Got it"
 
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address, the way on"
+msgid "See the open roles"
+msgstr "See the open roles"
+
 #: client/src/components/roots/RootPicker.tsx
 msgctxt "root picker coverage summary"
 msgid "Not sure? Tag it from the kind of work"
@@ -63939,9 +63949,9 @@ msgid "Something in the form was missing or unreadable. Nothing changed."
 msgstr "Something in the form was missing or unreadable. Nothing changed."
 
 #: client/src/pages/RoleShare.tsx
-msgctxt "a role's own page: no role by this address"
-msgid "Every role the village lists is on the roles page."
-msgstr "Every role the village lists is on the roles page."
+#~ msgctxt "a role's own page: no role by this address"
+#~ msgid "Every role the village lists is on the roles page."
+#~ msgstr "Every role the village lists is on the roles page."
 
 #: client/src/components/mobile/MobileFab.tsx
 msgctxt "the corner: the row that opens the form for a fix or an idea"
@@ -73799,6 +73809,11 @@ msgstr "<0><1/>Print the canvas workbook</0> to talk {name} through on paper. Th
 #~ msgid "{0} isn't open yet, so it can't be part of this application. Remove it, and join its waitlist to hear when it opens."
 #~ msgstr "{0} isn't open yet, so it can't be part of this application. Remove it, and join its waitlist to hear when it opens."
 
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address, the roles open today"
+msgid "Open now"
+msgstr "Open now"
+
 #: client/src/components/admin/todayGlance.ts
 msgctxt "admin home, one sentence for today, some queues did not load"
 msgid "How many decisions wait on you is unknown"
@@ -82730,6 +82745,11 @@ msgstr "more"
 msgctxt "the Store, Crowdpool: a setting"
 msgid "Fewest offers before a tally shows its totals in public"
 msgstr "Fewest offers before a tally shows its totals in public"
+
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address"
+msgid "We can't find that role"
+msgstr "We can't find that role"
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: ADMIN_WORDS: rhythm.circle"
@@ -148398,6 +148418,7 @@ msgctxt "SaberraConfigPanel, p"
 msgid "The module is off. The addresses you save now are kept. The connection can be checked and a sync run once the module is on, and preview is enough for that."
 msgstr "The module is off. The addresses you save now are kept. The connection can be checked and a sync run once the module is on, and preview is enough for that."
 
+#: client/src/components/followUps/FollowUps.tsx
 #: client/src/components/profile/YourMoveCard.tsx
 msgctxt "profile, your move"
 msgid "Align with {title}"
@@ -159405,6 +159426,11 @@ msgctxt "circle editor, governance layer field label"
 msgid "Governance layer"
 msgstr "Governance layer"
 
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address"
+msgid "The link may be an older one. Roles get filled, renamed or closed, and new ones open."
+msgstr "The link may be an older one. Roles get filled, renamed or closed, and new ones open."
+
 #: client/src/components/places/CuratorImage.tsx
 msgctxt "CuratorImage"
 msgid "Hidden. Opening it for review."
@@ -161086,9 +161112,9 @@ msgid "Opening the wizard"
 msgstr "Opening the wizard"
 
 #: client/src/pages/RoleShare.tsx
-msgctxt "a role's own page: no role by this address"
-msgid "That role is not on this page anymore."
-msgstr "That role is not on this page anymore."
+#~ msgctxt "a role's own page: no role by this address"
+#~ msgid "That role is not on this page anymore."
+#~ msgstr "That role is not on this page anymore."
 
 #: client/src/components/roleCard/frontWords.ts
 msgctxt "role card front: the cash part of the pay, as an amount"
@@ -162033,6 +162059,11 @@ msgstr "Your bio"
 #~ msgctxt "LandTab, div"
 #~ msgid "Pick a number of metres between {MIN_SPAN_M} and {MAX_SPAN_M}. Most projects sit near {DEFAULT_SPAN_M}."
 #~ msgstr "Pick a number of metres between {MIN_SPAN_M} and {MAX_SPAN_M}. Most projects sit near {DEFAULT_SPAN_M}."
+
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: the read failed"
+msgid "The role could not be read just now"
+msgstr "The role could not be read just now"
 
 #: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: a group"
@@ -163385,6 +163416,7 @@ msgctxt "player card health, runbook"
 msgid "Runbook"
 msgstr "Runbook"
 
+#: client/src/components/followUps/FollowUps.tsx
 #: client/src/components/profile/YourMoveCard.tsx
 msgctxt "profile, what waits on you"
 msgid "Your move"
@@ -164050,6 +164082,11 @@ msgstr "Acknowledged. It is never built."
 msgctxt "role editor, toast after a person is forgotten"
 msgid "Forgotten. {0} holding(s) ended."
 msgstr "Forgotten. {0} holding(s) ended."
+
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: the read failed"
+msgid "Try again"
+msgstr "Try again"
 
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
 msgctxt "companion welcome, lens card name"

@@ -60587,6 +60587,12 @@ msgctxt "the Store, Crowdpool: each open place's cash share (K37 c)"
 msgid "{0} a place."
 msgstr "{0} por lugar."
 
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: the read failed"
+msgid "This often passes in a moment. The role may still be here."
+msgstr "Suele resolverse en un momento. Es posible que el rol siga aquí."
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/path/YourPathCard.tsx
 msgctxt "your path, the profile card"
@@ -71719,6 +71725,12 @@ msgctxt "companion welcome"
 msgid "Got it"
 msgstr "Entendido"
 
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address, the way on"
+msgid "See the open roles"
+msgstr "Ver los roles abiertos"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/roots/RootPicker.tsx
 msgctxt "root picker coverage summary"
@@ -75805,9 +75817,9 @@ msgid "Something in the form was missing or unreadable. Nothing changed."
 msgstr "Algo del formulario faltaba o no se podía leer. Nada cambió."
 
 #: client/src/pages/RoleShare.tsx
-msgctxt "a role's own page: no role by this address"
-msgid "Every role the village lists is on the roles page."
-msgstr "Todos los roles que la aldea publica están en la página de roles."
+#~ msgctxt "a role's own page: no role by this address"
+#~ msgid "Every role the village lists is on the roles page."
+#~ msgstr "Todos los roles que la aldea publica están en la página de roles."
 
 # needs-native-review: the corner's Fixes & features row, 2026-12-07
 #: client/src/components/mobile/MobileFab.tsx
@@ -87495,6 +87507,12 @@ msgstr "<0><1/>Imprima el cuaderno del lienzo</0> para conversar sobre {name} en
 #~ msgid "{0} isn't open yet, so it can't be part of this application. Remove it, and join its waitlist to hear when it opens."
 #~ msgstr "{0} aún no está abierto, así que no puede ser parte de esta postulación. Quítalo y únete a su lista de espera para saber cuándo abre."
 
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address, the roles open today"
+msgid "Open now"
+msgstr "Abiertos ahora"
+
 # needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
 #: client/src/components/admin/todayGlance.ts
 msgctxt "admin home, one sentence for today, some queues did not load"
@@ -98076,6 +98094,12 @@ msgstr "más"
 msgctxt "the Store, Crowdpool: a setting"
 msgid "Fewest offers before a tally shows its totals in public"
 msgstr "Mínimo de ofertas para que un recuento muestre sus totales en público"
+
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address"
+msgid "We can't find that role"
+msgstr "No encontramos ese rol"
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -175960,6 +175984,7 @@ msgid "The module is off. The addresses you save now are kept. The connection ca
 msgstr "El módulo está desactivado. Las direcciones que guarde ahora se conservan. La conexión se puede revisar y sincronizar cuando el módulo esté activado, y con la vista previa basta."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
+#: client/src/components/followUps/FollowUps.tsx
 #: client/src/components/profile/YourMoveCard.tsx
 msgctxt "profile, your move"
 msgid "Align with {title}"
@@ -188990,6 +189015,12 @@ msgctxt "circle editor, governance layer field label"
 msgid "Governance layer"
 msgstr "Capa de gobernanza"
 
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address"
+msgid "The link may be an older one. Roles get filled, renamed or closed, and new ones open."
+msgstr "Puede que el enlace sea antiguo. Los roles se ocupan, cambian de nombre o se cierran, y se abren otros nuevos."
+
 # needs-native-review: the places fold, 26 Nov 2026
 #: client/src/components/places/CuratorImage.tsx
 msgctxt "CuratorImage"
@@ -190990,9 +191021,9 @@ msgid "Opening the wizard"
 msgstr "Abriendo el asistente"
 
 #: client/src/pages/RoleShare.tsx
-msgctxt "a role's own page: no role by this address"
-msgid "That role is not on this page anymore."
-msgstr "Ese rol ya no está en esta página."
+#~ msgctxt "a role's own page: no role by this address"
+#~ msgid "That role is not on this page anymore."
+#~ msgstr "Ese rol ya no está en esta página."
 
 # needs-native-review: the pay at the top of the role card, 1 Dec 2026
 #: client/src/components/roleCard/frontWords.ts
@@ -192110,6 +192141,12 @@ msgstr "Su biografía"
 #~ msgctxt "LandTab, div"
 #~ msgid "Pick a number of metres between {MIN_SPAN_M} and {MAX_SPAN_M}. Most projects sit near {DEFAULT_SPAN_M}."
 #~ msgstr "Elija un número de metros entre {MIN_SPAN_M} y {MAX_SPAN_M}. La mayoría de las aldeas está cerca de {DEFAULT_SPAN_M}."
+
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: the read failed"
+msgid "The role could not be read just now"
+msgstr "No pudimos leer el rol en este momento"
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
 #: client/src/components/profileSheet/settingsGroupWords.ts
@@ -193710,6 +193747,7 @@ msgid "Runbook"
 msgstr "Manual de operación"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
+#: client/src/components/followUps/FollowUps.tsx
 #: client/src/components/profile/YourMoveCard.tsx
 msgctxt "profile, what waits on you"
 msgid "Your move"
@@ -194496,6 +194534,12 @@ msgstr "Recibido. Nunca se construye."
 msgctxt "role editor, toast after a person is forgotten"
 msgid "Forgotten. {0} holding(s) ended."
 msgstr "Olvidado. {0} titularidad(es) terminada(s)."
+
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: the read failed"
+msgid "Try again"
+msgstr "Intentar de nuevo"
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
