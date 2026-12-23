@@ -5,19 +5,24 @@
  * reader the door answers 404, and it ranks nothing.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
 import { ONBOARDING_WORDS, TRACK, TRACK_WORDS } from "@shared/applicantOnboarding";
 
 let served: { status: number; body: unknown } = { status: 404, body: {} };
 let posts: Array<{ url: string; body: any }> = [];
 /** Answers held back, oldest first, when a test wants to choose the order they come in. */
 let held: Array<() => void> | null = null;
+/** The language each read of the panel asked for. */
+let langs: Array<string | undefined> = [];
 vi.mock("@/lib/gameApi", () => ({
   gameFetch: async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       posts.push({ url, body: JSON.parse(String(init.body ?? "{}")) });
       return new Response(JSON.stringify({ success: true, message: "Done." }), { status: 200, headers: { "content-type": "application/json" } });
     }
+    langs.push((init?.headers as Record<string, string> | undefined)?.["X-Village-Locale"]);
     const now = new Response(JSON.stringify(served.body), { status: served.status, headers: { "content-type": "application/json" } });
     if (held) await new Promise<void>((go) => held?.push(go));
     return now;
@@ -143,6 +148,22 @@ describe("told that something on the page was done (23 Dec 2026)", () => {
     served = at("After the act.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(what()).toBe("After the act."));
+  });
+
+  it("asks in the reader's language, and again when it changes: the server says whose move it is", async () => {
+    served = at("Before.");
+    langs = [];
+    // Under the provider, as on the site: a change of language draws the page again.
+    render(<I18nProvider i18n={i18n}><Walkthrough applicationRef={REFERENCE} version={1} /></I18nProvider>);
+    await waitFor(() => expect(what()).toBe("Before."));
+    try {
+      served = at("Lea la solicitud.");
+      act(() => i18n.loadAndActivate({ locale: "es", messages: {} }));
+      await waitFor(() => expect(what()).toBe("Lea la solicitud."));
+      expect(langs).toEqual([undefined, "es"]);
+    } finally {
+      act(() => i18n.loadAndActivate({ locale: "en", messages: {} }));
+    }
   });
 
   it("decided: a reference is read and no longer asked for", async () => {

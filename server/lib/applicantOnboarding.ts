@@ -89,7 +89,8 @@ import { BOOKED_WORDS, readBookedAt } from "../../shared/callBooked";
 import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
 import { parseRoleShortLabels } from "../../shared/roleShortLabel";
-import { ALL_HANDS_VARIABLES, START_RULE_WORDS, startOf, weekdayIndex, weekdayName, weekdayOfIso } from "../../shared/startDay";
+import { ALL_HANDS_VARIABLES, startOf, weekdayIndex, weekdayName, weekdayOfIso } from "../../shared/startDay";
+import { TRACK_SAYS, type TrackLang } from "../../shared/trackSays";
 import { numberVar, stringVar } from "./variables";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { applicationDeciders, isOnboardingPerson } from "./onboardingRole";
@@ -581,10 +582,12 @@ export interface Walkthrough {
  * interviews on it: they get the same 404 as a stranger. The applicant always
  * gets null.
  */
-export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean; interviewer?: boolean; peek?: boolean } = {}): Promise<Walkthrough | null> {
+export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean; interviewer?: boolean; peek?: boolean; /** The reader's language, for who acts next and what happens next (shared/trackSays.ts). */ lang?: TrackLang } = {}): Promise<Walkthrough | null> {
   // `peek` ("My next steps", `nextStepsFor`): the stage and the reader's acts alone. It never marks the application read,
   // so the page's "changed since you last read" stays true, and it skips the notes, guide and versions nobody shows there.
   const peek = !!opts.peek;
+  const lang = opts.lang ?? "en";
+  const says = TRACK_SAYS[lang];
   const pool = deps.getPool();
   const steps = await review.stepsOf(pool, ref);
   // A member's own application walks only its references here, and only when it asks for them: a first long-term
@@ -611,12 +614,13 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
   const facts = member ? null : await factsFrom(pool, ref, steps, interviews, stored.map((r) => ({ followedUp: !!r.followedUpAt })), { now: deps.now(), names });
   const shortlist = member ? null : shortlistOf(steps);
   const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
-  const placing = await placingRolesWords(pool, welcomeName);
+  const placing = await placingRolesWords(pool, welcomeName, says.or);
   const track = member
-    ? memberTrackOf({ decided: member.decided, refsAsked: steps.some((x) => x.kind === "refs_asked"), refsGiven: steps.some((x) => x.kind === "refs_given"), references: stored.map((r) => ({ followedUp: !!r.followedUpAt })) }, placing)
+    ? memberTrackOf({ decided: member.decided, refsAsked: steps.some((x) => x.kind === "refs_asked"), refsGiven: steps.some((x) => x.kind === "refs_given"), references: stored.map((r) => ({ followedUp: !!r.followedUpAt })) }, placing, lang)
     : trackOf(
     facts!,
     { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing },
+    lang,
   );
   // Start (ruling 8): the day they start, and which rule chose it, for the team.
   if (!member && how === "adopted" && decidedStep && track.now === "start" && interviews.length > 0) {
@@ -624,14 +628,14 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     const accepted = civilDateKey(decidedStep.at, deps.calendar().timezone || "UTC");
     // The same rule the seat and the letter read (shared/startDay.ts): this track is the conversation flow's.
     const start = startOf({ acceptedIso: accepted, weekday, seasonStarts: deps.calendar().seasons.map((x) => String(x.startsOn ?? "")), startNow: await proposals.startNowOf(pool, ref) });
-    const day = weekdayName(weekday, "en");
+    const day = weekdayName(weekday, lang);
     // The date in words and the buddy by first name (QA round 5).
     const chosen = await proposals.buddyOf(pool, ref);
     const buddyId = chosen ?? (welcomeRole ? (await review.liveHoldersOfRole(pool, welcomeRole))[0] ?? null : null);
     const buddy: any = buddyId ? await deps.members.byId(buddyId) : null;
     const buddyName = String(buddy?.name ?? "").trim().split(/\s+/)[0] || null;
     // The weekday is the date's own, never the all-hands setting's (round 3: "Monday 28 November", a Saturday).
-    track.next = `${track.next} They start ${weekdayName(weekdayOfIso(start.iso), "en")} ${wordsIn("en").day(start.iso)}: ${START_RULE_WORDS[start.rule](day)}.${buddyName ? ` Their buddy is ${buddyName}.` : ""}`;
+    track.next = `${track.next} ${says.theyStart(weekdayName(weekdayOfIso(start.iso), lang), wordsIn(lang).day(start.iso), says.startRule[start.rule](day), buddyName)}`;
   }
 
   const readsAll = s.guide || mayReadReference({ ...referenceReader(s), isApplicant: false });
@@ -743,8 +747,8 @@ async function claimsWaitOn(pool: Pool, s: Standing, stored: readonly repo.Store
  * permission group carrying `org.seat`, then the welcoming role, which takes an application through its steps beside
  * them (`applicationDeciders`). "Operations or Stewards". Null when no role can be named.
  */
-export async function placingRolesWords(pool: Pool, welcome: string | null): Promise<string | null> {
-  return placingWords(rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name), welcome);
+export async function placingRolesWords(pool: Pool, welcome: string | null, or?: string): Promise<string | null> {
+  return placingWords(rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name), welcome, or);
 }
 
 /**
@@ -752,10 +756,10 @@ export async function placingRolesWords(pool: Pool, welcome: string | null): Pro
  * carry the power (rehearsal village, finding 12, 10 Dec 2026). It read "Founders Circle, Steward Circle or Human
  * Operations & Onboarding Lead Steward", generic circles before the one role that acts.
  */
-export function placingWords(carrying: readonly string[], welcome: string | null): string | null {
+export function placingWords(carrying: readonly string[], welcome: string | null, or = "or"): string | null {
   const names = Array.from(new Set([welcome?.trim() ?? "", ...carrying.map((n) => n.trim())].filter(Boolean)));
   if (!names.length) return null;
-  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} ${or} ${names[names.length - 1]}`;
 }
 
 export interface BoardStage extends Omit<Track, "stages"> {

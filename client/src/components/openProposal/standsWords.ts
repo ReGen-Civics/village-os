@@ -32,6 +32,8 @@ export function useStandsWords() {
         return DW.review.inReview;
       case "invited":
         return DW.review.invited;
+      case "with_circle":
+        return t({ message: "With the circle", context: "open proposal: where it stands, our yes sent it to the circle" });
       case "waiting":
         return DW.status.confirmed;
       case "accepted":
@@ -47,5 +49,24 @@ export function useStandsWords() {
       case "withdrawn":
         return day ? t({ message: `Withdrawn on ${day}`, context: "open proposal: where it stands, once decided" }) : DW.status.withdrawn;
     }
+  };
+}
+
+/**
+ * What an act answered, in the reader's language, when the answer is the plain one: the letter went, and nothing else to say.
+ * Null for any other, which names a reason or a day, and is shown as the server said it.
+ */
+export function usePlainAnswer() {
+  const { t, i18n } = useLingui();
+  const DW = useDecideWords();
+  return (act: string | undefined, answer: { emailed?: boolean; stage?: string }, hadTalks: boolean): string | null => {
+    if (!answer.emailed || !i18n.locale || /^en\b/.test(i18n.locale)) return null;
+    if (act === "decline") return DW.declinedEmailed;
+    if (act === "not-invited") return DW.review.notInvitedEmailed;
+    if (act !== "invite") return null;
+    if (answer.stage === "agreement") return t({ message: "Sent to the circle. One letter went by email: we read their proposal with care, and the circle has it now.", context: "open proposal: our yes, on a role that names no conversations" });
+    return hadTalks
+      ? DW.review.invitedEmailed
+      : t({ message: "Invited to talk. The letter went by email and says we write to them with times. Once you have talked, make them the link to the full proposal on this page.", context: "open proposal: our yes to somebody who asked only to talk" });
   };
 }

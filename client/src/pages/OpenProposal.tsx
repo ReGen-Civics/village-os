@@ -81,7 +81,7 @@ import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/
 import OurReview, { goesToCircle, type ServedReview } from "@/components/openProposal/OurReview";
 import { TypedEnglish, TypedEnglishWhere } from "@/components/openProposal/TypedEnglish";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
-import { useStandsWords } from "@/components/openProposal/standsWords";
+import { usePlainAnswer, useStandsWords } from "@/components/openProposal/standsWords";
 import { useWhenWords } from "@/components/openProposal/whenWords";
 import { displayLocale } from "@/lib/displayLocale";
 import { useDecideHold, useLanding, useWho, type Landed } from "@/components/openProposal/decideHold";
@@ -328,6 +328,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const DW = useDecideWords();
   const when = useWhenWords();
   const stands = useStandsWords();
+  const plainAnswer = usePlainAnswer();
   const { t } = useLingui();
   const { user } = useAuth();
   const modules = useModules();
@@ -405,12 +406,11 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
     // The two goodbyes (decline, not invited) go in the language chosen beside them (GoodbyeLanguage), else the applicant's.
     const goodbye = /\/(decline|not-invited)$/.test(path) && goodbyeLang ? { lang: goodbyeLang } : {};
     const payload = { ...(body ?? {}), ...(sent ? { note: sent } : {}), ...goodbye };
-    const answer = await ask<{ message?: string; emailed?: boolean; invitation?: { link: string } | null; link?: string }>(path, "POST", Object.keys(payload).length ? payload : undefined);
+    const answer = await ask<{ message?: string; emailed?: boolean; stage?: string; invitation?: { link: string } | null; link?: string }>(path, "POST", Object.keys(payload).length ? payload : undefined);
     // What really became of the letter, for the Gate's Next act (QA P4-3).
     if (answer.ok) noteLetterAnswer(id, answer.data);
     // The plain answers are said in the reader's language. One that names a reason or a day comes in the server's own words.
-    const act = path.split("/").at(-1);
-    const plain = !answer.ok || !answer.data.emailed ? null : act === "invite" && p?.review?.conversations.length ? DW.review.invitedEmailed : act === "not-invited" ? DW.review.notInvitedEmailed : act === "decline" ? DW.declinedEmailed : null;
+    const plain = answer.ok ? plainAnswer(path.split("/").at(-1), answer.data, !!p?.review?.conversations.length) : null;
     landed(answer.ok ? { ok: true, text: plain ?? String(answer.data.message ?? ""), link: answer.data.invitation?.link ?? answer.data.link ?? null, note: sent } : { ok: false, text: answer.error });
   };
 

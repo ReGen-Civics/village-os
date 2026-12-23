@@ -733,7 +733,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         id: p.id,
         href: openProposalHref(p.id),
         status: p.status,
-        stands: standsOf(p.status, stage),
+        stands: standsOf(p.status, stage, sentToCircleOf(reviewSteps, talks)),
         decidedBy: decidedThrough ? ((await roleNamesById(pool, [decidedThrough])).get(decidedThrough) ?? null) : null,
         statusWords: p.decision.words ?? (stage === "review" && open ? DECIDE_WORDS.review.inReview : stage === "invited" && open ? (sentToCircleOf(reviewSteps, talks) ? TO_CIRCLE_WORDS.status : DECIDE_WORDS.review.invited) : STATUS_WORDS[p.status as keyof typeof STATUS_WORDS] ?? ""),
         proposer: greetingName(p.name),
