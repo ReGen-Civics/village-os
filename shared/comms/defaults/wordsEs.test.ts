@@ -5,6 +5,7 @@ import { composeEmail, type EmailVillage } from "../letterHtml";
 import { fieldProblems, kindForTemplate, resolveLocalized, sampleValues, type MergeValues } from "../mergeFields";
 import { voiceLint, voiceLintWords } from "../voiceLint";
 import { ES_GATHERINGS } from "./esGatherings";
+import { ES_INVESTORS } from "./esInvestors";
 import { ES_MEMBERS } from "./esMembers";
 import { ES_PATHS } from "./esPaths";
 import { ES_TEMPLATES, spanishFor, tokensOf, translationProblems } from "./templatesEs";
@@ -30,6 +31,8 @@ const VILLAGE: EmailVillage = {
 };
 
 const KEYS = Object.keys(ES_TEMPLATES).sort();
+/** A fork's generic steps are kept under `path.<custom>.<step>`; they are rendered and checked as a sample fork path's. */
+const sample = (key: string): string => key.replace("<custom>", "beekeeper");
 const wordCount = (md: string): number => md.replace(/\{\{[^}]+\}\}/g, "X").split(/\s+/).filter(Boolean).length;
 const buttons = (html: string): number => (html.match(/<td align="center" bgcolor=/g) ?? []).length;
 
@@ -51,9 +54,12 @@ function renderEs(key: string, extra: MergeValues = {}) {
 }
 
 describe("the table of platform Spanish", () => {
-  it("holds three groups: gatherings and time votes (14), the resident, steward and prosperity paths (15), new members, joining and the letters confirmation (8), each with an English default", () => {
-    expect(KEYS).toHaveLength(37);
-    expect(KEYS).toEqual([...Object.keys(ES_GATHERINGS), ...Object.keys(ES_PATHS), ...Object.keys(ES_MEMBERS)].sort());
+  it("holds all four groups: gatherings and time votes (14), the resident, steward and prosperity paths (15), new members, joining and the letters confirmation (8), the investor path, a fork's generic steps, the step-up email and the packet receipts (13), each with an English default", () => {
+    expect(KEYS).toHaveLength(50);
+    expect(KEYS).toEqual([...Object.keys(ES_GATHERINGS), ...Object.keys(ES_PATHS), ...Object.keys(ES_MEMBERS), ...Object.keys(ES_INVESTORS)].sort());
+    expect(KEYS.filter((k) => k.startsWith("path.investor."))).toHaveLength(5);
+    expect(KEYS.filter((k) => k.startsWith("path.<custom>."))).toHaveLength(5);
+    expect(KEYS).toEqual(expect.arrayContaining(["path.rung", "investor.packet", "investor.thanks"]));
     expect(KEYS.filter((k) => k.startsWith("member.welcome."))).toHaveLength(4);
     expect(KEYS.filter((k) => k.startsWith("joining."))).toHaveLength(3);
     expect(KEYS).toContain("letters.confirm");
@@ -62,21 +68,22 @@ describe("the table of platform Spanish", () => {
     for (const path of ["resident", "steward", "prosperity-creator"]) {
       expect(KEYS.filter((k) => k.startsWith(`path.${path}.`)).map((k) => k.split(".").pop()), path).toEqual(["check_in", "first_step", "meet_us", "stories", "welcome"]);
     }
-    for (const k of KEYS) expect(platformTemplate(k), k).not.toBeNull();
-    expect(DEFAULT_TEMPLATES.length).toBeGreaterThan(KEYS.length);
+    for (const k of KEYS) expect(platformTemplate(sample(k)), k).not.toBeNull();
+    expect(DEFAULT_TEMPLATES.length + 5 - 1, "46 defaults and 5 generic steps, less letter.layout").toBe(KEYS.length);
   });
 
   it("is marked for a native ear, entry by entry, in the file that holds it", () => {
-    for (const [file, count] of [["esGatherings.ts", 14], ["esPaths.ts", 15], ["esMembers.ts", 8]] as const) {
+    for (const [file, count] of [["esGatherings.ts", 14], ["esPaths.ts", 15], ["esMembers.ts", 8], ["esInvestors.ts", 13]] as const) {
       const source = fs.readFileSync(path.resolve(process.cwd(), "shared/comms/defaults", file), "utf8");
-      const entries = source.split("\n").filter((l) => /^  "[a-z0-9_.-]+": t\(/.test(l));
+      const entries = source.split("\n").filter((l) => /^  "[a-z0-9_.<>-]+": t\(/.test(l));
       expect(entries, file).toHaveLength(count);
       for (const l of entries) expect(l, l).toContain("// needs-native-review");
     }
   });
 });
 
-describe.each(KEYS)("%s in Spanish", (key) => {
+describe.each(KEYS)("%s in Spanish", (tableKey) => {
+  const key = sample(tableKey);
   const es = spanishFor(key)!;
   const en = platformTemplate(key)!;
 
@@ -134,7 +141,7 @@ describe.each(KEYS)("%s in Spanish", (key) => {
     // Words the site never uses for these things, and the English "seat" left in place or turned into a chair.
     expect(all).not.toMatch(/\b(desarrollo|unidades|asiento|silla|proyecto)\b/i);
     const prose = all.replace(/\{\{[^}]+\}\}/g, "").replace(/\]\([^)]*\)/g, "]");
-    expect(prose).not.toMatch(/\b(seat|gathering|waitlist|recap|steward|stewards|stewarding|role|wall|path|paths|quest|team|proposal|term|credits?|token|request|profile|letters?|news|welcome|check-?in)\b/i);
+    expect(prose).not.toMatch(/\b(seat|gathering|waitlist|recap|steward|stewards|stewarding|role|wall|path|paths|quest|team|proposal|term|credits?|token|request|profile|letters?|news|welcome|check-?in|investors?|packet|conversation|accounts?|information|questions?|documents?)\b/i);
     // A role is "rol", never a post, a position or a seat; a steward is not a "mayordomo" or an "administrador"; a path is a "camino", not a "sendero" or "ruta".
     expect(all).not.toMatch(/\b(puesto|posición|mayordomo|administrador|administradora|sendero|ruta|tokens?|créditos?)\b/i);
     // "No X sino Y" framing.
@@ -146,6 +153,62 @@ describe.each(KEYS)("%s in Spanish", (key) => {
   it("differs from the English: it is Spanish, not the English left in place", () => {
     expect(es.subject).not.toBe(en.subject);
     expect(es.bodyMd).not.toBe(en.bodyMd);
+  });
+});
+
+/**
+ * THE INVESTOR WORDS ARE INFORMATION ONLY, IN BOTH LANGUAGES (shared/comms/defaults/words.test.ts holds the English to the list below). The
+ * Spanish forms of the same forbidden words: a return, a yield, a profit, a dividend, a guarantee, an opportunity, an offer, urgency, scarcity,
+ * exclusivity, a percentage, growth, earning, a security, a deadline's number, and (for the packet's receipts) any promise of a time.
+ */
+const INVESTOR_FORBIDDEN_ES = [
+  /\b(rendimientos?|retornos?|rentabilidad|rentable|ganancias?|utilidades?|beneficios?|dividendos?|intereses?|plusval[ií]a)\b/i,
+  /\b(garant[ií]a\w*|garantiz\w*|asegur\w*|oportunidad\w*|oferta\w*|ofrec\w*|promet\w*|promesas?)\b/i,
+  /\b(prisa|apur\w*|urgente|urgencia|limitad\w*|exclusiv\w*|cupos?|plazas?|escasez|ahora mismo|últim[ao] (oportunidad|ocasión)|no se pierda|no pierda|actúe)\b/i,
+  /\b(crecimiento|ganar|gane|ganará|enriquec\w*|multiplic\w*|inversi[oó]n|invertir|invierta|inviert\w*|acciones|bonos|t[ií]tulos|valores|participaciones|capital|fondo de inversi\w*)\b/i,
+  /\d+\s?%/,
+];
+/** The packet receipts promise no time at all, as the English's do not. */
+const PACKET_FORBIDDEN_ES = [/\b(horas?|d[ií]as?|semanas?|meses|dentro de|pronto|brevemente|enseguida|inmediat\w*|cuanto antes)\b/i, /\d/];
+/** The one place the English says "make no offer", said again here, so the check allows it and nothing else. */
+const NO_OFFER_ES = "no hacen ninguna oferta";
+
+describe("the investor words are information only, in Spanish as in English", () => {
+  const investor = KEYS.filter((k) => k.startsWith("path.investor."));
+  const receipts = ["investor.packet", "investor.thanks"];
+
+  it("covers the five investor-path emails and the two packet receipts", () => {
+    expect(investor).toHaveLength(5);
+    for (const k of [...investor, ...receipts]) expect(KEYS, k).toContain(k);
+  });
+
+  it("holds none of the forbidden words, with the same rule the English is held to", () => {
+    for (const k of [...investor, ...receipts]) {
+      const es = spanishFor(k)!;
+      const words = `${es.subject}\n${es.preheader}\n${es.bodyMd}`.replace(/\{\{[^}]+\}\}/g, "").replace(/\]\([^)]*\)/g, "]");
+      for (const re of INVESTOR_FORBIDDEN_ES) expect(words.replace(NO_OFFER_ES, ""), `${k}: ${re}`).not.toMatch(re);
+      // "Offer" appears at most once, saying there is none, exactly as the English's "make no offer".
+      expect(words.split(/oferta/i).length - 1, k).toBeLessThanOrEqual(1);
+      if (/oferta/i.test(words)) expect(words, k).toContain(NO_OFFER_ES);
+    }
+  });
+
+  it("promises no time in the packet receipts", () => {
+    for (const k of receipts) {
+      const es = spanishFor(k)!;
+      const words = `${es.subject}\n${es.preheader}\n${es.bodyMd}`.replace(/\{\{[^}]+\}\}/g, "").replace(/\]\([^)]*\)/g, "]");
+      for (const re of PACKET_FORBIDDEN_ES) expect(words, `${k}: ${re}`).not.toMatch(re);
+    }
+  });
+
+  it("is said in the person's own word, never as an investment: the person is an inversionista, the village is not invested in", () => {
+    const all = investor.concat(receipts).map((k) => spanishFor(k)!.bodyMd + spanishFor(k)!.subject).join("\n");
+    expect(all).toMatch(/inversionistas/);
+    expect(all).not.toMatch(/\binversi[oó]n\b/i);
+  });
+
+  it("keeps the English's promise that these emails only inform: the first-step email says so", () => {
+    expect(spanishFor("path.investor.first_step")!.bodyMd).toContain("solo comparten información y no hacen ninguna oferta");
   });
 });
 

@@ -35,7 +35,7 @@ import type { EmailVillage } from "../../../shared/comms/letterHtml";
 import { FRAME_WORDS } from "../../../shared/comms/frameWords";
 import { gatheringWhen, gatheringWhenBoth, kindForTemplate, localizedValue, sampleValues, type MergeValues } from "../../../shared/comms/mergeFields";
 import { weeklyLabel } from "../../../shared/comms/timePoll";
-import { ES_TEMPLATES, type TemplateTranslation } from "../../../shared/comms/defaults/templatesEs";
+import { spanishFor, type TemplateTranslation } from "../../../shared/comms/defaults/templatesEs";
 import type { TranslationLookup } from "./translatedWords";
 import { renderTemplate, type RenderContext, type RenderedEmail } from "./render";
 
@@ -382,10 +382,10 @@ export function spanishFrameDifferences(actual: SpanishFrameHashes, recorded: Sp
 // ── The platform's real Spanish (the email-words work, PR 3) ────────────────
 
 /** The template keys that have platform Spanish today, sorted: the ones a Spanish reader gets in Spanish. */
-export const translatedKeys = (): string[] => Object.keys(ES_TEMPLATES).sort();
+export const translatedKeys = (): string[] => proofKeys().filter((k) => spanishFor(k) !== null).sort();
 
 /** The keys with no platform Spanish yet. */
-export const untranslatedKeys = (): string[] => proofKeys().filter((k) => !Object.prototype.hasOwnProperty.call(ES_TEMPLATES, k));
+export const untranslatedKeys = (): string[] => proofKeys().filter((k) => spanishFor(k) === null);
 
 /** Render for a Spanish reader through the platform's OWN table (no stub), with the times in both languages. */
 export async function renderSpanish(
@@ -409,7 +409,7 @@ export async function spanishWordsHashes(): Promise<SpanishWordsHashes> {
   const templates: SpanishWordsHashes["templates"] = {};
   for (const key of translatedKeys()) {
     const email = await renderSpanish(key);
-    templates[key] = { words: sha(JSON.stringify(ES_TEMPLATES[key])), es: sha(outputOf(email)), footer: sha(footerOf(email)) };
+    templates[key] = { words: sha(JSON.stringify(spanishFor(key))), es: sha(outputOf(email)), footer: sha(footerOf(email)) };
   }
   return {
     note:
