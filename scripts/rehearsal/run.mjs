@@ -38,7 +38,9 @@ import { startMail, startAiStub, MAIL_KEY } from "./stubs.mjs";
 import { seedVillage } from "./seed.mjs";
 import { loadBrowserDeps, VIEWPORTS, Walk } from "./page.mjs";
 import { checkTheRuler } from "./tapTargets.mjs";
-import { PERSONAS } from "./personas.mjs";
+import { PERSONAS as WALKS } from "./personas.mjs";
+import { PICTURES } from "./proof/pictures.mjs";
+const PERSONAS = [...WALKS, PICTURES];
 import { buildSummary, compareShots, summaryMarkdown } from "./report.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");

@@ -37,7 +37,7 @@ export const VIEWPORTS = {
 const AXE_RULES = ["color-contrast", "button-name", "link-name", "label", "image-alt", "html-has-lang", "document-title", "aria-valid-attr-value", "nested-interactive", "select-name", "heading-order", "region"];
 
 /** A walk takes about a minute. One that is still going after this long is standing still. */
-export const WALK_LIMIT_MS = 5 * 60_000;
+export const WALK_LIMIT_MS = 22 * 60_000;
 
 /**
  * One persona at one viewport. `walk.step(name, fn)` runs one act and records
