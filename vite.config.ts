@@ -913,7 +913,7 @@ const LAZY_GROUP_BYTES = 80000;
  * rides in a file a first view or another piece loads.
  */
 /** The garden's own code, in its folders and the places' folders: never pooled with what /admin loads for every viewer. */
-const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
+const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|gardenOutside|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
 const MOTION_FEATURES = /client[\\/]src[\\/]lib[\\/](?:motionFeatures|serverWords[\\/](?:words|families[\\/][a-z]+))\.ts$/;
 
 /*
