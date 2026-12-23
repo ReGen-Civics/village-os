@@ -24,8 +24,8 @@
  *     the Member stage and given the roles for the target season, which the
  *     season turn seats on its first day; the sign-up an invitation makes is
  *     too, through the door both sign-up routes share.
- *   - A CONFIRM LINK REPLAYED AFTER ADOPTION (coordinator, 2026-10-31): 410,
- *     and nothing moves.
+ *   - A CONFIRM LINK REPLAYED AFTER ADOPTION (coordinator, 2026-10-31): it
+ *     leads to the proposal's own page (23 Dec 2026), and nothing moves.
  *   - DECLINING sets decided_at, so the tidy job finds it, and sends a kind no.
  *   - The task board: an asked holder's consent row, a decider's adopt row.
  */
@@ -340,9 +340,10 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       // Nothing names the proposer's address.
       expect(JSON.stringify(state.notices)).not.toContain("rowan-has@example.test");
 
-      // The link was used: a second confirm is refused and asks nobody again.
+      // The link was used: a second press is told it is already with us, and asks nobody again.
       const count = state.notices.length;
-      expect((await call("POST", "/api/open-proposals/confirm", { token }, null)).status).toBe(410);
+      const again = await call("POST", "/api/open-proposals/confirm", { token }, null);
+      expect([again.status, again.body.already]).toEqual([200, true]);
       expect(state.notices.length).toBe(count);
       expect(await asksOf(id)).toHaveLength(2);
     });
@@ -1108,7 +1109,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(linkOf(r.body)).toContain("/register?invite=");
     });
 
-    it("a confirm link replayed after adoption answers 410 and moves nothing", async () => {
+    it("a confirm link replayed after adoption leads to the proposal's page and moves nothing", async () => {
       const { id, token } = await send("replay@example.test");
       expect((await call("POST", "/api/open-proposals/confirm", { token }, null)).status).toBe(200);
       const adopted = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
@@ -1121,7 +1122,10 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         invites: await q("SELECT id, token_hash, revoked_at FROM member_invites WHERE id = ?", [openInviteId(id)]),
       };
       const replay = await call("POST", "/api/open-proposals/confirm", { token }, null);
-      expect(replay.status).toBe(410);
+      expect([replay.status, replay.body.already]).toEqual([200, true]);
+      expect(String(replay.body.statusPath)).toContain(`/application-status/${id}?`);
+      // The invitation goes to their address by email, and never comes back through an old link.
+      expect(JSON.stringify(replay.body)).not.toMatch(/invite|register/i);
       expect(await readOpenProposal(pool, id)).toEqual(before.row);
       expect(await asksOf(id)).toEqual(before.asks);
       expect(state.notices.length).toBe(before.notices);

@@ -59,7 +59,7 @@ import { OVER_LIMIT_WORDS } from "../../shared/commitmentLimit";
 import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitmentLimit";
 import { stampOpenProposal } from "../repos/proposalStamps";
 import { playableCopy, wantsMp4 } from "../lib/voicePlayback";
-import { letterAnswered, watchedPost } from "../lib/letterWatch";
+import { letterAnswered, letterSoFar, watchedPost } from "../lib/letterWatch";
 import { englishStored, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
 import { providersNow } from "../lib/voiceTranscription";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
@@ -88,6 +88,8 @@ import {
   decidingRoleId,
   DECIDE_WORDS,
   stepsSkippedNow,
+  TALK_FIRST_WORDS,
+  TO_CIRCLE_WORDS,
   type SkippableStep,
   greetingName,
   openInviteId,
@@ -120,11 +122,11 @@ import { currentMoonTerm, moonEnded, REVIEW_WORDS, reviewStageOf } from "../../s
 import { labelLinks, statusLinkFor, type LetterLink } from "../lib/applicantUpdates";
 import { anchorCircleName } from "../repos/applicationReview";
 import { applicantTrackFactsOf, waitsForSend } from "../lib/applicantOnboarding";
-import { jumpedToOf, liveOfflineRound, nextOfflineRound, OFFLINE_TARGETS, TRACK, trackStates, type OfflineTarget, type TrackStage } from "../../shared/applicantOnboarding";
+import { jumpedToOf, liveOfflineRound, nextOfflineRound, OFFLINE_TARGETS, sentToCircleOf, TRACK, trackStates, type OfflineTarget, type TrackStage } from "../../shared/applicantOnboarding";
 import { clearOfflineStageMark } from "../repos/gateBoard";
 /** Adopt and terms before the send (ruling 23). */
 const SEND_FIRST = "Send it to the Anchor Circle first.";
-import { stampStep, stepsOf } from "../repos/applicationReview";
+import { interviewsOf, stampStep, stepsOf } from "../repos/applicationReview";
 import { activeClock } from "../lib/gratitude-cycles";
 import { createInviteOn, inviteById, reissueInviteOn, revokeInvite } from "../repos/memberInvites";
 import crypto from "node:crypto";
@@ -242,6 +244,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
 
   /** Whether our review came first on this application: its yes is then said as the circle's welcome. */
   const reviewedOf = async (id: string): Promise<boolean> => reviewStageOf(await stepsOf(getPool(), id)) !== null;
+  /** Whether the circle had consented when it was accepted, as the decision's own record reads it: only then does the yes say so. */
+  const consentedBy = async (id: string, at: Date): Promise<boolean> => consentState((await asksFor(getPool(), [id])).get(id) ?? [], at) === "consented";
 
   /** Updates to the person who proposed: their bell, once they have an account (the email already has its own letter). */
   const tell = makeApplicantTeller({ getPool, members, notify: deps.notify, postEmail, projectName, siteUrl: site });
@@ -694,7 +698,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         }
       : null;
     // Our review (Phase A): where it stands, and the conversations an invitation opens, in order. Deciders read the conversations.
-    const stage = reviewStageOf(await stepsOf(pool, p.id));
+    const reviewSteps = await stepsOf(pool, p.id);
+    const talks = await interviewsOf(pool, p.id);
+    const stage = reviewStageOf(reviewSteps);
     // Each with its role id, whether it is the final one, and whether it has a way to book, so the inviter can put
     // another first and is warned when that one has no booking link (shared/conversationOrder.ts).
     const listed = stage && sees ? await conversationsOf(pool, p.id) : [];
@@ -729,7 +735,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         status: p.status,
         stands: standsOf(p.status, stage),
         decidedBy: decidedThrough ? ((await roleNamesById(pool, [decidedThrough])).get(decidedThrough) ?? null) : null,
-        statusWords: p.decision.words ?? (stage === "review" && open ? DECIDE_WORDS.review.inReview : stage === "invited" && open ? DECIDE_WORDS.review.invited : STATUS_WORDS[p.status as keyof typeof STATUS_WORDS] ?? ""),
+        statusWords: p.decision.words ?? (stage === "review" && open ? DECIDE_WORDS.review.inReview : stage === "invited" && open ? (sentToCircleOf(reviewSteps, talks) ? TO_CIRCLE_WORDS.status : DECIDE_WORDS.review.invited) : STATUS_WORDS[p.status as keyof typeof STATUS_WORDS] ?? ""),
         proposer: greetingName(p.name),
         season: season ? { id: String(season.id), name: String(season.name ?? "") || null, startsOn: String(season.startsOn) } : null,
         term: p.body.term ?? null,
@@ -1185,7 +1191,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       const start = await startOfLetter(p, at);
       const why = await sent(
         p.email
-          ? await letter(`open-proposal:${p.id}:adopted`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedAccountLetter({ firstName, village, roleNames: await letterNames(p), reviewed: await reviewedOf(p.id), ...start.words, signIn: `${site()}/profile`, loveLetter: letterLine, note, waitsForSeat }), { lang: languageOf(p), attachments: start.attachments })
+          ? await letter(`open-proposal:${p.id}:adopted`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedAccountLetter({ firstName, village, roleNames: await letterNames(p), reviewed: await reviewedOf(p.id), consented: consentState(asks, at) === "consented", ...start.words, signIn: `${site()}/profile`, loveLetter: letterLine, note, waitsForSeat }), { lang: languageOf(p), attachments: start.attachments })
           : null,
       );
       await tell(p.id, "adopted");
@@ -1236,7 +1242,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     // Keyed by the link, so a new invitation goes out again, and one link never goes twice.
     const why = await sent(
       p.email
-        ? await letter(`open-proposal:${p.id}:adopted:${input.tokenHash.slice(0, 16)}`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedInviteLetter({ firstName, village, roleNames: await letterNames(p), reviewed: await reviewedOf(p.id), ...inviteStart.words, link, days: INVITE_DAYS, loveLetter: letterLine, note, waitsForSeat }), { lang: languageOf(p), attachments: inviteStart.attachments })
+        ? await letter(`open-proposal:${p.id}:adopted:${input.tokenHash.slice(0, 16)}`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedInviteLetter({ firstName, village, roleNames: await letterNames(p), reviewed: await reviewedOf(p.id), consented: consentState(asks, at) === "consented", ...inviteStart.words, link, days: INVITE_DAYS, loveLetter: letterLine, note, waitsForSeat }), { lang: languageOf(p), attachments: inviteStart.attachments })
         : null,
     );
     await store.noteInvitationSent(pool, p.id, at, why === null);
@@ -1439,6 +1445,15 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     }
     if (!out.ok) return res.status(out.status).json({ error: out.code === "done" ? "already_answered" : out.code === "gone" ? "decided" : "no_review", message: out.error });
     const note = cleanNote(req.body?.note);
+    if (out.toCircle) {
+      // ONE TRUE LETTER: the circle has it, so the stage's own Agreement letter goes, opened with our thanks and the note.
+      await tell.stage?.(p.id, { note });
+      const went = letterSoFar();
+      const missed = !p.email ? "no_address" : went?.state === "sent" || went?.state === "queued" ? null : (went?.why ?? "failed");
+      return res.json({ success: true, stage: "agreement", emailed: missed === null, message: missed === null ? TO_CIRCLE_WORDS.emailed : TO_CIRCLE_WORDS.notEmailed(missed) });
+    }
+    const lang = languageOf(p);
+    const welcomer = out.conversations.length ? "" : onboardingRoleId();
     const firstName = greetingName(p.name);
     const why = await sent(
       p.email
@@ -1448,15 +1463,18 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
             village: projectName(),
             roleNames: await letterNames(p),
             // All three calls, the final one too (the lead, 27 Nov 2026), with only the first one's link.
-            conversations: (await letterConversations(p)).map((c) => ({ role: c.role, label: c.label, minutes: c.minutes, bookingUrl: c.bookingUrl, bookingLinks: c.bookingLinks, ...(c.final ? { final: true } : {}) })),
+            // Somebody who asked only to talk, about a role that names none: the role that welcomes people writes with times.
+            conversations: out.conversations.length ? (await letterConversations(p)).map((c) => ({ role: c.role, label: c.label, minutes: c.minutes, bookingUrl: c.bookingUrl, bookingLinks: c.bookingLinks, ...(c.final ? { final: true } : {}) })) : [],
+            writer: welcomer ? ((await roleNamesForLetter(pool, [welcomer], lang)).get(welcomer) ?? null) : null,
             statusLink: await statusLinkFor({ siteUrl: site, getPool: () => pool }, p.id),
-            lang: languageOf(p),
+            lang,
             note,
-          }), { lang: languageOf(p), links: await firstBookingLinks(p) })
+          }), { lang, links: out.conversations.length ? await firstBookingLinks(p) : [] })
         : null,
     );
     await tell(p.id, "invited");
-    res.json({ success: true, stage: "invited", emailed: why === null, message: why === null ? DECIDE_WORDS.review.invitedEmailed : DECIDE_WORDS.review.invitedNotEmailed(why) });
+    const message = out.conversations.length ? (why === null ? DECIDE_WORDS.review.invitedEmailed : DECIDE_WORDS.review.invitedNotEmailed(why)) : why === null ? TALK_FIRST_WORDS.emailed : TALK_FIRST_WORDS.notEmailed(why);
+    res.json({ success: true, stage: "invited", emailed: why === null, message });
   });
 
   app.post(`${BASE}/:id/not-invited`, letterAnswered, async (req, res) => {
@@ -1527,7 +1545,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const resendStart = await startOfLetter(p, p.decidedAt ?? now());
     const why = await sent(
       p.email
-        ? await letter(`open-proposal:${p.id}:adopted:${input.tokenHash.slice(0, 16)}`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedInviteLetter({ firstName, village: projectName(), roleNames: await letterNames(p), reviewed: await reviewedOf(p.id), ...resendStart.words, link, days: INVITE_DAYS, loveLetter: letterLine, note: p.body.note ?? null, waitsForSeat: (await roomFor(work, p, null)).length > 0 }), { lang: languageOf(p), attachments: resendStart.attachments })
+        ? await letter(`open-proposal:${p.id}:adopted:${input.tokenHash.slice(0, 16)}`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedInviteLetter({ firstName, village: projectName(), roleNames: await letterNames(p), reviewed: await reviewedOf(p.id), consented: await consentedBy(p.id, p.decidedAt ?? now()), ...resendStart.words, link, days: INVITE_DAYS, loveLetter: letterLine, note: p.body.note ?? null, waitsForSeat: (await roomFor(work, p, null)).length > 0 }), { lang: languageOf(p), attachments: resendStart.attachments })
         : null,
     );
     await store.noteInvitationSent(pool, p.id, now(), why === null);

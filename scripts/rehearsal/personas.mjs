@@ -14,7 +14,8 @@
  *   3. member        An existing member proposing a role for next season through
  *                    the member's door, step by step, and submitting.
  *   4. steward       The steward who decides: reads persona 2's proposal,
- *                    invites them to the conversations (our review), offers
+ *                    says yes in our review, which sends it straight to the
+ *                    circle (this role names no conversations), offers
  *                    different terms, then adopts; then answers persona 1's
  *                    application with the warm not-invited letter.
  *   5. holder        Persona 2 again, adopted: registers from the invitation,
@@ -536,7 +537,8 @@ export async function steward(w, ctx) {
     await openTerms();
   });
   await w.look("reads");
-  // Our review comes first (Phase A): the steward invites the professional to the conversations before anything else.
+  // Our review comes first (Phase A). The Finance Steward names no conversations, so the steward's yes sends the proposal
+  // straight to the circle, and one letter says so. Two went until 23 Dec 2026, and they contradicted each other.
   await w.step("invite to the conversations", async () => {
     const invite = page.locator("[data-review-invite]");
     await invite.scrollIntoViewIfNeeded();
@@ -546,11 +548,14 @@ export async function steward(w, ctx) {
     await page.waitForFunction(() => !!document.querySelector("[data-decision-said]")?.innerText.trim(), null, { timeout: 25_000 });
     // The page's answer to the click, and nothing else on it (the open-talks warning is an alert of its own).
     const said = (await page.locator("[data-decision-said]").innerText().catch(() => "")).trim();
-    if (!/^Invited/.test(said)) throw new Error(`invite not answered as invited: ${said.slice(0, 200)}`);
+    if (!/^Sent to the circle/.test(said)) throw new Error(`our review's yes not answered as sent to the circle: ${said.slice(0, 200)}`);
   });
   await standsTrue(id, "invited");
   await w.look("invited");
-  await w.step("the applicant is invited to the conversations", () => waitForMail(ctx.mail, applicant, /invitation to talk/i));
+  await w.step("the applicant hears the circle has it, in one letter", async () => {
+    await waitForMail(ctx.mail, applicant, /Your proposal is with/i);
+    if (await waitForMail(ctx.mail, applicant, /invitation to talk/i, 2_000).catch(() => null)) throw new Error("a second letter invited them to talk, while the first says the circle has their proposal");
+  });
   await w.step("offer different terms", async () => {
     await openTerms();
     await page.locator("[data-term-row=allowance] textarea").fill("A tools allowance each moon that covers accounting software, agreed ahead of time.");
@@ -568,12 +573,14 @@ export async function steward(w, ctx) {
     const accept = page.getByRole("button", { name: /^Accept the proposal/i }).first();
     await accept.scrollIntoViewIfNeeded();
     if (await accept.isDisabled()) throw new Error("the page still holds Accept back after every tick it asked for");
+    const wasSaid = (await page.locator("[data-decision-said]").innerText().catch(() => "")).trim();
     await accept.click();
     // The press waits ten seconds with an Undo beside it (11 Dec 2026), and leaving the page would drop it: she stays,
     // and the page must say it was accepted before she goes on.
     await page.getByRole("button", { name: /^Undo/i }).first().waitFor();
     const answer = page.locator("[data-decision-said]").filter({ hasText: /\S/ });
-    await page.waitForFunction(() => /^(Accepted|[^I])/.test(document.querySelector("[data-decision-said]")?.innerText.trim() ?? ""), null, { timeout: 25_000 });
+    // The line of the press before this one stands until this one is answered.
+    await page.waitForFunction((was) => { const now = document.querySelector("[data-decision-said]")?.innerText.trim() ?? ""; return now !== "" && now !== was; }, wasSaid, { timeout: 25_000 });
     const said = (await answer.innerText()).trim();
     if (!/^Accepted/.test(said)) throw new Error(`not answered as accepted: ${said.slice(0, 200)}`);
   });

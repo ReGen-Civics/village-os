@@ -115,29 +115,26 @@ export function fitTo(natural: number, cap: number): { height: number; scrolls: 
   return { height, scrolls: natural > cap };
 }
 
-let tabBar: number | null = null;
+let probe: HTMLElement | undefined;
 /**
- * The phone's tab bar, measured from its own height (`--tabbar-h` in index.css, 0 from md up). Read once per task: a
- * page that draws thirty boxes in one go measures it once, and the next change of width reads it afresh.
+ * The phone's tab bar, measured from its own height (`--tabbar-h` in index.css, 0 from md up).
+ *
+ * ONE PROBE THAT STAYS IN THE PAGE, and is only read. It was put in and taken out again on every key, and each time the
+ * browser worked out the style of every element on the page anew: five times a key, over 2,170 elements, on an
+ * application's page (traced 23 Dec 2026). On a slow phone that was seconds for one letter. Read where it stands, its
+ * height is still the one of this moment, after a turned phone and on the next page too. Gone from the page, it is made
+ * again.
  */
 export function tabBarHeight(): number {
-  if (tabBar !== null) return tabBar;
-  try {
-    const probe = document.createElement("div");
+  if (!probe?.isConnected) {
+    probe = document.createElement("div");
     probe.setAttribute("aria-hidden", "true");
     probe.setAttribute("data-tabbar-probe", "");
-    probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;width:0;height:var(--tabbar-h, 0px)";
+    // Fixed at the top, so it adds nothing to the page's length.
+    probe.style.cssText = "position:fixed;top:0;visibility:hidden;pointer-events:none;width:0;height:var(--tabbar-h, 0px)";
     document.body.appendChild(probe);
-    const h = probe.offsetHeight || 0;
-    probe.remove();
-    tabBar = h;
-    queueMicrotask(() => {
-      tabBar = null;
-    });
-    return h;
-  } catch {
-    return 0;
   }
+  return probe.offsetHeight;
 }
 
 /** The nearest box that scrolls this one (a sheet, a panel's body), or null where the page itself scrolls. */

@@ -59,7 +59,7 @@ function track(at: Stands = stands) {
     refsAsked: false,
     refsGiven: false,
     references: [],
-    interviews: [{ state: at === "invited" ? "open" : "waiting", final: false, role: "Kitchen Steward", booked: false }],
+    interviews: [{ state: at === "invited" ? "open" : "waiting", final: false, role: "Kitchen Steward" }],
     sentToCircle: false,
     finalExpected: false,
     jumpedTo: null,
