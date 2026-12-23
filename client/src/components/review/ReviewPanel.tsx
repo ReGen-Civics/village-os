@@ -14,6 +14,7 @@ import { useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { GUT_ANSWERS, GUT_NOTE_MAX, GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, type GutAnswer, type ScoreLevel } from "@shared/applicationReview";
 import MicInput from "@/components/form/MicInput";
+import DidNotLoad from "@/components/openProposal/DidNotLoad";
 import { useKept } from "@/components/form/useKept";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 
@@ -65,6 +66,7 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
   const { t } = useLingui();
   const [card, setCard] = useState<Card | null>(null);
   const [hidden, setHidden] = useState<string | null>(null);
+  const [broke, setBroke] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   // Half filled in, a scorecard waits for this application alone, and is dropped once it is in (useKept).
@@ -81,11 +83,14 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
     const a = await call(`${base}/scorecards`, "GET");
     // Only the last question's answer counts, in whatever order they come back.
     if (mine !== asked.current) return;
+    // Refused, this is not the reader's, and nothing is drawn. A read that broke is said, and keeps what is there: a scorecard may
+    // be half written in it, and the server checks it again when it is sent.
+    const refused = [401, 403, 404].includes(a.status);
+    setBroke(!a.ok && !refused);
     if (a.ok) {
       setCard(a.data.scorecards as Card);
       setHidden(a.data.words ?? null);
-    } else if (a.status !== 0 && a.status < 500 && a.status !== 429) setCard(null);
-    // A read that broke keeps what is there: a scorecard may be half written in it, and the server checks it again when it is sent.
+    } else if (refused) setCard(null);
   }, [base]);
 
   useEffect(() => {
@@ -99,6 +104,13 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
     onChanged?.();
   };
 
+  if (broke && !card) {
+    return (
+      <section id="scorecards" className="scroll-mt-24 rounded-xl border border-border bg-card p-5" data-review-panel="failed">
+        <DidNotLoad onRetry={() => void load()} />
+      </section>
+    );
+  }
   // No review (an older application), or the viewer is the applicant: nothing is shown, and nothing says why.
   if (!card || card.interviews.length === 0) {
     return moonEnded && mayAdopt ? <MoonDoor applicationRef={applicationRef} onChanged={onChanged} /> : null;
@@ -140,6 +152,7 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
         {PANEL_WORDS.heading}
       </h2>
       <p className="mt-1 text-sm text-foreground">{PANEL_WORDS.intro}</p>
+      {broke && <div className="mt-3"><DidNotLoad onRetry={() => void load()} old /></div>}
       {card.booking && <p className="mt-1 text-sm text-foreground">{card.booking.words}</p>}
 
       <ol className="mt-4 space-y-3">

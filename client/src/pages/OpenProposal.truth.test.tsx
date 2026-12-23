@@ -37,6 +37,7 @@ let before: unknown;
 /** What a press does to the village before it answers: another person can be quicker. */
 let press: (act: string) => Response;
 let readsBack: boolean;
+let cardsBreak: boolean;
 let gets: string[];
 let sent: Array<{ act: string; body: unknown }>;
 
@@ -105,6 +106,7 @@ beforeEach(() => {
   setUndoWaitMs(0);
   stands = "review";
   readsBack = true;
+  cardsBreak = false;
   gets = [];
   sent = [];
   terms = null;
@@ -127,7 +129,7 @@ beforeEach(() => {
       gets.push(at);
       if (at === `/api/governance/open-proposals/${ID}`) return readsBack ? json({ proposal: proposal() }) : json({ error: "down" }, 503);
       if (at.endsWith("/walkthrough")) return json({ walkthrough: walkthrough() });
-      if (at.endsWith("/scorecards")) return json({ scorecards: scorecards(), words: null });
+      if (at.endsWith("/scorecards")) return cardsBreak ? json({ error: "down" }, 503) : json({ scorecards: scorecards(), words: null });
       return json({}, 404);
     }),
   );
@@ -204,6 +206,21 @@ describe("the application's page, after each press", () => {
     await waitFor(() => expect(says()).toBe(track("adopted").next));
     expect(screen.getByRole("alert").textContent).toContain(DECIDE_WORDS.raced);
     expect(screen.queryByRole("button", { name: DECIDE_WORDS.adopt })).toBeNull();
+  });
+
+  it("ONE PART NOT READ AGAIN: the scorecards say they may be old, keep a half-written one, and a press tries again", async () => {
+    stands = "invited";
+    render(<OpenProposal />);
+    const heard = (await screen.findByLabelText(PANEL_WORDS.evidenceLabel)) as HTMLInputElement;
+    fireEvent.change(heard, { target: { value: "Cooked for sixty." } });
+    cardsBreak = true;
+    press = () => json({ error: "raced", message: DECIDE_WORDS.raced }, 409);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    const old = await waitFor(() => document.querySelector('[data-review-panel] [data-did-not-load="old"]') ?? Promise.reject(new Error("the scorecards do not say it")));
+    expect((screen.getByLabelText(PANEL_WORDS.evidenceLabel) as HTMLInputElement).value).toBe("Cooked for sixty.");
+    cardsBreak = false;
+    fireEvent.click(old.querySelector("button") as HTMLElement);
+    await waitFor(() => expect(document.querySelector("[data-did-not-load]")).toBeNull());
   });
 
   it("NOT READ AGAIN: the page stays, says it may be old, and a press tries again", async () => {

@@ -26,6 +26,7 @@ import { FOLLOWUP_NOTE_MAX, type PrimaryAction, type ShortlistAnswer, type Track
 import { trackStageWords } from "./trackStageWords";
 import ConversationGuide, { GuideClosed } from "@/components/openProposal/ConversationGuide";
 import ConversationNotes from "@/components/openProposal/ConversationNotes";
+import DidNotLoad from "@/components/openProposal/DidNotLoad";
 import ProposalVersions from "@/components/openProposal/ProposalVersions";
 import ProposalEdits, { ChangedSinceRead } from "@/components/openProposal/ProposalEdits";
 import Reflections, { type Reflection } from "@/components/openProposal/Reflections";
@@ -231,8 +232,7 @@ export default function Walkthrough({ applicationRef, version, outcome = null, o
   if (failed) {
     return (
       <section className={CARD} data-walkthrough="failed">
-        <p role="alert" className="text-foreground">{i18n._(msg({ message: "This part did not load.", context: "role application walkthrough, reading it failed" }))}</p>
-        <button type="button" className={`mt-3 ${BTN_SECONDARY}`} onClick={() => void load()} data-walk-retry="">{i18n._(msg({ message: "Try again", context: "role application walkthrough, reading it failed" }))}</button>
+        <DidNotLoad onRetry={() => void load()} />
       </section>
     );
   }

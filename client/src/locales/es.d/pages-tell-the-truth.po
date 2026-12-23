@@ -34,12 +34,12 @@ msgid "Decided"
 msgstr "Decidida"
 
 # needs-native-review: the application page after an act and after the decision, 23 Dec 2026
-msgctxt "role application walkthrough, reading it failed"
+msgctxt "role application, a part of the page that did not load"
 msgid "This part did not load."
 msgstr "Esta parte no cargó."
 
 # needs-native-review: the application page after an act and after the decision, 23 Dec 2026
-msgctxt "role application walkthrough, reading it failed"
+msgctxt "role application, a part of the page that did not load"
 msgid "Try again"
 msgstr "Intentar de nuevo"
 
@@ -122,3 +122,8 @@ msgstr "Nuestra parte: {what}"
 msgctxt "reviewer's terms panel for a proposal"
 msgid "We'd agree {what}"
 msgstr "Acordaríamos {what}"
+
+# needs-native-review: the application page after an act and after the decision, 23 Dec 2026
+msgctxt "role application, a part of the page that did not load"
+msgid "This part could not be read again just now, so some of it may be old."
+msgstr "No se pudo volver a leer esta parte ahora, así que algo puede estar desactualizado."
