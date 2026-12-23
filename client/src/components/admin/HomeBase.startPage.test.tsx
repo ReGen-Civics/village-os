@@ -46,6 +46,11 @@ describe("home: the start page box, and Mail settings listed once", () => {
     expect(box.checked).toBe(true);
   });
 
+  it("draws no box in the garden, where /admin opens the grounds whatever was saved", () => {
+    render(<HomeBase password="tok" onOpenTab={vi.fn()} groups={groups} garden />);
+    expect(screen.queryByRole("checkbox", { name: "Start on the form list instead" })).toBeNull();
+  });
+
   it("lists Mail settings once, with the mail tabs in the menu", async () => {
     const mail = [{ title: "Comms", items: [{ key: "comms-sent", label: "Sent mail", icon }, { key: "comms-settings", label: "Settings", icon }] }] as NavGroup[];
     const onOpenTab = vi.fn();

@@ -197,3 +197,23 @@ msgstr "Intentar de nuevo"
 msgctxt "admin garden, a place's page is on its way"
 msgid "Opening {viewLabel}."
 msgstr "Abriendo {viewLabel}."
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "SubmissionHandling, the one status system: button that takes the form back to its first status"
+msgid "Put back to new"
+msgstr "Devolver a nuevo"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "SubmissionHandling, the one status system: what Put back to new leaves as it is"
+msgid "Put back to new moves only this form. A message already sent, a membership or a welcome already given stays."
+msgstr "Devolver a nuevo mueve solo este formulario. Un mensaje ya enviado, una membresía o una bienvenida ya dada se quedan como están."
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "Admin, submissions: hides the forms put off for later"
+msgid "Hide what you put off"
+msgstr "Ocultar lo que dejó para después"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "Admin, submissions: shows the forms put off for later"
+msgid "{later, plural, one {Show # form you put off} other {Show # forms you put off}}"
+msgstr "{later, plural, one {Mostrar # formulario que dejó para después} other {Mostrar # formularios que dejó para después}}"

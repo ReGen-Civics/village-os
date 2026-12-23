@@ -736,7 +736,10 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
     window.addEventListener("admin:snooze", on);
     return () => window.removeEventListener("admin:snooze", on);
   }, []);
-  const visible = submissions.filter((s) => snoozeTick >= 0 && !isSnoozed(s.id));
+  // In the garden the forms put off for later on this device can be shown again, so a wrong Tomorrow is never out of reach.
+  const [showLater, setShowLater] = useState(false);
+  const later = submissions.filter((s) => snoozeTick >= 0 && isSnoozed(s.id)).length;
+  const visible = submissions.filter((s) => snoozeTick >= 0 && ((oneSystem && showLater) || !isSnoozed(s.id)));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -754,6 +757,7 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
   return (
     <SubmissionDesk password={password} filter={filter} onFilter={setFilter} rows={visible} onChanged={load}>
       <OpenProposalsPanel password={password} />
+      {oneSystem && later > 0 && <button type="button" data-forms-later={later} aria-pressed={showLater} onClick={() => setShowLater((v) => !v)} className="mb-3 inline-flex min-h-[44px] items-center rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground">{showLater ? t({ message: "Hide what you put off", context: "Admin, submissions: hides the forms put off for later" }) : t({ message: plural(later, { one: "Show # form you put off", other: "Show # forms you put off" }), context: "Admin, submissions: shows the forms put off for later" })}</button>}
       {loading ? (
         <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading...</Trans></div>
       ) : problem ? (
@@ -7599,7 +7603,7 @@ export default function Admin() {
       <ProposedChangesLink password={password} always={activeTab === "home"} />
       {above.health && <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />}
       {above.help && <AdminHelp tab={activeTab} quiet={above.help === "line"} />}
-      {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
+      {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} garden={garden} /></Suspense>}
       {activeTab === "modules" && <SeraAdminHome />}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
         onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
