@@ -32,7 +32,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rehearsal
+  group: rehearsal-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
