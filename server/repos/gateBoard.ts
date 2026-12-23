@@ -13,19 +13,25 @@ import { BOARD_ARCHIVE_KEY, decisionLetterKeys, outcomeOf, type Outcome } from "
 
 type Db = Pool | PoolConnection;
 
-/** Steps the status line skips: a letter attempt and the review's own clearing are not a step anybody took. */
-const QUIET_KINDS = ["stage_mail", "cleared"] as const;
+/**
+ * Steps the status line skips, because nobody took them: a letter attempt, the review's own clearing, and `scores_in`,
+ * which is stamped as an application arrives when its role names no conversations (a new card read "Conversations done").
+ */
+const QUIET_KINDS = ["stage_mail", "cleared", "scores_in"] as const;
 
-/** Each application's latest step (the last one written: steps are stamped as they happen), its kind and time. */
+/**
+ * Each application's latest step (the last one written: steps are stamped as they happen), its kind and time. Inviting
+ * somebody stamps our review's answer and the first reply at one instant: that is the invitation, and reads as it.
+ */
 export async function latestSteps(db: Db): Promise<Map<string, { kind: StepKind; at: Date }>> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT s.application_ref, s.kind, s.stamped_at FROM application_steps s " +
+    "SELECT s.application_ref, s.kind, s.stamped_at, EXISTS (SELECT 1 FROM application_steps r WHERE r.application_ref = s.application_ref AND r.kind = 'review' AND r.stamped_at = s.stamped_at) AS answered FROM application_steps s " +
       "JOIN (SELECT MAX(id) AS id FROM application_steps WHERE kind NOT IN (?) GROUP BY application_ref) m ON m.id = s.id",
     [[...QUIET_KINDS]],
   );
   const out = new Map<string, { kind: StepKind; at: Date }>();
   for (const r of rows) {
-    const kind = String(r.kind) as StepKind;
+    const kind = (r.kind === "first_reply" && Number(r.answered) === 1 ? "invited" : String(r.kind)) as StepKind;
     if ((STEP_KINDS as readonly string[]).includes(kind)) out.set(String(r.application_ref), { kind, at: new Date(r.stamped_at) });
   }
   return out;

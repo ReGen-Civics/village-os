@@ -476,6 +476,7 @@ async function stageFactsWhere(db: Db, where: "c.stamped_at >= ?" | "c.applicati
       // Sent to the anchor circle (ruling 7), or, in flight before it, the consent round the last write-up opened.
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'to_circle') AS sent_s, " +
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'consent') AS consent_s, " +
+      "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'review') AS review_s, " +
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'scores_in') AS scores_s " +
       `FROM application_steps c WHERE c.kind = 'confirmed' AND ${where} LIMIT 2000`,
     params,
@@ -509,7 +510,7 @@ async function stageFactsWhere(db: Db, where: "c.stamped_at >= ?" | "c.applicati
     refsAllFollowedUpAt: allFollowed.get(String(a.ref)) ?? null,
     adopted: a.how === "adopted",
     // Sent to the anchor circle, or the consent round in flight before it: the one rule the role measures read too.
-    toCircleAt: toCircleAtOf({ sentAt: ms(a.sent_s), consentAt: ms(a.consent_s), scoresInAt: ms(a.scores_s), conversations: (byRef.get(String(a.ref)) ?? []).length }),
+    toCircleAt: toCircleAtOf({ sentAt: ms(a.sent_s), consentAt: ms(a.consent_s), scoresInAt: ms(a.scores_s), reviewAt: ms(a.review_s), conversations: (byRef.get(String(a.ref)) ?? []).length }),
   } }));
 }
 
