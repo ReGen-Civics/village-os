@@ -652,8 +652,9 @@ export default function Board({
         <ProgressPanel
           defaultOpen={progressOpen}
           circleName={filters.circle ?? null}
-          // The Circle filter's circle, by id; else the circle the address named, when no proposal stands in it yet.
-          circleId={filters.circle ? (read.circleIds.get(filters.circle) ?? null) : (initialCircle ?? null)}
+          circleIds={read.circleIds}
+          asked={initialCircle ?? null}
+          onCircle={(name) => setFilter("circle", name)}
         />
       ) : null}
       {/* The desk's link tools and its one run that writes recordings down (LinksPanel.tsx, CardVoice.tsx). */}
