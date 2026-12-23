@@ -224,6 +224,26 @@ export interface ApplyByParts {
   soon: string | null;
 }
 
+/** "30 November" in English; other languages take their own day and month ("30 de noviembre"). "" when it does not read. */
+function dayMonthWords(locale: string, at: Date): string {
+  try {
+    return new Intl.DateTimeFormat(locale.startsWith("en") ? "en-GB" : locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(at);
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The last day to apply, in words, once it has gone by ("30 November"); null for no day, one that does not read, or one
+ * still to come. The ribbon goes the day after (`applyByParts`) and the role stays open, so this is what tells the people
+ * who may edit the card (NoCeilingNote.tsx `ApplyByPassedNote`, 22 Dec 2026). It closes nothing.
+ */
+export function applyByPassed(i18n: I18n, day: string | null | undefined, today: string = todayDay()): string | null {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day >= today) return null;
+  const at = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(at.getTime()) ? null : dayMonthWords(i18n.locale || "en", at) || day;
+}
+
 /** The days that count as closing soon: the last week. */
 export const CLOSING_SOON_DAYS = 7;
 
@@ -252,13 +272,7 @@ export function applyByParts(i18n: I18n = appI18n, day: string | null | undefine
     whenLong = when;
   }
   const whenKept = when.replace(/ /g, "\u00a0");
-  // "30 November" in English; other languages take their own day and month ("30 de noviembre").
-  let dayMonth: string;
-  try {
-    dayMonth = locale.startsWith("en") ? [dayNum, long("month")].filter(Boolean).join(" ") : new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(at);
-  } catch {
-    dayMonth = day;
-  }
+  const dayMonth = dayMonthWords(locale, at) || day;
   const daysLeft = Math.round((at.getTime() - new Date(`${today}T00:00:00Z`).getTime()) / 86400000);
   const soon =
     daysLeft > CLOSING_SOON_DAYS

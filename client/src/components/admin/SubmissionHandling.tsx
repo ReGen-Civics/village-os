@@ -81,6 +81,7 @@ export default function SubmissionHandling({
     return () => { gone = true; };
   }, [password]);
 
+  const movedOn = (submission.status ?? "new") !== "new";
   const choices = mode === "redirect" ? REDIRECT_CHOICES : REMOVE_CHOICES;
   const ready = mode === "remove" || (mode === "redirect" && !!to);
 
@@ -144,7 +145,7 @@ export default function SubmissionHandling({
         const moved = await putSubmissionStatus(password, submission.id, effect.status, submission.type, {}, submission as any);
         if (!moved) throw new Error(effect.handling ? t({ message: "The reason was kept, and the request is still here.", context: "submission handling, reason kept, request still here" }) : t({ message: "That did not save. Nothing was changed.", context: "submission handling, save did not go through" }));
       }
-      if (effect.snooze) snoozeUntil(submission.id, effect.snooze === "tomorrow" ? tomorrow() : nextWeek());
+      if (effect.snooze) snoozeUntil(submission.id, effect.snooze === "end" ? new Date(0) : effect.snooze === "tomorrow" ? tomorrow() : nextWeek());
       if (effect.handling === "done") rememberHandled();
       if (saved.sentence) setProblem(saved.sentence);
       onChanged();
@@ -184,7 +185,11 @@ export default function SubmissionHandling({
             <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => void settle("next-week")}><Trans context="SubmissionHandling, button">Next week</Trans></button>
             <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "redirect"} disabled={busy} onClick={() => { setMode(mode === "redirect" ? null : "redirect"); setReason("better_for_someone_else"); }}><Trans context="SubmissionHandling, button">Redirect</Trans></button>
             <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "remove"} disabled={busy} onClick={() => { setMode(mode === "remove" ? null : "remove"); setReason("already_done"); }}><Trans context="SubmissionHandling, button">Remove</Trans></button>
+            {movedOn && <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} data-form-back-to-new="" onClick={() => void settle("back-to-new")}><Trans context="SubmissionHandling, the one status system: button that takes the form back to its first status">Put back to new</Trans></button>}
           </div>
+          {(submission.status === "accepted" || submission.status === "declined") && (
+            <p className="mt-2 text-sm text-muted-foreground"><Trans context="SubmissionHandling, the one status system: what Put back to new leaves as it is">Put back to new moves only this form. A message already sent, a membership or a welcome already given stays.</Trans></p>
+          )}
           <p className="mt-2 text-sm text-muted-foreground" data-form-one-system=""><Trans context="SubmissionHandling, the one status system: what the buttons do">Accept and Decline mark it done. Tomorrow and Next week keep it under review.</Trans></p>
         </>
       ) : (

@@ -92,7 +92,7 @@ export default function PathLadder({ ladder }: { ladder: PathLadderPayload }) {
               {" "}
               <Link
                 href={empty.doorHref}
-                className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2"
+                className="inline-flex min-h-11 items-center gap-1 font-medium text-foreground underline underline-offset-2"
               >
                 {empty.doorLabel}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

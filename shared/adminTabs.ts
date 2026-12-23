@@ -61,7 +61,7 @@ export const ADMIN_TABS: AdminTabEntry[] = [
   entry("handover", "people", "hall", "The handover", "Who receives the village when stewards change."),
   entry("governance-weights", "people", "hall", "Voting weights", "How much each voice counts in a vote."),
   entry("team", "people", "library", "Team page", "The public cards for the people who show the village."),
-  entry("setup", "village", "library", "Make this yours", "The village name, colours and pictures."),
+  entry("setup", "village", "library", "Make this yours", "Setting the village up, step by step."),
   entry("pages", "village", "library", "Pages", "The words on the public pages."),
   entry("paths-stages", "village", "library", "Paths and stages", "The paths a newcomer can take, and the stages they climb."),
   entry("menu-use", "village", "library", "How the menu is used", "How often each page in the menu was opened in the season shown, and what that suggests."),

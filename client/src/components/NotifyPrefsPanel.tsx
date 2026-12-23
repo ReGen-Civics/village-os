@@ -275,7 +275,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
                 value={prefs[key]}
                 disabled={saving}
                 onChange={(e) => save({ [key]: e.target.value })}
-                className="text-xs border border-border rounded-lg px-2 py-1.5 bg-card"
+                className="min-h-11 text-xs border border-border rounded-lg px-2 py-1.5 bg-card"
               >
                 {CADENCES[key].map((c) => (
                   <option key={c.v} value={c.v}>{i18n._(c.label)}</option>
@@ -323,7 +323,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
                 value={prefs.opsEmail === "off" ? "off" : "daily"}
                 disabled={saving}
                 onChange={(e) => save({ opsEmail: e.target.value })}
-                className="text-xs border border-border rounded-lg px-2 py-1.5 bg-card"
+                className="min-h-11 text-xs border border-border rounded-lg px-2 py-1.5 bg-card"
               >
                 <option value="daily">{t({ message: "Daily digest", context: "notification settings: email cadence option" })}</option>
                 <option value="off">{t({ message: "In-app only", context: "notification settings: email cadence option" })}</option>
@@ -409,7 +409,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
       <div className="border-t border-border pt-4 space-y-3">
         <a
           href="/api/profile/export"
-          className="inline-flex items-center gap-2 text-sm font-medium text-foreground hover:text-foreground/80"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-foreground hover:text-foreground/80"
           onClick={(e) => {
             // Anchor downloads can't carry the auth header; fetch + blob it.
             e.preventDefault();

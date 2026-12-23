@@ -33,6 +33,7 @@ import { answerConsent, type ConsentAnswerOut, type ConsentOut } from "./proposa
 import { stateLine, tallyLine, useConsentHeadings, useConsentWords } from "./consentWords";
 import { H2, INPUT, LEDE, PANEL, PRIMARY, SECONDARY } from "./parts";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { useKept } from "@/components/form/useKept";
 
 /** What a screen reader hears for the two circles meeting, in English (the drawn label is `useConsentWords().seal`). */
 export const CONSENT_SEAL = "The circle consented"; // i18n-ok: English reference for tests; the label drawn is `useConsentWords().seal`
@@ -143,7 +144,8 @@ export default function CircleConsent({ applicationId, consent: given, decided, 
   const { words: CW } = useConsentWords();
   const [consent, setConsent] = useState(given);
   const [objecting, setObjecting] = useState(false);
-  const [reason, setReason] = useState("");
+  // Half written, an objection waits for this application alone (useKept).
+  const [reason, setReason] = useKept(`objection:${applicationId}`, "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // Where an objection waits when the circle has no meeting to carry it to yet.

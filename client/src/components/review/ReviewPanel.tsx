@@ -14,6 +14,7 @@ import { useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { GUT_ANSWERS, GUT_NOTE_MAX, GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, type GutAnswer, type ScoreLevel } from "@shared/applicationReview";
 import MicInput from "@/components/form/MicInput";
+import { useKept } from "@/components/form/useKept";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 interface Card {
@@ -64,10 +65,11 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
   const [hidden, setHidden] = useState<string | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [entries, setEntries] = useState<Record<string, { level: ScoreLevel | ""; evidence: string }>>({});
-  const [gut, setGut] = useState<{ answer: GutAnswer | ""; note: string }>({ answer: "", note: "" });
+  // Half filled in, a scorecard waits for this application alone, and is dropped once it is in (useKept).
+  const [entries, setEntries] = useKept<Record<string, { level: ScoreLevel | ""; evidence: string }>>(`scorecard:${applicationRef}`, {});
+  const [gut, setGut] = useKept<{ answer: GutAnswer | ""; note: string }>(`scorecard-gut:${applicationRef}`, { answer: "", note: "" });
   const [stepping, setStepping] = useState(false);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useKept(`step-out:${applicationRef}`, "");
 
   const base = `/api/governance/applications/${encodeURIComponent(applicationRef)}`;
 
@@ -112,6 +114,7 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
     const a = await call(`${base}/recuse`, "POST", { reason: reason || undefined });
     setBusy(false);
     setStepping(false);
+    if (a.ok) setReason("");
     setSaid({ ok: a.ok, text: a.ok ? String(a.data?.message ?? "") : String(a.data?.error ?? t({ message: "That did not save.", context: "review, application scorecard: stepping out did not save" })) });
     await load();
     onChanged?.();

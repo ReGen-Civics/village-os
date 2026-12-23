@@ -19,7 +19,7 @@ import { MODULES_BY_ID, modulesOwning } from "../modules";
 import { moduleCardHref, settingFragment } from "../moduleSetupLink";
 import { dialLink } from "../comms/memberView";
 import { CONTROL_PARITY, DIAL_PARITY, KEY_ALSO, KEY_PARITY, MINT_DIAL_CATEGORY, MINT_DIAL_PARITY, OUTSIDE_PARITY, TAB_PAGE_ALSO, TAB_PARITY, tabParity } from "./parity";
-import { POST, PUT, secret, text, type ActField, type ActFieldKind, type ActPower, type ActRoute, type AdminAct } from "./types";
+import { list, POST, PUT, secret, text, type ActField, type ActFieldKind, type ActPower, type ActRoute, type AdminAct } from "./types";
 
 // ── Tabs ───────────────────────────────────────────────────────────────────
 
@@ -172,6 +172,9 @@ export const CONTROL_ROUTES: Readonly<Record<string, Adopted>> = {
   "exit.closing": { place: "store", power: "admin", route: PUT("/api/admin/exit-policy/closing"), partial: true },
   // A module's name and place in the menu are part of the menu document, saved whole through the page-content
   // route (client/src/components/admin/MenuPanel.tsx; server/index.ts checks it with `menuDocumentProblem`).
+  "look.name": { place: "library", power: "admin", holder: "story.tell", route: PUT("/api/admin/brand"), fields: [list("project", "Name, tagline, place, website and contact")] },
+  "look.guides": { place: "library", power: "admin", holder: "story.tell", route: PUT("/api/admin/brand"), fields: [list("images", "The two guides' addresses")] },
+  "look.pack": { place: "library", power: "admin", holder: "story.tell", route: PUT("/api/admin/brand"), fields: [list("identityPack", "Identity pack")] },
   "menu.module-name": { place: "library", route: PUT("/api/admin/content/:section", { section: MENU_SECTION }) },
   "menu.module-place": { place: "library", route: PUT("/api/admin/content/:section", { section: MENU_SECTION }) },
 };

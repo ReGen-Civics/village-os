@@ -22,6 +22,7 @@ import { Canopy } from "@/components/sacred/living";
 import { ALIGN_WORDS, alignedOnWords } from "@shared/alignments";
 import { useSeason } from "@/lib/gameApi";
 import { IdentityConfirmField, identityBody, identityReady, useIdentityConfirm } from "@/components/auth/ConfirmWithGoogle";
+import { announceProfileChange } from "@/lib/profileRefresh";
 import { asksReconfirm, confirmIdentity, type Answer } from "./alignmentsApi";
 import { useLingui } from "@lingui/react/macro";
 
@@ -171,6 +172,9 @@ export default function AlignButton({ label = ALIGN_WORDS.align, sentence, align
     if (answer.ok) {
       setAsking(false);
       onDone?.(answer.data);
+      // The next step moves with it: without this the profile kept asking for the agreement just aligned with, its
+      // button leading to a card that had gone (the rehearsal, 22 Dec 2026). lib/usePath.ts reads the path again.
+      announceProfileChange();
     } else if (asksReconfirm(answer)) {
       setAsking(true);
     } else {

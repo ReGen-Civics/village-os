@@ -547,6 +547,13 @@ describe("short codes (20 Nov 2026)", () => {
     expect(within(screen.getByTestId("history-batch")).getAllByTestId("code-chip").map((c) => c.textContent)).toEqual(["B-0", "B-0.1"]);
   });
 
+  it("gives each code a 44px target round its small chip", async () => {
+    serve();
+    render(<ProposedChanges />);
+    const chips = within(await screen.findByTestId("batch-pcb_1")).getAllByTestId("code-chip");
+    for (const c of chips) expect(c.className.split(" ")).toEqual(expect.arrayContaining(["min-h-11", "min-w-11"]));
+  });
+
   it("copies the code when it is tapped", async () => {
     serve();
     const writeText = vi.fn(async () => undefined);

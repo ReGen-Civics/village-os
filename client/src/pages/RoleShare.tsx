@@ -4,8 +4,9 @@
  * The role's card at the top of the page, a way back to every role, and its share link. The address follows
  * shared/roleSlug.ts, which the server reads too, so the link a card copies is one the server can preview:
  * server/routes/roleShare.ts puts the role's name, purpose and art into the page's link-preview tags, which is
- * what a messaging app shows. A role the village does not list, or no longer has, says so in one line and
- * leads back to /roles.
+ * what a messaging app shows. A role the village does not list, or no longer has, says so kindly, with one door
+ * to the open roles and the roles open now under it (RoleGone). A read that failed says that instead, with a way
+ * to try again: until 22 Dec 2026 it said the role was gone, which nobody had checked.
  *
  * Its own lazily loaded page, so none of it rides /roles' first view. The card is FullRoleCard: a founding team
  * role in the founding register with its sections, any other in the directory's.
@@ -19,10 +20,10 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { readerLanguage } from "@/lib/readerLanguage";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { Link, useLocation, useRoute } from "wouter";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
-import { BTN_NOTICE, BTN_SECONDARY, HINT, LINK, TILE, WORLD } from "@/components/journey/look";
+import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, DOOR, H2, HINT, LINK, NOTE, STATEMENT, WORLD } from "@/components/journey/look";
 import SeatHistory from "@/components/power/SeatHistory";
 import LeadBuilds, { buildsFor } from "@/components/roleCard/LeadBuilds";
 import { agentProposalHref, proposeRoleHref } from "@/components/roleProposal/QuickPath";
@@ -38,6 +39,7 @@ import { roleForSlug, rolePath } from "@shared/roleSlug";
 import FullRoleCard, { mayApply } from "@/components/roleCard/FullRoleCard";
 import { termsSlotFor } from "@/components/power/SeatTermsSlot";
 import { AnchorCircleTip } from "@/components/roleCard/CardTips";
+import RoleArtBeside from "@/components/roleCard/RoleArtBeside";
 import { readFoundingTeam, type FoundingTeamAnswer } from "@/components/roleCard/roleCardApi";
 import { useCrumbLeaf } from "@/components/nav/crumbLeaf";
 
@@ -54,6 +56,53 @@ interface OrgRead {
   people: unknown;
   /** Every row as served, demonstration seats included, for the history's reach (`seatHistoryShown`). */
   allRoles: unknown[];
+}
+
+/** The most open roles the page of a missing role names; the door above them leads to all of them. */
+const OPEN_SHOWN = 6;
+
+/** The roles a stranger may propose for today, the founding team's first, each as its card on /roles lets them. */
+export function openNow<R extends Record<string, any> & { id: string }>(roles: readonly R[], foundingIds: readonly string[]): R[] {
+  const at = (r: R) => (foundingIds.includes(String(r.id)) ? foundingIds.indexOf(String(r.id)) : foundingIds.length);
+  return roles
+    .filter((r) => r.listed !== false && r.comingSoon !== true && r.futureVenture !== true && mayApply(r))
+    .sort((a, b) => at(a) - at(b));
+}
+
+/** No role answers to this address: what happened, the one door on, and the roles open now, each a door of its own. */
+function RoleGone({ open, pathOf }: { open: ReadonlyArray<Record<string, any> & { id: string }>; pathOf: (r: Record<string, any> & { id: string }) => string }) {
+  const { t } = useLingui();
+  return (
+    <div className={`${CARD} flex flex-col gap-6`} data-role-page-missing="">
+      <div className="flex flex-col items-start gap-3">
+        <h1 className={STATEMENT}>{t({ message: "We can't find that role", context: "a role's own page: no role by this address" })}</h1>
+        <p className={NOTE}>{t({ message: "The link may be an older one. Roles get filled, renamed or closed, and new ones open.", context: "a role's own page: no role by this address" })}</p>
+        <Link href="/roles" className={`${BTN_PRIMARY} mt-1 w-full sm:w-auto`}>
+          {open.length > 0 ? t({ message: "See the open roles", context: "a role's own page: no role by this address, the way on" }) : t({ message: "See every role", context: "a role's own page: the roles page" })}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+      {open.length > 0 && (
+        <section aria-labelledby="role-gone-open" className="flex flex-col gap-3">
+          <h2 id="role-gone-open" className={H2}>{t({ message: "Open now", context: "a role's own page: no role by this address, the roles open today" })}</h2>
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {open.slice(0, OPEN_SHOWN).map((r) => (
+              <li key={String(r.id)}>
+                <Link href={pathOf(r)} className={`${DOOR} h-full`} data-open-role={String(r.id)}>
+                  <RoleArtBeside roleId={String(r.id)} />
+                  <span className="grid min-w-0 flex-1 gap-1">
+                    <span className="break-words font-semibold">{String(r.name ?? "")}</span>
+                    {typeof r.aim === "string" && r.aim ? <span className="line-clamp-2 text-sm font-normal text-muted-foreground">{r.aim}</span> : null}
+                  </span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
 }
 
 export default function RoleShare() {
@@ -73,6 +122,7 @@ export default function RoleShare() {
   const slug = params?.slug ?? "";
   const [org, setOrg] = useState<OrgRead | null | "failed">(null);
   const [founding, setFounding] = useState<FoundingTeamAnswer | null>(null);
+  const [tries, setTries] = useState(0);
   const { locale } = useLocale(); // circle names come in the reader's language (lib/readerLanguage.ts)
   useEffect(() => {
     let live = true;
@@ -84,7 +134,7 @@ export default function RoleShare() {
     return () => {
       live = false;
     };
-  }, [locale]);
+  }, [locale, tries]);
 
   const roles = org && org !== "failed" ? org.roles : [];
   const role = org && org !== "failed" ? roleForSlug(slug, roles) : null;
@@ -124,14 +174,22 @@ export default function RoleShare() {
         <section className={`${WORLD} pb-16 pt-4 sm:py-12`}>
           {/* A tighter gap on a phone, so a coming-soon card's longer note still leaves its act whole on the first screen. */}
           <div className="container mx-auto flex max-w-6xl flex-col gap-3 sm:gap-5" data-role-page={role ? String(role.id) : ""}>
-            {back}
-            {org === null || (role && founding === null) ? (
+            {role ? back : null}
+            {org === null || (org !== "failed" && founding === null) ? (
               <p role="status" className={`py-10 text-center ${HINT}`}>{t({ message: "Loading the role…", context: "a role's own page" })}</p>
-            ) : !role ? (
-              <div role="status" className={`${TILE} flex flex-col gap-2`} data-role-page-missing="">
-                <h1 className="font-display text-2xl text-card-foreground">{t({ message: "That role is not on this page anymore.", context: "a role's own page: no role by this address" })}</h1>
-                <p className={HINT}>{t({ message: "Every role the village lists is on the roles page.", context: "a role's own page: no role by this address" })}</p>
+            ) : org === "failed" ? (
+              <div className={`${CARD} flex flex-col items-start gap-3`} data-role-page-unread="">
+                <h1 className={STATEMENT}>{t({ message: "The role could not be read just now", context: "a role's own page: the read failed" })}</h1>
+                <p className={NOTE} role="status">{t({ message: "This often passes in a moment. The role may still be here.", context: "a role's own page: the read failed" })}</p>
+                <div className="mt-1 flex flex-wrap gap-3">
+                  <button type="button" className={BTN_PRIMARY} onClick={() => { setOrg(null); setTries((n) => n + 1); }}>
+                    {t({ message: "Try again", context: "a role's own page: the read failed" })}
+                  </button>
+                  <Link href="/roles" className={BTN_SECONDARY}>{t({ message: "See every role", context: "a role's own page: the roles page" })}</Link>
+                </div>
               </div>
+            ) : !role ? (
+              <RoleGone open={openNow(roles, founding?.on ? founding.roleIds : [])} pathOf={pathOf} />
             ) : (
               <>
                 <h1 className="sr-only">{String(role.name ?? "")}</h1>
@@ -177,12 +235,13 @@ export default function RoleShare() {
                     </div>
                     )}
                     <RaiseTension roleId={String(role.id)} roleName={String(role.name ?? "")} />
+                    {/* A part with nothing to say to this reader takes its line with it (`empty:hidden`, 23 Dec 2026). */}
                     {/* The seat's whole record, ended holdings included. */}
-                    <div className="border-t border-border pt-4">
+                    <div className="border-t border-border pt-4 empty:hidden">
                       <SeatHistory roleId={String(role.id)} canSeePeople={historyShown} />
                     </div>
                     {/* Which of the village's needs this seat carries (R18): a description, never a condition on holding it. */}
-                    <div className="border-t border-border pt-4">
+                    <div className="border-t border-border pt-4 empty:hidden">
                       <SeatNeeds roleId={String(role.id)} canEdit={canTagNeeds} />
                     </div>
                     <div className="border-t border-border pt-4 empty:hidden empty:border-t-0 empty:pt-0">

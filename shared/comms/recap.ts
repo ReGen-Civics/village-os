@@ -84,14 +84,19 @@ export interface RecapSendFacts {
 }
 
 /** The refusal an empty draft gets. The composer saves before it sends, so it treats this one as no block. */
+// email-words-ok: read by the host in the recap composer, never put in an email
 export const RECAP_EMPTY = "Write the recap first.";
 
 /** Why the recap cannot go now, in words for the host, or null when it can. */
 export function recapSendRefusal(f: RecapSendFacts): string | null {
+  // email-words-ok: a refusal the host reads in the recap composer, never put in an email
   if (f.state === "sent") return "Already sent.";
   if (!f.bodyMd.trim()) return RECAP_EMPTY;
+  // email-words-ok: a refusal the host reads in the recap composer, never put in an email
   if (f.commsLifecycle === "off") return "Village email is off. Turn on Village Comms to send recaps.";
+  // email-words-ok: a refusal the host reads in the recap composer, never put in an email
   if (f.now < f.startsAt) return "Opens once the gathering begins.";
+  // email-words-ok: a refusal the host reads in the recap composer, never put in an email
   if (f.now > recapWindowClosesAt(f)) return "The time to send this recap has passed.";
   return null;
 }
