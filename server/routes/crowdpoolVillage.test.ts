@@ -809,6 +809,21 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     }
   });
 
+  it("K49 (the review's L2): a campaign that closes ends its member notices, and the system closes their votes", async () => {
+    noticeVote = k49Vote();
+    try {
+      const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()]));
+      holders = new Set(["u-steward"]);
+      const opened = await openPanel(mine, { wordsHash: (await panel(mine)).body.wordsHash });
+      expect(opened.body.opened).toBe(true);
+      expect((await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/status`, { user: "u-steward", body: { to: "closed" } })).status).toBe(200);
+      expect((await call("GET", `/api/admin/crowdpool/offers/${mine}`, { user: "u-steward" })).body.notice).toMatchObject({ state: "ended", endReason: "offer-ended" });
+      expect((await ballotById(pool, opened.body.notice.ballotId))!.status).not.toBe("open");
+    } finally {
+      noticeVote = undefined;
+    }
+  });
+
   it("K49 point 10 (M1): accept all leaves out the steward's own offer with no passed notice, says so, and accepts the rest", async () => {
     noticeVote = k49Vote();
     try {
