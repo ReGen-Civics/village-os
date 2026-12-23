@@ -119,10 +119,10 @@ export default function DecideDock({ label, note, float = true, children }: {
         className={docked ? "fixed inset-x-0 z-50 px-3" : undefined}
       >
         <div
-          style={docked ? { maxWidth: "48rem" } : undefined}
+          style={docked ? { maxWidth: "48rem", borderBottomWidth: 0 } : undefined}
           // It stands on the bar below it, flush: a gap there showed a slice of the page's text going by. With no bar it keeps
           // clear of the phone's own edge.
-          className={docked ? `mx-auto rounded-t-2xl border border-b-0 border-border bg-card px-4 pt-3 text-card-foreground shadow-sm ${lift ? "pb-3" : "pb-[max(0.75rem,env(safe-area-inset-bottom))]"}` : undefined}
+          className={docked ? `mx-auto rounded-t-2xl border border-border bg-card px-4 pt-3 text-card-foreground shadow-sm ${lift ? "pb-3" : "pb-[max(0.75rem,env(safe-area-inset-bottom))]"}` : undefined}
         >
           {docked && (
             <div className="mb-2 text-sm">
