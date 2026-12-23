@@ -252,9 +252,9 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
       toast.error(why, { duration: NOTICE_MS });
       return;
     }
-    const { token } = r.data;
+    const token: string = r.data.token;
     setRevealed({ token, name: tokenName, copied: null });
-    void clip.give(token, { kind: "token", name: tokenName }).then((copied) => setRevealed((now) => (now?.token === token ? { ...now, copied } : now)));
+    void clip.give(token, { kind: "token", name: tokenName }).then((copied) => setRevealed((now) => (now && now.token === token ? { ...now, copied } : now)));
     setTokenName("");
     void load();
     onTokensChange?.();
