@@ -40,6 +40,7 @@ import { i18n, type MessageDescriptor } from "@lingui/core";
 import type { PermissionKind, SuppressionReason } from "@shared/comms/kinds";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
+import { ownSitePath } from "@shared/ownSitePath";
 
 /** The signed link from the address bar, or "". */
 const tokenFromUrl = (): string => new URLSearchParams(window.location.search).get("t") ?? "";
@@ -431,7 +432,15 @@ function ActionPanel({ token, description, onAnswered }: {
           )}
         </label>
       )}
-      {description.choices.map((c) => (
+      {description.choices.map((c) =>
+        c.href !== undefined ? (
+          // A choice that is a LINK: only ever a path on this village's own site (the server builds it from the gathering); anything else is not drawn.
+          ownSitePath(c.href) && (
+            <a key={c.value} href={c.href} className={`${c.primary ? primaryButton : quietButton} block text-center no-underline`}>
+              {c.label}
+            </a>
+          )
+        ) : (
         <button
           key={c.value}
           type="button"
@@ -443,7 +452,8 @@ function ActionPanel({ token, description, onAnswered }: {
           {c.label}
           {description.current === c.value ? " (your answer)" : ""}
         </button>
-      ))}
+        ),
+      )}
       {input && description.choices.length === 0 && (
         <button type="button" className={primaryButton} disabled={busy || !text.trim()} onClick={() => void answer(null)}>
           <Trans context="EmailPages, button">Send

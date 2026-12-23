@@ -88,6 +88,9 @@ export interface PageWords {
   seeYou(title: string, when: string): string;
   filledUp(title: string): string;
   priced: string;
+  /** The page a one-press link opens for a gathering that has a seat price: it says so, names the price (shared/seatPriceWords.ts) and leads to the gathering. */
+  pricedTitle: string;
+  seeGathering: string;
   alreadyBegun: string;
   pickAnother: string;
   saveSeatTitle(title: string): string;
@@ -199,6 +202,8 @@ const EN: PageWords = {
   seeYou: (title, when) => `See you at ${title}, ${when}.`,
   filledUp: (title) => `${title} filled up, so you're in the queue. We'll email you the moment a seat opens.`,
   priced: "This one has a seat price. Create an account to come.",
+  pricedTitle: "This gathering has a price",
+  seeGathering: "See the gathering",
   alreadyBegun: "Already begun",
   pickAnother: "Pick another gathering on the calendar.",
   saveSeatTitle: (title) => `Save a seat at ${title}`,
@@ -319,6 +324,8 @@ const ES: PageWords = {
   seeYou: (title, when) => stop(`Nos vemos en ${title}, el ${when}`), // needs-native-review
   filledUp: (title) => `${title} se llenó, así que usted está en la lista de espera. Le escribiremos en cuanto se libere un lugar.`, // needs-native-review
   priced: "Este encuentro tiene un precio por lugar. Cree una cuenta para asistir.", // needs-native-review
+  pricedTitle: "Este encuentro tiene un precio", // needs-native-review
+  seeGathering: "Ver el encuentro", // needs-native-review
   alreadyBegun: "Ya comenzó", // needs-native-review
   pickAnother: "Elija otro encuentro en el calendario.", // needs-native-review
   saveSeatTitle: (title) => `Guarde un lugar en ${title}`, // needs-native-review

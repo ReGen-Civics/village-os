@@ -79,6 +79,7 @@ import {
   waitlistPlaceOf,
   type GuestRequestRow,
 } from "../../repos/eventGuests";
+import { getCalendarRow } from "../calendar";
 import { joinWaitlist, leaveWaitlist } from "../calendarCommunity";
 import { rsvp, withdrawRsvp } from "../gatherings";
 import { boolVar } from "../variables";
@@ -263,8 +264,15 @@ const seatRefusal = (reason: string, message?: string, lang?: MailLanguage): Sea
  * Take a seat for one person, or a place in the queue when the room is full.
  * Both go through the gathering's own row lock (`rsvp()`, `joinWaitlist()`);
  * a seat that opens between the two answers is taken on the next pass.
+ *
+ * A GATHERING WITH A SEAT PRICE IS NEVER TAKEN HERE. This is the one function every one-press door seats a person through (the next-gathering
+ * button, a guest's confirmation, a member's), and it decides at the moment of the press, from the gathering as it is now, so a price set
+ * after a letter went out is met the same way. The person is sent to the gathering's own page, where the price is shown; the same sentence
+ * a guest has always read says so. A seat already saved is given back by `giveSeatBack`, not here.
  */
 export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: string, occurrenceKey: string, lang?: MailLanguage): Promise<SeatOutcome> {
+  const row = await getCalendarRow(pool, eventId);
+  if (row && row.seatPrice > 0) return { kind: "refused", status: 409, error: pageWords(lang).priced };
   for (let attempt = 0; attempt < 3; attempt++) {
     const answered = await rsvp(pool, eventId, personKey, "going", undefined, occurrenceKey || undefined);
     if (answered.ok) return { kind: "going" };

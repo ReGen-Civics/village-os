@@ -37,6 +37,7 @@ describe("the English is exactly what the handlers wrote before", () => {
     expect([en.nothingToGive, en.placeGivenBack, en.placeGoesOn]).toEqual(["Nothing to give back", "Place given back", "It goes to whoever has waited longest."]);
     expect([en.inTitle, en.seeYou("Supper", "Saturday"), en.filledUp("Supper")]).toEqual(["You're in!", "See you at Supper, Saturday.", "Supper filled up, so you're in the queue. We'll email you the moment a seat opens."]);
     expect(en.priced).toBe("This one has a seat price. Create an account to come.");
+    expect([en.pricedTitle, en.seeGathering]).toEqual(["This gathering has a price", "See the gathering"]);
     expect([en.alreadyBegun, en.pickAnother, en.saveSeatTitle("Supper"), en.saveSeat]).toEqual(["Already begun", "Pick another gathering on the calendar.", "Save a seat at Supper", "Save me a seat"]);
     expect([en.hostSees, en.about("Supper", "Saturday"), en.youWrote("soup"), en.yourAnswer, en.yes, en.no, en.thanks]).toEqual([
       "Your host sees your answer and your name.",
