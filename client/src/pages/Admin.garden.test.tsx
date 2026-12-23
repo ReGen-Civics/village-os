@@ -323,7 +323,10 @@ describe("Admin(): every old address lands in the garden", () => {
   it("every key of the tab table, and every folded key, opens in its place: a page of its own, a view, or a page beside Admin", async () => {
     const { ADMIN_TABS } = await import("@shared/adminTabs");
     const { MOVED_TABS } = await import("@/components/admin/adminTabAliases");
-    serve();
+    // Only the address is under test, so every read stays on its way: what a room draws from its answers, and from a
+    // refusal, is Admin.arrival.test.tsx's. The places' parts come first, as a browser waits for a file it is fetching.
+    for (const part of Object.values(import.meta.glob("../components/admin/*/panel.tsx"))) await part();
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
     for (const key of [...ADMIN_TABS.map((t) => t.key), ...Object.keys(MOVED_TABS)]) {
       window.history.replaceState({}, "", `/admin?tab=${key}`);
       render(<Admin />);
@@ -331,7 +334,7 @@ describe("Admin(): every old address lands in the garden", () => {
       expect(window.location.pathname, key).toBe("/admin");
       cleanup();
     }
-  }, 60_000);
+  }, 120_000);
 
   it("the four tabs a view replaced open that view, with the rest of the address kept", async () => {
     serve();
