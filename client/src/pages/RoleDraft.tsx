@@ -536,7 +536,8 @@ export default function RoleDraft() {
                       {/* Opened, the card is twice as wide, so its strip is taller too: a wide low one cut the head off. */}
                       <div className={`relative h-36 overflow-hidden bg-primary text-primary-foreground ${isOpen ? "sm:h-64" : ""}`}>
                         <ArtImage src={painting ?? roleArtFor(role)} className="absolute inset-0" imgClassName="object-top" imgPosition={painting ? bannerCrop(painting) : undefined} />
-                        <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/55 to-transparent" aria-hidden="true" />
+                        {/* 75 halfway up: the least that keeps a two-line name at 4.5:1 over the darkest painting, in both themes. */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/75 to-transparent" aria-hidden="true" />
                         {fits.length > 0 && (
                           <span className="absolute right-2 top-2 rounded-full bg-notice px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-background">
                             <SeedGlint className="mr-1 inline size-3" aria-hidden="true" />

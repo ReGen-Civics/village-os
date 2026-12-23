@@ -8,12 +8,14 @@
 const DEFAULT = 20;
 const BANDS: Record<number, string> = {
   10: "white-tailed-deer resplendent-quetzal great-green-macaw king-vulture montezuma-oropendola turquoise-browed-motmot brown-pelican boat-billed-heron guaria-morada",
+  25: "bairds-tapir",
   30: "blue-morpho squirrel-monkey violet-sabrewing strawberry-poison-dart-frog octopus eyelash-viper orange-collared-manakin red-eyed-tree-frog hawksbill-turtle coffee-plant peach-palm",
   38: "hammerhead-shark green-and-black-poison-frog hot-lips passion-flower heliconia",
   46: "three-toed-sloth central-american-spider-monkey leafcutter-ants spotted-dolphin tayra jaguar jaguarundi magnificent-frigatebird",
-  54: "nine-banded-armadillo sea-star roosterfish sally-lightfoot-crab collared-peccary",
-  60: "kinkajou bottlenose-dolphin manta-ray spotted-eagle-ray parrotfish spectacled-caiman",
-  70: "white-nosed-coati olive-ridley-turtle american-crocodile yellow-bellied-sea-snake",
+  54: "nine-banded-armadillo sea-star roosterfish sally-lightfoot-crab",
+  60: "collared-peccary kinkajou bottlenose-dolphin manta-ray spotted-eagle-ray parrotfish spectacled-caiman",
+  70: "olive-ridley-turtle american-crocodile yellow-bellied-sea-snake",
+  78: "white-nosed-coati",
 };
 const HEIGHT = new Map(Object.entries(BANDS).flatMap(([y, slugs]) => slugs.split(" ").map((s) => [s, Number(y)] as const)));
 
