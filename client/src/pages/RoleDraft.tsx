@@ -534,14 +534,14 @@ export default function RoleDraft() {
                   return (
                     <article key={role.id} data-on={drafted} className={`sel-lift jw-pick flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 bg-card shadow-sm ${isOpen ? "sm:col-span-2" : ""} ${drafted ? "border-notice" : "border-border"}`}>
                       {/* Opened, the card is twice as wide, so its strip is taller too: a wide low one cut the head off. */}
-                      <div className={`relative h-36 overflow-hidden bg-teal-band text-white ${isOpen ? "sm:h-64" : ""}`}>
+                      {/* At night `primary` is gold, which fogged the picture under dark words. On this strip it is the page's own
+                          green with the page's cream, so the card is the same by night as by day. */}
+                      <div className={`relative h-36 overflow-hidden bg-primary text-primary-foreground [[data-mode=dark]_&]:[--primary:var(--background)] [[data-mode=dark]_&]:[--primary-foreground:var(--foreground)] ${isOpen ? "sm:h-64" : ""}`}>
                         <ArtImage src={painting ?? roleArtFor(role)} className="absolute inset-0" imgClassName="object-top" imgPosition={painting ? bannerCrop(painting) : undefined} />
-                        {/* The wash stands behind the words alone, so the animal keeps its colour. It is the brand's band, one deep
-                            green by day and by night; `primary` is gold at night and fogged the picture. White on it is 6.5:1 or
-                            better over every painting and character, a two-line name included (measured 23 Dec 2026). */}
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-teal-band via-teal-band/85 via-60% to-transparent px-4 pb-3 pt-10">
+                        {/* The wash stands behind the words alone, so the animal keeps its colour. */}
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary via-primary/85 via-60% to-transparent px-4 pb-3 pt-10">
                           <h3 className="font-display text-lg leading-tight break-words">{roleName}</h3>
-                          <p className="text-sm text-white/90">{role.circleName}</p>
+                          <p className="text-sm text-primary-foreground/90">{role.circleName}</p>
                         </div>
                         {fits.length > 0 && (
                           <span className="absolute right-2 top-2 rounded-full bg-notice px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-background">
