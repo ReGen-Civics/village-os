@@ -765,6 +765,42 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       await new Promise((r) => setTimeout(r, 150));
     }
   }
+  /**
+   * K50: ADV's hook (K47's `hookAt`, here for every K50 race). The next connection `base` hands out waits at the first
+   * statement matching `re` until `release`, holding every lock it took before it, so the test runs the other side of a
+   * race at a named statement, never after a sleep. Later connections, a retry's among them, run straight through.
+   */
+  const pauseAt = (base: mysql.Pool, re: RegExp) => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let hit!: () => void;
+    const reached = new Promise<void>((r) => (hit = r));
+    let armed = true;
+    const p: any = Object.create(base);
+    p.query = (...a: any[]) => (base as any).query(...a);
+    p.getConnection = async () => {
+      const real = await base.getConnection();
+      if (!armed) return real;
+      armed = false;
+      let gated = false;
+      return new Proxy(real, {
+        get(t: any, prop) {
+          if (prop === "query")
+            return async (sql: any, args?: any) => {
+              if (!gated && re.test(typeof sql === "string" ? sql : String(sql?.sql ?? ""))) {
+                gated = true;
+                hit();
+                await gate;
+              }
+              return args === undefined ? t.query(sql) : t.query(sql, args);
+            };
+          const v = t[prop];
+          return typeof v === "function" ? v.bind(t) : v;
+        },
+      });
+    };
+    return { pool: p as mysql.Pool, reached, release };
+  };
   const campaignHeld = (id: string) => ({ sql: "SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", args: [id] });
   /** K50: what a TEST campaign's removal leaves of the campaign row, standing in for it in the held transaction. */
   const removeRow = (id: string) => (conn: mysql.PoolConnection) => conn.query("DELETE FROM `crowdpool_campaigns` WHERE `id` = ?", [id]); // module-review-ok: fixture SQL standing in for a TEST campaign's removal
@@ -1353,6 +1389,45 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect([a, b].find((r) => r.status === 409)!.body).toMatchObject({ error: "LOT_TAKEN", field: "lotId" });
     const onA1 = (await offersOfCampaign(pool, ids.lots, { withDrafts: false })).filter((o) => o.offer.state === "shortlisted" && o.offer.place.kind === "lot" && o.offer.place.assignedLotId === "a1");
     expect(onA1.length).toBe(1);
+  });
+
+  it("K50 finding 1 (a): a yes that loses a deadlock to a removal's locks is asked again and lands whole, confirmed with its event once", async () => {
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));
+    const body = await yesTo(id, v1);
+    const h = pauseAt(pool, /^INSERT INTO `crowdpool_offer_events`/);
+    routePool = h.pool;
+    const other = await pool.getConnection();
+    let yes: Promise<{ status: number; body: any }> = Promise.resolve({ status: 0, body: null });
+    try {
+      yes = call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body });
+      // The yes holds the campaign's row (shared) and the offer's, has moved the offer, and stops before its event.
+      await h.reached;
+      // A transaction standing in for a TEST campaign's removal: heavier than the yes (it has written more rows), it holds
+      // the range of this offer's events, as a removal's delete of events does, then asks for the offer's row.
+      await other.beginTransaction();
+      for (let i = 0; i < 40; i++) await other.query("INSERT INTO `crowdpool_updates` (`id`, `campaign_id`, `title`, `body`) VALUES (?, ?, 'w', 'w')", [`k50-weight-${i}`, ids.lots]); // module-review-ok: fixture SQL, rows that make the stand-in the heavier side
+      await other.query("SELECT `id` FROM `crowdpool_offer_events` WHERE `offer_id` = ? FOR UPDATE", [id]); // module-review-ok: fixture SQL, the range a removal's delete holds
+      const offerRow = other.query("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", [id]); // module-review-ok: fixture SQL, the offer's row the removal asks for next
+      offerRow.catch(() => undefined); // awaited below; a rejection is read there, never left unhandled
+      await untilWaiting(1);
+      // Released, the yes asks for the range the stand-in holds: a ring, and the lighter side, the yes, is rolled back.
+      h.release();
+      await offerRow; // granted once the yes rolled back: the stand-in never lost the race
+      await other.rollback();
+      const r = await yes;
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+    } finally {
+      h.release();
+      await other.rollback().catch(() => undefined);
+      other.release();
+      routePool = null;
+      await Promise.allSettled([yes]);
+    }
+    // Asked again, the yes landed whole: confirmed, with its event once, and nothing of the lost attempt left behind.
+    expect((await offerById(pool, id))!.offer.state).toBe("confirmed");
+    const [[moved]] = (await pool.query("SELECT COUNT(*) AS n FROM `crowdpool_offer_events` WHERE `offer_id` = ? AND `kind` = 'moved' AND `to_state` = 'confirmed'", [id])) as any; // module-review-ok: fixture SQL, the yes's events
+    expect(Number(moved.n)).toBe(1);
   });
 
   it("K50 finding 1 (c): accept all is one transaction under the campaign's exclusive lock, everybody in its set or nobody", async () => {
