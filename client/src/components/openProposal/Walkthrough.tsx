@@ -39,6 +39,7 @@ import type { ConversationNotesView } from "@shared/conversationNotes";
 import { GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, type GutAnswer, type InterviewState, type ScoreLevel } from "@shared/applicationReview";
 import { onboardingWords, useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { useKept } from "@/components/form/useKept";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 import YourNextSteps from "@/components/openProposal/YourNextSteps";
 import type { MyAct } from "@shared/myNextStep";
@@ -402,7 +403,8 @@ function ReferenceTile({ r, w, busy, act }: { r: ServedReference; w: ServedWalkt
   const OW = useOnboardingWords();
   const day = useDayWords();
   // The village's standard questions open in an empty notes box (the lead, 27 Nov 2026).
-  const [notes, setNotes] = useState(r.notes ?? (w.references.questions || ""));
+  // Changed and not saved, the notes wait for this reference alone (useKept).
+  const [notes, setNotes, forget] = useKept(`reference:${r.id}`, r.notes ?? (w.references.questions || ""));
   const [done, setDone] = useState(r.followedUp);
   const [pick, setPick] = useState("");
   return (
@@ -435,7 +437,7 @@ function ReferenceTile({ r, w, busy, act }: { r: ServedReference; w: ServedWalkt
             <input type="checkbox" className="size-5" checked={done} onChange={(e) => setDone(e.target.checked)} />
             {OW.followedUp}
           </label>
-          <button type="button" className={`mt-2 ${BTN_PRIMARY}`} disabled={busy} onClick={() => void act(`/references/${r.id}/notes`, { notes, followedUp: done })} data-walk-notes-save="">
+          <button type="button" className={`mt-2 ${BTN_PRIMARY}`} disabled={busy} onClick={() => void act(`/references/${r.id}/notes`, { notes, followedUp: done }).then((ok) => ok && forget())} data-walk-notes-save="">
             {OW.notesSave}
           </button>
         </div>
