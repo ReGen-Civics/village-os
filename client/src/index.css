@@ -3258,6 +3258,28 @@ html:has(#sera-changes [data-sera-strip-on]) {
 }
 
 /*
+ * "COME IN" IS ALWAYS ON A PHONE'S FIRST SCREEN (23 Dec 2026). Over the village's film the welcome can be taller than a
+ * phone's screen between its bars: Spanish, a long village name, the line about the public site, the role whose link was
+ * opened. So on a short phone the door keeps the foot of the screen, just above the tab bar, on a band of the shade's
+ * own colour, and the words pass under it; the ring, which is only a drawing, makes room. A taller screen is as it was.
+ */
+@media (max-width: 767px) and (max-height: 740px) {
+  .entrance-hero {
+    padding-bottom: var(--tabbar-h, 0px);
+  }
+  .entrance-hero .entrance-ring {
+    display: none;
+  }
+  .entrance-come-in {
+    position: sticky;
+    bottom: var(--tabbar-h, 0px);
+    margin-inline: -1rem;
+    padding: 1.5rem 1rem 1rem;
+    background: linear-gradient(to top, rgb(10 22 20) 70%, rgb(10 22 20 / 0));
+  }
+}
+
+/*
  * The entrance's background video is decoration: when a browser will not start it, Safari and Chrome draw their own
  * play button in its middle, over the welcome. Never show one; the still image stays until the video can play
  * (client/src/components/EntranceBackdrop.tsx starts it, and tries again on the visitor's first touch).

@@ -352,10 +352,12 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
           <div className={HERO} data-entrance-hero="">
             <div className="container flex max-w-2xl flex-col gap-4 sm:gap-6">
               {intro(true)}
-              <a href={`#${fieldId("name")}`} onClick={comeIn} className={`${BTN_PRIMARY} self-start text-base`} data-entrance-come-in="">
-                {t({ message: "Come in", context: "portal entrance: the first screen's door down to the form, over the village's video" })}
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </a>
+              <div className="entrance-come-in">
+                <a href={`#${fieldId("name")}`} onClick={comeIn} className={`${BTN_PRIMARY} text-base`} data-entrance-come-in="">
+                  {t({ message: "Come in", context: "portal entrance: the first screen's door down to the form, over the village's video" })}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </a>
+              </div>
             </div>
           </div>
         )}
