@@ -114,8 +114,8 @@ function PayRouteForm({ data, reload }: { data: MyMoonData; reload: () => Promis
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className={LABEL}>{MW.myMoon.routeChoice}</legend>
         {data.routeChoices.map((c) => (
-          <label key={c.route} className="flex items-start gap-2 text-sm text-foreground">
-            <input type="radio" name="pay-route" value={c.route} checked={form.route === c.route} onChange={(e) => isPayRoute(e.target.value) && set({ route: e.target.value })} className="mt-1" />
+          <label key={c.route} className="flex min-h-11 items-center gap-2 text-sm text-foreground">
+            <input type="radio" name="pay-route" value={c.route} checked={form.route === c.route} onChange={(e) => isPayRoute(e.target.value) && set({ route: e.target.value })} className="shrink-0" />
             <span>{c.words}</span>
           </label>
         ))}
@@ -285,9 +285,9 @@ export default function InvoicePanel({ data, cycleId, editable, reload }: { data
               <h4 className="m-0 text-base font-semibold text-foreground">{MW.moon.attestation}</h4>
               <label className={LABEL}>{words.workCountries}<MicInput value={att.countries} placeholder={MW.myMoon.countriesHint} onChange={(e) => setAtt({ ...att, countries: e.target.value })} className={INPUT} /></label>
               <label className={LABEL}>{words.daysIn}<input inputMode="numeric" value={att.days} onChange={(e) => setAtt({ ...att, days: e.target.value })} className={INPUT} /></label>
-              <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={att.unchanged} onChange={(e) => setAtt({ ...att, unchanged: e.target.checked })} />{words.statusUnchanged}</label>
-              {route === "nomad" ? <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={att.servedAbroad} onChange={(e) => setAtt({ ...att, servedAbroad: e.target.checked })} />{words.servedAbroad}</label> : null}
-              <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={att.visitor} onChange={(e) => setAtt({ ...att, visitor: e.target.checked })} />{words.visitorEntryWork}</label>
+              <label className="flex min-h-11 items-center gap-2 text-sm text-foreground"><input type="checkbox" className="shrink-0" checked={att.unchanged} onChange={(e) => setAtt({ ...att, unchanged: e.target.checked })} />{words.statusUnchanged}</label>
+              {route === "nomad" ? <label className="flex min-h-11 items-center gap-2 text-sm text-foreground"><input type="checkbox" className="shrink-0" checked={att.servedAbroad} onChange={(e) => setAtt({ ...att, servedAbroad: e.target.checked })} />{words.servedAbroad}</label> : null}
+              <label className="flex min-h-11 items-center gap-2 text-sm text-foreground"><input type="checkbox" className="shrink-0" checked={att.visitor} onChange={(e) => setAtt({ ...att, visitor: e.target.checked })} />{words.visitorEntryWork}</label>
               <label className={LABEL}>{MW.moon.memberNumber}<MicInput value={number} maxLength={40} onChange={(e) => setNumber(e.target.value)} className={INPUT} /></label>
               {route === "local_contractor" ? <label className={LABEL}>{MW.moon.externalKey}<input inputMode="numeric" value={key} maxLength={64} onChange={(e) => setKey(e.target.value)} className={INPUT} /></label> : null}
               {inv.sendRefusal ? <p className={MUTED}>{inv.sendRefusal}</p> : null}

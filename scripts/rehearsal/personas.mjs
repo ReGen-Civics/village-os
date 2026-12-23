@@ -256,7 +256,7 @@ export async function neighbour(w, ctx) {
     await card.locator(`[data-apply-role="${ctx.seed.roles.land}"]`).first().waitFor();
     await settle(page);
   });
-  await w.look("founding-land", { next: page.locator(`[data-apply-role="${ctx.seed.roles.land}"]`).first() });
+  await w.look("founding-land", { next: page.locator(`[data-apply-role="${ctx.seed.roles.land}"]`).first(), meets: page.getByRole("button", { name: /Show every piece/i }) });
   await w.step("open the application", async () => {
     await page.locator(`[data-apply-role="${ctx.seed.roles.land}"]:visible`).first().click();
     await page.locator("form[data-open-proposal]").waitFor();
@@ -638,7 +638,7 @@ export async function holder(w, ctx) {
     // The step she just took is not asked for again: the same page moves on without a reload.
     await page.waitForFunction(() => ![...document.querySelectorAll("[data-next-act]")].some((e) => e.offsetParent && /Read and align/i.test(e.innerText)), null, { timeout: 10_000 });
   });
-  await w.look("aligned");
+  await w.look("aligned", { meets: page.getByRole("link", { name: /The roles this village names/i }) });
   await w.step("align with the terms", async () => {
     // Her role's terms wait on her in the quest log on Today, by name, and the log never says nothing waits.
     await w.goto("/profile");
@@ -662,7 +662,7 @@ export async function holder(w, ctx) {
     await w.goto("/profile");
     await settle(page, 1500);
   });
-  await w.look("profile");
+  await w.look("profile", { meets: page.locator("[data-sheet-search] p").getByRole("button") });
   // The moon garden (Phase C, lane C2): My moon opens on this moon as a golden
   // spiral of days with its four chapters and one bed per role, and the board
   // draws no ring or percent.
@@ -765,7 +765,7 @@ export async function holder(w, ctx) {
     const body = await res.json();
     if (!Array.isArray(body.completed) || body.completed.length !== 1) throw new Error(`the server holds ${JSON.stringify(body.completed)} after one lesson`);
   });
-  await w.look("training-steward");
+  await w.look("training-steward", { meets: page.getByRole("navigation", { name: /Breadcrumb/i }).getByRole("link") });
   await w.step("the resident training reads the same record", async () => {
     await w.goto("/training/resident");
     await page.getByText(/^1 of \d+ lessons done$/).waitFor({ timeout: 10_000 });

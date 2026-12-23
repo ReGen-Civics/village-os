@@ -62,7 +62,8 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
         if (reached(top) !== el) return { drawn, width: 0, height: 0, by: top };
         const arm = (dx, dy) => {
           let d = 0;
-          while (d < MIN && at(x + dx * (d + 0.5), y + dy * (d + 0.5)) === el) d += 0.5;
+          // Half pixels out to the edge, then tenths, so a box of exactly 44px does not lose its last half on each side.
+          for (const step of [0.5, 0.1]) while (d < MIN && at(x + dx * (d + step), y + dy * (d + step)) === el) d += step;
           return d;
         };
         const [left, right, up, down] = [arm(-1, 0), arm(1, 0), arm(0, -1), arm(0, 1)];
@@ -81,6 +82,7 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
         const words = (el.innerText || el.getAttribute("aria-label") || el.labels?.[0]?.innerText || el.getAttribute("name") || el.id || "").trim().replace(/\s+/g, " ").slice(0, 40);
         return `${el.tagName.toLowerCase()} "${words}"`;
       };
+      if (!matchMedia("(pointer: coarse)").matches) throw new Error("this page is not a touch screen, so its tap targets cannot be measured");
       const small = [];
       const overlaps = [];
       let measured = 0;
@@ -88,6 +90,8 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
         const r = el.getBoundingClientRect();
         // Zero or one pixel is a visually hidden skip link, which grows when focused.
         if (r.width <= 2 || r.height <= 2 || getComputedStyle(el).visibility !== "visible") continue;
+        // What sits in a closed panel keeps its size and is not drawn: nobody can press it until it is opened.
+        if (!el.checkVisibility()) continue;
         if (el.matches(":disabled, [aria-disabled=true]") || el.closest("[inert]")) continue;
         measured++;
         if (r.width >= MIN && r.height >= MIN) continue;
@@ -132,7 +136,8 @@ const RULER_PAGE = `<!doctype html><meta name="viewport" content="width=device-w
 <ul><li><a href="#b">alone in a list</a></li></ul><div class="gap"></div>
 <div><button class="grown">upper</button></div><div style="height:4px"></div><div><button class="grown">lower</button></div><div class="gap"></div>
 <select style="height:35px;width:130px"><option>choice</option></select><div class="gap"></div>
-<button style="height:44px">tall enough</button><div class="gap"></div>`;
+<button style="height:44px">tall enough</button><div class="gap"></div>
+<details><summary style="height:44px">a closed panel</summary><button>shut away</button></details><div class="gap"></div>`;
 
 export async function checkTheRuler(browser, phone) {
   const ctx = await browser.newContext(phone);
@@ -143,7 +148,7 @@ export async function checkTheRuler(browser, phone) {
     const found = small.map((t) => t.what.replace(/^\w+ "|"$/g, ""));
     // "upper" has a 44px box of its own, and "lower" lies over the foot of it.
     const want = ["bare", "clipped", "bare radio", "alone in a list", "upper", "choice"];
-    if (JSON.stringify(found) !== JSON.stringify(want) || measured !== 11) {
+    if (JSON.stringify(found) !== JSON.stringify(want) || measured !== 12) {
       throw new Error(`the tap target ruler is wrong: of ${measured} controls it calls ${JSON.stringify(found)} small, and should call ${JSON.stringify(want)}`);
     }
   } finally {

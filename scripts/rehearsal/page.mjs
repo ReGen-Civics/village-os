@@ -130,6 +130,16 @@ export class Walk {
     }
   }
 
+  /**
+   * A full-page picture can leave the page without its touch screen until the next page load, so a page reached by a
+   * link inside the app was drawn, and measured, as with a mouse: /training/steward's breadcrumb at 24px on 22 Dec 2026.
+   */
+  async touchAgain() {
+    this.cdp ??= await this.ctx.newCDPSession(this.page);
+    await this.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await this.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  }
+
   /** The screenshot name: persona, viewport, then the look's own name. */
   shotName(name) {
     return `${this.persona}-${this.vp}-${slug(name)}`;
@@ -138,6 +148,7 @@ export class Walk {
   async shot(name, { full = true } = {}) {
     const file = path.join(this.shotsDir, `${this.shotName(name)}.png`);
     await this.page.screenshot({ path: file, fullPage: full, animations: "disabled", caret: "hide" });
+    if (full && this.vp === "phone") await this.touchAgain();
     return file;
   }
 
@@ -148,7 +159,7 @@ export class Walk {
    * journey, where the desktop check asks whether the layout is only the phone
    * column stretched.
    */
-  async look(name, { next = null, journey = true, full = true } = {}) {
+  async look(name, { next = null, journey = true, full = true, meets = null } = {}) {
     if (this.stopped) return;
     const page = this.page;
     await settle(page);
@@ -160,13 +171,20 @@ export class Walk {
     if (this.vp === "phone") {
       // A target reported once in this walk (the footer, the menu) is not reported again.
       this.seenSmall ??= new Set();
-      const taps = await measureTapTargets(page);
+      const taps = await measureTapTargets(page).catch((e) => {
+        rec.findings.push({ kind: "not-measured", fails: true, detail: "the tap targets could not be measured", samples: [String(e?.message ?? e).split("\n")[0].slice(0, 200)] });
+        return { measured: 0, small: [], overlaps: [] };
+      });
       rec.tapTargets = taps.measured;
       const fresh = (list) => list.map(tapLine).filter((line) => !this.seenSmall.has(line) && this.seenSmall.add(line));
       const small = fresh(taps.small);
       if (small.length) rec.findings.push({ kind: "small-targets", fails: true, detail: `${small.length} tap target(s) give a finger less than 44px`, samples: small });
       const over = fresh(taps.overlaps);
       if (over.length) rec.findings.push({ kind: "tap-overlap", detail: `${over.length} tap target(s) reach over a neighbour`, samples: over });
+      // A control this look is here to measure. Gone from the page, it would be passed over without a word.
+      if (meets && !(await meets.first().isVisible())) {
+        rec.findings.push({ kind: "not-measured", fails: true, detail: "a control to measure is gone", samples: [`${meets} is not on this page any more, so nothing measures it: point the look at where it lives now`] });
+      }
       if (next) {
         const reach = await thumbReach(page, next);
         if (reach) rec.findings.push({ kind: "thumb-reach", detail: reach });
