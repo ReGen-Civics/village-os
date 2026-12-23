@@ -15,7 +15,7 @@ import Layout from "@/components/Layout";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { TOKEN_KEY } from "@/lib/gameApi";
 import { writeStored } from "@/lib/safeStorage";
-import EntranceBackdrop, { GLASS, VIDEO_WORLD } from "@/components/EntranceBackdrop";
+import { EntranceBackdrop, GLASS, VIDEO_WORLD } from "@/pages/Entrance";
 import type { EntranceBackdrop as EntranceBackdropValue } from "@shared/entrance";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, HINT, LABEL, LEDE, LINK, STATEMENT, WORLD } from "@/components/journey/look";
 import { CODE_LENGTH, RESEND_AFTER_MS, cleanCode } from "@shared/entrance";

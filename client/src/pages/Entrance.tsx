@@ -39,11 +39,15 @@ import EntranceBackdrop, { GLASS, GLASS_PANEL, HERO, ON_VIDEO, VIDEO_WORLD, useR
 import type { EntranceBackdrop as EntranceBackdropValue } from "@shared/entrance";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, STATEMENT, WORLD } from "@/components/journey/look";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
-import { suggestEmail } from "@shared/emailCheck";
 import { INTERESTS, OPENED_ROLE_META, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
 import { firstDrawDone } from "@/lib/afterFirstView";
 import { useModule } from "@/modules/ModuleProvider";
-import { crowdpoolIsOn, portalDestination } from "@/components/crowdpool/doors";
+
+/*
+ * The code step draws the same film behind it, and takes it from here (EntranceCode.tsx): with one importer the build
+ * keeps it in the entrance's own file, where a file of its own cost every first visitor one more request.
+ */
+export { default as EntranceBackdrop, GLASS, VIDEO_WORLD } from "@/components/EntranceBackdrop";
 
 declare global {
   interface Window {
@@ -228,7 +232,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   const [interest, setInterest] = useState<Interest | null>(null);
   // With crowdpooling on, a living-here reason leads to it once inside (MEMBER-9, Q25). `/api/modules` is open
   // before the Portal, so this knows; off, or unknown, every destination is what it was.
-  const crowdpoolOn = crowdpoolIsOn(useModule("crowdpool"));
+  const crowdpool = useModule("crowdpool");
   const [website, setWebsite] = useState("");
   const [token, setToken] = useState("");
   const [sending, setSending] = useState(false);
@@ -242,6 +246,15 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   }, [error]);
 
   const fieldId = (f: string) => `${ids}-${f}`;
+  /** "Did you mean": looked up once an address has been typed. It says nothing when it cannot be fetched, or when the address has changed since. */
+  const suggest = (field: HTMLInputElement) => {
+    const typed = field.value.trim();
+    if (!typed) return;
+    void import("@shared/emailCheck").then(
+      ({ suggestEmail }) => field.value.trim() === typed && setSuggestion(suggestEmail(typed)),
+      () => undefined,
+    );
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -279,7 +292,11 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
       }
       // The entry is kept and the cookie set; the keep-in-touch question is the next step.
       setSentTo(body?.code?.sentTo ?? null);
-      setGoTo(portalDestination(safeNext(body?.next) ?? safeNext(next) ?? "/", interest, crowdpoolOn));
+      const asked = safeNext(body?.next) ?? safeNext(next) ?? "/";
+      // The doors into crowdpooling are asked for now that somebody has come in, so the first view carries none of it.
+      // When they cannot be fetched, the page they asked for stands.
+      const doors = await import("@/components/crowdpool/doors").catch(() => null);
+      setGoTo(doors ? doors.portalDestination(asked, interest, doors.crowdpoolIsOn(crowdpool)) : asked);
     } catch {
       setError({ field: null, message: t({ message: "That did not go through. Check your connection and try again.", context: "portal entrance: the network failed" }) });
     } finally {
@@ -385,7 +402,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
               <label htmlFor={fieldId("email")} className={LABEL}>
                 {t({ message: "Your email", context: "portal entrance: email field" })}
               </label>
-              <input id={fieldId("email")} name="email" type="email" autoComplete="email" inputMode="email" required maxLength={320} value={email} onChange={(e) => { setEmail(e.target.value); setSuggestion(null); }} onBlur={() => setSuggestion(suggestEmail(email.trim()))} className={`${FIELD} min-h-11`} {...invalid("email")} />
+              <input id={fieldId("email")} name="email" type="email" autoComplete="email" inputMode="email" required maxLength={320} value={email} onChange={(e) => { setEmail(e.target.value); setSuggestion(null); }} onBlur={(e) => suggest(e.currentTarget)} className={`${FIELD} min-h-11`} {...invalid("email")} />
               {suggestion && (
                 <p className={HINT}>
                   {t({ message: "Did you mean", context: "portal entrance: before a suggested email address" })}{" "}
