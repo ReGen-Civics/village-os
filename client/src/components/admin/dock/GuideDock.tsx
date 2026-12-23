@@ -80,7 +80,7 @@ import { GARDEN } from "../garden/Garden";
 import { dayPartOf, useGuideSpeaking } from "../garden/speaking";
 import type { NavGroup } from "../adminNavGroups";
 import { askGuide, askHelper, fetchHelperStatus, fileForReview, tabsFromGroups, type GuideConsulted, type HelperLine } from "../adminHelperApi";
-import { ConnectSteps, OpenLabel, proposalMarkOf, readPicked, rememberPicked, secondaryBtn, SwitchedOff, type ProposalState } from "../helperPieces";
+import { ConnectSteps, OpenLabel, proposalMarkOf, readPicked, rememberPicked, secondaryBtn, SwitchedOff, WhatICanSee, type ProposalState } from "../helperPieces";
 import { ActCards } from "./ActCards";
 import { AdviceCard, ConsultedLine, FilingCard, GuideChoice, GuideFace, PreparedCard, PressCard, type FilingState } from "./DockCards";
 import { dockDraftKey, dockSaidKey, personTag, readDockShape, rememberDockShape, type DockShape } from "./dockState";
@@ -733,13 +733,12 @@ export default function GuideDock({
               <div className={`space-y-3 ${expanded ? "mx-auto w-full max-w-3xl" : ""}`}>
                 {shown === "helper" && turns.length === 0 && (
                   <div className="space-y-2 text-sm text-muted-foreground">
-                    {/* Her first words: the welcome at a first meeting; day to day, the one thing that waits, or what she can do. Then what she reads. */}
+                    {/* Her first words: the welcome at a first meeting; day to day, the one thing that waits, or what she can do. */}
                     <p className="font-display text-lg leading-snug text-foreground" data-testid="guide-first-line">
                       {words.helperFirst({ dayPart, firstName, guide, firstMeeting, oneThing, nothingWaits, ready: preparedCount })}
                     </p>
-                    {/* What she reads, true of the rules the status names: the wide ones while the village's dock is on. */}
-                    <p data-testid="guide-reads">{status?.rules?.wide ? words.readsWide : words.reads}</p>
-                    {status?.rules?.wide && <p data-testid="guide-money">{status.rules.moneyDials ? words.moneyOpen : words.moneyClosed}</p>}
+                    {/* What she reads and may do, behind one press: true of the rules the status names, and of who answers. */}
+                    <WhatICanSee wide={status?.rules?.wide === true} money={status?.rules?.moneyDials === true} sera={chosen === "sera"} quiet={speaking.quiet} />
                   </div>
                 )}
                 {shown !== "helper" && !gone[shown] && (

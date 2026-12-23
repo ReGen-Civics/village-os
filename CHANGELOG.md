@@ -43,6 +43,28 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.2 (2026-12-23)
+
+### What changed for your village
+
+- **A crowdpool can take a role whose card lists no pay.** The form asks the person what the role is worth for the whole time they offer. The figure counts for their own offer at once, and for the village only when a steward agrees it, at that amount or lower. A card's own pay always comes first. Nothing falls due for delivery until its value is agreed.
+- **What a person writes about their offer is kept.** It holds 160 characters where it used to be cut at 40 without a word. Past that, every word stays in the form and it says how much to trim before Send. Know-how and connections ask one question each, with no count.
+- **The village's look and names have a page of their own.** In the admin garden, the Library holds Look and names: the look, the menu, words, notices, sounds and characters, each with its own save. Old links and search results open the right part.
+- **Find lists every page before you type.** The pages you may open are grouped by their place, and a phone's bar at the foot has its own "All pages" door.
+- **The garden offers only the rooms of modules that are on,** says when it is opening, and offers a retry when it cannot. A form can be put back to new. The Gate's board ends with each circle and its two chains.
+- **Role pages read better.** An old link to a role that is gone opens a page with the roles open now. The pay split and the held bar are easier to tell apart, and the people who may edit a card are told when its last day to apply has passed.
+- **More of the village's email is in Spanish:** the investor path, the investor packet and its receipt, the step-up email, and the calendar file that comes with an invitation. English email reads as it did.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, one small change (0473): the column that holds a person's words about their crowdpool offer grows from 40 characters to 160. Nothing is removed or rewritten, and it runs by itself when the new version starts. Going back one release is safe: the earlier version still works, and cuts new words at 40 as it did.
+
+---
+
 ## 1.6.1 (2026-12-17)
 
 ### What changed for your village

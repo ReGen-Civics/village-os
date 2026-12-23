@@ -215,7 +215,7 @@ export function useCrowdpoolWords(currency: string) {
     land: t({ message: "Land", context: "the Store, Crowdpool: a kind of part" }),
     materials: t({ message: "Materials", context: "the Store, Crowdpool: a kind of part" }),
     connections: t({ message: "Connections", context: "the Store, Crowdpool: a kind of part" }),
-    knowledge: t({ message: "Knowledge", context: "the Store, Crowdpool: a kind of part" }),
+    knowledge: t({ message: "Know-how", context: "the Store, Crowdpool: a kind of part" }),
     other: t({ message: "Other", context: "the Store, Crowdpool: a kind of part" }),
   };
 

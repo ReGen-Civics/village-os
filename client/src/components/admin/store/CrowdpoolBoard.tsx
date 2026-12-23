@@ -19,10 +19,10 @@ import { plural } from "@lingui/core/macro";
 import { KitAct } from "@/components/kit/KitAct";
 import { KitTextBox } from "@/components/kit/textBox";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
-import type { Offer, OfferPart, OfferState } from "@shared/crowdpool/model";
+import { isCountedKind, type Offer, type OfferPart, type OfferState } from "@shared/crowdpool/model";
 import { canMove, MOVES } from "@shared/crowdpool/states";
 import { canPlace, shortlistCheck, type ShortlistVerdict } from "@shared/crowdpool/checks";
-import { needsValuation, partValue, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
+import { needsValuation, partValue, roleTakesFigure, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
 import { acceptAllNow, CROWDPOOL_ROUTES, dayIn, getJson, holdLot, isOfferWithLog, leaseStateOf, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
 import { ValueAgreement } from "./CrowdpoolValue";
@@ -155,12 +155,21 @@ function PartLine({ p, board, w }: { p: OfferPart; board: BoardRead; w: Crowdpoo
     const value = v.valueMinor === null ? t({ message: "value not set yet: a steward agrees it", context: "the Store, Crowdpool: a part nobody can price yet" }) : w.money(v.valueMinor);
     // Walk 3 (W18): the role by its own name, from ROLES' list; the word "Role" until that is read.
     const roleName = p.kind === "role" ? board.roleNames?.[p.roleId] ?? w.part.role : w.part.role;
-    if (p.kind === "role") return t({ message: `${roleName} at ${p.commitmentPct}% for ${p.years} years: ${value}`, context: "the Store, Crowdpool: a role part, by the role's name (W18)" });
+    const agreed = v.agreed ? t({ message: "agreed", context: "the Store, Crowdpool: a value a steward agreed" }) : t({ message: "as the person states it", context: "the Store, Crowdpool: a value not yet agreed" });
+    if (p.kind === "role") {
+      const line = t({ message: `${roleName} at ${p.commitmentPct}% for ${p.years} years: ${value}`, context: "the Store, Crowdpool: a role part, by the role's name (W18)" });
+      // R55: a role its card does not price stands at a figure, so the line says whose: the person's, or one agreed.
+      return v.valueMinor !== null && roleTakesFigure(p, board.settings) ? `${line}, ${agreed}` : line;
+    }
     if (p.kind === "cash") {
       const plan = p.instalments?.length ? t({ message: `, in ${p.instalments.length} payments the person proposed`, context: "the Store, Crowdpool: a cash part's instalments" }) : "";
       return t({ message: `${w.part.cash}: ${value}${plan}`, context: "the Store, Crowdpool: a cash part" });
     }
-    const agreed = v.agreed ? t({ message: "agreed", context: "the Store, Crowdpool: a value a steward agreed" }) : t({ message: "as the person states it", context: "the Store, Crowdpool: a value not yet agreed" });
+    // Know-how and connections carry no count (contract `SHARED_KINDS`).
+    if (!isCountedKind(p.kind)) {
+      const kind = p.unit.trim() === "" ? w.part[p.kind] : `${w.part[p.kind]} (${p.unit.trim()})`;
+      return t({ message: `${kind}: ${value}, ${agreed}`, context: "the Store, Crowdpool: a know-how or connections part, which has no count" });
+    }
     return t({ message: `${w.part[p.kind]}: ${p.quantity} ${p.unit}, ${value}, ${agreed}`, context: "the Store, Crowdpool: a goods part" });
   })();
   return <>{text}</>;
@@ -254,7 +263,10 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
         </p>
       ) : null}
 
-      {check.ok ? (
+      {check.ok && awaiting.size > 0 ? (
+        // Sending asks only for the person's own figures (K19), so an offer that passes is not yet one to shortlist.
+        <p className="text-sm text-foreground" data-crowdpool-offer-check="valuation">{t({ message: "Passes the checks for sending. Agree the values above to shortlist it.", context: "the Store, Crowdpool: an offer with no refusal whose parts still await valuation (K19)" })}</p>
+      ) : check.ok ? (
         <p className="text-sm text-foreground" data-crowdpool-offer-check="ok">{t({ message: "Passes every check.", context: "the Store, Crowdpool: an offer with no refusal" })}</p>
       ) : (
         <ul className="space-y-1" data-crowdpool-offer-check="refused">

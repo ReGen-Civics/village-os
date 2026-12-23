@@ -527,7 +527,9 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
       <GardenFrame band={folded && typeof header === "function" ? undefined : band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
         {back}
         {find ? (
-        <div style={{ ["--kit-sticky-top" as string]: "10rem", ["--kit-panel-top" as string]: "10rem" }} data-garden-kit="">
+        // In a place the way back stands over the work, 4.25rem of it, so the side panel starts that much lower on first
+        // view and is that much shorter: Scarlet's box is whole on the screen without a scroll, as it is on the grounds.
+        <div style={{ ["--kit-sticky-top" as string]: "10rem", ["--kit-panel-top" as string]: ground === null ? "10rem" : "14.25rem" }} data-garden-kit="">
         <KitPage
           // The rail takes the work's own gutter (16 px, 24 px from sm up), whoever draws it: the shell's, or a place's own
           // rail that the kit portals into this slot. Under 1024 it stands full width between the place's head and the work,
