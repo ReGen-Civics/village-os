@@ -36,6 +36,9 @@ export const VIEWPORTS = {
 /** The axe rules the audit used: contrast, names, labels, landmarks and headings. */
 const AXE_RULES = ["color-contrast", "button-name", "link-name", "label", "image-alt", "html-has-lang", "document-title", "aria-valid-attr-value", "nested-interactive", "select-name", "heading-order", "region"];
 
+/** A walk takes about a minute. One that is still going after this long is standing still. */
+export const WALK_LIMIT_MS = 5 * 60_000;
+
 /**
  * One persona at one viewport. `walk.step(name, fn)` runs one act and records
  * pass or fail; `walk.look(name, opts)` checks the page and takes the shot.
@@ -49,6 +52,36 @@ export class Walk {
     this.failedRequests = [];
     this.blockedExternal = [];
     this.stopped = false;
+    /** The act or the look this walk is on, for the summary when it stands still. */
+    this.doing = "open the browser";
+  }
+
+  /**
+   * Walks one person's acts to their end, or to `limit`. A call into the page can wait for ever (a page that hangs, a
+   * frame that never comes), and one such call used to take the whole night with it: no summary, no pictures, for
+   * anybody. Now that person's walk fails, by the name of what it was doing, and the others go on. Answers whether it
+   * came to its end.
+   */
+  async walk(run, ctx, limit = WALK_LIMIT_MS) {
+    let clock;
+    let late = false;
+    const over = new Promise((r) => {
+      clock = setTimeout(() => {
+        late = true;
+        r();
+      }, limit);
+    });
+    const walking = (async () => run(this, ctx))().catch((e) => {
+      // What a late walk still says when its browser closes under it is not a second finding.
+      if (!late) this.steps.push({ name: "walk", ok: false, error: String(e?.message ?? e).slice(0, 300) });
+    });
+    await Promise.race([walking, over]);
+    clearTimeout(clock);
+    if (late) {
+      this.stopped = true;
+      this.steps.push({ name: this.doing, ok: false, error: `stood still: the walk was not over after ${Math.round(limit / 1000)} s` });
+    }
+    return !late;
   }
 
   async open() {
@@ -117,6 +150,7 @@ export class Walk {
       this.steps.push({ name, ok: false, skipped: true });
       return undefined;
     }
+    this.doing = name;
     const started = Date.now();
     try {
       const value = await fn(this.page);
@@ -161,6 +195,7 @@ export class Walk {
    */
   async look(name, { next = null, journey = true, full = true, meets = null } = {}) {
     if (this.stopped) return;
+    this.doing = `look at the page "${name}"`;
     const page = this.page;
     await settle(page);
     const rec = { name, shot: this.shotName(name), path: safePath(page.url()) };
@@ -219,7 +254,8 @@ export class Walk {
   }
 
   async finish() {
-    await this.ctx?.close().catch(() => {});
+    // A browser window that stands still may not close either, and nobody waits for it.
+    await Promise.race([this.ctx?.close().catch(() => {}), new Promise((r) => setTimeout(r, 10_000).unref())]);
     return {
       persona: this.persona,
       vp: this.vp,

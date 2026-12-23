@@ -32,8 +32,9 @@
  *
  * ── THE RECORD NAMES A ROLE, NEVER A PERSON ────────────────────────────────
  *
- * "Adopted on 4 Nov after the circle consented", "Adopted on 4 Nov by the
- * founder's power" (Rye, 2026-10-22: name the role, never the person).
+ * "Accepted on 4 November after the circle consented", "Accepted on 4 November by the
+ * founder" (Rye, 2026-10-22: name the role, never the person). The button says Accept, so the
+ * record does too (23 Dec 2026).
  */
 import { addBusinessDays, isWithinBusinessDays } from "./businessDays";
 import { civilDateKey } from "./lunar";
@@ -113,26 +114,26 @@ export function parseConsentAnswer(body: unknown): { ok: true; answer: ConsentAn
   return { ok: true, answer, reason: raw || null };
 }
 
-/** "4 Nov", the day in the village's zone. */
+/** "4 November", the day in the village's zone, as a person says it. Short because it leaves out the year. */
 export function shortDay(at: Date, timeZone: string): string {
-  return at.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: timeZone || "UTC" });
+  return at.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: timeZone || "UTC" });
 }
 
 /**
- * The power a role carries, as the record says it: "the founder's power" for a
- * one-word role, "the Operations Lead's power" for a longer title, kept as
- * written. A badge, which seats nobody in a role, says so.
+ * Whose power decided it, as the record says it: "the founder" for a one-word
+ * role, "the Operations Lead" for a longer title, kept as written. A badge,
+ * which seats nobody in a role, says so.
  */
 export function powerPhrase(roleName: string | null): string {
   const name = String(roleName ?? "").trim();
   if (!name) return "the power a badge grants";
-  return /\s/.test(name) ? `the ${name}'s power` : `the ${name.toLowerCase()}'s power`;
+  return /\s/.test(name) ? `the ${name}` : `the ${name.toLowerCase()}`;
 }
 
 /** THE DECISION RECORD IN WORDS. PURE. Names a role, never a person. */
 export function decisionWords(how: "circle" | "power", at: Date, timeZone: string, roleName: string | null): string {
   const day = shortDay(at, timeZone);
-  return how === "circle" ? `Adopted on ${day} after the circle consented` : `Adopted on ${day} by ${powerPhrase(roleName)}`;
+  return how === "circle" ? `Accepted on ${day} after the circle consented` : `Accepted on ${day} by ${powerPhrase(roleName)}`;
 }
 
 /**
@@ -166,10 +167,10 @@ export const CONSENT_WORDS = {
   stuck: (needs: number, canAnswer: number) =>
     `The village's fewest yeses is ${needs}, and only ${canAnswer} of the people asked can still answer, so this round cannot pass. It waits until more people hold the roles asked or the fewest yeses is lowered. Nothing decides it on its own.`,
   stuckTitle: "A role proposal's round cannot pass as it stands",
-  objected: "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be adopted by a holder of the power to place people in roles.",
+  objected: "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be accepted by a holder of the power to place people in roles.",
   consented: "Consented by the circle",
-  lapsed: "The circle's 2 business days passed with no consent. It can still be adopted by a holder of the power to place people in roles.",
-  noOtherHolders: "Nobody else holds a role in this circle, so the circle cannot consent. It is adopted by a holder of the power to place people in roles.",
+  lapsed: "The circle's 2 business days passed with no consent. It can still be accepted by a holder of the power to place people in roles.",
+  noOtherHolders: "Nobody else holds a role in this circle, so the circle cannot consent. It is accepted by a holder of the power to place people in roles.",
   /** The one click that records a circle's consent. */
   record: "Record the adoption",
   reasonNeeded: "Say why you object, so the circle can talk it through.",

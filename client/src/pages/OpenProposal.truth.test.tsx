@@ -35,6 +35,11 @@ let stands: Stands;
 let terms: unknown;
 let before: unknown;
 let mayStartNow: boolean;
+/** The circle asked this reader; the panel is there to say so; the role names conversations; and what kind of proposal it is. */
+let circleAsks: boolean;
+let panelIsThere: boolean;
+let talks: boolean;
+let kind: "conversation" | null;
 /** What a press does to the village before it answers: another person can be quicker. */
 let press: (act: string) => Response;
 let readsBack: boolean;
@@ -75,13 +80,14 @@ const proposal = () => ({
   confirmedOn: "2026-11-01",
   decidedOn: stands === "adopted" || stands === "not_invited" ? "2026-12-23" : null,
   decided: stands === "adopted" ? "Adopted by Operations" : null,
-  consent: consentOf("open", { you: { asked: false, answer: null, mayAnswer: false } }),
+  kind,
+  consent: consentOf("open", { you: { asked: circleAsks, answer: null, mayAnswer: circleAsks } }),
   door: { because: DOOR.aRoleHolds, words: "" },
   invitation: stands === "adopted" ? { state: "open", sentAt: new Date().toISOString(), emailed: true, askedAt: null } : null,
   founding: { knowUs: [], rampUp: false },
   offer: terms,
   beforeAdopt: before,
-  review: { stage: stands === "review" ? "review" : "invited", conversations: [{ roleId: "r-lead", role: "Kitchen Steward", holders: ["Ana"], minutes: 30, booking: true }] },
+  review: { stage: stands === "review" ? "review" : "invited", conversations: talks ? [{ roleId: "r-lead", role: "Kitchen Steward", holders: ["Ana"], minutes: 30, booking: true }] : [] },
   you: { holdsThePower: true, own: false, mayAdopt: stands === "invited", mayDecline: stands === "invited", mayReview: stands === "review", mayReissue: false, readsTeamNotes: false },
 });
 const walkthrough = () => ({
@@ -92,7 +98,8 @@ const walkthrough = () => ({
   members: stands === "review" || stands === "invited" ? [{ id: "u-ana", name: "Ana" }] : [],
   scorecards: null,
   roleNames: { followup: null, finalCall: null },
-  guide: { items: [{ key: "q:1", kind: "quality", text: "Calm hands" }, { key: "q:2", kind: "quality", text: "Early riser" }], notes: [{ key: "q:1", by: "Wren", note: "Steady at the stove.", mine: true }] },
+  // Nobody has talked with them while our review waits, so nothing is written yet.
+  guide: { items: [{ key: "q:1", kind: "quality", text: "Calm hands" }, { key: "q:2", kind: "quality", text: "Early riser" }], notes: stands === "review" ? [] : [{ key: "q:1", by: "Wren", note: "Steady at the stove.", mine: true }] },
   yourSteps: stands === "review" ? ["review"] : [],
   you: { mayShortlist: false, mayAskReferences: false, mayAddFinal: false, isFinalCall: false, holdsPower: true, mayStartNow },
 });
@@ -113,6 +120,10 @@ beforeEach(() => {
   terms = null;
   before = null;
   mayStartNow = false;
+  circleAsks = false;
+  panelIsThere = true;
+  talks = true;
+  kind = null;
   press = (act) => {
     if (act === "invite") stands = "invited";
     if (act === "adopt") stands = "adopted";
@@ -130,7 +141,7 @@ beforeEach(() => {
       }
       gets.push(at);
       if (at === `/api/governance/open-proposals/${ID}`) return readsBack ? json({ proposal: proposal() }) : json({ error: "down" }, 503);
-      if (at.endsWith("/walkthrough")) return json({ walkthrough: walkthrough() });
+      if (at.endsWith("/walkthrough")) return panelIsThere ? json({ walkthrough: walkthrough() }) : json({ error: "not_found" }, 404);
       if (at.endsWith("/scorecards")) return cardsBreak ? json({ error: "down" }, 503) : json({ scorecards: scorecards(), words: null });
       return json({}, 404);
     }),
@@ -272,7 +283,7 @@ describe("what to settle before accepting (23 Dec 2026)", () => {
     expect(why()?.textContent).toBe("To settle first: the open terms and a role above its limit.");
     expect(why()?.getAttribute("href")).toBe("#op-settle");
     expect([accept.disabled, accept.getAttribute("aria-describedby")]).toEqual([true, why()?.id]);
-    fireEvent.click(screen.getByRole("checkbox", { name: "I know, and I want to adopt anyway" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "I know. Accept anyway" }));
     expect([accept.disabled, why()?.textContent]).toEqual([true, "To settle first: a role above its limit."]);
     fireEvent.click(screen.getByRole("checkbox", { name: "Yes, continue above the limit" }));
     expect([accept.disabled, why()]).toEqual([false, null]);
@@ -367,9 +378,8 @@ describe("the person first, and one clear step (23 Dec 2026)", () => {
     expect(document.querySelector("[data-person-why]")?.textContent).toBe("I cook.");
     expect(order("[data-person-header]", "[data-walkthrough]", "[data-op-parts]", "#op-part-words")).toBe(true);
     expect(screen.getAllByRole("button", { name: "Save my note" })).toHaveLength(2);
-    const fold = document.querySelector("[data-walk-gathered] summary") as HTMLElement;
-    expect(fold.textContent).toBe(`${ONBOARDING_WORDS.gatheredHeading} · no notes yet`);
-    expect(fold.querySelector("svg")).not.toBeNull();
+    // Nothing is written up yet, so no heading stands over nothing.
+    expect(screen.queryByText(ONBOARDING_WORDS.gatheredHeading)).toBeNull();
   });
 
   it("the invitation waits for Undo too, since a thumb now reaches it from anywhere on the page", async () => {
@@ -395,5 +405,58 @@ describe("the person first, and one clear step (23 Dec 2026)", () => {
     expect(choice.className).not.toContain("bg-notice");
     // The invitation is the one gold act on the page.
     expect(Array.from(document.querySelectorAll("button.bg-notice, a.bg-notice")).map((b) => b.textContent)).toEqual([DECIDE_WORDS.review.invite]);
+  });
+
+  it("one place says what waits on the reader: the circle's question is a step like the others, with no bar pinned over the page", async () => {
+    stands = "invited";
+    circleAsks = true;
+    render(<OpenProposal />);
+    const step = await waitFor(() => document.querySelector('[data-walk-your-step="consent"] a') ?? Promise.reject(new Error("the circle's question is not a step")));
+    expect([step.textContent, step.getAttribute("href")]).toEqual(["Answer for your circle: consent or object", "#op-round"]);
+    expect(document.getElementById("op-round")).not.toBeNull();
+    expect(document.querySelector("[data-walk-yours]")?.textContent).toMatch(/^Your next step/);
+    expect(document.querySelector("[data-your-turn]")).toBeNull();
+  });
+
+  it("where no panel is there to say it, the lit door to the circle's question still stands", async () => {
+    stands = "invited";
+    circleAsks = true;
+    panelIsThere = false;
+    render(<OpenProposal />);
+    expect((await screen.findByRole("link", { name: "Go to the circle's answer" })).getAttribute("href")).toBe("#op-round");
+  });
+});
+
+describe("a role that names no conversations (23 Dec 2026)", () => {
+  it("our yes goes to the circle, and the button, the step, the line above it and the Undo all say so", async () => {
+    talks = false;
+    setUndoWaitMs(10_000);
+    await opened();
+    expect(screen.queryByRole("button", { name: DECIDE_WORDS.review.invite })).toBeNull();
+    expect(screen.getByText(DECIDE_WORDS.review.noConversations)).toBeTruthy();
+    expect(document.querySelector('[data-walk-your-step="review"]')?.textContent).toBe("Read the application, then send it to the circle or send the not-invited letter");
+    fireEvent.click(screen.getByRole("button", { name: "Send it to the circle" }));
+    expect(await screen.findByText("Sending Rowan's proposal to the circle. You have 10 seconds.")).toBeTruthy();
+  });
+
+  it("after the press the page says what the server answered, word for word", async () => {
+    talks = false;
+    await opened();
+    press = () => {
+      stands = "invited";
+      return json({ success: true, stage: "agreement", emailed: true, message: "Sent to the circle. One letter went by email." });
+    };
+    fireEvent.click(screen.getByRole("button", { name: "Send it to the circle" }));
+    expect((await screen.findByText("Sent to the circle. One letter went by email.")).closest("[data-decision-said]")).not.toBeNull();
+    expect(sent.map((x) => x.act)).toEqual(["invite"]);
+  });
+
+  it("somebody who asked only to talk is invited, never sent to a circle, and the page says who writes with times", async () => {
+    talks = false;
+    kind = "conversation";
+    await opened();
+    expect(screen.getByRole("button", { name: DECIDE_WORDS.review.invite })).toBeTruthy();
+    expect(screen.queryByText(DECIDE_WORDS.review.noConversations)).toBeNull();
+    expect(document.querySelector("[data-our-review]")?.textContent).toContain("They asked to talk first, and this role names no conversations.");
   });
 });

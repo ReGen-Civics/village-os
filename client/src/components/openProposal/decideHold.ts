@@ -76,7 +76,7 @@ export function useWho(p: Named): string {
 export function useDecideHold(p: Named) {
   const { t } = useLingui();
   const who = useWho(p);
-  return (kind: "invite" | "adopt" | "decline" | "notInvite", run: () => void) => {
+  return (kind: "invite" | "toCircle" | "adopt" | "decline" | "notInvite", run: () => void) => {
     if (!p) return;
     holdUndo(
       kind === "adopt"
@@ -85,7 +85,9 @@ export function useDecideHold(p: Named) {
           ? t({ message: `Declining ${who}.`, context: "open proposal: the undo line while a decline waits, before its letter goes" })
           : kind === "invite"
             ? t({ message: `Inviting ${who} to the conversations.`, context: "open proposal: the undo line while an invitation waits, before it goes" })
-            : t({ message: `Sending ${who} the not-invited letter.`, context: "open proposal: the undo line while the not-invited letter waits, before it goes" }),
+            : kind === "toCircle"
+              ? t({ message: `Sending ${who}'s proposal to the circle.`, context: "open proposal: the undo line while our yes waits, on a role that names no conversations" })
+              : t({ message: `Sending ${who} the not-invited letter.`, context: "open proposal: the undo line while the not-invited letter waits, before it goes" }),
       run,
       `decide:${p.id}`,
     );

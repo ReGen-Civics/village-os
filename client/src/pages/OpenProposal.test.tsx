@@ -129,7 +129,9 @@ describe("the open proposal page", () => {
     render(<OpenProposal />);
     await heading();
     expect(screen.getByText("I open gates for a living.")).toBeTruthy();
-    expect(screen.getByText("I live up the road and the gate is always shut.")).toBeTruthy();
+    // Under their name in short, and whole among their words (23 Dec 2026).
+    const why = screen.getAllByText("I live up the road and the gate is always shut.");
+    expect(why.map((el) => [el.closest("[data-person-header]") !== null, el.closest("#op-part-words") !== null])).toEqual([[true, false], [false, true]]);
     expect(screen.getByRole("heading", { name: CONSENT_WORDS.heading })).toBeTruthy();
     expect(screen.queryByRole("button", { name: DECIDE_WORDS.adopt })).toBeNull();
     expect(screen.getByText(DECIDE_WORDS.door[DOOR.aRoleHolds])).toBeTruthy();

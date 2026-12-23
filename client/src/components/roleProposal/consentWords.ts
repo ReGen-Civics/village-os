@@ -46,10 +46,10 @@ export const CONSENT_MIRROR: WordMirror<typeof CONSENT_WORDS> = {
   stuck: (needs, canAnswer) =>
     msg({ message: `The village's fewest yeses is ${needs}, and only ${canAnswer} of the people asked can still answer, so this round cannot pass. It waits until more people hold the roles asked or the fewest yeses is lowered. Nothing decides it on its own.`, context: "circle consent: stuck" }),
   stuckTitle: msg({ message: "A role proposal's round cannot pass as it stands", context: "circle consent: stuckTitle" }),
-  objected: msg({ message: "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be adopted by a holder of the power to place people in roles.", context: "circle consent: objected" }),
+  objected: msg({ message: "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be accepted by a holder of the power to place people in roles.", context: "circle consent: objected" }),
   consented: msg({ message: "Consented by the circle", context: "circle consent: consented" }),
-  lapsed: msg({ message: "The circle's 2 business days passed with no consent. It can still be adopted by a holder of the power to place people in roles.", context: "circle consent: lapsed" }),
-  noOtherHolders: msg({ message: "Nobody else holds a role in this circle, so the circle cannot consent. It is adopted by a holder of the power to place people in roles.", context: "circle consent: noOtherHolders" }),
+  lapsed: msg({ message: "The circle's 2 business days passed with no consent. It can still be accepted by a holder of the power to place people in roles.", context: "circle consent: lapsed" }),
+  noOtherHolders: msg({ message: "Nobody else holds a role in this circle, so the circle cannot consent. It is accepted by a holder of the power to place people in roles.", context: "circle consent: noOtherHolders" }),
   record: msg({ message: "Record the adoption", context: "circle consent: record" }),
   reasonNeeded: msg({ message: "Say why you object, so the circle can talk it through.", context: "circle consent: reasonNeeded" }),
   notAsked: msg({ message: "This proposal did not ask you. The circle's holders answer it.", context: "circle consent: notAsked" }),
@@ -107,7 +107,7 @@ export const HEADINGS_MIRROR: WordMirror<ConsentHeadingsEnglish> = {
     lapsed: msg({ message: "Waiting for somebody who may accept", context: "circle consent: state heading" }),
     "no-other-holders": msg({ message: "Waiting for somebody who may accept", context: "circle consent: state heading" }),
   },
-  adopted: msg({ message: "Adopted", context: "circle consent: adopted heading" }),
+  adopted: msg({ message: "Accepted", context: "circle consent: adopted heading" }),
 };
 
 /** The headings in `i18n`'s language, for code outside a component. */

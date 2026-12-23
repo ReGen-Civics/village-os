@@ -235,4 +235,4 @@ export const STATE_HEADINGS: Record<ConsentState, string> = {
   "no-other-holders": "Waiting for somebody who may accept", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
 };
 
-export const ADOPTED_HEADING = "Adopted"; // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+export const ADOPTED_HEADING = "Accepted"; // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)

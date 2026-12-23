@@ -14,11 +14,6 @@ msgid "{notes, plural, one {# note} other {# notes}}"
 msgstr "{notes, plural, one {# nota} other {# notas}}"
 
 # needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
-msgctxt "role application walkthrough, how many notes are gathered under the folded heading"
-msgid "no notes yet"
-msgstr "todavía sin notas"
-
-# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
 msgctxt "open proposal decide: deciderHeading"
 msgid "Your decision"
 msgstr "Su decisión"
@@ -77,3 +72,103 @@ msgstr "Después la otra, y al final la aprobación de {finalRole}."
 msgctxt "open proposal, beside where it stands: the day the proposal came"
 msgid "arrived {arrived}"
 msgstr "llegó el {arrived}"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "decider, terms still being talked about"
+msgid "Accepting now records the terms as they stand."
+msgstr "Aceptarla ahora registra los términos tal como están."
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "decider, terms still being talked about: the tick that lets the accept button go on"
+msgid "I know. Accept anyway"
+msgstr "Lo sé. Aceptarla de todos modos"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "a moment inside a sentence: something that happened on an earlier day"
+msgid "on {day} at {time}"
+msgstr "el {day} a las {time}"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "circle consent: objected"
+msgid "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be accepted by a holder of the power to place people in roles."
+msgstr "Un miembro del círculo objetó, así que la propuesta pasa a la próxima reunión del círculo. Aún puede aceptarla quien tenga el poder de asignar personas a roles."
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "circle consent: lapsed"
+msgid "The circle's 2 business days passed with no consent. It can still be accepted by a holder of the power to place people in roles."
+msgstr "Pasaron los 2 días hábiles del círculo sin consentimiento. Aún puede aceptarla quien tenga el poder de asignar personas a roles."
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "circle consent: noOtherHolders"
+msgid "Nobody else holds a role in this circle, so the circle cannot consent. It is accepted by a holder of the power to place people in roles."
+msgstr "Nadie más ocupa un rol en este círculo, así que el círculo no puede consentir. La acepta quien tenga el poder de asignar personas a roles."
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "circle consent: adopted heading"
+msgid "Accepted"
+msgstr "Aceptada"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "the one count"
+msgid "{decisions, plural, one {# decision waits on you.} other {# decisions wait on you.}}"
+msgstr "{decisions, plural, one {# decisión espera su respuesta.} other {# decisiones esperan su respuesta.}}"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "the one count, while a queue did not load"
+msgid "{decisions, plural, one {At least # decision waits on you.} other {At least # decisions wait on you.}}"
+msgstr "{decisions, plural, one {Al menos # decisión espera su respuesta.} other {Al menos # decisiones esperan su respuesta.}}"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "the one count with the proposals that wait on the same reader"
+msgid "{decisions, plural, one {# decision waits} other {# decisions wait}} on you, and {yours, plural, one {# proposal} other {# proposals}}."
+msgstr "{decisions, plural, one {# decisión} other {# decisiones}} y {yours, plural, one {# propuesta} other {# propuestas}} esperan su respuesta."
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "the one count with the proposals that wait on the same reader, while a queue did not load"
+msgid "At least {decisions, plural, one {# decision waits} other {# decisions wait}} on you, and {yours, plural, one {# proposal} other {# proposals}}."
+msgstr "Al menos {decisions, plural, one {# decisión} other {# decisiones}} y {yours, plural, one {# propuesta} other {# propuestas}} esperan su respuesta."
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "the one count: the proposals that wait on this reader, in a sentence of their own"
+msgid "{yours, plural, one {# proposal waits on you.} other {# proposals wait on you.}}"
+msgstr "{yours, plural, one {# propuesta espera su respuesta.} other {# propuestas esperan su respuesta.}}"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "the one count: proposals this reader may read are listed, and none waits on them"
+msgid "{applications, plural, one {# proposal is listed for you to read; it does not wait on you.} other {# proposals are listed for you to read; none waits on you.}}"
+msgstr "{applications, plural, one {# propuesta está en la lista para que usted la lea; no espera su respuesta.} other {# propuestas están en la lista para que usted las lea; ninguna espera su respuesta.}}"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "open proposal decide: review.noConversations"
+msgid "This role names no conversations, so your yes sends the proposal straight to the circle."
+msgstr "Este rol no nombra conversaciones, así que su sí envía la propuesta directo al círculo."
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "open proposal: our review, somebody who asked only to talk and a role that names no conversations"
+msgid "They asked to talk first, and this role names no conversations. Once you have invited them, write to them with times."
+msgstr "Pidió conversar primero, y este rol no nombra conversaciones. Después de invitar a la persona, escríbale con horarios."
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "open proposal: our review, no conversations ahead: the button while it floats on a phone"
+msgid "Send to the circle"
+msgstr "Enviar al círculo"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "open proposal: our review, no conversations ahead: our yes sends the proposal to the circle"
+msgid "Send it to the circle"
+msgstr "Enviarla al círculo"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "open proposal: the undo line while our yes waits, on a role that names no conversations"
+msgid "Sending {who}'s proposal to the circle."
+msgstr "Enviando al círculo la propuesta de {who}."
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "your next step on an application: our review, for a role that names no conversations"
+msgid "Read the application, then send it to the circle or send the not-invited letter"
+msgstr "Lea la solicitud y luego envíela al círculo o envíe la carta de no invitación"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "your next step on an application: the circle asked this reader"
+msgid "Answer for your circle: consent or object"
+msgstr "Responda por su círculo: consienta u objete"

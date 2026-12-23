@@ -167,7 +167,7 @@ export const DECIDE_MIRROR: WordMirror<typeof DECIDE_WORDS> = {
     heading: msg({ message: "Our review", context: "open proposal decide: review.heading" }),
     line: msg({ message: "Read it through, then answer.", context: "open proposal decide: review.line" }),
     conversations: msg({ message: "The conversations, in order", context: "open proposal decide: review.conversations" }),
-    noConversations: msg({ message: "This role names no conversations, so an invitation takes the proposal straight to the circle's decision.", context: "open proposal decide: review.noConversations" }),
+    noConversations: msg({ message: "This role names no conversations, so your yes sends the proposal straight to the circle.", context: "open proposal decide: review.noConversations" }),
     invite: msg({ message: "Invite to the conversations", context: "open proposal decide: review.invite" }),
     notInvite: msg({ message: "Send the not-invited letter", context: "open proposal decide: review.notInvite" }),
     notInviteAsk: msg({ message: "Send the not-invited letter? It thanks them, says we found someone more closely matched to this role, and points to open ways to stay close. It names no reason of its own, and your note rides with it only if you write one.", context: "open proposal decide: review.notInviteAsk" }),
