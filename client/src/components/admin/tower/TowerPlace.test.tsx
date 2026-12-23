@@ -12,13 +12,24 @@ afterEach(() => {
 });
 
 describe("the desk on the Tower's arrival", () => {
-  it("is open, its fields are empty, and the cursor is in the subject", () => {
+  it("is open, its fields are empty, and the cursor is in the subject without the page moving to it", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
     render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
     const subject = screen.getByLabelText("Subject") as HTMLInputElement;
     expect(subject.value).toBe("");
     expect(document.activeElement).toBe(subject);
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    focus.mockRestore();
     expect((screen.getByLabelText("The letter") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("on a touch screen leaves the keyboard down", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(hover: none)", media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
+    expect(screen.getByLabelText("Subject")).toBeTruthy();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("saves nothing until a person presses", async () => {
