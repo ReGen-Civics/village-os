@@ -63,12 +63,14 @@ async function call(
   route: string,
   body?: unknown,
   token = founderToken,
+  extraHeaders: Record<string, string> = {},
 ): Promise<{ status: number; json: any; text: string }> {
   const res = await fetch(BASE + route, { // module-review-ok: the test client dialing the server under test on localhost
     method,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -82,6 +84,12 @@ async function call(
 async function mailRows(origin: string): Promise<number> {
   const [rows] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM comms_messages WHERE origin = ?", [origin]); // module-review-ok: the e2e harness reading its own scratch schema
   return Number(rows[0]?.n ?? 0);
+}
+
+/** The subject the post office recorded for the one packet receipt sent to an address. */
+async function packetSubjectFor(to: string): Promise<string | null> {
+  const [rows] = await pool.query<any[]>("SELECT subject FROM comms_messages WHERE origin = 'investor.packet' AND to_email = ? ORDER BY created_at DESC LIMIT 1", [to]); // module-review-ok: the e2e harness reading its own scratch schema
+  return rows[0]?.subject ?? null;
 }
 
 /** Fire-and-forget mail lands a moment after the response; wait for it, bounded. */
@@ -185,6 +193,17 @@ describe.skipIf(!DB_CONFIGURED)("one public request, one recipient", () => {
     }, "");
     expect(one.status, one.text).toBe(200);
     expect(await waitForMailRows("investor.packet", 1)).toBe(1);
+  });
+
+  it("the packet receipt reads in the visitor's language: Spanish for a Spanish browser, English for an English one", async () => {
+    await putADocumentInThePack(BASE, founderToken);
+    const es = await call("POST", "/api/investor-docs/request", { name: "Ines Inversionista", email: "ines@example.test", accredited: true }, "", { "Accept-Language": "es-CR,es;q=0.9" });
+    expect(es.status, es.text).toBe(200);
+    const en = await call("POST", "/api/investor-docs/request", { name: "Ivy Investor", email: "ivy@example.test", accredited: true }, "", { "Accept-Language": "en-US,en;q=0.9" });
+    expect(en.status, en.text).toBe(200);
+    for (const to of ["ines@example.test", "ivy@example.test"]) for (let i = 0; i < 53 && !(await packetSubjectFor(to)); i++) await new Promise((r) => setTimeout(r, 150));
+    expect(await packetSubjectFor("ines@example.test")).toMatch(/^Su paquete para inversionistas de /);
+    expect(await packetSubjectFor("ivy@example.test")).toMatch(/^Your .* investor packet$/);
   });
 
   it("the work-with-us acknowledgement goes to one typed address and never to a list", async () => {

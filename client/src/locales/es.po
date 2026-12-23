@@ -19553,6 +19553,12 @@ msgctxt "the Store, thanks for fixes: a setting"
 msgid "A small fix, and everyone who also reported a fix"
 msgstr "Una corrección pequeña, y cada persona que también reportó una corrección"
 
+# needs-native-review: the note that a role's last day to apply has passed, 22 Dec 2026
+#: client/src/components/roleEdit/NoCeilingNote.tsx
+msgctxt "role card, for the people who may edit it: the role is still open and its last day to apply has gone by"
+msgid "The last day to apply has passed: {day}"
+msgstr "El último día para postularse ya pasó: {day}"
+
 #: client/src/pages/Entrance.tsx
 #, needs-native-review
 #~ msgctxt "portal entrance: the privacy line, the email list"
@@ -70544,7 +70550,7 @@ msgctxt "open proposals desk term"
 msgid "next season"
 msgstr "la próxima temporada"
 
-# needs-native-review: first pass, public pages, 24 Nov 2026
+# needs-native-review: one held or open role reads in the singular, 22 Dec 2026
 #. placeholder {0}: counts.circleName
 #. placeholder {1}: counts.held
 #. placeholder {2}: counts.open
@@ -70552,7 +70558,7 @@ msgstr "la próxima temporada"
 #: client/src/components/roleCard/OrgPreview.tsx
 msgctxt "roles page org chart: the circle's held and open roles"
 msgid "{0}: {1} held, {2} open"
-msgstr "{0}: {1} ocupados, {2} abiertos"
+msgstr "{0}: {1, plural, one {# ocupado} other {# ocupados}}, {2, plural, one {# abierto} other {# abiertos}}"
 
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, Now: a room's door"
@@ -73686,11 +73692,11 @@ msgctxt "admin gate board, a drop on Start refused"
 msgid "Accepting {first} is its own press on their page, and its letter goes from there."
 msgstr "Aceptar a {first} es su propio paso en su página, y su carta se envía desde ahí."
 
-# needs-native-review: the founding team tally, its placeholder renamed in 1.4.83 (was "{0} abiertos ahora"), 2026-12-09
+# needs-native-review: one held or open role reads in the singular, 22 Dec 2026
 #: client/src/components/roleCard/FoundingLineup.tsx
 msgctxt "founding team tally: open roles"
 msgid "{openNow} open now"
-msgstr "{openNow} abiertos ahora"
+msgstr "{openNow, plural, one {# abierto ahora} other {# abiertos ahora}}"
 
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/yourList/BridgePanel.tsx
@@ -82162,11 +82168,11 @@ msgctxt "work with us: what happens next, fourth step"
 msgid "Nothing is agreed until you and the village both say so."
 msgstr "Nada queda acordado hasta que usted y la aldea lo digan."
 
-# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+# needs-native-review: one held or open role reads in the singular, 22 Dec 2026
 #: client/src/components/roleCard/FoundingLineup.tsx
 msgctxt "founding team tally: roles opening after the founding team"
 msgid "{laterCount} opening next"
-msgstr "{laterCount} se abren después"
+msgstr "{laterCount, plural, one {# se abre después} other {# se abren después}}"
 
 # needs-native-review: how roles are going, its own page, 27 Nov 2026
 #: client/src/components/roleMeasures/progressParts.tsx
@@ -108402,6 +108408,12 @@ msgctxt "SetupGame, button"
 msgid "Spring plot"
 msgstr "Parcela de primavera"
 
+# needs-native-review: the note that a role's last day to apply has passed, 22 Dec 2026
+#: client/src/components/roleEdit/NoCeilingNote.tsx
+msgctxt "role card, for the people who may edit it: opens the card editor on the last day to apply"
+msgid "Change it in the card editor: Apply by"
+msgstr "Cámbielo en el editor de la tarjeta: Postúlese hasta"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/Visit.tsx
 msgctxt "Visit, label"
@@ -117615,11 +117627,11 @@ msgctxt "proposed changes"
 msgid "{name}, an agent"
 msgstr "{name}, un agente"
 
-# needs-native-review: the founding team tally, its placeholder renamed in 1.4.83 (was "{0} ocupados"), 2026-12-09
+# needs-native-review: one held or open role reads in the singular, 22 Dec 2026
 #: client/src/components/roleCard/FoundingLineup.tsx
 msgctxt "founding team tally: filled roles"
 msgid "{filledCount} filled"
-msgstr "{filledCount} ocupados"
+msgstr "{filledCount, plural, one {# ocupado} other {# ocupados}}"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
@@ -124842,14 +124854,14 @@ msgctxt "your agent, button that hides the section"
 msgid "Hide"
 msgstr "Ocultar"
 
-# needs-native-review: new words, 20 Nov 2026
+# needs-native-review: one held or open role reads in the singular, 22 Dec 2026
 #. placeholder {0}: counts.circleName
 #. placeholder {1}: counts.held
 #. placeholder {2}: counts.open
 #: client/src/components/roleCard/OrgChartTile.tsx
 msgctxt "roles page org chart link, read aloud"
 msgid "Open the circles. {0}: {1} held, {2} open."
-msgstr "Abrir los círculos. {0}: {1} ocupados, {2} abiertos."
+msgstr "Abrir los círculos. {0}: {1, plural, one {# ocupado} other {# ocupados}}, {2, plural, one {# abierto} other {# abiertos}}."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraDifferences.tsx

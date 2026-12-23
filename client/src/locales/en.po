@@ -16486,6 +16486,11 @@ msgctxt "the Store, thanks for fixes: a setting"
 msgid "A small fix, and everyone who also reported a fix"
 msgstr "A small fix, and everyone who also reported a fix"
 
+#: client/src/components/roleEdit/NoCeilingNote.tsx
+msgctxt "role card, for the people who may edit it: the role is still open and its last day to apply has gone by"
+msgid "The last day to apply has passed: {day}"
+msgstr "The last day to apply has passed: {day}"
+
 #: client/src/pages/Entrance.tsx
 #~ msgctxt "portal entrance: the privacy line, the email list"
 #~ msgid "If you say yes to updates on the next step, we also add you to our email list, kept with an email service. We never sell any of it."
@@ -91442,6 +91447,11 @@ msgstr "Nothing ingested yet."
 msgctxt "SetupGame, button"
 msgid "Spring plot"
 msgstr "Spring plot"
+
+#: client/src/components/roleEdit/NoCeilingNote.tsx
+msgctxt "role card, for the people who may edit it: opens the card editor on the last day to apply"
+msgid "Change it in the card editor: Apply by"
+msgstr "Change it in the card editor: Apply by"
 
 #: client/src/pages/Visit.tsx
 msgctxt "Visit, label"
