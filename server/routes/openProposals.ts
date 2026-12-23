@@ -136,7 +136,6 @@ import { registerApplicantFaces } from "./applicantFaces";
 import { clearReviewOf, refsDueForClearing } from "../repos/applicationReview";
 import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/applicantOnboarding";
 import { stagesOf } from "../lib/applicantOnboarding";
-import { waitsOnOf } from "../../shared/gateBoard";
 import { byStageThenDate, inFirstWeek, TRACK_WORDS } from "../../shared/applicantOnboarding";
 import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { LETTERS_TICK_VARIABLE, lettersTickWords, lettersYesFrom } from "../../shared/proposalLettersYes";
@@ -1411,7 +1410,13 @@ export function register(app: Express, deps: Deps): void {
     const ventures = new Set(roles.filter((r) => r.futureVenture === true).map((r) => r.id));
     const linkLabel = new Map(links.map((l) => [l.id, l.label]));
     // Where each one stands and who acts next, by role (shared/applicantOnboarding.ts): the list is grouped by stage, then by the day it arrived. Never ranked.
-    const stages = await stagesOf({ getPool }, waiting.map((p) => p.id));
+    const stages = await stagesOf({ getPool, now }, waiting.map((p) => p.id));
+    // `primary`, `waits` and `turn` (the lead, 11 Dec 2026): the board's status line names the next act and who does it from
+    // the track's own answers, never by reading its words.
+    const stageOut = (id: string) => {
+      const st = stages.get(id);
+      return st ? { key: st.now, label: TRACK_WORDS[st.now], who: st.who, next: st.next, primary: st.primary, waits: st.waits, turn: st.turn, talk: st.talk, callAt: st.callAt, opensAt: st.opensAt, ...(st.jumped ? { jumped: true, jumpedFrom: st.jumpedFrom } : {}) } : null;
+    };
     // What the board's filters read (the lead, 30 Nov 2026): facts already kept, never a note, a score or a name.
     const deskFacts = await reviewRepo.deskFactsOf(pool, waiting.map((p) => p.id));
     const ordered = byStageThenDate(waiting.map((p) => ({ p, stage: stages.get(p.id)?.now ?? "received", confirmedAt: p.confirmedAt ? new Date(p.confirmedAt).toISOString() : null }))).map((x) => x.p);
@@ -1424,9 +1429,7 @@ export function register(app: Express, deps: Deps): void {
         id: p.id,
         // In its first week after adoption (`inFirstWeek` above): shown under Start, never counted as waiting for a decision.
         ...(p.status === "adopted" ? { adopted: true } : {}),
-        // `primary` and `waits` (the lead, 11 Dec 2026): the board's status line names the next act and colours by who acts
-        // (shared/gateBoard.ts `waitsOnOf`), read from the track's own act, never its words.
-        stage: stages.get(p.id) ? { key: stages.get(p.id)!.now, label: TRACK_WORDS[stages.get(p.id)!.now], who: stages.get(p.id)!.who, next: stages.get(p.id)!.next, primary: stages.get(p.id)!.primary, waits: waitsOnOf(stages.get(p.id)!), ...(stages.get(p.id)!.jumped ? { jumped: true, jumpedFrom: stages.get(p.id)!.jumpedFrom } : {}) } : null,
+        stage: stageOut(p.id),
         name: p.name,
         email: p.email,
         seasonId: p.targetSeasonId,
