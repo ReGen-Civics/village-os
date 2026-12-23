@@ -124,10 +124,11 @@ describe("the tally (PR D)", () => {
 describe("the decision record", () => {
   const day = at("2026-11-04T12:00:00Z");
 
-  it("names the circle, or the role whose power adopted it, never a person", () => {
-    expect(decisionWords("circle", day, "UTC", "Founder")).toBe("Adopted on 4 Nov after the circle consented");
-    expect(decisionWords("power", day, "UTC", "Founder")).toBe("Adopted on 4 Nov by the founder's power");
-    expect(decisionWords("power", day, "UTC", "Operations Lead")).toBe("Adopted on 4 Nov by the Operations Lead's power");
+  it("names the circle, or the role whose power accepted it, never a person", () => {
+    expect(decisionWords("circle", day, "UTC", "Founder")).toBe("Accepted on 4 November after the circle consented");
+    expect(decisionWords("power", day, "UTC", "Founder")).toBe("Accepted on 4 November by the founder");
+    expect(decisionWords("power", day, "UTC", "Operations Lead")).toBe("Accepted on 4 November by the Operations Lead");
+    expect(decisionWords("power", day, "UTC", null)).toBe("Accepted on 4 November by the power a badge grants");
     expect(powerPhrase(null)).toBe("the power a badge grants");
   });
 

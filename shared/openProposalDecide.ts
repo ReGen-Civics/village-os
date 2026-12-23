@@ -154,7 +154,9 @@ export const DECIDE_WORDS = {
   },
 
   // The decider's card.
-  deciderHeading: "For the village",
+  deciderHeading: "Your decision",
+  /** The same card for a reader who may not decide, and once it is decided. */
+  decisionHeading: "The decision",
   deciderLine: "You hold the power to place people in roles. Accept the proposal for the village, or decline it.",
   adopt: "Accept the proposal",
   /** Above Accept once the circle has consented (the lead, 30 Nov 2026: "Accept the proposal" wherever it shows). */
@@ -244,7 +246,7 @@ export const DECIDE_WORDS = {
     heading: "Our review",
     line: "Read it through, then answer.",
     conversations: "The conversations, in order",
-    noConversations: "This role names no conversations, so an invitation takes the proposal straight to the circle's decision.",
+    noConversations: "This role names no conversations, so your yes sends the proposal straight to the circle.",
     invite: "Invite to the conversations",
     notInvite: "Send the not-invited letter",
     notInviteAsk: "Send the not-invited letter? It thanks them, says we found someone more closely matched to this role, and points to open ways to stay close. It names no reason of its own, and your note rides with it only if you write one.",

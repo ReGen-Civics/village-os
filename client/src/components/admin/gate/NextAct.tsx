@@ -21,6 +21,7 @@ import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { takeLetterAnswer } from "@/lib/letterAnswers";
 import { MyStepLine, myRowOf, type MyRow } from "./MoveOn";
+import { anchorOfPrimary, stepSays } from "@shared/myNextStep";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 interface Served {
@@ -149,12 +150,14 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
       <p className="gate-eyebrow"><Trans context="admin gate, the next act panel's kicker">Next act</Trans></p>
       <h4 id="gate-next-title" ref={head} tabIndex={-1} className="gate-role">{name}</h4>
       <p className="gate-lede" data-gate-whose-move="">
-        <Trans context="admin gate, whose move it is">Whose move: {who}.</Trans> {served.next}
+        <Trans context="admin gate, whose move it is">Whose move: {who}.</Trans>
+        {/* "Your next step" above names one act, the first: when it is this one, once is enough. */}
+        {stepSays(served.primary, served.mine?.waiting.slice(0, 1) ?? []) ? null : ` ${served.next}`}
       </p>
       {act && may ? (
         <>
           <KitTells does={act.does(served.facts)} told={toldFor(act, served.facts, served.mail)} />
-          <p className="gate-small"><a className="gate-open" href="#walkthrough"><Trans context="admin gate, the door to the control below the panel">Go to the act below</Trans></a></p>
+          <p className="gate-small"><a className="gate-open" href={`#${anchorOfPrimary(served.primary)}`}><Trans context="admin gate, the door to the control below the panel">Go to the act below</Trans></a></p>
         </>
       ) : act ? (
         <p className="gate-note" data-gate-not-yours=""><Trans context="admin gate, an act this reader may not press">This is for {who}.</Trans></p>

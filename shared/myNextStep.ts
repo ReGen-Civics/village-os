@@ -24,7 +24,7 @@ export type MyAct = (typeof MY_ACTS)[number];
 
 /** Where on the application's page each act is done, by the element's id: the walkthrough's own act, the scorecard, the references, the decision. */
 export const MY_ACT_ANCHOR: Record<MyAct, "walk-act" | "scorecards" | "walk-references" | "op-decide-panel"> = {
-  review: "walk-act",
+  review: "op-decide-panel",
   first_reply: "walk-act",
   score: "scorecards",
   shortlist: "walk-act",
@@ -52,6 +52,29 @@ export const WAITING_ACT_ANCHOR: Record<WaitingAct, string> = {
   claim: "walk-references",
   consent: "op-round",
 };
+
+/** The act a stage's own act is, for the person whose move it is. The applicant's turn and a decided one are nobody's here. */
+const ACT_OF_PRIMARY: Partial<Record<PrimaryAction, MyAct>> = {
+  review: "review",
+  first_reply: "first_reply",
+  shortlist: "shortlist",
+  conversation: "score",
+  ask_references: "ask_references",
+  follow_up: "follow_up",
+  add_final: "add_final",
+  final_conversation: "score",
+  send_to_circle: "send_to_circle",
+  decide: "decide",
+};
+
+/** Whether "Your next step" already says the stage's own act, so nothing beside it says it again. */
+export const stepSays = (primary: PrimaryAction, acts: readonly string[]): boolean => {
+  const act = ACT_OF_PRIMARY[primary];
+  return !!act && acts.includes(act);
+};
+
+/** Where the stage's own act is done, for a line that leads straight to it. */
+export const anchorOfPrimary = (primary: PrimaryAction): (typeof MY_ACT_ANCHOR)[MyAct] => MY_ACT_ANCHOR[ACT_OF_PRIMARY[primary] ?? "review"];
 
 export interface MyStepFacts {
   /** The stage's one act (`trackOf`). */

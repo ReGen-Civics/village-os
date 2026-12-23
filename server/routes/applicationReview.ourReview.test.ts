@@ -275,9 +275,9 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     expect(page.body.proposal.review).toEqual({
       stage: "review",
       conversations: [
-        { roleId: roleA, role: "Channel Role", minutes: 60, booking: false },
-        { roleId: roleB, role: "Data Role", minutes: 30, booking: false },
-        { roleId: roleC, role: "Build Role", minutes: 30, booking: false, final: true },
+        { roleId: roleA, role: "Channel Role", holders: ["Iva"], minutes: 60, booking: false },
+        { roleId: roleB, role: "Data Role", holders: ["Ivo"], minutes: 30, booking: false },
+        { roleId: roleC, role: "Build Role", holders: ["Ida"], minutes: 30, booking: false, final: true },
       ],
     });
     // Accept stands at every step, our review included (the lead, 30 Nov 2026); decline waits for the review's answer.
@@ -331,6 +331,8 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     const { id } = await confirmed("order@example.test");
     const before = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
     expect(before.body.proposal.review.conversations.map((c: any) => `${c.role}:${c.booking}`)).toEqual(["Channel Role:true", "Data Role:false", "Build Role:false"]);
+    // Whoever decides reads each role with its holder's first name (23 Dec 2026), and never a surname.
+    expect(before.body.proposal.review.conversations.map((c: any) => c.holders)).toEqual([["Iva"], ["Ivo"], ["Ida"]]);
     state.sent.length = 0;
     const out = await call("POST", `/api/governance/open-proposals/${id}/invite`, { order: [roleB, roleA] }, FOUNDER.id);
     expect(out.status, JSON.stringify(out.body)).toBe(200);

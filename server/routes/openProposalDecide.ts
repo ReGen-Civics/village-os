@@ -115,7 +115,7 @@ import { answerAsk, askRolesFor, consentView, decisionFor, mayReadObjectionReaso
 import { whileSessionHolds } from "../lib/sessionHold";
 import { effectiveLifecycle } from "../lib/modules";
 import { ORDER_WORDS } from "../../shared/conversationOrder";
-import { answerNotInvited, bookableOnInvite, conversationsOf, conversationsToName, hasRecused, interviewsAreIn, inviteToConversations, reviewWaits, stampDecided, stayCloseProgram } from "../lib/applicationReview";
+import { answerNotInvited, bookableOnInvite, conversationsOf, conversationsToName, hasRecused, holdersToTalkWith, interviewsAreIn, inviteToConversations, reviewWaits, stampDecided, stayCloseProgram } from "../lib/applicationReview";
 import { currentMoonTerm, moonEnded, REVIEW_WORDS, reviewStageOf } from "../../shared/applicationReview";
 import { labelLinks, statusLinkFor, type LetterLink } from "../lib/applicantUpdates";
 import { anchorCircleName } from "../repos/applicationReview";
@@ -703,8 +703,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     // another first and is warned when that one has no booking link (shared/conversationOrder.ts).
     const listed = stage && sees ? await conversationsOf(pool, p.id) : [];
     const bookable = stage === "review" ? await bookableOnInvite(pool, p.id, listed.map((c) => c.roleId)) : null;
+    const holders = await holdersToTalkWith(pool, p.id, listed.map((c) => c.roleId));
     const review = stage
-      ? { stage, conversations: listed.map((c) => ({ roleId: c.roleId, role: c.role, minutes: c.minutes, booking: bookable ? bookable.has(c.roleId) : c.bookingLinks.length > 0 || !!c.bookingUrl, ...(c.final ? { final: true } : {}) })) }
+      ? { stage, conversations: listed.map((c) => ({ roleId: c.roleId, role: c.role, holders: holders.get(c.roleId) ?? [], minutes: c.minutes, booking: bookable ? bookable.has(c.roleId) : c.bookingLinks.length > 0 || !!c.bookingUrl, ...(c.final ? { final: true } : {}) })) }
       : null;
     const reviewing = open && stage === "review";
     // An agent's proposal (0374): what it is, who keeps it, what it can reach (read live from its tokens) and how to switch it off.
@@ -1118,7 +1119,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     // Decided through the welcoming role or the community role alone (Rye, 29 Nov 2026): the record names that role.
     const welcoming = await deciderAuthority(pool, actorId, await deps.liveHoldersOf(ADOPTING_POWER));
     const asks = (await asksFor(pool, [p.id])).get(p.id) ?? [];
-    // The record names a role, never a person: "after the circle consented", or "by the founder's power".
+    // The record names a role, never a person: "after the circle consented", or "by the founder".
     const decidedBase = decisionFor(consentState(asks, at), at, tz(), welcoming ? welcoming.roleName : (carrying.find((r) => r.id === seatedIn)?.name ?? null));
     const decided = `${decidedBase}${theMoonNow ? ", for the moon running now" : ""}${waitsForSeat ? `, ${DECIDE_WORDS.forWhenASeatOpens}` : ""}`;
     const decision = { words: decided, authority: welcoming ? welcoming.authority : `${ADOPTING_POWER}@${seatedIn}`.slice(0, 64) };

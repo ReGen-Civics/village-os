@@ -361,17 +361,17 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
   );
 }
 
-/** The warning above an adopt button while a setting is still being talked about. */
+/** The warning above the accept button while a setting is still being talked about. */
 export function OpenTalksWarning({ settings, confirmed, onConfirm }: { settings: string[]; confirmed: boolean; onConfirm: (v: boolean) => void }) {
   const { t } = useLingui();
   if (!settings.length) return null;
   return (
     <div className="rounded-xl border-2 border-notice/60 bg-card p-4" role="alert" data-open-talks="">
       <p className="font-semibold text-foreground">{t`We have not agreed these yet: ${settings.join(", ")}.`}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{t`Adopting now records the terms as they stand.`}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{t({ message: "Accepting now records the terms as they stand.", context: "decider, terms still being talked about" })}</p>
       <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-foreground">
         <input type="checkbox" checked={confirmed} onChange={(e) => onConfirm(e.target.checked)} className="size-5" />
-        {t`I know, and I want to adopt anyway`}
+        {t({ message: "I know. Accept anyway", context: "decider, terms still being talked about: the tick that lets the accept button go on" })}
       </label>
     </div>
   );
