@@ -165,6 +165,22 @@ describe("the waiting-on-you count", () => {
     expect(document.querySelector("[data-waiting-count]")?.textContent).toBe("6");
   });
 
+  /* The live site at 1151px (22 Dec 2026): "9+" sat on Govern's chevron and on the account button's. jsdom lays nothing
+     out, so the classes are read as the pixels they are: the dot's foot stays above the chevron's top on both hosts. */
+  it("sits clear of the chevron on the header's two buttons", async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ byDoor: { "/governance/work": 12 } }), { status: 200 }));
+    render(<WaitingCount who="u8" variant="dot" />);
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 0));
+    });
+    const dot = document.querySelector("[data-waiting-dot]") as HTMLElement;
+    expect(dot.textContent).toBe("9+");
+    const unit = (name: string) => Number(dot.className.match(new RegExp(`(?:^| )${name}-([\\d.]+)(?: |$)`))?.[1]) * 4;
+    const foot = unit("h") - unit("-top");
+    const CHEVRON = 14; // w-3.5 h-3.5, centred in its button
+    for (const button of [24, 32]) expect(foot, `a ${button}px button`).toBeLessThanOrEqual((button - CHEVRON) / 2);
+  });
+
   it("asks once for every dot on the page, and shows nothing at zero", async () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ items: Array.from({ length: 4 }, () => ({ decideAt: "/review" })) }), { status: 200 }));
     render(
