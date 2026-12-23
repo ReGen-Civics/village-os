@@ -64,6 +64,23 @@ describe("FollowUps", () => {
     expect(screen.getByRole("link", { name: /Open it/ }).getAttribute("href")).toBe("/docs/x");
   });
 
+  it("never says nothing waits while an agreement waits to be aligned with: it counts it, and leads there", async () => {
+    const terms = (over: object) => ({ textId: "t1", version: 1, title: "Terms for Garden Steward", href: "/role-applications/sa-1", you: { aligned: false, mayAlign: true }, ...over });
+    routes["/api/sessions/tasks/mine"] = () => reply(200, { ...BOARD, holding: [] });
+    routes["/api/asks"] = () => reply(200, { waitingOnYou: [], yourAsks: [] });
+    routes["/api/profile/alignments"] = () => reply(200, { alignments: [terms({}), terms({ textId: "t2", title: "Done already", you: { aligned: true, mayAlign: false } })] });
+    render(<FollowUps sessionsOn />);
+    expect(await screen.findByRole("heading", { name: "One thing waits on you" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Align with Terms for Garden Steward/ }).getAttribute("href")).toBe("/role-applications/sa-1");
+    expect(screen.queryByText(/Done already/)).toBeNull();
+    // CONTROL: with nothing left to align with, the log says so again.
+    cleanup();
+    routes["/api/profile/alignments"] = () => reply(200, { alignments: [] });
+    render(<FollowUps sessionsOn />);
+    expect(await screen.findByRole("heading", { name: "Nothing waits on you" })).toBeTruthy();
+    expect(document.querySelector('[data-follow-group="align"]')).toBeNull();
+  });
+
   it("ticks a task done in one call and tells the profile", async () => {
     render(<FollowUps sessionsOn />);
     fireEvent.click(await screen.findByRole("button", { name: "Mark done: Send the minutes" }));

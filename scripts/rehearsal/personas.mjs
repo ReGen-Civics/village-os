@@ -126,6 +126,13 @@ async function skipWelcome(page) {
   }
 }
 
+/** Opens one of the profile's tabs (Today, Road, Roles, ...) by the word on it; a tab may carry a count after its word. */
+async function openProfileTab(page, name) {
+  const tab = page.getByRole("tab", { name: new RegExp(`^${name}\\b`) }).first();
+  await tab.click();
+  if ((await tab.getAttribute("aria-selected")) !== "true") throw new Error(`the profile's ${name} tab did not open`);
+}
+
 async function check(page, label) {
   const box = page.getByLabel(label).first();
   if (await box.count() && await box.isVisible()) await box.check();
@@ -575,7 +582,7 @@ export async function steward(w, ctx) {
     await settle(page, 1500);
   });
   await w.look("not-invited");
-  await w.step("the neighbour receives the not-invited letter", () => waitForMail(ctx.mail, neighbour, /Gracias por postularte|Thank you for applying/i));
+  await w.step("the neighbour receives the not-invited letter", () => waitForMail(ctx.mail, neighbour, /Gracias por su propuesta|Thank you for your proposal/i));
 }
 
 // ── 5. The holder's first hour ────────────────────────────────────────────
@@ -601,37 +608,46 @@ export async function holder(w, ctx) {
     await settle(page, 1500);
   });
   await w.look("landing");
+  // Presses Align on the page she is on, confirms it is her when asked, and reads that it was kept.
+  const alignHere = async () => {
+    const align = page.getByRole("button", { name: /^Align$/ }).locator("visible=true").first();
+    await align.waitFor();
+    const kept = page.locator("[data-aligned]:visible");
+    const before = await kept.count();
+    await align.click();
+    const pw = page.locator("[data-reconfirm] input[type=password]:visible").first();
+    if (await pw.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+      await pw.fill(password);
+      await page.getByRole("button", { name: /Confirm it is you/i }).first().click();
+    }
+    // Kept: the button gives way to the day she aligned, or its card leaves the list of what waits.
+    for (let n = 0; n < 40; n++) {
+      if ((await kept.count()) > before || !(await align.isVisible().catch(() => false))) return;
+      await page.waitForTimeout(250);
+    }
+    throw new Error(`the page does not say they aligned: ${(await alerts(page)).join(" | ").slice(0, 200)}`);
+  };
+  // The profile's one next step says what the role waits for ("Your next step"), and its button leads to it.
+  const nextStep = page.locator("[data-next-act]:visible").first();
   await w.step("align with confidentiality", async () => {
     await w.goto("/profile");
     await skipWelcome(page);
-    const box = page.locator("[data-role-start-steps]");
-    await box.waitFor();
-    await box.locator("input[type=checkbox]").first().check().catch(() => {});
-    await box.getByRole("button", { name: /^Align$/ }).first().click();
-    await page.waitForTimeout(600);
-    const pw = page.locator("[data-reconfirm] input[type=password], [data-role-start-steps] input[type=password]").first();
-    if (await pw.count()) {
-      await pw.fill(password);
-      await page.getByRole("button", { name: /Confirm it is you/i }).first().click();
-      await page.waitForTimeout(1500);
-    }
+    await nextStep.filter({ hasText: /Read and align/i }).click();
+    await page.getByRole("heading", { name: /confidentiality/i }).locator("visible=true").first().waitFor();
+    await alignHere();
+    // The step she just took is not asked for again: the same page moves on without a reload.
+    await page.waitForFunction(() => ![...document.querySelectorAll("[data-next-act]")].some((e) => e.offsetParent && /Read and align/i.test(e.innerText)), null, { timeout: 10_000 });
   });
+  await w.look("aligned");
   await w.step("align with the terms", async () => {
+    // Her role's terms wait on her in the quest log on Today, by name, and the log never says nothing waits.
     await w.goto("/profile");
-    const link = page.getByRole("link", { name: /Align with Terms/i }).first();
-    if (!(await link.count())) return; // nothing left to align with
-    await link.click();
+    const terms = page.getByRole("link", { name: /Align with Terms for Finance Steward/i }).locator("visible=true").first();
+    await terms.waitFor();
+    if (await page.getByRole("heading", { name: "Nothing waits on you" }).count()) throw new Error("the quest log says nothing waits while the terms do");
+    await terms.click();
     await settle(page);
-    const align = page.getByRole("button", { name: /^Align$/ }).first();
-    await align.scrollIntoViewIfNeeded();
-    await align.click();
-    await page.waitForTimeout(800);
-    const pw = page.locator("input[type=password]").first();
-    if (await pw.count()) {
-      await pw.fill(password);
-      await page.getByRole("button", { name: /Confirm it is you/i }).first().click();
-      await page.waitForTimeout(1500);
-    }
+    await alignHere();
     if (!(await page.getByText(/You aligned on/i).count())) throw new Error("the terms page does not say they aligned");
   });
   await w.step("nothing waits before the role starts", async () => {
@@ -651,7 +667,7 @@ export async function holder(w, ctx) {
   // spiral of days with its four chapters and one bed per role, and the board
   // draws no ring or percent.
   await w.step("see this moon on a spiral, with a bed for the role", async () => {
-    if (w.vp === "phone") await page.getByRole("button", { name: /^Roles$/ }).first().click();
+    await openProfileTab(page, "Roles");
     const header = page.locator("[data-testid=moon-garden-header]");
     await header.waitFor({ timeout: 15_000 });
     await header.scrollIntoViewIfNeeded();
@@ -672,10 +688,11 @@ export async function holder(w, ctx) {
     const rank = text.match(/Stage \d+|Stage reached|Powers open|Quests done|Paths walked/);
     if (rank) throw new Error(`the profile still ranks a person: "${rank[0]}"`);
   });
-  // Phase B: Profile Today shows someone newly seated our first 14 days as a strip
-  // of days (and no week strip beside it). The welcome, which waits on the
+  // Phase B: the profile's Road shows someone newly seated our first 14 days as a strip
+  // of days (and no week strip beside it; it moved from Today with the tabs, 8 Dec 2026). The welcome, which waits on the
   // Welcome Steward, is named next; a day opens its own steps.
-  await w.step("see our first 14 days on Profile Today", async () => {
+  await w.step("see our first 14 days on the profile's Road", async () => {
+    await openProfileTab(page, "Road");
     const strip = page.locator("[data-first-fourteen]").first();
     await strip.waitFor({ timeout: 15_000 });
     await strip.scrollIntoViewIfNeeded();
