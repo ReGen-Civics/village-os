@@ -697,7 +697,7 @@ export interface RoleCardForCoverage {
   circleId: string | null;
   /** The role's accountabilities and CCOS responsibilities. Never its time commitment. */
   accountabilities: readonly string[];
-  /** The application's deliverables text, split by line. */
+  /** What the person said they would do, read clean out of their application (shared/roleDuties.ts). */
   deliverables: readonly string[];
 }
 
@@ -734,14 +734,6 @@ export interface Coverage {
 }
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
-
-/** Split a deliverables text into its lines, dropping bullets and blanks. */
-export function deliverableLines(text: string | null | undefined): string[] {
-  return String(text ?? "")
-    .split(/\r?\n/)
-    .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
-    .filter(Boolean);
-}
 
 /**
  * A season goal an item names, by id, or by its words for a link still stored

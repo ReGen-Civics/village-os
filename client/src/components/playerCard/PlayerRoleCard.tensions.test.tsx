@@ -93,11 +93,25 @@ describe("tensions on the card", () => {
     expect(within(box).queryByRole("button", { name: RAISE })).toBeNull();
   });
 
+  it("a holder with none raised reads no heading and no link: nobody has a complaint waiting on their first day", () => {
+    noFetch();
+    expect(draw("self", { viewerMember: true, roles: [withTensions([])] })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Answer them in Waiting on you" })).toBeNull();
+    // CONTROL: in edit mode the part comes back and says so, beside the parts the owner can write.
+    fireEvent.click(screen.getByRole("button", { name: "Edit my card" }));
+    const box = document.querySelector("[data-role-tensions='r1']") as HTMLElement;
+    expect(within(box).getByText("No tensions raised")).toBeTruthy();
+    expect(within(box).queryByRole("link", { name: "Answer them in Waiting on you" })).toBeNull();
+  });
+
   it("a co-holder on another holder's card is offered no raise", () => {
     noFetch();
-    const box = draw("member", { viewerMember: true, roles: [withTensions([], { viewerHolds: true })] })!;
+    const box = draw("member", { viewerMember: true, roles: [withTensions([{ id: "t1", status: "open", raisedBy: "", text: "Intake is slow on weekends." }], { viewerHolds: true })] })!;
     expect(within(box).queryByRole("button", { name: RAISE })).toBeNull();
     expect(within(box).queryByRole("link", { name: "Answer them in Waiting on you" })).toBeNull();
+    cleanup();
+    // And with none raised there is nothing for them to read or do, so no box.
+    expect(draw("member", { viewerMember: true, roles: [withTensions([], { viewerHolds: true })] })).toBeNull();
   });
 
   it("a guest reads no tensions and gets no raise control", () => {
@@ -112,7 +126,7 @@ describe("tensions on the card", () => {
 
   it("a signed-in reader who is not a member is offered no raise even where tensions arrive", () => {
     noFetch();
-    const box = draw("member", { viewerMember: false, roles: [withTensions([])] })!;
+    const box = draw("member", { viewerMember: false, roles: [withTensions([{ id: "t1", status: "open", raisedBy: "", text: "" }])] })!;
     expect(within(box).queryByRole("button", { name: RAISE })).toBeNull();
   });
 

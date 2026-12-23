@@ -47,6 +47,7 @@ import { GoalsPanel, RoleAuditPanel, ThanksPanel } from "./RecapParts";
 import { ERROR, H2, INPUT, KICKER, LABEL, LINK, MemberOnly, MUTED, PANEL, RoomViewContext, Section, SMALL_BTN, SMALL_BTN_ON } from "./moonUi";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { claimMoment } from "@/lib/celebrated";
+import { onProfileRefresh } from "@/lib/profileRefresh";
 import { useMoonWords } from "@/components/myMoon/moonWords";
 
 const FernUnfurl = lazy(() => import("@/components/journey/nature/FernUnfurl"));
@@ -271,6 +272,10 @@ export default function MyMoon() {
   }, [cycle]);
 
   useEffect(() => { void load(); }, [load]);
+  // A role can start while its holder looks at this page, with the last agreement they align with, and My moon said
+  // they held none. It listens only until it holds one: after that a second read would drop goals typed and not saved.
+  const holdsNone = state === "ready" && !data?.roles.length;
+  useEffect(() => (holdsNone ? onProfileRefresh(() => void load()) : undefined), [holdsNone, load]);
   useEffect(() => {
     if (state !== "ready") return;
     let live = true;

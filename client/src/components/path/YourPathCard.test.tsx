@@ -84,6 +84,14 @@ describe("the Your path card", () => {
     expect(container.querySelector(".nk-life svg")?.getAttribute("aria-label")).toBe("Your path: 8 of 10 steps walked");
   });
 
+  it("does not say the role has taken root while the page around it does not hold the role yet", () => {
+    const path = view({ seatings: [{ roleId: "r", role: "Land Steward", startedOn: "2026-11-10", termEndsOn: null, warningOpen: false, lapsed: false, renewing: false }] });
+    const { rerender } = render(<YourPathCard path={path} roleHere={false} />);
+    expect(screen.queryByText("Your role has taken root.")).toBeNull();
+    rerender(<YourPathCard path={path} roleHere />);
+    expect(screen.getByText("Your role has taken root.")).toBeInTheDocument();
+  });
+
   it("our move draws no act when the step has no door", () => {
     const path: PathView = { ...view({}), state: "invitation", whose: "yours", step: { key: "path.invitation.step", href: null, vars: {} }, after: { key: "path.invitation.after", vars: { day: "2026-11-25" } } };
     render(<YourPathCard path={path} />);

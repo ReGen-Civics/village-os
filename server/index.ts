@@ -16930,7 +16930,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // Where the member stands on each path they walk. Beside the profile routes
   // because it answers only to the account behind the token, and derived from
   // live rows on every read so a rung falls with nothing written anywhere.
-  registerPathLadderRoutes(app, { authedUser, getPool, lapseContext, isAdmin, members });
+  registerPathLadderRoutes(app, { authedUser, getPool, lapseContext, isAdmin, members, seasonState });
   registerGroupAdminRoutes(app, { isAdmin, getPool, members, rolesRepo, loadRoleHolders: loadPowerHoldings });
   registerPowerGroupCreate(app, { authedUser, capabilityCtx, liveHoldersOf, getPool, rolesRepo }); // make a power group, born empty (server/routes/powerGroupCreate.ts)
   registerSeatPowerGroupRoutes(app, { isAdmin, getPool, members, rolesRepo, loadRoleHolders, lapseContext, seatGrants, addActivity, authedUser, capabilityCtx, liveHoldersOf });

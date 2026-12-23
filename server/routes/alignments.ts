@@ -91,6 +91,7 @@ import {
   type RegisterPage,
 } from "../../shared/alignedRegister";
 import { inApplicationTransaction, readApplication } from "../repos/seatApplications";
+import { startWaitingRoles } from "../lib/seasonSweep";
 import { publicKeyBlock, signingKey } from "../lib/villageExport";
 import { refuse } from "../lib/refuse";
 
@@ -226,6 +227,11 @@ export function register(app: Express, deps: Deps): void {
     res.json({ success: true, via: gate.via, ...confirmState(saved) });
   });
 
+  /** A role the village said yes to, waiting on this agreement, starts with it: the page they go back to holds the role. */
+  const startsWithIt = async (status: string | undefined) => {
+    if (status === "adopted" || status === "held-full") await startWaitingRoles();
+  };
+
   // ── Align ─────────────────────────────────────────────────────────────────
   app.post("/api/profile/alignments", async (req, res) => {
     const user = await authedUser(req);
@@ -271,6 +277,7 @@ export function register(app: Express, deps: Deps): void {
         return text.id;
       });
       const v = await settleText(settleDeps, textId);
+      await startsWithIt(a.status);
       return res.status(201).json({ success: true, textId, alignment: v ? await presentView(v, userId, nameOf, true) : null });
     }
 
@@ -302,6 +309,7 @@ export function register(app: Express, deps: Deps): void {
       authorityRef: null,
     });
     const after = await settleText(settleDeps, textId);
+    if (landed) await startsWithIt(v.application?.status);
     res.status(landed ? 201 : 200).json({ success: true, already: !landed, alignment: after ? await presentView(after, userId, nameOf, true) : null });
   });
 
