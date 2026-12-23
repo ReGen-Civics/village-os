@@ -72,4 +72,10 @@ describe("kit/textBox: a field looks like a field at rest", () => {
     expect(rule).toMatch(/text-overflow:\s*clip/);
     expect(rule).not.toMatch(/ellipsis/);
   });
+
+  it("leaves the box bare inside a frame that wears its own edge", () => {
+    const rule = /\[data-text-frame\]\.kit-one-edge > \[data-text-field\] \{([^}]*)\}/.exec(css)![1];
+    expect(rule).toMatch(/border:\s*0;/);
+    expect(rule).toMatch(/outline:\s*none/);
+  });
 });

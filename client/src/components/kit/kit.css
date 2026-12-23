@@ -176,6 +176,8 @@
 }
 :where(.kit-page, .kit-side, .kit-slip) [data-text-field]::placeholder { color: var(--kit-soft); white-space: nowrap; overflow: hidden; text-overflow: clip; }
 :where(.kit-page, .kit-side, .kit-slip) [data-text-field]:focus-visible { outline: 2px solid var(--kit-ring); outline-offset: 1px; }
+/* One edge: a box whose frame already wears the page's own border and focus ring keeps the textarea inside it bare. */
+[data-text-frame].kit-one-edge > [data-text-field] { border: 0; border-radius: 0; background: none; padding: 0; outline: none; }
 
 /* ---------- Small controls the kit draws itself ---------- */
 .kit-control {

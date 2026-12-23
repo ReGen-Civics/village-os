@@ -82,6 +82,7 @@ function FieldBox({
         rows={2}
         onChange={(e) => onChange(clip(e.target.value, field.max))}
         className="w-full px-3 py-2 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
+        frameClassName="kit-one-edge"
       />
     ) : (
       <input
@@ -99,7 +100,7 @@ function FieldBox({
           {field.label}
           {field.optional && <span className="ml-1 font-normal text-muted-foreground"><Trans context="PagesEditor, span">(optional)</Trans></span>}
         </label>
-        <span className={`text-xs tabular-nums ${full ? "text-amber-800 font-semibold" : "text-muted-foreground"}`} aria-live="polite">
+        <span className={`shrink-0 whitespace-nowrap text-xs tabular-nums ${full ? "text-amber-800 font-semibold" : "text-muted-foreground"}`} aria-live="polite">
           {n} / {field.max}
         </span>
       </div>

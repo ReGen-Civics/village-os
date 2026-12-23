@@ -133,4 +133,17 @@ describe("Admin, Pages", () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0].body).toEqual(adoptedDocument(HOME_PAGE, { hero: { headline: "Ours" } }));
   });
+
+  it("draws one edge round a long box, and holds a counter to one line", async () => {
+    stubFetch({}, writes);
+    const { container } = render(<PagesEditor password="pw" />);
+    await headlineBox();
+    const frames = Array.from(container.querySelectorAll("[data-text-frame]"));
+    expect(frames.length).toBeGreaterThan(0);
+    // The frame wears the page's border, so each one asks the kit to leave the box inside it bare.
+    for (const frame of frames) expect(frame).toHaveClass("border", "kit-one-edge");
+    const counters = Array.from(container.querySelectorAll("span.tabular-nums")).filter((el) => /^\d+ \/ \d+$/.test(el.textContent ?? ""));
+    expect(counters.length).toBeGreaterThan(0);
+    for (const counter of counters) expect(counter).toHaveClass("whitespace-nowrap", "shrink-0");
+  });
 });
