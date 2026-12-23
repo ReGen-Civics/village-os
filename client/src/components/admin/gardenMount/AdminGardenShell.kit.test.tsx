@@ -53,6 +53,16 @@ describe("the kit's page in the garden", () => {
     expect(screen.getByTestId("page")).toBeTruthy();
   });
 
+  it("starts the side panel under the way back in a place, so Scarlet's box is on the screen as the room opens", () => {
+    const top = () => (document.querySelector("[data-garden-kit]") as HTMLElement).style.getPropertyValue("--kit-panel-top");
+    const { rerender } = render(<AdminGardenShell {...props()} />);
+    expect(top()).toBe("10rem");
+    // The way back's row in a place: its own 24 px above and the button's 44 px (measured 68 px at 1440, 23 Dec 2026).
+    rerender(<AdminGardenShell {...props({ tab: "ledger" })} />);
+    expect(document.querySelector("[data-garden-back-row]")!.className).toContain("sm:p-6 sm:pb-0");
+    expect(top()).toBe(`${10 + (24 + 44) / 16}rem`);
+  });
+
   it("hands the place's name and rooms to the kit's head, so a phone reads them before the place's rail (mobile pass, 7 Dec 2026)", () => {
     render(<AdminGardenShell {...props({ tab: "ledger" })} />);
     const head = document.querySelector("[data-kit-head] [data-garden-place-head='store']");
