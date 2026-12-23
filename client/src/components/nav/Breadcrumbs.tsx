@@ -19,8 +19,9 @@ import { useLingui } from "@lingui/react/macro";
  * 44px on a touch screen (DESIGN_RULE.md, rule 8), the line's own height with a mouse. The trail sits on the root
  * ground above the page's own world, so its links take the root's link colour, the one a page's back link wears there:
  * `text-notice` there is the amber ink, which measured 3.81:1 on the Sea chart's ground.
+ * A short word ("Join") gets its width as padding on both sides, taken back by the margin, so the words sit where they did.
  */
-const CRUMB_LINK = "inline-flex min-h-6 items-center rounded-lg text-teal-deep underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+const CRUMB_LINK = "inline-flex min-h-6 items-center rounded-lg text-teal-deep underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:-mx-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-2";
 
 export interface Trail {
   group: string | null;
