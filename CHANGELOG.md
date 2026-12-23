@@ -54,6 +54,8 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 - **The roles pages read better.** A role's own page says its last day to apply. The page for choosing roles shows each role's painting. The Spanish speaks as usted throughout.
 - **The strip under the header is plainer.** The small root drawing is gone; the words, the seed and the links are as they were.
 - **A new agent key copies itself and comes into view,** and small controls are easier to press on a phone.
+- **Typing in a long form is lighter,** because a key no longer makes the browser redo the whole page.
+- **One-press links in the village's email open a page in the reader's language,** and so does the answer to an unsubscribe.
 - **Setting up the village's mail provider asks for the same authority as its keys.** Connecting or changing the provider is for an admin, or for a role that holds the operator keys. Writing, scheduling and sending mail work as they did.
 - **Libraries are up to date,** with a security fix in the tool that builds the app.
 
