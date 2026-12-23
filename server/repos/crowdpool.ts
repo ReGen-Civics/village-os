@@ -518,6 +518,8 @@ const CAMPAIGN_TABLES = [
   "crowdpool_approvals",
   "crowdpool_updates",
   "crowdpool_token_carry",
+  // K14: a TEST campaign's member notices (a TEST campaign opens no village vote, so nothing of them is outside).
+  "crowdpool_notices",
 ] as const;
 
 /**

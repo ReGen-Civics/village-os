@@ -272,9 +272,28 @@ the spelling (K26, the contract's `personKeyOf`): it is compared after NFKC, low
 in the local part, with the domain's trailing dot dropped and its punycode and Unicode spellings
 read as one, so steward+cp@ is the steward. Gmail dots, -tags and look-alike letters are not folded:
 while another holder of the power exists, the act is refused `OWN_OFFER` and the other holder
-answers it; with nobody else, it is refused `OWN_OFFER_NO_OTHER_HOLDER`, naming the village vote
-as its path. (K6 asks for a 7-day member notice a vote can stop, investor path R2's fallback; no
-server door builds that notice yet, so nothing moves until one does.)
+answers it; with nobody else, the act waits on a 7-day member notice the village can stop (K14, below).
+
+**The 7-day member notice (K14).** A steward's press on an offer that names them, with nobody else holding the power
+(K6's fallback, investor path R2's), opens a notice for exactly that act with exactly its values (`crowdpool_notices`,
+0474; the rules in shared/crowdpoolNotice.ts). The press writes nothing and answers 409 `NOTICE_RUNNING` with the
+notice. With it opens a village vote on the existing ballot engine, subject `crowdpool_notice`, opened by the system,
+for 7 days, that asks whether to stop the act; the roll is told (`roll.crowdpoolNotice`). The acts it covers: a move,
+a lot, a value or an add-on's answer (`agree`), offering a freed place, each own offer in accept all, and FLOW's first
+key on a delivery (`delivery-confirm`, where `pressDeliveryKey` answered `NOTICE_REQUIRED`). A vote that carries
+stops the notice (`NOTICE_STOPPED`, which holds while the offer stays as it was); a vote voted down, or one too few
+voted on, stops nothing, and once the 7 days are over the SAME press goes ahead, once (`NOTICE_ACTED` for a second
+press at that moment), judged by every other rule on the offer as it then stands. An act refused by another rule
+then puts the notice back as passed. The vote is in `NO_WINDOW_SUBJECTS`, so the steward the notice is about holds no
+window in which to veto the village's stop, and its closer is safe to run twice. Decided by ENGINE (the coordinator's
+defaults, 22 Dec 2026): a change the person makes to the offer, a move of its state, or a change of its campaign's
+status ends the notice without its act (`offer-changed`, by a fingerprint of what the person stated, never a steward's
+figure); another holder seated meanwhile ends it and opens the ordinary route (`OWN_OFFER`); a vote withdrawn or never
+landed ends it (fail closed); with voting off, or no vote able to open, no notice opens and the press answers
+`OWN_OFFER_NO_OTHER_HOLDER` with `noticeRefused`. A campaign marked TEST opens no vote (nothing of it reaches the
+members); its notice runs its 7 days and passes. Money in keeps its own `in_notice`, and no notice ever stands in for
+a second key on cash or goods: `signOffDelivery` still answers `NOTICE_REQUIRED` and another holder gives it. The
+steward's offer read carries `notice` (the one running or passed, else the newest) and `notices`.
 
 | Route | What decides |
 |---|---|
@@ -332,7 +351,6 @@ listener that throws is logged and the act stands.
 - `forgetCrowdpoolPerson` is written and tested but not yet called by the erasure sweep.
 - Lots' leases are lane FLOW's; ENGINE calls FLOW's `endLotLease` (injected) when an offer is
   withdrawn or completed and when its lot moves, so every lease's units are freed exactly once.
-- The 7-day member notice K6 asks for with no other holder (K14) is its own follow-up change.
 
 ## The hub bridge (the second mode)
 

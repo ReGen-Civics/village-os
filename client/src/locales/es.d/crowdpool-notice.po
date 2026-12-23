@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "the Store, Crowdpool: a press refused, no notice could open (K14)"
+msgid "You are named on this offer and nobody else holds the power to answer it. No member notice could open here, so it waits for a village vote on who runs the crowdpool."
+msgstr "Usted figura en esta oferta y nadie más tiene el poder de responderla. Aquí no se pudo abrir un aviso a los miembros, así que espera una votación de la aldea sobre quién lleva el crowdpool."
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "the Store, Crowdpool: a press waiting on its member notice (K14)"
+msgid "You are named on this offer and nobody else holds the power to answer it, so this press waits on a 7-day member notice the village can stop. Press it again once the notice has passed."
+msgstr "Usted figura en esta oferta y nadie más tiene el poder de responderla, así que esta acción espera un aviso a los miembros de 7 días que la aldea puede detener. Vuelva a pulsarla cuando el aviso haya pasado."
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "the Store, Crowdpool: a press the village stopped (K14)"
+msgid "The village voted to stop this press on an offer you are named on. It stays stopped while the offer stays as it is."
+msgstr "La aldea votó detener esta acción sobre una oferta en la que usted figura. Sigue detenida mientras la oferta siga como está."
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "the Store, Crowdpool: a press after its notice was used (K14)"
+msgid "Another press just went ahead on this member notice. Nothing more changed."
+msgstr "Otra acción acaba de seguir adelante con este aviso a los miembros. No cambió nada más."
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "the Store, Crowdpool: a press refused, a key on an offer that names every holder (K14)"
+msgid "Everyone who holds the power to give this key is named on this offer. No member notice stands in for a second key on cash or goods, so somebody else who holds it gives it."
+msgstr "Todas las personas que tienen el poder de dar esta llave figuran en esta oferta. Ningún aviso a los miembros reemplaza una segunda llave sobre efectivo o bienes, así que la da otra persona que tenga ese poder."
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "the Store, Crowdpool: a K14 notice that passed"
+msgid "The member notice on this offer ran its 7 days and the village did not stop it. The same press now goes ahead, once."
+msgstr "El aviso a los miembros sobre esta oferta cumplió sus 7 días y la aldea no lo detuvo. La misma acción ahora sigue adelante, una vez."
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "the Store, Crowdpool: a K14 notice whose act went ahead"
+msgid "A member notice on this offer let its act go ahead {0}."
+msgstr "Un aviso a los miembros sobre esta oferta dejó seguir adelante su acción el {0}."
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "the Store, Crowdpool: a K14 notice that ended"
+msgid "A member notice on this offer ended without its act: the offer changed, or somebody else can answer it now. A press opens a fresh one if it is still needed."
+msgstr "Un aviso a los miembros sobre esta oferta terminó sin su acción: la oferta cambió, o ahora otra persona puede responderla. Una acción abre uno nuevo si todavía hace falta."
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "proposal wizard"
+msgid "A steward's act on an offer that names them"
+msgstr "Una acción de un custodio sobre una oferta en la que figura"
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "notice roll, title"
+msgid "{campaignTitle}: a steward's act on their own offer waits for the village"
+msgstr "{campaignTitle}: la acción de un custodio sobre su propia oferta espera a la aldea"
+
+# needs-native-review: the crowdpool's 7-day member notice (K14), usted, 22 Dec 2026
+msgctxt "notice roll, body"
+msgid "Nobody else holds the power to answer this offer, so the act waits seven days. A vote that carries stops it."
+msgstr "Nadie más tiene el poder de responder esta oferta, así que la acción espera siete días. Una votación que se aprueba la detiene."

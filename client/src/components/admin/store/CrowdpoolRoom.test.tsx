@@ -484,6 +484,22 @@ describe("ROOM-4: answers carry a reason, a decline an alternative, and the log 
   it("K6: the member notice on an offer a steward is named on", () => {
     expect(openCard("o10").querySelector("[data-crowdpool-offer-notice]")!.textContent).toContain("A village vote can stop it.");
   });
+  // K14: the notice's state as ENGINE serves it. One card each (a room drawn twice in one test keeps both in the page).
+  for (const [state, extra, said] of [
+    ["open", {}, "A village vote can stop it."],
+    ["passed", {}, "The same press now goes ahead, once."],
+    ["acted", { actedAt: "2026-12-18T12:00:00.000Z" }, "let its act go ahead"],
+    ["stopped", { stoppedAt: "2026-12-17T12:00:00.000Z" }, "was stopped"],
+    ["ended", {}, "ended without its act"],
+  ] as const) {
+    it(`K14: a notice ${state} says so on the offer`, () => {
+      const b = fixtureBoard();
+      const f = b.facts.find((x) => x.offerId === "o10")!;
+      f.notice = { act: "move", opensAt: "2026-12-10T12:00:00.000Z", endsAt: "2026-12-17T12:00:00.000Z", stoppedAt: null, state, ...extra } as never;
+      const el = openCard("o10", b).querySelector("[data-crowdpool-offer-notice]")!;
+      expect([el.getAttribute("data-crowdpool-offer-notice"), el.textContent]).toEqual([state, expect.stringContaining(said)]);
+    });
+  }
 });
 
 describe("ROOM-5: accept all", () => {

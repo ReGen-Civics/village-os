@@ -69,6 +69,11 @@ export const CROWDPOOL_ADMIN_CODES = [
   "ACCEPT_THROUGH_ACCEPT_ALL",
   "OWN_OFFER",
   "OWN_OFFER_NO_OTHER_HOLDER",
+  // K14: a steward on their own offer with nobody else holding the power: the 7-day member notice runs (or has just
+  // opened), the village stopped it, or another press just went ahead on it (shared/crowdpoolNotice.ts).
+  "NOTICE_RUNNING",
+  "NOTICE_STOPPED",
+  "NOTICE_ACTED",
   "HOLDER_UNVERIFIED",
   "VALUE_NOT_AGREED",
   "VALUE_BELOW_MINIMUM",

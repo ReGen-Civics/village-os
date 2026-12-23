@@ -13,6 +13,8 @@ export const ROLL_NOTICE_KEYS = {
   "roll.agreementAdopted": { type: "governance", values: { title: "text", reviewAt: "day" } },
   "roll.agreementAdoptedNoReview": { type: "governance", values: { title: "text" } },
   "roll.calledOff": { type: "ballot_withdrawn", values: { title: "text" } },
+  // K14: the vote a crowdpool member notice opens (server/lib/crowdpoolNotice.ts).
+  "roll.crowdpoolNotice": { type: "ballot_opened", values: { campaignTitle: "text" } },
   "roll.divergenceMany": { type: "ballot_opened", values: { title: "text", count: "count", hours: "count" } },
   "roll.divergenceOne": { type: "ballot_opened", values: { title: "text", hours: "count" } },
   "roll.openAgain": { type: "ballot_rerun_opened", values: { title: "text" } },
@@ -29,6 +31,10 @@ export const ROLL_NOTICE_MESSAGES = {
   },
   "roll.calledOff": {
     title: { message: "Called off: {title}", context: "notice roll, title" },
+  },
+  "roll.crowdpoolNotice": {
+    title: { message: "{campaignTitle}: a steward's act on their own offer waits for the village", context: "notice roll, title" },
+    body: { message: "Nobody else holds the power to answer this offer, so the act waits seven days. A vote that carries stops it.", context: "notice roll, body" },
   },
   "roll.divergenceMany": {
     title: { message: "{title}: the two counts disagree, and the village decides", context: "notice roll, title" },

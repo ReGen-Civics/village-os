@@ -21,7 +21,9 @@ import { crowdpoolScheduleListener } from "../lib/crowdpoolSchedule";
 import { runIssuedSweep, runLeaseSweep, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { campaignRate, deliveryStore, jobStore } from "../repos/flowStore";
 import { EARNED_EQUITY_TOKEN, defaultCampaignSettings } from "../../shared/crowdpool";
-import { register } from "./crowdpoolDeliveries";
+import { register, type CrowdpoolDeliveryRouteDeps } from "./crowdpoolDeliveries";
+import { crowdpoolNoticeCloser } from "../lib/crowdpoolNotice";
+import { ballotById } from "../lib/ballots";
 
 const configured = testDbConfigured();
 let db: TestDb | undefined;
@@ -30,6 +32,8 @@ let server: http.Server;
 let base = "";
 let holders: string[] = ["st-1", "st-2"];
 let moneyIn: MoneyInSeam | null = null;
+/** K14: ENGINE's member notice for the first key, wired per test (absent: NOTICE_REQUIRED, as before). */
+let notice: CrowdpoolDeliveryRouteDeps["notice"];
 /** money_in's own records as the read sees them (K43 a), by id: set per test. */
 const glimpses = new Map<string, { status: string; fingerprint: string; userId?: string; recordedBy?: string; amountMinor?: number; currency?: string; receivedOn?: string }>();
 const q = (sql: string, args: unknown[] = []) => pool.query(sql, args); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
@@ -130,6 +134,9 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       moneyIn: () => moneyIn,
       moneyInOf: async (ids) => new Map(ids.filter((id) => glimpses.has(id)).map((id) => [id, glimpses.get(id)!])),
       leaseLedger: lease.ledger,
+      get notice() {
+        return notice;
+      },
       today: () => "2027-02-10",
       now: () => new Date("2027-02-10T15:00:00Z"),
     });
@@ -532,6 +539,42 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       SIGNERS.delete("k43-recorder");
       SIGNERS.delete("k43-person");
       for (const mi of ["mi-k43-a", "mi-k43-b", "mi-k43-own"]) glimpses.delete(mi);
+    }
+  });
+
+  it("K14: the first key on an offer that names every holder waits on its member notice and its vote, then goes ahead once", async () => {
+    await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES ('dv-notice', ?, 'p1', '2027-03-31', 100000)", [offerId]);
+    const told: string[] = [];
+    notice = {
+      vote: {
+        governanceOn: () => true,
+        ballotSetup: async () => ({ method: "majority", dials: { unityPct: 51, quorumPct: 30 }, snapshot: { mode: "equal", token: null } as any, tokenProblem: null, electorate: [{ userId: "st-1", weight: 1 }, { userId: "holder", weight: 1 }], durationDays: 7 }),
+        notifyRoll: async (b) => (told.push(b.id), 2),
+      },
+    };
+    holders = ["maker"];
+    try {
+      const first = await call("POST", "/api/admin/crowdpool/deliveries/dv-notice/confirm", "maker", {});
+      expect(first.status, JSON.stringify(first.body)).toBe(409);
+      expect(first.body).toMatchObject({ error: "NOTICE_RUNNING", opened: true, notice: { act: "delivery-confirm", params: { deliveryId: "dv-notice" }, state: "open" } });
+      const ballot = (await ballotById(pool, first.body.notice.ballotId))!;
+      expect([ballot.subjectType, told]).toEqual(["crowdpool_notice", [ballot.id]]);
+      expect(ballot.docMarkdown).toContain('Give the first key on the role delivery due on 2027-03-31.');
+      const [[before]] = (await q("SELECT `confirmed_at` FROM `crowdpool_deliveries` WHERE `id` = 'dv-notice'")) as any;
+      expect(before.confirmed_at).toBeNull();
+      // Voted down: the route's day is past the vote's close, so the same press goes ahead, once.
+      await crowdpoolNoticeCloser(() => ({ pool })).settle(ballot, "failed", "", "sys");
+      const goes = await call("POST", "/api/admin/crowdpool/deliveries/dv-notice/confirm", "maker", {});
+      expect(goes.status, JSON.stringify(goes.body)).toBe(200);
+      expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-notice/confirm", "maker", {})).body).toEqual({ error: "ALREADY_CONFIRMED" });
+      // Another holder seated: that holder gives the key, and no notice stands in.
+      await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES ('dv-notice2', ?, 'p1', '2027-04-30', 100000)", [offerId]);
+      holders = ["maker", "st-1"];
+      expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-notice2/confirm", "maker", {})).toEqual({ status: 403, body: { error: "OWN_DELIVERY" } });
+      expect(told).toHaveLength(1);
+    } finally {
+      notice = undefined;
+      holders = ["st-1", "st-2"];
     }
   });
 

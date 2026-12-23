@@ -71,6 +71,12 @@
  *   (`claimIdeaQuest`), and any it missed are made by the round's next read.
  *   No ledger posting: an earmark is a promise on recorded money.
  *
+ *   `crowdpool_notice` (2026-12-22, K14): SAFE TO RUN TWICE. Its closer, `crowdpoolNoticeCloser` in
+ *   server/lib/crowdpoolNotice.ts, moves the notice with ONE guarded update each: `stopNotice` only from `open`, only
+ *   by the notice's own ballot; the vote's outcome is kept only while none is (`recordNoticeVote`). A second run finds
+ *   the notice already stopped and writes nothing. It moves no value and grants nobody anything: a stop only keeps an
+ *   act from going ahead.
+ *
  *   A token send at acceptance: NOT SAFE, so it stalls. No executor for one
  *   exists in this build. `token_send`, `quest_payout` and `founding_allocation`
  *   have no `SUBJECT_CLOSERS` entry, so a binding ballot on one is refused at
@@ -101,7 +107,7 @@ import { executesAtPassWithNoWindow } from "../../shared/governanceKinds";
 import { decisionLink, notifyRollRows, type RollNotice, type RollNoticeDeps } from "./ballotNotices";
 
 /** Subjects whose at-close executor has been read and is safe to run twice. */
-export const AT_CLOSE_RETRY_SAFE_SUBJECTS: ReadonlySet<string> = new Set(["village_launch", "funding_divergence"]);
+export const AT_CLOSE_RETRY_SAFE_SUBJECTS: ReadonlySet<string> = new Set(["village_launch", "funding_divergence", "crowdpool_notice"]);
 
 export type AtCloseFailureShape = "retrying" | "stalled";
 

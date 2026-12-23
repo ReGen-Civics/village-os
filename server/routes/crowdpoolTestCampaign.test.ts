@@ -287,6 +287,8 @@ describe("K46 (e): the store removes a TEST campaign whole, or nothing", () => {
       "DELETE crowdpool_approvals",
       "DELETE crowdpool_updates",
       "DELETE crowdpool_token_carry",
+      // K14: a TEST campaign's member notices (it opens no village vote, so none of them is anywhere else).
+      "DELETE crowdpool_notices",
       "DELETE crowdpool_campaigns",
       "DELETE app_config",
     ]);

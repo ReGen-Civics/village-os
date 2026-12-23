@@ -175,6 +175,9 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
   };
 });
 
+// K14: the steward's read carries the offer's member notices; this rig's offers have none.
+vi.mock("../repos/crowdpoolNotices", async (importOriginal) => ({ ...(await importOriginal<any>()), noticesOfOffer: async () => [] }));
+
 const { offerValueVersion } = await import("../repos/crowdpoolOffers");
 // The store's own locked writes, never the stand-ins the routes are handed above.
 const { moveOfferIf, acceptAddOnIf, agreePartValue, agreePartValueIf, secondKeyPartValue, secondKeyPartValueIf, VALUE_CLEARABLE, VALUE_NONZERO_CORE } = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");

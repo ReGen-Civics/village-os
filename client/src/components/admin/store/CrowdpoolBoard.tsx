@@ -256,10 +256,16 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
         </p>
       ) : null}
       {facts?.notice ? (
-        <p className="text-sm text-foreground" data-crowdpool-offer-notice="">
+        <p className="text-sm text-foreground" data-crowdpool-offer-notice={facts.notice.state ?? (facts.notice.stoppedAt ? "stopped" : "open")}>
           {facts.notice.stoppedAt
             ? t({ message: `A member notice on this offer was stopped ${whenText(facts.notice.stoppedAt, zone, w.locale)}.`, context: "the Store, Crowdpool: a K6 notice that a vote stopped" })
-            : t({ message: `A steward is named on this offer, so a member notice runs until ${whenText(facts.notice.endsAt, zone, w.locale)}. A village vote can stop it.`, context: "the Store, Crowdpool: a K6 notice running" })}
+            : facts.notice.state === "passed"
+              ? t({ message: "The member notice on this offer ran its 7 days and the village did not stop it. The same press now goes ahead, once.", context: "the Store, Crowdpool: a K14 notice that passed" })
+              : facts.notice.state === "acted" && facts.notice.actedAt
+                ? t({ message: `A member notice on this offer let its act go ahead ${whenText(facts.notice.actedAt, zone, w.locale)}.`, context: "the Store, Crowdpool: a K14 notice whose act went ahead" })
+                : facts.notice.state === "ended"
+                  ? t({ message: "A member notice on this offer ended without its act: the offer changed, or somebody else can answer it now. A press opens a fresh one if it is still needed.", context: "the Store, Crowdpool: a K14 notice that ended" })
+                  : t({ message: `A steward is named on this offer, so a member notice runs until ${whenText(facts.notice.endsAt, zone, w.locale)}. A village vote can stop it.`, context: "the Store, Crowdpool: a K6 notice running" })}
         </p>
       ) : null}
 

@@ -191,8 +191,22 @@ export interface StewardOffer {
    * ref), with when they acknowledged the words NOW in force (`ackVersion`), or null when they have not.
    */
   acknowledgements?: Array<{ who: string; acknowledgedAt: string | null }>;
-  /** GAP (K6, K14): the 7-day member notice an act on the steward's own offer opens, when there is no other holder. */
-  notice?: { act: string; opensAt: string; endsAt: string; stoppedAt: string | null } | null;
+  /**
+   * K6, K14 (ENGINE): the 7-day member notice an act on the steward's own offer opens, when there is no other holder: the
+   * one running or passed, else the newest. `state` (shared/crowdpoolNotice.ts) says where it stands; older reads carry
+   * only the first four fields, and a notice with no `state` reads as running or stopped by `stoppedAt`.
+   */
+  notice?: {
+    act: string;
+    opensAt: string;
+    endsAt: string;
+    stoppedAt: string | null;
+    state?: "open" | "passed" | "acted" | "stopped" | "ended";
+    endedAt?: string | null;
+    actedAt?: string | null;
+    ballotId?: string | null;
+    test?: boolean;
+  } | null;
   /**
    * ENGINE's `stewardNamesOf` (admin only, never public): the maker by their account's name, else the name they typed,
    * and each holder's account name beside the name the maker typed. Walk 3 (W17): the person's "show my name" choice is

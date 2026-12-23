@@ -205,16 +205,21 @@ const isDay = (s: unknown): s is string =>
 export function confirmStep(
   f: Pick<DeliveryFacts, "kind" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt"> & Partial<Pick<DeliveryFacts, "offerEmailKeys" | "issuedAt" | "moneyInId" | "endedRecord">>,
   by: string,
-  input: { receivedOn?: string | null; today: string; holders?: readonly string[]; byEmailKeys?: readonly (string | null | undefined)[] },
+  input: { receivedOn?: string | null; today: string; holders?: readonly string[]; byEmailKeys?: readonly (string | null | undefined)[]; noticePassed?: boolean },
 ): { ok: true } | { ok: false; code: KeyRefusal } {
   if (!by) return { ok: false, code: "NO_ACTOR" };
-  if (ownOffer(f, by, input.byEmailKeys)) return { ok: false, code: ownOfferAnswer(f, by, input.holders) };
+  // K6 first: another holder off the offer gives this key, and the press is refused before anything else is judged.
+  const own = ownOffer(f, by, input.byEmailKeys) ? ownOfferAnswer(f, by, input.holders) : null;
+  if (own === "OWN_DELIVERY") return { ok: false, code: "OWN_DELIVERY" };
   if (!f.offerConfirmed) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
   if (f.confirmedAt && !mayRecordAgain({ confirmedAt: f.confirmedAt, issuedAt: f.issuedAt ?? null, moneyInId: f.moneyInId ?? null, endedRecord: f.endedRecord ?? null })) return { ok: false, code: "ALREADY_CONFIRMED" };
   if (f.pausedAt) return { ok: false, code: "PAUSED" };
   const day = input.receivedOn ?? null;
   if (f.kind === "cash" && day === null) return { ok: false, code: "RECEIVED_ON_REQUIRED" };
   if (day !== null && (!isDay(day) || day > input.today)) return { ok: false, code: "RECEIVED_ON_INVALID" };
+  // K14: every other rule passed, so the press would go ahead now but for the notice: with every holder named on the
+  // offer it takes the member notice, and only a passed one lets it through (never with another holder: K6 above).
+  if (own === "NOTICE_REQUIRED" && input.noticePassed !== true) return { ok: false, code: "NOTICE_REQUIRED" };
   return { ok: true };
 }
 
@@ -732,7 +737,7 @@ export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
  * transaction: work posts Earned Equity once under its key; cash and goods are recorded into `money_in` (or owed
  * while it is not wired); anything a blank rate, a missing account or an unlaunched village holds is owed.
  */
-export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; receivedOn?: string | null; channel?: string | null; holders?: readonly string[] }): Promise<PressResult> {
+export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; receivedOn?: string | null; channel?: string | null; holders?: readonly string[]; noticePassed?: boolean }): Promise<PressResult> {
   const after: { issued: IssuedFor | null; record: PendingRecord | null; refusedRecord: string | null } = { issued: null, record: null, refusedRecord: null };
   const pressOnce = () =>
     inTransaction<PressResult>(deps.pool, async (conn) => {
@@ -741,7 +746,7 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
       after.refusedRecord = null;
       const f = await deps.store.lockForUpdate(conn, input.deliveryId);
       if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
-      const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys });
+      const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys, noticePassed: input.noticePassed });
       if (!step.ok) {
         after.refusedRecord = step.code === "ALREADY_CONFIRMED" ? f.moneyInId : null;
         return { rollback: { ok: false, code: step.code } };

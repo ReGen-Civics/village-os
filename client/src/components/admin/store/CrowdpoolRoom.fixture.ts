@@ -151,7 +151,7 @@ export function fixtureEngineBoard(read: CampaignRead = fixtureCampaignRead()): 
       steward(by("o9"), read, { acceptedAt: at("2026-10-15"), confirmedAt: at("2026-10-16") }),
       steward(by("o10"), read, {
         acknowledgements: [{ who: "maker", acknowledgedAt: at("2026-09-20") }, { who: by("o10").holders[1]!.ref, acknowledgedAt: null }],
-        notice: { act: "shortlist", opensAt: at("2026-12-10"), endsAt: at("2026-12-17"), stoppedAt: null },
+        notice: { act: "move", opensAt: at("2026-12-10"), endsAt: at("2026-12-17"), stoppedAt: null, state: "open", endedAt: null, actedAt: null, ballotId: "b-notice", test: false },
       }),
     ],
     waitlist: ["o5"],

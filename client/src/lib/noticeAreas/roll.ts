@@ -22,6 +22,10 @@ export const ROLL_NOTICE_WORDS = {
   "roll.calledOff": {
     title: msg({ message: "Called off: {title}", context: "notice roll, title" }),
   },
+  "roll.crowdpoolNotice": {
+    title: msg({ message: "{campaignTitle}: a steward's act on their own offer waits for the village", context: "notice roll, title" }),
+    body: msg({ message: "Nobody else holds the power to answer this offer, so the act waits seven days. A vote that carries stops it.", context: "notice roll, body" }),
+  },
   "roll.divergenceMany": {
     title: msg({ message: "{title}: the two counts disagree, and the village decides", context: "notice roll, title" }),
     body: msg({ message: "{count} quests are held back until the vote closes in {hours} hours.", context: "notice roll, body" }),

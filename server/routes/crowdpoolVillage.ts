@@ -1174,6 +1174,8 @@ export interface CrowdpoolMountDeps {
   markedForCrowdpool?(): Promise<ReadonlySet<string>>;
   /** K46 (e): lanes FLOW's and ECON's seams for removing a TEST campaign. Absent: the removal is refused (TEST_REMOVAL_UNWIRED). */
   testCampaignSeams?: CrowdpoolAdminDeps["testCampaignSeams"];
+  /** K14: the village vote that can stop a member notice. Absent: no notice opens outside a TEST campaign. */
+  noticeVote?: CrowdpoolAdminDeps["noticeVote"];
 }
 
 /** What the holder's confirm link needs: no account, no address, nothing that names a person. */
@@ -1238,5 +1240,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
+  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, noticeVote: d.noticeVote, today, now });
 }
