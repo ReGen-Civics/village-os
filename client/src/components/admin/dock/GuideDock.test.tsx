@@ -617,6 +617,18 @@ describe("what she prepared", () => {
     expect(posts(calls).map((c) => c.url)).toEqual(["/api/admin/helper/ask"]);
   });
 
+  it("says under her answer which long notes she read only part of; nothing when she read every word", async () => {
+    let inPart: unknown = [{ name: "Ana", by: "Cy", read: 29, of: 67 }, { name: "Bo", by: "Bea", read: 29, of: 45 }];
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ reply: "Cy will send the planting list.", ...(inPart ? { inPart } : {}) } as any) }) });
+    dock();
+    await userEvent.type(box(), "what did we promise?{Enter}");
+    expect((await screen.findByTestId("guide-in-part")).textContent).toBe("Too long to read whole, so I read the beginning and the end: Cy on Ana, about 29 of 67 minutes; Bea on Bo, about 29 of 45 minutes.");
+    inPart = undefined;
+    await userEvent.type(box(), "and to Ana alone?{Enter}");
+    await waitFor(() => expect(screen.getAllByText("Cy will send the planting list.")).toHaveLength(2));
+    expect(screen.getAllByTestId("guide-in-part")).toHaveLength(1);
+  });
+
   it("says why when the guide may not make a change", async () => {
     mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ reply: "That one is yours.", refused: "A role's terms and pay stay in your own hands, so the guide does not draft them." }) }) });
     dock();

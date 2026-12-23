@@ -21,6 +21,7 @@ import { APPLICANT_LETTER_LIMITS } from "./applicantLetter";
 import { APPLICANT_NOTE_MAX } from "./applicantWords";
 import { COMMENT_MAX } from "./gateCards";
 import { kindOfRef } from "./applicationReview";
+import { LONG_TEXT_FROM, openingOf } from "./longText";
 
 /** Every act she may prepare. Each names the Gate route it runs through, in server/lib/guideActs.ts. */
 export const GUIDE_ACT_KINDS = ["invite", "not_invited", "decline", "shortlist", "ask_references", "letter", "note"] as const;
@@ -98,7 +99,7 @@ export const GUIDE_ACT_WORDS = {
   notYours: "That is not yours to do on this application, so there is nothing to approve.",
   openOnly: "That act is for an application that came in from outside, on its own page.",
   noBasis: "Moving an applicant on is your decision. Say which act you want for them, or point her to the comment that says it.",
-  note: `A note is up to ${COMMENT_MAX} characters.`,
+  note: `A note is up to ${COMMENT_MAX.toLocaleString("en")} characters.`,
   letterNote: `A letter's personal line is up to ${APPLICANT_NOTE_MAX} characters.`,
   subject: `A letter needs a subject of up to ${APPLICANT_LETTER_LIMITS.subject} characters.`,
   body: `A letter needs its words, up to ${APPLICANT_LETTER_LIMITS.body} characters.`,
@@ -141,7 +142,9 @@ export function letterNonce(seed: string): string {
 export function decisionBasis(kind: GuideActKind, raw: Record<string, unknown>, ctx: ActContext, lastMessage: string): ActBasis | null {
   if (!DECIDING_ACTS.includes(kind)) return null;
   const cited = typeof raw.because === "string" ? ctx.comments.get(raw.because.trim()) : undefined;
-  if (cited) return { kind: "comment", by: cited.by, at: cited.at, text: cited.text };
+  // A whole call quoted on a card would bury the card: a long comment is quoted by its opening, still word for word, and
+  // the person opens the rest where it was written.
+  if (cited) return { kind: "comment", by: cited.by, at: cited.at, text: cited.text.length > LONG_TEXT_FROM ? openingOf(cited.text) : cited.text };
   return askedFor(kind, lastMessage) ? { kind: "asked" } : null;
 }
 

@@ -198,12 +198,17 @@ function insideFixed(el: HTMLElement): boolean {
  * Bring a box's row, its Send or Save included, into sight above the keyboard and the tab bar, by exactly as much as
  * it is hidden. The nearest box that scrolls moves (a sheet, a panel's body); the page moves only where the page itself
  * is what scrolls it, and never behind a pinned panel (QA round 1 on #1885).
+ *
+ * `box`: the box the row stands under, when the page draws its Save apart. The row then comes into sight only as far as
+ * the top of the box stays there too, so on a very low screen the words being written win.
  */
-export function keepSendInView(row: HTMLElement): void {
-  const over = row.getBoundingClientRect().bottom - (visibleRoom(row).bottom - SEND_MARGIN);
+export function keepSendInView(row: HTMLElement, box?: HTMLElement): void {
+  const room = visibleRoom(row);
+  let over = row.getBoundingClientRect().bottom - (room.bottom - SEND_MARGIN);
+  if (box) over = Math.min(over, box.getBoundingClientRect().top - room.top);
   if (over <= 0) return;
-  const box = scrollBox(row);
-  if (box) box.scrollTop += over;
+  const scroller = scrollBox(row);
+  if (scroller) scroller.scrollTop += over;
   else if (!insideFixed(row)) window.scrollBy?.(0, over);
 }
 

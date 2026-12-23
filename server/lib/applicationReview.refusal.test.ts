@@ -62,6 +62,7 @@ describe("the scan sees what it is told to look for", () => {
     expect(namesForbidden('import { NOTES_WORDS } from "../../shared/conversationNotes"')).toContain("conversationNotes");
     expect(namesForbidden('import * as n from "../repos/applicationConversationNotes"')).toContain("applicationConversationNotes");
     expect(namesForbidden("GET /api/governance/applications/:ref/conversation-notes/:id/file")).toContain("conversation-notes");
+    expect(namesForbidden("GET /api/governance/applications/:ref/conversation-notes/:id/text")).toContain("conversation-notes");
     // The applicant's edits and the team's reads of them (0469, the lead, 8 Dec 2026): the table, its repo, the rules.
     expect(namesForbidden("SELECT read_at FROM application_reads")).toContain("application_reads");
     expect(namesForbidden('import { lastReadOf } from "../repos/applicationReads"')).toContain("applicationReads");
@@ -184,6 +185,9 @@ describe("the agent tool tables are refused the reads", () => {
       "/api/governance/applications/sa-0123456789abcdef/references/1/notes",
       // The conversation guide's notes (0417): the reviewers' words against the role's criteria.
       "/api/governance/applications/op-0123456789abcdef0123/guide-notes",
+      // Every word of one long note, and of one long comment on a card (23 Dec 2026): a whole call may be in either.
+      "/api/governance/applications/op-0123456789abcdef0123/conversation-notes/1/text",
+      "/api/admin/gate-cards/op-0123456789abcdef0123/comments/1",
     ]) {
       expect(adminRequestDecision("GET", p, doc, "u1").ok, p).toBe(false);
     }

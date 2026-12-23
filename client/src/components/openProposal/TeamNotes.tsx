@@ -8,22 +8,27 @@
  * server from the stamps already kept, so a note exists at every step, Our review included, even when the role has no
  * conversation to hang one on. The same box sits on the card and on the one-proposal page, for the same readers: on the
  * page, a reader the cards refuse sees nothing at all (`quietWhenRefused`).
+ *
+ * A COMMENT HOLDS A WHOLE CALL (the lead, 23 Dec 2026). The box, its limit and how a long comment is read back are
+ * LongText.tsx. What is written and not saved stays in this tab for each card, the same words on the card and on the
+ * page, and a folded card says that they are there.
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import GrowingTextField from "@/components/form/GrowingTextField";
 import { gameFetch } from "@/lib/gameApi";
-import { COMMENT_MAX, type GateComment } from "@shared/gateCards";
+import type { GateComment } from "@shared/gateCards";
+import { useDayOf } from "@/components/openProposal/dayWords";
+import { LongTextView, LongTextWriter, useHeldWords, useNotSaved, useTalk, type LongTextClasses, type SaveAnswer } from "@/components/openProposal/LongText";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 
 const base = (ref: string) => `/api/admin/gate-cards/${encodeURIComponent(ref)}`;
 
-async function send(path: string, method: "POST" | "DELETE", body?: unknown): Promise<{ ok: boolean; data: any }> {
+async function send(path: string, method: "POST" | "DELETE", body?: unknown): Promise<{ ok: boolean; status: number; data: any }> {
   try {
     const res = await gameFetch(path, { method, cache: "no-store", ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-    return { ok: res.ok, data: await res.json().catch(() => null) };
+    return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
   } catch {
-    return { ok: false, data: null };
+    return { ok: false, status: 0, data: null };
   }
 }
 
@@ -40,7 +45,17 @@ export interface TeamNotesClasses {
   button: string;
   alert: string;
   live: string;
+  /** The long comment's own parts (LongText.tsx), where they differ from the member look below. */
+  long?: Partial<LongTextClasses>;
 }
+
+/** The long comment's parts in the member look, for whatever a host does not name. */
+const LONG = {
+  stack: "grid grid-cols-[minmax(0,1fr)] gap-2",
+  over: "border-l-4 border-destructive pl-3 font-semibold text-foreground",
+  alert: "text-sm text-destructive",
+  row: "flex flex-wrap items-center gap-2",
+};
 
 export interface TeamNotesProps {
   cardRef: string;
@@ -61,11 +76,16 @@ export interface TeamNotesProps {
 export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenRefused = false, title, lead, cls }: TeamNotesProps) {
   const { t } = useLingui();
   const stageWords = useTrackStageWords();
+  const talk = useTalk();
+  const dayOf = useDayOf();
+  const notSaved = useNotSaved();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
   const [open, setOpen] = useState(quietWhenRefused);
   const [comments, setComments] = useState<GateComment[] | null | "failed" | "refused">(null);
-  const [draft, setDraft] = useState("");
+  const draftKey = `gate-comment:${cardRef}`;
+  const { held, waiting, setWaiting } = useHeldWords(draftKey);
+  const long = useMemo<LongTextClasses>(() => ({ ...LONG, text: cls.text, line: cls.line, button: cls.button, gold: cls.button, ...cls.long }), [cls]);
 
   const loadComments = useCallback(async () => {
     try {
@@ -82,32 +102,35 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
     if (quietWhenRefused) void loadComments();
   }, [quietWhenRefused, loadComments]);
 
-  const add = async () => {
-    const body = draft.trim();
-    if (!body) return;
-    setBusy(true);
-    const out = await send(`${base(cardRef)}/comments`, "POST", { body });
-    setBusy(false);
-    if (!out.ok) {
-      setSaid(String(out.data?.message ?? t({ message: "Your comment did not save. Try again.", context: "admin gate card, a comment that did not save" })));
-      return;
-    }
-    setDraft("");
-    setSaid("");
+  const add = async (words: string): Promise<SaveAnswer> => {
+    const out = await send(`${base(cardRef)}/comments`, "POST", { body: words });
+    if (!out.ok) return { ok: false, words: notSaved(out.status, out.data?.error) };
     await loadComments();
     onChanged?.();
+    return { ok: true, words: t({ message: "Saved.", context: "admin gate card, a comment was saved" }) };
   };
 
   const remove = async (id: number) => {
     setBusy(true);
-    await send(`${base(cardRef)}/comments/${id}`, "DELETE");
+    setSaid("");
+    const out = await send(`${base(cardRef)}/comments/${id}`, "DELETE");
     setBusy(false);
+    if (!out.ok) setSaid(t({ message: "The comment was not removed. Try again.", context: "admin gate card, removing your own comment did not go through" }));
     await loadComments();
     onChanged?.();
   };
 
+  /** Who wrote it and at which step; a long one says its day and its length too, since only its opening is drawn. */
+  const writerOf = (c: GateComment): string => {
+    const who = c.stage ? t({ message: `${c.by}, at ${stageWords[c.stage]}`, context: "admin gate card, a comment's writer and the step it was written at" }) : c.by;
+    if (!c.rest) return who;
+    const length = talk(c.rest.chars);
+    return `${who} · ${dayOf(c.at)} · ${t({ message: `about ${length} of talk`, context: "how long a long note or comment is, after its writer and day" })}`;
+  };
+
   if (quietWhenRefused && (comments === null || comments === "refused")) return null;
   const n = count ?? (Array.isArray(comments) ? comments.length : 0);
+  const summary = n ? t({ message: `Comments (${n})`, context: "admin gate card, open the card's comments, with how many there are" }) : t({ message: "Comment", context: "admin gate card, open the card's comment box" });
   return (
     <>
       {title}
@@ -122,7 +145,7 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
         }}
       >
         <summary className={cls.summary} data-gate-comments-open="">
-          {n ? t({ message: `Comments (${n})`, context: "admin gate card, open the card's comments, with how many there are" }) : t({ message: "Comment", context: "admin gate card, open the card's comment box" })}
+          {waiting && !open ? t({ message: `${summary} · your draft`, context: "admin gate card, folded: Comment, or Comments (2), and the reader's own words wait there, not saved" }) : summary}
         </summary>
         {open ? (
           <div className={cls.body}>
@@ -133,32 +156,58 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
               <ul className={cls.list}>
                 {comments.map((c) => (
                   <li key={c.id} className={cls.item} data-gate-comment={c.id}>
-                    <p className={cls.line}>
-                      {c.stage
-                        ? t({ message: `${c.by}, at ${stageWords[c.stage]}`, context: "admin gate card, a comment's writer and the step it was written at" })
-                        : c.by}
-                    </p>
-                    <p className={cls.text}>{c.body}</p>
-                    {c.mine ? (
-                      <button type="button" className={cls.button} disabled={busy} onClick={() => void remove(c.id)} data-gate-comment-remove="">
-                        <Trans context="admin gate card, remove your own comment">Remove</Trans>
-                      </button>
-                    ) : null}
+                    <p className={cls.line}>{writerOf(c)}</p>
+                    <LongTextView body={c.body} rest={c.rest} name={writerOf(c)} cls={long} />
+                    {c.mine ? <Remove busy={busy} onRemove={() => void remove(c.id)} cls={long} /> : null}
                   </li>
                 ))}
               </ul>
             ) : null}
-            <label className={cls.field}>
-              <span className={cls.line}><Trans context="admin gate card, the comment box's label: people's notes, never sent to the applicant">A note for the people who see this card. {first} never sees it.</Trans></span>
-              <GrowingTextField value={draft} maxLength={COMMENT_MAX} onChange={(e) => setDraft(e.target.value)} data-gate-comment-box="" />
-            </label>
-            <button type="button" className={cls.button} disabled={busy || !draft.trim()} onClick={() => void add()} data-gate-comment-add="">
-              <Trans context="admin gate card, save the comment">Add comment</Trans>
-            </button>
+            <LongTextWriter
+              held={held}
+              draftKey={draftKey}
+              label={<Trans context="admin gate card, the comment box's label: people's notes, never sent to the applicant">A note for the people who see this card. {first} never sees it.</Trans>}
+              labelClass={cls.line}
+              fieldClass={cls.field}
+              boxMark={{ "data-gate-comment-box": "" }}
+              saveMark={{ "data-gate-comment-add": "" }}
+              saveLabel={t({ message: "Add comment", context: "admin gate card, save the comment" })}
+              onSave={add}
+              wayOut={t({ message: "Put the rest in a second comment.", context: "admin gate card, what to do with a comment past the limit" })}
+              onWaiting={setWaiting}
+              busy={busy}
+              cls={long}
+            />
           </div>
         ) : null}
       </details>
       {said ? <p className={cls.live} role="status" aria-live="polite">{said}</p> : null}
     </>
+  );
+}
+
+/** Your own comment comes off for good, so it is asked once, as a conversation's note is: one may hold a whole call. */
+function Remove({ busy, onRemove, cls }: { busy: boolean; onRemove: () => void; cls: LongTextClasses }) {
+  const { t } = useLingui();
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <div className={cls.row}>
+        <button type="button" className={cls.button} disabled={busy} onClick={() => setAsking(true)} data-gate-comment-remove="">
+          <Trans context="admin gate card, remove your own comment">Remove</Trans>
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className={cls.row} role="group" data-gate-comment-ask="">
+      <span className={cls.line}>{t({ message: "Remove this comment for good?", context: "admin gate card, asked before your own comment goes" })}</span>
+      <button type="button" className={cls.button} disabled={busy} onClick={onRemove} data-gate-comment-remove-yes="">
+        {t({ message: "Yes, remove it", context: "admin gate card, your own comment goes" })}
+      </button>
+      <button type="button" className={cls.button} onClick={() => setAsking(false)}>
+        {t({ message: "Keep it", context: "admin gate card, your own comment stays" })}
+      </button>
+    </div>
   );
 }

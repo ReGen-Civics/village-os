@@ -29,7 +29,7 @@ describe("what a note and a file may be", () => {
     expect(readNoteBody("  hello \r\nthere ")).toEqual({ ok: true, body: "hello \nthere" });
     expect(readNoteBody("   ")).toEqual({ ok: false, error: "empty" });
     expect(readNoteBody(42)).toEqual({ ok: false, error: "empty" });
-    expect(readNoteBody("x".repeat(CONVERSATION_NOTE_MAX + 1))).toEqual({ ok: false, error: "too_long" });
+    expect(readNoteBody("x".repeat(CONVERSATION_NOTE_MAX + 1))).toEqual({ ok: false, error: "too_long", over: 1 });
   });
 
   it("a file fits its kind by extension, and a written note is never a file", () => {

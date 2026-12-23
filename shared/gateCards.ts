@@ -16,10 +16,12 @@
  *     who is not on the onboarding team sees ONLY the order; the onboarding team (whoever may open the applicant
  *     process) sees the totals. Everyone else who sees the cards gets a `rank` that says ahead, level or behind, never
  *     a number of votes. The rule is one line, `VOTE_TOTALS_FOR`.
- *   - Comments are people's notes. They are never sent to the applicant.
+ *   - Comments are people's notes. They are never sent to the applicant. One holds a whole conversation, and a long one is
+ *     read back as its opening first (shared/longText.ts, one rule with a conversation's notes).
  */
 import type { CalendarFlag } from "./calendarBooking";
 import type { StepKind } from "./applicationReview";
+import { LONG_TEXT_MAX, readLongText, type RestOfText } from "./longText";
 
 /**
  * WHO SEES HOW MANY VOTES A CARD HAS (Rye, 30 Nov 2026): only the onboarding team, the people who take an application
@@ -46,14 +48,19 @@ export function parseVote(raw: unknown): VoteChoice | null {
 export const voteValue = (v: VoteChoice): StoredVote | null => (v === "up" ? 1 : v === "down" ? -1 : null);
 export const voteChoice = (n: number | null | undefined): VoteChoice => (n === 1 ? "up" : n === -1 ? "down" : "none");
 
-/** The longest comment, in characters. */
-export const COMMENT_MAX = 2000;
+/** The longest comment, in characters: a whole conversation (it was 2,000). */
+export const COMMENT_MAX = LONG_TEXT_MAX;
 
-/** A comment's words, trimmed, or null when empty or too long. */
+/** A comment's words, trimmed, or null when empty or too long (`commentOver` says which). */
 export function cleanComment(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const s = raw.replace(/\r\n?/g, "\n").trim();
-  return s && s.length <= COMMENT_MAX ? s : null;
+  const read = readLongText(raw);
+  return read.ok ? read.body : null;
+}
+
+/** How many characters a comment is over the limit; 0 when it fits or is empty. */
+export function commentOver(raw: unknown): number {
+  const read = readLongText(raw);
+  return !read.ok && read.error === "too_long" ? read.over : 0;
 }
 
 /**
@@ -193,7 +200,10 @@ export interface GateComment {
   id: number;
   /** The writer's first name. */
   by: string;
+  /** Its words: all of them, or a long one's opening when `rest` is there. */
   body: string;
+  /** A long comment's length, and the door that serves the whole of it to a reader it asks about again. */
+  rest?: RestOfText;
   at: string;
   mine: boolean;
   /** The step the application stood at when it was written (`stageAt`, 4b): a TRACK key, or null when unknown. */

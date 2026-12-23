@@ -20,7 +20,12 @@
  *
  * The people who hold the role that holds this conversation, the role that makes the final call, and the holders of
  * the power to place people in roles. Named by role, never by person, so when people change the notes follow the role.
+ *
+ * ── A NOTE HOLDS A WHOLE CALL ───────────────────────────────────────────────
+ *
+ * How long a note may be, and how a long one is read back, is shared/longText.ts: one rule with the Gate's comments.
  */
+import { charactersOver, LONG_TEXT_MAX, readLongText, type ReadText, type RestOfText } from "./longText";
 
 /** What one note is: words, or one file. */
 export const CONVERSATION_NOTE_KINDS = ["text", "transcript", "recording", "file"] as const;
@@ -30,8 +35,8 @@ export function isConversationNoteKind(v: unknown): v is ConversationNoteKind {
   return typeof v === "string" && (CONVERSATION_NOTE_KINDS as readonly string[]).includes(v);
 }
 
-/** The longest written note: a full page of notes from a long conversation. */
-export const CONVERSATION_NOTE_MAX = 20000;
+/** The longest written note: a whole conversation (it was 20,000, less than half of a 45 minute call). */
+export const CONVERSATION_NOTE_MAX = LONG_TEXT_MAX;
 /** The largest file: an hour's recording, compressed, fits. */
 export const CONVERSATION_FILE_MAX_BYTES = 60 * 1024 * 1024;
 /** How many notes and files one person adds in an hour, across every application. */
@@ -58,13 +63,8 @@ export function storedExtension(kind: ConversationNoteKind, originalName: string
   return originalName.slice(originalName.lastIndexOf(".")).toLowerCase();
 }
 
-/** A written note as the form sent it: trimmed, inside the limit, or null when there is nothing to keep. */
-export function readNoteBody(raw: unknown): { ok: true; body: string } | { ok: false; error: "empty" | "too_long" } {
-  const body = typeof raw === "string" ? raw.replace(/\r\n/g, "\n").trim() : "";
-  if (!body) return { ok: false, error: "empty" };
-  if (body.length > CONVERSATION_NOTE_MAX) return { ok: false, error: "too_long" };
-  return { ok: true, body };
-}
+/** A written note as the form sent it: trimmed, inside the limit, or refused. Never shortened. */
+export const readNoteBody = (raw: unknown): ReadText => readLongText(raw);
 
 // ── Who reads ───────────────────────────────────────────────────────────────
 
@@ -108,8 +108,10 @@ export function mayRemoveNote(authorUserId: string, viewerId: string): boolean {
 export interface ServedNote {
   id: number;
   kind: ConversationNoteKind;
-  /** The note's words, for a written note. */
+  /** The note's words, for a written note: all of them, or a long one's opening when `rest` is there. */
   body: string | null;
+  /** A long note's length, and the door that serves the whole of it to a reader it asks about again. */
+  rest?: RestOfText;
   /** The file's name as it was sent, for a file. */
   fileName: string | null;
   /** Where the file is read, for a file: a door that checks the reader again. */
@@ -138,7 +140,7 @@ export interface ConversationNotesView {
 
 export const NOTES_WORDS = {
   heading: "Conversation notes",
-  intro: "Private to the people who hold this conversation, the role that makes the final call, and the people who place roles. Never shown to the applicant. The village's guide reads the written notes only for one of these people, when they ask her, and never a recording or a transcript.",
+  intro: "Private to the people who hold this conversation, the role that makes the final call, and the people who place roles. Never shown to the applicant. The village's guide reads what is written or pasted here only for one of these people, when they ask her, and never a file or a recording.",
   conversation: (role: string, final: boolean) => (final ? `Final conversation with ${role}` : `Conversation with ${role}`),
   none: "No notes yet.",
   write: "Write a note",
@@ -150,7 +152,8 @@ export const NOTES_WORDS = {
   remove: "Take it off",
   removed: "Taken off.",
   empty: "Write a few words first.",
-  tooLong: `Keep a note under ${CONVERSATION_NOTE_MAX} characters, or add it as a transcript file.`,
+  tooLong: (over: number) =>
+    `That is ${charactersOver(over)} more than one note holds (${CONVERSATION_NOTE_MAX.toLocaleString("en")}, about three hours of talk). Nothing was saved and nothing was cut. Add it as a transcript file, or put the rest in a second note.`,
   tooBig: `That file is over ${Math.round(CONVERSATION_FILE_MAX_BYTES / (1024 * 1024))} MB. Send a shorter one.`,
   wrongType: "That file type does not fit. A transcript is text, PDF or Word; a recording is audio; a file is a PDF, Word or a picture.",
   notAllowed: "These notes are for the people who hold this conversation.",

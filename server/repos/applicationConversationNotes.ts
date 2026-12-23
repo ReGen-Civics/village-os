@@ -10,6 +10,7 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { ConversationNoteKind } from "../../shared/conversationNotes";
+import { LONG_TEXT_FROM } from "../../shared/longText";
 import { removeNoteFiles } from "../lib/conversationNoteFiles";
 import { recordRemoval } from "./gateCards";
 
@@ -22,12 +23,14 @@ export interface StoredConversationNote {
   authorUserId: string;
   kind: ConversationNoteKind;
   body: string | null;
+  /** How long the whole body is, in characters; `body` may be only its beginning (`conversationNotesOf`). */
+  chars: number;
   fileName: string | null;
   originalName: string | null;
   createdAt: Date;
 }
 
-const COLUMNS = "id, application_ref, interview_id, author_user_id, kind, body, file_name, original_name, created_at";
+const COLUMNS = "id, application_ref, interview_id, author_user_id, kind, file_name, original_name, created_at, CHAR_LENGTH(body) AS chars";
 
 function rowOf(r: RowDataPacket): StoredConversationNote {
   return {
@@ -37,21 +40,27 @@ function rowOf(r: RowDataPacket): StoredConversationNote {
     authorUserId: String(r.author_user_id),
     kind: String(r.kind) as ConversationNoteKind,
     body: r.body == null ? null : String(r.body),
+    chars: Number(r.chars ?? 0),
     fileName: r.file_name == null ? null : String(r.file_name),
     originalName: r.original_name == null ? null : String(r.original_name),
     createdAt: r.created_at instanceof Date ? r.created_at : new Date(r.created_at),
   };
 }
 
-/** Every note on one application, oldest first. */
-export async function conversationNotesOf(db: Db, ref: string): Promise<StoredConversationNote[]> {
-  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM application_conversation_notes WHERE application_ref = ? ORDER BY id`, [ref]);
+/**
+ * Every note on one application, oldest first. A short note comes whole; of a long one only the beginning leaves the
+ * database, with the length of the whole (shared/longText.ts), unless the caller asks for every word (`whole`).
+ */
+export async function conversationNotesOf(db: Db, ref: string, whole = false): Promise<StoredConversationNote[]> {
+  const [rows] = whole
+    ? await db.query<RowDataPacket[]>(`SELECT ${COLUMNS}, body FROM application_conversation_notes WHERE application_ref = ? ORDER BY id`, [ref])
+    : await db.query<RowDataPacket[]>(`SELECT ${COLUMNS}, LEFT(body, ?) AS body FROM application_conversation_notes WHERE application_ref = ? ORDER BY id`, [LONG_TEXT_FROM, ref]);
   return rows.map(rowOf);
 }
 
-/** One note, on one application. */
+/** One note, on one application, whole. */
 export async function conversationNoteById(db: Db, ref: string, id: number): Promise<StoredConversationNote | null> {
-  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM application_conversation_notes WHERE application_ref = ? AND id = ?`, [ref, id]);
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS}, body FROM application_conversation_notes WHERE application_ref = ? AND id = ?`, [ref, id]);
   return rows.length ? rowOf(rows[0]) : null;
 }
 

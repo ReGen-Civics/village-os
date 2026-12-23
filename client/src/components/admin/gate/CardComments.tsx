@@ -16,6 +16,7 @@ const GATE: TeamNotesProps["cls"] = {
   button: "gate-retry",
   alert: "gate-note",
   live: "gate-live",
+  long: { stack: "gate-long", row: "gate-long-row", over: "gate-long-over", alert: "gate-long-over", gold: "gate-retry gate-go" },
 };
 
 export default function CardComments(props: Omit<TeamNotesProps, "cls">) {

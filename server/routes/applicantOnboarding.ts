@@ -26,6 +26,8 @@
  *                                                                  quoted word (the lead, 15 Dec 2026)
  *   DELETE /api/governance/applications/:ref/conversation-notes/:id         the author takes their note or file off
  *   GET  /api/governance/applications/:ref/conversation-notes/:id/file      one note's file, read again through who may read it
+ *   GET  /api/governance/applications/:ref/conversation-notes/:id/text      every word of one long note, asked the same way: the
+ *                                                                  walkthrough carries only its opening (shared/longText.ts)
  *
  * THE CONVERSATIONS' NOTES ARE NEVER THE APPLICANT'S (the lead, 27 Nov 2026: "a link is sent to me and other
  * interviewers (never the applicant)"). Every notes door is a member door under /api/governance; the applicant's
@@ -57,7 +59,7 @@ import { echoHash } from "../lib/agentTokens";
 import { confirmationById, decideConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
 import { isMoveOnTarget, MOVE_ON_WORDS } from "../../shared/moveOn";
 import { addFinalConversation, answerShortlist, directStartNow, nextStepsFor, reopenShortlist, askForReferences, claimReference, giveReferences, ownReferencesFor, saveFollowUp, saveGuideNote, walkthroughFor, type GiveOutcome } from "../lib/applicantOnboarding";
-import { addConversationFile, addConversationNoteFromAgent, addConversationText, bookedByTeam, conversationsForAgent, conversationFileFor, mayAddConversationFile, removeConversationNote } from "../lib/applicantOnboarding";
+import { addConversationFile, addConversationNoteFromAgent, addConversationText, bookedByTeam, conversationsForAgent, conversationFileFor, conversationTextFor, mayAddConversationFile, removeConversationNote } from "../lib/applicantOnboarding";
 import { CONVERSATION_FILE_MAX_BYTES, CONVERSATION_NOTES_PER_HOUR, NOTES_WORDS, isConversationNoteKind, storedExtension } from "../../shared/conversationNotes";
 import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume } from "../lib/uploads";
 import { noteFilePath, setNoteFilesDir, writeNoteFile } from "../lib/conversationNoteFiles";
@@ -144,7 +146,8 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!viewer) return;
     if (await overLimit(`application-walkthrough:${String(viewer.id)}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
-    const view = ref ? await walkthroughFor(work, ref, String(viewer.id), { guide: await guideOf(req), ...(await interviewerOf(req)) }) : null;
+    // A page is sent a long note's opening; `?text=whole` is the guide's own read, as this same reader (guideComments.ts).
+    const view = ref ? await walkthroughFor(work, ref, String(viewer.id), { guide: await guideOf(req), ...(await interviewerOf(req)), wholeNotes: req.query?.text === "whole" }) : null;
     // The applicant and a stranger get the same answer: nothing is here.
     if (!view) return res.status(404).json(NOT_HERE);
     // Whether a letter this page promises can go at all (QA P4-3): "ready", "not_connected", or "unknown" when not known.
@@ -451,5 +454,18 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     res.set("Content-Disposition", `attachment; filename="${safeName}"`);
     res.type("application/octet-stream");
     fs.createReadStream(where).pipe(res);
+  });
+
+  /** The whole of one written note, on the press that opens it. Who may read it is asked as it is for a file. */
+  app.get("/api/governance/applications/:ref/conversation-notes/:id/text", async (req, res) => {
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    if (await overLimit(`application-conversation-text:${String(viewer.id)}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    const id = idOf(req);
+    const body = ref && id ? await conversationTextFor(work, ref, String(viewer.id), id, { guide: await guideOf(req) }) : null;
+    // The file door's own answer: whoever may not read this note cannot tell that it is there.
+    if (body === null) return res.status(404).json(NOT_HERE);
+    res.set("Cache-Control", "private, no-store").json({ body });
   });
 }

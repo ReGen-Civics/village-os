@@ -15,6 +15,7 @@
  * a person's own writing. The applicant reads none of it, as with every conversation note.
  */
 import { CONVERSATION_NOTE_MAX } from "./conversationNotes";
+import { LONG_TEXT_MAX } from "./longText";
 
 export const AGENT_NOTE_KINDS = ["notes", "transcript"] as const;
 export type AgentNoteKind = (typeof AGENT_NOTE_KINDS)[number];
@@ -30,11 +31,11 @@ const HEADER_ROOM = 2000;
 export const AGENT_NOTES_MAX = CONVERSATION_NOTE_MAX - HEADER_ROOM;
 
 /**
- * The longest transcript: 150,000 characters. An hour of conversation is about 9,000 to 10,000 spoken words, about
- * 60,000 characters with speakers' names and times, so a long hour fits with room to spare, and the whole call stays
- * well inside the server's 1 MB limit on a request.
+ * The longest transcript: as long as anything a person may paste (shared/longText.ts; it was 150,000). An hour of
+ * conversation is about 9,000 to 10,000 spoken words, about 60,000 characters with speakers' names and times, so three
+ * hours fit, and the whole call stays well inside the server's 1 MB limit on a request.
  */
-export const AGENT_TRANSCRIPT_MAX = 150_000;
+export const AGENT_TRANSCRIPT_MAX = LONG_TEXT_MAX;
 
 export const agentNoteMax = (kind: AgentNoteKind): number => (kind === "transcript" ? AGENT_TRANSCRIPT_MAX : AGENT_NOTES_MAX);
 

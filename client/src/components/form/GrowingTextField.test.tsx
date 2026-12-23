@@ -83,6 +83,52 @@ describe("the standard long box", () => {
     expect(box().style.overflowY).toBe("auto");
   });
 
+  it("a whole call goes straight to the cap, and a key in it never lays the whole text out again", () => {
+    let laidOut = 0;
+    Object.defineProperty(HTMLTextAreaElement.prototype, "scrollHeight", { configurable: true, get: () => (laidOut++, wordsHeight) });
+    try {
+      wordsHeight = 24_000;
+      // The words before it would have needed: 60,000 characters, a 45 minute call with room to spare.
+      render(<Note start={"word ".repeat(12_000)} />);
+      expect([box().style.height, box().style.overflowY]).toEqual(["600px", "auto"]);
+      laidOut = 0;
+      fireEvent.change(box(), { target: { value: `${"word ".repeat(12_000)}x` } });
+      expect(laidOut).toBe(0);
+      expect([box().style.height, box().style.overflowY]).toEqual(["600px", "auto"]);
+      // CONTROL: a short text is still measured, so taking the call out again shrinks the box to its words.
+      wordsHeight = 60;
+      fireEvent.change(box(), { target: { value: "short" } });
+      expect(laidOut).toBeGreaterThan(0);
+      expect([box().style.height, box().style.overflowY]).toEqual(["60px", "hidden"]);
+    } finally {
+      Object.defineProperty(HTMLTextAreaElement.prototype, "scrollHeight", { configurable: true, get: () => wordsHeight });
+    }
+  });
+
+  it("keeps a Save drawn under the box above the keyboard, as far as the top of the box can stay", async () => {
+    const { keepSendInView } = await import("./growRoom");
+    const at = (top: number, bottom: number) => {
+      const el = document.createElement("div");
+      el.getBoundingClientRect = () => ({ top, bottom, height: bottom - top }) as DOMRect;
+      document.body.append(el);
+      return el;
+    };
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 600 });
+    const moved = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    const save = at(640, 690);
+    // Its foot is 98 px under the 592 the keyboard leaves: the page moves by exactly that.
+    keepSendInView(save, at(300, 620));
+    expect(moved).toHaveBeenLastCalledWith(0, 98);
+    // The box is already near the top: the words being written win over the Save.
+    keepSendInView(save, at(50, 620));
+    expect(moved).toHaveBeenLastCalledWith(0, 50);
+    moved.mockClear();
+    keepSendInView(save, at(-20, 620));
+    keepSendInView(at(500, 550), at(300, 480));
+    expect(moved).not.toHaveBeenCalled();
+    moved.mockRestore();
+  });
+
   it("takes at most half of the dialog it sits in", () => {
     wordsHeight = 2000;
     render(
