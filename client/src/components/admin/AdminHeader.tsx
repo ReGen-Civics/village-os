@@ -300,7 +300,6 @@ function YouMenu({
               >
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 <span className="flex-1"><Trans context="admin header, opens the village guide's helper panel">Ask your guide</Trans></span>
-                <kbd className="rounded border border-border px-1.5 text-xs text-muted-foreground">{t({ message: "Ctrl /", context: "admin header, keyboard shortcut for the helper" })}</kbd>
               </button>
             </div>
           )}

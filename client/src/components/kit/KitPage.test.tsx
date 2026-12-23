@@ -155,6 +155,16 @@ describe("KitPage", () => {
     expect(screen.getByRole("button", { name: /^Needs you/ }).textContent).toBe("Needs you");
   });
 
+  it("counts what waits in a rail that a place draws from inside its own page, as the Tower does", () => {
+    const Needs = ({ n }: { n: number }) => { useKitRailCount(n); return <p>Needs</p>; };
+    render(
+      <KitPage panel={<p>Find</p>} panelName="Find and the guide" barLabel="Find" head={<h2>The Tower</h2>} railName="Needs you" rail={<span />}>
+        <KitPage panel={null} panelName="" barLabel="" rail={<Needs n={2} />}>The desk</KitPage>
+      </KitPage>,
+    );
+    expect(screen.getByRole("button", { name: /^Needs you/ }).textContent).toBe("Needs you2");
+  });
+
   it("from 1024 runs the rail beside both the head and the reading column, and keeps one column below", () => {
     expect(css).toMatch(/\.kit-work\[data-head\] \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
     const wide = css.slice(css.indexOf("@media (min-width: 64rem) {\n  .kit-work[data-rail][data-head]"));

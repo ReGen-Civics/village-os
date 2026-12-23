@@ -381,6 +381,8 @@ function OuterKitPage({ children, head, rail: ownRail, railName, railOf, panel, 
 
   return (
     <KitPageContext.Provider value={nested}>
+    {/* Round everything, the work too: a place that draws its rail from inside its own page (the Tower) keeps its own tree. */}
+    <RailCountContext.Provider value={setRailCount}>
     <DockContext.Provider value={dockEl}>
       <div ref={setPageEl} data-kit-page="" data-folded={isFolded ? "" : undefined} data-no-panel={hasPanel ? undefined : ""} data-panel-w={sized === null ? undefined : ""} data-panel-full={full ? "" : undefined} className={`kit-page ${className}`} style={stack}>
         <div data-kit-work="" data-rail={hasRail ? "" : undefined} data-head={present(head) ? "" : undefined} data-rail-folds={folds ? "" : undefined} className="kit-work">
@@ -394,7 +396,7 @@ function OuterKitPage({ children, head, rail: ownRail, railName, railOf, panel, 
           ) : null}
           {hasRail ? (
             <aside ref={setRailEl} id={railId} data-kit-rail="" data-open={railOpen ? "" : undefined} className="kit-rail">
-              <RailCountContext.Provider value={setRailCount}>{innerRail ? null : ownRail}</RailCountContext.Provider>
+              {innerRail ? null : ownRail}
             </aside>
           ) : null}
           <div data-kit-reading="" className="kit-reading">
@@ -473,6 +475,7 @@ function OuterKitPage({ children, head, rail: ownRail, railName, railOf, panel, 
         </div>
       </div>
     </DockContext.Provider>
+    </RailCountContext.Provider>
     </KitPageContext.Provider>
   );
 }
