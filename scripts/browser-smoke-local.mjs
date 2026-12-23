@@ -142,11 +142,13 @@ async function openBox(browser, v, { old, rate = 1 }) {
     await page.route("**/assets/*.js", async (route) => {
       const r = await route.fetch();
       let body = await r.text();
-      const probe = /([\w$]+)\?\.isConnected\|\|/.exec(body)?.[1] ?? /!([\w$]+)\?\.isConnected/.exec(body)?.[1];
-      if (probe && body.includes("data-tabbar-probe")) {
-        const read = `${probe}.offsetHeight}`;
-        if (body.split(read).length !== 2) throw new Error(`the read of the probe stands ${body.split(read).length - 1} times`);
-        body = body.replace(read, `(queueMicrotask(()=>${probe}.remove()),${probe}.offsetHeight)}`);
+      if (body.includes("data-tabbar-probe")) {
+        // The one read of the probe is the first after the check that it still stands, wherever the build has put it.
+        const m = /([\w$]+)\?\.isConnected/.exec(body);
+        const read = `${m?.[1]}.offsetHeight`;
+        const at = m ? body.indexOf(read, m.index) : -1;
+        if (at < 0 || at - m.index > 700) throw new Error("the read of the probe was not found");
+        body = `${body.slice(0, at)}(queueMicrotask(()=>${m[1]}.remove()),${read})${body.slice(at + read.length)}`;
         back++;
       }
       const headers = { ...r.headers() };
@@ -331,10 +333,13 @@ async function webkitRuns(v) {
 }
 
 let code = 0;
+process.on("uncaughtException", (e) => { console.error("MEASURE failed", e); child?.kill(); process.exit(1); });
 try {
   const v = await setup();
-  await chromiumRuns(v);
-  await webkitRuns(v);
+  // One part that fails leaves the others their turn.
+  for (const [what, part] of [["chromium", chromiumRuns], ["webkit", webkitRuns]]) {
+    try { await part(v); } catch (e) { code = 1; console.error("MEASURE failed in", what, e); }
+  }
   say("done");
 } catch (e) {
   code = 1;
