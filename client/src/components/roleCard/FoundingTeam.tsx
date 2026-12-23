@@ -153,7 +153,7 @@ export default function FoundingTeam({
     <div id={`${headingId}-card`} tabIndex={-1} className="scroll-mt-24 focus:outline-none" data-founding-card-slot="">
       {current ? (
         <>
-          <FullRoleCard key={String(current.seat.id)} seat={current.seat} circleName={current.circleName} sections={current.sections} villagePay={villagePay} register="founding" lifted={lead} sharePath={current.path} settings={current.settings} />
+          <FullRoleCard key={String(current.seat.id)} seat={current.seat} circleName={current.circleName} sections={current.sections} villagePay={villagePay} register="founding" lifted={lead} sharePath={current.path} settings={current.settings} passedNoted={inlineCard} />
           {onOpenBuilt && <LeadBuilds leadName={String(current.seat.name ?? "")} roles={builds[String(current.seat.id)] ?? []} onOpen={onOpenBuilt} />}
         </>
       ) : wide && view === "formation" ? (
