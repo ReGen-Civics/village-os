@@ -344,7 +344,9 @@ async function renderStep(deps: TickDeps, ctx: JourneyContext, facts: GatheredFa
     kind: ctx.definition.emailKind,
     ...(languages ? { languages } : {}),
   });
-  return { email, attachments: content.attachments };
+  // An attachment with words of its own is written now, in the language the email was composed in.
+  const attachments = content.attachments.map((a) => (typeof a === "function" ? a(email.lang) : a));
+  return { email, attachments };
 }
 
 /**

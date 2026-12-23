@@ -212,8 +212,10 @@ function boundedWhole(v: unknown, max: number): number | null | "bad" {
 
 /** A one-off vote's close, checked against its times: in the future, and before the earliest of them. */
 function closeProblem(closesAtMs: number, options: readonly PollOption[], nowMs: number): string | null {
+  // email-words-ok: a refusal the person making the vote reads on the form, never put in an email
   if (closesAtMs <= nowMs) return "The vote has to close in the future.";
   const earliest = lockAt("once", null, options, 0);
+  // email-words-ok: a refusal the person making the vote reads on the form, never put in an email
   if (earliest !== null && closesAtMs > earliest) return "The vote has to close before the earliest time on offer.";
   return null;
 }

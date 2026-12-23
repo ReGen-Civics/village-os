@@ -38,6 +38,7 @@ import {
   type GatheringStepOverride,
 } from "../../../shared/comms/gatheringSettings";
 import type { MergeValues } from "../../../shared/comms/mergeFields";
+import type { MailLanguage } from "../../../shared/mailLanguage";
 import { lockNoticeReached, readEventComms } from "../../repos/eventComms";
 import { gatheringValues, icsGatheringOf, loadGathering } from "./gatheringVars";
 import { buildGatheringIcs, hostOf, icsAttachment } from "./ics";
@@ -71,7 +72,8 @@ export interface GatheringFactsAnswer {
 
 export interface StepContentLike {
   vars?: MergeValues;
-  attachments?: NonNullable<OutgoingEmail["attachments"]>;
+  /** A calendar file's words follow the email's one decided language, so it is handed that language when the email has been composed. */
+  attachments?: Array<NonNullable<OutgoingEmail["attachments"]>[number] | ((lang: MailLanguage) => NonNullable<OutgoingEmail["attachments"]>[number])>;
 }
 
 export interface GatheringJourneyDeps {
@@ -144,15 +146,27 @@ export function gatheringVarsBuilder(deps: GatheringJourneyDeps) {
     });
     if (ctx.step.templateKey !== "gathering.confirm" || !ctx.contact) return { vars };
     const sender = addressOfSender(deps.postOffice.sender());
-    const ics = buildGatheringIcs(icsGatheringOf(g, origin, ctx.villageZone), {
-      method: "REQUEST",
-      sequence: (await readEventComms(pool, ev.eventId)).icsSequence,
-      host: hostOf(origin),
-      organizer: sender ? { name: ctx.village.name, email: sender } : null,
-      attendee: { name: ctx.contact.name, email: ctx.contact.email },
-      now: ctx.now,
-    });
-    return { vars, attachments: [icsAttachment(ics, "REQUEST")] };
+    const sequence = (await readEventComms(pool, ev.eventId)).icsSequence;
+    const gathering = icsGatheringOf(g, origin, ctx.villageZone);
+    const contact = ctx.contact;
+    return {
+      vars,
+      attachments: [
+        (lang) =>
+          icsAttachment(
+            buildGatheringIcs(gathering, {
+              method: "REQUEST",
+              sequence,
+              host: hostOf(origin),
+              organizer: sender ? { name: ctx.village.name, email: sender } : null,
+              attendee: { name: contact.name, email: contact.email },
+              now: ctx.now,
+              lang,
+            }),
+            "REQUEST",
+          ),
+      ],
+    };
   };
 }
 

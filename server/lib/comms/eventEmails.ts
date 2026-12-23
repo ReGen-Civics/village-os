@@ -289,6 +289,7 @@ async function postLetter(run: Run, person: Person, letter: Letter): Promise<Pos
       organizer: sender ? { name: village.name, email: sender } : null,
       attendee: { name: person.name, email: person.email },
       now: run.now,
+      lang: rendered.lang,
     });
     attachments = [icsAttachment(ics, letter.ics.method)];
   }
