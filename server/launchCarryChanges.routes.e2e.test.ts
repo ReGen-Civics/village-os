@@ -70,6 +70,8 @@ let anaId = "";
 /** An ordinary member. */
 let tamToken = "";
 let launchBallot = "";
+/** The day the next season on this suite's calendar ends, and so the day a steward's term would. */
+let nextSeasonEnds = "";
 
 interface Answer { status: number; json: any }
 
@@ -97,6 +99,39 @@ async function register(name: string, slug: string): Promise<{ token: string; id
   });
   expect(r.status, `${name} must register`).toBe(200);
   return { token: String(r.json?.token ?? ""), id: String(r.json?.user?.id ?? "") };
+}
+
+/** A civil date some days from another, in plain calendar arithmetic. */
+const addDays = (day: string, n: number): string => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * This suite's own calendar, written around the server's today: one season running, the next still to come. On the
+ * calendar a village ships with, a season begins on a fixed date, and on that one day a launch rightly turns nothing
+ * (`began_that_day`, server/lib/launchSeasonTurn.ts), so this suite went red every season change (21 December 2026).
+ * What the list says on such a day is held in server/lib/launchCarryChanges.test.ts.
+ */
+async function writeTheCalendar(): Promise<void> {
+  const today = String((await call("GET", "/api/season", { token: null })).json?.today ?? "");
+  expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  const now = (await call("GET", "/api/admin/seasons")).json;
+  const nextBegins = addDays(today, 40);
+  nextSeasonEnds = addDays(today, 130);
+  const saved = await call("PUT", "/api/admin/seasons", {
+    body: {
+      seasons: [
+        { id: "foundations", name: "Season of Foundations", theme: "Lay the ground", focus: "", startsOn: addDays(today, -60), endsOn: nextBegins },
+        { id: "rooting", name: "Season of Rooting", theme: "Take root", focus: "", startsOn: nextBegins, endsOn: nextSeasonEnds },
+      ],
+      cadence: String(now?.cadence ?? ""),
+      timezone: String(now?.timezone ?? ""),
+    },
+  });
+  expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+  expect(saved.json?.current?.id).toBe("foundations");
 }
 
 const vote = (ballotId: string, token: string, body: Record<string, unknown>) =>
@@ -169,6 +204,7 @@ beforeAll(async () => {
   expect(founderToken, "founder must hold a session").toBeTruthy();
 
   await clearTheJourney(call, { name: "Wealden" });
+  await writeTheCalendar();
 
   const wren = await register("Wren Ashby", "wren");
   wrenToken = wren.token; wrenId = wren.id;
@@ -246,8 +282,10 @@ describe.skipIf(!DB_CONFIGURED)("before the vote is opened", () => {
     expect(change(out, "issuance")).toMatchObject({ standing: "flips", today: "Nothing can be issued to anybody." });
     expect(change(out, "stewards").today).toBe("Nobody holds the steward role.");
     // The season this village's own calendar would begin, and the term a steward would get on it.
-    expect(change(out, "season").standing).toBe("flips");
-    expect(change(out, "stewards").after).toMatch(/until \d{4}-\d{2}-\d{2}\. The founder who opens the vote picks the names from the launch roll\.$/);
+    expect(change(out, "season")).toMatchObject({ standing: "flips", today: "Season of Foundations is running." });
+    expect(change(out, "season").after).toMatch(/^Season of Rooting begins that day, taking over from Season of Foundations\./);
+    expect(nextSeasonEnds).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(change(out, "stewards").after).toContain(`until ${nextSeasonEnds}. The founder who opens the vote picks the names from the launch roll.`);
   });
 
   it("NAMES EVERY ADMIN WHO WOULD LOSE A DOOR: nobody holds the power yet, so all four", async () => {
