@@ -10,9 +10,43 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { assertLocalBase, assertScratchDb, isLoopbackUrl } from "./guard.mjs";
+import { Walk } from "./page.mjs";
 import { decodePng, diffImages, encodePng } from "./png.mjs";
 import { buildSummary, compareShots, summaryMarkdown } from "./report.mjs";
 import { TAP_EXEMPT, tapLine } from "./tapTargets.mjs";
+
+test("a walk that stands still fails by the name of what it was doing, and the night goes on", async () => {
+  const walk = () => new Walk({ persona: "member", vp: "phone" });
+  const never = () => new Promise(() => {});
+  // In an act, and in a look, which no act's own time limit covers.
+  for (const [doing, run] of [
+    ["open the door", async (w) => w.step("open the door", never)],
+    ['look at the page "season"', async (w) => { w.page = { waitForLoadState: never }; await w.look("season"); }],
+  ]) {
+    const w = walk();
+    const started = Date.now();
+    assert.equal(await w.walk(run, {}, 40), false, doing);
+    assert.ok(Date.now() - started < 2000);
+    const failed = w.steps.filter((s) => !s.ok);
+    assert.deepEqual(failed.map((s) => s.name), [doing]);
+    assert.match(failed[0].error, /stood still/);
+    // Whatever comes after it is not reached.
+    assert.equal(await w.step("the next act", () => 1), undefined);
+    const done = await w.finish();
+    const s = buildSummary({ walks: [{ ...done, steps: done.steps }], emails: [], aiCalls: [], visual: { changed: [], added: [], removed: [], compared: 0 }, meta: { startedAt: "t", seconds: 1 } });
+    assert.equal(s.ok, false);
+    assert.match(summaryMarkdown(s), new RegExp(`member at 390: ${doing}: stood still`));
+  }
+});
+
+test("a walk that ends, or breaks, in time is told as it always was", async () => {
+  const fine = new Walk({ persona: "member", vp: "phone" });
+  assert.equal(await fine.walk(async (w) => w.step("an act", () => 1), {}, 5000), true);
+  assert.deepEqual(fine.steps.map((s) => [s.name, s.ok]), [["an act", true]]);
+  const broken = new Walk({ persona: "member", vp: "phone" });
+  assert.equal(await broken.walk(() => { throw new Error("no such page"); }, {}, 5000), true);
+  assert.deepEqual(broken.steps, [{ name: "walk", ok: false, error: "no such page" }]);
+});
 
 test("only a loopback base URL is accepted", () => {
   for (const ok of ["http://localhost:5871", "http://127.0.0.1:5871/x", "http://[::1]:5871"]) assert.equal(isLoopbackUrl(ok), true, ok);

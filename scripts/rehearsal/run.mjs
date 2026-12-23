@@ -153,7 +153,7 @@ async function main() {
     log(`the portal entrance is ${entrance ? "on" : "off"}`);
 
     const { chromium, axeSource } = await loadBrowserDeps();
-    const browser = await chromium.launch();
+    let browser = await chromium.launch();
     await checkTheRuler(browser, VIEWPORTS.phone.options);
     const only = opt("only") ? opt("only").split(",") : null;
     const widths = opt("width") ? [WIDTHS[opt("width")]] : ["phone", "desktop"];
@@ -166,8 +166,14 @@ async function main() {
         ip++;
         const w = new Walk({ browser, axeSource, persona: p.id, vp, shotsDir, base: BASE, locale: p.locale, token: p.member ? p.member(seed, vp) : null, ip: `10.77.${ip}.1` });
         log(`walk ${p.id} at ${vp}`);
-        await p.run(w, ctx).catch((e) => w.steps.push({ name: "walk", ok: false, error: String(e?.message ?? e).slice(0, 300) }));
+        const ended = await w.walk(p.run, ctx);
         const done = await w.finish();
+        if (!ended) {
+          log(`  stood still at: ${w.doing}`);
+          // The next person gets a browser of their own.
+          void browser.close().catch(() => {});
+          browser = await chromium.launch();
+        }
         const passed = done.steps.filter((s) => s.ok).length;
         log(`  ${passed}/${done.steps.length} acts`);
         walks.push(done);
