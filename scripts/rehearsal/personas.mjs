@@ -35,6 +35,7 @@
  * and the fix is to update the act in the same pull request as the page.
  */
 import { settle } from "./page.mjs";
+import { pictures } from "./pictures.mjs";
 import { PEOPLE } from "./seed.mjs";
 
 const emailFor = (who, vp) => `${who}.${vp}@example.test`;
@@ -685,6 +686,7 @@ export async function holder(w, ctx) {
       return top !== undefined && top > -10 && top < window.innerHeight / 2;
     }, null, { timeout: 12_000 });
   });
+  ctx.carry[`holder-${w.vp}`] = { token: await page.evaluate(() => localStorage.getItem("village-auth-token")) };
   await w.look("aligned", { meets: page.locator('[data-first-fourteen] button[data-day="1"]') });
   await w.step("align with the terms", async () => {
     // Her role's terms wait on her in the quest log on Today, by name, and the log never says nothing waits.
@@ -972,6 +974,7 @@ export const PERSONAS = [
   { id: "member", run: member, locale: "en-GB", member: (seed, vp) => (vp === "phone" ? seed.memberPhone : seed.memberDesktop) },
   { id: "steward", run: steward, locale: "en-GB", member: (seed) => seed.founder },
   { id: "holder", run: holder, locale: "en-GB", member: null },
+  { id: "pictures", run: pictures, locale: "en-GB", member: null },
   { id: "reviewer", run: reviewer, locale: "en-GB", member: (seed) => seed.founder },
 ];
 
