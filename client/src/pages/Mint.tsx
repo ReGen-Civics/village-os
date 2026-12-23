@@ -284,7 +284,7 @@ export default function Mint() {
           <div className={card}>
             <h1 className="text-2xl font-display font-bold text-teal-deep"><Trans context="Mint, h1">The Mint</Trans></h1>
             <p className="mt-3 text-gray-700">
-              <Trans context="Mint, p">Sign in with your admin account to open the Mint.
+              <Trans context="Mint, p">Sign in with your own account to open the Mint.
             </Trans></p>
             <Link
               href="/admin"

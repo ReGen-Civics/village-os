@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AdminHeader from "./AdminHeader";
 import { readAdminLook } from "./adminLook";
@@ -78,6 +78,20 @@ describe("admin header", () => {
     expect(screen.queryByRole("switch", { name: "Edit words" })).toBeNull();
     const menu = await openYou();
     expect(within(menu).getByRole("switch", { name: "Edit words" })).toBeTruthy();
+  });
+
+  it("on a phone names the building alone while the room's own button is lit under it, and still says the room aloud", () => {
+    render(<AdminHeader villageName="North Wind" siteUrl="" tab="home" userName="Rye" onSignOut={vi.fn()} title={{ place: "The Library", name: "The village's words", help: "", lit: true }} phone={{ back: null }} />);
+    const name = screen.getByRole("heading", { level: 1, name: "The Library: The village's words" });
+    expect(name.querySelector(".sr-only")!.textContent).toBe(": The village's words");
+    // The building's name is all a person sees, in the full size, with nothing over it.
+    expect(name.className.split(/\s+/)).toContain("text-lg");
+    expect(name.previousElementSibling).toBeNull();
+    // On a computer there is room for both, and both are drawn.
+    cleanup();
+    render(<AdminHeader villageName="North Wind" siteUrl="" tab="home" userName="Rye" onSignOut={vi.fn()} title={{ place: "The Library", name: "The village's words", help: "", lit: true }} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("The Library: The village's words");
+    expect(screen.getByRole("heading", { level: 1 }).querySelector(".sr-only")).toBeNull();
   });
 
   it("on a phone draws a long room's name whole, in the smaller size, and never the village's in its place", () => {

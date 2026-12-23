@@ -12,3 +12,13 @@ msgstr "Le necesita"
 msgctxt "admin garden, a phone: the button that opens the Nest's filters"
 msgid "Filters"
 msgstr "Filtros"
+
+# needs-native-review: whose account signs in, 23 Dec 2026
+msgctxt "AdminGate, p"
+msgid "Sign in with your own account."
+msgstr "Inicie sesión con su propia cuenta."
+
+# needs-native-review: whose account signs in, 23 Dec 2026
+msgctxt "Mint, p"
+msgid "Sign in with your own account to open the Mint."
+msgstr "Inicie sesión con su propia cuenta para abrir la Casa de Emisión."

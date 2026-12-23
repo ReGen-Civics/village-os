@@ -42,6 +42,8 @@ export interface AdminTitle {
   place?: string;
   /** The page of the tab table the room is, when it is one, so its own filters can be offered. */
   tab?: string;
+  /** The room has a button of its own in the place's line, lit while it is open: a phone's header then names the place alone. */
+  lit?: boolean;
 }
 
 /** The door to the open page's own filters. */
@@ -121,15 +123,22 @@ export default function AdminHeader({
   const helpId = useId();
 
   if (phone) {
-    // A long name takes the smaller size and two lines, so it is whole: never cut, and never a third line.
-    const long = page.name.length > 18;
+    // THE BUILDING'S NAME, WHOLE (the coordinator, 23 Dec 2026): the room is named by the lit button right under this row,
+    // so the two together were cut for nothing. A page with no button there (one proposal, one draft) is named here, under
+    // the building it is in; a long name takes the smaller size and two lines, never cut and never a third.
+    const alone = !!page.place && page.lit === true;
+    const shown = alone ? page.place! : page.name;
+    const long = shown.length > 18;
     return (
       <header id={ADMIN_HEADER_ID} data-header-phone="" className="sticky top-0 z-30 border-b border-border bg-card text-card-foreground">
         <div className="flex items-center gap-2 px-3 py-1.5">
           {phone.back}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs leading-tight text-muted-foreground">{page.place ?? eyebrow}</p>
-            <h1 aria-describedby={page.help ? helpId : undefined} className={`line-clamp-2 break-words font-display font-semibold leading-tight text-foreground ${long ? "text-sm" : "text-lg"}`}>{page.name}</h1>
+            {alone ? null : <p className="truncate text-xs leading-tight text-muted-foreground">{page.place ?? eyebrow}</p>}
+            <h1 aria-describedby={page.help ? helpId : undefined} className={`line-clamp-2 break-words font-display font-semibold leading-tight text-foreground ${long ? "text-sm" : "text-lg"}`}>
+              {shown}
+              {alone ? <span className="sr-only">: {page.name}</span> : null}
+            </h1>
             {page.help ? <p id={helpId} className="sr-only">{page.help}</p> : null}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">

@@ -148,7 +148,7 @@ export default function AdminGate({ onAuth }: { onAuth: (token: string) => void 
           {villageName ? t({ message: `${villageName} Admin`, context: "admin sign-in card, heading with the village's name" }) : t({ message: "Admin", context: "admin sign-in card, heading before the village's name is known" })}
         </h1>
         <p className="text-sm text-muted-foreground text-center mb-8">
-          <Trans context="AdminGate, p">Sign in with your admin account
+          <Trans context="AdminGate, p">Sign in with your own account.
         </Trans></p>
         <form onSubmit={submit} className="space-y-4">
           {/*

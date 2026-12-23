@@ -111,7 +111,7 @@ export const ROAD_TO_LAUNCH_PATHS = [];
  */
 export const ADMIN_PATH_RULINGS = [
   { path: "/admin", opens: "admins", file: "client/src/pages/Admin.tsx", proof: "return <AdminGate onAuth={setPassword} />;" },
-  { path: "/admin/mint", opens: "admins", file: "client/src/pages/Mint.tsx", proof: "Sign in with your admin account to open the Mint." },
+  { path: "/admin/mint", opens: "admins", file: "client/src/pages/Mint.tsx", proof: "Sign in with your own account to open the Mint." },
   { path: "/admin/proposals", opens: "members", file: "client/src/pages/ProposedChanges.tsx", proof: "This page is for admins and for the people who hold the powers these changes need." },
   { path: "/admin/review", opens: "members", file: "client/src/pages/AdminReview.tsx", proof: "nothing: a steward who is not an admin opens it." },
   { path: "/admin/role-progress", opens: "members", file: "client/src/App.tsx", proof: "The /admin/ path gates nothing: a circle's lead opens it too." },

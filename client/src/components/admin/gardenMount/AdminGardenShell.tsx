@@ -62,6 +62,7 @@ export interface RoomTitle {
   help: string;
   place?: string;
   tab?: string;
+  lit?: boolean;
 }
 
 export interface AdminGardenShellProps {
@@ -410,9 +411,9 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
   const room = ground && !openView && tab !== null ? about?.(tab) : undefined;
   const placeTitle: RoomTitle | null = ground
     ? openView
-      ? { place: placeName, name: viewLabel, help: placeLine }
+      ? { place: placeName, name: viewLabel, help: placeLine, lit: !beside && views.some((v) => v.key === openView.view) }
       : tab !== null
-        ? { place: placeName, name: rows.find((r) => r.key === tab)?.label ?? room?.name ?? placeName, help: room?.help ?? placeLine, tab }
+        ? { place: placeName, name: rows.find((r) => r.key === tab)?.label ?? room?.name ?? placeName, help: room?.help ?? placeLine, tab, lit: rows.some((r) => r.key === tab) }
         : { name: placeName, help: placeLine }
     : ground === null && lens === "desk"
       // The Desk lens names itself, never "The grounds".
