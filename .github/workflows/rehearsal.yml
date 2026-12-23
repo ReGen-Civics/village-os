@@ -15,9 +15,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arm: chrome-1, fix: 0, watch: os }
-          - { arm: chrome-2, fix: 0, watch: os }
-          - { arm: chrome-3, fix: 0, watch: os }
+          - { arm: person-1, fix: 0, watch: os }
+          - { arm: person-2, fix: 0, watch: os }
+          - { arm: person-3, fix: 0, watch: os }
+          - { arm: person-4, fix: 0, watch: os }
+          - { arm: person-5, fix: 0, watch: os }
     services:
       mysql:
         image: mirror.gcr.io/library/mysql:9.7.2
