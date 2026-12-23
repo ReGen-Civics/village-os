@@ -15,3 +15,12 @@ ed('client/src/components/roleProposal/useAutosave.ts',[('    while (inflight.cu
     }
     if (spins > 1) console.info(`AUTOSAVE-SPINS ${spins}`);
 '''),('export type Group = ','console.info("AUTOSAVE-SPINS the counter is in this build");\nexport type Group = ')])
+
+import os
+arm=os.environ.get('ARM','')
+if 'noswitch' in arm:
+    ed('scripts/rehearsal/page.mjs',[('    if (full && this.vp === "phone") await this.touchAgain();\n','')])
+    print('PROOF this arm never switches touch off and on')
+if 'chrome' in arm:
+    ed('scripts/rehearsal/run.mjs',[('    let browser = await chromium.launch();\n','    let browser = await chromium.launch({ channel: "chromium" });\n    log(`PROOF the browser is ${browser.version()}, full Chrome`);\n')])
+    print('PROOF this arm walks in full Chrome')

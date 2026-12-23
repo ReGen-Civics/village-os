@@ -15,14 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arm: main-os, fix: 0, watch: os }
-          - { arm: main-dbg-1, fix: 0, watch: dbg }
-          - { arm: main-dbg-2, fix: 0, watch: dbg }
-          - { arm: main-trace, fix: 0, watch: trace }
-          - { arm: with2552-os, fix: 1, watch: os }
-          - { arm: with2552-dbg-1, fix: 1, watch: dbg }
-          - { arm: with2552-dbg-2, fix: 1, watch: dbg }
-          - { arm: with2552-trace, fix: 1, watch: trace }
+          - { arm: chrome-1, fix: 0, watch: os }
+          - { arm: chrome-2, fix: 0, watch: os }
+          - { arm: chrome-3, fix: 0, watch: os }
     services:
       mysql:
         image: mirror.gcr.io/library/mysql:9.7.2
@@ -40,6 +35,7 @@ jobs:
       REHEARSAL_DEPS: ${{ github.workspace }}/../rehearsal-deps
       FIX: ${{ matrix.fix }}
       WATCH: ${{ matrix.watch }}
+      ARM: ${{ matrix.arm }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
