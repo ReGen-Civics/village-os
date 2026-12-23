@@ -345,7 +345,8 @@ describe("the walkthrough", () => {
     const heading = (part: string) => document.querySelector(`${part} > summary`) as HTMLElement;
     expect(heading("[data-walk-references]").textContent).toBe(`${ONBOARDING_WORDS.referencesHeading} · 1 of 2 followed up`);
     expect(heading("[data-walk-gathered]").textContent).toBe(`${ONBOARDING_WORDS.gatheredHeading} · 2 notes`);
-    for (const part of ["[data-walk-references]", "[data-walk-gathered]", "[data-walk-reference-fold]"]) expect(heading(part).querySelector("svg"), part).not.toBeNull();
+    // Laid out as a row, a summary loses the browser's triangle, and reads as a heading over nothing.
+    for (const part of ["[data-walk-references]", "[data-walk-gathered]", "[data-walk-reference-fold]"]) expect(heading(part).className, part).not.toMatch(/(^| )(flex|grid|block|inline|list-none)( |$)/);
   });
 
   it("gathers the notes and the scorecards, as written, for the final call", async () => {
