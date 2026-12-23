@@ -249,6 +249,7 @@
      village re-tints the dashboard the way it re-tints the rest of the sheet.
 
        dash-gold      the earned gold: buttons, the XP ring, the stage pill
+       dash-token     the contribution token beside cash: dash-gold by night, the day's own gold by day
        dash-gold-lit  gold text and the bright end of a bar
        dash-cash      cash owed, a real-money green
        dash-voice     Voice
@@ -259,6 +260,7 @@
        dash-next      the next-step card
        dash-track     an empty bar */
   --color-dash-gold: var(--sheet-dash-gold, #d9b45a);
+  --color-dash-token: var(--sheet-dash-token, var(--sheet-dash-gold, #d9b45a));
   --color-dash-gold-lit: var(--sheet-dash-gold-lit, #f3d891);
   --color-dash-gold-edge: var(--sheet-dash-gold-edge, #8a7334);
   --color-dash-gold-ink: var(--sheet-dash-gold-ink, #1a1408);
@@ -2178,6 +2180,7 @@ html:has(#sera-changes [data-sera-strip-on]) {
 :root[data-mode="dark"] :is([role="dialog"], [role="alertdialog"], [data-dialogue]):not([data-scene], [data-scene] *) {
   /* (The second selector: a dialog is sand in dark mode, so it draws the day's dashboard too.) */
   --sheet-dash-gold: var(--day-accent, var(--pal-day-accent));
+  --sheet-dash-token: var(--day-rule, var(--pal-day-rule));
   --sheet-dash-gold-lit: var(--day-accent, var(--pal-day-accent));
   --sheet-dash-gold-edge: var(--day-rule-soft, var(--pal-day-rule-soft));
   --sheet-dash-gold-ink: var(--day-ground, var(--pal-day-ground));

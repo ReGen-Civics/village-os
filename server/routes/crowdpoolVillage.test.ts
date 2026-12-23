@@ -27,7 +27,7 @@ import { apiBehindEntrance, pageBehindEntrance } from "../../shared/entrance";
 import { acceptAll, carryRateKey, checkOffer, partValue, personKeyOf, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { ackVersionOf, addAgreementVersion, addInterest, campaignById, insertCampaign, readTestMark, recordAcknowledgement, recordApprovals, removeTestCampaign, replaceLotTable, setTestMark, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
-import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
+import { OFFER_WORDS_MAX, PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
 import { agreePartValue, commitmentStillLive, insertOffer, offerById, offersOfCampaign, offerValueVersion, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
 import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
@@ -1482,6 +1482,45 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     // The contract counts it because two different people keyed it (hasSecondKey), never one steward twice.
     const c = (await campaignById(pool, ids.seats))!;
     expect(partValue(r9, c.settings, c.table).valueMinor).toBe(20_000_00);
+  });
+
+  it("R55: a role with no listed pay is sent at its person's figure, and one steward agrees it at or under that figure", async () => {
+    const figure = (minor: unknown) => bodyOf([roleIn({ roleId: "role-b", statedValueMinor: minor })]);
+    // With no figure the offer never reaches its place, as before; a figure that is no whole amount is refused by its field.
+    const none = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: bodyOf([roleIn({ roleId: "role-b" })]) });
+    const short = await call("POST", `/api/crowdpool/offers/${none.body.offer.id}/submit`, { user: "u-wren" });
+    expect([short.status, short.body.codes]).toEqual([422, ["VALUE_BELOW_MINIMUM"]]);
+    for (const bad of [-1, 1.5, "60000"]) expect((await call("PUT", `/api/crowdpool/offers/${none.body.offer.id}`, { user: "u-wren", body: figure(bad) })).body).toEqual({ error: "BAD_BODY", field: "parts.r1.statedValueMinor" });
+    expect((await call("PUT", `/api/crowdpool/offers/${none.body.offer.id}`, { user: "u-wren", body: figure(60_000_00) })).status).toBe(200);
+    expect((await call("POST", `/api/crowdpool/offers/${none.body.offer.id}/submit`, { user: "u-wren" })).status).toBe(200);
+    const id = none.body.offer.id as string;
+    const part = async () => (await offerById(pool, id))!.offer.parts[0]!;
+    expect(await part()).toMatchObject({ kind: "role", roleId: "role-b", band: null, statedValueMinor: 60_000_00 });
+    // K19: it counts for the village only once a steward agrees it, one key, never up (K18).
+    expect((await steward("shortlisted", id)).body).toMatchObject({ error: "VALUE_NOT_AGREED", parts: ["r1"] });
+    const agree = (valueMinor: number) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/r1/agree`, { user: "u-steward", body: { valueMinor } });
+    expect((await agree(60_000_01)).body).toMatchObject({ error: "VALUE_ABOVE_STATED", ceilingMinor: 60_000_00 });
+    expect((await agree(55_000_00)).status).toBe(200);
+    expect(await part()).toMatchObject({ agreedValueMinor: 55_000_00, agreedBy: "u-steward", statedValueMinor: 60_000_00 });
+    expect((await steward("shortlisted", id)).status).toBe(200);
+  });
+
+  it("R55: a figure sent for a role its card prices changes nothing: the card's pay counts", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn({ statedValueMinor: 400_000_00 })]));
+    const rec = (await offerById(pool, id))!;
+    const c = (await campaignById(pool, ids.seats))!;
+    expect(partValue(rec.offer.parts[0]!, c.settings, c.table)).toEqual({ valueMinor: 90_000_00, agreed: true });
+  });
+
+  it("L3: what a person writes about a part is kept whole up to the field's own limit (0473)", async () => {
+    const words = "permaculture design, water harvesting and soil restoration for dry tropical forest";
+    expect(words.length).toBeGreaterThan(40);
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(1_000_00, { kind: "knowledge", unit: words }), goodsIn(1_000_00, { id: "g2", unit: "w".repeat(OFFER_WORDS_MAX) })]));
+    expect((await offerById(pool, id))!.offer.parts.slice(1).map((p) => (p as { unit?: string }).unit)).toEqual([words, "w".repeat(OFFER_WORDS_MAX)]);
+    // Longer is refused by its field, never cut: what was kept before stands.
+    const long = await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn(), goodsIn(1_000_00, { unit: "w".repeat(OFFER_WORDS_MAX + 1) })]) });
+    expect([long.status, long.body]).toEqual([400, { error: "BAD_BODY", field: "parts.g1.unit" }]);
+    expect((await offerById(pool, id))!.offer.parts).toHaveLength(3);
   });
 
   it("accept all gives lots first come, first served: the earliest to commit gets the lot both ranked first", async () => {

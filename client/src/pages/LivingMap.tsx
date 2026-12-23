@@ -716,7 +716,7 @@ export default function LivingMap() {
         onClose={() => setSettingsOpen(false)}
         onOpenFullPage={() => {
           setSettingsOpen(false);
-          navigate("/admin?tab=setup");
+          navigate("/admin?tab=setup&setting=look");
         }}
       />
 

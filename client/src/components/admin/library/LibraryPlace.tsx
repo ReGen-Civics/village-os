@@ -3,6 +3,7 @@
  *
  *   words   The village's words: what Find words found (typed in the rail), each result opening as its card in place,
  *           then the six shelves, each a door to the room that saves those things today.
+ *   look    Look and names: the look, the menu, the notices, the sounds, the characters, one panel at a time (LookPlace.tsx).
  *   word    One piece of words by its address (`&page=home&section=hero&field=headline`, `&list=<key>&row=<n>` for a
  *           list cell): the same card, for a link from anywhere.
  *
@@ -21,6 +22,8 @@ import { buildPageIndex, entryId, ownCount, storedPage, type WordEntry } from ".
 import { findWords, onlyPhrase } from "./wordMatch";
 import WordCard from "./WordCard";
 import { LibraryFrame } from "./frame";
+import { LookPlace } from "./LookPlace";
+import { LOOK_GROUPS, lookPart, type LookPart } from "./place";
 
 export interface LibraryPlaceProps {
   view: string;
@@ -43,24 +46,30 @@ export const shelfAnchor = (key: ShelfKey) => `library-shelf-${key}`;
 
 /** Which rooms each shelf opens: today's tabs, unchanged in what they save. */
 export const SHELF_ROOMS: Record<ShelfKey, readonly string[]> = {
-  words: ["pages", "setup", "paths-stages", "team", "faqs", "work-with-us", "investor-summary", "menu-use"],
+  words: ["pages", "paths-stages", "team", "faqs", "work-with-us", "investor-summary", "menu-use"],
   languages: [],
   documents: ["covenant", "confidentiality", "legal", "money", "training-modules"],
-  pictures: ["setup"],
+  pictures: [],
   brief: ["brain"],
   files: ["investor-vault", "uploaded-files"],
 };
+
+/** Which parts of Look and names each shelf opens, straight onto the panel. */
+export const SHELF_PARTS: Partial<Record<ShelfKey, readonly LookPart[]>> = { words: LOOK_GROUPS.names, pictures: LOOK_GROUPS.look };
 
 export default function LibraryPlace({ view, params, token, onOpenTab, onOpenView }: LibraryPlaceProps) {
   const words = useLibraryWords();
   const reads = useLibraryReads(token);
   const vars = usePageVars() ?? {};
+  const openPart = (part: LookPart) => onOpenView("look", { part });
   return (
     <LibraryFrame>
-      {view === "word" ? (
+      {view === "look" ? (
+        <LookPlace part={lookPart(params.part)} token={token} words={words} onOpenTab={onOpenTab} onOpenPart={openPart} />
+      ) : view === "word" ? (
         <OneWord params={params} reads={reads} vars={vars} token={token} words={words} onOpenView={onOpenView} />
       ) : (
-        <Words params={params} reads={reads} vars={vars} token={token} words={words} onOpenTab={onOpenTab} />
+        <Words params={params} reads={reads} vars={vars} token={token} words={words} onOpenTab={onOpenTab} onOpenPart={openPart} />
       )}
     </LibraryFrame>
   );
@@ -98,7 +107,7 @@ function firstLine(text: string, vars: PageVars): string {
   return filled.length > 140 ? `${filled.slice(0, 139)}…` : filled;
 }
 
-function Words({ params, reads, vars, token, words, onOpenTab }: { params: Readonly<Record<string, string>>; reads: LibraryReads; vars: PageVars; token: string; words: LibraryWords; onOpenTab: (tab: string) => void }) {
+function Words({ params, reads, vars, token, words, onOpenTab, onOpenPart }: { params: Readonly<Record<string, string>>; reads: LibraryReads; vars: PageVars; token: string; words: LibraryWords; onOpenTab: (tab: string) => void; onOpenPart: (part: LookPart) => void }) {
   // An address that carries a line (`&q=`) arrives with it typed.
   useEffect(() => {
     if (params.q) setFindLine(params.q);
@@ -168,12 +177,12 @@ function Words({ params, reads, vars, token, words, onOpenTab }: { params: Reado
         </section>
       ) : null}
 
-      <Shelves words={words} index={index} ready={!!body} onOpenTab={onOpenTab} />
+      <Shelves words={words} index={index} ready={!!body} onOpenTab={onOpenTab} onOpenPart={onOpenPart} />
     </div>
   );
 }
 
-function Doors({ rooms, words, onOpenTab }: { rooms: readonly string[]; words: LibraryWords; onOpenTab: (tab: string) => void }) {
+function Doors({ rooms, parts, words, onOpenTab, onOpenPart }: { rooms: readonly string[]; parts: readonly LookPart[]; words: LibraryWords; onOpenTab: (tab: string) => void; onOpenPart: (part: LookPart) => void }) {
   return (
     <div className="library-doors">
       {rooms.map((tab) => (
@@ -181,11 +190,16 @@ function Doors({ rooms, words, onOpenTab }: { rooms: readonly string[]; words: L
           {words.rooms[tab] ?? tab}
         </button>
       ))}
+      {parts.map((part) => (
+        <button key={part} type="button" className={BTN_SECONDARY} data-library-door={`look.${part}`} onClick={() => onOpenPart(part)}>
+          {words.look.parts[part].name}
+        </button>
+      ))}
     </div>
   );
 }
 
-function Shelves({ words, index, ready, onOpenTab }: { words: LibraryWords; index: readonly WordEntry[]; ready: boolean; onOpenTab: (tab: string) => void }) {
+function Shelves({ words, index, ready, onOpenTab, onOpenPart }: { words: LibraryWords; index: readonly WordEntry[]; ready: boolean; onOpenTab: (tab: string) => void; onOpenPart: (part: LookPart) => void }) {
   const s = words.shelves;
   const card = (key: ShelfKey, name: string, line: string, extra: ReactNode = null) => (
     <section key={key} id={shelfAnchor(key)} className={`${CARD} library-shelf`} aria-labelledby={`${shelfAnchor(key)}-h`} data-library-shelf={key}>
@@ -194,7 +208,7 @@ function Shelves({ words, index, ready, onOpenTab }: { words: LibraryWords; inde
       </h3>
       <p className={NOTE}>{line}</p>
       {extra}
-      {SHELF_ROOMS[key].length ? <Doors rooms={SHELF_ROOMS[key]} words={words} onOpenTab={onOpenTab} /> : null}
+      {SHELF_ROOMS[key].length || SHELF_PARTS[key] ? <Doors rooms={SHELF_ROOMS[key]} parts={SHELF_PARTS[key] ?? []} words={words} onOpenTab={onOpenTab} onOpenPart={onOpenPart} /> : null}
     </section>
   );
   return (

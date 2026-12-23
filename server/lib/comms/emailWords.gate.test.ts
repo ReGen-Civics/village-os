@@ -48,12 +48,12 @@ describe("the email-words gate holds the tree to the pending list", () => {
     expect(totals[TEMPLATE_PSEUDO_FILE]).toBe(Object.keys(registryEntries()[TEMPLATE_PSEUDO_FILE]).length);
     // 51 default templates (46 and the 5 generic path steps) less those with platform Spanish.
     expect(totals[TEMPLATE_PSEUDO_FILE]).toBe(51 - Object.keys(ES_TEMPLATES).length);
-    expect(totals[TEMPLATE_PSEUDO_FILE]).toBeGreaterThanOrEqual(10);
+    expect(totals[TEMPLATE_PSEUDO_FILE]).toBe(1); // letter.layout: three fields and no words of the platform's
     // The twelve reason lines have Spanish in the frame table since PR 2, so none is pending.
     expect(totals[WHY_PSEUDO_FILE] ?? 0).toBe(0);
     expect(registryEntries()[WHY_PSEUDO_FILE]).toEqual([]);
     for (const family of Object.keys(scope.recipient)) expect(totals[family], `the family "${family}" reads something`).toBeGreaterThan(0);
-    expect(baseline.total).toBeGreaterThanOrEqual(200);
+    expect(baseline.total).toBeGreaterThanOrEqual(150);
     expect(baseline.total).toBe(Object.values(totals).reduce((a, b) => a + b, 0));
     // The producers it can tell apart: files that reach the post office or build an email.
     const producers = sourceFilesOf(ROOT).filter((f) => producerSignal(fs.readFileSync(path.join(ROOT, f), "utf8")) !== null);
@@ -185,12 +185,12 @@ describe("controls: the gate fails by name", () => {
     expect(grown).toHaveLength(1);
     expect(grown[0]).toContain(`${TEMPLATE_PSEUDO_FILE}: "gathering.brand_new"`);
     // Spanish lands for a template that has none yet: the registry no longer lists it, so the list must be lowered by the same pull request.
-    expect(now[TEMPLATE_PSEUDO_FILE]).toContain("investor.packet");
-    const translated = registryEntries({ ...ES_TEMPLATES, "investor.packet": { subject: "s", preheader: null, bodyMd: "b" } });
-    expect(translated[TEMPLATE_PSEUDO_FILE]).not.toContain("investor.packet");
+    expect(now[TEMPLATE_PSEUDO_FILE]).toContain("letter.layout");
+    const translated = registryEntries({ ...ES_TEMPLATES, "letter.layout": { subject: "s", preheader: null, bodyMd: "b" } });
+    expect(translated[TEMPLATE_PSEUDO_FILE]).not.toContain("letter.layout");
     const stale = gateProblems(tree({ "server/lib/send.ts": SEND }, {}, translated), listed);
     expect(stale).toHaveLength(1);
-    expect(stale[0]).toContain("investor.packet");
+    expect(stale[0]).toContain("letter.layout");
     expect(stale[0]).toContain("only shrinks");
   });
 

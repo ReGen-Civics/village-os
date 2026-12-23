@@ -66,6 +66,17 @@ describe("the schedule, part by part (pure)", () => {
     expect(deliverySchedule("of-1", [agreed], SETTINGS, TABLE, ON).rows.map((r) => [r.dueOn, r.valueMinor])).toEqual([["2029-01-31", 70_000]]);
   });
 
+  it("R55: a role at the person's own figure waits for a steward; once agreed, the agreed value falls due month by month", () => {
+    const part = role({ band: null, statedValueMinor: 100_000 });
+    expect(deliverySchedule("of-1", [part], SETTINGS, TABLE, ON)).toEqual({ rows: [], unscheduled: [{ partId: "p-role", reason: "AWAITING_VALUATION" }] });
+    const { rows, unscheduled } = deliverySchedule("of-1", [{ ...part, agreedValueMinor: 90_001, agreedBy: "st-1" } as OfferPart], SETTINGS, TABLE, ON);
+    expect(unscheduled).toEqual([]);
+    expect(rows).toHaveLength(24);
+    expect(sum(rows)).toBe(90_001);
+    expect(rows[0]).toMatchObject({ dueOn: "2027-02-28", valueMinor: 3_750 });
+    expect(rows.at(-1)).toMatchObject({ dueOn: "2029-01-31", valueMinor: 3_751 });
+  });
+
   it("an add-on not accepted, an unpriced role, or a part with no years is not scheduled, and says why", () => {
     const { rows, unscheduled } = deliverySchedule("of-1", [
       role({ id: "p-pending", addOn: "pending" }),

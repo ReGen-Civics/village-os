@@ -502,7 +502,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
 
             {/* The page's parts by name, under the act (rehearsal finding 11): one press reaches each. */}
             {!p.agent && (
-              <nav aria-label={t({ message: "Parts of this proposal", context: "open proposal: the list of the page's parts" })} className="flex flex-wrap gap-x-4 gap-y-2 text-sm" data-op-parts="">
+              <nav aria-label={t({ message: "Parts of this proposal", context: "open proposal: the list of the page's parts" })} className="flex flex-wrap gap-x-4 text-sm" data-op-parts="">
                 {[
                   { id: "op-part-words", label: t({ message: "Their words", context: "open proposal: a part of the page" }) },
                   { id: "op-part-terms", label: t({ message: "Cards and terms", context: "open proposal: a part of the page" }) },
@@ -510,7 +510,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                   ...(p.you.readsTeamNotes ? [{ id: "op-team-notes", label: t({ message: "The team's notes", context: "open proposal: the Gate card's comments on this page" }) }] : []),
                   ...(side ? [{ id: "op-decide-panel", label: t({ message: "Decide", context: "open proposal: a part of the page" }) }] : []),
                 ].map((part) => (
-                  <a key={part.id} href={`#${part.id}`} onClick={() => openPart(part.id)} className="font-semibold text-foreground underline underline-offset-4" data-op-part-link={part.id}>
+                  <a key={part.id} href={`#${part.id}`} onClick={() => openPart(part.id)} className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4" data-op-part-link={part.id}>
                     {part.label}
                   </a>
                 ))}

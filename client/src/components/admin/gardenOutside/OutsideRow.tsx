@@ -11,19 +11,9 @@
 import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import type { GardenPlaceKey } from "@shared/gardenArt";
-import { outsideRow } from "@shared/gardenOutsidePages";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
-import { hasView, viewAddress } from "@/components/admin/gardenMount/placeKit";
-import { gardenAddressOf } from "./outsideAddress";
+import { outsidePagesIn } from "./outsidePagesIn";
 import { breadcrumbsIn } from "./breadcrumbs";
-
-/** Where a page's link goes inside the garden: its place's own `page` view where the place has one, else the old address. */
-function insideAddress(place: GardenPlaceKey, href: string, view?: string): string {
-  if (view && hasView(place, view)) return viewAddress(place, view);
-  if (!hasView(place, "page")) return gardenAddressOf(href);
-  const at = href.indexOf("#");
-  return `${viewAddress(place, "page", { page: at < 0 ? href : href.slice(0, at) })}${at < 0 ? "" : href.slice(at)}`;
-}
 
 export default function OutsideRow({
   place,
@@ -45,18 +35,18 @@ export default function OutsideRow({
     ? breadcrumbsIn(place).filter((b) => (b.tab ? canOpen(b.tab) : !!b.href && (!b.module || !modules.loaded || moduleIsOn(modules, b.module))))
     : [];
   // A page the place draws as one of its own views is already in the place's row: it is not listed twice.
-  const entries = outsideRow(place).filter((p) => (!p.module || !modules.loaded || moduleIsOn(modules, p.module)) && !(p.view && hasView(place, p.view)));
+  const entries = outsidePagesIn(place, (m) => !modules.loaded || moduleIsOn(modules, m));
   if (entries.length === 0 && crumbs.length === 0) return null;
   return (
     <>
     {entries.length > 0 && (
     <nav aria-label={t({ message: "Pages beside Admin", context: "admin garden, a place's pages outside Admin" })} className="flex flex-wrap gap-2" data-garden-outside-row="">
-      {entries.map((p) => {
+      {entries.map(({ page: p, href }) => {
         const here = p.path === current;
         return (
           <Link
             key={p.path}
-            href={p.door ? p.href! : insideAddress(place, p.href!, p.view)}
+            href={href}
             aria-current={here ? "page" : undefined}
             data-garden-row={p.door ? "door" : "page"}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}

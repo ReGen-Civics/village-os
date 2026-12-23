@@ -27,7 +27,7 @@ import { Domains, FillMeter, OpenPill, ToBeAdded } from "./lineupParts";
 import { comingSoonSeat, filledSeat, pillKind, type ApplyByParts, type FrontKind, type FrontPay } from "./frontWords";
 import { ApplyByRibbon, ApplyByStamp } from "./ApplyByStamp";
 import PaySplitMini from "./PaySplitMini";
-import NoCeilingNote from "@/components/roleEdit/NoCeilingNote";
+import NoCeilingNote, { ApplyByPassedNote } from "@/components/roleEdit/NoCeilingNote";
 
 // The role page's own "Copy link" (Rye, 11 Dec 2026: "yes add copy link"), its own chunk as on the page and the opened row.
 const SeatLinkCopy = lazy(() => import("./SeatLinkCopy"));
@@ -51,6 +51,8 @@ export interface FoundingRowProps {
   volunteer: string | null;
   /** The last day to apply in the stamp's pieces (frontWords.ts `applyByParts`); null for none or one gone by. */
   applyBy: ApplyByParts | null;
+  /** The last day to apply once it has gone by, in words (frontWords.ts `applyByPassed`), for the people who may edit the card. */
+  passed?: string | null;
   circle: string | null;
   commitment: string | null;
   where: string | null;
@@ -66,7 +68,7 @@ export interface FoundingRowProps {
   path?: string;
   /** This paid role's card sets no pay ceiling: true only from the list an ADMIN is sent (the lead, 1 Dec 2026). */
   noCeiling?: boolean;
-  /** After the ceiling is saved from that note, so the page reads the team again. */
+  /** After the card is saved from one of its notes, so the page reads the team again. */
   onCeilingSaved?: () => void;
 }
 
@@ -132,6 +134,7 @@ export default function FoundingRow(p: FoundingRowProps) {
               </p>
             )}
             {p.kind === "paid" && p.noCeiling && <NoCeilingNote roleId={p.id} onSaved={p.onCeilingSaved} className="mt-1" />}
+            {p.passed && !soon && !filled && <ApplyByPassedNote roleId={p.id} day={p.passed} onSaved={p.onCeilingSaved} className="mt-1" />}
             <FactsGrouped circle={p.circle} commitment={p.commitment} where={p.where} />
             {p.fill && <FillMeter f={p.fill} />}
             <Domains seat={p.seat} />

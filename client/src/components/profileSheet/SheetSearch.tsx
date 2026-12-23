@@ -189,7 +189,7 @@ export default function SheetSearch() {
                 setOpen(true);
                 field.current?.focus();
               }}
-              className="inline-flex min-h-11 shrink-0 items-center text-foreground underline decoration-dash-gold/50 underline-offset-4 hover:decoration-dash-gold"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center text-foreground underline decoration-dash-gold/50 underline-offset-4 hover:decoration-dash-gold"
             >
               {word}
             </button>

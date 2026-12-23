@@ -30,6 +30,8 @@ export interface RefusalFacts {
   minRoleYears: number;
   /** The role's least commitment in percent, when the refusal is about one role. */
   roleMin: number | null;
+  /** R55: whether every role on the offer stands at its person's own figure, so more years or commitment add nothing. */
+  rolesByFigure?: boolean;
 }
 
 export interface RefusalWords {
@@ -130,7 +132,9 @@ export function refusalWords(code: RefusalCode, f: RefusalFacts): RefusalWords {
       says: lots
         ? msg({ message: `Your offer is ${f.gap} short of your lot's minimum of ${f.minimum}.`, context: "crowdpool offer: refusal, under the lot's minimum" })
         : msg({ message: `Your offer is ${f.gap} short of the minimum of ${f.minimum} for a place.`, context: "crowdpool offer: refusal, under the place's minimum" }),
-      next: msg({ message: "Add years to your role, raise your commitment, or add another part.", context: "crowdpool offer: next step, under the minimum" }),
+      next: f.rolesByFigure
+        ? msg({ message: "Add another part, or look again at what you think your role is worth.", context: "crowdpool offer: next step, under the minimum with a role at the person's own figure, R55" })
+        : msg({ message: "Add years to your role, raise your commitment, or add another part.", context: "crowdpool offer: next step, under the minimum" }),
     },
     CASH_BELOW_MINIMUM: {
       says: msg({ message: `This campaign asks at least ${f.minCash} in cash with each place.`, context: "crowdpool offer: refusal, under the minimum cash" }),

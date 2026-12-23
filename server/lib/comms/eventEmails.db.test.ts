@@ -324,7 +324,8 @@ describe.skipIf(!configured)("event emails", () => {
     expect(confirm.vars).toMatchObject({ "gathering.title": "Community supper, moved", "gathering.where": "The common house", "gathering.url": `${ORIGIN}/events` });
     expect(String(confirm.vars?.["gathering.whenLocal"])).not.toBe("");
     expect(String(confirm.vars?.["gathering.cantMakeIt"])).toContain(`${ORIGIN}/email/a?t=`);
-    expect(confirm.attachments?.[0].contentType).toContain("method=REQUEST");
+    const attached = confirm.attachments?.[0];
+    expect(typeof attached === "function" ? attached("en").contentType : attached?.contentType).toContain("method=REQUEST");
     const reminder = await build({ ...ctx, step: { key: "soon", templateKey: "gathering.reminder_soon" } });
     expect(reminder.attachments).toBeUndefined();
     expect(await build({ ...ctx, enrollment: { ...ctx.enrollment, subjectRef: "path:resident" }, step: { key: "x", templateKey: "gathering.confirm" } })).toEqual({});

@@ -440,6 +440,8 @@ describe("the open proposal page", () => {
     expect(words.open).toBe(true);
     expect(terms.querySelector("#op-cards")).toBeTruthy();
     const links = Array.from(container.querySelectorAll("[data-op-part-link]")).map((a) => a.getAttribute("data-op-part-link"));
+    // Each is a 44px target: they stand on their own, not in a sentence.
+    for (const a of Array.from(container.querySelectorAll("[data-op-part-link]"))) expect(a.className).toContain("min-h-11");
     expect(links).toEqual(["op-part-words", "op-part-terms", "op-round", "op-team-notes", "op-decide-panel"]);
     fireEvent.click(container.querySelector('[data-op-part-link="op-part-terms"]') as HTMLElement);
     expect(terms.open).toBe(true);

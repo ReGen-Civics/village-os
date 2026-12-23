@@ -3,8 +3,9 @@
  * run by controls.mjs in the program folder: the control breaks one guarded line and this test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { MOONS_PER_YEAR, WHOLE_OFFER, agreedValueCeiling, effectiveTargets, largestPlaceMinimumMinor, needsValuation, partValueCapMinor, heldValueMinor, subtotalsByHolder, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
-import { PART_KINDS } from "./model";
+import { MOONS_PER_YEAR, WHOLE_OFFER, agreedValueCeiling, effectiveTargets, largestPlaceMinimumMinor, needsValuation, partValueCapMinor, heldValueMinor, subtotalsByHolder, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleTakesFigure, roleValueMinor, rolePeriodValueMinor } from "./value";
+import { PART_KINDS, isCountedKind } from "./model";
+import { checkOffer } from "./checks";
 import { minorDigits } from "../seatSettings";
 import { EUR, cash, goods, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -233,6 +234,61 @@ describe("stewards value down, never up (K18) [SPEC-C87 to C91]", () => {
     const bad = goods(1, { statedValueMinor: -5, agreedValueMinor: EUR(100), agreedBy: "s1", agreedSecondKeyBy: "s2" });
     expect(agreedValueCeiling(bad, settings())).toEqual({ ceilingMinor: null, needsSecondKey: false });
     expect(partValue(bad, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "BAD_AMOUNT" });
+  });
+});
+
+describe("a role with no listed pay is worth what its person proposes, until a steward agrees it (R55, v1.2.15) [SPEC-C224 to C229]", () => {
+  const usdBand = { amount: 3000, currency: "USD", per: "month" as const };
+  const unpaid = (over: Record<string, unknown> = {}) => role({ band: null, statedValueMinor: EUR(60_000), ...over });
+
+  it("counts for the person's own Send, so an offer of a role alone reaches its place's minimum", () => {
+    expect(partValue(unpaid(), settings(), table())).toEqual({ valueMinor: EUR(60_000), agreed: false });
+    expect(partValue(unpaid({ band: usdBand }), settings(), table())).toEqual({ valueMinor: EUR(60_000), agreed: false });
+    // The live test's finding: with no figure, the same offer is 50,000 short and can never be sent.
+    expect(checkOffer(offer([unpaid({ statedValueMinor: null })]), settings(), table(), "2027-01-02").refusals.map((r) => r.code)).toEqual(["VALUE_BELOW_MINIMUM"]);
+    expect(checkOffer(offer([unpaid()]), settings(), table(), "2027-01-02").ok).toBe(true);
+  });
+
+  it("waits for a steward, who agrees it at or under the figure with one key", () => {
+    const o = offer([unpaid()]);
+    expect(offerValue(o, settings(), table())).toMatchObject({ valueMinor: EUR(60_000), countedMinor: 0, awaitingMinor: EUR(60_000), unagreed: ["r1"], unpriced: [] });
+    expect(needsValuation(o, settings(), table())).toEqual(["r1"]);
+    expect(agreedValueCeiling(unpaid(), settings())).toEqual({ ceilingMinor: EUR(60_000), needsSecondKey: false });
+    const agreed = unpaid({ agreedValueMinor: EUR(55_000), agreedBy: "s1" });
+    expect(partValue(agreed, settings(), table())).toEqual({ valueMinor: EUR(55_000), agreed: true });
+    expect(needsValuation(offer([agreed]), settings(), table())).toEqual([]);
+    // Never up (K18): one cent more than the person's figure leaves that figure standing, unagreed.
+    expect(partValue(unpaid({ agreedValueMinor: EUR(60_000) + 1, agreedBy: "s1", agreedSecondKeyBy: "s2" }), settings(), table())).toEqual({ valueMinor: EUR(60_000), agreed: false });
+  });
+
+  it("a band that prices the role always wins: nobody raises a listed role by proposing more", () => {
+    const priced = role({ statedValueMinor: EUR(400_000) });
+    expect(roleTakesFigure(priced, settings())).toBe(false);
+    expect(partValue(priced, settings(), table())).toEqual({ valueMinor: EUR(90_000), agreed: true });
+    expect(agreedValueCeiling(priced, settings()).ceilingMinor).toBe(EUR(90_000));
+    expect(roleTakesFigure(unpaid(), settings())).toBe(true);
+    expect(roleTakesFigure(role({ band: usdBand }), settings())).toBe(true);
+  });
+
+  it("no figure, or 0, is none: two stewards value the role, as before", () => {
+    for (const statedValueMinor of [undefined, null, 0]) {
+      expect(partValue(unpaid({ statedValueMinor }), settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "ROLE_UNPRICED" });
+      expect(partValue(unpaid({ statedValueMinor, band: usdBand }), settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "ROLE_OTHER_CURRENCY" });
+      expect(agreedValueCeiling(unpaid({ statedValueMinor }), settings())).toEqual({ ceilingMinor: EUR(50_000), needsSecondKey: true });
+    }
+  });
+
+  it("a malformed figure is a bad part, and one over the cap on a part is refused (K20)", () => {
+    for (const statedValueMinor of [-1, 1.5, Number.NaN]) expect(partValue(unpaid({ statedValueMinor }), settings(), table()).reason).toBe("BAD_AMOUNT");
+    // Ten seats of 50,000 is the most one part is worth.
+    expect(partValue(unpaid({ statedValueMinor: EUR(500_000) }), settings(), table()).valueMinor).toBe(EUR(500_000));
+    expect(partValue(unpaid({ statedValueMinor: EUR(500_000) + 1 }), settings(), table()).reason).toBe("ABOVE_CAP");
+  });
+});
+
+describe("what a person knows, and who they know, is never counted or lent (v1.2.15) [SPEC-C230]", () => {
+  it("things have a count and a mode; know-how, connections, a role and cash have neither", () => {
+    expect(PART_KINDS.filter(isCountedKind)).toEqual(["equipment", "land", "materials", "other"]);
   });
 });
 

@@ -198,7 +198,7 @@ export const LIBRARY_ACTS = inPlace("library", [
 
   // ── The village's words ──────────────────────────────────────────────────
   {
-    id: "library.words.vocabulary", parity: ["F6", "F7"], tab: "setup", power: "story.tell",
+    id: "library.words.vocabulary", parity: ["F6", "F7"], tab: "setup", setting: "look.words", power: "story.tell",
     title: "Change the village's words for things",
     help: "What this village calls its tokens, its members and the other things the platform names.",
     synonyms: ["vocabulary", "village words", "rename", "what we call", "token name"],
@@ -206,7 +206,7 @@ export const LIBRARY_ACTS = inPlace("library", [
     partial: true,
   },
   {
-    id: "library.words.menu", parity: ["F26"], tab: "setup", power: "story.tell",
+    id: "library.words.menu", parity: ["F26"], tab: "setup", setting: "look.menu", power: "story.tell",
     title: "Change the menu's names",
     help: "What each entry and each folder of the menu is called.",
     synonyms: ["menu", "navigation", "menu names", "rename menu", "folders"],
@@ -214,7 +214,7 @@ export const LIBRARY_ACTS = inPlace("library", [
     partial: true,
   },
   {
-    id: "library.words.notices", parity: ["F27"], tab: "setup", power: "story.tell",
+    id: "library.words.notices", parity: ["F27"], tab: "setup", setting: "look.notices", power: "story.tell",
     title: "Change the notices people read",
     help: "The words of the notices the village shows, such as the welcome.",
     synonyms: ["notices", "banner words", "welcome words", "announcement text"],
@@ -224,17 +224,17 @@ export const LIBRARY_ACTS = inPlace("library", [
 
   // ── Look, type, sound and pictures ───────────────────────────────────────
   {
-    id: "library.look.save", parity: ["F4", "F10", "F22", "F25", "F33"], tab: "setup", power: "admin", holder: "story.tell",
+    id: "library.look.save", parity: ["F4", "F10", "F22", "F25", "F33"], tab: "setup", setting: "look.colours", power: "admin", holder: "story.tell",
     title: "Change the village's name, colours and look",
     help: "The village name and tagline, its colours, its pictures and its identity pack.",
-    synonyms: ["village name", "tagline", "colours", "colors", "theme", "logo", "brand", "identity pack", "look"],
+    synonyms: ["colours", "colors", "theme", "brand", "branding", "look", "style"],
     route: PUT("/api/admin/brand"),
     fields: [list("project", "Name, tagline and place"), list("theme", "Colours"), list("images", "Pictures"), list("identityPack", "Identity pack"), list("skin", "Skin")],
     partial: true,
   },
   {
     // The wizard's two home fields ride inside the brand's `project` (heroHeadline, heroBody). Blank keeps Pages, Home.
-    id: "library.home.headline", parity: ["F5"], tab: "setup", power: "admin", holder: "story.tell",
+    id: "library.home.headline", parity: ["F5"], tab: "setup", setting: "look.name", power: "admin", holder: "story.tell",
     title: "Change the homepage headline",
     help: "The headline on the homepage and the sentence under it. Left blank, the homepage keeps the words in Pages, Home.",
     synonyms: ["homepage headline", "home headline", "hero", "welcome line", "front page words", "homepage sentence"],
@@ -243,23 +243,23 @@ export const LIBRARY_ACTS = inPlace("library", [
     partial: true,
   },
   {
-    id: "library.pictures.upload", parity: ["F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21"], tab: "setup", power: "admin", holder: "story.tell",
+    id: "library.pictures.upload", parity: ["F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21"], tab: "setup", setting: "look.pictures", power: "admin", holder: "story.tell",
     title: "Upload a picture for the village",
     help: "Upload a picture the village's look uses, such as the logo or a page's image.",
-    synonyms: ["upload image", "picture", "logo", "photo", "hero image"],
+    synonyms: ["upload image", "picture", "pictures", "images", "logo", "photo", "hero image", "favicon", "tab icon"],
     route: POST("/api/admin/brand/image"),
     partial: true,
   },
   {
-    id: "library.type.upload-font", parity: ["F23"], tab: "setup", power: "admin", holder: "story.tell",
+    id: "library.type.upload-font", parity: ["F23"], tab: "setup", setting: "look.fonts", power: "admin", holder: "story.tell",
     title: "Upload a typeface",
     help: "Use the village's own font, once you confirm you hold its licence.",
-    synonyms: ["font", "typeface", "typography", "type", "lettering"],
+    synonyms: ["font", "fonts", "typeface", "typography", "type", "lettering"],
     route: POST("/api/admin/brand/font"),
     fields: [text("family", "Family"), text("role", "Where it is used"), text("weight", "Weight"), bool("licenceAck", "I hold the licence")],
   },
   {
-    id: "library.sounds.upload", parity: ["F24"], tab: "setup", power: "story.tell",
+    id: "library.sounds.upload", parity: ["F24"], tab: "setup", setting: "look.sounds", power: "story.tell",
     title: "Upload a sound",
     help: "Give one moment, such as a bloom, the village's own sound.",
     synonyms: ["sound", "audio", "chime", "sounds"],
@@ -267,14 +267,14 @@ export const LIBRARY_ACTS = inPlace("library", [
     fields: [text("moment", "The moment it plays")],
   },
   {
-    id: "library.sounds.remove", parity: ["F24"], tab: "setup", power: "story.tell",
+    id: "library.sounds.remove", parity: ["F24"], tab: "setup", setting: "look.sounds", power: "story.tell",
     title: "Remove a sound",
     help: "Go back to the platform's own sound for one moment.",
     synonyms: ["remove sound", "delete audio", "default sound"],
     route: DELETE("/api/admin/brand/sound/:moment"),
   },
   {
-    id: "library.sounds.volume", parity: ["F24"], tab: "setup", power: "story.tell",
+    id: "library.sounds.volume", parity: ["F24"], tab: "setup", setting: "look.sounds", power: "story.tell",
     title: "Set how loud the village's sounds are",
     help: "One volume for every sound the village plays.",
     synonyms: ["volume", "loudness", "quiet", "mute sounds"],
@@ -282,7 +282,7 @@ export const LIBRARY_ACTS = inPlace("library", [
     fields: [num("volume", "Volume")],
   },
   {
-    id: "library.archetypes.add", parity: ["F30"], tab: "setup", power: "story.tell",
+    id: "library.archetypes.add", parity: ["F30"], tab: "setup", setting: "look.characters", power: "story.tell",
     title: "Add a character",
     help: "Add one of the characters people can see themselves in.",
     synonyms: ["archetype", "character", "persona", "add character"],
@@ -290,7 +290,7 @@ export const LIBRARY_ACTS = inPlace("library", [
     partial: true,
   },
   {
-    id: "library.archetypes.edit", parity: ["F30"], tab: "setup", power: "story.tell",
+    id: "library.archetypes.edit", parity: ["F30"], tab: "setup", setting: "look.characters", power: "story.tell",
     title: "Change a character",
     help: "Change a character's name, words and face.",
     synonyms: ["edit archetype", "edit character", "character words"],
@@ -298,7 +298,7 @@ export const LIBRARY_ACTS = inPlace("library", [
     partial: true,
   },
   {
-    id: "library.archetypes.order", parity: ["F30"], tab: "setup", power: "story.tell",
+    id: "library.archetypes.order", parity: ["F30"], tab: "setup", setting: "look.characters", power: "story.tell",
     title: "Reorder the characters",
     help: "Change the order the characters are shown in.",
     synonyms: ["reorder characters", "character order"],
@@ -306,7 +306,7 @@ export const LIBRARY_ACTS = inPlace("library", [
     partial: true,
   },
   {
-    id: "library.archetypes.face", parity: ["F30"], tab: "setup", power: "story.tell",
+    id: "library.archetypes.face", parity: ["F30"], tab: "setup", setting: "look.characters", power: "story.tell",
     title: "Change a stock character face",
     help: "Replace one of the stock faces the characters use.",
     synonyms: ["stock art", "character face", "portrait"],

@@ -8,6 +8,8 @@
  *   Next week    reviewing, and out of sight on this device for a week
  *   Redirect     in conversation, handed to a person or a role (the reason kept)
  *   Remove       taken out of the list (the reason kept)
+ *   Put back     new again, and in sight again on this device: the way back once the Undo wait is over. It moves the
+ *                form and nothing else: a message sent, a membership or a welcome given stays
  *
  * "Done" is the handling route's own word (the reason, and Sera told where that is on): it moves nothing by itself.
  * The status moves through the existing status route, which for a request to join answers the request itself, as it
@@ -15,15 +17,15 @@
  *
  * Pure.
  */
-export type FormAct = "accept" | "decline" | "tomorrow" | "next-week" | "redirect" | "remove";
+export type FormAct = "accept" | "decline" | "tomorrow" | "next-week" | "redirect" | "remove" | "back-to-new";
 
 export interface FormActEffect {
   /** The status the act sets, or null when it sets none (remove deletes). */
-  status: "accepted" | "declined" | "reviewing" | "in-conversation" | null;
+  status: "accepted" | "declined" | "reviewing" | "in-conversation" | "new" | null;
   /** The handling route's action, when the act keeps a reason or marks the form done. */
   handling: "done" | "redirect" | "remove" | null;
-  /** Hidden on this device until then. */
-  snooze: "tomorrow" | "next-week" | null;
+  /** Hidden on this device until then; `end` brings a hidden form back into sight. */
+  snooze: "tomorrow" | "next-week" | "end" | null;
 }
 
 export const FORM_ACTS: Readonly<Record<FormAct, FormActEffect>> = {
@@ -33,6 +35,7 @@ export const FORM_ACTS: Readonly<Record<FormAct, FormActEffect>> = {
   "next-week": { status: "reviewing", handling: null, snooze: "next-week" },
   redirect: { status: "in-conversation", handling: "redirect", snooze: null },
   remove: { status: null, handling: "remove", snooze: null },
+  "back-to-new": { status: "new", handling: null, snooze: "end" },
 };
 
 /** Whether the form's status already is what the act sets, so the status route need not be called again. */

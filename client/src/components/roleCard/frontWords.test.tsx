@@ -13,6 +13,8 @@ import { readApplyBy, readSections } from "@shared/roleCardSections";
 import { applyByParts, ceilingAmounts, comingSoonSeat, filledSeat, frontKind, frontPay, payMixParts, payMixWords, pillKind, soonIsPaid, volunteerLine } from "./frontWords";
 import FoundingTeam, { type FoundingRole } from "./FoundingTeam";
 import ComingSoonRoles from "./ComingSoonRoles";
+import PaySplitMini from "./PaySplitMini";
+import { FillMeter } from "./lineupParts";
 
 vi.mock("@/lib/natureArt", () => ({ useRoleArt: () => () => null }));
 
@@ -215,6 +217,39 @@ describe("the team sheet's front", () => {
     // The old "Open paid role ·" line is gone, and no amount shows on the front.
     expect(container.textContent).not.toContain("Open paid role ·");
     expect(frame("a").textContent).not.toMatch(/\$/);
+  });
+});
+
+describe("the bar that says how much of a role is held", () => {
+  afterEach(cleanup);
+  // Two thin bars of one shape, the pay split's and this one (the live site, 22 Dec 2026).
+  it("is a short, edged gauge on the line of its words, where the pay split's bar runs the width of its legend", () => {
+    const { container } = render(<><PaySplitMini shape={[{ label: "Cash", pct: 60 }, { label: "Equity", pct: 40 }]} names={NAMES} /><FillMeter f={{ heldPct: 0, targetPct: 100, openPct: 100, covered: false }} /></>);
+    const meter = container.querySelector("[data-fill-meter]") as HTMLElement;
+    const bar = meter.querySelector("[data-fill-bar]") as HTMLElement;
+    expect(meter.className).toContain("flex items-center");
+    expect(bar.className).toMatch(/w-16 .*border-border/);
+    expect(bar.className).not.toContain("w-full");
+    expect(bar.nextElementSibling?.textContent).toBe("0% held · 100% open");
+    expect((container.querySelector("[data-pay-segment]")?.parentElement as HTMLElement).className).toContain("w-full");
+  });
+});
+
+describe("the pay split's middle dots", () => {
+  afterEach(cleanup);
+  // The live site at 1151px (22 Dec 2026): "60% cash · 40% Amora tokens ·", then the credits share on the next line.
+  it("stand in front of a share in a gutter the row clips, so a wrapped line neither ends nor starts with one", () => {
+    const { container } = render(<PaySplitMini shape={[{ label: "Cash", pct: 60 }, { label: "Equity", pct: 40 }]} names={NAMES} />);
+    const row = container.querySelector("[data-pay-split-words]") as HTMLElement;
+    const shares = Array.from(row.children);
+    expect(shares).toHaveLength(3);
+    expect(shares.map((s) => (s.textContent ?? "").endsWith("·"))).toEqual([false, false, false]);
+    expect(shares.map((s) => (s.textContent ?? "").startsWith("·"))).toEqual([false, true, true]);
+    // The dot takes a gutter as wide as the row hangs outside the edge that clips it.
+    expect(row.className).toContain("-ml-4");
+    expect(row.parentElement?.className).toContain("overflow-x-clip");
+    for (const s of shares) expect(s.className).toContain("pl-4");
+    for (const d of Array.from(row.querySelectorAll("[data-pay-dot]"))) expect(d.className).toMatch(/absolute left-0 w-4/);
   });
 });
 
