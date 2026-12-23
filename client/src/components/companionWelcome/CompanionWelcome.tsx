@@ -249,7 +249,8 @@ function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, on
     (status: WelcomeStatus, leaving = false) => {
       cancel();
       save(status === "done" ? WELCOME_BEATS.length - 1 : beat, status);
-      onClose(status, beat, cname, leaving);
+      if (leaving) onClose(status, beat, cname, true);
+      else onClose(status, beat, cname);
     },
     [beat, cancel, cname, onClose, save],
   );
