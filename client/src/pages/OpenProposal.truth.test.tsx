@@ -230,7 +230,7 @@ const TERMS = {
   theirCommitment: 60,
   roleCommitment: 100,
   ourCommitment: 60,
-  history: [],
+  history: [{ n: 1, at: "2025-11-30T09:00:00.000Z", by: "Wren", changes: [] }],
   openTalks: ["Allowance"],
 };
 const FULL = { ask: "", roles: [{ roleId: "r-chef", name: "Chef", used: 100, adding: 100, target: 100, words: "" }] };
@@ -273,6 +273,7 @@ describe("a decided application reads as decided (23 Dec 2026)", () => {
     expect(Array.from(panel.querySelectorAll("[data-term-state]")).map((e) => e.textContent)).toEqual(["Agreed"]);
     expect(panel.textContent).not.toMatch(/Waiting for their answer|We'd agree|We agree it together/);
     expect(panel.textContent).toContain("Our side: 60%");
+    expect(panel.querySelector("[data-terms-history]")?.textContent).toContain("Revision 1, 30 November 2025, by Wren");
     expect(document.querySelector("[data-invitation-sent]")?.textContent).toMatch(/^The invitation went to them by email today at \d{1,2}:\d{2}\.$/);
     expect(document.querySelector("[data-open-proposal-lede]")).toBeNull();
   });

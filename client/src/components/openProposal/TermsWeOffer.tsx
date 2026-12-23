@@ -21,6 +21,7 @@ import { perPeriod } from "@/components/roleCard/rewardWords";
 import { gameFetch } from "@/lib/gameApi";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { useWhenWords } from "@/components/openProposal/whenWords";
 
 export interface ServedDeciderOffer {
   revision: number;
@@ -65,11 +66,6 @@ const BTN_PRIMARY =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-notice px-5 py-2 font-semibold text-background hover:bg-notice/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 const CHIP = "inline-flex items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-foreground";
 
-function day(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
-}
-
 /**
  * A commitment the Compare section's split suggests for this proposal (`?commitment=40&role=<id>` on the page's link),
  * typed into the counter-offer for a person to read, change or drop. It is never saved by itself: it counts on the save
@@ -97,6 +93,7 @@ export interface TermsDecided {
 
 export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefill, decided = null }: { offer: ServedDeciderOffer; mayEdit: boolean; savePath: string; onSaved: () => void; prefill?: CommitmentPrefill | null; decided?: TermsDecided | null }) {
   const { t, i18n } = useLingui();
+  const when = useWhenWords();
   const [words, setWords] = useState<Record<string, string>>({});
   // A suggested commitment for a later role lands on that role's row; for the first or only role, on the commitment.
   const prefillRow = mayEdit && prefill?.roleId ? (offer.roles ?? []).find((r) => r.roleId === prefill.roleId && !r.first) : undefined;
@@ -343,7 +340,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
           <ol className="mt-2 grid gap-3">
             {offer.history.map((h) => (
               <li key={h.n} className="rounded-xl border border-border/60 p-3 text-sm">
-                <p className="font-semibold text-foreground">{t`Revision ${h.n}, ${day(h.at)}, by ${h.by}`}</p>
+                <p className="font-semibold text-foreground">{t`Revision ${h.n}, ${when.day(h.at)}, by ${h.by}`}</p>
                 <ul className="mt-1 grid gap-1">
                   {h.changes.map((c) => (
                     <li key={c.key} className="break-words text-foreground">
@@ -423,6 +420,7 @@ interface ServedHeld {
  */
 export function HeldByThem({ applicationRef }: { applicationRef: string }) {
   const { t } = useLingui();
+  const when = useWhenWords();
   const [held, setHeld] = useState<ServedHeld[]>([]);
   useEffect(() => {
     let live = true;
@@ -449,7 +447,7 @@ export function HeldByThem({ applicationRef }: { applicationRef: string }) {
             ))}
           </ul>
           {h.with.length > 0 && <p className="mt-2 text-sm text-muted-foreground">{t({ message: `Shared with ${h.with.join(", ")}.`, context: "a proposal's saved split" })}</p>}
-          <p className="mt-1 text-sm text-muted-foreground">{t({ message: `Saved by ${h.by} on ${day(h.at)}. Only the people who decide see this.`, context: "a proposal's saved split" })}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t({ message: `Saved by ${h.by} on ${when.day(h.at)}. Only the people who decide see this.`, context: "a proposal's saved split" })}</p>
         </div>
       ))}
     </section>
