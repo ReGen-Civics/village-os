@@ -219,6 +219,15 @@ describe("the guide is given none of this", () => {
 });
 
 describe("What agents may do", () => {
+  it("says the agents' list is one list shared by every agent (P4-12)", async () => {
+    server();
+    draw("may");
+    const title = await screen.findByText("The agents' list, as this village keeps it");
+    const line = screen.getByText("One list, shared by every agent in this village. A change to it applies to all of them.");
+    // Said directly under the list's title, before the list itself.
+    expect(title.nextElementSibling).toBe(line);
+  });
+
   it("draws the three shelves, read only, with the middle one open", async () => {
     const calls = server();
     draw("may");
