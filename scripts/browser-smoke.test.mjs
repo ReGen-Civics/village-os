@@ -182,7 +182,7 @@ if (havePlaywright) {
   // when the redirect fires. The step must wait for the place to finish going there, and record where it went.
   const GROUNDS = `<!doctype html><html><body style="margin:0">
 <form id="f"><input autocomplete="username"><input type="password" autocomplete="current-password"><button type="submit">Sign in</button></form>
-<div id="g" data-garden-home hidden>
+<div id="g" data-garden-home hidden style="min-height:300px">
 <div class="gd-place" data-place="a" style="position:absolute;left:100px;top:100px"><div class="gd-sprite" style="width:120px;height:120px;background:#3a5"></div></div>
 <div class="gd-place" data-place="b" style="position:absolute;left:400px;top:100px"><div class="gd-sprite" style="width:120px;height:120px;background:#a53"></div></div>
 </div>
