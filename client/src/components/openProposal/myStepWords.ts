@@ -21,8 +21,9 @@ const WORDS: Record<MyAct, MessageDescriptor> = {
   decide: msg({ message: "Decide: accept or decline the proposal", context: "your next step on an application" }),
 };
 
-/** One act in words; the scorecard names the conversation's role when it is known. */
-export function myStepWords(act: MyAct, scoreRole: string | null = null): string {
+/** One act in words; the scorecard names the conversation's role when it is known, and our review says when a yes goes to the circle. */
+export function myStepWords(act: MyAct, scoreRole: string | null = null, toCircle = false): string {
+  if (act === "review" && toCircle) return i18n._(msg({ message: "Read the application, then send it to the circle or send the not-invited letter", context: "your next step on an application: our review, for a role that names no conversations" }));
   if (act === "score" && scoreRole) return i18n._(msg({ message: `Write up your conversation (${scoreRole}): notes and scorecard`, context: "your next step on an application: the reader held a conversation with this role and writes it up" }));
   return i18n._(WORDS[act]);
 }

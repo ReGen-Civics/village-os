@@ -5,8 +5,12 @@
  *
  * The shortlist is pressed right here when the page's own act names something else: on the review-first track the
  * conversation is the stage's act, and the shortlist, also this reader's, had no button until the scorecard was in.
+ *
+ * THE CIRCLE'S QUESTION IS ONE OF THEM (23 Dec 2026). It had a bar of its own, pinned over a phone's page beside this list:
+ * two lists of what waits on one person. It leads to the round and names both answers, so it leans to neither.
  */
 import type { ReactNode } from "react";
+import { useLingui } from "@lingui/react/macro";
 import { LABEL } from "@/components/journey/look";
 import { MY_ACT_ANCHOR, type MyAct } from "@shared/myNextStep";
 import { myStepsHeading, myStepWords } from "./myStepWords";
@@ -14,20 +18,37 @@ import { myStepsHeading, myStepWords } from "./myStepWords";
 /** Where each act's link lands on the application's page: the walkthrough's act tile, the scorecard, the references, the decision. */
 const hrefOf = (a: MyAct): string => `#${MY_ACT_ANCHOR[a]}`;
 
-export default function YourNextSteps({ steps, scoreRole, shortlist }: { steps: readonly MyAct[]; scoreRole: string | null; shortlist?: ReactNode }) {
-  if (!steps.length) return null;
+export default function YourNextSteps({ steps, scoreRole, shortlist, toCircle = false, circleAsks = false }: {
+  steps: readonly MyAct[];
+  scoreRole: string | null;
+  shortlist?: ReactNode;
+  /** Our yes sends the proposal straight to the circle (`goesToCircle`, OurReview.tsx). */
+  toCircle?: boolean;
+  /** The circle asked this reader, and they have not answered. */
+  circleAsks?: boolean;
+}) {
+  const { t } = useLingui();
+  const n = steps.length + (circleAsks ? 1 : 0);
+  if (!n) return null;
   return (
     <div className="mt-4 rounded-xl border-2 border-primary bg-card p-4 shadow-sm" data-walk-yours="">
-      <p className={LABEL}>{myStepsHeading(steps.length)}</p>
+      <p className={LABEL}>{myStepsHeading(n)}</p>
       <ol className="mt-2 grid gap-2">
         {steps.map((a) => (
           <li key={a} className="grid gap-2" data-walk-your-step={a}>
             <a href={hrefOf(a)} className="font-semibold text-foreground underline underline-offset-4">
-              {myStepWords(a, scoreRole)}
+              {myStepWords(a, scoreRole, toCircle)}
             </a>
             {a === "shortlist" && shortlist ? shortlist : null}
           </li>
         ))}
+        {circleAsks && (
+          <li data-walk-your-step="consent">
+            <a href="#op-round" className="font-semibold text-foreground underline underline-offset-4">
+              {t({ message: "Answer for your circle: consent or object", context: "your next step on an application: the circle asked this reader" })}
+            </a>
+          </li>
+        )}
       </ol>
     </div>
   );
