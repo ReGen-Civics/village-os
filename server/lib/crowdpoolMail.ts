@@ -40,7 +40,7 @@ import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import { emailKeyOf } from "../../shared/comms/address";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
-import { confirmBy, inTier, minorDigits, partCounts, partValue, type CampaignSettings, type OfferPart, type OfferState, type ValueTable } from "../../shared/crowdpool";
+import { confirmBy, inTier, isCountedKind, minorDigits, partCounts, partValue, type CampaignSettings, type OfferPart, type OfferState, type ValueTable } from "../../shared/crowdpool";
 import { civilDateKey } from "../../shared/lunar";
 import type { MailLanguage } from "../../shared/mailLanguage";
 import { contactByEmailKey } from "../repos/commsContacts";
@@ -188,6 +188,7 @@ export interface LetterPart {
   name: string | null;
   commitmentPct?: number | null;
   years?: number | null;
+  /** How many, and whether given or lent; both null for what is shared, know-how and connections (`SHARED_KINDS`). */
   quantity?: number | null;
   mode?: "give" | "lend" | null;
   /** What it counts at, in the campaign's minor units; null while it has no figure that counts. */
@@ -204,7 +205,8 @@ export function letterPartOf(p: OfferPart, settings: CampaignSettings, table: Va
   if (p.kind === "role") return { kind: "role", name: roleName(p.roleId), commitmentPct: p.commitmentPct, years: p.years, valueMinor };
   if (p.kind === "cash") return { kind: "cash", name: null, valueMinor: p.amountMinor };
   const unit = String(p.unit ?? "").trim();
-  return { kind: p.kind, name: unit || null, quantity: p.quantity, mode: p.mode, valueMinor };
+  const counted = isCountedKind(p.kind);
+  return { kind: p.kind, name: unit || null, quantity: counted ? p.quantity : null, mode: counted ? p.mode : null, valueMinor };
 }
 
 const YEARS: Record<MailLanguage, (n: number) => string> = {
@@ -228,9 +230,9 @@ function partLine(p: LetterPart, currency: string, lang: MailLanguage): string {
     return `${partShort(p, lang)}${terms ? `, ${terms}` : ""}${figure}`;
   }
   if (p.kind === "cash") return `${partShort(p, lang)}${figure}`;
-  const how = p.mode === "lend" ? (es ? "prestado" : "lent") : es ? "donado" : "given";
+  const how = p.mode === null ? "" : p.mode === "lend" ? (es ? ", prestado" : ", lent") : es ? ", donado" : ", given";
   const qty = typeof p.quantity === "number" && p.quantity > 0 ? `${new Intl.NumberFormat(es ? "es" : "en-US", { maximumFractionDigits: 2 }).format(p.quantity)} ` : "";
-  return `${qty}${partShort(p, lang)}, ${how}${figure}`;
+  return `${qty}${partShort(p, lang)}${how}${figure}`;
 }
 
 /** A part as the value-change letter names it: "Your small tractor", "Su aporte (small tractor)". */
@@ -540,7 +542,7 @@ function partEs(kind: string, unit: string | null): string {
 
 /** What an add-on is called in a letter: the person's own unit word when they gave one, else its kind. Never a figure. */
 const ADD_ON_KIND: Record<MailLanguage, Record<string, string>> = {
-  en: { role: "a role", cash: "a payment", knowledge: "knowledge", connections: "connections", other: "other help", equipment: "equipment", land: "land", materials: "materials" },
+  en: { role: "a role", cash: "a payment", knowledge: "know-how", connections: "connections", other: "other help", equipment: "equipment", land: "land", materials: "materials" },
   es: { role: "un rol", cash: "un pago", ...KIND_ES },
 };
 function addOnName(part: { kind: string; unit: string | null }, lang: MailLanguage): string {

@@ -1339,6 +1339,11 @@ msgstr "Live Sessions is off, so the objection waits on the application page."
 #~ msgid "How the seat fee works"
 #~ msgstr "How the seat fee works"
 
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: the know-how a person brings"
+msgid "What you know"
+msgstr "What you know"
+
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.beyond_prompt_team, label"
 msgid "Beyond the role: the prompt about showing up for the team"
@@ -5723,6 +5728,12 @@ msgctxt "CrowdpoolCampaign, a"
 msgid "Open this raising on the hub <0/>"
 msgstr "Open this raising on the hub <0/>"
 
+#. placeholder {0}: partKindWord(i18n, noFigure.kind)
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: Send waits for a figure on a thing or a skill, by its kind"
+msgid "Write what you think this is worth: {0}."
+msgstr "Write what you think this is worth: {0}."
+
 #: client/src/lib/serverWords/families/goal.ts
 msgctxt "server message: goal link remap"
 msgid "{from} is still a goal {name} holds. Its links already point at a live goal."
@@ -6861,6 +6872,12 @@ msgstr "{0} {tokenName}: arrived {1}, issued {2}"
 msgctxt "VillageCurrencyField, aria-label"
 msgid "Currency code, three letters"
 msgstr "Currency code, three letters"
+
+#. placeholder {0}: part.commitmentPct
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: the figure a person proposes for a role with no listed pay, R55"
+msgid "What you think this role is worth, at {0}% for {years}"
+msgstr "What you think this role is worth, at {0}% for {years}"
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable org.reassignment_cadence, choice season_turn, label"
@@ -23387,6 +23404,11 @@ msgctxt "SeasonSummaryOffer, aria-label"
 msgid "Not now"
 msgstr "Not now"
 
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: connection examples"
+msgid "a land lawyer, a seed bank"
+msgstr "a land lawyer, a seed bank"
+
 #. placeholder {0}: moneyNeeded(c.minimumMinor, cur)
 #: client/src/components/crowdpool/BuilderPlace.tsx
 msgctxt "crowdpool builder: a category's minimum when a lot in it asks more, walk W9"
@@ -24056,6 +24078,11 @@ msgstr "This is the last item on the agenda."
 msgctxt "VisionLayer, a"
 msgid "Open the draft's publish button <0/>"
 msgstr "Open the draft's publish button <0/>"
+
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: a know-how or connections part, which has no count"
+msgid "{kind}: {value}, {agreed}"
+msgstr "{kind}: {value}, {agreed}"
 
 #: client/src/components/fireflyPath/applyWordsT.ts
 #~ msgctxt "voice invite"
@@ -32668,6 +32695,11 @@ msgctxt "PracticePicker, aria-label"
 msgid "An unfinished page"
 msgstr "An unfinished page"
 
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: Send waits for a figure on a role with no listed pay, R55"
+msgid "Write what you think your role is worth."
+msgstr "Write what you think your role is worth."
+
 #: client/src/lib/serverWords/families/messaging.ts
 msgctxt "server message: messaging"
 msgid "Everyone on the work is in this chat while they are on it. Mute it to quiet it"
@@ -32947,9 +32979,9 @@ msgid "Currency"
 msgstr "Currency"
 
 #: client/src/components/admin/store/CrowdpoolWords.ts
-msgctxt "the Store, Crowdpool: a kind of part"
-msgid "Knowledge"
-msgstr "Knowledge"
+#~ msgctxt "the Store, Crowdpool: a kind of part"
+#~ msgid "Knowledge"
+#~ msgstr "Knowledge"
 
 #: client/src/components/governance/ProposalWizard.tsx
 msgctxt "ProposalWizard, button"
@@ -38243,6 +38275,11 @@ msgctxt "pricing desk"
 msgid "{0} open claims keep the price they were taken at."
 msgstr "{0} open claims keep the price they were taken at."
 
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: an offer with no refusal whose parts still await valuation (K19)"
+msgid "Passes the checks for sending. Agree the values above to shortlist it."
+msgstr "Passes the checks for sending. Agree the values above to shortlist it."
+
 #: client/src/components/reviewInbox/HeldList.tsx
 msgctxt "review inbox: held"
 msgid "A name mixes letters from more than one alphabet, which can hide a lookalike. A person checks it."
@@ -40229,6 +40266,12 @@ msgstr "Signed-in session length"
 msgctxt "crowdpool cash line: the rule"
 msgid "The cash still needed is shared across the open lots in proportion to their minimums, rounded up to the next whole amount."
 msgstr "The cash still needed is shared across the open lots in proportion to their minimums, rounded up to the next whole amount."
+
+#. placeholder {0}: moneyMinor(value.valueMinor ?? 0, cur)
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: a role at the figure its person proposes, R55"
+msgid "Your figure counts {0} toward your place until a steward agrees the value."
+msgstr "Your figure counts {0} toward your place until a steward agrees the value."
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: section"
@@ -49182,9 +49225,9 @@ msgid "How your pay is split between cash, {0} and {1}. Your compensation is set
 msgstr "How your pay is split between cash, {0} and {1}. Your compensation is set above, by your proposal."
 
 #: client/src/components/crowdpool/BuilderParts.tsx
-msgctxt "crowdpool builder: a role nobody can price yet"
-msgid "A steward agrees this role's value with you, because its card lists no pay in this campaign's currency."
-msgstr "A steward agrees this role's value with you, because its card lists no pay in this campaign's currency."
+#~ msgctxt "crowdpool builder: a role nobody can price yet"
+#~ msgid "A steward agrees this role's value with you, because its card lists no pay in this campaign's currency."
+#~ msgstr "A steward agrees this role's value with you, because its card lists no pay in this campaign's currency."
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MOON_WORDS: roleAudit"
@@ -51919,9 +51962,9 @@ msgid "Payments"
 msgstr "Payments"
 
 #: client/src/components/crowdpool/BuilderParts.tsx
-msgctxt "crowdpool builder: goods unit examples"
-msgid "tools, seedlings, introductions"
-msgstr "tools, seedlings, introductions"
+#~ msgctxt "crowdpool builder: goods unit examples"
+#~ msgid "tools, seedlings, introductions"
+#~ msgstr "tools, seedlings, introductions"
 
 #: client/src/pages/Admin.tsx
 #~ msgctxt "Admin, label"
@@ -63153,6 +63196,11 @@ msgctxt "the canvas foundations a season week works on"
 msgid "Foundations: {foundations}"
 msgstr "Foundations: {foundations}"
 
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a kind of part"
+msgid "Know-how"
+msgstr "Know-how"
+
 #: client/src/components/canvas/ConflictAgreementEditor.tsx
 msgctxt "no care role chosen"
 msgid "No role chosen"
@@ -72235,6 +72283,12 @@ msgctxt "draft page: a change's kind"
 msgid "Changed"
 msgstr "Changed"
 
+#. placeholder {0}: partKindWord(i18n, tooLong.kind)
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: Send waits while the words about a part are over their limit, by its kind"
+msgid "Shorten what you wrote about this: {0}."
+msgstr "Shorten what you wrote about this: {0}."
+
 #: client/src/components/admin/gate/ComingIn.tsx
 msgctxt "admin gate, the desk is not this reader's to read, with the welcoming role named"
 msgid "The whole list of people proposing from outside is for admins, for people who hold the power to work the village's queues, and for people who hold {role}, the role that welcomes newcomers. You see what waits on you, and the members' proposals."
@@ -78358,6 +78412,11 @@ msgstr "{moved, plural, one {# person moved} other {# people moved}} to their ne
 msgctxt "game variable badges.max_featured, label"
 msgid "Featured badges per member"
 msgstr "Featured badges per member"
+
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: the connections a person brings"
+msgid "Who you can connect the village with"
+msgstr "Who you can connect the village with"
 
 #: client/src/lib/noticeAreas/alert.ts
 msgctxt "notice alert, title"
@@ -87821,6 +87880,11 @@ msgstr "No signs named yet"
 msgctxt "library shelf, words, how many are the village's"
 msgid "{n, plural, one {# page word is the village's own.} other {# page words are the village's own.}}"
 msgstr "{n, plural, one {# page word is the village's own.} other {# page words are the village's own.}}"
+
+#: client/src/components/crowdpool/words.ts
+msgctxt "crowdpool offer: next step, under the minimum with a role at the person's own figure, R55"
+msgid "Add another part, or look again at what you think your role is worth."
+msgstr "Add another part, or look again at what you think your role is worth."
 
 #: client/src/components/admin/gate/ComingIn.tsx
 #~ msgctxt "admin gate, nobody is applying"
@@ -115921,6 +115985,11 @@ msgctxt "admin gate, a chip's door"
 msgid "Open {first}'s proposal"
 msgstr "Open {first}'s proposal"
 
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: know-how examples"
+msgid "permaculture design, building with bamboo"
+msgstr "permaculture design, building with bamboo"
+
 #: client/src/components/admin/OrgChartTab.tsx
 msgctxt "OrgChartTab, div"
 msgid "The org chart could not be read."
@@ -119116,9 +119185,9 @@ msgid "Loading."
 msgstr "Loading."
 
 #: client/src/components/crowdpool/BuilderParts.tsx
-msgctxt "crowdpool builder: the role-required line, research section 13"
-msgid "Every co-founder takes a role. It is how you help build the village, and it counts toward your place at the role's pay for the years you offer."
-msgstr "Every co-founder takes a role. It is how you help build the village, and it counts toward your place at the role's pay for the years you offer."
+#~ msgctxt "crowdpool builder: the role-required line, research section 13"
+#~ msgid "Every co-founder takes a role. It is how you help build the village, and it counts toward your place at the role's pay for the years you offer."
+#~ msgstr "Every co-founder takes a role. It is how you help build the village, and it counts toward your place at the role's pay for the years you offer."
 
 #: client/src/components/governance/settingsChecks.ts
 msgctxt "role terms: a settings check"
@@ -119501,6 +119570,11 @@ msgstr "Scheduled"
 msgctxt "letter history, note after cancelling a scheduled letter"
 msgid "Cancelled. Open it to change it or send it again."
 msgstr "Cancelled. Open it to change it or send it again."
+
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: the role-required line, research section 13"
+msgid "Every co-founder takes a role. It is how you help build the village, and what it is worth over the years you offer counts toward your place."
+msgstr "Every co-founder takes a role. It is how you help build the village, and what it is worth over the years you offer counts toward your place."
 
 #: client/src/lib/noticeAreas/governance.ts
 msgctxt "notice governance, body"
@@ -149440,6 +149514,11 @@ msgctxt "crowdpool: server answer, nobody known is asking"
 msgid "Come in through the Portal or sign in first, so the offer is yours."
 msgstr "Come in through the Portal or sign in first, so the offer is yours."
 
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: goods unit examples"
+msgid "small tractors, seedlings"
+msgstr "small tractors, seedlings"
+
 #: client/src/components/governance/settingsChecks.ts
 msgctxt "role terms: a settings check"
 msgid "Deferred pay is written as a pay kind with a note."
@@ -157306,6 +157385,11 @@ msgctxt "characters page, your roots"
 msgid "The quests board shows what grows from these first. You can turn that off there with one press."
 msgstr "The quests board shows what grows from these first. You can turn that off there with one press."
 
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: why a role asks the person for a figure, R55"
+msgid "This role lists no pay in {cur} yet, so you propose its value for the whole time you offer. A steward agrees the value with you. Until then your figure counts."
+msgstr "This role lists no pay in {cur} yet, so you propose its value for the whole time you offer. A steward agrees the value with you. Until then your figure counts."
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, a list on the third shelf"
 msgid "Reads the connector always has"
@@ -157996,7 +158080,7 @@ msgctxt "companion welcome, tour stop, the progression"
 msgid "Progression shows the powers you've unlocked. New ones glow when you earn them."
 msgstr "Progression shows the powers you've unlocked. New ones glow when you earn them."
 
-#. placeholder {0}: moneyMinor(value.valueMinor, cur)
+#. placeholder {0}: moneyMinor(value.valueMinor ?? 0, cur)
 #: client/src/components/crowdpool/BuilderParts.tsx
 msgctxt "crowdpool builder: a role's value, research REC-14"
 msgid "This role is worth {0} toward your place."

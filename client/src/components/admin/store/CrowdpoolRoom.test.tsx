@@ -1147,6 +1147,52 @@ describe("v1.2.2 on the offers: K16, K10, K18", () => {
   });
 });
 
+describe("R55 and the live test's card findings (22 Dec 2026)", () => {
+  const card = (id: string, b: BoardRead) => {
+    room(b, "offers");
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    return document.querySelector(`[data-crowdpool-offer="${id}"]`) as HTMLElement;
+  };
+  const withOffer = (b: BoardRead, id: string, change: (o: Offer) => Offer): BoardRead => ({ ...b, offers: b.offers.map((o) => (o.id === id ? change(o) : o)) });
+  const partsOf = (c: HTMLElement) => Array.from(c.querySelectorAll("[data-crowdpool-offer-parts] li")).map((li) => li.textContent ?? "");
+  /** o3's role with no listed pay, at the person's own figure. */
+  const byFigure = (over: Record<string, unknown> = {}) =>
+    withOffer(fixtureBoard(), "o3", (o) => ({ ...o, parts: o.parts.map((p) => (p.kind === "role" ? { ...p, band: null, statedValueMinor: 9_000_000, ...over } : p)) }));
+
+  it("a role at the person's figure says whose figure it is, and one steward agrees it up to that figure", async () => {
+    const c = card("o3", byFigure());
+    expect(partsOf(c).find((x) => x.includes("% for "))).toMatch(/as the person states it · awaiting valuation$/);
+    const box = c.querySelector('[data-crowdpool-part-value="o3-role"]') as HTMLElement;
+    expect([box.getAttribute("data-second-key"), box.getAttribute("data-ceiling")]).toEqual(["no", "9000000"]);
+    fireEvent.change(box.querySelector("[data-crowdpool-part-value-input]")!, { target: { value: "85000" } });
+    fireEvent.click(box.querySelector("[data-crowdpool-part-value-press]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.body).toEqual({ valueMinor: 8_500_000 });
+  });
+
+  it("once agreed the line says so, and a role priced by its card says neither", () => {
+    expect(partsOf(card("o3", byFigure({ agreedValueMinor: 8_500_000, agreedBy: "st-1" }))).find((x) => x.includes("% for "))).toMatch(/, agreed$/);
+    cleanup();
+    expect(partsOf(card("o3", fixtureBoard())).find((x) => x.includes("% for "))).not.toMatch(/agreed|states it/);
+  });
+
+  it("L6: an offer whose parts await valuation never says it passes every check", () => {
+    const check = (b: BoardRead) => card("o3", b).querySelector("[data-crowdpool-offer-check]") as HTMLElement;
+    const waiting = check(byFigure());
+    expect(waiting.getAttribute("data-crowdpool-offer-check")).toBe("valuation");
+    expect(waiting.textContent).toBe("Passes the checks for sending. Agree the values above to shortlist it.");
+    cleanup();
+    const settled = withOffer(byFigure({ agreedValueMinor: 9_000_000, agreedBy: "st-1" }), "o3", (o) => ({ ...o, parts: o.parts.filter((p) => p.kind === "role" || p.kind === "cash") }));
+    expect(check(settled).textContent).toBe("Passes every check.");
+  });
+
+  it("L5: know-how reads by the members' own word, with no count", () => {
+    const c = card("o3", withOffer(fixtureBoard(), "o3", (o) => ({ ...o, parts: o.parts.map((p) => (p.id === "o3-goods" ? { ...p, kind: "knowledge" as const, unit: "permaculture design" } as Offer["parts"][number] : p)) })));
+    expect(partsOf(c).some((x) => x.startsWith("Know-how (permaculture design): "))).toBe(true);
+    expect(partsOf(c).some((x) => x.includes("Knowledge"))).toBe(false);
+  });
+});
+
 describe("R23: lots from the masterplan", () => {
   it("no masterplan: the room says so and offers the map's upload", async () => {
     room(fixtureBoard(), "lots");
