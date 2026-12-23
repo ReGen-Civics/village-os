@@ -1,285 +1,347 @@
 #!/usr/bin/env node
 /**
- * THE BROWSER SMOKE AGAINST THIS TREE'S OWN BUILD (CI's `browser-smoke` job,
- * and the same command on a laptop).
- *
- *   pnpm build
- *   npx tsx scripts/browser-smoke-local.mjs [browser-smoke options]
- *
- * It does what the e2e suites do: provisions a scratch schema from
- * TEST_DATABASE_URL (server/db/testDb.ts), points mail at a fake provider
- * (server/testkit/fakeResend.ts), and boots the BUILT dist/index.js with
- * SMOKE_TEST_TOKEN set. It then sets the village up the way the pilot runs,
- * just enough for the apply flow (a founder, a season, this moon's proposals,
- * one circle and one role with a card as full as a founding role's) and switches the garden's dial on
- * (`platform.admin_garden`, which ships off), runs scripts/browser-smoke.mjs against it with --require-apply and
- * --require-garden (the founder's sign-in is handed over, so the smoke can press every painting in the garden), and finally fails if the fake provider received a single
- * email while the smoke ran: a TEST application must never be mailed.
- *
- * Exit codes are browser-smoke.mjs's, plus 1 when mail went out and 2 when
- * the server could not be started.
+ * MEASUREMENT ONLY, NEVER MERGED. What one key in the standard text box costs on an application's page, with the probe put
+ * in and taken out on every key (main) and with the one that stays (#2570), on GitHub's runner. The same build serves
+ * both: for "before" the old probe is put back on the wire. Everything here is invented.
  */
 import { spawn } from "node:child_process";
-import crypto from "node:crypto";
+import { createRequire } from "node:module";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { provisionTestDb, testDbConfigured, waitForPortFree, E2E_BOOT_DEADLINE_MS } from "../server/db/testDb.ts";
+import { provisionTestDb, waitForPortFree } from "../server/db/testDb.ts";
 import { startFakeResend } from "../server/testkit/fakeResend.ts";
-import { VOICE_SMOKE_SEAL_ENV, voiceSmokeSeal } from "../server/lib/voiceSmokeStub.ts";
-import { main as smoke } from "./browser-smoke.mjs";
-import { healthFailure } from "./lib/healthFailure.mjs";
-import { createRequire } from "node:module";
-import { applicantJourney } from "./applicant-journey.mjs";
-import { beyondJourney } from "./beyond-journey.mjs";
 
-const DIST = path.resolve("dist/index.js");
-/*
- * 7400-7799, because no port in it is one fetch() refuses. The old 6500-6899 held eight
- * (6566, 6665-6669, 6679, 6697: the Fetch standard's blocked list, which undici enforces with
- * "fetch failed", cause "bad port", before opening a socket). A pid landing on one booted a
- * healthy server the /health poll could never reach: run 45580310597 drew 6667 and logged
- * "Server listening on 0.0.0.0:6667" beside "did not start within 120s". The run that #1627
- * below blames on ::1 drew 6566, which is on the same list.
- *
- * Every port from 1024 to 32767 already belongs to an e2e suite's window
- * (scripts/check-e2e-ports.mjs), so no window here can be disjoint from all of them. This one
- * shares ports only with server/agent.routes.e2e.test.ts's STUB_PORT, which matters for a
- * local run beside that suite and never in CI, where this job has its runner to itself.
- */
-const PORT = 7400 + (process.pid % 400);
-/*
- * 127.0.0.1, never "localhost" (#1627, 25 Nov 2026). The server binds IPv4 0.0.0.0 and waitForPortFree checks
- * 127.0.0.1, but "localhost" may resolve to ::1 first on a runner. Asked by name, the boot poll could reach whatever
- * holds the port on the IPv6 side, which the free-port check never looked at, while the server it started answered
- * nobody: run 45557117427 logged "listening on 0.0.0.0:6566" at +1.0s and then two minutes of "fetch failed". The
- * address the poll asks is now the one checked and the one bound.
- */
-const SMOKE_HOST = "127.0.0.1";
-const BASE = `http://${SMOKE_HOST}:${PORT}`;
-const ADMIN = `browser-smoke-admin-${crypto.randomBytes(12).toString("hex")}`;
-const PROVIDER_KEY = "re_test_browser_smoke";
-const FOUNDER = { email: `smoke-founder-${PORT}@example.test`, name: "Smoke Founder", password: "SmokeFounder123!" };
-const TOKEN = process.env.SMOKE_TEST_TOKEN || crypto.randomBytes(24).toString("hex");
+const require = createRequire(import.meta.url);
+const pw = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const mysql = require("mysql2/promise");
+const PORT = 7461;
+const BASE = `http://127.0.0.1:${PORT}`;
+const ADMIN = "typing-measure-local-password-0123";
+const PASSWORD = "TestPerson123!";
+const DAY = 86_400_000;
+const civil = (ms) => new Date(ms).toISOString().slice(0, 10);
+let child;
+const logs = [];
+const say = (...a) => console.log("MEASURE", ...a);
 
-function civil(ms) {
-  return new Date(ms).toISOString().slice(0, 10);
-}
-
-async function call(method, route, body, token) {
-  const res = await fetch(BASE + route, {
-    method,
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  let json = null;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    /* not JSON */
-  }
-  return { status: res.status, json, text };
-}
-
-function must(r, what) {
-  if (r.status >= 300) throw new Error(`${what}: HTTP ${r.status} ${r.text.slice(0, 300)}`);
-  return r;
-}
-
-/** Just enough village for the apply flow, the same steps server/roleJourney.e2e.test.ts takes. */
-async function seed() {
-  const boot = must(await call("POST", "/api/admin/bootstrap", { password: ADMIN, email: FOUNDER.email, name: FOUNDER.name }), "bootstrap");
-  const claim = decodeURIComponent(String(boot.json?.claimUrl ?? "").match(/token=([^&]+)/)?.[1] ?? "");
-  const claimed = must(await call("POST", "/api/auth/set-password", { token: claim, password: FOUNDER.password }), "claim");
-  const F = String(claimed.json?.token ?? "");
-  must(await call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "public" }, F), "governance on");
-  const cfg = must(await call("GET", "/api/admin/seasons", undefined, F), "seasons").json;
-  const now = Date.now();
-  const DAY = 86_400_000;
-  const seasons = [
-    { id: "s-now", name: "Season of Seeds", startsOn: civil(now - 30 * DAY), endsOn: civil(now + 150 * DAY), goals: [{ id: "g-pages", text: "Every page loads for every visitor", done: false }] },
-    { id: "s-next", name: "", startsOn: civil(now + 151 * DAY), endsOn: civil(now + 240 * DAY), goals: [] },
-  ];
-  must(await call("PUT", "/api/admin/seasons", { ...cfg, seasons }, F), "season");
-  must(await call("PUT", "/api/admin/open-proposals/settings", { term: "moon", publicLink: true }, F), "open proposals");
-  must(await call("POST", "/api/admin/circles", { id: "anchor", name: "Anchor Circle" }, F), "circle");
-  const role = must(await call("POST", "/api/admin/org/roles", { name: "Gate Keeper", circleId: "anchor", seats: 1 }, F), "role");
-  must(
-    await call("PUT", `/api/admin/org/roles/${role.json.id}`, { name: "Gate Keeper", circleId: "anchor", seats: 1, aim: "The gate opens at dawn.", accountabilities: ["Open the gate", "Close it at dusk"] }, F),
-    "role words",
-  );
-  // A card as full as a real founding role's (the lead, after 1.3.42): a goal line, three dated deliverables, the
-  // commitment, where and a paid line, featured on the founding team. On the thin card above the phone's Apply sat
-  // well clear of the tab bar whatever the layout, so the role page check could not tell 1.3.42's hidden Apply apart.
-  const day = (n) => civil(now + n * DAY);
-  must(
-    await call(
-      "POST",
-      `/api/org/role-edit/${role.json.id}`,
-      {
-        words: { aim: "The gate opens at dawn.", whyItMatters: "Goal: every neighbour finds the gate open at dawn and closed at dusk, every day of the season", accountabilities: ["Open the gate", "Close it at dusk"] },
-        parameters: { commitmentPct: 60 },
-        sections: {
-          paid: true,
-          where: "On the land, with some work from home",
-          deliverables: [
-            { title: "The gate's hours agreed with the circle", start: day(5), end: day(30) },
-            { title: "A new latch fitted and tested", start: day(31), end: day(31), milestone: true },
-            { title: "A season of gate logs shared", start: day(32), end: day(90) },
-          ],
-        },
-      },
-      F,
-    ),
-    "role card",
-  );
-  must(await call("PUT", "/api/admin/variables/org.founding_team", { value: true }, F), "founding team on");
-  must(await call("PUT", "/api/admin/variables/org.founding_team_roles", { value: role.json.id }, F), "founding team role");
-  // The portal entrance on, as the pilot runs it: every page check draws it in front of /roles and
-  // /propose-a-role, and every apply check passes it the way a visitor does (enterPortal).
-  must(await call("PUT", "/api/admin/variables/entrance.required", { value: true }, F), "portal entrance on");
-  // A video behind the entrance, so the first screen of video and its Come in are drawn and measured on the phone.
-  // The file need not exist: the first screen is laid out from the setting, and a missing video only leaves it dark.
-  must(await call("PUT", "/api/admin/variables/entrance.background_video", { value: "/smoke-entrance-video.mp4" }, F), "entrance video");
-  // The garden's dial ON, so /admin draws the grounds for the founder and the smoke can press every painting
-  // ("every painting opens its place"). The variable ships off (ADMIN_GARDEN_DEFAULT in shared/gameVariables.ts).
-  must(await call("PUT", "/api/admin/variables/platform.admin_garden", { value: true }, F), "garden dial on");
-  return { roleId: String(role.json.id), founderToken: F };
-}
-
-async function run() {
-  if (!testDbConfigured()) {
-    console.error("browser-smoke-local: TEST_DATABASE_URL is not set, so there is no database to boot the server on.");
-    return 2;
-  }
-  if (!fs.existsSync(DIST)) {
-    console.error(`browser-smoke-local: ${DIST} is missing. Run pnpm build first.`);
-    return 2;
-  }
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "village-browser-smoke-"));
-  const db = await provisionTestDb();
-  const fake = await startFakeResend({ apiKey: PROVIDER_KEY });
+async function boot(url, dataDir, resend) {
   await waitForPortFree(PORT);
-  const logs = [];
-  const child = spawn(process.execPath, [DIST], {
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      PORT: String(PORT),
-      SCHEDULER_ENABLED: "0",
-      DATA_DIR: dataDir,
-      DATABASE_URL: db.url,
-      ADMIN_PASSWORD: ADMIN,
-      AUTH_TOKEN_SECRET: crypto.randomBytes(24).toString("hex"),
-      FRONTEND_URL: BASE,
-      RESEND_API_BASE: fake.url,
-      RESEND_API_KEY: PROVIDER_KEY,
-      EMAIL_FROM: "Test Village <hello@village.example.test>",
-      ANTHROPIC_API_KEY: "",
-      SMOKE_TEST_TOKEN: TOKEN,
-      // The smoke's own boot (server/lib/voiceSmokeStub.ts): with the token, the seal arms the stand-in transcription
-      // the dictation check reads, for the smoke's own requests only. No village's server is started with it.
-      [VOICE_SMOKE_SEAL_ENV]: voiceSmokeSeal(TOKEN),
-    },
+  child = spawn(process.execPath, ["dist/index.js"], {
+    env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), SCHEDULER_ENABLED: "0", DATA_DIR: dataDir, DATABASE_URL: url, ADMIN_PASSWORD: ADMIN, AUTH_TOKEN_SECRET: "typing-measure-token-secret-0123456789", FRONTEND_URL: BASE, RESEND_API_BASE: resend, RESEND_API_KEY: "re_test_long_notes", EMAIL_FROM: "Test Village <hello@village.example.test>", ANTHROPIC_API_KEY: "" },
     stdio: ["ignore", "pipe", "pipe"],
   });
-  // Each line stamped with the time since spawn: the boot that gave up on #1592 (run 45489920721) printed every line
-  // at the same instant, so nobody could tell a two-minute boot from a server that was up and answering 503.
-  const spawned = Date.now();
-  const stamp = (d) => String(d).split("\n").filter((l) => l.length).map((l) => `[+${((Date.now() - spawned) / 1000).toFixed(1)}s] ${l}\n`).join("");
-  child.stdout.on("data", (d) => logs.push(stamp(d)));
-  child.stderr.on("data", (d) => logs.push(stamp(d)));
-  try {
-    const deadline = Date.now() + E2E_BOOT_DEADLINE_MS;
-    let lastHealth = "no answer yet";
-    for (;;) {
-      if (Date.now() > deadline || child.exitCode !== null) {
-        console.error(`browser-smoke-local: the server did not start within ${E2E_BOOT_DEADLINE_MS / 1000}s${child.exitCode !== null ? ` (it exited with ${child.exitCode})` : ""}.`);
-        console.error(`browser-smoke-local: the last /health answer, at +${((Date.now() - spawned) / 1000).toFixed(1)}s: ${lastHealth}`);
-        console.error(`browser-smoke-local: what the database was doing:\n${await databaseNow(db.url)}`);
-        console.error(`browser-smoke-local: the server's last lines:\n${logs.join("").slice(-4000)}`);
-        return 2;
+  child.stdout.on("data", (d) => logs.push(String(d)));
+  child.stderr.on("data", (d) => logs.push(String(d)));
+  const until = Date.now() + 240_000;
+  while (Date.now() < until) {
+    if (child.exitCode !== null) break;
+    if (await fetch(`${BASE}/health`).then((r) => r.ok, () => false)) return;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  console.log(logs.join("").slice(-3000));
+  throw new Error("the server did not start");
+}
+const call = async (method, route, body, token = "", extra = {}) => {
+  const res = await fetch(BASE + route, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* not json */ }
+  return { status: res.status, json, text };
+};
+const ok = async (label, p) => {
+  const r = await p;
+  if (r.status >= 300) throw new Error(`${label}: ${r.status} ${r.text.slice(0, 300)}`);
+  return r;
+};
+
+async function setup() {
+  const db = await provisionTestDb();
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "typing-"));
+  const fake = await startFakeResend({ apiKey: "re_test_long_notes" });
+  await boot(db.url, dataDir, fake.url);
+  const claimUrl = (await ok("bootstrap", call("POST", "/api/admin/bootstrap", { password: ADMIN, email: "founder@example.test", name: "Fern Oak" }))).json.claimUrl;
+  const claimed = await ok("claim", call("POST", "/api/auth/set-password", { token: decodeURIComponent(String(claimUrl).match(/token=([^&]+)/)[1]), password: PASSWORD }));
+  const F = String(claimed.json.token);
+  const founderId = String(claimed.json.user.id);
+  const admit = async (who, name) => {
+    const letter = await call("GET", "/api/membership-letter");
+    const signed = await ok(`letter ${name}`, call("POST", "/api/forms/submit", { type: "membership-508", data: { name, email: who.email, phone: "", paths: ["resident"], why: "Test.", monthlyContribution: "", acknowledgedGoodNeighbor: true, acknowledgedCommitments: true, signedAt: new Date().toISOString(), letterVersion: String(letter.json?.version ?? "") } }, who.token));
+    await ok(`admit ${name}`, call("PUT", `/api/admin/submissions/${signed.json.id}/status`, { status: "accepted" }, F));
+  };
+  await admit({ token: F, email: "founder@example.test" }, "Fern Oak");
+  await ok("steward seat", call("POST", "/api/admin/roles/steward-circle/holders", { userId: founderId, action: "add" }, F));
+  await ok("governance", call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "public" }, F));
+  const cfg = (await call("GET", "/api/admin/seasons", undefined, F)).json;
+  const now = Date.now();
+  await ok("seasons", call("PUT", "/api/admin/seasons", { ...cfg, seasons: [
+    { id: "s-now", name: "Season of Seeds", startsOn: civil(now - 30 * DAY), endsOn: civil(now + 150 * DAY), goals: [{ id: "g-pages", text: "Pages that work", done: false }] },
+    { id: "s-next", name: "Season Two", startsOn: civil(now + 151 * DAY), endsOn: civil(now + 240 * DAY), goals: [] },
+  ] }, F));
+  await ok("proposals open", call("PUT", "/api/admin/open-proposals/settings", { term: "moon", publicLink: true }, F));
+  await ok("circle", call("POST", "/api/admin/circles", { id: "anchor", name: "Anchor Circle" }, F));
+  const role = async (name, seats) => {
+    const r = await ok(`role ${name}`, call("POST", "/api/admin/org/roles", { name, circleId: "anchor", seats }, F));
+    await ok("role words", call("PUT", `/api/admin/org/roles/${r.json.id}`, { name, circleId: "anchor", seats, aim: `${name} keeps its part of the village well.`, accountabilities: ["One clear outcome", "A second clear outcome"] }, F));
+    return String(r.json.id);
+  };
+  const garden = await role("Garden Keeper", 5);
+  const ops = await role("Operations Lead", 3);
+  const community = await role("Community Lead", 3);
+  await ok("garden", call("PUT", "/api/admin/variables/platform.admin_garden", { value: true }, F));
+  await ok("onboarding role", call("PUT", "/api/admin/variables/org.onboarding_role", { value: ops }, F));
+  await ok("final role", call("PUT", "/api/admin/variables/org.final_call_role", { value: community }, F));
+  const pool = mysql.createPool({ uri: db.url, connectionLimit: 2, timezone: "Z" });
+  await pool.query("UPDATE org_roles SET conversations = ? WHERE id = ?", [JSON.stringify([{ roleId: ops, minutes: 45, final: false }, { roleId: community, minutes: 45, final: true }]), garden]);
+  const people = {};
+  for (const [key, name] of [["iva", "Iva Alder"], ["cy", "Cy Birch"]])  {
+    const email = `${key}@example.test`;
+    const r = await ok(`register ${name}`, call("POST", "/api/auth/register", { name, email, password: PASSWORD, paths: ["resident"] }));
+    people[key] = { token: String(r.json.token), id: String(r.json.user.id), email };
+    await admit(people[key], name);
+    await ok(`seat ${name}`, call("POST", `/api/admin/org/roles/${key === "iva" ? ops : community}/holders`, { userId: people[key].id }, F));
+  }
+  const form = (await call("GET", "/api/open-proposals/form")).json;
+  const refs = [];
+  for (const [i, name] of ["Rowan Field", "Marisol Vega"].entries()) {
+    const email = `applicant-${i}@example.test`;
+    const from = { "X-Forwarded-For": `198.51.100.${i + 1}` };
+    const card = { roles: [{ roleId: garden, moves: [{ text: "One clear outcome", target: "daily" }], firstMoon: [{ quest: "Walk the beds", doneWhen: "walked" }] }], serves: [{ goalId: String(form.goals[0].id), how: "By keeping the beds." }], commitmentPct: 10, agreed: { loveLetter: true, nda: true }, terms: { choice: "accept", note: "" } };
+    await ok(`apply ${name}`, call("POST", "/api/open-proposals", { name, email, roles: [{ roleId: garden, note: "I have kept a kitchen garden for six years." }], why: "I want to grow food with people I trust.", aim: "Beds that feed the kitchen all season.", hp: "", card }, "", from));
+    const mail = fake.emails().filter((e) => JSON.stringify(e.body.to ?? []).includes(email) && /^Confirm your proposal/.test(String(e.body.subject))).pop();
+    const token = new URL(String(mail.body.text).match(/https?:\/\/\S+\/propose-a-role\/confirm\S*/)[0]).searchParams.get("token");
+    await ok("confirm", call("POST", "/api/open-proposals/confirm", { token }, "", from));
+  }
+  const desk = await ok("desk", call("GET", "/api/admin/open-proposals", undefined, F));
+  for (const i of [0, 1]) refs.push(String(desk.json.proposals.find((p) => p.email === `applicant-${i}@example.test`).id));
+  await pool.query("UPDATE application_interviews SET state = 'open', opened_at = NOW(3) WHERE application_ref IN (?) AND position = 1", [refs]);
+  const ivs = (await pool.query("SELECT id, application_ref AS ref FROM application_interviews WHERE position = 1 ORDER BY id"))[0];
+  await pool.end();
+  console.log("MEASURE seeded", refs.length, "applications");
+  return { refs, ivs, iva: people.iva, F, fake };
+}
+
+const LINES = ["Speaker 1: Thanks for making the time today. How has the week been on the land?", "Speaker 2: Good, mostly. We moved the seedlings under the shade, and the rain came the same night.", "Speaker 1: What would you want to look after here, if you could choose?", "Speaker 2: The kitchen garden first. After that the tools, because nobody knows where they are."];
+const talk = (chars) => {
+  let out = "";
+  for (let i = 0; out.length < chars; i++) out += `${LINES[i % 4]}\n\n`;
+  return out.slice(0, chars - 1) + ".";
+};
+const mid = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+const one = (n) => Math.round(n * 10) / 10;
+
+/** The note box on the application's page, on a phone. `old`: main's probe, put in and taken out again on every read. */
+async function openBox(browser, v, { old, rate = 1 }) {
+  const chromium = browser.browserType().name() === "chromium";
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: "en-US", timezoneId: "America/Costa_Rica", reducedMotion: "reduce", serviceWorkers: "block" });
+  await ctx.addInitScript((t) => { localStorage.setItem("village-auth-token", t); localStorage.setItem("village-mode", "dark"); localStorage.setItem("vos_locale", "en"); }, v.iva.token);
+  const page = await ctx.newPage();
+  page.on("dialog", (d) => void d.accept());
+  let back = 0;
+  if (old) {
+    await page.route("**/assets/*.js", async (route) => {
+      const r = await route.fetch();
+      let body = await r.text();
+      const probe = /([\w$]+)\?\.isConnected\|\|/.exec(body)?.[1] ?? /!([\w$]+)\?\.isConnected/.exec(body)?.[1];
+      if (probe && body.includes("data-tabbar-probe")) {
+        const read = `${probe}.offsetHeight}`;
+        if (body.split(read).length !== 2) throw new Error(`the read of the probe stands ${body.split(read).length - 1} times`);
+        body = body.replace(read, `(queueMicrotask(()=>${probe}.remove()),${probe}.offsetHeight)}`);
+        back++;
       }
-      try {
-        // A bounded ask: a request the server accepts and never answers would otherwise hold the loop past its deadline.
-        const res = await fetch(`${BASE}/health`, { signal: AbortSignal.timeout(5000) });
-        if (res.ok) break;
-        lastHealth = `HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 400)}`;
-      } catch (e) {
-        lastHealth = `no answer (${healthFailure(e)})`;
-      }
-      await new Promise((r) => setTimeout(r, 400));
-    }
-    const seeded = await seed();
-    const mailBefore = fake.emails().length;
-    // APPLICANT_JOURNEY_ONLY=firefox (engines, comma-separated) runs the applicant's journey alone in those engines and
-    // skips the page smoke: the way to chase one engine's journey failure on a laptop. CI never sets it.
-    const only = process.env.APPLICANT_JOURNEY_ONLY ? process.env.APPLICANT_JOURNEY_ONLY.split(",").map((e) => e.trim()).filter(Boolean) : null;
-    const code = only ? 0 : await smoke([...process.argv.slice(2), "--base-url", BASE, "--require-apply", "--require-garden", "--require-dictation"], {
-      ...process.env,
-      SMOKE_TEST_TOKEN: TOKEN,
-      SMOKE_GARDEN_EMAIL: FOUNDER.email,
-      SMOKE_GARDEN_PASSWORD: FOUNDER.password,
+      const headers = { ...r.headers() };
+      delete headers["content-encoding"];
+      delete headers["content-length"];
+      await route.fulfill({ status: r.status(), headers, body });
     });
-    const mailed = fake.emails().slice(mailBefore);
-    if (mailed.length) {
-      console.error(`browser-smoke-local: FAIL, ${mailed.length} email(s) went out during the smoke, and a TEST application must never be mailed: ${mailed.map((m) => JSON.stringify(m.body.to)).join(", ")}`);
-      return 1;
-    }
-    console.log("browser-smoke-local: no email went out during the smoke.");
-    // The applicant's whole side after the smoke (scripts/applicant-journey.mjs): real TEST applications, so their
-    // letters go to the fake provider, which is why it runs only once the smoke's no-mail window above has closed.
-    // APPLICANT_JOURNEY=0 skips it.
-    if (process.env.APPLICANT_JOURNEY === "0") return code;
-    const req = createRequire(process.env.PLAYWRIGHT_MODULE ? path.join(process.env.PLAYWRIGHT_MODULE, "package.json") : import.meta.url);
-    const pw = req(process.env.PLAYWRIGHT_MODULE ?? "playwright");
-    // The story pages (/work-with-us, /resident, /investor) ship off; the journey's doors need them on. After the
-    // smoke, so the smoke's village is unchanged.
-    must(await call("PUT", "/api/admin/brochure-pages", { enabled: true }, seeded.founderToken), "story pages on");
-    const started = Date.now();
-    const results = await applicantJourney({ pw, baseUrl: BASE, mail: () => fake.emails(), token: TOKEN, roleId: seeded.roleId, adminToken: seeded.founderToken, only });
-    // Beyond the role, end to end (the lead, 1 Dec 2026): both member forms, filled and empty, to the reviewers' read.
-    const beyondStarted = Date.now();
-    const beyond = only ? [] : await beyondJourney({ pw, baseUrl: BASE, adminToken: seeded.founderToken });
-    console.log(`browser-smoke-local: Beyond the role's walk took ${((Date.now() - beyondStarted) / 1000).toFixed(0)}s: ${beyond.filter((r) => r.status === "passed").length} passed, ${beyond.filter((r) => r.status === "failed").length} failed.`);
-    results.push(...beyond);
-    const failed = results.filter((r) => r.status === "failed");
-    console.log(`browser-smoke-local: the applicant's journey took ${((Date.now() - started) / 1000).toFixed(0)}s: ${results.filter((r) => r.status === "passed").length} passed, ${failed.length} failed, ${results.filter((r) => r.status === "known").length} known.`);
-    return failed.length ? 1 : code;
-  } finally {
-    child.kill();
-    await fake.close();
-    await db.drop();
-    fs.rmSync(dataDir, { recursive: true, force: true });
   }
+  await page.goto(`${BASE}/open-proposals/${v.refs[0]}#conversation-notes`, { waitUntil: "load" });
+  await page.locator("#conversation-notes").waitFor({ timeout: 90_000 });
+  await page.waitForTimeout(3_000);
+  await page.getByRole("button", { name: "Add a note or file" }).first().click();
+  const box = page.getByLabel("Write a note").first();
+  await box.waitFor();
+  if (old && back !== 1) throw new Error(`main's probe was put back ${back} times`);
+  let cdp = null;
+  if (chromium) {
+    cdp = await ctx.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate });
+  }
+  return { ctx, page, box, cdp };
+}
+/** Ten keys, one after another, each timed from the key to the frame that shows it. */
+async function keys(page, box, chars, { middle = false } = {}) {
+  await box.evaluate((el) => { el.removeAttribute("maxlength"); });
+  await box.fill(talk(chars));
+  await box.click();
+  await box.evaluate((el, m) => { const at = m ? Math.floor(el.value.length / 2) : el.value.length; el.setSelectionRange(at, at); }, middle);
+  await page.waitForTimeout(600);
+  await box.evaluate((el) => {
+    window.__t = [];
+    if (el.__timed) return;
+    el.__timed = true;
+    el.addEventListener("beforeinput", () => { window.__s = performance.now(); }, true);
+    el.addEventListener("input", () => requestAnimationFrame(() => setTimeout(() => window.__t.push(performance.now() - window.__s), 0)), true);
+  });
+  let n = 0;
+  for (const k of "abcdefghij") {
+    await page.keyboard.press(k);
+    n++;
+    await page.waitForFunction((x) => window.__t.length >= x, n, { timeout: 60_000, polling: 50 });
+  }
+  const t = await page.evaluate(() => window.__t);
+  return { median: one(mid(t)), worst: one(Math.max(...t)) };
 }
 
-run().then(
-  (code) => process.exit(code),
-  (e) => {
-    console.error("browser-smoke-local: crashed", e);
-    process.exit(2);
-  },
-);
-
-/**
- * What the database is busy with when a boot gives up: every connection that is not idle, how long it has been
- * on its statement, and what it waits for, so a boot stuck behind a lock names the lock. Best effort: a database
- * that cannot be asked says so in one line and never hides the rest of the report.
- */
-async function databaseNow(url) {
-  try {
-    const mysql = (await import("mysql2/promise")).default;
-    const conn = await mysql.createConnection({ uri: url, connectTimeout: 5000 });
-    try {
-      const [rows] = await conn.query("SELECT ID, USER, DB, COMMAND, TIME, STATE, LEFT(INFO, 200) AS INFO FROM information_schema.PROCESSLIST WHERE COMMAND NOT IN ('Sleep', 'Daemon') AND ID <> CONNECTION_ID() ORDER BY TIME DESC LIMIT 20");
-      if (!rows.length) return "  (no connection is busy)";
-      return rows.map((r) => `  #${r.ID} ${r.USER}@${r.DB ?? "-"} ${r.COMMAND} ${r.TIME}s ${r.STATE ?? ""} ${r.INFO ?? ""}`.trimEnd()).join("\n");
-    } finally {
-      await conn.end().catch(() => {});
+async function chromiumRuns(v) {
+  const browser = await pw.chromium.launch();
+  say("chromium", browser.version(), "elements on the page follow");
+  for (const rate of [4, 1]) {
+    for (let round = 1; round <= 2; round++) {
+      for (const old of [true, false]) {
+        const { ctx, page, box } = await openBox(browser, v, { old, rate });
+        const out = {};
+        for (const chars of [200, 2_000, 18_000]) out[chars] = await keys(page, box, chars);
+        out["6000, in the middle"] = await keys(page, box, 6_000, { middle: true });
+        say(JSON.stringify({ engine: "chromium", slowed: rate, round, box: old ? "before" : "after", elements: await page.evaluate(() => document.querySelectorAll("*").length), ...out }));
+        await ctx.close();
+      }
     }
-  } catch (e) {
-    return `  (could not ask the database: ${String(e?.message ?? e).slice(0, 200)})`;
   }
+  // Whole-page style passes for each key.
+  for (const old of [true, false]) {
+    const { ctx, page, box } = await openBox(browser, v, { old });
+    for (const middle of [false, true]) {
+      await box.fill(talk(6_000));
+      await box.click();
+      await box.evaluate((el, m) => { const at = m ? 3_000 : el.value.length; el.setSelectionRange(at, at); }, middle);
+      await page.waitForTimeout(800);
+      await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline"] });
+      for (const k of "abcdefghij") { await page.keyboard.press(k); await page.waitForTimeout(200); }
+      const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+      const passes = events.filter((e) => e.name === "UpdateLayoutTree" && e.ph === "X");
+      const whole = passes.filter((e) => (e.args?.elementCount ?? 0) > 500);
+      const layout = events.filter((e) => e.name === "Layout" && e.ph === "X").reduce((s, e) => s + e.dur / 1000, 0);
+      say(JSON.stringify({ trace: old ? "before" : "after", caret: middle ? "middle" : "end", keys: 10, stylePasses: passes.length, overTheWholePage: whole.length, elements: whole[0]?.args?.elementCount ?? 0, styleMs: one(passes.reduce((s, e) => s + e.dur / 1000, 0)), layoutMs: one(layout) }));
+    }
+    await ctx.close();
+  }
+  await rules(browser, v);
+  await pieces(browser, v);
+  await browser.close();
 }
+
+/** Which rule makes a small change dear: one element in and out, with every such rule off, then with each alone. */
+async function rules(browser, v) {
+  const { ctx, page } = await openBox(browser, v, { old: false });
+  const found = await page.evaluate(() => {
+    const cost = (n = 15) => {
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const s = performance.now();
+        const d = document.createElement("div");
+        d.setAttribute("aria-hidden", "true");
+        document.body.appendChild(d);
+        void d.offsetHeight;
+        d.remove();
+        void document.body.offsetHeight;
+        out.push(performance.now() - s);
+      }
+      return Math.round(out.sort((a, b) => a - b)[n >> 1] * 100) / 100;
+    };
+    const take = (re) => {
+      const taken = [];
+      const walk = (parent, inside) => {
+        for (let i = parent.cssRules.length - 1; i >= 0; i--) {
+          const r = parent.cssRules[i];
+          if (r.selectorText && re.test(r.selectorText)) {
+            taken.push({ parent, inside, text: r.cssText, selector: r.selectorText });
+            parent.deleteRule(i);
+          } else if (r.cssRules?.length) walk(r, `${inside}${r.conditionText ? `@(${r.conditionText}) ` : r.name ? `@layer ${r.name} ` : ""}`);
+        }
+      };
+      for (const s of document.styleSheets) { try { walk(s, ""); } catch { /* another site's sheet */ } }
+      return taken;
+    };
+    const each = (taken) => taken.map((r) => {
+      let ms = null;
+      try {
+        const at = r.parent.insertRule(r.text, r.parent.cssRules.length);
+        ms = cost(9);
+        r.parent.deleteRule(at);
+      } catch (e) { ms = `not put back: ${String(e).slice(0, 60)}`; }
+      return { ms, inside: r.inside, selector: r.selector.slice(0, 260) };
+    }).sort((a, b) => (Number(b.ms) || 0) - (Number(a.ms) || 0));
+    const asBuilt = cost();
+    const has = take(/:has\(/);
+    const withoutHas = cost();
+    const hasOnes = each(has);
+    const place = take(/:(last-child|nth-last|only-|last-of|nth-of|empty|nth-child|first-of)/);
+    const withoutPlace = cost();
+    const placeOnes = each(place);
+    return { asBuilt, hasRules: has.length, withoutHas, hasOnes: hasOnes.slice(0, 24), placeRules: place.length, withoutPlace, placeOnes: placeOnes.slice(0, 12) };
+  });
+  say(JSON.stringify({ oneElementInAndOutMs: found.asBuilt, hasRules: found.hasRules, withoutThem: found.withoutHas, placeRules: found.placeRules, withoutThoseToo: found.withoutPlace }));
+  for (const r of found.hasOnes) say("has-rule alone", r.ms, "ms", r.inside, r.selector.replace(/\s+/g, " "));
+  for (const r of found.placeOnes) say("place-rule alone", r.ms, "ms", r.inside, r.selector.replace(/\s+/g, " "));
+  await ctx.close();
+}
+
+/** The other work done on every key, each on its own, on this page and this box, slowed four times. */
+async function pieces(browser, v) {
+  const { ctx, page, box } = await openBox(browser, v, { old: false, rate: 4 });
+  for (const chars of [2_000, 18_000, 60_000, 200_000]) {
+    await box.evaluate((el) => el.removeAttribute("maxlength"));
+    await box.fill(talk(chars));
+    await page.waitForTimeout(800);
+    const out = await box.evaluate((el) => {
+      const time = (n, work) => { const s = performance.now(); for (let i = 0; i < n; i++) work(i); return Math.round(((performance.now() - s) / n) * 1000) / 1000; };
+      const words = el.value;
+      const h = el.style.height;
+      const o = el.style.overflowY;
+      return {
+        nameOfTheField: time(300, () => ((el.labels?.[0]?.textContent ?? "") || el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim()),
+        fullScreenRead: time(300, () => window.innerWidth < 640 && el.offsetHeight >= 100),
+        fullHeightAndBack: time(12, () => { el.style.overflowY = "hidden"; el.style.height = "auto"; void el.scrollHeight; el.style.height = h; el.style.overflowY = o; void el.offsetHeight; }),
+        draftKept: time(40, () => sessionStorage.setItem("typing-measure", words)),
+        draftKeptAsJson: time(40, () => sessionStorage.setItem("typing-measure", JSON.stringify(words))),
+        lengthRead: time(40, () => el.value.length),
+        copyForTheCaret: time(8, () => { const c = document.createElement("textarea"); c.style.cssText = `position:absolute;visibility:hidden;left:-9999px;top:0;height:0;overflow:hidden;width:${el.clientWidth}px;white-space:pre-wrap`; c.value = words.slice(0, words.length >> 1); document.body.appendChild(c); void c.scrollHeight; c.remove(); void el.offsetHeight; }),
+      };
+    });
+    say(JSON.stringify({ piecesMsSlowedFour: chars, ...out }));
+  }
+  await ctx.close();
+}
+
+async function webkitRuns(v) {
+  const browser = await pw.webkit.launch();
+  say("webkit", browser.version());
+  for (let round = 1; round <= 2; round++) {
+    for (const old of [true, false]) {
+      const { ctx, page, box } = await openBox(browser, v, { old });
+      const out = {};
+      for (const chars of [200, 2_000, 18_000, 60_000]) out[chars] = await keys(page, box, chars);
+      out["6000, in the middle"] = await keys(page, box, 6_000, { middle: true });
+      say(JSON.stringify({ engine: "webkit", slowed: 1, round, box: old ? "before" : "after", ...out }));
+      await ctx.close();
+    }
+  }
+  await browser.close();
+}
+
+let code = 0;
+try {
+  const v = await setup();
+  await chromiumRuns(v);
+  await webkitRuns(v);
+  say("done");
+} catch (e) {
+  code = 1;
+  console.error("MEASURE failed", e);
+  console.error(logs.join("").slice(-1500));
+} finally {
+  child?.kill();
+}
+fs.writeFileSync("browser-smoke.json", "{}");
+process.exit(code);

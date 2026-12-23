@@ -310,7 +310,7 @@ jobs:
     # when the build failed, so every guard still reports and the build's
     # failure is its own fact (the download step fails by name).
     needs: build
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    if: ${{ false }}
     runs-on: ubuntu-latest
     # 20, cut from 40 on 2026-10-21 when the suite moved out to the `test` jobs below.
     # Everything left here took 4m40s on b878eaf (the guard self-tests 2m21s of it,
@@ -1673,7 +1673,7 @@ jobs:
   # guard can never hide the suite.
   test:
     needs: build
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    if: ${{ false }}
     name: test (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     # 30: about four times the slowest shard's measured test time, with room
@@ -1815,7 +1815,7 @@ jobs:
   # condition is the same one the shards carry (see the note under `on:`).
   tests-ran-once:
     needs: [build, test]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
