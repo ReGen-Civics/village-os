@@ -30,6 +30,7 @@ import type { SubjectCloser } from "./applyDue";
 import type { RollNotice } from "./ballotNotices";
 import type { BallotSetup } from "./ballotSetup";
 import { closeBallot, openBallot, openBallotFor } from "./ballots";
+import { registerDelegationChainBlock } from "./delegation";
 import type { CampaignRecord, Db } from "../repos/crowdpool";
 import { offerById, underCampaignLock, type GoneRow, type OfferRecord } from "../repos/crowdpoolOffers";
 import { campaignById } from "../repos/crowdpool";
@@ -180,6 +181,21 @@ export async function openOfferNotice(
 /** The ballot's reference: the steward, then the notice, so erasure finds the vote by the person it is about (point 13). */
 export const noticeBallotRef = (n: Pick<NoticeRow, "personKey" | "id">): string => `${n.personKey}@${n.id}`;
 const noticeIdOf = (subjectRef: string): string => subjectRef.slice(subjectRef.indexOf("@") + 1);
+
+/**
+ * K49 point 6: no delegated vote passes through anybody the offer names. Of the people a delegation chain could pass
+ * through, the ones the notice's offer names by account, or by the address their account holds. An offer gone (a TEST
+ * campaign removed) names nobody.
+ */
+export async function noticeChainBlock(pool: Pool, subjectRef: string, userIds: readonly string[]): Promise<ReadonlySet<string>> {
+  const notice = await noticeById(pool, noticeIdOf(subjectRef));
+  const rec = notice ? await offerById(pool, notice.offerId) : null;
+  if (!rec || userIds.length === 0) return new Set();
+  const named = namedOn(rec);
+  const addresses = await userEmailKeys(pool, userIds);
+  return new Set(userIds.filter((id) => named.userIds.has(id) || named.emailKeys.has(addresses.get(id) ?? "\u0000")));
+}
+registerDelegationChainBlock(CROWDPOOL_NOTICE, noticeChainBlock);
 
 /**
  * K49 points 6 and 7: the stop vote's roll, the village's own with everyone the offer names left out (by account and by

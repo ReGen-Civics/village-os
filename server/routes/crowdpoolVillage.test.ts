@@ -35,7 +35,8 @@ import type { ModuleLifecycle } from "../../shared/modules";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
 import { crowdpoolNoticeCloser, type StopVoteDeps } from "../lib/crowdpoolNotice";
-import { ballotById } from "../lib/ballots";
+import { ballotById, castVote } from "../lib/ballots";
+import { acceptDelegations, setDelegation } from "../lib/delegation";
 import { setVariable } from "../lib/variables";
 import { createOrgRole } from "../lib/orgChart";
 import { saveSections } from "../lib/roleCardSections";
@@ -882,6 +883,32 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       expect((await ballotCount()) - votesBefore).toBe(2);
     } finally {
       noticeVote = undefined;
+    }
+  });
+
+  it("K49 point 6: no delegated vote passes through anybody the offer names; a chain around them carries as ever", async () => {
+    noticeVote = k49Vote();
+    const clear = () => pool.query("DELETE FROM `delegations`"); // module-review-ok: fixture SQL, no chain from another case
+    try {
+      const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()]));
+      holders = new Set(["u-steward"]);
+      const opened = await openPanel(mine, { wordsHash: (await panel(mine)).body.wordsHash });
+      const ballotId = String(opened.body.notice.ballotId);
+      await clear();
+      // Ana follows the steward, who follows Bo: a chain through somebody the offer names. Wren follows Bo directly.
+      for (const [from, to] of [["u-ana", "u-steward"], ["u-steward", "u-bo"], ["u-wren", "u-bo"]]) {
+        expect((await setDelegation(pool, from, to)).ok, `${from} -> ${to}`).toBe(true);
+        expect((await acceptDelegations(pool, to, from)).changed, `${to} accepts ${from}`).toBe(1);
+      }
+      expect((await castVote(pool, ballotId, "u-bo", "yes")).ok).toBe(true);
+      const [rows] = (await pool.query("SELECT `user_id`, `choice`, `followed_user_id` FROM `ballot_votes` WHERE `ballot_id` = ? ORDER BY `user_id`", [ballotId])) as any; // module-review-ok: fixture SQL, the votes the stop vote holds
+      expect(rows.map((r: any) => [r.user_id, r.choice, r.followed_user_id])).toEqual([
+        ["u-bo", "yes", null],
+        ["u-wren", "yes", "u-bo"],
+      ]);
+    } finally {
+      noticeVote = undefined;
+      await clear();
     }
   });
 
