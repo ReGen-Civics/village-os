@@ -166,16 +166,17 @@
   border-top: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
 }
 
-/* A field looks like a field at rest. The standard's text box brings no edge of its own, so inside the kit it takes the
-   panel's line (the night edge, 4.75:1 on the ground and 5.38:1 on a panel, held at 3:1 by textBox.test.tsx), and its
-   placeholder stays on one line and is cut where the box ends, with no dots. Padding is set on the block and the left only,
-   so the mic's room on the right stays the standard's. */
-:where(.kit-page, .kit-side, .kit-slip) [data-text-field] {
+/* A FIELD LOOKS LIKE A FIELD AT REST: ONE BOX, ONE EDGE, ON ITS FRAME. The standard's text box (form/GrowingTextField.tsx)
+   is a frame holding a bare field and its buttons beside it. A page that gives it a look (`className={FIELD}`) dresses the
+   frame. One that brings none takes the panel's line here (the night edge, 4.75:1 on the ground and 5.38:1 on a panel, held
+   at 3:1 by textBox.test.tsx), on the frame too, so the voice button is inside the box. Drawn on the field, as it first was,
+   every dressed box was a box inside a box, and a bare one left its microphone out past the page's margin (23 Dec 2026).
+   The placeholder stays on one line and is cut where the box ends, with no dots. */
+:where(.kit-page, .kit-side, .kit-slip) [data-text-frame]:not(.border):has(> [data-text-field]) {
   border: 1px solid var(--kit-line); border-radius: 0.75rem; background-color: var(--kit-ground); color: var(--kit-ink);
-  padding-block: 0.625rem; padding-left: 0.75rem; overflow-x: hidden;
+  padding: 0.625rem 0.75rem;
 }
 :where(.kit-page, .kit-side, .kit-slip) [data-text-field]::placeholder { color: var(--kit-soft); white-space: nowrap; overflow: hidden; text-overflow: clip; }
-:where(.kit-page, .kit-side, .kit-slip) [data-text-field]:focus-visible { outline: 2px solid var(--kit-ring); outline-offset: 1px; }
 
 /* ---------- Small controls the kit draws itself ---------- */
 .kit-control {

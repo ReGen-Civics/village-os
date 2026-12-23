@@ -13,13 +13,14 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         include:
-          - { arm: tools-1, fix: 0, watch: os }
-          - { arm: tools-2, fix: 0, watch: os }
           - { arm: switch-1, fix: 0, watch: os }
-          - { arm: switch-2, fix: 0, watch: os }
           - { arm: ruler-1, fix: 0, watch: os }
+          - { arm: cure-1, fix: 0, watch: os }
+          - { arm: tools-1, fix: 0, watch: os }
+          - { arm: switch-2, fix: 0, watch: os }
           - { arm: ruler-2, fix: 0, watch: os }
     services:
       mysql:

@@ -178,12 +178,11 @@ export type TellApplicant = ((ref: string, kind: ApplicantUpdateKind, facts?: Up
 const keyOf = (ref: string, kind: ApplicantUpdateKind, part?: string) => `${ref}:update:${kind}${part ? `:${part}` : ""}`;
 
 /**
- * A link to the applicant's own status page, signed for this proposal alone, working until the close's clock has run
- * (`statusLinkDays`). Null when the deployment cannot say its address.
+ * The applicant's own status page, as an address on this site: signed for this proposal alone, working until the close's
+ * clock has run (`statusLinkDays`). A page's button opens it as it is; a letter adds the deployment's address
+ * (`statusLinkFor`), so the page never gives more than the letter does.
  */
-export async function statusLinkFor(deps: Pick<TellDeps, "siteUrl"> & { getPool?: TellDeps["getPool"] }, ref: string): Promise<string | null> {
-  const origin = deps.siteUrl?.().replace(/\/+$/, "");
-  if (!origin) return null;
+export async function statusPathFor(deps: { getPool?: TellDeps["getPool"] }, ref: string): Promise<string> {
   const now = new Date();
   // A link is never lost to a deadline that cannot be read: it then lives the plain days.
   let opens: Date | null = null;
@@ -192,7 +191,13 @@ export async function statusLinkFor(deps: Pick<TellDeps, "siteUrl"> & { getPool?
   } catch {
     opens = null;
   }
-  return `${origin}/application-status/${encodeURIComponent(ref)}?token=${encodeURIComponent(signLink("application_status", { ref }, statusLinkDays(opens, now)))}`;
+  return `/application-status/${encodeURIComponent(ref)}?token=${encodeURIComponent(signLink("application_status", { ref }, statusLinkDays(opens, now)))}`;
+}
+
+/** The same page as a whole link, for a letter. Null when the deployment cannot say its address. */
+export async function statusLinkFor(deps: Pick<TellDeps, "siteUrl"> & { getPool?: TellDeps["getPool"] }, ref: string): Promise<string | null> {
+  const origin = deps.siteUrl?.().replace(/\/+$/, "");
+  return origin ? `${origin}${await statusPathFor(deps, ref)}` : null;
 }
 
 async function wordsFor(deps: Pick<TellDeps, "getPool" | "projectName" | "siteUrl">, p: proposals.StoredOpenProposal, kind: ApplicantUpdateKind, facts: UpdateFacts) {
