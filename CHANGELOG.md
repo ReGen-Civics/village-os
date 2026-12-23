@@ -43,6 +43,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.3 (2026-12-23)
+
+### What changed for your village
+
+- **Holding a key down in a text box no longer stops the page.** On a slow page, a key held down could end in the "something broke" screen, in Admin and on a crowdpool's offer page among others. Each box now redraws only when its name changes.
+- **Setting up the village's mail provider asks for the same authority as its keys.** Connecting or changing the provider is for an admin, or for a role that holds the operator keys. Writing, scheduling and sending mail work as they did.
+- **A role's own page says its last day to apply,** right under the button, for anyone who came by a shared link. An opened role card names the role's kind in the same words as its row.
+- **The page for choosing roles shows each role's painting.** A role with no painting keeps its character.
+- **The roles pages speak as usted throughout in Spanish.**
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
 ## 1.6.2 (2026-12-23)
 
 ### What changed for your village
