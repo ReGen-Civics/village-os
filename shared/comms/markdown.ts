@@ -33,6 +33,7 @@
  *
  * Pure and isomorphic.
  */
+import { houseButton, type MailLook } from "./houseMail";
 import {
   blockValue,
   escapeHtml,
@@ -297,6 +298,8 @@ export interface EmailStyle {
   /** Font stacks, with no double quotes in them. */
   fontBody: string;
   fontDisplay: string;
+  /** The village's own email look, when it set one: the button is then the house button. */
+  house?: MailLook;
 }
 
 /** How a renderer turns what an author wrote into addresses and attribute text. */
@@ -385,6 +388,7 @@ const paragraphStyle = (s: EmailStyle): string =>
 
 /** The one button an email carries: a table, because that is what every client draws. */
 export function buttonHtml(label: string, href: string, s: EmailStyle): string {
+  if (s.house) return houseButton(s.house, label, href);
   return (
     `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:4px 0 20px 0;border-collapse:separate;">` +
     `<tr><td align="center" bgcolor="${s.brand}" style="border-radius:${s.radiusPx}px;background-color:${s.brand};">` +

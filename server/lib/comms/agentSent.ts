@@ -18,6 +18,7 @@ import type { NextFunction, Request, Response } from "express";
 import type { OutgoingEmail } from "../../../shared/comms/contracts";
 import { AGENT_MAIL_SMALL_PRINT, smallPrintName } from "../../../shared/agentMailSmallPrint";
 import { fullAccessEmailSend } from "../../../shared/agentFullAccess";
+import { FOOT_SLOT } from "../../../shared/comms/houseMail";
 import { cameThroughAnAgent } from "../adminUncapped";
 import { messageSay, speakerFor } from "../catalogSpeech";
 import { escapeHtml } from "./mailer";
@@ -106,7 +107,11 @@ export function withAgentSmallPrint(email: OutgoingEmail, held: { holder: string
   if (!held) return email;
   const lines = smallPrintLines(held.holder, dirs, known);
   const block = `<p style="margin:24px 0 0;font-size:12px;line-height:1.5;color:#6b7280">${lines.map(escapeHtml).join("<br>")}</p>`;
-  const html = /<\/body>/i.test(email.html) ? email.html.replace(/<\/body>/i, `${block}</body>`) : `${email.html}${block}`;
+  // The village's own look keeps a place for it in its footer, in a colour that reads there (shared/comms/houseMail.ts).
+  const slot = FOOT_SLOT.exec(email.html);
+  const html = slot
+    ? email.html.replace(slot[0], () => block.replace("color:#6b7280", `color:${slot[1]}`))
+    : /<\/body>/i.test(email.html) ? email.html.replace(/<\/body>/i, `${block}</body>`) : `${email.html}${block}`;
   const text = email.text ? `${email.text}\n\n${lines.join("\n")}` : email.text;
   return { ...email, html, text };
 }

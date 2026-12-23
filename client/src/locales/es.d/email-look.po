@@ -1,0 +1,102 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, what an email colour paints"
+msgid "Around the email"
+msgstr "Alrededor del correo"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, what an email colour paints"
+msgid "Behind the words"
+msgstr "Detrás de las palabras"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, what an email colour paints"
+msgid "Bands and titles"
+msgstr "Franjas de arriba y abajo, y títulos"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, what an email colour paints"
+msgid "Text on the bands"
+msgstr "Texto sobre las franjas"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, what an email colour paints"
+msgid "Arrow on the button"
+msgstr "Flecha del botón"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, what an email colour paints"
+msgid "Words"
+msgstr "Palabras"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, what an email colour paints"
+msgid "Quiet words"
+msgstr "Palabras discretas"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, what an email colour paints"
+msgid "Links and small labels"
+msgstr "Enlaces y etiquetas pequeñas"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, what an email colour paints"
+msgid "Top band's edge"
+msgstr "Línea bajo la franja de arriba"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, email look field"
+msgid "Logo for the bands (https)"
+msgstr "Logo para una franja oscura (dirección https)"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, email look field"
+msgid "Line at the foot"
+msgstr "Línea al pie, por ejemplo su lugar"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, email look field"
+msgid "Font stack"
+msgstr "Letra, como lista de fuentes"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, email look field"
+msgid "Sign-off font stack"
+msgstr "Letra de la despedida, como lista de fuentes"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look, email look field"
+msgid "Google Fonts address"
+msgstr "Dirección de Google Fonts (fonts.googleapis.com/css2)"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look: turns the email look on"
+msgid "Give every email our own look"
+msgstr "Dar a cada correo nuestra propia apariencia"
+
+# needs-native-review: the email look, 23 Dec 2026
+#: client/src/components/EmailLookFields.tsx
+msgctxt "admin look: the email look, help"
+msgid "Letters, notices, sign-in codes and receipts all wear it once you save. Colours are six-digit hex codes, and a field left blank follows your site. Text that would be hard to read is adjusted. The sample letters in the Tower show the result."
+msgstr "Las cartas, los avisos, los códigos de ingreso y los recibos la usan en cuanto usted guarda. Los colores son códigos hexadecimales de seis dígitos, y un campo en blanco sigue la apariencia de su sitio. El texto difícil de leer se ajusta. Las cartas de muestra en la Torre enseñan el resultado."
+

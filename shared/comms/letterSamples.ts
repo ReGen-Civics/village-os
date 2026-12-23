@@ -16,7 +16,7 @@ import type { ModuleLifecycle } from "../modules";
 import { declineLetter } from "../joinAnswers";
 import { declinedLetter, invitedLetter, notInvitedLetter } from "../openProposalDecide";
 import { comeAndPlayWords, renderComeAndPlay, type PlayAudience } from "./comeAndPlay";
-import { bodyFromText, letterPalette, renderLetterFrame } from "./letterFrame";
+import { bodyFromText, renderLetterFrame, villagePalette } from "./letterFrame";
 import { composeEmail, type EmailVillage } from "./letterHtml";
 
 export const LETTER_SAMPLE_IDS = ["not-invited", "not-invited-es", "declined", "join-declined", "invited", "member-footer"] as const;
@@ -63,7 +63,7 @@ const LABELS: Record<LetterSampleId, string> = {
 
 export function renderSampleLetters(i: SampleInput = {}): LetterSample[] {
   const village: EmailVillage = { ...(i.village ?? SAMPLE_VILLAGE), ...(i.seed !== undefined && !i.village ? { seed: i.seed, character: i.character ?? null } : {}) };
-  const palette = letterPalette(village.seed, village.character);
+  const palette = villagePalette(village);
   const site = village.url;
   const lifecycleOf = i.lifecycleOf ?? (() => "public" as ModuleLifecycle);
   const newsletter = i.newsletter === undefined ? "/village-email" : i.newsletter;

@@ -35,6 +35,7 @@ import { applicationRoleNames } from "./roleWords";
 import { STATUS_LINK_STARTS, wordsIn, type ApplicantLanguage } from "../../shared/applicantWords";
 import { dressLetter } from "./comms/villageLetter";
 import { comeAndPlayWords } from "../../shared/comms/comeAndPlay";
+import { houseChipStyle } from "../../shared/comms/houseMail";
 import { APPLICATION_CLOSE_DAYS_VARIABLE } from "../../shared/openProposals";
 import { signLink } from "./comms/links";
 import { replyMoonsFor, replyMoonsNow } from "./foundingFirst";
@@ -87,6 +88,9 @@ export function labelLinks(html: string, links: readonly LetterLink[]): string {
     out = out.replace(re, (_m, open: string, rest: string) => {
       // The village's colour is the link's own (the frame wrote it); the button's classes carry its dark-mode pair.
       const brand = /color:(#[0-9a-fA-F]{3,8})/.exec(rest)?.[1] ?? null;
+      // In a village's own email look, the frame says what its button wears (shared/comms/letterFrame.ts).
+      const chip = / data-chip="(#[0-9a-f]{6}) (#[0-9a-f]{6})"/.exec(rest);
+      if (l.pill && chip) return `${open} style="${houseChipStyle({ button: chip[1], buttonText: chip[2] })}">${escapeHtml(l.label)}</a>`;
       const style = l.pill && brand ? ` class="vl-btn vl-btn-text" style="display:inline-block;margin:6px 0;padding:10px 20px;border-radius:999px;background-color:${brand};color:#ffffff;font-weight:bold;text-decoration:none;"` : rest;
       return `${open}${style}>${escapeHtml(l.label)}</a>`;
     });

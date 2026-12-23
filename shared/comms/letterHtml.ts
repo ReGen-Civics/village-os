@@ -30,6 +30,7 @@ import { deriveTheme } from "../brandTokens";
 import type { MailLanguage } from "../mailLanguage";
 import { whyKeyFor } from "./defaults/templates";
 import { frameWords } from "./frameWords";
+import { houseDocument, titleOf, type MailLook } from "./houseMail";
 import type { EmailKind } from "./kinds";
 import {
   blocksHtml,
@@ -84,6 +85,11 @@ export interface EmailVillage {
    * a letter derives from the seed and the character alone, as it always has.
    */
   scheme?: LetterScheme | null;
+  /**
+   * The village's own email look, resolved (`resolveMailLook`, shared/comms/mailLook.ts). Present only for a village
+   * that turned one on; every email then wears the house document (shared/comms/houseMail.ts).
+   */
+  mail?: MailLook | null;
 }
 
 /** The look fields a letter reads beyond the seed and the character. */
@@ -190,6 +196,11 @@ export function emailLook(seed: string | null, character: string | null): { styl
   };
 }
 
+/** The same style, from the village's own email look. */
+function houseStyle(l: MailLook): EmailStyle {
+  return { ink: l.ink, muted: l.muted, brand: l.link, brandText: l.buttonText, border: l.line, tint: l.ground, radiusPx: 12, fontBody: l.fontBody, fontDisplay: l.fontTitle, house: l };
+}
+
 // ── Pieces ──────────────────────────────────────────────────────────────────
 
 /** Collapse a subject or preheader to one clean line. */
@@ -231,6 +242,21 @@ function documentHtml(p: {
   extra?: string | null;
   lang: MailLanguage;
 }): string {
+  if (p.village.mail) {
+    return houseDocument({
+      look: p.village.mail,
+      village: p.village,
+      lang: frameWords(p.lang).htmlLang,
+      subject: p.subject,
+      // Words that open with a heading of their own keep it as the title.
+      title: /^\s*<h[1-3]\b/.test(p.inner) ? null : titleOf(p.subject),
+      preheader: p.preheader,
+      inner: p.inner,
+      extra: p.extra,
+      why: p.why,
+      preferences: p.preferencesUrl ? { label: frameWords(p.lang).preferencesLink, url: p.preferencesUrl } : null,
+    });
+  }
   const s = p.look.style;
   const name = escapeHtml(p.village.name);
   const logo = p.village.logoUrl
@@ -334,7 +360,7 @@ export function composeEmail(input: ComposeInput): ComposedEmail {
     "footer.address": village.postalAddress,
   };
   const tracker: FillTracker = newTracker(decided);
-  const look = emailLook(village.seed, village.character);
+  const look = village.mail ? { style: houseStyle(village.mail), background: village.mail.ground } : emailLook(village.seed, village.character);
   const base = village.url || null;
   const image = imageFrom(village);
 

@@ -5,10 +5,11 @@ import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { CHARACTER_CARDS, GAME_TOKENS, OVERRIDE_SLOTS, deriveTheme, sanitizeGameTokens, sanitizeOverrides, type GameToken } from "@shared/brandTokens";
 import { announceThemeChange } from "@/lib/liveTheme";
+import EmailLookFields from "@/components/EmailLookFields";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
 import { changedKeys } from "@/lib/unsavedChanges";
 
-const LOOK_KEYS = ["seed", "character", "place", "accent", "mode", "overrides", "tokens"] as const;
+const LOOK_KEYS = ["seed", "character", "place", "accent", "mode", "overrides", "tokens", "email"] as const;
 
 /** What each game token paints (gap G3). Every name in GAME_TOKENS has a line. */
 const TOKEN_WORDS: Record<GameToken, MessageDescriptor> = {
@@ -151,6 +152,8 @@ export default function LookPanel({ password }: { password: string }) {
                 ? { "font-label": theme.tokens["font-label"].trim().slice(0, 300) }
                 : {}),
             },
+            // Read again by the server on every email, which drops what an email cannot carry (shared/comms/mailLook.ts).
+            email: theme.email ?? {},
           },
         }),
       });
@@ -415,6 +418,8 @@ export default function LookPanel({ password }: { password: string }) {
           </p>
         </div>
       )}
+
+      <EmailLookFields value={theme.email ?? {}} onChange={(email) => setTheme({ ...theme, email })} />
 
       <SaveBar count={changedKeys(saved, theme, LOOK_KEYS).length} onSave={save} onDiscard={() => setTheme(saved)} what="the look" />
     </div>

@@ -36,6 +36,7 @@
  */
 import { deriveTheme } from "../brandTokens";
 import type { EmailVillage, LetterScheme } from "./letterHtml";
+import { houseButton, houseDocument, houseLabel, houseText, titleOf, type MailLook } from "./houseMail";
 import { escapeHtml, safeUrl } from "./mergeFields";
 
 // ── The palette ─────────────────────────────────────────────────────────────
@@ -77,6 +78,8 @@ export interface LetterPalette {
   webFont: string | null;
   /** True for a village in the dark scheme: the night rules apply whatever the reader's mail app prefers. */
   alwaysNight?: boolean;
+  /** The village's own email look, when it set one (shared/comms/houseMail.ts): the frame is then the house document. */
+  house?: MailLook;
 }
 
 /** System fonts: the only faces nearly every mail client draws. */
@@ -178,6 +181,20 @@ export function letterPalette(seed: string | null, character: string | null, sch
   };
 }
 
+/** The palette of a village: its email look when it set one, else the derived palette above. */
+export function villagePalette(village: Pick<EmailVillage, "seed" | "character" | "scheme" | "mail">): LetterPalette {
+  const l = village.mail;
+  if (!l) return letterPalette(village.seed, village.character, village.scheme);
+  return {
+    ...letterPalette(village.seed, village.character),
+    day: { page: l.ground, card: l.paper, ink: l.ink, muted: l.muted, brand: l.link, band: l.band, bandAccent: l.bandAccent, wash: l.ground, dot: l.ground, line: l.line },
+    fontBody: l.fontBody,
+    fontDisplay: l.fontTitle,
+    webFont: null,
+    house: l,
+  };
+}
+
 // ── The night, as one style block ───────────────────────────────────────────
 
 /**
@@ -220,11 +237,11 @@ const oneLine = (s: string, max: number): string =>
     .slice(0, max);
 
 /** A link written out in a sentence, made clickable: escaped first, so nothing a value carries becomes markup. */
-function linkify(escaped: string, colour: string): string {
+function linkify(escaped: string, colour: string, house?: MailLook): string {
   return escaped.replace(/https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)]/g, (url) => {
     const raw = url.replace(/&amp;/g, "&");
     const safe = safeUrl(raw);
-    return safe ? `<a href="${escapeHtml(safe)}" class="vl-accent" style="color:${colour};text-decoration:underline;word-break:break-all;">${url}</a>` : url;
+    return safe ? `<a href="${escapeHtml(safe)}" class="vl-accent"${house ? ` data-chip="${house.button} ${house.buttonText}"` : ""} style="color:${colour};text-decoration:underline;word-break:break-all;">${url}</a>` : url;
   });
 }
 
@@ -232,12 +249,16 @@ function linkify(escaped: string, colour: string): string {
 export function buttonHtml(p: LetterPalette, label: string, url: string): string {
   const safe = safeUrl(url);
   if (!safe) return "";
+  if (p.house) return houseButton(p.house, escapeHtml(label), safe);
   return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 8px 0;">
 <tr><td class="vl-btn" align="center" bgcolor="${p.day.brand}" style="border-radius:999px;background-color:${p.day.brand};">
 <a href="${escapeHtml(safe)}" class="vl-btn-text" style="display:inline-block;padding:14px 28px;font-family:${p.fontBody};font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;">${escapeHtml(label)}</a>
 </td></tr>
 </table>`;
 }
+
+/** A line that labels what follows it: short, no sentence inside it, a colon at its end. */
+const LABEL_LINE = /^(?!- )[^.!?:]{2,48}:$/;
 
 export interface LetterBody {
   html: string;
@@ -254,7 +275,8 @@ export function bodyFromText(p: LetterPalette, text: string, button?: { label: s
     .split(/\n{2,}/)
     .map((para) => para.replace(/^\n+|\n+$/g, ""))
     .filter((para) => para.trim() !== "");
-  const style = `font-family:${p.fontBody};font-size:16px;line-height:26px;color:${p.day.ink};`;
+  const style = p.house ? houseText(p.house) : `font-family:${p.fontBody};font-size:16px;line-height:26px;color:${p.day.ink};`;
+  const linked = (line: string) => linkify(escapeHtml(line), p.day.brand, p.house);
   // Lines that start with "- " are a list in the plain text, and a real list here (the lead, 27 Nov 2026: "make these
   // bullet points when there are multiple steps"). The other lines stay a paragraph.
   const html = paras.map((para) => {
@@ -262,14 +284,17 @@ export function bodyFromText(p: LetterPalette, text: string, button?: { label: s
     let text: string[] = [];
     let items: string[] = [];
     const flushText = () => {
-      if (text.length) out.push(`<p class="vl-ink" style="margin:0 0 16px 0;${style}">${text.map((line) => linkify(escapeHtml(line), p.day.brand)).join("<br>")}</p>`);
+      if (text.length) out.push(`<p class="vl-ink" style="margin:0 0 16px 0;${style}">${text.map(linked).join("<br>")}</p>`);
       text = [];
     };
     const flushItems = () => {
-      if (items.length) out.push(`<ul class="vl-ink" style="margin:0 0 16px 0;padding-left:22px;${style}">${items.map((line) => `<li style="margin:0 0 6px 0;">${linkify(escapeHtml(line), p.day.brand)}</li>`).join("")}</ul>`);
+      if (items.length) out.push(`<ul class="vl-ink" style="margin:0 0 16px 0;padding-left:22px;${style}">${items.map((line) => `<li style="margin:0 0 6px 0;">${linked(line)}</li>`).join("")}</ul>`);
       items = [];
     };
-    for (const line of para.split("\n")) {
+    const lines = para.split("\n");
+    // In the house document a short line that names the part under it ("Next step:") is that part's label.
+    if (p.house && lines.length > 1 && LABEL_LINE.test(lines[0])) out.push(houseLabel(p.house, escapeHtml(lines.shift()!.slice(0, -1))));
+    for (const line of lines) {
       if (line.startsWith("- ")) {
         flushText();
         items.push(line.slice(2));
@@ -332,7 +357,7 @@ function openingWords(text: string): string {
 
 /** The whole letter: the village's band, the words, the signature, the extra section, the footer. */
 export function renderLetterFrame(i: LetterFrameInput): LetterFrame {
-  const p = i.palette ?? letterPalette(i.village.seed, i.village.character, i.village.scheme);
+  const p = i.palette ?? villagePalette(i.village);
   const d = p.day;
   const name = escapeHtml(i.village.name);
   const subject = oneLine(i.subject, 200) || i.village.name;
@@ -365,7 +390,19 @@ export function renderLetterFrame(i: LetterFrameInput): LetterFrame {
     ? `<link href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(p.webFont).replace(/%20/g, "+")}:wght@600;700&amp;display=swap" rel="stylesheet" />\n`
     : "";
 
-  const html = `<!DOCTYPE html>
+  const html = p.house ? houseDocument({
+    look: p.house,
+    village: i.village,
+    lang,
+    subject,
+    title: titleOf(subject),
+    preheader,
+    inner: i.body.html,
+    signature: i.signature,
+    extra: i.extra?.html,
+    why: i.why,
+    preferences: i.preferences,
+  }) : `<!DOCTYPE html>
 <html lang="${lang}" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8" />
