@@ -5,6 +5,8 @@
  * The last day to apply: /roles said it and the role's own page did not, so a reader who came by a shared link never
  * learned the deadline. Held here: the card says it under its act, in the row's own words; never twice when the card
  * opens under its row; not for a day gone by, a coming-soon role, or a card read inside an application.
+ *
+ * The kind: the row's pill said "Open paid role" and the card it opened said "Open role".
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, waitFor } from "@testing-library/react";
@@ -72,5 +74,18 @@ describe("the last day to apply, on the role's own card", () => {
     expect(days(opened)).toHaveLength(0);
     // The row's own two, one for a wide screen and one for a narrow (control).
     expect(days()).toHaveLength(2);
+  });
+});
+
+describe("the kind, on the opened card and on its row", () => {
+  it.each([
+    ["a paid role", "contractor", "Open paid role"],
+    ["a volunteer role", "volunteer", "Open role"],
+  ])("say the same words: %s", async (_name, track, words) => {
+    const role: FoundingRole = { seat: seat({}, track), circleName: "Anchor Circle", sections: { ...SECTIONS, applyBy } };
+    render(<FoundingTeam roles={[role]} initialOpen="r1" />);
+    const pill = await waitFor(() => document.querySelector('[data-full-role-card="r1"] [data-testid="open-seat"]') ?? Promise.reject(new Error("no card yet")));
+    expect(document.querySelector('[data-role-frame="r1"] [data-status-pill]')?.textContent).toBe(words);
+    expect(pill.textContent).toBe(words);
   });
 });
