@@ -34,6 +34,10 @@ export interface BuilderProps {
   onRetrySave: () => void;
   onSend: () => void;
   sending: boolean;
+  /** The offer is already sent: its button saves the changes, and nothing is saved before it is pressed. */
+  sent?: boolean;
+  /** A sent offer's changes not saved yet. */
+  unsaved?: boolean;
   /** Codes the server refused the send with, worded by the same table. */
   serverRefusals: RefusalCode[];
   /** ENGINE's own answer when it is not a refusal of the offer's rules (a closed campaign, a slow-down, ...). */
@@ -51,8 +55,15 @@ export interface BuilderProps {
 }
 
 /** Who brings a cash or goods part in a household (research REC-17): one member, or the household together. */
-function SaveLine({ state, onRetry }: { state: SaveState; onRetry: () => void }) {
+function SaveLine({ state, onRetry, sent, unsaved }: { state: SaveState; onRetry: () => void; sent: boolean; unsaved: boolean }) {
   const { t } = useLingui();
+  if (sent) {
+    return (
+      <p className={HINT} role="status" data-unsaved={unsaved ? "yes" : "no"}>
+        {unsaved && t({ message: "Your changes are not saved yet. The button at the end saves them.", context: "crowdpool builder: changes to an offer already sent" })}
+      </p>
+    );
+  }
   if (state === "idle") return null;
   return (
     <p className={HINT} role="status" data-save-state={state}>
@@ -100,7 +111,7 @@ export default function Builder(props: BuilderProps) {
   return (
     <UnreadableAmounts.Provider value={markUnreadable}>
     <div className="grid gap-6" data-builder="">
-      <SaveLine state={saveState} onRetry={onRetrySave} />
+      <SaveLine state={saveState} onRetry={onRetrySave} sent={props.sent === true} unsaved={props.unsaved === true} />
       <PlaceSection read={read} draft={draft} onChange={onChange} check={check} />
       <WhoSection draft={draft} onChange={onChange} onCheckHolders={props.onCheckHolders} />
       <RoleSection read={read} roles={roles} draft={draft} onChange={onChange} seasons={seasonsAhead} />

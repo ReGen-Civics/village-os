@@ -431,6 +431,28 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await offerById(pool, id))!.offer.parts[0].years).toBe(4);
   });
 
+  it("a save from an older copy is refused and writes nothing; a steward's value or no mark at all does not refuse one", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(5_000_00)]));
+    const read = async () => (await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" })).body;
+    const put = (years: number, basedOn?: string) => call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: { ...bodyOf([roleIn({ years }), goodsIn(5_000_00)]), ...(basedOn ? { basedOn } : {}) } });
+    const opened = (await read()).bodyMark as string;
+    expect(opened).toMatch(/^[0-9a-f]{32}$/);
+    // Two windows open the same offer; the first one saves.
+    const first = await put(6, opened);
+    expect(first.status).toBe(200);
+    expect(first.body.bodyMark).not.toBe(opened);
+    expect((await read()).bodyMark).toBe(first.body.bodyMark);
+    const second = await put(4, opened);
+    expect([second.status, second.body]).toEqual([409, { error: "OFFER_CHANGED", field: "basedOn" }]);
+    expect((await offerById(pool, id))!.offer.parts[0].years).toBe(6);
+    // The mark is the person's own words: a value a steward agrees does not move it.
+    expect(await agreePartValue(pool, id, "g1", 4_000_00, "u-steward")).toBe(true);
+    expect((await read()).bodyMark).toBe(first.body.bodyMark);
+    expect((await put(5, first.body.bodyMark)).status).toBe(200);
+    // A page from before this mark sends none, and still saves.
+    expect((await put(7)).status).toBe(200);
+  });
+
   // ── ENGINE-6 ──────────────────────────────────────────────────────────────
 
   it("a person without the power cannot shortlist, and a steward cannot answer their own offer", async () => {

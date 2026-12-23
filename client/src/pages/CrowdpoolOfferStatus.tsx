@@ -87,6 +87,8 @@ export default function CrowdpoolOfferStatus() {
   const [membershipNote, setMembershipNote] = useState<"changed" | "signed" | "failed" | null>(null);
   const tokens = tokensNoun(useShareNames().equity);
   const justSent = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sent") === "1";
+  // A change to a sent offer, saved from the builder (live QA, 23 Dec 2026).
+  const justChanged = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("changed") === "1";
   const key = byId ? `id:${idParams?.id ?? ""}` : `token:${tokenParams?.token ?? ""}`;
   // The private link from the receipt reads signed out too (REC-25): ENGINE's status read takes the token as its key,
   // and a members-only module is left out of a signed-out visitor's manifest (listed in `signInToSee`).
@@ -271,6 +273,11 @@ export default function CrowdpoolOfferStatus() {
     };
     return (
       <>
+        {justChanged && (
+          <p className={`${QUIET} text-foreground`} role="status" data-changes-saved="">
+            {t({ message: "Your changes are saved. The stewards now see your offer as it reads below.", context: "crowdpool status: after changing an offer already sent" })}
+          </p>
+        )}
         {justSent && (
           <section className={CARD_FEATURED} data-receipt="">
             <p className={EYEBROW}>{t({ message: "Sent", context: "crowdpool status: the receipt's eyebrow" })}</p>

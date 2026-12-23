@@ -393,6 +393,9 @@ export function routeWordsFor(i18n: I18n, code: RouteCode, field?: string | null
   if (code === "BAD_BODY" && field === "valueVersion") {
     return i18n._(msg({ message: "This page was out of date, so it has read your offer again. Read it below, then confirm.", context: "crowdpool status: server answer, a confirm sent without the values' version, K35 a" }));
   }
+  if (code === "OFFER_CHANGED" && field === "basedOn") {
+    return i18n._(msg({ message: "Your offer was changed in another window or on another device after you opened it here, so this change is not saved. Open the newest version to go on.", context: "crowdpool builder: server answer, this page held an older copy of the offer" }));
+  }
   if (code === "BAD_BODY" && field === "holders") {
     return i18n._(msg({ message: "One of the people you named could not be saved. Check each email is whole, and give each person their own address, not yours.", context: "crowdpool: server answer, a named person's address refused, K16" }));
   }

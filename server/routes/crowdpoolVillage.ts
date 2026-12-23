@@ -535,6 +535,23 @@ export function confirmRefusal(
   return { code, extra };
 }
 
+/**
+ * A mark of what the person wrote on their offer: who, the place asked for and each part as they stated it. It moves with
+ * their own saves and never with a steward's agreed value, an assigned lot, a delivery or a role card's pay. A page sends
+ * back the mark it opened with, so an older copy left open in another window is refused and never written over newer
+ * words (live QA, 23 Dec 2026).
+ */
+export function offerBodyMark(rec: Pick<OfferRecord, "offer" | "holders">): string {
+  const o = rec.offer;
+  const place = o.place.kind === "lot" ? [o.place.kind, o.place.categoryId, o.place.preferredLotIds] : [o.place.kind];
+  const parts = o.parts.map((p) => {
+    const said: Record<string, unknown> = { ...p };
+    for (const k of ["agreedValueMinor", "agreedBy", "agreedSecondKeyBy", "deliveredMinor", "band", "commitmentMin", "addOn"]) delete said[k];
+    return Object.entries(said).filter(([, v]) => v !== null && v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1));
+  });
+  return crypto.createHash("sha256").update(JSON.stringify([o.seatKind, rec.holders.map((h) => [h.ref, h.name ?? null, h.emailKey ?? null]), place, parts])).digest("hex").slice(0, 32);
+}
+
 async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord, asOf?: string) {
   const check = checkOffer(rec.offer, campaign.settings, campaign.table, asOf);
   return {
@@ -555,6 +572,8 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
     showName: rec.showName,
     displayName: rec.displayName,
     agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
+    // What the person wrote, as a mark: a save from an older copy of it is refused.
+    bodyMark: offerBodyMark(rec),
     // K35: the version of the values shown here; the confirm carries it back and is refused when it moved.
     valueVersion: offerValueVersion(rec.offer, campaign.settings, campaign.table),
     // K36 a: while the yes is open (accepted), whether it may land and why not; null in every other state.
@@ -815,11 +834,18 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     // K47: the edit and its event in one transaction, under the campaign's lock and then the offer's.
     const now = deps.now();
     const saved = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+      // Read again under the lock: the copy this page opened may be older than another window's save.
+      const basedOn = req.body?.basedOn;
+      if (typeof basedOn === "string") {
+        const held = await offerById(conn, rec.offer.id);
+        if (held && offerBodyMark(held) !== basedOn) return "older";
+      }
       if (!(await replaceOfferBody(conn, rec.offer.id, read.body, now, { committedAt }))) return false;
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, now);
       return true;
     });
     if (!saved.ok) return gone(res, saved.gone);
+    if (saved.value === "older") return no(res, 409, "OFFER_CHANGED", { field: "basedOn" });
     if (!saved.value) return no(res, 409, "NOT_EDITABLE");
     // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link.
     if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id, maker);

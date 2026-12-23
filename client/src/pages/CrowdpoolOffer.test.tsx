@@ -42,6 +42,8 @@ interface Body {
 }
 let stored: { body: Body; state: Offer["state"] } | null = null;
 let submitAnswer: { status: number; body: unknown } | null = null;
+/** What the next save of a made offer answers, when a test asks for a refusal. */
+let saveAnswer: { status: number; body: unknown } | null = null;
 let shown: unknown = null;
 /** K16: the people named who have confirmed their address, as the stand-in server holds it. */
 const confirmed = new Set<string>();
@@ -50,6 +52,8 @@ const calls: string[] = [];
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
+/** The server's mark of what is stored: it moves with every save. */
+const mark = () => `m:${JSON.stringify(stored?.body ?? null)}`;
 /** ENGINE's makerView of the stored body, its check run by the contract on the village's settings. */
 function view(statusToken?: string) {
   const { settings, table } = fixtureSettings();
@@ -59,6 +63,7 @@ function view(statusToken?: string) {
   return {
     ...base,
     offer,
+    bodyMark: mark(),
     holders: b.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.ref === "self", email: h.email ?? null, verified: h.ref === "self" || confirmed.has(h.ref) })),
     check: checkOffer(offer, settings, table),
     ...(statusToken ? { statusToken } : {}),
@@ -75,6 +80,7 @@ beforeEach(() => {
   goneOn = null;
   stored = null;
   submitAnswer = null;
+  saveAnswer = null;
   shown = null;
   confirmed.clear();
   calls.length = 0;
@@ -98,7 +104,10 @@ beforeEach(() => {
       }
       if (url === "/api/crowdpool/offers/o-9" && method === "PUT") {
         if (goneOn?.door === "save") return json({ error: goneOn.code }, 404);
-        stored = { body: JSON.parse(String(init?.body)), state: stored?.state ?? "draft" };
+        if (saveAnswer) return json(saveAnswer.body, saveAnswer.status);
+        const { basedOn, ...body } = JSON.parse(String(init?.body));
+        if (basedOn !== undefined && basedOn !== mark()) return json({ error: "OFFER_CHANGED", field: "basedOn" }, 409);
+        stored = { body, state: stored?.state ?? "draft" };
         return json(view());
       }
       if (url === "/api/crowdpool/offers/o-9" && method === "GET" && stored) return json(view());
@@ -293,11 +302,41 @@ describe("R51: a category chosen on the campaign page", () => {
     expect(window.location.search).toBe("");
   });
 
-  it("moves an offer in another category to it, as choosing it in the builder would", async () => {
+  it("a draft with no lot ranked takes the category at once", async () => {
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+    fireEvent.click(q(`[data-category-option="${CAT_A}"] input`) as HTMLElement);
+    await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
+    cleanup();
+    at("?category=cat-b");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(chosen()).toBe(true));
+    expect(q("[data-asked-category]")).toBeNull();
+  });
+
+  it("asks before it clears lots already ranked, and keeping them changes nothing", async () => {
+    await build();
+    cleanup();
+    const before = JSON.stringify(stored?.body);
+    calls.length = 0;
+    at("?category=cat-b");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q('[data-asked-category="cat-b"]')).not.toBeNull());
+    expect(chosen()).toBe(false);
+    fireEvent.click(q("[data-asked-no]") as HTMLElement);
+    expect(q("[data-asked-category]")).toBeNull();
+    expect(document.querySelectorAll("[data-ranked-lot]")).toHaveLength(1);
+    expect(JSON.stringify(stored?.body)).toBe(before);
+    expect(calls.filter((c) => c.startsWith("PUT"))).toHaveLength(0);
+  });
+
+  it("moves the offer once the person says yes, as choosing it in the builder would", async () => {
     await build();
     cleanup();
     at("?category=cat-b");
     render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-asked-yes]")).not.toBeNull());
+    fireEvent.click(q("[data-asked-yes]") as HTMLElement);
     await waitFor(() => expect(chosen()).toBe(true));
     await waitFor(() => expect(JSON.stringify(stored?.body ?? {})).toContain('"categoryId":"cat-b"'));
     expect(document.querySelectorAll("[data-ranked-lot]")).toHaveLength(0);
@@ -385,5 +424,88 @@ describe("K47: the campaign or the offer removed while a press waited (ENGINE 69
     expect(q("[data-builder]")).toBeNull();
     expect(pointer()).toBeNull();
     expect(stored).toBeNull();
+  });
+});
+
+describe("changing an offer already sent (live QA, 23 Dec 2026)", () => {
+  /** An offer above its minimum, sent, and its form opened again from the offer's page. */
+  async function openSent() {
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    cleanup();
+    navigate.mockReset();
+    calls.length = 0;
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+  }
+  const writes = () => calls.filter((c) => !c.startsWith("GET"));
+  const save = () => q('[data-send="changes"]') as HTMLButtonElement;
+
+  it("says it is sent, and offers nothing to save until something changes", async () => {
+    await openSent();
+    expect(q("[data-builder-lede]")?.dataset.builderLede).toBe("sent");
+    expect(save().disabled).toBe(true);
+    expect(save().textContent).toBe("No changes to save");
+    expect(q("[data-show-name]")).toBeNull();
+  });
+
+  it("keeps a change on the page until it is saved, then saves it once and never sends the offer again", async () => {
+    await openSent();
+    const before = JSON.stringify(stored?.body);
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "6" } });
+    await waitFor(() => expect(q('[data-unsaved="yes"]')).not.toBeNull());
+    await new Promise((r) => setTimeout(r, 30)); // longer than the autosave's pause (0 here)
+    expect(writes()).toEqual([]);
+    expect(JSON.stringify(stored?.body)).toBe(before);
+    fireEvent.click(save());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/crowdpool/offer/o-9?changed=1"));
+    expect(writes()).toEqual(["PUT /api/crowdpool/offers/o-9"]);
+    expect(JSON.stringify(stored?.body)).toContain('"years":6');
+  });
+
+  it("a refused save says the server's reason beside the button, and stays on the page", async () => {
+    await openSent();
+    saveAnswer = { status: 409, body: { error: "NOT_EDITABLE", state: "shortlisted" } };
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "6" } });
+    fireEvent.click(save());
+    await waitFor(() => expect(q('[data-server-route="NOT_EDITABLE"]')).not.toBeNull());
+    expect(navigate).not.toHaveBeenCalled();
+    expect(q('[data-unsaved="yes"]')).not.toBeNull();
+  });
+
+  it("a category pressed on the campaign page never moves it without a yes", async () => {
+    await openSent();
+    cleanup();
+    const before = JSON.stringify(stored?.body);
+    window.history.replaceState(null, "", "/crowdpool/test-campaign/offer?category=cat-b");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q('[data-asked-category="cat-b"]')).not.toBeNull());
+    fireEvent.click(q("[data-asked-yes]") as HTMLElement);
+    await waitFor(() => expect(q('[data-unsaved="yes"]')).not.toBeNull());
+    expect(writes()).toEqual([]);
+    expect(JSON.stringify(stored?.body)).toBe(before);
+    window.history.replaceState(null, "", "/");
+  });
+});
+
+describe("an older copy left open in another window (live QA, 23 Dec 2026)", () => {
+  it("is refused, says so, and opens the newest version", async () => {
+    await build("5");
+    // Another window saves seven years.
+    const other = JSON.parse(JSON.stringify(stored!.body)) as Body;
+    (other.parts[0] as { years: number }).years = 7;
+    stored = { ...stored!, body: other };
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "3" } });
+    await waitFor(() => expect(q("[data-offer-older]")).not.toBeNull());
+    expect(JSON.stringify(stored?.body)).toContain('"years":7');
+    expect(q("[data-builder]")).toBeNull();
+    fireEvent.click(q("[data-offer-newest]") as HTMLElement);
+    await waitFor(() => expect((q("[data-role-years]") as HTMLSelectElement | null)?.value).toBe("7"));
+    expect(q("[data-offer-older]")).toBeNull();
+    expect(q('[data-save-state="failed"]')).toBeNull();
+    // And the page saves again from there.
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "6" } });
+    await waitFor(() => expect(JSON.stringify(stored?.body)).toContain('"years":6'));
   });
 });
