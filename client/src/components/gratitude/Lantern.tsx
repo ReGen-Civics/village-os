@@ -56,8 +56,9 @@ export default function Lantern({ moment, toName, after }: LanternProps) {
             strokeWidth={2}
             strokeLinecap="round"
             className="text-notice"
-            initial={still ? false : { pathLength: 0 }}
-            animate={{ pathLength: 1 }}
+            // A gap of the whole path, so no dash starts on the far end while the line is still being drawn.
+            initial={still ? false : { pathLength: 0, pathSpacing: 1 }}
+            animate={{ pathLength: 1, pathSpacing: 1 }}
             transition={{ duration: 1.2, ease: EASE }}
             data-testid="lantern-thread"
           />

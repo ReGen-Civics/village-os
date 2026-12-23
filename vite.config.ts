@@ -1494,7 +1494,10 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    * longer depends on how many lazy chunks import them.
    */
   // React, React DOM, the scheduler and the small packages between them and the shell's own joined in headroom pass 3: see FIRST_PAGE above.
-  if (/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:motion-dom|tailwind-merge|sonner|wouter|@lingui\/core|react|react-dom|scheduler|use-sync-external-store|regexparam|motion-utils)\//.test(id)) return "shell-libs";
+  // motion-dom and motion-utils are NOT named here (framer-motion 15, 23 Dec 2026): the first page draws with a few of their
+  // modules and the rest is the animation engine, which lib/motionFeatures.ts loads after it. Named, the whole engine rode every
+  // first page. Left to rollup, which reads what survives tree-shaking, each half goes where it is used: / went from 232.8 to 209.2 KB.
+  if (/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:tailwind-merge|sonner|wouter|@lingui\/core|react|react-dom|scheduler|use-sync-external-store|regexparam)\//.test(id)) return "shell-libs";
   // The launch journey's five shared pieces, one file: see client/src/lib/launchPieces.ts.
   if (isLaunchPiece(id)) return LAUNCH_PIECES_CHUNK;
   /*
