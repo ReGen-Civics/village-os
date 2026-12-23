@@ -143113,9 +143113,9 @@ msgid "Remove"
 msgstr "Remove"
 
 #: client/src/components/roleCard/FoundingRoleCard.tsx
-msgctxt "founding card: nobody holds this role yet"
-msgid "Open role"
-msgstr "Open role"
+#~ msgctxt "founding card: nobody holds this role yet"
+#~ msgid "Open role"
+#~ msgstr "Open role"
 
 #: client/src/components/map/statChipWords.ts
 msgctxt "map chip hectares_restored, label"

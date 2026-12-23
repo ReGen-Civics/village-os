@@ -24711,11 +24711,11 @@ msgctxt "admin gate, the door to the control below the panel"
 msgid "Go to the act below"
 msgstr "Ir a la acción de abajo"
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/ContributorRoutes.tsx
 msgctxt "four ways to build: a venture, in one line"
 msgid "Build and own a business on the land. The village shares in it through a lease or a profit share."
-msgstr "Construye un negocio propio en la tierra. La aldea participa mediante un arrendamiento o un reparto de ganancias."
+msgstr "Construya un negocio propio en la tierra. La aldea participa mediante un arrendamiento o un reparto de ganancias."
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/profile/onboardingPathWords.ts
@@ -29141,11 +29141,11 @@ msgctxt "pay page"
 msgid "No amount yet"
 msgstr "Todavía sin monto"
 
-# needs-native-review: tooltips on the word, 27 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roleDraft/ArchetypeStep.tsx
 msgctxt "roles page archetypes"
 msgid "Choose the <0>root</0> you grow from"
-msgstr "Elige la <0>raíz</0> de la que creces"
+msgstr "Elija la <0>raíz</0> de la que crece"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/LandTab.tsx
@@ -32988,10 +32988,11 @@ msgctxt "server message: agent mcp"
 msgid "Name the task: taskId, from get_my_moon."
 msgstr "Indique la tarea: taskId, tomado de get_my_moon."
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, other ways to join"
 msgid "Other ways to join"
-msgstr "Otras formas de unirte"
+msgstr "Otras formas de unirse"
 
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/useConnectorDesk.ts
@@ -53585,10 +53586,11 @@ msgctxt "constitution law \"The record of value is never deleted\", enforcedBy"
 msgid "anonymizeMember and the retract-don't-delete contract (drizzle/0040)"
 msgstr "anonymizeMember y el contrato de retractar sin borrar (drizzle/0040)"
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roots/RootPicker.tsx
 msgctxt "root picker, a fourth root"
 msgid "Up to {MAX_ROOTS_ON_WORK} roots. Take one off first."
-msgstr "Hasta {MAX_ROOTS_ON_WORK} raíces. Quita una primero."
+msgstr "Hasta {MAX_ROOTS_ON_WORK} raíces. Quite una primero."
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -54358,10 +54360,11 @@ msgctxt "ErasePrepPanel, p"
 msgid "Do these first: erasing a member forgets their link to Sera."
 msgstr "Haga esto primero: borrar a un miembro olvida su vínculo con Sera."
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roleCard/rewardWords.ts
 msgctxt "role card rewards: a role that can be shared"
 msgid "Take on all of it, or part of it: we're open to proposals from {lo}% to 100%. One person can hold the whole role, or a few people can share it."
-msgstr "Toma todo el rol o una parte: recibimos propuestas desde el {lo}% hasta el 100%. Una persona puede ocupar el rol completo, o varias pueden compartirlo."
+msgstr "Tome todo el rol o una parte: recibimos propuestas desde el {lo}% hasta el 100%. Una persona puede ocupar el rol completo, o varias pueden compartirlo."
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/characters/PortraitStudio.tsx
@@ -55526,10 +55529,11 @@ msgctxt "founding application choose"
 msgid "Join the founding team"
 msgstr "Únase al equipo fundador"
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, roles after the founding team"
 msgid "sign up for our newsletter"
-msgstr "suscribirte a nuestro boletín"
+msgstr "suscribirse a nuestro boletín"
 
 # needs-native-review: the live sessions pages and the meeting rhythm, 26 Nov 2026
 #: client/src/components/sessions/sessionWords.ts
@@ -67212,10 +67216,11 @@ msgctxt "server message: role discover"
 msgid "That's a lot of asking in an hour. The guide rests for a little while, and the board works without it."
 msgstr "Son muchas preguntas en una hora. La guía descansa un rato, y el tablero funciona sin ella."
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, roles after the founding team"
 msgid "join a community call"
-msgstr "unirte a una llamada comunitaria"
+msgstr "unirse a una llamada comunitaria"
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/VentureAccountsCard.tsx
@@ -95164,11 +95169,11 @@ msgctxt "year wheel, where the year's first moon follows from"
 msgid "March equinox"
 msgstr "equinoccio de marzo"
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/ContributorRoutes.tsx
 msgctxt "four ways to build: a role, in one line"
 msgid "Hold a role on the team, with its own accountabilities and terms."
-msgstr "Ocupa un rol en el equipo, con sus propias responsabilidades y condiciones."
+msgstr "Ocupe un rol en el equipo, con sus propias responsabilidades y condiciones."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/rites/RitesHub.tsx
@@ -96233,10 +96238,11 @@ msgctxt "cash desk, shown when the list was refused"
 msgid "Only a holder of the treasurer's key can read the cash the village owes."
 msgstr "Solo quien tenga la llave de tesorería puede ver el efectivo que debe la aldea."
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roleDraft/SeasonGoals.tsx
 msgctxt "roles page goals"
 msgid "Explore the goals"
-msgstr "Explora las metas"
+msgstr "Explore las metas"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsOverview.tsx
@@ -100787,10 +100793,11 @@ msgctxt "crowdpool, growth strip, first stage caption"
 msgid "the dream, drawn"
 msgstr "el sueño, dibujado"
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roles/OtherWaysTiles.tsx
 msgctxt "roles page, other ways to join"
 msgid "Propose a new role"
-msgstr "Propón un nuevo rol"
+msgstr "Proponga un nuevo rol"
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/crowdpool/PoolPieces.tsx
@@ -109861,10 +109868,11 @@ msgctxt "Agents section, what an agent account may hold"
 msgid "It may hold only Sera's own tools: the account is not an admin."
 msgstr ""
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roles/OtherWaysTiles.tsx
 msgctxt "roles page, other ways to join"
 msgid "Take a quest, alone or with others"
-msgstr "Toma una misión, sola o con otras personas"
+msgstr "Tome una misión, a solas o con otras personas"
 
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/webhook.ts
@@ -123155,11 +123163,11 @@ msgctxt "server message: governing purpose"
 msgid "That is what the statement already says."
 msgstr "Eso es lo que el enunciado ya dice."
 
-# needs-native-review: new words, 20 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, the open ventures' eyebrow"
 msgid "Build with us"
-msgstr "Construye con nosotros"
+msgstr "Construya con nosotros"
 
 # needs-native-review: the org chart draft page, 26 Nov 2026
 #: client/src/pages/OrgDraft.tsx
@@ -123260,11 +123268,11 @@ msgctxt "the Store, Crowdpool: the tallies' heading"
 msgid "The tallies"
 msgstr "Los recuentos"
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, open ventures: what a venture is"
 msgid "A venture is a business you build and run on the land with the village. You earn from what you build; it is separate from a paid role."
-msgstr "Un emprendimiento es un negocio que construyes y diriges en la tierra junto a la aldea. Ganas con lo que construyes; es aparte de un rol remunerado."
+msgstr "Un emprendimiento es un negocio que usted construye y dirige en la tierra junto a la aldea. Usted gana con lo que construye; es aparte de un rol remunerado."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/roleCard/rewardWords.ts
@@ -139911,9 +139919,10 @@ msgctxt "pricing desk"
 msgid "Its worker takes the new price here"
 msgstr "Su trabajador recibe aquí el nuevo precio"
 
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/pages/Roles.tsx
 msgid "The roles list is catching its breath. Please refresh in a moment."
-msgstr "La lista de roles está tomando aire. Por favor, recarga la página en un momento."
+msgstr "La lista de roles está tomando aire. Por favor, recargue la página en un momento."
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -149342,11 +149351,11 @@ msgctxt "open proposal: our review, move a conversation up"
 msgid "Move {0} earlier"
 msgstr "Mover {0} antes"
 
-# needs-native-review: the role card says the booking link comes after a shortlist, 30 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/power/cardViewWords.ts
 msgctxt "role card rows: how it is filled, when the booking link comes"
 msgid "Once you are shortlisted, we send you a link to book each conversation."
-msgstr "Cuando estés en la preselección, te enviamos un enlace para reservar cada conversación."
+msgstr "Cuando usted esté en la preselección, le enviamos un enlace para reservar cada conversación."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -169732,9 +169741,9 @@ msgid "Remove"
 msgstr "Quitar"
 
 #: client/src/components/roleCard/FoundingRoleCard.tsx
-msgctxt "founding card: nobody holds this role yet"
-msgid "Open role"
-msgstr "Rol abierto"
+#~ msgctxt "founding card: nobody holds this role yet"
+#~ msgid "Open role"
+#~ msgstr "Rol abierto"
 
 # needs-native-review: the living map's chips, 26 Nov 2026
 #: client/src/components/map/statChipWords.ts
@@ -174505,13 +174514,13 @@ msgctxt "content editor, confidentiality agreement section, introduction at the 
 msgid "The words members align with before they read the village's private records, and before a role that needs them starts. Changing them asks everybody who aligned to align again."
 msgstr "Las palabras con las que los miembros se alinean antes de leer los registros privados de la aldea, y antes de que empiece un rol que las necesita. Cambiarlas les pide a todos los que se alinearon que se alineen de nuevo."
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/ContributorRoutes.tsx
 #: client/src/pages/Home.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "four ways to build: the label before what you get back"
 msgid "You get back"
-msgstr "Recibes"
+msgstr "Usted recibe"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
 #: client/src/components/crowdpool/words.ts
@@ -196458,11 +196467,11 @@ msgctxt "introductions, compose, kind button"
 msgid "I am seeking"
 msgstr "Estoy buscando"
 
-# needs-native-review: new words, 12 Nov 2026
+# needs-native-review: usted on /roles and a role's own page, 23 Dec 2026
 #: client/src/components/roles/OtherWaysTiles.tsx
 msgctxt "roles page, other ways to join"
 msgid "Become a Founding Seeder"
-msgstr "Hazte Sembrador Fundador"
+msgstr "Hágase Semilla Fundadora"
 
 #: client/src/components/admin/greenhouse/frame.tsx
 msgctxt "greenhouse frame, the bar at a phone's foot"
