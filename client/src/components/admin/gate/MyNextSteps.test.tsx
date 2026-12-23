@@ -26,11 +26,12 @@ describe("My next steps", () => {
       row("op-d", "Dee", { stage: "review", acts: ["score"], waits: "day", turn: "ahead" }),
       row("op-f", "Fay", { stage: "review", acts: ["score"], waits: "day", turn: "opens" }),
       row("op-e", "Eli", { stage: "final_interview", acts: ["send_to_circle"], waits: "applicant" }),
+      row("op-g", "Gus", { stage: "review", acts: ["review"], waits: "day" }),
     ]);
     render(<MyNextSteps />);
     await screen.findByText("Ben");
     expect(list("due")).toEqual(["op-b"]);
-    expect(list("later")).toEqual(["op-a", "op-c", "op-d", "op-f", "op-e"]);
+    expect(list("later")).toEqual(["op-a", "op-c", "op-d", "op-f", "op-e", "op-g"]);
     // What is due opens the application at the act that does it.
     const due = rowOf("op-b").querySelector("a") as HTMLAnchorElement;
     expect(due.textContent).toBe("Send them times to talk. There is no link for them to book");
@@ -40,6 +41,8 @@ describe("My next steps", () => {
     expect(rowOf("op-c").textContent).toContain("The circle is reading it. Then:");
     expect(rowOf("op-d").textContent).toContain("The call is booked and still to come. Then:");
     expect(rowOf("op-f").textContent).toContain("This role's review has not opened yet. Then:");
+    // Before the review opens no conversation is in play: it is still the review, never a call.
+    expect(rowOf("op-g").textContent).toContain("This role's review has not opened yet. Then:");
     expect(rowOf("op-e").textContent).toContain("Eli sends it on when they are ready, or you can for them:");
   });
 

@@ -108,15 +108,17 @@ export interface WaitingFacts extends MyStepFacts {
 /** What waits on this reader NOW, in order, or none: the board's "your move", and the first part of "My next steps". */
 export function waitingOf(f: WaitingFacts): WaitingAct[] {
   const steps = myStepsOf(f);
+  // Before the role's review opens the reader may act early, and nothing is late or due (`trackOf`).
+  const begun = f.waits !== "day";
   // The call has been held as far as anybody said: its time has passed, or nothing says whose turn it is.
   const writesUp = f.mayScore && (f.turn === "held" || (f.turn === null && talking(f.primary)));
   const due: Record<WaitingAct, boolean> = {
-    review: steps.includes("review"),
-    first_reply: steps.includes("first_reply"),
+    review: steps.includes("review") && begun,
+    first_reply: steps.includes("first_reply") && begun,
     write_times: f.mayScore && f.turn === "writes",
     fill_role: f.you.holdsPower && f.turn === "unheld",
     score: writesUp,
-    shortlist: f.you.mayShortlist && (f.primary === "shortlist" || writesUp),
+    shortlist: f.you.mayShortlist && ((f.primary === "shortlist" && begun) || writesUp),
     ask_references: f.you.mayAskReferences && f.primary === "ask_references",
     claim: f.claims,
     follow_up: f.ownsOpenReference,

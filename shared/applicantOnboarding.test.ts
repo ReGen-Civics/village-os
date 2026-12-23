@@ -370,6 +370,22 @@ describe("whose turn it is", () => {
     });
   });
 
+  it("before the role's review opens nothing in our review waits on the team, and the act is still there to take early", () => {
+    const opensAt = 2_000;
+    for (const [facts, primary] of [
+      [{ reviewStage: "review" }, "review"],
+      [{ reviewStage: null, firstReplied: false }, "first_reply"],
+      [{ interviews: [{ state: "scored", final: false }] }, "shortlist"],
+    ] as Array<[Partial<TrackFacts>, string]>) {
+      const t = trackOf({ ...base, ...facts, opensAt }, roles);
+      expect(t, primary).toMatchObject({ now: "review", primary, waits: "day" });
+      expect(t.next, primary).toMatch(/^This role's review has not opened yet, and nothing is booked before it does\. /);
+    }
+    // CONTROL: past our review the window has no say, and a no is decided whatever the day.
+    expect(trackOf({ ...base, shortlist: "yes", refsAsked: false, opensAt }, roles)).toMatchObject({ primary: "ask_references", waits: "team" });
+    expect(trackOf({ ...base, shortlist: "no", opensAt }, roles)).toMatchObject({ primary: "decide", waits: "team" });
+  });
+
   it("our review, the first reply, the shortlist and the references ask are the team's", () => {
     expect(trackOf({ ...base, reviewStage: "review" }, roles)).toMatchObject({ primary: "review", waits: "team", turn: null });
     expect(trackOf({ ...base, reviewStage: null, firstReplied: false }, roles)).toMatchObject({ primary: "first_reply", waits: "team" });

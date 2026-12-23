@@ -73,7 +73,7 @@ export default function MyNextSteps({ onOpenView }: { onOpenView?: (view: string
   const firstMover = (r: NextStepsRow): string => {
     const first = nameOf(r);
     if (r.acts.includes("send_to_circle")) return t({ message: `${first} sends it on when they are ready, or you can for them:`, context: "admin gate, my next steps: the applicant sends their proposal to the circle, and the reader may do it for them, before that act" });
-    if (r.turn === "opens") return t({ message: "This role's review has not opened yet. Then:", context: "admin gate, my next steps: why nothing is due yet, before what the reader does after" });
+    if (r.waits === "day" && r.turn !== "ahead") return t({ message: "This role's review has not opened yet. Then:", context: "admin gate, my next steps: why nothing is due yet, before what the reader does after" });
     if (r.waits === "day") return t({ message: "The call is booked and still to come. Then:", context: "admin gate, my next steps: why nothing is due yet, before what the reader does after" });
     if (r.waits === "circle") return t({ message: "The circle is reading it. Then:", context: "admin gate, my next steps: why nothing is due yet, before what the reader does after" });
     if (r.waits === "applicant")

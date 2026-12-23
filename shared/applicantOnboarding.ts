@@ -596,16 +596,19 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
   switch (now) {
     case "review": {
       if (no) return at(deciders, "Not shortlisted. Send the decline with its letter, or reopen by talking it through with the team.", "decide");
-      if (f.reviewStage === "review") return at(placing, "Read the application, then invite the applicant to the conversations or send the not-invited letter.", "review");
+      // BEFORE ITS ROLE'S REVIEW OPENS NOTHING WAITS ON THE TEAM (ruling 17: "we review 1-2 weeks after the application
+      // deadline"), the rule the reminders already keep. The act stays theirs to take early; it is not due.
+      const ours = (who: string, next: string, primary: PrimaryAction): Track => (f.opensAt ? at(who, `This role's review has not opened yet, and nothing is booked before it does. ${next}`, primary, "day") : at(who, next, primary));
+      if (f.reviewStage === "review") return ours(placing, "Read the application, then invite the applicant to the conversations or send the not-invited letter.", "review");
       // D1 (the Gate's overseer, 28 Nov 2026): the first reply is its own act. It was "review", a link to a panel that
       // holds only Adopt and Decline, so on the default path the shortlist below was never reached.
-      if (f.reviewStage === null && !f.firstReplied) return at(roles.welcome ?? placing, "Send the applicant a first reply.", "first_reply");
+      if (f.reviewStage === null && !f.firstReplied) return ours(roles.welcome ?? placing, "Send the applicant a first reply.", "first_reply");
       // REVIEW-FIRST IN STEP WITH THE SIX STAGES (QA pass 2): the invitation opened the first conversation, which is
       // part of Our review, exactly as the applicant's page says. It is held first, then the shortlist answers.
       const first = talks[0];
       const talkFirst = f.shortlist !== null || (f.reviewStage === "invited" && first?.state === "open");
       if (!talkFirst)
-        return at(
+        return ours(
           placing,
           f.reviewStage === "invited" ? "Shortlist this application, or say it is not shortlisted. Shortlisting begins References and proposal." : "Shortlist this application, or say it is not shortlisted. Shortlisting opens the first conversation to book.",
           "shortlist",

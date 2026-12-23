@@ -19,8 +19,19 @@
 .gate-open:focus-visible { outline: 2px solid var(--color-ring, var(--garden-gold, var(--color-notice))); outline-offset: 2px; }
 .gate-retry { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.5rem; padding: 0 1rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background: transparent; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
 
-/* One application's path (step 2): the way back, then the page's own body. */
-.gate-path { display: grid; gap: 0.75rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
+/* One application's path (step 2): the way back, then the page's own body. Its one column is held to the box, as the board's
+   is: a wide child drew the whole page 14 px past a phone's right edge (23 Dec 2026). */
+.gate-path { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
+/* Previous, where this one stands, Next, on one calm row, and the way back to everybody under it (ProposalSteps.tsx). */
+.gate-steps { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
+.gate-steps > .gate-retry { justify-content: center; margin-top: 0; min-width: 0; text-decoration: none; white-space: nowrap; }
+.gate-steps > .gate-steps-all { grid-column: 1 / -1; white-space: normal; text-align: center; }
+.gate-steps > [aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.gate-steps-place { font-weight: 500; }
+@media (min-width: 48rem) {
+  .gate-steps { grid-template-columns: auto auto auto 1fr; justify-content: start; }
+  .gate-steps > .gate-steps-all { grid-column: auto; justify-self: end; }
+}
 
 /* The Next act panel above one application's path (step 3). */
 .gate-next { display: grid; gap: 0.5rem; padding: 1rem; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); }
