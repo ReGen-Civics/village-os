@@ -213,8 +213,51 @@ const tried = async (what, work) => { try { return await work(); } catch (e) { s
 async function chromiumRuns(v) {
   const browser = await pw.chromium.launch();
   say("chromium", browser.version());
-  await tried("groups", () => groups(browser, v));
-  await tried("what asks for the last pass", () => lastPass(browser, v));
+  for (let round = 1; round <= 2; round++) {
+    for (const what of ["as built", "the tag named in the eleven", "no :not in the two of the root", "both"]) {
+      await tried(`rewritten: ${what}`, async () => {
+        const { ctx, page, box } = await openBox(browser, v, { old: false });
+        const changed = await page.evaluate((what) => {
+          let n = 0;
+          const rewrite = (sel) => {
+            let out = sel;
+            if (what === "both" || what.startsWith("the tag")) out = out.replace(/:has\(:(checked|focus-visible)\)/g, ":has(input:$1)");
+            if (what === "both" || what.startsWith("no :not")) out = out.replace(/\[aria-modal="true"\]:not\([^)]*\)/g, '[aria-modal="true"]').replace(/input:not\((?:\[[^\]]*\],?\s*)+\)/g, "input");
+            return out;
+          };
+          const walk = (parent) => {
+            for (let i = parent.cssRules.length - 1; i >= 0; i--) {
+              const r = parent.cssRules[i];
+              if (r.selectorText?.includes(":has(")) {
+                const next = rewrite(r.selectorText);
+                if (next !== r.selectorText) { const body = r.cssText.slice(r.cssText.indexOf("{", r.selectorText.length - 4)); parent.deleteRule(i); parent.insertRule(`${next} ${body}`, i); n++; }
+              } else if (r.cssRules?.length) walk(r);
+            }
+          };
+          for (const s of document.styleSheets) { try { walk(s); } catch (e) { if (!/SecurityError/.test(String(e))) throw e; } }
+          return n;
+        }, what);
+        const inAndOut = await page.evaluate(() => {
+          const all = [];
+          for (let i = 0; i < 21; i++) {
+            const s = performance.now();
+            const d = document.createElement("div");
+            document.body.appendChild(d);
+            void d.offsetHeight;
+            d.remove();
+            void document.body.offsetHeight;
+            all.push(performance.now() - s);
+          }
+          return Math.round(all.sort((a, b) => a - b)[10] * 100) / 100;
+        });
+        const left = await page.evaluate(() => { const out = []; const walk = (p) => { for (const r of p.cssRules) { if (r.selectorText?.includes(":has(") && /:has\((?:[^()]|\([^()]*\))*:(?!is|where)[a-z-]+/.test(r.selectorText.replace(/\\:/g, ""))) out.push(r.selectorText.slice(0, 90)); else if (r.cssRules?.length) walk(r); } }; for (const s of document.styleSheets) { try { walk(s); } catch { /* another site's */ } } return out.length; });
+        const typed = await keys(page, box, 2_000);
+        const middle = await keys(page, box, 6_000, { middle: true });
+        say(JSON.stringify({ rewritten: what, round, rulesChanged: changed, rulesThatStillAskAState: left, oneElementInAndOutMs: inAndOut, key: typed, keyInTheMiddle: middle }));
+        await ctx.close();
+      });
+    }
+  }
   await browser.close();
 }
 
@@ -369,28 +412,7 @@ async function pieces(browser, v) {
   await ctx.close();
 }
 
-async function webkitRuns(v) {
-  const browser = await pw.webkit.launch();
-  say("webkit", browser.version());
-  const off = {
-    "as it is": "",
-    "no backdrop-filter": "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}",
-    "no filter": "*,*::before,*::after{filter:none!important}",
-    "no box-shadow": "*,*::before,*::after{box-shadow:none!important}",
-    "no background images": "*,*::before,*::after{background-image:none!important}",
-    "no animation": "*,*::before,*::after{animation:none!important;transition:none!important}",
-    "no mask or blend": "*,*::before,*::after{mask:none!important;-webkit-mask:none!important;mix-blend-mode:normal!important}",
-  };
-  for (const [what, css] of Object.entries(off)) {
-    await tried(`webkit ${what}`, async () => {
-      const { ctx, page, box } = await openBox(browser, v, { old: false });
-      if (css) await page.addStyleTag({ content: css });
-      say(JSON.stringify({ engine: "webkit", what, ...(await keys(page, box, 2_000)) }));
-      await ctx.close();
-    });
-  }
-  await browser.close();
-}
+async function webkitRuns() { /* measured before */ }
 
 let code = 0;
 process.on("uncaughtException", (e) => { console.error("MEASURE failed", e); child?.kill(); process.exit(1); });
