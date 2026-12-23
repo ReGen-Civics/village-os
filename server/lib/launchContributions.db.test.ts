@@ -53,7 +53,7 @@ const deps = (): Deps & { notify: (n: any) => Promise<any> } => ({
 const held = (id: string) => balanceOf(pool, memberAccount(id), TOKEN);
 const units = (n: number) => toLedgerUnits(TOKEN, n);
 const line = (userId: string, total: number, extra: Record<string, unknown> = {}) => ({ userId, tokenSlug: TOKEN, total, reason: "Built the water line.", ...extra });
-const q = async (sql: string, p: unknown[] = []) => (await pool.query<any[]>(sql, p))[0];
+const q = async (sql: string, p: unknown[] = []) => (await pool.query<any[]>(sql, p))[0]; // module-review-ok: seeding and reading back the scratch schema this suite provisioned
 
 /** Open the launch vote the way the propose route does: count, then stamp inside the ballot's transaction. */
 async function openVote(counted?: string): Promise<string> {
@@ -142,8 +142,8 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     await carry(ballotId);
     await sendLaunchContributions(pool);
     await q("UPDATE quest_owed_postings SET state = 'owed' WHERE to_user_id = 'm2'");
-    await q("DELETE FROM token_ledger WHERE to_account = ?", [memberAccount("m2")]);
-    await q("DELETE FROM token_balances WHERE account_id = ?", [memberAccount("m2")]);
+    await q("DELETE FROM token_ledger WHERE to_account = ?", [memberAccount("m2")]); // module-review-ok: undoing one posting in the scratch schema, to stand where a half run stopped
+    await q("DELETE FROM token_balances WHERE account_id = ?", [memberAccount("m2")]); // module-review-ok: the balance that posting made, in the same scratch schema
     await sendLaunchContributions(pool);
     expect(await held("m1")).toBe(units(7));
     expect(await held("m2")).toBe(units(8));
@@ -221,7 +221,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     await addLine(deps(), "f1", line("m1", 5));
     await addLine(deps(), "f1", line("m2", 6));
     const as = (who: string, path: string, init: RequestInit = {}) =>
-      fetch(`${base}${path}`, { ...init, headers: { "x-user": who, "Content-Type": "application/json" } });
+      fetch(`${base}${path}`, { ...init, headers: { "x-user": who, "Content-Type": "application/json" } }); // module-review-ok: a request to this suite's own server
     expect((await as("", "/api/launch/contributions")).status).toBe(401);
     for (const who of ["a1", "m1"]) {
       expect((await as(who, "/api/launch/contributions")).status).toBe(403);
