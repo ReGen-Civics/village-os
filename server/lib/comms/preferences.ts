@@ -26,7 +26,6 @@ import type { PermissionBasis, PermissionKind, SuppressionReason } from "../../.
 import { SUPPRESSION_REASONS } from "../../../shared/comms/kinds";
 import {
   addressHint,
-  BLOCKED_WORDS,
   CHOOSABLE_KINDS,
   KIND_WORDS,
   PAUSE_DAYS,
@@ -50,6 +49,8 @@ import {
   type PeopleDeps,
 } from "./permissions";
 import { refusalWords } from "../refuse";
+import type { MailLanguage } from "../../../shared/mailLanguage";
+import { pageWords } from "./pageWords";
 
 /** How long a letters confirmation link stays good. */
 export const LETTERS_CONFIRM_DAYS = 7;
@@ -90,8 +91,8 @@ export interface PreferencesDeps extends PeopleDeps {
 
 const isReason = (r: string): r is SuppressionReason => (SUPPRESSION_REASONS as readonly string[]).includes(r);
 
-/** The village's name, never empty. */
-const villageOf = (deps: { projectName(): string }): string => String(deps.projectName() ?? "").trim() || "the village";
+/** The village's name, never empty. On a page, an unnamed village is "the village" in the page's own language. */
+const villageOf = (deps: { projectName(): string }, lang?: MailLanguage): string => String(deps.projectName() ?? "").trim() || pageWords(lang).theVillage;
 
 // ── The view ────────────────────────────────────────────────────────────────
 
@@ -99,32 +100,33 @@ const villageOf = (deps: { projectName(): string }): string => String(deps.proje
  * Everything the preferences page shows for one contact, or null when the
  * contact is gone (erased, or swept by retention).
  */
-export async function preferencesView(deps: PreferencesDeps, contactId: string): Promise<PreferencesView | null> {
+export async function preferencesView(deps: PreferencesDeps, contactId: string, lang?: MailLanguage): Promise<PreferencesView | null> {
   const pool = deps.getPool();
   const contact = await contactById(pool, contactId);
   if (!contact) return null;
-  return viewOf(deps, contact);
+  return viewOf(deps, contact, lang);
 }
 
-async function viewOf(deps: PreferencesDeps, contact: ContactRow): Promise<PreferencesView> {
+async function viewOf(deps: PreferencesDeps, contact: ContactRow, lang?: MailLanguage): Promise<PreferencesView> {
+  const w = pageWords(lang);
   const member = await memberOf(deps, contact);
   const answers = await answersFor(deps, contact, member);
   const held = await suppressionOf(deps.getPool(), contact.emailKey);
   const reason = held && isReason(held.reason) ? held.reason : null;
   const stopped = reason === "unsubscribed_all";
-  const blocked = reason && !stopped ? { reason, sentence: BLOCKED_WORDS[reason] } : null;
+  const blocked = reason && !stopped ? { reason, sentence: w.blocked[reason] } : null;
   const pauses = CHOOSABLE_KINDS.map((k) => answers[k].pausedUntil ?? 0);
   const pausedUntil = Math.max(0, ...pauses);
   const kinds: KindView[] = CHOOSABLE_KINDS.filter((k) => k !== "notices" || member !== null).map((k) => {
     const a = answers[k];
     const on = a.state === "yes";
     let note: string | null = null;
-    if (k === "letters" && !on && !member) note = "We send you an email to confirm first.";
-    if (k === "notices") note = "Which notifications come by email is set in your account.";
+    if (k === "letters" && !on && !member) note = w.noticeConfirmFirst;
+    if (k === "notices") note = w.noticeNotificationsInAccount;
     return { kind: k, on, basis: a.basis, source: a.source, changeable: !stopped && !blocked, note };
   });
   return {
-    village: villageOf(deps),
+    village: villageOf(deps, lang),
     addressHint: addressHint(contact.email),
     member: member !== null,
     kinds,
@@ -154,11 +156,13 @@ export async function applyPreferencesChange(
   contactId: string,
   change: PreferencesChange,
   via: ChangeVia,
+  lang?: MailLanguage,
 ): Promise<PreferencesOutcome> {
+  const w = pageWords(lang);
   const pool = deps.getPool();
   const contact = await contactById(pool, contactId);
   if (!contact) return { ok: false, status: 404, ...refusalWords("comms.noLongerHoldAddress", "We no longer hold this address.") };
-  const before = await viewOf(deps, contact);
+  const before = await viewOf(deps, contact, lang);
   const source = via === "account" ? "profile" : "preferences";
   const basis: PermissionBasis = via === "account" ? "account" : "asked";
   let notice: string | null = null;
@@ -166,31 +170,31 @@ export async function applyPreferencesChange(
   if (change.type === "start_again") {
     const r = await startAgain(deps, { contactId });
     if (!r.ok) return fail(r);
-    notice = "Email from the village can reach you again.";
+    notice = w.noticeStartedAgain;
   } else if (change.type === "stop_everything") {
     const r = await stopEverything(deps, { contactId, by: via === "account" ? contact.userId : null });
     if (!r.ok) return fail(r);
-    notice = "Done. The only email that still comes is the kind you ask for, like a password link.";
+    notice = w.noticeStoppedAll;
   } else if (before.stopped || before.blocked) {
     // A stopped address takes one press, start again; a blocked one, none.
     // Turning a switch here would record an answer the person cannot see work.
     return {
       ok: false,
       status: 409,
-      error: before.blocked ? before.blocked.sentence : "You asked us to stop every email. Press Start again first.",
+      error: before.blocked ? before.blocked.sentence : w.noticeStartFirst,
     };
   } else if (change.type === "pause") {
     const until = change.on ? new Date((deps.now ? deps.now() : Date.now()) + PAUSE_DAYS * 86_400_000) : null;
     const r = await setPause(deps, { contactId, until });
     if (!r.ok) return fail(r);
-    notice = change.on ? `Paused for ${PAUSE_DAYS} days. It starts again by itself.` : "Your email has started again.";
+    notice = change.on ? w.noticePaused(PAUSE_DAYS) : w.noticeResumed;
   } else if (!change.on) {
     const r = await unsubscribe(deps, { contactId, kind: change.kind, basis, source });
     if (!r.ok) return fail(r);
   } else if (change.kind === "letters" && !before.member && via === "link") {
     const sent = await askToConfirmLetters(deps, contact);
     if (!sent.ok) return { ok: false, status: 503, error: sent.error };
-    notice = "We sent you an email. Press the button in it and your letters start.";
+    notice = w.noticeLettersSent;
   } else {
     const r = await subscribe(deps, {
       contactId,
@@ -201,7 +205,7 @@ export async function applyPreferencesChange(
     });
     if (!r.ok) return fail(r);
   }
-  return { ok: true, view: await viewOf(deps, contact), notice };
+  return { ok: true, view: await viewOf(deps, contact, lang), notice };
 }
 
 // ── Letters, confirmed by email ─────────────────────────────────────────────

@@ -115,7 +115,9 @@ import { villageTimezone } from "../villageReaders";
 import type { ActionHandler, ActResult } from "./actions";
 import { ensureContact } from "./contacts";
 import { touch } from "./journeys";
-import { LINK_PERSON_GONE, linkPersonStands } from "./linkPerson";
+import { hintsOfPerson, LINK_PERSON_GONE, linkPersonGone, linkPersonStands } from "./linkPerson";
+import type { MailLanguage } from "../../../shared/mailLanguage";
+import { localeOf, pageWords } from "./pageWords";
 import { signLink, type LinkPayload } from "./links";
 import { post, type PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage, renderTemplate, type EmailVillage } from "./render";
@@ -665,7 +667,7 @@ export interface PollViewer {
  * always to the host. Names are left out of the answer, never hidden by the
  * page, so a public reader's response carries no person at all.
  */
-export async function pollView(deps: TimePollDeps, eventId: string, viewer: PollViewer): Promise<PollView | null> {
+export async function pollView(deps: TimePollDeps, eventId: string, viewer: PollViewer, locale = "en-US"): Promise<PollView | null> {
   const pool = deps.getPool();
   const loaded = await pollOfEvent(deps, eventId);
   if (!loaded) return null;
@@ -698,7 +700,7 @@ export async function pollView(deps: TimePollDeps, eventId: string, viewer: Poll
   const applied = options.find((o) => o.id === poll.appliedOptionId) ?? null;
   const views: PollOptionView[] = live.map((o) => ({
     id: o.id,
-    label: optionLabel(o, tz),
+    label: optionLabel(o, tz, locale),
     startsAt: o.startsAt,
     weekday: o.weekday,
     startMinute: o.startMinute,
@@ -723,8 +725,8 @@ export async function pollView(deps: TimePollDeps, eventId: string, viewer: Poll
     lockedAt: poll.lockedAt == null ? null : new Date(poll.lockedAt * 1000).toISOString(),
     options: views,
     voters: voters.size,
-    leadingLabel: leader ? optionLabel(leader, tz) : null,
-    appliedLabel: applied ? optionLabel(applied, tz) : null,
+    leadingLabel: leader ? optionLabel(leader, tz, locale) : null,
+    appliedLabel: applied ? optionLabel(applied, tz, locale) : null,
     mine,
     canVote: poll.state === "open" && viewer.personKey !== null,
     canManage: viewer.canManage,
@@ -1056,22 +1058,23 @@ export const VOTER_GONE = { ok: false as const, status: 404, error: LINK_PERSON_
  * there is nothing for it to take back either.
  */
 export function timeVoteAction(deps: TimePollDeps): ActionHandler {
-  async function describe(payload: LinkPayload) {
+  async function describe(payload: LinkPayload, lang?: MailLanguage) {
+    const w = pageWords(lang);
     const pollId = pollIdOf(payload);
     const personKey = personOf(payload);
     const poll = pollId ? await pollById(deps.getPool(), pollId) : null;
     if (!poll || !personKey) return null;
     if (!(await linkPersonStands(deps, personKey))) return null;
     const row = await getCalendarRow(deps.getPool(), poll.eventId);
-    const view = await pollView(deps, poll.eventId, { personKey, signedIn: false, canManage: false });
+    const view = await pollView(deps, poll.eventId, { personKey, signedIn: false, canManage: false }, localeOf(lang));
     if (!view || !row) return null;
     const mine = new Set(view.mine ?? []);
-    const lines = view.options.map((o) => `${o.label}: ${o.count} can come${o.leading ? ", leading" : ""}.`);
+    const lines = view.options.map((o) => w.tally(o.label, o.count, o.leading));
     if (view.state !== "open") {
       return {
         purpose: "time_vote" as const,
-        title: `${row.title} is set`,
-        paragraphs: [view.appliedLabel ? `${view.appliedLabel}.` : "The time is set.", ...lines],
+        title: w.voteSetTitle(row.title),
+        paragraphs: [view.appliedLabel ? `${view.appliedLabel}.` : w.voteSet, ...lines],
         choices: [],
         current: null,
         input: null,
@@ -1081,16 +1084,16 @@ export function timeVoteAction(deps: TimePollDeps): ActionHandler {
     const ordered = [...view.options].sort((a, b) => (a.id === linked ? -1 : b.id === linked ? 1 : 0));
     return {
       purpose: "time_vote" as const,
-      title: `Pick the times you can make`,
+      title: w.votePickTitle,
       paragraphs: [
-        `${row.title}. The time with the most picks becomes the gathering's time.`,
+        w.voteIntro(row.title),
         ...lines,
-        mine.size ? `Your picks: ${view.options.filter((o) => mine.has(o.id)).map((o) => o.label).join("; ")}.` : "No picks from you yet.",
+        mine.size ? w.voteYourPicks(view.options.filter((o) => mine.has(o.id)).map((o) => o.label).join("; ")) : w.voteNoPicks,
       ],
       choices: ordered.map((o) =>
         mine.has(o.id)
-          ? { value: `no:${o.id}`, label: `Take back ${o.label}` }
-          : { value: `yes:${o.id}`, label: `I can make ${o.label}`, primary: o.id === linked },
+          ? { value: `no:${o.id}`, label: w.voteTakeBack(o.label) }
+          : { value: `yes:${o.id}`, label: w.voteCanMake(o.label), primary: o.id === linked },
       ),
       current: null,
       input: null,
@@ -1099,19 +1102,24 @@ export function timeVoteAction(deps: TimePollDeps): ActionHandler {
 
   return {
     purpose: "time_vote",
-    describe: (payload) => describe(payload),
-    async act(payload, body): Promise<ActResult> {
+    describe: (payload, ctx) => describe(payload, ctx?.lang),
+    async hints(payload) {
+      const personKey = personOf(payload);
+      return personKey ? hintsOfPerson(deps, personKey) : null;
+    },
+    async act(payload, body, ctx): Promise<ActResult> {
+      const lang = ctx?.lang;
       const pollId = pollIdOf(payload);
       const personKey = personOf(payload);
       if (!pollId || !personKey) return { ok: false, status: 404, ...refusalWords("comms.voteGone", "This vote is gone.") };
       const m = typeof body.choice === "string" ? body.choice.match(/^(yes|no):([A-Za-z0-9_]{1,64})$/) : null;
       if (!m) return { ok: false, status: 400, ...refusalWords("comms.pickTime", "Pick a time.") };
-      if (!(await linkPersonStands(deps, personKey))) return VOTER_GONE;
+      if (!(await linkPersonStands(deps, personKey))) return { ...VOTER_GONE, error: linkPersonGone(lang) };
       const result = await vote(deps, pollId, personKey, m[1] === "yes" ? { add: m[2] } : { remove: m[2] });
       if (!result.ok) return { ok: false, status: result.status, error: result.error };
       return {
         ok: true,
-        outcome: { ok: true, title: "Vote saved", paragraphs: [], description: await describe(payload) },
+        outcome: { ok: true, title: pageWords(lang).voteSaved, paragraphs: [], description: await describe(payload, lang) },
       };
     },
   };

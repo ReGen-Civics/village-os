@@ -56,7 +56,8 @@ interface Answer {
 /** One call to the comms routes. Never throws: a failure is an answer with ok false. */
 async function call(path: string, token: string, init?: { method: string; body?: unknown }): Promise<Answer> {
   try {
-    const res = await fetch(`${path}?t=${encodeURIComponent(token)}`, {
+    // `lang` is the language this page is drawn in, so the server's own sentences are in it too (server/lib/comms/pageLanguage.ts).
+    const res = await fetch(`${path}?t=${encodeURIComponent(token)}&lang=${encodeURIComponent(i18n.locale)}`, {
       method: init?.method ?? "GET",
       headers: init?.body === undefined ? undefined : { "Content-Type": "application/json" },
       body: init?.body === undefined ? undefined : JSON.stringify(init.body),

@@ -164,7 +164,15 @@ describe("one decision per email: the frame, the language and the dates switch t
     expect(render.match(/decideWords\(/g)).toHaveLength(1);
     expect(render).toContain("lang: decided.lang");
     const senders = ["eventEmails", "gatheringVars", "gatheringEvening", "journeys", "pathParts", "recaps", "guests", "timePolls"].map((f) => fs.readFileSync(path.join(import.meta.dirname, `${f}.ts`), "utf8"));
-    for (const source of senders) expect(source).not.toMatch(/dateLocaleFor|decideWords|lang === "es"|\bctx\.lang\b|\blang\?:/);
+    for (const source of senders) expect(source).not.toMatch(/dateLocaleFor|decideWords|lang === "es"/);
+    // The one-click PAGES in recaps.ts, guests.ts, timePolls.ts and cantMakeIt answer in the page's language (pageLanguage.ts), so those files
+    // do hold a `lang`; what must stay true is that no EMAIL is told one: a `renderTemplate(` call carries no `lang`, the render decides it.
+    for (const source of senders) {
+      for (const at of source.matchAll(/renderTemplate\(/g)) {
+        const call = source.slice(at.index!, source.indexOf(");", at.index!));
+        expect(call, "a sender hands renderTemplate no language of its own").not.toMatch(/\blang\b\s*[:,}]/);
+      }
+    }
   });
 });
 

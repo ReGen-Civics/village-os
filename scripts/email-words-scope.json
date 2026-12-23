@@ -13,7 +13,6 @@
    "server/lib/comms/linkPerson.ts": null,
    "server/routes/commsPeople.ts": null,
    "shared/comms/guests.ts": null,
-   "shared/comms/preferences.ts": null,
    "shared/comms/recap.ts": null
   },
    "unlocalized senders": {
@@ -59,6 +58,7 @@
   "server/lib/applicationDraftMail.ts": "the resume-link mail: a typed English and Spanish table by the applicant's language",
   "server/lib/applicantStageLetters.ts": "the applicant's stage letters: typed English and Spanish",
   "server/lib/crowdpoolMail.ts": "the crowdpool's letters: LETTER_WORDS, a typed English and Spanish table by the recipient's language (crowdpoolLanguageOf)",
+  "shared/comms/preferences.ts": "the English source of the preferences page words: client/src/pages/EmailPages.tsx holds one Lingui message per kind, per reason an address is stopped and for the standing note, in Spanish in es.po, and client/src/pages/EmailPages.kindWords.test.ts fails when the English differs, kind for kind; the server's own answers (the unsubscribe label, the one-click page paragraph) take their Spanish from server/lib/comms/pageWords.ts",
   "server/lib/applicantUpdates.ts": "the applicant's status letters: shared/applicantWords.ts, English and Spanish",
   "server/lib/applicantFollowups.ts": "the applicant's closing letter: shared/applicantWords.ts",
   "server/lib/applicantLetter.ts": "a person's own letter to an applicant: shared/applicantWords.ts",

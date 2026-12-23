@@ -1,53 +1,9 @@
 {
  "note": "English-only text a recipient reads in an email, held per file as `entry: count`, where an entry is the first 48 characters of a string the email-words reader (scripts/lib/emailWords.mjs) finds in a file that scripts/email-words-scope.json lists as recipient-facing, or a default template key or footer reason line with no Spanish (the two tables). This list only ever shrinks: new email text goes through the recipient's language, and an entry that gets Spanish leaves the list. server/lib/comms/emailWords.gate.test.ts fails on a new English-only literal, on a new email producer on no list, and on an entry that no longer matches the source. scripts/check-ratchet-baselines.mjs fails a number that rises. Written by scripts/email-words-pending.ts --update.",
- "total": 190,
+ "total": 93,
  "files": {
   "(default templates)": {
    "letter.layout": 1
-  },
-  "server/lib/comms/actions.ts": {
-   "If you did not ask for this, close this page. No": 1,
-   "Letters from": 3,
-   "Press the button and you will get letters from :": 1,
-   "Stop my letters": 1,
-   "Thank you. The next letter from will reach you.": 1,
-   "That is fine. We will not send you letters.": 1,
-   "Yes, send me letters": 1,
-   "You asked us to stop every email to this address": 2,
-   "You can stop them any time, here or from the lin": 1,
-   "You get letters from": 1,
-   "Your email from": 2,
-   "Your letters are on": 1
-  },
-  "server/lib/comms/cantMakeIt.ts": {
-   "Can't make it to ?": 1,
-   "Give my seat back": 1,
-   "Give your seat back and it goes to the next pers": 1,
-   "It was planned for . Nothing to do.": 1,
-   "No seat held": 1,
-   "Seat given back": 1,
-   "To come after all, say yes on the calendar.": 1,
-   "You're not down as coming to , .": 1,
-   "Your seat at , , goes to the next person waiting": 1,
-   "has ended": 1
-  },
-  "server/lib/comms/guests.ts": {
-   "Confirm my place": 1,
-   "Confirm your place at": 1,
-   "Full by now? You'll go on the waitlist, and we'l": 1,
-   "Give my place back": 1,
-   "It goes to whoever has waited longest.": 1,
-   "Leave the waitlist": 1,
-   "Link expired": 1,
-   "Nothing to give back": 1,
-   "Place given back": 1,
-   "Plans changed? Give your place back below.": 1,
-   "See you at , .": 1,
-   "This link has expired. Ask again on the calendar": 1,
-   "This one has a seat price. Create an account to ": 1,
-   "We'll email you the moment a seat opens.": 1,
-   "You're on the list": 1,
-   "filled up, so you're in the queue. We'll email y": 1
   },
   "server/lib/comms/ics.ts": {
    "Google Calendar": 1,
@@ -62,54 +18,16 @@
    "This letter is scheduled. Cancel it before chang": 1,
    "a role no longer on the chart": 1
   },
-  "server/lib/comms/linkPerson.ts": {
-   "Sign in to answer this gathering.": 1
-  },
   "server/lib/comms/preferences.ts": {
    "Confirm your letters from {{village.name}}": 1,
-   "Done. The only email that still comes is the kin": 1,
-   "Email from the village can reach you again.": 1,
-   "Paused for days. It starts again by itself.": 1,
    "Press the link below to start getting letters fr": 1,
-   "We send you an email to confirm first.": 1,
-   "We sent you an email. Press the button in it and": 1,
-   "Which notifications come by email is set in your": 1,
-   "Yes, send me letters:": 1,
-   "You asked us to stop every email. Press Start ag": 1,
-   "Your email has started again.": 1,
-   "the village": 1
-  },
-  "server/lib/comms/recaps.ts": {
-   "Already begun": 1,
-   "Give my place back": 1,
-   "Leave the waitlist": 1,
-   "Nothing to give back": 1,
-   "Pick another gathering on the calendar.": 1,
-   "Place given back": 1,
-   "Save a seat at": 1,
-   "Save me a seat": 1,
-   "See you at , .": 1,
-   "Thank you!": 1,
-   "We'll email you the moment a seat opens.": 2,
-   "You wrote:": 1,
-   "You're on the list": 1,
-   "Your answer": 1,
-   "Your host sees your answer and your name.": 1
+   "Yes, send me letters:": 1
   },
   "server/lib/comms/timePolls.ts": {
-   ". The time with the most picks becomes the gathe": 1,
-   ": can come .": 1,
-   "I can make": 1,
    "Leading now: .": 1,
-   "No picks from you yet.": 1,
    "Pick a time for": 1,
-   "Pick the times you can make": 1,
-   "Take back": 1,
-   "The time is set.": 1,
    "The vote has to close before the earliest time o": 1,
-   "The vote has to close in the future.": 1,
-   "Vote saved": 1,
-   "Your picks: .": 1
+   "The vote has to close in the future.": 1
   },
   "server/lib/invoiceMail.ts": {
    "(code name )": 1,
@@ -138,15 +56,6 @@
    "payment(s) went out": 1,
    "the village changed nothing this moon.": 1
   },
-  "server/routes/commsPeople.ts": {
-   "Done. We hold nothing for this address.": 1,
-   "Done. You will not get from .": 1,
-   "Every email": 1,
-   "This link does not work any more. Open the newes": 1,
-   "We no longer hold this address, so there is noth": 1,
-   "any email except the kind you ask for": 1,
-   "the village": 1
-  },
   "shared/comms/guests.ts": {
    "A name is characters at most.": 1,
    "Answers are closed for now. Check back soon.": 1,
@@ -161,21 +70,6 @@
    "This one has already begun. Pick another on the ": 1,
    "This one is for members. Ask a member to bring y": 2,
    "Write your name here, and your email in the box ": 1
-  },
-  "shared/comms/preferences.ts": {
-   "A few emails that walk you along a path you chos": 1,
-   "A person at the village stopped email to this ad": 1,
-   "Email to this address stopped after one of our e": 1,
-   "Email to this address stopped because messages t": 1,
-   "Gathering reminders": 1,
-   "News from the village, sent only to the people w": 1,
-   "Path emails": 1,
-   "Quests, roles, votes and messages. Your notifica": 1,
-   "Reminders and changes for the gatherings you sai": 1,
-   "Some email always goes, because you asked for it": 1,
-   "This address was erased from the village, so no ": 1,
-   "You asked us to stop every email to this address": 1,
-   "Your notifications by email": 1
   },
   "shared/comms/recap.ts": {
    "Already sent.": 1,

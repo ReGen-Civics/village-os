@@ -23,8 +23,12 @@ import { withdrawRsvp } from "../gatherings";
 import { villageTimezone } from "../villageReaders";
 import { rsvpStatusOf } from "../../repos/eventComms";
 import type { ActionHandler } from "./actions";
-import { notEnded, occurrenceOf, snapshotOf, whenValues, type GatheringSnapshot } from "./gatheringVars";
+import { notEnded, occurrenceOf, snapshotOf, type GatheringSnapshot } from "./gatheringVars";
 import type { LinkPayload } from "./links";
+import type { MailLanguage } from "../../../shared/mailLanguage";
+import { pageWords, whenIn } from "./pageWords";
+import { hintsOfPerson } from "./linkPerson";
+import { usersRepo } from "../../repos/users";
 import { refusalWords } from "../refuse";
 
 export interface CantMakeItDeps {
@@ -33,6 +37,8 @@ export interface CantMakeItDeps {
   eventsOn(): boolean;
   /** The village's IANA zone. Absent: the zone the seasons turn on. */
   timezone?(): string;
+  /** Members by id, to find a member's own language for the page. Optional: without it the page answers in the village's language. */
+  members?: { byId(id: string): Promise<any | null> };
 }
 
 interface Target {
@@ -50,10 +56,10 @@ const targetOf = (payload: LinkPayload): Target | null => {
 
 const GIVE_BACK = "cant";
 
-const freeOutcome = (g: GatheringSnapshot, when: string, description: ActionDescription | null): ActionOutcome => ({
+const freeOutcome = (g: GatheringSnapshot, when: string, description: ActionDescription | null, lang?: MailLanguage): ActionOutcome => ({
   ok: true,
-  title: "Seat given back",
-  paragraphs: [`Your seat at ${g.title}, ${when}, goes to the next person waiting.`],
+  title: pageWords(lang).seatBackTitle,
+  paragraphs: [pageWords(lang).seatBackNote(g.title, when)],
   description,
 });
 
@@ -61,7 +67,7 @@ export function cantMakeItAction(deps: CantMakeItDeps): ActionHandler {
   const zone = () => (deps.timezone ? deps.timezone() : villageTimezone()) || "UTC";
 
   /** The evening the link names, or null when the calendar is off or the gathering is gone. */
-  async function load(payload: LinkPayload): Promise<{ t: Target; g: GatheringSnapshot; when: string } | null> {
+  async function load(payload: LinkPayload, lang?: MailLanguage): Promise<{ t: Target; g: GatheringSnapshot; when: string } | null> {
     if (!deps.eventsOn()) return null;
     const t = targetOf(payload);
     if (!t) return null;
@@ -70,44 +76,49 @@ export function cantMakeItAction(deps: CantMakeItDeps): ActionHandler {
     const occ = occurrenceOf(row, t.occurrenceKey, zone());
     if (!occ) return null;
     const g = snapshotOf(row, occ);
-    return { t, g, when: whenValues(g, zone(), null).when };
+    return { t, g, when: whenIn(lang, g.startsAt, zone(), null, g.allDay) };
   }
 
-  async function describe(payload: LinkPayload): Promise<ActionDescription | null> {
-    const found = await load(payload);
+  async function describe(payload: LinkPayload, lang?: MailLanguage): Promise<ActionDescription | null> {
+    const found = await load(payload, lang);
     if (!found) return null;
     const { t, g, when } = found;
+    const w = pageWords(lang);
     const base = { purpose: "cant_make_it" as const, input: null };
     if (g.status === "cancelled" || g.occurrenceCancelled) {
-      return { ...base, title: `${g.title} is cancelled`, paragraphs: [`It was planned for ${when}. Nothing to do.`], choices: [], current: null };
+      return { ...base, title: w.cancelledTitle(g.title), paragraphs: [w.cancelledNote(when)], choices: [], current: null };
     }
     if (!notEnded(g, new Date())) {
-      return { ...base, title: `${g.title} has ended`, paragraphs: [`It met ${when}.`], choices: [], current: null };
+      return { ...base, title: w.endedTitle(g.title), paragraphs: [w.endedNote(when)], choices: [], current: null };
     }
     const status = await rsvpStatusOf(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
     if (status !== "going") {
       return {
         ...base,
-        title: "No seat held",
-        paragraphs: [`You're not down as coming to ${g.title}, ${when}.`, "To come after all, say yes on the calendar."],
+        title: w.noSeatTitle,
+        paragraphs: [w.noSeatNote(g.title, when), w.noSeatAdvice],
         choices: [],
         current: null,
       };
     }
     return {
       ...base,
-      title: `Can't make it to ${g.title}?`,
-      paragraphs: [when, "Give your seat back and it goes to the next person waiting."],
-      choices: [{ value: GIVE_BACK, label: "Give my seat back", primary: true }],
+      title: w.cantTitle(g.title),
+      paragraphs: [when, w.cantNote],
+      choices: [{ value: GIVE_BACK, label: w.cantGive, primary: true }],
       current: null,
     };
   }
 
   return {
     purpose: "cant_make_it",
-    describe: (payload) => describe(payload),
-    async act(payload, body) {
-      const found = await load(payload);
+    describe: (payload, ctx) => describe(payload, ctx?.lang),
+    async hints(payload) {
+      const t = targetOf(payload);
+      return t ? hintsOfPerson({ getPool: deps.getPool, members: deps.members ?? { byId: (id) => usersRepo(deps.getPool()).byId(id) } }, t.personKey) : null;
+    },
+    async act(payload, body, ctx) {
+      const found = await load(payload, ctx?.lang);
       if (!found) return { ok: false, status: 404, ...refusalWords("comms.gatheringIsnTCalendarAny", "This gathering isn't on the calendar any more.") };
       if (body.choice !== GIVE_BACK) return { ok: false, status: 400, ...refusalWords("comms.pressGiveMySeatBack", "Press Give my seat back to free it.") };
       const { t, g, when } = found;
@@ -117,7 +128,7 @@ export function cantMakeItAction(deps: CantMakeItDeps): ActionHandler {
       const status = await rsvpStatusOf(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
       // A second press finds the seat already free, and says so the same way.
       if (status === "going") await withdrawRsvp(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
-      return { ok: true, outcome: freeOutcome(g, when, await describe(payload)) };
+      return { ok: true, outcome: freeOutcome(g, when, await describe(payload, ctx?.lang), ctx?.lang) };
     },
   };
 }

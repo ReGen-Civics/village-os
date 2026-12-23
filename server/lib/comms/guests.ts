@@ -86,13 +86,15 @@ import { villageTimezone } from "../villageReaders";
 import type { ActionDescription } from "../../../shared/comms/preferences";
 import type { ActionHandler, ActResult } from "./actions";
 import { ensureContact } from "./contacts";
-import { eveningEmailValues, eveningValues, personValues, readEvening, type Evening } from "./gatheringEvening";
+import { eveningEmailValues, personValues, readEvening, type Evening } from "./gatheringEvening";
 import { signLink, type LinkPayload } from "./links";
 import { memberOf, suppressionsPortFor, type MembersPort } from "./permissions";
 import { post, type PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage, renderTemplate } from "./render";
 import { recipientLanguages } from "./recipientLanguage";
 import { refusalWords } from "../refuse";
+import type { MailLanguage } from "../../../shared/mailLanguage";
+import { pageWords, whenIn } from "./pageWords";
 
 // ── What this file is handed ────────────────────────────────────────────────
 
@@ -251,8 +253,8 @@ export type SeatOutcome =
   | { kind: "waitlisted"; position: number }
   | { kind: "refused"; status: number; error: string };
 
-const seatRefusal = (reason: string, message?: string): SeatOutcome => {
-  if (reason === "unpaid") return { kind: "refused", status: 409, error: message ?? "This one has a seat price. Create an account to come." };
+const seatRefusal = (reason: string, message?: string, lang?: MailLanguage): SeatOutcome => {
+  if (reason === "unpaid") return { kind: "refused", status: 409, error: message ?? pageWords(lang).priced };
   if (reason === "not_found") return { kind: "refused", status: 404, ...refusalWords("comms.gatheringIsntCalendarPickAnother", GUEST_REFUSAL_WORDS.not_found) };
   return { kind: "refused", status: 409, ...refusalWords("comms.gatheringIsntTakingAnswersPick", GUEST_REFUSAL_WORDS.not_open) };
 };
@@ -262,15 +264,15 @@ const seatRefusal = (reason: string, message?: string): SeatOutcome => {
  * Both go through the gathering's own row lock (`rsvp()`, `joinWaitlist()`);
  * a seat that opens between the two answers is taken on the next pass.
  */
-export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: string, occurrenceKey: string): Promise<SeatOutcome> {
+export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: string, occurrenceKey: string, lang?: MailLanguage): Promise<SeatOutcome> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const answered = await rsvp(pool, eventId, personKey, "going", undefined, occurrenceKey || undefined);
     if (answered.ok) return { kind: "going" };
-    if (answered.reason !== "full") return seatRefusal(answered.reason, answered.message);
+    if (answered.reason !== "full") return seatRefusal(answered.reason, answered.message, lang);
     const queued = await joinWaitlist(pool, eventId, personKey, occurrenceKey || undefined);
     if (queued.ok) return { kind: "waitlisted", position: queued.position };
     if (queued.reason === "already_going") return { kind: "going" };
-    if (queued.reason !== "not_full") return seatRefusal(queued.reason, queued.message);
+    if (queued.reason !== "not_full") return seatRefusal(queued.reason, queued.message, lang);
   }
   return { kind: "refused", status: 409, ...refusalWords("comms.roomKeptChangingPressAgain", "The room kept changing. Press again.") };
 }
@@ -302,7 +304,8 @@ export async function personKeyForContact(deps: GuestDeps, contact: ContactRow):
 // ── The confirmation, from the email ────────────────────────────────────────
 
 const GONE: ActResult = { ok: false, status: 404, ...refusalWords("comms.linkIsntOursAnyMore", "This link isn't ours any more. Ask again on the calendar.") };
-const EXPIRED = "This link has expired. Ask again on the calendar and we'll send a new one.";
+/** The expired-link sentence, in the page's language (English by default, the way it always read). */
+const expiredWords = (lang?: MailLanguage): string => pageWords(lang).linkExpired;
 
 interface Found {
   request: GuestRequestRow;
@@ -326,11 +329,12 @@ async function findRequest(deps: GuestDeps, payload: LinkPayload): Promise<Found
 
 /** The one-click handler for `guest_confirm` (the action registry, server/lib/comms/actions.ts). */
 export function guestConfirmAction(deps: GuestDeps): ActionHandler {
-  const whenFor = (f: Found) => eveningValues(f.evening, { village: zoneOf(deps), reader: f.contact.timezone })["gathering.when"] as string;
+  const whenFor = (f: Found, lang?: MailLanguage) => whenIn(lang, f.evening.startsAt, zoneOf(deps), f.contact.timezone);
 
-  async function describe(payload: LinkPayload): Promise<ActionDescription | null> {
+  async function describe(payload: LinkPayload, lang?: MailLanguage): Promise<ActionDescription | null> {
       const found = await findRequest(deps, payload);
       if (!found) return null;
+      const w = pageWords(lang);
       const who = await personKeyForContact(deps, found.contact);
       const stand = await standingOf(deps.getPool(), found.evening.row.id, who.key, found.evening.occurrenceKey);
       const base = { purpose: "guest_confirm" as const, input: null, current: null };
@@ -338,41 +342,47 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
       if (stand.going) {
         return {
           ...base,
-          title: "You're on the list",
-          paragraphs: [`${title}, ${whenFor(found)}.`, "Plans changed? Give your place back below."],
-          choices: [{ value: "release", label: "Give my place back" }],
+          title: w.onListTitle,
+          paragraphs: [`${title}, ${whenFor(found, lang)}.`, w.onListNote],
+          choices: [{ value: "release", label: w.onListGive }],
         };
       }
       if (stand.place) {
         return {
           ...base,
-          title: `Waitlist: number ${stand.place}`,
-          paragraphs: [`${title}, ${whenFor(found)}.`, "We'll email you the moment a seat opens."],
-          choices: [{ value: "release", label: "Leave the waitlist" }],
+          title: w.waitlistTitle(stand.place),
+          paragraphs: [`${title}, ${whenFor(found, lang)}.`, w.waitlistNote],
+          choices: [{ value: "release", label: w.waitlistLeave }],
         };
       }
       if (!found.request.live) {
-        return { ...base, title: "Link expired", paragraphs: [EXPIRED], choices: [] };
+        return { ...base, title: w.linkExpiredTitle, paragraphs: [expiredWords(lang)], choices: [] };
       }
       return {
         ...base,
-        title: `Confirm your place at ${title}`,
-        paragraphs: [`${whenFor(found)}.`, "Full by now? You'll go on the waitlist, and we'll email you when a seat opens."],
-        choices: [{ value: "confirm", label: "Confirm my place", primary: true }],
+        title: w.confirmTitle(title),
+        paragraphs: [`${whenFor(found, lang)}.`, w.confirmNote],
+        choices: [{ value: "confirm", label: w.confirmPlace, primary: true }],
       };
   }
 
   return {
     purpose: "guest_confirm",
-    describe,
-    async act(payload, body) {
+    describe: (payload, ctx) => describe(payload, ctx?.lang),
+    async hints(payload) {
+      const found = await findRequest(deps, payload);
+      return found ? { contactId: found.contact.id } : null;
+    },
+    async act(payload, body, ctx) {
+      const lang = ctx?.lang;
+      const w = pageWords(lang);
       const found = await findRequest(deps, payload);
       if (!found) return GONE;
       const pool = deps.getPool();
       const eventId = found.evening.row.id;
       const occ = found.evening.occurrenceKey;
       const who = await personKeyForContact(deps, found.contact);
-      const describeAgain = () => describe(payload);
+      const describeAgain = () => describe(payload, lang);
 
       if (body.choice === "release") {
         const gave = await giveSeatBack(pool, eventId, who.key, occ);
@@ -380,17 +390,17 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
           ok: true,
           outcome: {
             ok: true,
-            title: gave === "nothing" ? "Nothing to give back" : "Place given back",
-            paragraphs: gave === "released" ? ["It goes to whoever has waited longest."] : [],
+            title: gave === "nothing" ? w.nothingToGive : w.placeGivenBack,
+            paragraphs: gave === "released" ? [w.placeGoesOn] : [],
             description: await describeAgain(),
           },
         };
       }
       if (body.choice !== "confirm") return { ok: false, status: 400, ...refusalWords("comms.pressConfirmMyPlace", "Press Confirm my place.") };
 
-      if (!found.request.live) return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", EXPIRED) };
+      if (!found.request.live) return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", expiredWords()), error: expiredWords(lang) };
       const door = await guestDoorFacts(deps, eventId, occ);
-      if (door.refusal) return { ok: false, status: door.refusal === "not_found" ? 404 : 409, error: GUEST_REFUSAL_WORDS[door.refusal] };
+      if (door.refusal) return { ok: false, status: door.refusal === "not_found" ? 404 : 409, error: w.guestRefusal[door.refusal] };
       if (who.member && !(await deps.memberMayRsvp(who.key))) {
         return { ok: false, status: 403, ...refusalWords("comms.accountTAnswerGatheringsYet", "Your account can't answer gatherings yet. Sign in to see what opens it.") };
       }
@@ -398,19 +408,16 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
       // a second too late changes nothing.
       if (found.request.status === "pending" && !(await confirmGuestRequest(pool, found.request.id))) {
         const again = await guestRequestByTokenHash(pool, hashToken(String(payload.k)));
-        if (!again || again.status === "pending") return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", EXPIRED) };
+        if (!again || again.status === "pending") return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", expiredWords()), error: expiredWords(lang) };
       }
-      const seat = await takeSeatOrQueue(pool, eventId, who.key, occ);
+      const seat = await takeSeatOrQueue(pool, eventId, who.key, occ, lang);
       if (seat.kind === "refused") return { ok: false, status: seat.status, error: seat.error };
       return {
         ok: true,
         outcome: {
           ok: true,
-          title: seat.kind === "going" ? "You're in!" : `Waitlist: number ${seat.position}`,
-          paragraphs:
-            seat.kind === "going"
-              ? [`See you at ${found.evening.title}, ${whenFor(found)}.`]
-              : [`${found.evening.title} filled up, so you're in the queue. We'll email you the moment a seat opens.`],
+          title: seat.kind === "going" ? w.inTitle : w.waitlistTitle(seat.position),
+          paragraphs: seat.kind === "going" ? [w.seeYou(found.evening.title, whenFor(found, lang))] : [w.filledUp(found.evening.title)],
           description: await describeAgain(),
         },
       };

@@ -35,7 +35,6 @@
  * No raw SQL: the statements are in server/repos/eventRecaps.ts.
  */
 import { AUTHORED_KINDS } from "../../../shared/gatherings";
-import { GUEST_REFUSAL_WORDS } from "../../../shared/comms/guests";
 import { isGuestKey } from "../../../shared/comms/kinds";
 import { gatheringWhen, gatheringWhenBoth, safeUrl, type MergeLink, type MergeValues } from "../../../shared/comms/mergeFields";
 import type { ActionDescription } from "../../../shared/comms/preferences";
@@ -72,7 +71,9 @@ import { boolVar, numberVar } from "../variables";
 import type { ActionHandler, ActResult } from "./actions";
 import { addresseeOf, eveningEmailValues, firstNameOf, personValues, readEvening, type Evening, type MemberLookup } from "./gatheringEvening";
 import { actionUrl, giveSeatBack, guestDoorFacts, standingOf, takeSeatOrQueue, zoneOf, type GuestDeps } from "./guests";
-import { LINK_PERSON_GONE, linkPersonStands } from "./linkPerson";
+import { hintsOfPerson, linkPersonGone, linkPersonStands } from "./linkPerson";
+import type { MailLanguage } from "../../../shared/mailLanguage";
+import { pageWords, whenIn } from "./pageWords";
 import { signLink, type LinkPayload } from "./links";
 import { post } from "./postOffice";
 import { loadEmailVillage, renderTemplate } from "./render";
@@ -373,10 +374,8 @@ function linkTarget(payload: LinkPayload): { eventId: string; occurrenceKey: str
   return { eventId, occurrenceKey: typeof payload.o === "string" ? payload.o : "", personKey };
 }
 
-const SEEN_BY_HOST = "Your host sees your answer and your name.";
-
-/** The refusal a recap or next-gathering link reads once the person it names is gone. */
-const PERSON_GONE: ActResult = { ok: false, status: 404, error: LINK_PERSON_GONE };
+/** The refusal a recap or next-gathering link reads once the person it names is gone, in the page's language. */
+const personGone = (lang?: MailLanguage): ActResult => ({ ok: false, status: 404, error: linkPersonGone(lang) });
 
 /**
  * The handler for `recap_answer`: the first question yes or no, the second in words.
@@ -388,7 +387,8 @@ const PERSON_GONE: ActResult = { ok: false, status: 404, error: LINK_PERSON_GONE
 export function recapAnswerAction(deps: RecapDeps): ActionHandler {
   const questionOf = (payload: LinkPayload): RecapQuestionKey | null => (payload.q === "q1" || payload.q === "q2" ? payload.q : null);
 
-  async function describe(payload: LinkPayload): Promise<ActionDescription | null> {
+  async function describe(payload: LinkPayload, lang?: MailLanguage): Promise<ActionDescription | null> {
+    const w = pageWords(lang);
     const t = linkTarget(payload);
     const q = questionOf(payload);
     if (!t || !q) return null;
@@ -397,14 +397,14 @@ export function recapAnswerAction(deps: RecapDeps): ActionHandler {
     const evening = await readEvening(pool, t.eventId, t.occurrenceKey, zoneOf(deps));
     if (!evening) return null;
     const { recapQuestions } = await readCommsSettings(pool);
-    const about = `About ${evening.title}, ${gatheringWhen(evening.startsAt, zoneOf(deps)).when}.`;
+    const about = w.about(evening.title, whenIn(lang, evening.startsAt, zoneOf(deps), null));
     const previous = await feedbackOf(pool, evening.row.id, evening.occurrenceKey, t.personKey, q);
     if (q === "q1") {
       return {
         purpose: "recap_answer",
         title: recapQuestions[0],
-        paragraphs: [about, SEEN_BY_HOST],
-        choices: RECAP_YES_NO.map((v) => ({ value: v, label: v === "yes" ? "Yes" : "No", ...(payload.a === v ? { primary: true } : {}) })),
+        paragraphs: [about, w.hostSees],
+        choices: RECAP_YES_NO.map((v) => ({ value: v, label: v === "yes" ? w.yes : w.no, ...(payload.a === v ? { primary: true } : {}) })),
         current: previous === "yes" || previous === "no" ? previous : null,
         input: null,
       };
@@ -412,17 +412,23 @@ export function recapAnswerAction(deps: RecapDeps): ActionHandler {
     return {
       purpose: "recap_answer",
       title: recapQuestions[1],
-      paragraphs: [about, ...(previous ? [`You wrote: ${previous}`] : []), SEEN_BY_HOST],
+      paragraphs: [about, ...(previous ? [w.youWrote(previous)] : []), w.hostSees],
       choices: [],
       current: null,
-      input: { name: "answer", label: "Your answer", multiline: true, maxLength: RECAP_ANSWER_MAX },
+      input: { name: "answer", label: w.yourAnswer, multiline: true, maxLength: RECAP_ANSWER_MAX },
     };
   }
 
   return {
     purpose: "recap_answer",
-    describe,
-    async act(payload, body): Promise<ActResult> {
+    describe: (payload, ctx) => describe(payload, ctx?.lang),
+    async hints(payload) {
+      const t = linkTarget(payload);
+      return t ? hintsOfPerson(deps, t.personKey) : null;
+    },
+    async act(payload, body, ctx): Promise<ActResult> {
+      const lang = ctx?.lang;
+      const w = pageWords(lang);
       const t = linkTarget(payload);
       const q = questionOf(payload);
       if (!t || !q) return { ok: false, status: 400, ...refusalWords("comms.linkDoesnTWorkOpen", "This link doesn't work. Open the newest email from the village.") };
@@ -438,18 +444,19 @@ export function recapAnswerAction(deps: RecapDeps): ActionHandler {
         if (!answer) return { ok: false, status: 400, ...refusalWords("comms.writeAnswerThenPressSend", "Write your answer, then press Send.") };
         if (answer.length > RECAP_ANSWER_MAX) return { ok: false, status: 400, ...refusalWords("common.keepUnderCharacters", "Keep it under {RECAP_ANSWER_MAX} characters.", { RECAP_ANSWER_MAX }) };
       }
-      if (!(await linkPersonStands(deps, t.personKey))) return PERSON_GONE;
+      if (!(await linkPersonStands(deps, t.personKey))) return personGone(lang);
       await upsertFeedback(pool, { eventId: evening.row.id, occurrenceKey: evening.occurrenceKey, personKey: t.personKey, questionKey: q, answer });
-      return { ok: true, outcome: { ok: true, title: "Thank you!", paragraphs: [], description: await describe(payload) } };
+      return { ok: true, outcome: { ok: true, title: w.thanks, paragraphs: [], description: await describe(payload, lang) } };
     },
   };
 }
 
 /** The handler for `rsvp_next`: one press saves a seat at the next gathering. */
 export function rsvpNextAction(deps: RecapDeps): ActionHandler {
-  const whenOf = (e: Evening) => gatheringWhen(e.startsAt, zoneOf(deps)).when;
+  const whenOf = (e: Evening, lang?: MailLanguage) => whenIn(lang, e.startsAt, zoneOf(deps), null);
 
-  async function describe(payload: LinkPayload): Promise<ActionDescription | null> {
+  async function describe(payload: LinkPayload, lang?: MailLanguage): Promise<ActionDescription | null> {
+    const w = pageWords(lang);
     const t = linkTarget(payload);
     if (!t) return null;
     const pool = deps.getPool();
@@ -458,31 +465,37 @@ export function rsvpNextAction(deps: RecapDeps): ActionHandler {
     const base = { purpose: "rsvp_next" as const, input: null, current: null };
     const stand = await standingOf(pool, evening.row.id, t.personKey, evening.occurrenceKey);
     if (stand.going) {
-      return { ...base, title: "You're on the list", paragraphs: [`${evening.title}, ${whenOf(evening)}.`], choices: [{ value: "release", label: "Give my place back" }] };
+      return { ...base, title: w.onListTitle, paragraphs: [`${evening.title}, ${whenOf(evening, lang)}.`], choices: [{ value: "release", label: w.onListGive }] };
     }
     if (stand.place) {
       return {
         ...base,
-        title: `Waitlist: number ${stand.place}`,
-        paragraphs: [`${evening.title}, ${whenOf(evening)}.`, "We'll email you the moment a seat opens."],
-        choices: [{ value: "release", label: "Leave the waitlist" }],
+        title: w.waitlistTitle(stand.place),
+        paragraphs: [`${evening.title}, ${whenOf(evening, lang)}.`, w.waitlistNote],
+        choices: [{ value: "release", label: w.waitlistLeave }],
       };
     }
     if (evening.startsAt.getTime() <= nowOf(deps)) {
-      return { ...base, title: "Already begun", paragraphs: ["Pick another gathering on the calendar."], choices: [] };
+      return { ...base, title: w.alreadyBegun, paragraphs: [w.pickAnother], choices: [] };
     }
     return {
       ...base,
-      title: `Save a seat at ${evening.title}`,
-      paragraphs: [`${whenOf(evening)}.`],
-      choices: [{ value: "going", label: "Save me a seat", primary: true }],
+      title: w.saveSeatTitle(evening.title),
+      paragraphs: [`${whenOf(evening, lang)}.`],
+      choices: [{ value: "going", label: w.saveSeat, primary: true }],
     };
   }
 
   return {
     purpose: "rsvp_next",
-    describe,
-    async act(payload, body): Promise<ActResult> {
+    describe: (payload, ctx) => describe(payload, ctx?.lang),
+    async hints(payload) {
+      const t = linkTarget(payload);
+      return t ? hintsOfPerson(deps, t.personKey) : null;
+    },
+    async act(payload, body, ctx): Promise<ActResult> {
+      const lang = ctx?.lang;
+      const w = pageWords(lang);
       const t = linkTarget(payload);
       if (!t) return { ok: false, status: 400, ...refusalWords("comms.linkDoesnTWorkOpen", "This link doesn't work. Open the newest email from the village.") };
       const pool = deps.getPool();
@@ -495,7 +508,7 @@ export function rsvpNextAction(deps: RecapDeps): ActionHandler {
         const gave = await giveSeatBack(pool, eventId, t.personKey, occ);
         return {
           ok: true,
-          outcome: { ok: true, title: gave === "nothing" ? "Nothing to give back" : "Place given back", paragraphs: [], description: await describe(payload) },
+          outcome: { ok: true, title: gave === "nothing" ? w.nothingToGive : w.placeGivenBack, paragraphs: [], description: await describe(payload, lang) },
         };
       }
       if (body.choice !== "going") return { ok: false, status: 400, ...refusalWords("comms.pressSaveMeSeat", "Press Save me a seat.") };
@@ -504,28 +517,28 @@ export function rsvpNextAction(deps: RecapDeps): ActionHandler {
         // A guest confirms directly: the link reached their own inbox. Their
         // contact must still be held, because erasure takes it from a member who
         // was a guest first, and this link would seat them again (./linkPerson.ts).
-        if (!(await linkPersonStands(deps, t.personKey))) return PERSON_GONE;
+        if (!(await linkPersonStands(deps, t.personKey))) return personGone(lang);
         const door = await guestDoorFacts(deps, eventId, occ);
-        if (door.refusal) return { ok: false, status: 409, error: GUEST_REFUSAL_WORDS[door.refusal] };
+        if (door.refusal) return { ok: false, status: 409, error: w.guestRefusal[door.refusal] };
       } else {
         // `member` answers null for a tombstone, an example account or nobody.
         const member = await deps.member(t.personKey);
-        if (!member) return PERSON_GONE;
+        if (!member) return personGone(lang);
         const rsvpOpen = deps.rsvpEnabled ? deps.rsvpEnabled() : boolVar("events.rsvp_enabled");
         if (!rsvpOpen) return { ok: false, status: 409, ...refusalWords("comms.answersClosedNowCheckBack", "Answers are closed for now. Check back soon.") };
         if (!(await deps.memberMayRsvp(t.personKey))) {
           return { ok: false, status: 403, ...refusalWords("comms.accountTAnswerGatheringsYet", "Your account can't answer gatherings yet. Sign in to see what opens it.") };
         }
       }
-      const seat = await takeSeatOrQueue(pool, eventId, t.personKey, occ);
+      const seat = await takeSeatOrQueue(pool, eventId, t.personKey, occ, lang);
       if (seat.kind === "refused") return { ok: false, status: seat.status, error: seat.error };
       return {
         ok: true,
         outcome: {
           ok: true,
-          title: seat.kind === "going" ? "You're in!" : `Waitlist: number ${seat.position}`,
-          paragraphs: seat.kind === "going" ? [`See you at ${evening.title}, ${whenOf(evening)}.`] : ["We'll email you the moment a seat opens."],
-          description: await describe(payload),
+          title: seat.kind === "going" ? w.inTitle : w.waitlistTitle(seat.position),
+          paragraphs: seat.kind === "going" ? [w.seeYou(evening.title, whenOf(evening, lang))] : [w.waitlistNote],
+          description: await describe(payload, lang),
         },
       };
     },

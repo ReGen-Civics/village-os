@@ -1,0 +1,188 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { GUEST_REFUSAL_WORDS } from "../../../shared/comms/guests";
+import { BLOCKED_WORDS, KIND_WORDS } from "../../../shared/comms/preferences";
+import { PAGE_WORDS, pageWords, whenIn, type PageWords } from "./pageWords";
+
+/**
+ * THE ONE-CLICK PAGES' WORDS (the email-words work, PR 4, group 2). The English is what the handlers wrote before, pinned here from main's
+ * own source; the Spanish is held to the rules every Spanish line of this work answers to.
+ */
+const en = PAGE_WORDS.en;
+const es = PAGE_WORDS.es;
+
+describe("the English is exactly what the handlers wrote before", () => {
+  it("keeps every sentence byte for byte (pinned from main)", () => {
+    expect(en.lettersTitle("Test Village")).toBe("Letters from Test Village");
+    expect(en.lettersOffer("Test Village")).toBe("Press the button and you will get letters from Test Village: news from the people here, sent only to those who ask for it.");
+    expect(en.lettersStoppedAll).toBe("You asked us to stop every email to this address. Start your email again first, and then letters can come.");
+    expect(en.lettersStoppedAllShort).toBe("You asked us to stop every email to this address. Start your email again first.");
+    expect(en.lettersOnTitle("Test Village")).toBe("You get letters from Test Village");
+    expect(en.lettersStopAnyTime).toBe("You can stop them any time, here or from the link at the foot of each one.");
+    expect([en.lettersStop, en.lettersYes, en.lettersNo]).toEqual(["Stop my letters", "Yes, send me letters", "No thanks"]);
+    expect(en.lettersIgnore).toBe("If you did not ask for this, close this page. Nothing happens unless you press.");
+    expect([en.lettersOnDone, en.lettersOffDone, en.lettersOffNote]).toEqual(["Your letters are on", "No letters", "That is fine. We will not send you letters."]);
+    expect(en.lettersThanks("Test Village")).toBe("Thank you. The next letter from Test Village will reach you.");
+    expect([en.yourEmailFrom("Test Village"), en.saved]).toEqual(["Your email from Test Village", "Saved"]);
+    expect([en.seatBackTitle, en.seatBackNote("Supper", "Saturday")]).toEqual(["Seat given back", "Your seat at Supper, Saturday, goes to the next person waiting."]);
+    expect([en.cancelledTitle("Supper"), en.cancelledNote("Saturday")]).toEqual(["Supper is cancelled", "It was planned for Saturday. Nothing to do."]);
+    expect([en.endedTitle("Supper"), en.endedNote("Saturday")]).toEqual(["Supper has ended", "It met Saturday."]);
+    expect([en.noSeatTitle, en.noSeatNote("Supper", "Saturday"), en.noSeatAdvice]).toEqual(["No seat held", "You're not down as coming to Supper, Saturday.", "To come after all, say yes on the calendar."]);
+    expect([en.cantTitle("Supper"), en.cantNote, en.cantGive]).toEqual(["Can't make it to Supper?", "Give your seat back and it goes to the next person waiting.", "Give my seat back"]);
+    expect([en.onListTitle, en.onListNote, en.onListGive]).toEqual(["You're on the list", "Plans changed? Give your place back below.", "Give my place back"]);
+    expect([en.waitlistTitle(3), en.waitlistNote, en.waitlistLeave]).toEqual(["Waitlist: number 3", "We'll email you the moment a seat opens.", "Leave the waitlist"]);
+    expect([en.linkExpiredTitle, en.linkExpired]).toEqual(["Link expired", "This link has expired. Ask again on the calendar and we'll send a new one."]);
+    expect([en.confirmTitle("Supper"), en.confirmNote, en.confirmPlace]).toEqual(["Confirm your place at Supper", "Full by now? You'll go on the waitlist, and we'll email you when a seat opens.", "Confirm my place"]);
+    expect([en.nothingToGive, en.placeGivenBack, en.placeGoesOn]).toEqual(["Nothing to give back", "Place given back", "It goes to whoever has waited longest."]);
+    expect([en.inTitle, en.seeYou("Supper", "Saturday"), en.filledUp("Supper")]).toEqual(["You're in!", "See you at Supper, Saturday.", "Supper filled up, so you're in the queue. We'll email you the moment a seat opens."]);
+    expect(en.priced).toBe("This one has a seat price. Create an account to come.");
+    expect([en.alreadyBegun, en.pickAnother, en.saveSeatTitle("Supper"), en.saveSeat]).toEqual(["Already begun", "Pick another gathering on the calendar.", "Save a seat at Supper", "Save me a seat"]);
+    expect([en.hostSees, en.about("Supper", "Saturday"), en.youWrote("soup"), en.yourAnswer, en.yes, en.no, en.thanks]).toEqual([
+      "Your host sees your answer and your name.",
+      "About Supper, Saturday.",
+      "You wrote: soup",
+      "Your answer",
+      "Yes",
+      "No",
+      "Thank you!",
+    ]);
+    expect([en.voteSetTitle("Supper"), en.voteSet, en.votePickTitle]).toEqual(["Supper is set", "The time is set.", "Pick the times you can make"]);
+    expect([en.tally("Sat 6pm", 1, false), en.tally("Sat 6pm", 2, true)]).toEqual(["Sat 6pm: 1 can come.", "Sat 6pm: 2 can come, leading."]);
+    expect([en.voteIntro("Supper"), en.voteYourPicks("Sat 6pm; Sun 6pm"), en.voteNoPicks, en.voteTakeBack("Sat 6pm"), en.voteCanMake("Sat 6pm"), en.voteSaved]).toEqual([
+      "Supper. The time with the most picks becomes the gathering's time.",
+      "Your picks: Sat 6pm; Sun 6pm.",
+      "No picks from you yet.",
+      "Take back Sat 6pm",
+      "I can make Sat 6pm",
+      "Vote saved",
+    ]);
+    expect(en.signInToAnswer).toBe("Sign in to answer this gathering.");
+    expect([
+      en.noticeConfirmFirst,
+      en.noticeNotificationsInAccount,
+      en.noticeStartedAgain,
+      en.noticeStoppedAll,
+      en.noticeStartFirst,
+      en.noticePaused(14),
+      en.noticeResumed,
+      en.noticeLettersSent,
+    ]).toEqual([
+      "We send you an email to confirm first.",
+      "Which notifications come by email is set in your account.",
+      "Email from the village can reach you again.",
+      "Done. The only email that still comes is the kind you ask for, like a password link.",
+      "You asked us to stop every email. Press Start again first.",
+      "Paused for 14 days. It starts again by itself.",
+      "Your email has started again.",
+      "We sent you an email. Press the button in it and your letters start.",
+    ]);
+    expect([en.theVillage, en.unsubscribeEveryLabel, en.unsubscribeHoldNothing]).toEqual(["the village", "Every email", "Done. We hold nothing for this address."]);
+    expect(en.unsubscribeDone("all", "Test Village")).toBe("Done. You will not get any email except the kind you ask for from Test Village.");
+    expect(en.unsubscribeDone("events", "Test Village")).toBe("Done. You will not get gathering reminders from Test Village.");
+    expect(en.unsubscribeDone("paths", "Test Village")).toBe("Done. You will not get path emails from Test Village.");
+    expect(en.unsubscribeDone("letters", "Test Village")).toBe("Done. You will not get letters from Test Village.");
+    expect(en.unsubscribeDone("notices", "Test Village")).toBe("Done. You will not get your notifications by email from Test Village.");
+  });
+
+  it("is the shared English where one exists: the stopped-address reasons, the kind labels and the guest refusals", () => {
+    expect(en.blocked).toEqual(BLOCKED_WORDS);
+    expect(en.guestRefusal).toEqual(GUEST_REFUSAL_WORDS);
+    for (const kind of ["events", "paths", "letters", "notices"] as const) expect(en.kindLabel[kind]).toBe(KIND_WORDS[kind].label);
+  });
+});
+
+/** Every function of a table, called with sample values, so a sentence that drops one of its parts shows. */
+const SAMPLES = { village: "Aldea Prueba", title: "Cena comunitaria", when: "sábado 20 de diciembre", label: "sáb 18:00", answer: "sopa", list: "sáb 18:00; dom 18:00" };
+function sentencesOf(w: PageWords): Array<[string, string]> {
+  const { village, title, when, label, answer, list } = SAMPLES;
+  const out: Array<[string, string]> = [];
+  for (const [key, value] of Object.entries(w)) {
+    if (typeof value === "string") out.push([key, value]);
+    else if (typeof value === "function") {
+      const f = value as (...a: unknown[]) => string;
+      if (key === "tally") {
+        for (const count of [0, 1, 2]) for (const leading of [false, true]) out.push([`tally ${count} ${leading}`, f(label, count, leading)]);
+      } else if (key === "unsubscribeDone") {
+        for (const kind of ["all", "events", "paths", "letters", "notices"]) out.push([`unsubscribeDone ${kind}`, f(kind, village)]);
+      } else if (key === "waitlistTitle") out.push([key, f(3)]);
+      else if (key === "noticePaused") out.push([key, f(14)]);
+      else if (key === "seatBackNote" || key === "noSeatNote" || key === "seeYou" || key === "about") out.push([key, f(title, when)]);
+      else if (key === "cancelledNote" || key === "endedNote") out.push([key, f(when)]);
+      else if (key === "youWrote") out.push([key, f(answer)]);
+      else if (key === "voteYourPicks") out.push([key, f(list)]);
+      else if (key === "voteTakeBack" || key === "voteCanMake") out.push([key, f(label)]);
+      else if (key.startsWith("letters") || key === "yourEmailFrom") out.push([key, f(village)]);
+      else out.push([key, f(title)]);
+    } else for (const [k2, v2] of Object.entries(value as Record<string, string>)) out.push([`${key}.${k2}`, v2]);
+  }
+  return out;
+}
+
+describe("the Spanish", () => {
+  const spanish = sentencesOf(es);
+  const english = sentencesOf(en);
+
+  it("has a sentence for every English sentence, and no English one is empty", () => {
+    expect(spanish.map(([k]) => k)).toEqual(english.map(([k]) => k));
+    for (const [k, v] of [...spanish, ...english]) expect(v.trim(), k).not.toBe("");
+  });
+
+  it("carries every name the English carries (the village, the gathering, the time, the place in the queue, the days)", () => {
+    for (const [k, v] of spanish) {
+      if (/^(lettersTitle|lettersOffer|lettersOnTitle|lettersThanks|yourEmailFrom|unsubscribeDone)/.test(k)) expect(v, k).toContain(SAMPLES.village);
+      if (/^(seatBackNote|noSeatNote|seeYou|about|cantTitle|confirmTitle|saveSeatTitle|cancelledTitle|endedTitle|filledUp|voteSetTitle|voteIntro)/.test(k)) expect(v, k).toContain(SAMPLES.title);
+      if (/^(seatBackNote|noSeatNote|seeYou|about|cancelledNote|endedNote)/.test(k)) expect(v, k).toContain(SAMPLES.when);
+    }
+    expect(es.waitlistTitle(3)).toContain("3");
+    expect(es.noticePaused(14)).toContain("14");
+    expect(es.tally(SAMPLES.label, 5, false)).toContain("5");
+    expect(es.tally(SAMPLES.label, 1, true)).toContain(" 1 ");
+  });
+
+  it("is whole sentences for a count: one person, and many", () => {
+    expect(es.tally("L", 1, false)).toBe("L: 1 persona puede asistir.");
+    expect(es.tally("L", 1, true)).toBe("L: 1 persona puede asistir, va adelante.");
+    expect(es.tally("L", 0, false)).toBe("L: 0 personas pueden asistir.");
+    expect(es.tally("L", 4, true)).toBe("L: 4 personas pueden asistir, va adelante.");
+  });
+
+  it("leaves no English behind, no asiento, no tuteo and no dash", () => {
+    for (const [k, v] of spanish) {
+      expect(v, k).not.toMatch(/\b(the|you|your|and|seat|letters?|waitlist|please|thank|email|village|gathering|calendar|link|press|done)\b/i);
+      expect(v, k).not.toMatch(/asiento/i);
+      expect(v, k).not.toMatch(/\b(t[uú]|tu|tus|ti|contigo|vos|puedes|quieres|tienes|haz|pulsa|elige|escribe|ven)\b/i);
+      expect(v, k).not.toMatch(/ [-–—] |—|–/);
+    }
+  });
+
+  it("tags every Spanish line `needs-native-review` unless it is es.po's own", () => {
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, "pageWords.ts"), "utf8");
+    const block = src.slice(src.indexOf("const ES: PageWords"), src.indexOf("/** One typed pair"));
+    const lines = block.split("\n").filter((l) => /^\s{2}\w+:\s*(\(|"|\{)/.test(l) && /["`]/.test(l) && !/^\s{2}\w+: \{\s*$/.test(l));
+    expect(lines.length).toBeGreaterThan(60);
+    for (const l of lines) expect(l, l).toMatch(/needs-native-review|es\.po/);
+  });
+
+  it("says the same four things for the stopped-address reasons as es.po does for the page", () => {
+    expect(Object.keys(es.blocked).sort()).toEqual(Object.keys(BLOCKED_WORDS).sort());
+    expect(es.blocked.unsubscribed_all).toBe("Usted nos pidió detener todo correo a esta dirección.");
+    expect(es.kindLabel.events).toBe("Recordatorios de encuentros");
+    expect(es.yourEmailFrom("X")).toBe("Su correo de X");
+  });
+});
+
+describe("the language chosen", () => {
+  it("is English for anything but Spanish", () => {
+    expect(pageWords("es")).toBe(es);
+    expect(pageWords("en")).toBe(en);
+    expect(pageWords(undefined)).toBe(en);
+    expect(pageWords(null)).toBe(en);
+  });
+  it("writes the time in the page's language", () => {
+    const start = new Date("2026-12-20T02:00:00Z");
+    expect(whenIn("en", start, "America/Costa_Rica", null)).toBe(whenIn(undefined, start, "America/Costa_Rica", null));
+    expect(whenIn("es", start, "America/Costa_Rica", null)).not.toBe(whenIn("en", start, "America/Costa_Rica", null));
+    expect(whenIn("es", start, "America/Costa_Rica", null)).toMatch(/sábado|viernes|domingo/i);
+  });
+});

@@ -49,7 +49,7 @@ import type { Express, Request, Response } from "express";
 import type { OutgoingEmail } from "../../shared/comms/contracts";
 import type { PermissionKind } from "../../shared/comms/kinds";
 import { PERMISSION_KINDS } from "../../shared/comms/kinds";
-import { KIND_WORDS, preferencesChangeOf, type UnsubscribeView } from "../../shared/comms/preferences";
+import { preferencesChangeOf, type UnsubscribeView } from "../../shared/comms/preferences";
 import type { AppDeps } from "../lib/appDeps";
 import {
   contactIdOf,
@@ -86,6 +86,10 @@ import {
   suppressionOf,
 } from "../repos/commsPeople";
 import { refusalWords, refuse, refuseWith } from "../lib/refuse";
+import type { MailLanguage } from "../../shared/mailLanguage";
+import { pageLanguage } from "../lib/comms/pageLanguage";
+import { pageWords } from "../lib/comms/pageWords";
+import type { RecipientHints } from "../lib/comms/recipientLanguage";
 
 export type PublicDeps = Pick<
   AppDeps,
@@ -106,12 +110,13 @@ const tooMany = (res: Response) =>
   res.status(429).set("Retry-After", "600").json({ ...refusalWords("common.tooManyRequestsTryAgain", "Too many requests. Try again in a few minutes.") });
 
 /** The sentence for a link that is forged, altered, expired, or for something else. */
+// email-words-ok: sent only as the `error` of a refusal that carries a code, which the client draws from its own Lingui table in the reader's language
 export const BAD_LINK = "This link does not work any more. Open the newest email from the village and use the link in it.";
+// email-words-ok: the same, a coded refusal the client draws in the reader's language
 const GONE = "We no longer hold this address, so there is nothing to change.";
 
 const tokenOf = (req: Request): string => (typeof req.query.t === "string" ? req.query.t : "");
 const isKind = (v: unknown): v is PermissionKind => (PERMISSION_KINDS as readonly unknown[]).includes(v);
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** The address book's dependencies, built from a route module's. */
 function peopleDepsOf(d: Pick<AppDeps, "getPool" | "members">): PeopleDeps {
@@ -134,14 +139,17 @@ function preferencesDepsOf(d: PublicDeps): PreferencesDeps {
   };
 }
 
-const villageOf = (d: { projectName(): string }) => String(d.projectName() ?? "").trim() || "the village";
+const villageOf = (d: { projectName(): string }, lang?: MailLanguage) => String(d.projectName() ?? "").trim() || pageWords(lang).theVillage;
 
 // ── The public half ─────────────────────────────────────────────────────────
 
 export function registerPublic(app: Express, deps: PublicDeps): void {
   const { overLimit, clientIp, authedUser } = deps;
   const people = preferencesDepsOf(deps);
-  const ctx = (): ActionContext => ({ village: villageOf(deps) });
+  const ctx = (lang?: MailLanguage): ActionContext => ({ village: villageOf(deps, lang), lang });
+  /** The language this request's page answers in: the one the page says it draws in; else the browser's own choice, then the person the link is about, then the village's default. */
+  const pageLang = (req: Request, hints: RecipientHints | null): Promise<MailLanguage> =>
+    pageLanguage(deps.getPool(), { cookie: req.headers.cookie, acceptLanguage: req.headers["accept-language"] }, hints, req.query.lang);
   const limited = async (req: Request, res: Response): Promise<boolean> => {
     if (await overLimit(`comms-public:${clientIp(req)}`, PER_IP, WINDOW_MS)) {
       tooMany(res);
@@ -175,10 +183,12 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
       const answers = await answersFor(people, contact);
       done = answers[link.kind].state === "no";
     }
+    const lang = await pageLang(req, { contactId: contact.id });
+    const w = pageWords(lang);
     const view: UnsubscribeView = {
-      village: villageOf(deps),
+      village: villageOf(deps, lang),
       kind: link.kind,
-      label: link.kind === "all" ? "Every email" : KIND_WORDS[link.kind].label,
+      label: link.kind === "all" ? w.unsubscribeEveryLabel : w.kindLabel[link.kind],
       done,
       preferencesToken: preferencesToken(contact.id),
     };
@@ -192,17 +202,17 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     const contact = await contactById(deps.getPool(), link.contactId);
     // Nothing is held for this address, so nothing will be sent to it: the
     // stop the person asked for is already true.
-    if (!contact) return res.json({ ok: true, kind: link.kind, sentence: "Done. We hold nothing for this address." });
+    if (!contact) return res.json({ ok: true, kind: link.kind, sentence: pageWords(await pageLang(req, null)).unsubscribeHoldNothing });
     const result =
       link.kind === "all"
         ? await stopEverything(people, { contactId: contact.id })
         : await unsubscribe(people, { contactId: contact.id, kind: link.kind, basis: "asked", source: "unsubscribe" });
     if (!result.ok) return res.status(result.status).json({ error: result.error });
-    const what = link.kind === "all" ? "any email except the kind you ask for" : lower(KIND_WORDS[link.kind].label);
+    const lang = await pageLang(req, { contactId: contact.id });
     res.json({
       ok: true,
       kind: link.kind,
-      sentence: `Done. You will not get ${what} from ${villageOf(deps)}.`,
+      sentence: pageWords(lang).unsubscribeDone(link.kind, villageOf(deps, lang)),
       preferencesToken: preferencesToken(contact.id),
     });
   });
@@ -212,7 +222,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     const payload = verifyLink("preferences", tokenOf(req));
     const contactId = payload ? contactIdOf(payload) : null;
     if (!contactId) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
-    const view = await preferencesView(people, contactId);
+    const view = await preferencesView(people, contactId, await pageLang(req, { contactId }));
     if (!view) return refuse(res, 404, "comms.noLongerHoldAddressThereNothingChange", GONE);
     res.json({ view });
   });
@@ -224,7 +234,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     if (!contactId) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
     const change = preferencesChangeOf(req.body);
     if (!change) return refuse(res, 400, "comms.notChangePageMake", "That is not a change this page can make.");
-    const outcome = await applyPreferencesChange(people, contactId, change, "link");
+    const outcome = await applyPreferencesChange(people, contactId, change, "link", await pageLang(req, { contactId }));
     if (!outcome.ok) return refuseWith(res, outcome.status, outcome);
     res.json({ view: outcome.view, notice: outcome.notice });
   });
@@ -233,7 +243,8 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     if (await limited(req, res)) return;
     const found = resolveActionLink(tokenOf(req));
     if (!found) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
-    const description = await found.handler.describe(found.payload, ctx());
+    const lang = await pageLang(req, found.handler.hints ? await found.handler.hints(found.payload) : null);
+    const description = await found.handler.describe(found.payload, ctx(lang));
     if (!description) return refuse(res, 404, "comms.whatLinkAboutNotHere", "What this link was about is not here any more.");
     res.json({ purpose: found.purpose, description });
   });
@@ -243,7 +254,8 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     const found = resolveActionLink(tokenOf(req));
     if (!found) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? (req.body as Record<string, unknown>) : {};
-    const result = await found.handler.act(found.payload, body, ctx());
+    const lang = await pageLang(req, found.handler.hints ? await found.handler.hints(found.payload) : null);
+    const result = await found.handler.act(found.payload, body, ctx(lang));
     if (!result.ok) return res.status(result.status).json({ error: result.error });
     res.json({ purpose: found.purpose, outcome: result.outcome });
   });
