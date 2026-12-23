@@ -329,6 +329,8 @@ import { register as registerBadgeGrantRoutes } from "./routes/badgeGrants";
 import { register as registerMessagingRoutes } from "./routes/messaging";
 import { register as registerStaysRoutes } from "./routes/stays";
 import { retryOwedLineRewards, settleOwedLineRewards } from "./lib/moonReward";
+import { register as registerLaunchContributionRoutes, sendAndTell as sendLaunchContributions } from "./routes/launchContributions";
+import { CHANGED as CONTRIBUTIONS_CHANGED, ContributionsMoved, contributionsForVote, stampForVote } from "./lib/launchContributions";
 import { register as registerSitePullRoutes } from "./routes/sitePull";
 import { register as registerBrandPreviewRoutes } from "./routes/brandPreview";
 import { register as registerBrandUploadRoutes } from "./routes/brandUploads";
@@ -5421,6 +5423,8 @@ async function startServer() {
   registerJob("exchange-reconcile", 60 * 60 * 1000, runExchangeReconcile);
   // End of Moon token shares still owed after the launch: the closer pays them once, this retries (server/lib/moonReward.ts).
   registerJob("moon-reward-owed", 60 * 60 * 1000, async () => retryOwedLineRewards(getPool()));
+  // What people gave before the Game began: the closer sends it once, this finishes a run that stopped (server/routes/launchContributions.ts).
+  registerJob("launch-contributions", 60 * 60 * 1000, async () => sendLaunchContributions({ getPool, members, notify }));
   // An unanswered redemption ends itself and the held tokens go back in full,
   // through the same door a human uses, so an expiry is never a second way to
   // move value. `redemption.expires_after_days` at 0 means never expire.
@@ -14039,6 +14043,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // And the season the same way: the document is written from this answer and the carry reads it back (./lib/launchSeasonFrozen.ts).
     const seasonsNow = getSeasonConfig().seasons;
     const seasonToday = seasonState().today;
+    // What people gave before the Game began, read once: the document counts it and the ballot stamps exactly that.
+    const contributions = await contributionsForVote(getPool());
     const doc = launchProposalDoc({
       villageName,
       quorumPct: dials.quorumPct,
@@ -14058,6 +14064,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       ratifying: ratifying ? { issuingSince: ratify.issuingSince } : undefined,
       // Which season the carry begins, from the calendar as it stands now (server/lib/launchSeasonTurn.ts).
       season: seasonTurnLines(seasonsNow, seasonToday),
+      contributions: { ...contributions.summary, weighted: stringVar("governance.weight_mode") === "token" ? contributions.voiceSlugs.filter((s) => s === stringVar("governance.weight_token")) : [] },
     });
 
     const result = await openBallot(getPool(), {
@@ -14081,7 +14088,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
         await freezeLaunchSelection(conn, ballotId, handoverSelection);
         // What the document named about the season, which the carry follows or refuses over.
         await freezeLaunchSeason(conn, ballotId, namedTurnOf(seasonTurnAtLaunch(seasonsNow, seasonToday)));
+        await stampForVote(conn, ballotId, contributions.fingerprint);
       },
+    }).catch((e) => {
+      if (!(e instanceof ContributionsMoved)) throw e;
+      return { ok: false as const, code: CONTRIBUTIONS_CHANGED.code, error: CONTRIBUTIONS_CHANGED.error, alreadyOpen: undefined };
     });
     if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
@@ -22228,6 +22239,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // End of Moon shares approved before this vote are paid now; nothing else comes back for them (server/lib/moonReward.ts).
       // A ratifying vote held nothing back: issuance was open, and the hourly retry has been paying them.
       if (!ratifying) await settleOwedLineRewards(getPool()).catch((e) => console.error("[launch] could not pay the moon rewards owed before launch", e));
+      // What people gave before the Game began, as the vote stamped it, on a first launch and a ratifying one alike.
+      await sendLaunchContributions({ getPool, members, notify }).catch((e) => console.error("[launch] could not send what people gave before the Game began", e));
 
       /*
        * `applied` STAYS EMPTY, and that is a decision rather than an omission.
@@ -24795,6 +24808,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerGovernanceModeRoutes(app, { authedUser, getPool, capabilityCtx, firstName, weightModeNow, buildElectorate });
   registerStewardSlateRoutes(app, { authedUser, isAdmin, getPool, members, firstName });
   registerLaunchFactsRoutes(app, { isAdmin, getPool });
+  registerLaunchContributionRoutes(app, { authedUser, getPool, members, overLimit, notify });
   registerGoverningPurposeRoutes(app, { authedUser, isAdmin, adminActor, getPool, capabilityCtx, firstName, weightModeNow, buildElectorate, addActivity });
   registerGovernanceAgreementRoutes(app, { authedUser, isAdmin, hasMembership, getPool, capabilityCtx, firstName, weightModeNow, circlesRepo, notify, buildElectorate, addActivity, villageTimezone });
   // The two optional canvas modules close their doors here, before any of their routes (Rye, 2026-10-01).

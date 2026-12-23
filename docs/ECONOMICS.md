@@ -741,6 +741,29 @@ from a balance quests filled.
 
 ---
 
+### What people gave before the Game began, carried by the launch vote (0476)
+
+A village often owes tokens for work done before it could issue any. The founders list it, one line per
+person, token and kind: what the person gave, what already reached them by hand, and why. The list issues
+nothing. Only the closer of a launch vote that carried does, and an hourly job that finishes a run which
+stopped part way (`server/lib/launchContributions.ts`).
+
+The transaction that opens a launch vote stamps every line with the ballot, and refuses to open if the
+list moved after the launch document counted it. The list is shut from then until the vote misses, is
+withdrawn or is held. Each stamped line becomes an owed posting keyed `launch_contribution:<ballot>:<line>`
+and settled on its own, so a second run, or a run that stopped between two lines, sends each line once.
+It posts from `sys:mint`, like the hand mints it stands in for, to the member, with the ballot as its
+reference and the founder's reason as its description. A line is checked again as it is sent: a platform
+token the village issues, never Gratitude, never an example, the scale it was written in, and a member who
+has not left. One that cannot be sent stays refused with its reason, the founders are told, and the launch
+stands.
+
+Two sources carry it. `launch_contribution` is work, as the hand mint for past work is. A Voice line marked
+as cash given posts `launch_contribution_cash`, which is money to a work-only count and to the cap on cash
+Voice. **These two sources alone are left out of the moon's issuance count**, because the village voted the
+amounts in with the launch and the launch document states the totals. Every other way of issuing still
+counts.
+
 ## 5. The gratitude cycle
 
 **Gratitude's only job is sharing out the cycle pool** (Rye, 2026-10-21). No quest and no

@@ -55,6 +55,7 @@ import { MODULE_SWITCH_KEY, switchVerdict } from "../../shared/moduleSwitch";
 import { ORG_DECIDE } from "./orgDraftDecide";
 import { catalystRoster } from "../repos/users";
 import { refusalWords } from "./refuse";
+import type { ContributionSummary } from "../../shared/launchContributions";
 
 /** One member a launch proposal puts forward, with the name the village reads. */
 export interface SlateMember {
@@ -163,6 +164,8 @@ export async function launchSlateProblem(
 }
 
 export interface LaunchProposalDocInput {
+  /** What people gave before the Game began: totals only. `weighted` names the tokens this village weighs votes by. */
+  contributions?: ContributionSummary & { weighted?: string[] };
   villageName: string;
   quorumPct: number;
   unityPct: number;
@@ -238,6 +241,7 @@ export function launchProposalDoc(input: LaunchProposalDocInput): string {
     ...doorsSection(input),
     ...stewardSection(input),
     ...handoverSection(input),
+    ...contributionSection(input),
     "## What this vote asks",
     "",
     // The rule, in Rye's words of 2026-11-27 and the details he accepted, at
@@ -271,6 +275,29 @@ export function launchProposalDoc(input: LaunchProposalDocInput): string {
 }
 
 /**
+ * WHAT PEOPLE GAVE BEFORE THE GAME BEGAN: totals and a head count, never a name or one person's amount.
+ * Founders read the lines themselves (server/routes/launchContributions.ts). Silent when nothing was answered.
+ */
+function contributionSection(input: LaunchProposalDocInput): string[] {
+  const c = input.contributions;
+  if (!c || (c.people === 0 && !c.none)) return [];
+  const head = ["## What people gave before the Game began", ""];
+  if (c.people === 0) return [...head, "The founders say nobody gave anything before the Game began.", ""];
+  const who = c.people === 1 ? "one person receives" : `${c.people} people receive`;
+  const weighted = c.totals.filter((t) => c.weighted?.includes(t.tokenSlug));
+  return [
+    ...head,
+    `When this carries, ${who} what they gave before the Game began:`,
+    "",
+    ...c.totals.map((t) => `- ${t.amount} ${t.tokenName}`),
+    "",
+    "Founding members see the whole list, line by line. This document names nobody and gives no one person's amount. These tokens are not counted against the moon's issuance limit.",
+    "",
+    ...weighted.flatMap((t) => [`A line in ${t.tokenName} changes that member's voting weight from the first ordinary vote after the launch. It does not change this vote, where each person counts once.`, ""]),
+  ];
+}
+
+/**
  * THE OPENING, AND THE ONE PLACE A RATIFYING VOTE READS DIFFERENTLY.
  *
  * A first launch starts issuance, and says so. A ratifying vote is held by a
@@ -294,6 +321,9 @@ function openingSection(input: LaunchProposalDocInput): string[] {
       "",
     ];
   }
+  const balances = input.contributions?.people
+    ? "the only new tokens are the ones under what people gave before the Game began."
+    : "nobody's balance moves because of this vote.";
   const iso = String(input.ratifying.issuingSince ?? "");
   const day = /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : "";
   return [
@@ -307,8 +337,8 @@ function openingSection(input: LaunchProposalDocInput): string[] {
     "## What was already running",
     "",
     day
-      ? `Token issuance. It does not restart, and the day it began stays ${day}. Nothing already issued changes, and nobody's balance moves because of this vote.`
-      : "Token issuance. It does not restart, and the day it began does not move. Nothing already issued changes, and nobody's balance moves because of this vote.",
+      ? `Token issuance. It does not restart, and the day it began stays ${day}. Nothing already issued changes, and ${balances}`
+      : `Token issuance. It does not restart, and the day it began does not move. Nothing already issued changes, and ${balances}`,
     "",
     "## What changes when this carries",
     "",

@@ -45,6 +45,7 @@
  * recognition and Amora is equity. Nothing here may ever quietly turn one into
  * the other, and no surface should let a member read one number as the other.
  */
+import { LAUNCH_CONTRIBUTION_SOURCES } from "../../shared/launchContributions";
 import { CROWDPOOL_TAG } from "../../shared/crowdpool/model";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { lostConcurrencyRace } from "../db/concurrency";
@@ -2642,6 +2643,11 @@ async function owedPreflight(db: Pool | PoolConnection, row: OwedPosting): Promi
   }
   // No pricing writes an owed row in Gratitude. One that exists anyway is refused (Rye, 2026-10-23).
   if (row.tokenSlug === HEARTS) return refuse(GRATITUDE_ONLY_SENT);
+  // A line of the launch vote is checked again when it is sent: the list was written earlier (server/lib/launchContributions.ts).
+  if (LAUNCH_CONTRIBUTION_SOURCES.includes(row.source)) {
+    if (def.isExample) return refuse(`${row.tokenSlug} is an example token`);
+    if (def.decimals !== row.decimals) return refuse(`${row.tokenSlug} changed its scale after the vote`);
+  }
   if (!row.idempotencyKey) return refuse("an occurrence key is required");
   const tooLong = keyTooLong(row.idempotencyKey);
   if (tooLong) return refuse(tooLong);

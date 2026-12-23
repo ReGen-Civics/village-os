@@ -1,0 +1,129 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "All of it has been given already, so there is nothing to send."
+msgstr "Ya se entregó todo, así que no hay nada que enviar."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "That person already has a line in this token. Change that line."
+msgstr "Esa persona ya tiene una línea en este token. Cambie esa línea."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "Give an amount above zero."
+msgstr "Ponga una cantidad mayor que cero."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "The launch vote has carried. A correction is an ordinary mint request now."
+msgstr "La votación de lanzamiento ya se aprobó. Ahora una corrección es una solicitud de emisión común."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "Somebody else changed the list. Read it again before you save."
+msgstr "Otra persona cambió la lista. Vuelva a leerla antes de guardar."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "That is an example token."
+msgstr "Ese es un token de ejemplo."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "Only a founder keeps this list."
+msgstr "Solo una persona fundadora lleva esta lista."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "What was already given cannot be below zero."
+msgstr "Lo que ya se entregó no puede ser menor que cero."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "Say cash or other."
+msgstr "Indique efectivo u otro."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "The list has lines on it. Take them off first."
+msgstr "La lista tiene líneas. Quítelas primero."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "The launch vote carries this list as it stands, so it cannot change. Withdraw the vote to change it, then open the vote again."
+msgstr "La votación de lanzamiento lleva esta lista tal como está, así que no puede cambiar. Retire la votación para cambiarla y luego ábrala de nuevo."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "This village does not issue that token itself."
+msgstr "Esta aldea no emite ese token por sí misma."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "Say why, in one line."
+msgstr "Diga por qué, en una línea."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "That reason is too long."
+msgstr "Ese motivo es demasiado largo."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "The sheet has no rows."
+msgstr "La hoja no tiene filas."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "The sheet has too many rows."
+msgstr "La hoja tiene demasiadas filas."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "Thanks are only ever sent by one person to another, so they cannot be on this list."
+msgstr "La gratitud solo se envía de una persona a otra, así que no puede estar en esta lista."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "That amount is finer than this token goes."
+msgstr "Esa cantidad tiene más decimales de los que admite este token."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "That amount is too large."
+msgstr "Esa cantidad es demasiado grande."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "Too many changes at once. Try again in a few minutes."
+msgstr "Demasiados cambios a la vez. Inténtelo de nuevo en unos minutos."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "server message: launch contributions"
+msgid "There is no token by that name."
+msgstr "No hay ningún token con ese nombre."
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "notice wallet, title"
+msgid "You received {amount} {token}"
+msgstr "Usted recibió {amount} {token}"
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "notice wallet, body"
+msgid "For what you gave before the Game began: {reason}"
+msgstr "Por lo que aportó antes de que empezara el Juego: {reason}"
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "notice governance, title"
+msgid "A contribution could not be sent to {name}"
+msgstr "No se pudo enviar un aporte a {name}"
+
+# needs-native-review: the launch vote carries what was given before, 2026-12-23
+msgctxt "notice governance, body"
+msgid "{amount} {token} stays unsent: {why}. If it is still owed, send it with an ordinary mint request."
+msgstr "{amount} {token} queda sin enviar: {why}. Si todavía se debe, envíelo con una solicitud de emisión común."

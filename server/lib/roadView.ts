@@ -101,6 +101,8 @@ export interface RoadViewInput {
    * 40). Absent, each step is a door, as before.
    */
   wizard?: readonly SetupRow[] | null;
+  /** The list of what people gave before the Game began (server/lib/launchContributions.ts): how many lines, or "nobody". */
+  honour?: { lines: number; none: boolean } | null;
 }
 
 /** Which stone a pre-flight condition is a fact about. The three left out are the card's own, on the vote. */
@@ -114,9 +116,20 @@ const CONDITION_STONES: Partial<Record<PreflightId, RoadStoneId>> = {
 interface Words {
   claimed: { title: string; proof(met: boolean): string; brief(met: boolean): string };
   signed: { title(commitment: string): string; proof(met: boolean, commitment: string): string; brief(met: boolean): string };
+  honour: { title: string; proof(lines: number, none: boolean): string; brief(lines: number, none: boolean): string };
 }
 
 const EN: Words = {
+  honour: {
+    title: "What people gave before the Game is answered",
+    proof: (lines, none) =>
+      lines > 0
+        ? `${lines === 1 ? "One line is" : `${lines} lines are`} on the list. The launch vote carries the list, and nothing moves until it does.`
+        : none
+          ? "A founder has said nobody gave anything before."
+          : "Not answered yet. The vote can open without it, and then it carries no list: anything owed for before would be an ordinary mint request afterwards.",
+    brief: (lines, none) => (lines > 0 ? (lines === 1 ? "One line listed." : `${lines} lines listed.`) : none ? "Nobody gave anything before." : "Not answered yet. The vote can open without it."),
+  },
   claimed: {
     title: "A founder has claimed the village",
     proof: (met) => (met ? "A founder account exists, so the shared setup password is spent." : "Nobody has claimed this village yet. Claiming it makes the first founder account."),
@@ -133,6 +146,16 @@ const EN: Words = {
 };
 
 const ES: Words = {
+  honour: {
+    title: "Está respondido lo que se aportó antes del Juego",
+    proof: (lines, none) =>
+      lines > 0
+        ? `${lines === 1 ? "Hay una línea" : `Hay ${lines} líneas`} en la lista. La votación de lanzamiento lleva la lista y nada se mueve hasta que se apruebe.`
+        : none
+          ? "Una persona fundadora dijo que nadie aportó nada antes."
+          : "Todavía sin respuesta. La votación puede abrirse sin ella y entonces no lleva ninguna lista: lo que se deba de antes se pediría después como una emisión común.",
+    brief: (lines, none) => (lines > 0 ? (lines === 1 ? "Una línea en la lista." : `${lines} líneas en la lista.`) : none ? "Nadie aportó nada antes." : "Sin respuesta. La votación puede abrirse sin ella."),
+  },
   claimed: {
     title: "Una persona fundadora ha reclamado la aldea",
     proof: (met) => (met ? "Existe una cuenta de fundación, así que la contraseña compartida de instalación ya no sirve." : "Nadie ha reclamado esta aldea todavía. Reclamarla crea la primera cuenta de fundación."),
@@ -316,6 +339,11 @@ export function roadView(input: RoadViewInput, lang: CarryLang = "en"): RoadView
       if (you) {
         out.push({ id: "signed", title: w.signed.title(you.commitment), met: you.member, blocks: false, holdsStone: true, proof: w.signed.proof(you.member, you.commitment), brief: w.signed.brief(you.member), fixAt: you.member ? null : "/love-letter" });
       }
+    }
+    // Never holds the vote: it only keeps the stone from reading done while nobody has answered.
+    if (stone === "honour" && input.honour) {
+      const { lines, none } = input.honour;
+      out.push({ id: "honour", title: w.honour.title, met: lines > 0 || none, blocks: false, holdsStone: true, proof: w.honour.proof(lines, none), brief: w.honour.brief(lines, none), fixAt: null });
     }
     for (const c of input.preflight.conditions) {
       if (CONDITION_STONES[c.id] === stone) out.push({ id: c.id, title: c.title, met: c.met, blocks: c.blocks, proof: c.proof, brief: c.brief, fixAt: c.fixAt });

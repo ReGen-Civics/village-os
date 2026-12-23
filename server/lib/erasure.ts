@@ -216,6 +216,7 @@ import { forgetSeraActor } from "../repos/seraSettled";
 import { forgetAsksForMember } from "../repos/memberAsks";
 import { forgetRewardMomentsOf } from "../repos/rewardMoment";
 import { forgetBudgetAttributionOf } from "../repos/budgets";
+import { forgetContributionsOf } from "../repos/launchContributions";
 import { forgetProposer } from "../repos/questProposals";
 import { contactsForPerson, enrollmentIdsOf, forgetCommsPerson, forgetHousingAlertsOf, housingAddressesOf } from "../repos/commsPeople";
 import { forgetNoticesByKey, forgetNoticesOf } from "../repos/noticesNaming";
@@ -1992,6 +1993,13 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       },
     },
     {
+      // What they gave before the Game began (0476): their own lines go, and their id comes off lines they entered.
+      name: "launch-contributions-after-tombstone",
+      run: async () => {
+        await forgetContributionsOf(pool, target.id);
+      },
+    },
+    {
       /*
        * THE MEMBER'S OWN NOTEBOOK (0359, plan 5.5): every document they kept
        * private, with its stored bytes, and their own list of picked
@@ -2621,6 +2629,7 @@ export const BACKFILL_BY_ID: ReadonlySet<string> = new Set([
   "session-cards-after-tombstone",
   "reward-moments-after-tombstone",
   "budget-attribution-after-tombstone",
+  "launch-contributions-after-tombstone",
   "companions-after-tombstone",
   "member-asks-after-tombstone",
   "moon-reviews-after-tombstone",

@@ -10,6 +10,7 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const GOVERNANCE_NOTICE_KEYS = {
+  "governance.launchContributionHeld": { type: "governance", values: { name: "text", amount: "text", token: "text", why: "text" } },
   "governance.acceptedSuggestedChange": { type: "governance", values: { accepter: "text", label: "text", suggester: "text" } },
   "governance.applicationAdopted": { type: "governance", values: { roles: "list" } },
   "governance.applicationAdoptedNoRole": { type: "governance", values: {} },
@@ -85,6 +86,10 @@ export const GOVERNANCE_NOTICE_KEYS = {
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const GOVERNANCE_NOTICE_MESSAGES = {
+  "governance.launchContributionHeld": {
+    title: { message: "A contribution could not be sent to {name}", context: "notice governance, title" },
+    body: { message: "{amount} {token} stays unsent: {why}. If it is still owed, send it with an ordinary mint request.", context: "notice governance, body" },
+  },
   "governance.acceptedSuggestedChange": {
     title: { message: "{accepter} accepted your suggested change to {label}", context: "notice governance, title" },
     body: { message: "Suggested by {suggester}, accepted by {accepter}.", context: "notice governance, body" },

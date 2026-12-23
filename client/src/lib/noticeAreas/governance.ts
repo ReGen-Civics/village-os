@@ -11,6 +11,10 @@ import { msg } from "@lingui/core/macro";
 import type { GOVERNANCE_NOTICE_KEYS } from "@shared/noticeAreas/governance";
 
 export const GOVERNANCE_NOTICE_WORDS = {
+  "governance.launchContributionHeld": {
+    title: msg({ message: "A contribution could not be sent to {name}", context: "notice governance, title" }),
+    body: msg({ message: "{amount} {token} stays unsent: {why}. If it is still owed, send it with an ordinary mint request.", context: "notice governance, body" }),
+  },
   "governance.acceptedSuggestedChange": {
     title: msg({ message: "{accepter} accepted your suggested change to {label}", context: "notice governance, title" }),
     body: msg({ message: "Suggested by {suggester}, accepted by {accepter}.", context: "notice governance, body" }),

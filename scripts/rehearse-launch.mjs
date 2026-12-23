@@ -234,6 +234,16 @@ async function walk(pool) {
   check("the list says the season will turn to Season of Rooting", String((before?.changes ?? []).find((c) => c.id === "season")?.after ?? "").startsWith("Season of Rooting begins that day"));
   check("the list names the admins who would lose the module switch", ((before?.changes ?? []).find((c) => c.id === "module-switch")?.loses ?? []).length === 3);
 
+  say("\nWhat people gave before the Game began, listed by a founder and carried by the vote:\n");
+  const held = async (id) => Number((await row("SELECT COALESCE(SUM(balance), 0) AS n FROM token_balances WHERE account_id = ? AND token_type = 'credits'", [`mem:${id}`]))[0]?.n ?? 0);
+  const before2 = [await held(tam.id), await held(wren.id)];
+  const one = await call("POST", "/api/launch/contributions", { body: { userId: tam.id, tokenSlug: "credits", total: 40, given: 5, reason: "Built the water line." } });
+  const two = await call("POST", "/api/launch/contributions", { body: { userId: wren.id, tokenSlug: "credits", total: 10, reason: "Lent the tractor." } });
+  check("a founder lists two lines", one.status === 200 && two.status === 200, String(one.json?.error ?? two.json?.error ?? ""));
+  const asTam = await call("POST", "/api/launch/contributions", { token: tam.token, body: { userId: tam.id, tokenSlug: "credits", total: 1, reason: "No." } });
+  check("a member who is no founder cannot write a line", asTam.status === 403);
+  check("listing a line moves nothing", (await held(tam.id)) === before2[0] && (await held(wren.id)) === before2[1]);
+
   heading("6. A founder opens the vote, and names who carries the steward role");
   const asked = await call("POST", "/api/admin/launch/propose", { body: { slate: [mara.id] } });
   check("the vote opened", asked.status === 200, String(asked.json?.error ?? ""));
@@ -249,6 +259,9 @@ async function walk(pool) {
   );
   check("the document carries no sentence of the other kind", FIRST ? !text.includes("What was already running") : !text.includes("Token issuance turns on"));
   if (!FIRST) check("the document says the day it carries is the Game's birthday", text.includes("the day it carries is the Game's birthday"));
+  check("the document carries the total and the head count, and no name of a line", text.includes("## What people gave before the Game began") && text.includes("2 people receive") && text.includes("- 45 ") && !text.includes("water line"));
+  const shut = await call("POST", "/api/launch/contributions", { body: { userId: mara.id, tokenSlug: "credits", total: 1, reason: "Too late." } });
+  check("the list is shut while the vote is open", shut.status === 409, String(shut.json?.error ?? ""));
   check("the document says which season the carry begins", text.includes("Season of Rooting begins that day, taking over from Season of Foundations."));
   check("the document says how long a steward holds the role", text.includes(`for the whole of Season of Rooting, until ${rootingEnd}.`));
   check("the document states the rule", text.includes("It carries the moment 3 of them have said yes, unless one of them has said no."));
@@ -319,6 +332,11 @@ async function walk(pool) {
   check("Mara, seated as a steward, turns the same module on", maraTries.status === 200, String(maraTries.json?.error ?? ""));
   const done = (await call("GET", "/api/admin/launch/carry-changes")).json;
   check("the list now says the launch has carried, with nothing left to change", done?.kind === "carried" && (done?.changes ?? []).length === 0, String(done?.summary ?? ""));
+  const scale = Number((await row("SELECT decimals FROM tokens WHERE slug = 'credits'"))[0]?.decimals ?? 0);
+  const whole = (n) => n * 10 ** scale;
+  check("each line reached its wallet once, less what was already given", (await held(tam.id)) - before2[0] === whole(35) && (await held(wren.id)) - before2[1] === whole(10), `${await held(tam.id)} and ${await held(wren.id)}`);
+  const own = (await call("GET", "/api/launch/contributions/mine", { token: tam.token })).json;
+  check("a member reads their own line as sent, and no other", own?.lines?.length === 1 && own.lines[0].state === "sent" && own.lines[0].amount === 35);
   const again = await call("POST", "/api/admin/launch/propose", { body: { slate: [mara.id] } });
   check("the vote is held once: a second one is refused", again.status === 409, String(again.json?.error ?? "").slice(0, 160));
 }
