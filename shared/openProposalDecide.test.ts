@@ -166,7 +166,7 @@ describe("the adoption letters say true days (verify B153, 11 Nov 2026)", () => 
 
 describe("where a proposal stands, by key, for a page to say in its reader's language (23 Dec 2026)", () => {
   it("follows the row's status, then our review's answer", () => {
-    expect([standsOf("confirmed", "review"), standsOf("confirmed", "invited"), standsOf("confirmed", null)]).toEqual(["in_review", "invited", "waiting"]);
+    expect([standsOf("confirmed", "review"), standsOf("confirmed", "invited"), standsOf("confirmed", "invited", true), standsOf("confirmed", null)]).toEqual(["in_review", "invited", "with_circle", "waiting"]);
     expect([standsOf("adopted", "invited"), standsOf("withdrawn", "review"), standsOf("declined", "not_invited"), standsOf("declined", "invited")]).toEqual(["accepted", "withdrawn", "not_invited", "declined"]);
   });
   it("names the role a decision was made through, and nobody for a badge or an old record", () => {

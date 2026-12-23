@@ -83,12 +83,13 @@ export const declinedWords = (shortDay: string): string => `Declined on ${shortD
  * WHERE A PROPOSAL STANDS, by key, for a page to say in its reader's own language: the row's status and our review's answer.
  * `statusWords` beside it stays the server's English, with the power that decided it, for the record.
  */
-export type Stands = "in_review" | "invited" | "waiting" | "accepted" | "not_invited" | "declined" | "withdrawn";
-export function standsOf(status: string, stage: "review" | "invited" | "not_invited" | null): Stands {
+export type Stands = "in_review" | "invited" | "with_circle" | "waiting" | "accepted" | "not_invited" | "declined" | "withdrawn";
+/** `withCircle`: our yes was the send, on a role that names no conversations (`sentToCircleOf`). */
+export function standsOf(status: string, stage: "review" | "invited" | "not_invited" | null, withCircle = false): Stands {
   if (status === "adopted") return "accepted";
   if (status === "withdrawn") return "withdrawn";
   if (status === "declined") return stage === "not_invited" ? "not_invited" : "declined";
-  return stage === "review" ? "in_review" : stage === "invited" ? "invited" : "waiting";
+  return stage === "review" ? "in_review" : stage === "invited" ? (withCircle ? "with_circle" : "invited") : "waiting";
 }
 
 /** The role a decision was made through, out of its recorded authority ("org.seat@<role>"), or null for a badge or none. PURE. */
