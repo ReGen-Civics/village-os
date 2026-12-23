@@ -393,8 +393,8 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
         )}
       </div>
 
-      {/* The stage track as trail stones: one row of six on a phone (the stage's name is the eyebrow above); from sm
-          up, each stone carries its name and the row wraps. */}
+      {/* The stage track as trail stones: one row of six on a phone, with no name between them (the stage's name is the eyebrow
+          above; "References and proposal" pushed the stones over each other). From sm up each carries its name and the row wraps. */}
       <ol className="mt-4 flex items-center gap-2 sm:flex-wrap sm:gap-x-4 sm:gap-y-2" data-walk-track="">
         {t.stages.map((s, i) => (
           <li key={s.key} className="flex items-center gap-2 text-sm" data-walk-stage={s.key} data-walk-state={s.state} aria-current={s.state === "now" ? "step" : undefined}>
@@ -402,7 +402,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
               {/* The gold fill says "you are here"; no number on it (QA round 4: dark on gold read at 2.35:1). */}
               <span className={`jw-stone-face !size-8 !text-xs ${STONE_FACE[s.state]}`}>{s.state === "done" ? <Check className="size-3.5" /> : ""}</span>
             </span>
-            <span className={`${s.state === "now" ? "" : "sr-only sm:not-sr-only"} ${STONE_LABEL[s.state]}`}>{stageWords[s.key] ?? s.label}</span>
+            <span className={`sr-only sm:not-sr-only ${STONE_LABEL[s.state]}`}>{stageWords[s.key] ?? s.label}</span>
             <span className="sr-only">{OW.stateWords[s.state]}</span>
           </li>
         ))}

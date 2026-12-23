@@ -351,6 +351,16 @@ describe("the walkthrough", () => {
     expect(section.textContent).not.toContain("(2026-11-27)");
   });
 
+  it("on a phone the six stones stand alone: the stage's name is above them, and still said to a screen reader (23 Dec 2026)", async () => {
+    served = { status: 200, body: walk({ track: { stages: stages("references"), now: "references", who: "Operations", next: "x", primary: "follow_up" } }) };
+    render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);
+    const now = await waitFor(() => document.querySelector('[data-walk-stage="references"]') ?? Promise.reject(new Error("no stones yet")));
+    expect(now.getAttribute("aria-current")).toBe("step");
+    const names = Array.from(document.querySelectorAll("[data-walk-stage] > span:nth-child(2)"));
+    expect(names.map((n) => n.textContent)).toEqual(TRACK.map((k) => TRACK_WORDS[k]));
+    for (const n of names) expect(n.className, n.textContent ?? "").toMatch(/^sr-only sm:not-sr-only /);
+  });
+
   it("a fold looks like a fold and says what is inside, a scorecard still kept from this reader too (23 Dec 2026)", async () => {
     served = {
       status: 200,
