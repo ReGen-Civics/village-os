@@ -150,7 +150,11 @@ export default function DialsView({ password, words, launched, onOpenView }: { p
   const firstFound = found[0]?.key ?? null;
   // The first answer is open already, so there is no pick to press.
   useEffect(() => {
-    if (query.trim()) setOpenKey(firstFound);
+    // Set only when it moved: the same answer set again on every keystroke is a draw queued behind each one, which a
+    // held key can pile up until React stops the page (components/form/fieldName.ts tells the story).
+    if (query.trim() && openKey !== firstFound) setOpenKey(firstFound);
+    // `openKey` is read, never followed: a card the person closed stays closed until the words change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, firstFound]);
 
   // A deep link to one dial: opened and brought into view once the list is drawn.
