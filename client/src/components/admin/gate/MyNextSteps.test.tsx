@@ -5,6 +5,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import fs from "node:fs";
+import path from "node:path";
 import MyNextSteps from "./MyNextSteps";
 
 const row = (ref: string, firstName: string, more: Record<string, unknown>) => ({ ref, firstName, roles: ["Chef"], stage: "review", acts: [], waiting: [], waits: "team", turn: null, scoreRole: null, ...more });
@@ -26,11 +28,12 @@ describe("My next steps", () => {
       row("op-d", "Dee", { stage: "review", acts: ["score"], waits: "day", turn: "ahead" }),
       row("op-f", "Fay", { stage: "review", acts: ["score"], waits: "day", turn: "opens" }),
       row("op-e", "Eli", { stage: "final_interview", acts: ["send_to_circle"], waits: "applicant" }),
+      row("op-g", "Gus", { stage: "review", acts: ["review"], waits: "day" }),
     ]);
     render(<MyNextSteps />);
     await screen.findByText("Ben");
     expect(list("due")).toEqual(["op-b"]);
-    expect(list("later")).toEqual(["op-a", "op-c", "op-d", "op-f", "op-e"]);
+    expect(list("later")).toEqual(["op-a", "op-c", "op-d", "op-f", "op-e", "op-g"]);
     // What is due opens the application at the act that does it.
     const due = rowOf("op-b").querySelector("a") as HTMLAnchorElement;
     expect(due.textContent).toBe("Send them times to talk. There is no link for them to book");
@@ -40,6 +43,8 @@ describe("My next steps", () => {
     expect(rowOf("op-c").textContent).toContain("The circle is reading it. Then:");
     expect(rowOf("op-d").textContent).toContain("The call is booked and still to come. Then:");
     expect(rowOf("op-f").textContent).toContain("This role's review has not opened yet. Then:");
+    // Before the review opens no conversation is in play: it is still the review, never a call.
+    expect(rowOf("op-g").textContent).toContain("This role's review has not opened yet. Then:");
     expect(rowOf("op-e").textContent).toContain("Eli sends it on when they are ready, or you can for them:");
   });
 
@@ -64,5 +69,15 @@ describe("My next steps", () => {
     answer([row("op-b", "Ben", { waiting: ["review"] })]);
     fireEvent.click(screen.getByText("Try again"));
     expect(await screen.findByText("Ben")).toBeTruthy();
+  });
+
+  it("stands in one column at every width, with nothing waiting as with something", async () => {
+    answer([]);
+    render(<MyNextSteps />);
+    const page = (await screen.findByText("My next steps")).closest("section")!;
+    expect(page.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "flex-col"]));
+    // `gate-board` is the kanban's own grid: from 768 px it lays each child in a column of its own.
+    expect(page.classList.contains("gate-board")).toBe(false);
+    expect(fs.readFileSync(path.join(import.meta.dirname, "gate.css"), "utf8")).toMatch(/\.gate-board \{ grid-auto-flow: column;/);
   });
 });

@@ -203,11 +203,9 @@ export function bannerOf(f: BannerFacts, nowMs: number): { tone: ReturnType<type
       ? i18n._(msg({ message: `Next: ${actor}, ${what}`, context: "admin gate card status line: who acts next, then what they do" }))
       : i18n._(msg({ message: `Next: ${actor}`, context: "admin gate card status line: who acts next" }));
   };
-  const next = moversOf(f).map((m, n) => line(m, n === 0)).filter(Boolean);
-  if (f.turn === "opens") {
-    const day = opensOn(f.opensAt);
-    if (day) next.push(i18n._(msg({ message: `Review opens ${day}`, context: "admin gate card status line: nothing is booked before the role's review opens, on this day" })));
-  }
+  // Before its role's review opens the day stands in place of the team's own act: nobody owes one yet.
+  const day = f.waits === "day" && f.turn !== "ahead" ? opensOn(f.opensAt) : "";
+  const next = day ? [i18n._(msg({ message: `Review opens ${day}`, context: "admin gate card status line: nothing is due or booked before the role's review opens, on this day" }))] : moversOf(f).map((m, n) => line(m, n === 0)).filter(Boolean);
   if (f.turn === "ahead") {
     const day = callOn(f.callAt);
     const role = f.talk ? whoOnCard(f.talk) : "";

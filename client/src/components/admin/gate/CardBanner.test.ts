@@ -52,6 +52,10 @@ describe("who acts next, on a card", () => {
     expect(opensOn(opensAt, "en")).toBe("December 27");
     expect(opensOn(opensAt, "es")).toBe("27 de diciembre");
     expect(bannerOf(facts({ who: "Hiring Role", waits: "day", turn: "opens", talk: "Hiring Role", opensAt, latest: { kind: "invited", at: ago(12) } }), NOW)).toMatchObject({ tone: "day", late: null, next: `Review opens ${opensOn(opensAt)}` });
+    // The same for our own review: the act is there to take early, and it is not owed before the day.
+    expect(bannerOf(facts({ primary: "review", waits: "day", turn: null, opensAt, latest: null }), NOW)).toMatchObject({ tone: "day", late: null, next: `Review opens ${opensOn(opensAt)}` });
+    // CONTROL: once it has opened the same card is the team's again.
+    expect(bannerOf(facts({ primary: "review", waits: "team", turn: null, opensAt: null, latest: null }), NOW)).toMatchObject({ next: "Next: Stewards, read the application" });
   });
 
   it("a held call waits on the write-up from the time of the call, however long ago it was booked", () => {

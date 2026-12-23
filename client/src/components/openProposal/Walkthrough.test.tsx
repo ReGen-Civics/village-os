@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
 import { ONBOARDING_WORDS, TRACK, TRACK_WORDS } from "@shared/applicantOnboarding";
 
 let served: { status: number; body: unknown } = { status: 404, body: {} };
@@ -152,7 +153,8 @@ describe("told that something on the page was done (23 Dec 2026)", () => {
   it("asks in the reader's language, and again when it changes: the server says whose move it is", async () => {
     served = at("Before.");
     langs = [];
-    render(<Walkthrough applicationRef={REFERENCE} version={1} />);
+    // Under the provider, as on the site: a change of language draws the page again.
+    render(<I18nProvider i18n={i18n}><Walkthrough applicationRef={REFERENCE} version={1} /></I18nProvider>);
     await waitFor(() => expect(what()).toBe("Before."));
     try {
       served = at("Lea la solicitud.");

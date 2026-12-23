@@ -79,7 +79,7 @@ msgid "A call is booked for {day}"
 msgstr "Hay una llamada agendada: {day}"
 
 # needs-native-review: whose move it is, 23 Dec 2026
-msgctxt "admin gate card status line: nothing is booked before the role's review opens, on this day"
+msgctxt "admin gate card status line: nothing is due or booked before the role's review opens, on this day"
 msgid "Review opens {day}"
 msgstr "La revisión abre el {day}"
 

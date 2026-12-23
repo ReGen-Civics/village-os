@@ -73,7 +73,7 @@ export default function MyNextSteps({ onOpenView }: { onOpenView?: (view: string
   const firstMover = (r: NextStepsRow): string => {
     const first = nameOf(r);
     if (r.acts.includes("send_to_circle")) return t({ message: `${first} sends it on when they are ready, or you can for them:`, context: "admin gate, my next steps: the applicant sends their proposal to the circle, and the reader may do it for them, before that act" });
-    if (r.turn === "opens") return t({ message: "This role's review has not opened yet. Then:", context: "admin gate, my next steps: why nothing is due yet, before what the reader does after" });
+    if (r.waits === "day" && r.turn !== "ahead") return t({ message: "This role's review has not opened yet. Then:", context: "admin gate, my next steps: why nothing is due yet, before what the reader does after" });
     if (r.waits === "day") return t({ message: "The call is booked and still to come. Then:", context: "admin gate, my next steps: why nothing is due yet, before what the reader does after" });
     if (r.waits === "circle") return t({ message: "The circle is reading it. Then:", context: "admin gate, my next steps: why nothing is due yet, before what the reader does after" });
     if (r.waits === "applicant")
@@ -115,8 +115,7 @@ export default function MyNextSteps({ onOpenView }: { onOpenView?: (view: string
   const later = ready.filter((r) => r.waiting.length === 0);
 
   return (
-    // A plain column: the kanban's own grid stood here, and drew the heading, the words and the list side by side.
-    <section className="gate-path" aria-labelledby="gate-my-steps-title" data-gate-my-steps="">
+    <section className="flex flex-col gap-3" aria-labelledby="gate-my-steps-title" data-gate-my-steps="">
       <h3 id="gate-my-steps-title" className="gate-role">{t({ message: "My next steps", context: "admin gate, the screen of every act waiting on you across open applications" })}</h3>
       <p className="gate-lede">
         {t({ message: "What waits on you now, earliest step first. Each line opens the application where it is done.", context: "admin gate, my next steps: what the screen holds" })}

@@ -20,6 +20,7 @@ const CASES: Array<[string, Partial<TrackFacts>, Partial<TrackRoles>?]> = [
   ["accepted", { decided: "adopted" }],
   ["declined", { decided: "declined" }],
   ["our review", { reviewStage: "review" }],
+  ["our review, before it opens", { reviewStage: "review", opensAt: 1 }],
   ["a first reply", { firstReplied: false }],
   ["not shortlisted", { shortlist: "no" }],
   ["shortlist, invited", { reviewStage: "invited", interviews: [] }],

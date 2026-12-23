@@ -41,6 +41,14 @@ describe("what is due from you now", () => {
     expect(waitingOf(facts({ primary: "decide", you: you({ holdsPower: true }) }))).toEqual(["decide"]);
   });
 
+  it("nothing before the role's review opens, though the act is there to take early", () => {
+    for (const [primary, more] of [["review", founder], ["first_reply", { ...founder, mayFirstReply: true }], ["shortlist", founder]] as const) {
+      expect(waitingOf(facts({ primary, waits: "day", you: you(more) })), primary).toEqual([]);
+      // CONTROL: once it has opened, it is due.
+      expect(waitingOf(facts({ primary, waits: "team", you: you(more) })), primary).toContain(primary);
+    }
+  });
+
   it("nothing while the applicant books, a call or the review's opening is still to come, or somebody else writes it up", () => {
     for (const turn of ["books", "ahead", "opens"] as const) expect(waitingOf(facts({ primary: "conversation", turn, waits: turn === "books" ? "applicant" : "day", mayScore: true, you: you(founder) })), turn).toEqual([]);
     expect(waitingOf(facts({ primary: "conversation", turn: "held", you: you(founder) }))).toEqual([]);

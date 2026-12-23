@@ -50,6 +50,8 @@ const EN = {
   notShortlisted: "Not shortlisted. Send the decline with its letter, or reopen by talking it through with the team.",
   review: "Read the application, then invite the applicant to the conversations or send the not-invited letter.",
   firstReply: "Send the applicant a first reply.",
+  /** Before the role's review opens: what is theirs to do, and that it is not due. */
+  notOpenYet: (next: string) => `This role's review has not opened yet, and nothing is booked before it does. ${next}`,
   shortlistInvited: "Shortlist this application, or say it is not shortlisted. Shortlisting begins References and proposal.",
   shortlist: "Shortlist this application, or say it is not shortlisted. Shortlisting opens the first conversation to book.",
   readyForFinal: "The references are followed up and the conversations written up. When the applicant is ready, move the application to the final conversation. They keep refining their proposal.",
@@ -115,6 +117,7 @@ const ES: TrackSays = {
   notShortlisted: "No quedó en la preselección. Envíe la respuesta negativa con su carta, o vuelva a abrirla después de conversarlo con el equipo.",
   review: "Lea la solicitud y luego invite a la persona a las conversaciones, o envíe la carta de no invitación.",
   firstReply: "Envíe una primera respuesta a la persona solicitante.",
+  notOpenYet: (next) => `La revisión de este rol todavía no ha abierto, y no se reserva nada antes de que abra. ${next}`,
   shortlistInvited: "Preseleccione esta solicitud, o indique que no queda en la preselección. Al preseleccionarla empieza Referencias y propuesta.",
   shortlist: "Preseleccione esta solicitud, o indique que no queda en la preselección. Al preseleccionarla se puede reservar la primera conversación.",
   readyForFinal: "Las referencias tienen seguimiento y las conversaciones están escritas. Cuando la persona solicitante esté lista, avance la solicitud a la conversación final. Mientras tanto sigue afinando su propuesta.",
