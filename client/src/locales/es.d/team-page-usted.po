@@ -30,8 +30,13 @@ msgstr "Retirada el {day}"
 
 # needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
 msgctxt "review panel: the order of the conversations, said to the people who hold them"
-msgid "They talk with {first} first, then {rest}."
-msgstr "Conversa primero con {first}, y después con {rest}."
+msgid "They talk with {first} first, {then}."
+msgstr "Conversa primero con {first}, {then}."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: one more conversation in the order, after the first, inside a sentence"
+msgid "then {role}"
+msgstr "luego con {role}"
 
 # needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
 msgctxt "review panel: the one conversation, said to the people who hold it"

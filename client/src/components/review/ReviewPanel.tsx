@@ -17,7 +17,6 @@ import MicInput from "@/components/form/MicInput";
 import { usePanelWords } from "./panelWords";
 import DidNotLoad from "@/components/openProposal/DidNotLoad";
 import { useKept } from "@/components/form/useKept";
-import { displayLocale } from "@/lib/displayLocale";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 interface Card {
@@ -147,9 +146,9 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
   };
 
   const [first, ...others] = card.interviews.map((iv) => iv.roleName);
-  const rest = new Intl.ListFormat(displayLocale(), { type: "conjunction" }).format(others);
-  const talksWith = rest
-    ? t({ message: `They talk with ${first} first, then ${rest}.`, context: "review panel: the order of the conversations, said to the people who hold them" })
+  const then = others.map((role) => t({ message: `then ${role}`, context: "review panel: one more conversation in the order, after the first, inside a sentence" })).join(", ");
+  const talksWith = then
+    ? t({ message: `They talk with ${first} first, ${then}.`, context: "review panel: the order of the conversations, said to the people who hold them" })
     : t({ message: `They talk with ${first}.`, context: "review panel: the one conversation, said to the people who hold it" });
 
   const criterionText = (id: string) => card.criteria.find((c) => c.id === id)?.text ?? id;
