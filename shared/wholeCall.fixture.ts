@@ -1,5 +1,5 @@
 /**
- * AN INVENTED CALL, for the tests of notes and comments that hold a whole conversation (shared/longText.ts). Two people
+ * AN INVENTED CALL, for the tests of notes and comments that hold a whole conversation (shared/wholeCall.ts). Two people
  * take turns, nobody real said any of it, and the last line stands nowhere else, so a test can ask whether the END is
  * still there: the end is what a silent cut took.
  */

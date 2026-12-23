@@ -7,7 +7,7 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { KeptVote, StoredVote } from "../../shared/gateCards";
-import { LONG_TEXT_FROM } from "../../shared/longText";
+import { FOLDED_FROM } from "../../shared/wholeCall";
 
 type Db = Pool | PoolConnection;
 
@@ -119,12 +119,12 @@ const commentOf = (r: RowDataPacket): StoredComment => ({ id: Number(r.id), auth
 
 /**
  * A card's comments, oldest first. A short one comes whole; of a long one only the beginning leaves the database, with
- * the length of the whole (shared/longText.ts), unless the caller asks for every word (`whole`).
+ * the length of the whole (shared/wholeCall.ts), unless the caller asks for every word (`whole`).
  */
 export async function commentsOf(db: Db, ref: string, whole = false): Promise<StoredComment[]> {
   const [rows] = whole
     ? await db.query<RowDataPacket[]>("SELECT id, author_user_id, body, CHAR_LENGTH(body) AS chars, created_at FROM gate_card_comments WHERE application_ref = ? ORDER BY id", [ref])
-    : await db.query<RowDataPacket[]>("SELECT id, author_user_id, LEFT(body, ?) AS body, CHAR_LENGTH(body) AS chars, created_at FROM gate_card_comments WHERE application_ref = ? ORDER BY id", [LONG_TEXT_FROM, ref]);
+    : await db.query<RowDataPacket[]>("SELECT id, author_user_id, LEFT(body, ?) AS body, CHAR_LENGTH(body) AS chars, created_at FROM gate_card_comments WHERE application_ref = ? ORDER BY id", [FOLDED_FROM, ref]);
   return rows.map(commentOf);
 }
 

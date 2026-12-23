@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { askedFor, buildAct, GUIDE_ACT_WORDS, readEdit, readGuideAct, type ActContext, type ActPermits } from "./guideActs";
-import { inventedCall } from "./longText.fixture";
+import { inventedCall } from "./wholeCall.fixture";
 
 const REF = "op-0123456789abcdef0123";
 const ALL: ActPermits = { mayReview: true, mayDecline: true, mayShortlist: true, mayAskReferences: true, mayWrite: true, mayNote: true };

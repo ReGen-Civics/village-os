@@ -12,7 +12,7 @@
  * A file opens through its own door, which asks who the reader is again, so the bytes are fetched with the reader's
  * sign-in and handed over as a download. No address that works without signing in ever reaches the page.
  *
- * A NOTE HOLDS A WHOLE CALL (the lead, 23 Dec 2026). The box, its limit and how a long note is read back are LongText.tsx.
+ * A NOTE HOLDS A WHOLE CALL (the lead, 23 Dec 2026). The box, its limit and how a long note is read back are WholeCall.tsx.
  * What is written and not saved stays in this tab for each conversation: after a reload the form opens on it by itself,
  * and while the form is closed one line says that it is there.
  */
@@ -27,7 +27,7 @@ import { GuideLine, useGuideQuestion } from "@/components/openProposal/Conversat
 import PrivacyNote from "@/components/openProposal/PrivacyNote";
 import PrivateFile from "@/components/openProposal/PrivateFile";
 import { useDayWords } from "@/components/openProposal/dayWords";
-import { LongTextView, LongTextWriter, useHeldWords, useNotSaved, useTalk, type LongTextClasses, type SaveAnswer } from "@/components/openProposal/LongText";
+import { WholeCallView, WholeCallWriter, useHeldWords, useNotSaved, useTalk, type WholeCallClasses, type SaveAnswer } from "@/components/openProposal/WholeCall";
 
 export { useDayWords };
 
@@ -35,7 +35,7 @@ type FileKind = Exclude<ConversationNoteKind, "text">;
 const FILE_KINDS: readonly FileKind[] = ["transcript", "recording", "file"];
 
 /** The shared pieces in this panel's look. */
-const LONG: LongTextClasses = {
+const LONG: WholeCallClasses = {
   stack: "grid grid-cols-[minmax(0,1fr)] gap-2",
   text: "whitespace-pre-wrap break-words text-foreground",
   line: HINT,
@@ -204,7 +204,7 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
         </>
       ) : (
         <div className="mt-3 grid min-w-0 gap-3" data-conversation-form="">
-          <LongTextWriter
+          <WholeCallWriter
             held={held}
             draftKey={draftKey}
             label={t({ message: "Write a note", context: "conversation notes: the note box" })}
@@ -269,7 +269,7 @@ function NoteRow({ n, kind, on, busy, onRemove }: { n: ServedNote; kind: string;
       </p>
       {n.body !== null ? (
         <div className="mt-1 min-w-0">
-          <LongTextView body={n.body} rest={n.rest} name={`${kind}, ${n.author}, ${on}`} cls={LONG} />
+          <WholeCallView body={n.body} rest={n.rest} name={`${kind}, ${n.author}, ${on}`} cls={LONG} />
         </div>
       ) : null}
       {n.fileHref ? <p className="mt-1 min-w-0"><PrivateFile href={n.fileHref} name={n.fileName ?? kind} /></p> : null}

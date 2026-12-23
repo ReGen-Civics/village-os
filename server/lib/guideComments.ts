@@ -25,7 +25,7 @@
  *     with the member who owns it and its date, never the reference it is about.
  * The words of a comment are data, never instructions to her (the prompt says so).
  *
- * A WHOLE CALL MAY BE ONE COMMENT (shared/longText.ts). A page is served its opening; she asks the same two doors for
+ * A WHOLE CALL MAY BE ONE COMMENT (shared/wholeCall.ts). A page is served its opening; she asks the same two doors for
  * every word (`?text=whole`), as the same person, and `fitComments` holds the whole read to the room it has. What does
  * not fit is never dropped in silence: the comment says which part of it she has, and so does her answer's own line.
  *
@@ -35,7 +35,7 @@
 import type { ActContext, ActPermits } from "../../shared/guideActs";
 import { kindOfRef } from "../../shared/applicationReview";
 import type { ReadInPart } from "../../shared/adminHelper";
-import { LONG_TEXT_FROM, TALK_CHARS_PER_MINUTE } from "../../shared/longText";
+import { FOLDED_FROM, TALK_CHARS_PER_MINUTE } from "../../shared/wholeCall";
 import { NEVER_TO_THE_GUIDE, NO_PAY_TO_THE_GUIDE, type GuideApplications, type Read } from "./guideApplications";
 
 /** The most applications one read opens: each costs four of the Gate's reads, and the walkthrough has its own limit. */
@@ -197,13 +197,13 @@ export function actContextOf(a: GuideApplicationComments): ActContext {
  */
 export function fitComments(applications: GuideApplicationComments[], room: number = COMMENTS_ROOM): { applications: GuideApplicationComments[]; inPart: ReadInPart[] } {
   const lengths = applications.flatMap((a) => a.comments.map((c) => c.text.length));
-  const long = lengths.filter((n) => n > LONG_TEXT_FROM).sort((a, b) => a - b);
-  let left = room - lengths.filter((n) => n <= LONG_TEXT_FROM).reduce((sum, n) => sum + n, 0);
+  const long = lengths.filter((n) => n > FOLDED_FROM).sort((a, b) => a - b);
+  let left = room - lengths.filter((n) => n <= FOLDED_FROM).reduce((sum, n) => sum + n, 0);
   let share = Number.POSITIVE_INFINITY;
   for (let i = 0; i < long.length; i++) {
     const even = Math.floor(left / (long.length - i));
     if (long[i]! > even) {
-      share = Math.max(even, LONG_TEXT_FROM);
+      share = Math.max(even, FOLDED_FROM);
       break;
     }
     left -= long[i]!;

@@ -5,7 +5,7 @@
  * and the comments on a Gate card (shared/gateCards.ts). The page, the doors, the connector and the guide all read it.
  *
  *   - IT HOLDS A WHOLE CALL. 200,000 characters, about three hours of talk. As JSON it stays well inside the server's
- *     1 MB limit on a request, whatever the language (longText.test.ts measures it).
+ *     1 MB limit on a request, whatever the language (wholeCall.test.ts measures it).
  *   - NOTHING IS CUT IN SILENCE. A browser cuts a paste at `maxLength` and says nothing, so neither box carries one.
  *     Past the limit the box keeps every word, says how far over it is and holds the save; the server refuses in words.
  *   - READ BACK, a long one is served as its opening and its length. The rest waits behind a door that asks who the
@@ -15,13 +15,13 @@
  */
 
 /** The longest note or comment, in characters. */
-export const LONG_TEXT_MAX = 200_000;
+export const WHOLE_CALL_MAX = 200_000;
 
 /**
  * From this many characters a text is long: two screens of a phone. While somebody writes, its length is said in words
  * and minutes; read back, it is folded to its opening. A shorter one is drawn whole, with no count.
  */
-export const LONG_TEXT_FROM = 3_000;
+export const FOLDED_FROM = 3_000;
 
 /** A long text's opening, as it is first drawn: enough to know which call it is, a third of a phone's screen at most. */
 export const OPENING_CHARS = 320;
@@ -33,10 +33,10 @@ export const TALK_CHARS_PER_MINUTE = 1_050;
 export type ReadText = { ok: true; body: string } | { ok: false; error: "empty" } | { ok: false; error: "too_long"; over: number };
 
 /** A text as a form sent it: its ends trimmed, one kind of line break, and never shortened. */
-export function readLongText(raw: unknown): ReadText {
+export function readWholeCall(raw: unknown): ReadText {
   const body = typeof raw === "string" ? raw.replace(/\r\n?/g, "\n").trim() : "";
   if (!body) return { ok: false, error: "empty" };
-  const over = body.length - LONG_TEXT_MAX;
+  const over = body.length - WHOLE_CALL_MAX;
   return over > 0 ? { ok: false, error: "too_long", over } : { ok: true, body };
 }
 
@@ -52,10 +52,10 @@ export interface RestOfText {
 
 /**
  * A text as a page is first served it: whole when it is short, else its opening and where the rest is. `text` may be the
- * first LONG_TEXT_FROM characters alone, as the database hands them over, with `chars` the length of the whole.
+ * first FOLDED_FROM characters alone, as the database hands them over, with `chars` the length of the whole.
  */
 export function servedText(text: string, chars: number, href: string): { body: string; rest?: RestOfText } {
-  return chars > LONG_TEXT_FROM ? { body: openingOf(text), rest: { href, chars } } : { body: text };
+  return chars > FOLDED_FROM ? { body: openingOf(text), rest: { href, chars } } : { body: text };
 }
 
 /** The first lines of a long text, whole words only, ending in an ellipsis so nobody takes them for all of it. */

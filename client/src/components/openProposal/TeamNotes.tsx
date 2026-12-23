@@ -10,7 +10,7 @@
  * page, a reader the cards refuse sees nothing at all (`quietWhenRefused`).
  *
  * A COMMENT HOLDS A WHOLE CALL (the lead, 23 Dec 2026). The box, its limit and how a long comment is read back are
- * LongText.tsx. What is written and not saved stays in this tab for each card, the same words on the card and on the
+ * WholeCall.tsx. What is written and not saved stays in this tab for each card, the same words on the card and on the
  * page, and a folded card says that they are there.
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -18,7 +18,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import type { GateComment } from "@shared/gateCards";
 import { useDayOf } from "@/components/openProposal/dayWords";
-import { LongTextView, LongTextWriter, useHeldWords, useNotSaved, useTalk, type LongTextClasses, type SaveAnswer } from "@/components/openProposal/LongText";
+import { WholeCallView, WholeCallWriter, useHeldWords, useNotSaved, useTalk, type WholeCallClasses, type SaveAnswer } from "@/components/openProposal/WholeCall";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 
 const base = (ref: string) => `/api/admin/gate-cards/${encodeURIComponent(ref)}`;
@@ -45,8 +45,8 @@ export interface TeamNotesClasses {
   button: string;
   alert: string;
   live: string;
-  /** The long comment's own parts (LongText.tsx), where they differ from the member look below. */
-  long?: Partial<LongTextClasses>;
+  /** The long comment's own parts (WholeCall.tsx), where they differ from the member look below. */
+  long?: Partial<WholeCallClasses>;
 }
 
 /** The long comment's parts in the member look, for whatever a host does not name. */
@@ -85,7 +85,7 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
   const [comments, setComments] = useState<GateComment[] | null | "failed" | "refused">(null);
   const draftKey = `gate-comment:${cardRef}`;
   const { held, waiting, setWaiting } = useHeldWords(draftKey);
-  const long = useMemo<LongTextClasses>(() => ({ ...LONG, text: cls.text, line: cls.line, button: cls.button, gold: cls.button, ...cls.long }), [cls]);
+  const long = useMemo<WholeCallClasses>(() => ({ ...LONG, text: cls.text, line: cls.line, button: cls.button, gold: cls.button, ...cls.long }), [cls]);
 
   const loadComments = useCallback(async () => {
     try {
@@ -157,13 +157,13 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
                 {comments.map((c) => (
                   <li key={c.id} className={cls.item} data-gate-comment={c.id}>
                     <p className={cls.line}>{writerOf(c)}</p>
-                    <LongTextView body={c.body} rest={c.rest} name={writerOf(c)} cls={long} />
+                    <WholeCallView body={c.body} rest={c.rest} name={writerOf(c)} cls={long} />
                     {c.mine ? <Remove busy={busy} onRemove={() => void remove(c.id)} cls={long} /> : null}
                   </li>
                 ))}
               </ul>
             ) : null}
-            <LongTextWriter
+            <WholeCallWriter
               held={held}
               draftKey={draftKey}
               label={<Trans context="admin gate card, the comment box's label: people's notes, never sent to the applicant">A note for the people who see this card. {first} never sees it.</Trans>}
@@ -187,7 +187,7 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
 }
 
 /** Your own comment comes off for good, so it is asked once, as a conversation's note is: one may hold a whole call. */
-function Remove({ busy, onRemove, cls }: { busy: boolean; onRemove: () => void; cls: LongTextClasses }) {
+function Remove({ busy, onRemove, cls }: { busy: boolean; onRemove: () => void; cls: WholeCallClasses }) {
   const { t } = useLingui();
   const [asking, setAsking] = useState(false);
   if (!asking) {

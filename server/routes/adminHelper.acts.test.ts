@@ -17,7 +17,7 @@ import { actRoute, readGuideActTicket, signGuideAct } from "../lib/guideActs";
 import { VARIABLES, type VariableDef } from "../../shared/gameVariables";
 import type { HelperDial } from "../../shared/adminHelper";
 import type { GuideComments } from "../lib/guideComments";
-import { inventedCall } from "../../shared/longText.fixture";
+import { inventedCall } from "../../shared/wholeCall.fixture";
 
 type Handler = (req: any, res: any) => Promise<unknown> | unknown;
 

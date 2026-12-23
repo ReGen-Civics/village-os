@@ -1,14 +1,14 @@
 /**
- * A WHOLE CONVERSATION, WRITTEN DOWN AND READ BACK (the lead, 23 Dec 2026). The rules are shared/longText.ts. Two hosts
+ * A WHOLE CONVERSATION, WRITTEN DOWN AND READ BACK (the lead, 23 Dec 2026). The rules are shared/wholeCall.ts. Two hosts
  * draw these pieces, each in its own classes: a conversation's notes (ConversationNotes.tsx) and a card's comments
  * (TeamNotes.tsx).
  *
- * `LongTextWriter`, THE BOX AND ITS SAVE. It carries no `maxLength`: a browser cuts a paste there and says nothing, and
+ * `WholeCallWriter`, THE BOX AND ITS SAVE. It carries no `maxLength`: a browser cuts a paste there and says nothing, and
  * half a call was once saved as a whole one. A long text says its length in a quiet line; past the limit every word
  * stays, the line says how far over it is and what to do, and the save is off. The words are kept in this tab as they
  * are written (`draftKey`), and leave the box and the tab only when the server has said yes.
  *
- * `LongTextView`, THE WORDS READ BACK. A short text is drawn whole. A long one is its opening until a press fetches the
+ * `WholeCallView`, THE WORDS READ BACK. A short text is drawn whole. A long one is its opening until a press fetches the
  * rest through a door that asks who the reader is again; then every word is in the page, so a search in the page finds
  * it and a copy takes it, and it folds again from its head or its foot.
  */
@@ -19,10 +19,10 @@ import GrowingTextField from "@/components/form/GrowingTextField";
 import { draftKeyFor, readDraft, writeDraft } from "@/components/chat/chatDraft";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { gameFetch } from "@/lib/gameApi";
-import { aboutWords, LONG_TEXT_FROM, readLongText, speakersIn, talkLength, type RestOfText } from "@shared/longText";
+import { aboutWords, FOLDED_FROM, readWholeCall, speakersIn, talkLength, type RestOfText } from "@shared/wholeCall";
 
 /** The classes each host dresses the pieces in. */
-export interface LongTextClasses {
+export interface WholeCallClasses {
   /** The opened words with their buttons, one under another. */
   stack: string;
   /** The words, read back. */
@@ -80,7 +80,7 @@ export function useHeldWords(draftKey: string): { held: RefObject<string>; waiti
   useEffect(() => {
     if (!waiting) return;
     const ask = (e: BeforeUnloadEvent) => {
-      if (words().length <= LONG_TEXT_FROM) return;
+      if (words().length <= FOLDED_FROM) return;
       e.preventDefault();
       // Older engines ask only when this is set.
       e.returnValue = "";
@@ -104,7 +104,7 @@ export function useNotSaved(): (status: number, code: unknown) => string {
   };
 }
 
-export interface LongTextWriterProps {
+export interface WholeCallWriterProps {
   /** The words, held by the host while this box is folded away, so closing it never drops them. */
   held: RefObject<string>;
   draftKey: string;
@@ -125,10 +125,10 @@ export interface LongTextWriterProps {
   /** Told when the box starts or stops holding words that are not saved. */
   onWaiting?: (waiting: boolean) => void;
   busy?: boolean;
-  cls: LongTextClasses;
+  cls: WholeCallClasses;
 }
 
-export function LongTextWriter({ held, draftKey, label, labelClass, fieldClass, boxClass, boxMark, saveMark, saveLabel, onSave, wayOut, asFile, onWaiting, busy = false, cls }: LongTextWriterProps) {
+export function WholeCallWriter({ held, draftKey, label, labelClass, fieldClass, boxClass, boxMark, saveMark, saveLabel, onSave, wayOut, asFile, onWaiting, busy = false, cls }: WholeCallWriterProps) {
   const { t, i18n } = useLingui();
   const talk = useTalk();
   const id = useId();
@@ -149,11 +149,11 @@ export function LongTextWriter({ held, draftKey, label, labelClass, fieldClass, 
     sayIt.current = false;
   }, [said]);
 
-  const read = readLongText(text);
+  const read = readWholeCall(text);
   const over = !read.ok && read.error === "too_long" ? read.over : 0;
   // Counted a moment behind the typing, so a key never waits on 200,000 characters.
   const settled = useDeferredValue(text);
-  const long = settled.length > LONG_TEXT_FROM;
+  const long = settled.length > FOLDED_FROM;
   const words = useMemo(() => (long ? i18n.number(aboutWords(settled)) : ""), [long, settled, i18n]);
   const length = talk(settled.length);
 
@@ -240,7 +240,7 @@ const Spoken = memo(function Spoken({ text }: { text: string }) {
 });
 
 /** `name` says whose words these are, for a screen reader that lists the page's buttons. */
-export const LongTextView = memo(function LongTextView({ body, rest, name, cls }: { body: string; rest?: RestOfText; name: string; cls: LongTextClasses }) {
+export const WholeCallView = memo(function WholeCallView({ body, rest, name, cls }: { body: string; rest?: RestOfText; name: string; cls: WholeCallClasses }) {
   const { t } = useLingui();
   const [whole, setWhole] = useState<string | null>(null);
   const [state, setState] = useState<"folded" | "opening" | "failed" | "open">("folded");

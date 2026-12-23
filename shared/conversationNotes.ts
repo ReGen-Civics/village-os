@@ -23,9 +23,9 @@
  *
  * ── A NOTE HOLDS A WHOLE CALL ───────────────────────────────────────────────
  *
- * How long a note may be, and how a long one is read back, is shared/longText.ts: one rule with the Gate's comments.
+ * How long a note may be, and how a long one is read back, is shared/wholeCall.ts: one rule with the Gate's comments.
  */
-import { charactersOver, LONG_TEXT_MAX, readLongText, type ReadText, type RestOfText } from "./longText";
+import { charactersOver, WHOLE_CALL_MAX, readWholeCall, type ReadText, type RestOfText } from "./wholeCall";
 
 /** What one note is: words, or one file. */
 export const CONVERSATION_NOTE_KINDS = ["text", "transcript", "recording", "file"] as const;
@@ -36,7 +36,7 @@ export function isConversationNoteKind(v: unknown): v is ConversationNoteKind {
 }
 
 /** The longest written note: a whole conversation (it was 20,000, less than half of a 45 minute call). */
-export const CONVERSATION_NOTE_MAX = LONG_TEXT_MAX;
+export const CONVERSATION_NOTE_MAX = WHOLE_CALL_MAX;
 /** The largest file: an hour's recording, compressed, fits. */
 export const CONVERSATION_FILE_MAX_BYTES = 60 * 1024 * 1024;
 /** How many notes and files one person adds in an hour, across every application. */
@@ -64,7 +64,7 @@ export function storedExtension(kind: ConversationNoteKind, originalName: string
 }
 
 /** A written note as the form sent it: trimmed, inside the limit, or refused. Never shortened. */
-export const readNoteBody = (raw: unknown): ReadText => readLongText(raw);
+export const readNoteBody = (raw: unknown): ReadText => readWholeCall(raw);
 
 // ── Who reads ───────────────────────────────────────────────────────────────
 

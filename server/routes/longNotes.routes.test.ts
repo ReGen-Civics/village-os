@@ -20,8 +20,8 @@ import express from "express";
 import type mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
-import { LONG_TEXT_MAX } from "../../shared/longText";
-import { inventedCall, LAST_LINE } from "../../shared/longText.fixture";
+import { WHOLE_CALL_MAX } from "../../shared/wholeCall";
+import { inventedCall, LAST_LINE } from "../../shared/wholeCall.fixture";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
@@ -181,14 +181,14 @@ describe.skipIf(!configured)("notes and comments that hold a whole conversation,
     return { ...w, notes: (w.body?.walkthrough?.conversations?.[0]?.notes ?? []) as any[] };
   };
 
-  const WHOLE = inventedCall(LONG_TEXT_MAX, "es");
+  const WHOLE = inventedCall(WHOLE_CALL_MAX, "es");
 
   it("keeps the longest note whole: 200,000 characters of Spanish through the server's own request limit, the last line included", async () => {
     const id = await confirmed("long-note@example.test");
     const saved = await note(id, WHOLE);
     expect(saved.status, saved.text).toBe(200);
     const [row] = await q("SELECT body, CHAR_LENGTH(body) AS chars FROM application_conversation_notes WHERE application_ref = ?", [id]);
-    expect(Number(row.chars)).toBe(LONG_TEXT_MAX);
+    expect(Number(row.chars)).toBe(WHOLE_CALL_MAX);
     expect(row.body === WHOLE, "every character, in order").toBe(true);
     // One character more: refused in words, with how far over it is, and nothing is written.
     const over = await note(id, `${WHOLE}.`);

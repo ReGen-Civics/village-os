@@ -78,7 +78,7 @@
 .gate-comment { display: grid; gap: 0.125rem; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); }
 .gate-comment-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gate-comment-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-/* A comment that holds a whole call (openProposal/LongText.tsx): its buttons in a row, and why a save is off or failed. */
+/* A comment that holds a whole call (openProposal/WholeCall.tsx): its buttons in a row, and why a save is off or failed. */
 .gate-long { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .gate-long-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .gate-long-row > .gate-retry { margin-top: 0; }

@@ -17,11 +17,11 @@
  *     process) sees the totals. Everyone else who sees the cards gets a `rank` that says ahead, level or behind, never
  *     a number of votes. The rule is one line, `VOTE_TOTALS_FOR`.
  *   - Comments are people's notes. They are never sent to the applicant. One holds a whole conversation, and a long one is
- *     read back as its opening first (shared/longText.ts, one rule with a conversation's notes).
+ *     read back as its opening first (shared/wholeCall.ts, one rule with a conversation's notes).
  */
 import type { CalendarFlag } from "./calendarBooking";
 import type { StepKind } from "./applicationReview";
-import { LONG_TEXT_MAX, readLongText, type RestOfText } from "./longText";
+import { WHOLE_CALL_MAX, readWholeCall, type RestOfText } from "./wholeCall";
 
 /**
  * WHO SEES HOW MANY VOTES A CARD HAS (Rye, 30 Nov 2026): only the onboarding team, the people who take an application
@@ -49,17 +49,17 @@ export const voteValue = (v: VoteChoice): StoredVote | null => (v === "up" ? 1 :
 export const voteChoice = (n: number | null | undefined): VoteChoice => (n === 1 ? "up" : n === -1 ? "down" : "none");
 
 /** The longest comment, in characters: a whole conversation (it was 2,000). */
-export const COMMENT_MAX = LONG_TEXT_MAX;
+export const COMMENT_MAX = WHOLE_CALL_MAX;
 
 /** A comment's words, trimmed, or null when empty or too long (`commentOver` says which). */
 export function cleanComment(raw: unknown): string | null {
-  const read = readLongText(raw);
+  const read = readWholeCall(raw);
   return read.ok ? read.body : null;
 }
 
 /** How many characters a comment is over the limit; 0 when it fits or is empty. */
 export function commentOver(raw: unknown): number {
-  const read = readLongText(raw);
+  const read = readWholeCall(raw);
   return !read.ok && read.error === "too_long" ? read.over : 0;
 }
 

@@ -56,8 +56,8 @@ until the person edits it, then `edited`) and `data-prepared-source`, so the fra
 ### A box that takes a whole conversation
 
 A note on an application's conversation and a comment on a Gate card each hold 200,000 characters, about three hours of
-talk (the lead, 23 Dec 2026; `shared/longText.ts`). Both are drawn by `LongTextWriter` and `LongTextView` in
-`client/src/components/openProposal/LongText.tsx`, and hold to these rules:
+talk (the lead, 23 Dec 2026; `shared/wholeCall.ts`). Both are drawn by `WholeCallWriter` and `WholeCallView` in
+`client/src/components/openProposal/WholeCall.tsx`, and hold to these rules:
 
 - **No `maxLength`.** A browser cuts a paste at it and says nothing, so half a call was saved as a whole one. Past the
   limit every word stays in the box, the line under it says how far over it is and what to do, and the save is off.

@@ -91,7 +91,7 @@ import { isAgentAccount } from "../repos/agentAccounts";
 import { applicationDeciders, isOnboardingPerson } from "./onboardingRole";
 import { AGENT_TRANSCRIPT_NAME, agentNoteAuditText, agentNoteHeader, AGENT_NOTES_WORDS, readAgentNoteBody, type AgentConversations, type AgentNoteKind } from "../../shared/agentNotes";
 import { writeNoteFile } from "./conversationNoteFiles";
-import { servedText } from "../../shared/longText";
+import { servedText } from "../../shared/wholeCall";
 import { recordEvent } from "./events";
 
 type Db = Pool | PoolConnection;
@@ -810,7 +810,7 @@ export const notesHref = (ref: string): string => walkthroughHref(ref).replace(/
 /** The file door for one note: it asks who the reader is again on every read. */
 export const noteFileHref = (ref: string, id: number): string => `/api/governance/applications/${encodeURIComponent(ref)}/conversation-notes/${id}/file`;
 
-/** The words door for one long note (shared/longText.ts): the whole of it, asked who the reader is again as a file is. */
+/** The words door for one long note (shared/wholeCall.ts): the whole of it, asked who the reader is again as a file is. */
 export const noteTextHref = (ref: string, id: number): string => `/api/governance/applications/${encodeURIComponent(ref)}/conversation-notes/${id}/text`;
 
 /** Whether this viewer holds the role of a conversation that comes after this one (the reflections' rule). */

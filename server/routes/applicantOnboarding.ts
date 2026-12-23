@@ -27,7 +27,7 @@
  *   DELETE /api/governance/applications/:ref/conversation-notes/:id         the author takes their note or file off
  *   GET  /api/governance/applications/:ref/conversation-notes/:id/file      one note's file, read again through who may read it
  *   GET  /api/governance/applications/:ref/conversation-notes/:id/text      every word of one long note, asked the same way: the
- *                                                                  walkthrough carries only its opening (shared/longText.ts)
+ *                                                                  walkthrough carries only its opening (shared/wholeCall.ts)
  *
  * THE CONVERSATIONS' NOTES ARE NEVER THE APPLICANT'S (the lead, 27 Nov 2026: "a link is sent to me and other
  * interviewers (never the applicant)"). Every notes door is a member door under /api/governance; the applicant's

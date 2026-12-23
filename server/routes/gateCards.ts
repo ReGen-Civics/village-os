@@ -3,7 +3,7 @@
  *
  *   GET    /api/admin/gate-cards                         every card's order (and totals, for the onboarding team)
  *   POST   /api/admin/gate-cards/:ref/vote                { vote: "up" | "down" | "none", role: the role id, or "" for a card that names none }
- *   GET    /api/admin/gate-cards/:ref/comments            the card's comments, a long one as its opening (shared/longText.ts)
+ *   GET    /api/admin/gate-cards/:ref/comments            the card's comments, a long one as its opening (shared/wholeCall.ts)
  *   GET    /api/admin/gate-cards/:ref/comments/:id        every word of one comment, on the press that opens it
  *   POST   /api/admin/gate-cards/:ref/comments            { body }
  *   DELETE /api/admin/gate-cards/:ref/comments/:id        the writer removes their own
@@ -47,7 +47,7 @@ import { archiveRefsOf, letterStateOf, type DecidedCard, type DecidedRead, type 
 import { decideRule } from "../lib/openProposalDecide";
 import { adoptRefusal } from "../../shared/seatApplications";
 import { COMMENT_MAX, commentOver } from "../../shared/gateCards";
-import { charactersOver, servedText } from "../../shared/longText";
+import { charactersOver, servedText } from "../../shared/wholeCall";
 
 export interface GateCardsDeps {
   getPool(): Pool;

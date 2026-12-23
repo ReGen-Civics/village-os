@@ -2,7 +2,7 @@
 /**
  * NOBODY LOSES THE END OF A CONVERSATION AGAIN WITHOUT BEING TOLD (the lead, 23 Dec 2026). Both boxes a team writes in,
  * through the hosts that draw them: a conversation's notes and a card's comments. Every call here is invented
- * (shared/longText.fixture.ts).
+ * (shared/wholeCall.fixture.ts).
  *
  * `user.paste` is used on purpose: like a browser, it cuts a paste at `maxLength` and says nothing.
  */
@@ -13,8 +13,8 @@ import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
 import type { ConversationNotesView, ServedNote } from "@shared/conversationNotes";
 import type { GateComment } from "@shared/gateCards";
-import { LONG_TEXT_MAX, servedText } from "@shared/longText";
-import { inventedCall, LAST_LINE } from "@shared/longText.fixture";
+import { WHOLE_CALL_MAX, servedText } from "@shared/wholeCall";
+import { inventedCall, LAST_LINE } from "@shared/wholeCall.fixture";
 
 i18n.load("en", {});
 i18n.activate("en");
@@ -128,7 +128,7 @@ describe("a conversation's note holds a whole call", () => {
     });
     drawNotes();
     openForm();
-    const three = inventedCall(LONG_TEXT_MAX + 12_400);
+    const three = inventedCall(WHOLE_CALL_MAX + 12_400);
     await paste(noteBox(), three);
     expect(noteBox().value === three, "nothing is cut").toBe(true);
     const why = document.querySelector("[data-long-over]") as HTMLElement;
@@ -335,7 +335,7 @@ describe("a comment on a card holds a whole call", () => {
     const sent = net.calls.find((c) => c.method === "POST")!;
     expect([sent.path, sent.body.body === CALL]).toEqual([CARD, true]);
     expect(commentBox().value).toBe("");
-    fireEvent.change(commentBox(), { target: { value: inventedCall(LONG_TEXT_MAX + 1) } });
+    fireEvent.change(commentBox(), { target: { value: inventedCall(WHOLE_CALL_MAX + 1) } });
     expect(document.querySelector("[data-long-over]")?.textContent).toBe("Too long to save, by 1 character. Every word is still here. Put the rest in a second comment.");
     expect((document.querySelector("[data-gate-comment-add]") as HTMLButtonElement).disabled).toBe(true);
     // A card takes no files, so it offers none.

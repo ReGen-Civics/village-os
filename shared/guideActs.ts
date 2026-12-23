@@ -21,7 +21,7 @@ import { APPLICANT_LETTER_LIMITS } from "./applicantLetter";
 import { APPLICANT_NOTE_MAX } from "./applicantWords";
 import { COMMENT_MAX } from "./gateCards";
 import { kindOfRef } from "./applicationReview";
-import { LONG_TEXT_FROM, openingOf } from "./longText";
+import { FOLDED_FROM, openingOf } from "./wholeCall";
 
 /** Every act she may prepare. Each names the Gate route it runs through, in server/lib/guideActs.ts. */
 export const GUIDE_ACT_KINDS = ["invite", "not_invited", "decline", "shortlist", "ask_references", "letter", "note"] as const;
@@ -144,7 +144,7 @@ export function decisionBasis(kind: GuideActKind, raw: Record<string, unknown>, 
   const cited = typeof raw.because === "string" ? ctx.comments.get(raw.because.trim()) : undefined;
   // A whole call quoted on a card would bury the card: a long comment is quoted by its opening, still word for word, and
   // the person opens the rest where it was written.
-  if (cited) return { kind: "comment", by: cited.by, at: cited.at, text: cited.text.length > LONG_TEXT_FROM ? openingOf(cited.text) : cited.text };
+  if (cited) return { kind: "comment", by: cited.by, at: cited.at, text: cited.text.length > FOLDED_FROM ? openingOf(cited.text) : cited.text };
   return askedFor(kind, lastMessage) ? { kind: "asked" } : null;
 }
 

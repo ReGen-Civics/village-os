@@ -4,7 +4,7 @@
  * reference's contact) hold on every read.
  */
 import { describe, expect, it } from "vitest";
-import { inventedCall, LAST_LINE } from "../../shared/longText.fixture";
+import { inventedCall, LAST_LINE } from "../../shared/wholeCall.fixture";
 import { actContextOf, chooseRefs, commentsOf, COMMENTS_ROOM, fitComments, readGuideComments, refsOf, type GuideApplicationComments } from "./guideComments";
 import { guideApplicationsOf, type Read } from "./guideApplications";
 
