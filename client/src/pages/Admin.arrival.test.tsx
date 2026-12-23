@@ -79,6 +79,8 @@ const NOTHING_YET: Array<[path: string, body: unknown]> = [
   ["/admin/nav/usage", { from: "2026-12-01", to: "2026-12-23", today: "2026-12-23", recordedSince: null, totals: [] }],
   ["/needs/coverage", { coverage: [], uncovered: [], seatings: [] }],
   ["/admin/audit", []],
+  ["/admin/proposal-compare", { items: [], roles: [], categories: [], readsPay: false }],
+  ["/archetypes", []],
   ["/admin/quest-claims/owed", []],
   ["/quests/pay-options", { quest: [], role: [], currency: "USD" }],
   ["/admin/uploads/orphans", {
@@ -88,6 +90,21 @@ const NOTHING_YET: Array<[path: string, body: unknown]> = [
 ];
 /** Every read a room asks for is refused, as when the server fails it. The shell's own three still answer. */
 let refusing = false;
+/**
+ * WHO IS FASTER NEVER DECIDES (23 Dec 2026: main was red once, because a room had 40 ms to draw and on a busier machine its
+ * answer came inside them). An answer comes at once, or late, and a room is looked at only when it is at rest: every read
+ * it asked for is answered, and it asks for no more.
+ */
+let late = false;
+let unanswered = 0;
+async function atRest(address: string) {
+  const since = Date.now();
+  for (let quiet = 0; quiet < 3; ) {
+    if (Date.now() - since > 15_000) throw new Error(`${address}: its reads never came to rest (${unanswered} unanswered)`);
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    quiet = unanswered === 0 ? quiet + 1 : 0;
+  }
+}
 const nothingYet = (url: string): unknown => {
   const path = url.replace(/^https?:\/\/[^/]+/, "").replace(/^\/api/, "").split("?")[0];
   return NOTHING_YET.find(([p]) => p === path)?.[1] ?? {};
@@ -104,10 +121,11 @@ class Room extends Component<{ children: ReactNode }, { gone: boolean }> {
   render() { return this.state.gone ? null : this.props.children; }
 }
 /**
- * Every place's part and Scarlet's own file, fetched before the first room opens. A browser waits for a file it is
- * already fetching; this runner hands a file asked for twice at once over half read, and a room then draws nothing.
+ * Every place's part, every room that comes in a file of its own, and Scarlet's, fetched before the first room opens. A
+ * browser waits for a file it is already fetching; this runner hands a file asked for twice at once over half read, and a
+ * room then draws nothing.
  */
-const parts = import.meta.glob("../components/admin/*/panel.tsx");
+const parts = import.meta.glob(["../components/admin/*/panel.tsx", "../components/admin/{HomeBase,MenuUseTab,CompareTab,RoleDiscoverTab,ArtLibraryTab}.tsx"]);
 beforeAll(async () => {
   for (const load of Object.values(parts)) await load();
   await import("@/components/admin/dock/GuideDock");
@@ -122,6 +140,8 @@ beforeEach(() => {
   moved.length = 0;
   threw.length = 0;
   refusing = false;
+  late = false;
+  unanswered = 0;
   HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
     focus.call(this, options);
     if (!options?.preventScroll) moved.push(`${who(this)} took the focus`);
@@ -136,6 +156,12 @@ beforeEach(() => {
   window.matchMedia = globalThis.matchMedia;
   vi.stubGlobal("fetch", vi.fn(async (url: unknown) => {
     const u = String(url);
+    unanswered += 1;
+    try {
+      if (late) await new Promise((r) => setTimeout(r, 25));
+    } finally {
+      unanswered -= 1;
+    }
     const shell = u.endsWith("/admin/variables")
       ? { categories: [{ id: "platform", variables: [{ key: GARDEN_DIAL, value: "true", default: "true" }] }] }
       : u.endsWith("/admin/modules")
@@ -169,22 +195,24 @@ async function open(address: string) {
   render(<Room><Admin /></Room>);
   // The place is drawn, and Scarlet stands in her panel with her box ready: the moment that used to move it.
   await waitFor(() => expect(threw.length > 0 || (document.querySelector("[data-garden-place]") && screen.queryByRole("textbox", { name: "Your question" })), `${address}: the place, and Scarlet's box`).toBeTruthy(), { timeout: 10_000 });
-  await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+  await atRest(address);
 }
 
 describe("every room opens at its top, with Scarlet beside it", () => {
   for (const place of GARDEN_PLACE_KEYS) {
     const rooms = roomsOf(place);
-    it(`the ${place}'s ${rooms.length} rooms`, async () => {
+    it(`the ${place}'s ${rooms.length} rooms, answered at once and answered late`, async () => {
       expect(rooms.length).toBeGreaterThan(0);
       const came: Record<string, string[]> = {};
-      for (const address of rooms) {
-        await open(address);
-        if (threw.length || moved.length) came[address] = [...threw, ...moved];
-        cleanup();
+      for (late of [false, true]) {
+        for (const address of rooms) {
+          await open(address);
+          if (threw.length || moved.length) came[`${address}, answered ${late ? "late" : "at once"}`] = [...threw, ...moved];
+          cleanup();
+        }
       }
       expect(came).toEqual({});
-    }, 120_000);
+    }, 180_000);
   }
 
   it("CONTROL: a room that takes the focus the old way is caught, and one that keeps the page still is not", () => {
@@ -222,8 +250,9 @@ describe("a room whose every read is refused takes nothing down with it", () => 
     it(`the ${place}'s ${rooms.length} rooms`, async () => {
       const lost: Record<string, string[]> = {};
       const held: string[] = [];
+      refusing = true;
+      late = true;
       for (const address of rooms) {
-        refusing = true;
         await open(address);
         const gone = [...threw];
         if (!document.querySelector("header h1")) gone.push("the header went");
