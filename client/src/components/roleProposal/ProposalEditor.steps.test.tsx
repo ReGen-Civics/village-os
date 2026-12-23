@@ -20,6 +20,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { Router } from "wouter";
 import { ROLE_CCOS_WORDS } from "@shared/roleCcos";
 import { GROUP_PLAIN } from "@shared/roleProposalHonesty";
+import { PROPOSAL_WORDS } from "@shared/roleProposals";
 import { fakeServer, ORG, PROPOSAL_ID, proposalWith, type DraftBody } from "@/test/roleProposalFixture";
 
 vi.mock("@/lib/gameApi", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/gameApi")>()), authToken: () => "t" }));
@@ -34,6 +35,7 @@ import ProposalEditor from "./ProposalEditor";
 import { AUTOSAVE } from "./useAutosave";
 import { RP_WORDS } from "./proposalWords";
 
+const GIVE_UP = AUTOSAVE.giveUpMs;
 let server: ReturnType<typeof fakeServer>;
 
 function draw(body: DraftBody, step: string, extra: Parameters<typeof proposalWith>[1] = {}, opts: { failPut?: boolean } = {}) {
@@ -63,7 +65,7 @@ describe("step 1, pick your roles", () => {
     draw({ roles: [] }, "roles");
     const held = await screen.findByRole("group", { name: RP_WORDS.youHold });
     expect(within(held).getByText("Kitchen keeper")).toBeTruthy();
-    expect(within(held).getByText(/You hold this role now/)).toBeTruthy();
+    expect(within(held).getAllByText(/You hold this role now/)).toHaveLength(2);
     expect(within(held).getByText("Food circle: Everyone eats well.")).toBeTruthy();
 
     const open = screen.getByRole("group", { name: RP_WORDS.open });
@@ -82,7 +84,22 @@ describe("step 1, pick your roles", () => {
     draw({ roles: [] }, "roles");
     fireEvent.click(await screen.findByLabelText(/Orchard keeper/));
     await waitFor(() => expect(lastPut()).toEqual({ roles: [{ roleId: "r2", words: {}, reviewOn: null }] }));
-    expect(await screen.findByText(RP_WORDS.saved)).toBeTruthy();
+    // Said once for the eye, in the bar, and once for a screen reader, outside it.
+    await waitFor(() => expect(document.querySelector("[data-save-line]")?.textContent).toBe(RP_WORDS.savedReturn));
+    expect(document.querySelector("[data-save-status]")?.textContent).toBe(RP_WORDS.savedReturn);
+    expect(document.querySelector("[data-save-line]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByText("Saved")).toBeNull();
+  });
+
+  it("says a role was asked for already, with the page that says where it stands, and does not let it be picked twice", async () => {
+    draw({ roles: [] }, "roles", { askedFor: { r1: "/role-applications/sa-00000000000000d1" } });
+    const kitchen = (await screen.findByLabelText(/Kitchen keeper/)) as HTMLInputElement;
+    expect(kitchen.disabled).toBe(true);
+    const said = document.querySelector('[data-asked-for="r1"]') as HTMLElement;
+    expect(said.textContent).toContain(RP_WORDS.askedFor("Kitchen keeper"));
+    expect(within(said).getByRole("link", { name: RP_WORDS.profileSee }).getAttribute("href")).toBe("/role-applications/sa-00000000000000d1");
+    // CONTROL: the others are free to pick.
+    expect((screen.getByLabelText(/Orchard keeper/) as HTMLInputElement).disabled).toBe(false);
   });
 
   it("holds at most five, and says why the rest are off", async () => {
@@ -173,7 +190,6 @@ describe("step 3, your season", () => {
     draw({ roles: [{ roleId: "r1" }] }, "season");
     expect((await screen.findByText("Seasonal goals")).className).toContain("text-foreground");
     expect(screen.getByText("One to three bigger goals for the whole season. Each moon's tasks build toward them.").className).toContain("text-muted-foreground");
-    expect(screen.getByRole("button", { name: "Add a seasonal goal" }).className).toContain("text-notice");
     fireEvent.click(await screen.findByLabelText("Grow the orchard"));
     fireEvent.change(screen.getByLabelText("How it helps: Grow the orchard"), { target: { value: "Fruit for the kitchen." } });
     fireEvent.change(screen.getByLabelText(new RegExp(RP_WORDS.aim)), { target: { value: "Every meal from our own land." } });
@@ -194,7 +210,6 @@ describe("step 3, your season", () => {
   it("says when next season's goals are not set, and saves anyway", async () => {
     draw({ roles: [{ roleId: "r1" }] }, "season", { orgGoals: [] });
     expect(await screen.findByText("The village hasn't set next season's goals yet.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Add a seasonal goal" }));
     fireEvent.change(screen.getByLabelText("Goal"), { target: { value: "A harvest supper" } });
     fireEvent.change(screen.getByLabelText("Done when"), { target: { value: "Everyone has eaten from the orchard" } });
     await waitFor(() =>
@@ -208,6 +223,61 @@ describe("step 3, your season", () => {
         },
       }),
     );
+  });
+});
+
+/*
+ * RX-3, 23 Dec 2026: a proposal cannot be sent without an aim and one goal, and the season step never said so. The
+ * goal stood behind a small button, so a member learned of it from a grey button three steps later.
+ */
+describe("the two parts of a season a proposal cannot be sent without", () => {
+  const marks = () => screen.queryAllByText(RP_WORDS.needed).length;
+
+  it("stand open and say they are needed, until each is written", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "season");
+    const goal = await screen.findByLabelText("Goal");
+    expect(marks()).toBe(2);
+    // The first goal's box is open, so there is nothing to add and nothing to remove yet.
+    expect(screen.queryByRole("button", { name: "Add a seasonal goal" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove seasonal goal 1" })).toBeNull();
+    fireEvent.change(goal, { target: { value: "A harvest supper" } });
+    expect(marks()).toBe(1);
+    expect(screen.getByRole("button", { name: "Add a seasonal goal" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove seasonal goal 1" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(new RegExp(RP_WORDS.aim)), { target: { value: "Every meal from our own land." } });
+    expect(marks()).toBe(0);
+  });
+
+  it("says what is missing on the way out of the season, when one of them is", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "season");
+    fireEvent.change(await screen.findByLabelText(new RegExp(RP_WORDS.aim)), { target: { value: "Every meal from our own land." } });
+    fireEvent.click(screen.getByRole("button", { name: RP_WORDS.next }));
+    expect(await screen.findByText(PROPOSAL_WORDS.noSeasonalGoal)).toBeTruthy();
+  });
+});
+
+describe("a save that never answers", () => {
+  it("says so after a while, keeps the member on the step, and goes on once the server is back", async () => {
+    AUTOSAVE.giveUpMs = 30;
+    try {
+      draw({ roles: [{ roleId: "r1" }] }, "season");
+      const answering = server.fetch;
+      let dead = true;
+      vi.stubGlobal("fetch", vi.fn((url: string, init?: { method?: string; body?: string }) => (dead && init?.method === "PUT" ? new Promise<Response>(() => {}) : answering(url, init))));
+      fireEvent.change(await screen.findByLabelText("Goal"), { target: { value: "A harvest supper" } });
+      fireEvent.click(screen.getByRole("button", { name: RP_WORDS.next }));
+      await waitFor(() => expect(document.querySelector("[data-go-failed]")).not.toBeNull());
+      expect(document.querySelector("[data-save-status]")?.textContent).toBe(RP_WORDS.notSaved);
+      expect(screen.getByLabelText("Goal")).toHaveValue("A harvest supper");
+
+      dead = false;
+      const alert = document.querySelector("[data-go-failed]") as HTMLElement;
+      fireEvent.click(within(alert).getByRole("button", { name: RP_WORDS.tryAgain }));
+      expect(await screen.findByText(RP_WORDS.termsLede)).toBeTruthy();
+      expect(lastPut()?.season?.seasonalGoals).toEqual([{ title: "A harvest supper", doneWhen: null }]);
+    } finally {
+      AUTOSAVE.giveUpMs = GIVE_UP;
+    }
   });
 });
 

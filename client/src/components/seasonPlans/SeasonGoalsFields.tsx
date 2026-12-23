@@ -8,6 +8,7 @@
  * under it; unticking keeps what was typed until the page saves, so a slip of
  * the finger loses nothing.
  */
+import type { ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 // A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
 import { i18n as appI18n } from "@lingui/core";
@@ -103,35 +104,69 @@ export function ServedGoalsField({ rows, onChange }: { rows: readonly ServedRow[
   );
 }
 
-export function SeasonalGoalsField({ rows, onChange }: { rows: readonly SeasonalRow[]; onChange: (rows: SeasonalRow[]) => void }) {
+const BLANK: SeasonalRow = { title: "", doneWhen: "" };
+const isBlank = (r: SeasonalRow) => !r.title.trim() && !r.doneWhen.trim();
+
+/**
+ * `needed` is for a page that cannot go on without one goal (a role proposal). The first goal's boxes stand open
+ * instead of behind a button, `mark` says beside the heading that one is needed, and `firstId` names the first box so
+ * a button elsewhere can lead to it.
+ */
+export function SeasonalGoalsField({
+  rows: written,
+  onChange,
+  needed = false,
+  mark,
+  firstId,
+}: {
+  rows: readonly SeasonalRow[];
+  onChange: (rows: SeasonalRow[]) => void;
+  needed?: boolean;
+  mark?: ReactNode;
+  firstId?: string;
+}) {
+  const rows = needed && written.length === 0 ? [BLANK] : written;
   const set = (i: number, patch: Partial<SeasonalRow>) => onChange(rows.map((r, ri) => (ri === i ? { ...r, ...patch } : r)));
   return (
     <fieldset data-testid="seasonal-goals">
-      <legend className="text-sm font-semibold text-foreground">{SEASON_GOALS_WORDS.seasonalHeading}</legend>
+      <legend className="text-sm font-semibold text-foreground">
+        {SEASON_GOALS_WORDS.seasonalHeading}
+        {mark}
+      </legend>
       <p className="text-sm text-muted-foreground">{SEASON_GOALS_WORDS.seasonalLede}</p>
       <ol className="mt-2 space-y-3">
         {rows.map((r, i) => (
           <li key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <label className="text-sm text-foreground">
               {SEASON_GOALS_WORDS.title}
-              <GrowingField maxLength={SEASONAL_TITLE_MAX} value={r.title} onChange={(title) => set(i, { title })} className={`mt-1 ${inputClass}`} />
+              <GrowingField
+                id={i === 0 ? firstId : undefined}
+                aria-required={needed && i === 0 ? true : undefined}
+                maxLength={SEASONAL_TITLE_MAX}
+                value={r.title}
+                onChange={(title) => set(i, { title })}
+                className={`mt-1 ${inputClass}`}
+              />
             </label>
             <label className="text-sm text-foreground">
               {SEASON_GOALS_WORDS.doneWhen}
               <GrowingField maxLength={DONE_WHEN_MAX} value={r.doneWhen} onChange={(doneWhen) => set(i, { doneWhen })} className={`mt-1 ${inputClass}`} />
             </label>
-            <button
-              type="button"
-              onClick={() => onChange(rows.filter((_, ri) => ri !== i))}
-              aria-label={SEASON_GOALS_WORDS.removeGoal(i + 1)}
-              className="inline-flex min-h-[44px] items-center justify-center self-end rounded-lg px-3 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
+            {/* The one box a page needs has nothing to remove while it is empty. */}
+            {!(needed && rows.length === 1 && isBlank(r)) && (
+              <button
+                type="button"
+                onClick={() => onChange(rows.filter((_, ri) => ri !== i))}
+                aria-label={SEASON_GOALS_WORDS.removeGoal(i + 1)}
+                className="inline-flex min-h-[44px] items-center justify-center self-end rounded-lg px-3 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </li>
         ))}
       </ol>
-      {rows.length < SEASONAL_GOALS_LIMIT && (
+      {rows.length < SEASONAL_GOALS_LIMIT && !(needed && rows.some(isBlank)) && (
         <button
           type="button"
           onClick={() => onChange([...rows, { title: "", doneWhen: "" }])}

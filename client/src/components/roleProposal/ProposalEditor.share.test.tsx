@@ -32,6 +32,20 @@ import ProposalEditor from "./ProposalEditor";
 import ProposalState from "./ProposalState";
 import { AUTOSAVE } from "./useAutosave";
 import { ADOPTED_HEADING, RP_WORDS, STATE_HEADINGS } from "./proposalWords";
+import { PROPOSAL_WORDS } from "@shared/roleProposals";
+
+/** The confirm-it-is-you control is the village's own (AlignButton.tsx): here it is one button that says yes. */
+vi.mock("@/components/alignment/AlignButton", () => ({
+  ReconfirmPanel: ({ onConfirmed, reason }: { onConfirmed: () => void; reason?: string }) => (
+    <div data-reconfirm="">
+      <p>{reason}</p>
+      <input aria-label="Your password" />
+      <button type="button" onClick={onConfirmed}>
+        Confirm it is you
+      </button>
+    </div>
+  ),
+}));
 
 let server: ReturnType<typeof fakeServer>;
 
@@ -80,7 +94,7 @@ describe("step 6, share", () => {
   it("sends open terms to the operations role, and leaves submit on the server's own reason", async () => {
     draw({ roles: [{ roleId: "r1" }] }, "share");
     const send = await screen.findByRole("button", { name: RP_WORDS.sendToOps("the village's operations role") });
-    expect((screen.getAllByRole("button", { name: RP_WORDS.submit })[0] as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: RP_WORDS.submit })).toBeNull();
     expect(screen.getByRole("button", { name: RP_WORDS.makeLink })).toBeTruthy();
     fireEvent.click(send);
     await waitFor(() => expect(called("POST", "/share")[0].body).toEqual({ audience: "members" }));
@@ -158,10 +172,104 @@ describe("step 6, submit", () => {
     expect(document.body.textContent).not.toContain("organisation power");
   });
 
-  it("a draft that is not ready says the server's reason and cannot be submitted", async () => {
+  /*
+   * RX-3, 23 Dec 2026: a member answered three questions and seven steps and met two grey "Submit for next season"
+   * buttons, with the reason in the last box on the page and nothing that led to where a goal is written.
+   */
+  const AIM = { aim: "Every meal from our own land.", seasonalGoals: [], servesGoals: [] };
+  const bar = () => document.querySelector("[data-step-bar]") as HTMLElement;
+
+  it("a draft with no goal has no grey button: the reason is said where the button is, and the button leads to the goal's box and back", async () => {
+    draw({ roles: [{ roleId: "r1" }], season: AIM }, "share");
+    await screen.findByText(RP_WORDS.submitHeading);
+    // In the panel and in the pinned bar alike, with nothing to press that does nothing.
+    expect(screen.getAllByText(PROPOSAL_WORDS.noSeasonalGoal)).toHaveLength(2);
+    expect(within(bar()).getByText(PROPOSAL_WORDS.noSeasonalGoal)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: RP_WORDS.submit })).toBeNull();
+    for (const b of screen.getAllByRole("button")) expect((b as HTMLButtonElement).disabled, b.textContent ?? "").toBe(false);
+
+    fireEvent.click(within(bar()).getByRole("button", { name: "Add a seasonal goal" }));
+    const goal = await screen.findByLabelText("Goal");
+    await waitFor(() => expect(goal).toHaveFocus());
+    fireEvent.change(goal, { target: { value: "A harvest supper" } });
+    // Straight back to the last step, past the three between.
+    fireEvent.click(within(bar()).getByRole("button", { name: "Share and submit" }));
+    await waitFor(() => expect((screen.getAllByRole("button", { name: RP_WORDS.submit })[0] as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByText(PROPOSAL_WORDS.noSeasonalGoal)).toBeNull();
+  });
+
+  it("names both halves of an unwritten season at once, and leads to the aim", async () => {
     draw({ roles: [{ roleId: "r1" }] }, "share");
-    expect(await screen.findByText("Write your aim for the season, then submit.")).toBeTruthy();
-    expect((screen.getAllByRole("button", { name: RP_WORDS.submit })[0] as HTMLButtonElement).disabled).toBe(true);
+    expect((await screen.findAllByText(PROPOSAL_WORDS.noSeason)).length).toBe(2);
+    fireEvent.click(within(bar()).getByRole("button", { name: RP_WORDS.writeAim }));
+    await waitFor(() => expect(screen.getByLabelText(new RegExp(RP_WORDS.aim))).toHaveFocus());
+  });
+
+  it("a role asked for before is said before the last press, and leads to taking it off", async () => {
+    draw({ roles: [{ roleId: "r1" }], season: { ...AIM, seasonalGoals: [{ title: "A harvest supper", doneWhen: null }] } }, "share", {
+      extra: { askedFor: { r1: "/role-applications/sa-00000000000000d1" } },
+    });
+    expect((await screen.findAllByText(RP_WORDS.askedTakeOff("Kitchen keeper"))).length).toBe(2);
+    expect(screen.queryByRole("button", { name: RP_WORDS.submit })).toBeNull();
+    fireEvent.click(within(bar()).getByRole("button", { name: "Pick your roles" }));
+    // Ticked before it was asked for elsewhere, so it can be taken off.
+    const kitchen = (await screen.findByLabelText(/Kitchen keeper/)) as HTMLInputElement;
+    expect(kitchen.checked).toBe(true);
+    expect(kitchen.disabled).toBe(false);
+  });
+
+  it("a reason there is nothing to do about is said with no button at all", async () => {
+    draw({ roles: [{ roleId: "r1" }], season: AIM }, "share", { extra: { target: null, targetWords: PROPOSAL_WORDS.noTarget, submitBlocked: PROPOSAL_WORDS.noTargetSubmit, submitBlockedBy: "noTargetSubmit" } });
+    expect((await screen.findAllByText(PROPOSAL_WORDS.noTargetSubmit)).length).toBe(2);
+    expect(within(bar()).getAllByRole("button").map((b) => b.textContent)).toEqual([RP_WORDS.back]);
+  });
+
+  /*
+   * Terms that carry money are refused until the member confirms it is them. This page printed the sentence and had
+   * nowhere to answer it, so everybody whose role is paid stopped at the last press.
+   */
+  it("asks who is sending terms that carry money right there, and sends them once it is said", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "share", {
+      extra: { submitBlocked: null, readyToSubmit: true },
+      refuseSubmit: [{ status: 403, body: { error: "reconfirm_required", message: "These terms carry money." } }],
+    });
+    fireEvent.click((await screen.findAllByRole("button", { name: RP_WORDS.submit }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.confirm }));
+    expect(await screen.findByText(RP_WORDS.confirmYou)).toBeTruthy();
+    expect(screen.getByLabelText("Your password")).toHaveFocus();
+    // One way on: the press they made already is not asked for again.
+    expect(screen.queryByRole("button", { name: RP_WORDS.confirm })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm it is you" }));
+    expect(await screen.findByText(STATE_HEADINGS.open)).toBeTruthy();
+    expect(called("POST", "/submit")).toHaveLength(2);
+    expect(called("POST", "/submit")[1].body).toEqual({ alignedWords: "I hold Kitchen keeper on these terms." });
+  });
+
+  it("a refusal about the terms leads to the terms, and one about a role asked for before to its page", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "share", {
+      extra: { submitBlocked: null, readyToSubmit: true },
+      refuseSubmit: [
+        { status: 409, body: { error: "You already have an application waiting on a decision for one of these roles.", applicationId: "sa-00000000000000d1" } },
+        { status: 409, body: { error: "That end date has already passed.", field: "seatSettings" } },
+      ],
+    });
+    fireEvent.click((await screen.findAllByRole("button", { name: RP_WORDS.submit }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.confirm }));
+    expect((await screen.findByRole("link", { name: RP_WORDS.profileSee })).getAttribute("href")).toBe("/role-applications/sa-00000000000000d1");
+    fireEvent.click(screen.getByRole("button", { name: RP_WORDS.confirm }));
+    expect(await screen.findByText("That end date has already passed.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Terms and review dates" }));
+    expect(await screen.findByText(RP_WORDS.termsLede)).toBeTruthy();
+  });
+
+  it("moves the focus to the confirm when it opens, and leaves one button that sends", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "share", { extra: { submitBlocked: null, readyToSubmit: true } });
+    await screen.findByText(RP_WORDS.submitHeading);
+    fireEvent.click(within(bar()).getByRole("button", { name: RP_WORDS.submit }));
+    const confirm = (await screen.findByText(RP_WORDS.whoApproves)).closest("[data-submit-confirm]") as HTMLElement;
+    await waitFor(() => expect(confirm).toHaveFocus());
+    expect(screen.queryByRole("button", { name: RP_WORDS.submit })).toBeNull();
+    expect(screen.getAllByRole("button", { name: RP_WORDS.confirm })).toHaveLength(1);
   });
 
   it("Not yet closes the confirm and submits nothing", async () => {

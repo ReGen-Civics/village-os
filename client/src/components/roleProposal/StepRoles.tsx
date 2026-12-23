@@ -12,8 +12,13 @@
  *
  * At most three, across existing and new (`limits.maxRoles`). Once three are
  * picked the rest are disabled and the count says why.
+ *
+ * A role this member has asked for already (the season plan's "Carry on", or an
+ * earlier proposal) says so with the page that says where it stands, and cannot
+ * be picked: the door takes one request for a role at a time.
  */
 import { useState } from "react";
+import { Link } from "wouter";
 import { Plus, X } from "lucide-react";
 import WorkPayBlock from "@/components/WorkPayBlock";
 import type { ProposalOut, OrgCircleIn, OrgRoleIn } from "./proposalApi";
@@ -47,6 +52,8 @@ export interface StepRolesProps {
   onRetry?: () => void;
   /** The three answers, so a guide can suggest roles from them. */
   ownWords?: OwnAnswers;
+  /** The roles this member has asked for already, each with the page that says where it stands. */
+  askedFor?: Readonly<Record<string, string>>;
 }
 
 const holderIds = (r: OrgRoleIn): string[] => (r.holders ?? []).map((h) => String(h?.userId ?? "")).filter(Boolean);
@@ -77,7 +84,7 @@ export function suggestInput(r: OrgRoleIn, me: string, about: string): SuggestRo
   return { id: r.id, name: r.name, about, open: groupOf(r, me) === "open" };
 }
 
-export default function StepRoles({ proposal, picked, newRoles, org, applying, me, onToggle, onAddNew, onRemoveNew, onRetry, ownWords }: StepRolesProps) {
+export default function StepRoles({ proposal, picked, newRoles, org, applying, me, onToggle, onAddNew, onRemoveNew, onRetry, ownWords, askedFor = {} }: StepRolesProps) {
   const RW = useProposalWords();
   const max = proposal.limits.maxRoles;
   const count = picked.length + newRoles.length;
@@ -116,8 +123,9 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
     const on = picked.includes(r.id);
     const circle = circleOf(r.circleId);
     const id = `rp-pick-${r.id}`;
+    const asked = askedFor[r.id];
     return (
-      <li key={r.id}>
+      <li key={r.id} className="grid gap-1">
         <label
           htmlFor={id}
           className={`flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border p-3 ${on ? "border-dash-gold bg-dash-gold/10" : "border-border bg-card hover:bg-muted"}`}
@@ -126,7 +134,7 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
             id={id}
             type="checkbox"
             checked={on}
-            disabled={!on && atMost}
+            disabled={!on && (atMost || !!asked)}
             onChange={() => onToggle(r.id)}
             className={`mt-0.5 size-5 shrink-0 accent-dash-gold ${FOCUS}`}
           />
@@ -144,6 +152,15 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
             )}
           </span>
         </label>
+        {/* Outside the label, so a tap on the link never ticks the role. */}
+        {asked && (
+          <p className="flex flex-wrap items-center gap-x-2 px-3 text-sm text-foreground" data-asked-for={r.id}>
+            {RW.askedFor(r.name)}
+            <Link href={asked} className={`${QUIET} px-0 underline underline-offset-2`}>
+              {RW.profileSee}
+            </Link>
+          </p>
+        )}
       </li>
     );
   };
@@ -151,7 +168,7 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
   return (
     <div className="grid gap-4">
       <p className={LEDE}>{RW.rolesLede}</p>
-      {ownWords && org && org !== "failed" && (
+      {ownWords && Object.values(ownWords).some((w) => w?.trim()) && org && org !== "failed" && (
         <RoleSuggestions
           answers={ownWords}
           roles={roles.map((r) => suggestInput(r, me, circleOf(r.circleId)?.purpose ?? ""))}

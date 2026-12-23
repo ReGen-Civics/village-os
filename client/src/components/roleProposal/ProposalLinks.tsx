@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { authToken } from "@/lib/gameApi";
+import { NEXT_SEASON_HREF } from "@shared/roleProposals";
 import { fetchMine, type ProposalOut } from "./proposalApi";
 import { consentHeadings } from "./consentWords";
 import { proposalWords, useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
@@ -54,7 +55,7 @@ export default function ProposalLinks() {
         </ul>
       )}
       {!draftOpen && (
-        <Link href="/role-proposals/new" className="inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
+        <Link href={NEXT_SEASON_HREF} className="inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
           {RW.propose}
         </Link>
       )}

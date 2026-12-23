@@ -24,29 +24,42 @@ export const PANEL = "rounded-xl border border-border bg-card p-4 text-foregroun
 export const H2 = "font-display text-xl text-foreground";
 export const LEDE = "text-sm leading-relaxed text-muted-foreground";
 
-/** "Saved", "Saving" or "Not saved, try again", said where a screen reader hears it. */
+/** Where the save stands, for a screen reader. Always on the page, outside the bar, so a change in it is heard. */
+export function SaveSaid({ status, error }: { status: SaveStatus; error: string | null }) {
+  const RW = useProposalWords();
+  const said = status === "saving" ? RW.saving : status === "saved" ? RW.savedReturn : status === "failed" ? [RW.notSaved, error].filter(Boolean).join(". ") : "";
+  return (
+    <p role="status" data-save-status={status} className="sr-only">
+      {said}
+    </p>
+  );
+}
+
+/** The same in the bar, for the eye. Nothing at all until there is something to say. */
 export function SaveLine({ status, error, onRetry }: { status: SaveStatus; error: string | null; onRetry: () => void }) {
   const RW = useProposalWords();
-  if (status === "idle") return <div role="status" data-save-status="idle" className="sr-only" />;
+  if (status === "idle") return null;
+  if (status === "failed") {
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 text-sm" data-save-line="failed">
+        <span aria-hidden="true" className="font-semibold text-coral">
+          {RW.notSaved}
+        </span>
+        {error && (
+          <span aria-hidden="true" className="text-muted-foreground">
+            {error}
+          </span>
+        )}
+        <button type="button" onClick={onRetry} className={QUIET}>
+          {RW.tryAgain}
+        </button>
+      </div>
+    );
+  }
   return (
-    <div role="status" aria-live="polite" data-save-status={status} className="flex min-h-11 flex-wrap items-center gap-x-3 text-sm">
-      {status === "saving" && <span className="text-muted-foreground">{RW.saving}</span>}
-      {status === "saved" && (
-        <>
-          <span className="font-medium text-dash-gold-lit">{RW.saved}</span>
-          <span>{RW.savedReturn}</span>
-        </>
-      )}
-      {status === "failed" && (
-        <>
-          <span className="font-semibold text-coral">{RW.notSaved}</span>
-          {error && <span className="text-muted-foreground">{error}</span>}
-          <button type="button" onClick={onRetry} className={QUIET}>
-            {RW.tryAgain}
-          </button>
-        </>
-      )}
-    </div>
+    <p aria-hidden="true" className="text-sm text-muted-foreground" data-save-line={status}>
+      {status === "saving" ? RW.saving : RW.savedReturn}
+    </p>
   );
 }
 

@@ -5,7 +5,10 @@
  * Members only. The read behind it answers 401 to a signed-in guest (terms.read
  * opens at the member rung), and this panel says so in a sentence.
  *
- *   HOW MANY       how many have filed, and the planning window
+ *   WHICH SEASON   the one these plans are for, by name: once planning opens it
+ *                  is the NEXT season, while the page's hero shows this one
+ *   HOW MANY       how many have filed, and what the planning window means today
+ *                  (./planningLine.ts, the line Your plan says too)
  *   ONE CARD EACH  every present member, ordered by name and never by progress
  *                  (PlanCard)
  *   (The "Waiting on the village" filter left with the season fold: each card
@@ -43,7 +46,7 @@ import {
   LINK_DOOR,
   TILE,
 } from "@/components/journey/look";
-import { civilDayWords } from "@shared/seasonPlans";
+import { planningLine } from "./planningLine";
 
 export const SEASON_PLANS_WORDS = {
   eyebrow: msg({ message: "Everyone's plans", context: "season, everyone's plans panel: small heading above the title" }),
@@ -56,11 +59,6 @@ export const SEASON_PLANS_WORDS = {
   noSeason: msg({ message: "There is no season to plan yet.", context: "season, everyone's plans panel: no season is open" }),
   noSeasonLine: msg({ message: "Planning opens one moon before the next season starts.", context: "season, everyone's plans panel: when planning opens" }),
   filed: (n: number, of: number) => msg({ message: `${n} of ${of} have filed`, context: "season, everyone's plans panel: how many have filed their season" }),
-  window: (opens: string, closes: string) => {
-    const from = civilDayWords(opens);
-    const to = civilDayWords(closes);
-    return msg({ message: `Planning runs from ${from} to ${to}.`, context: "season, everyone's plans panel: the planning window, two dates" });
-  },
   notFiled: msg({ message: "Not filed yet", context: "season, everyone's plans panel: heading over the members who have not filed" }),
   allFiled: msg({ message: "Everyone has filed.", context: "season, everyone's plans panel: when nobody is left" }),
 };
@@ -96,7 +94,7 @@ export default function VillagePlans() {
     <>
       <p className={EYEBROW}>{i18n._(SEASON_PLANS_WORDS.eyebrow)}</p>
       <h2 id="everyone-h" className={`${H2} mt-1`}>
-        {i18n._(SEASON_PLANS_WORDS.title)}
+        {data?.season?.name.trim() || i18n._(SEASON_PLANS_WORDS.title)}
       </h2>
     </>
   );
@@ -164,7 +162,7 @@ export default function VillagePlans() {
       {data.window && (
         <p className={`${HINT} inline-flex items-center gap-1.5`}>
           <CalendarDays className="size-4" aria-hidden="true" />
-          {i18n._(SEASON_PLANS_WORDS.window(data.window.opensOn, data.window.closesOn))}
+          {planningLine(data.window)}
         </p>
       )}
 

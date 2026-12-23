@@ -1,12 +1,14 @@
 /**
- * The front door of a role proposal: a welcome, three questions in the
- * member's own words, and the switch to the six steps.
+ * The front door of a role proposal, and the three questions in the member's
+ * own words.
  *
- * The three answers are typed here and saved as typed. The guide does not
- * write them. Full control is the six steps, and switching does not clear
- * anything already written.
+ * Three ways in, the shortest first. Somebody who holds a role and has changed
+ * nothing keeps it as it is: their season (an aim and one goal, which every
+ * proposal needs), then send. Anybody may start with three questions, or go
+ * straight to the steps. The three answers are typed here and saved as typed.
+ * The guide does not write them, and no way in clears anything already written.
  */
-import { useLingui } from "@lingui/react/macro";
+import { Link } from "wouter";
 import GrowingText from "@/components/sessions/GrowingText";
 import { operationsRoleName, opsPartner } from "@shared/roleProposalHonesty";
 import { useGuideName } from "@/hooks/useGuideName";
@@ -14,26 +16,31 @@ import { OWN_WORDS_MAX } from "@shared/roleProposals";
 import type { OrgView } from "./StepRoles";
 import type { SeasonState } from "./StepSeason";
 import { STEPS, type StepKey } from "./proposalWords";
-import { H2, LEDE, PANEL, PRIMARY, SECONDARY } from "./parts";
+import { FOCUS, H2, LEDE, PANEL, PRIMARY, SECONDARY } from "./parts";
 import { useProposalWords, type ProposalWords } from "@/components/roleProposal/proposalWordsMirror";
 
-export type ProposalPath = "quick" | "full";
+/** `quick` starts with the three questions, `full` with the steps, and `keep` holds on to the roles as they are. */
+export const PROPOSAL_PATHS = ["quick", "full", "keep"] as const;
+export type ProposalPath = (typeof PROPOSAL_PATHS)[number];
 export type FrontScreen = "welcome" | "yours" | "steps";
 
-/** A link with no step is the quick path. A link that names a step stays on the six steps. */
+const isPath = (v: unknown): v is ProposalPath => (PROPOSAL_PATHS as readonly unknown[]).includes(v);
+
+/** A link with no step opens the front door. A link that names a step stays on the steps. */
 export function pathFromUrl(): ProposalPath {
   if (typeof window === "undefined") return "full";
   const q = new URLSearchParams(window.location.search);
   const path = q.get("path");
-  if (path === "quick") return "quick";
-  if (path === "full") return "full";
+  if (isPath(path)) return path;
   return q.get("step") ? "full" : "quick";
 }
 
-export function rememberPath(path: ProposalPath): void {
+/** The address says where the member is, so a reload or a kept link opens the same screen. */
+export function rememberPlace(place: { path?: ProposalPath; step?: StepKey }): void {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
-  url.searchParams.set("path", path);
+  if (place.path) url.searchParams.set("path", place.path);
+  if (place.step) url.searchParams.set("step", place.step);
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
 }
 
@@ -71,7 +78,7 @@ export function readPlace(id: string): SavedPlace | null {
     const raw = window.sessionStorage.getItem(placeKey(id));
     if (!raw) return null;
     const p = JSON.parse(raw) as Partial<SavedPlace>;
-    if (p.path !== "quick" && p.path !== "full") return null;
+    if (!isPath(p.path)) return null;
     if (p.front !== "welcome" && p.front !== "yours" && p.front !== "steps") return null;
     if (!(STEPS as readonly string[]).includes(p.step ?? "")) return null;
     return { path: p.path, step: p.step as StepKey, front: p.front };
@@ -100,24 +107,46 @@ export function keepRoleOn(href: string): string {
   return `${url.pathname}${url.search}`;
 }
 
-export function PathToggle({ path, onPath }: { path: ProposalPath; onPath: (next: ProposalPath) => void }) {
+/** A role this member has asked for already, and the page that says where it stands. */
+export interface AskedRole {
+  name: string;
+  href: string;
+}
+
+/** "You already asked for Kitchen Keeper. See where it stands", once for each, so nobody asks twice. */
+export function AskedAlready({ asked }: { asked: readonly AskedRole[] }) {
   const RW = useProposalWords();
-  const { t } = useLingui();
-  const quick = RW.quickPath;
-  const full = RW.fullControl;
+  if (!asked.length) return null;
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={t({ message: `${quick} or ${full}`, context: "role proposal, the quick path or all the steps: the group of two buttons, screen reader" })}>
-      <button type="button" className={path === "quick" ? PRIMARY : SECONDARY} aria-pressed={path === "quick"} onClick={() => onPath("quick")}>
-        {RW.quickPath}
-      </button>
-      <button type="button" className={path === "full" ? PRIMARY : SECONDARY} aria-pressed={path === "full"} onClick={() => onPath("full")}>
-        {RW.fullControl}
-      </button>
-    </div>
+    <ul className="grid gap-1 text-sm text-foreground" data-asked-already="">
+      {asked.map((a) => (
+        <li key={a.href + a.name} className="flex flex-wrap items-center gap-x-2">
+          {RW.askedFor(a.name)}
+          <Link href={a.href} className={`inline-flex min-h-[44px] items-center font-medium text-dash-gold-lit underline underline-offset-2 ${FOCUS}`}>
+            {RW.profileSee}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-export function WelcomeScreen({ org, onStart }: { org: OrgView | null | "failed"; onStart: () => void }) {
+export function WelcomeScreen({
+  org,
+  keep,
+  asked,
+  onKeep,
+  onStart,
+  onSteps,
+}: {
+  org: OrgView | null | "failed";
+  /** The names of the roles on this proposal that the member holds now and has not changed. Empty offers no keeping. */
+  keep: readonly string[];
+  asked: readonly AskedRole[];
+  onKeep: () => void;
+  onStart: () => void;
+  onSteps: () => void;
+}) {
   const RW = useProposalWords();
   // The guide is the village's assistant; the Ops role only fills open parts with the member.
   const guide = useGuideName();
@@ -125,15 +154,30 @@ export function WelcomeScreen({ org, onStart }: { org: OrgView | null | "failed"
   return (
     <div className="grid gap-4">
       <h2 id="rp-welcome" tabIndex={-1} className={`${H2} outline-none`}>{RW.welcomeTitle}</h2>
+      <AskedAlready asked={asked} />
+      {keep.length > 0 && (
+        <section className={`${PANEL} grid gap-3`} data-keep="">
+          <p className="font-medium text-foreground">{RW.onProposal(keep.join(", "))}</p>
+          <p className={LEDE}>{RW.keepLine}</p>
+          <button type="button" className={PRIMARY} onClick={onKeep}>
+            {RW.keepRole(keep.length)}
+          </button>
+        </section>
+      )}
       <p className={LEDE}>{RW.welcomeLede}</p>
       {guide.loaded && ops !== null && (
         <p className={LEDE}>
           {RW.guideHere(guide.name)} {RW.opsFillsOpen(ops)}
         </p>
       )}
-      <button type="button" className={PRIMARY} onClick={onStart}>
-        {RW.startQuestions}
-      </button>
+      <div className="grid gap-2">
+        <button type="button" className={keep.length > 0 ? SECONDARY : PRIMARY} onClick={onStart}>
+          {RW.startQuestions}
+        </button>
+        <button type="button" className={SECONDARY} onClick={onSteps}>
+          {RW.straightToSteps}
+        </button>
+      </div>
     </div>
   );
 }

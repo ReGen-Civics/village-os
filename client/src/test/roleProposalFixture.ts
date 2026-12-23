@@ -8,7 +8,7 @@
  * Every name is made up, and the role ids match the card fixture's (r1, r2,
  * r3), so a preview drawn from `fixturePayload` lines up with the proposal.
  */
-import { wordFields, type RoleWords, type WordFieldsContext } from "@shared/roleProposals";
+import { emptyBody, PROPOSAL_WORDS, submitRefusalKey, wordFields, type RoleWords, type SubmitRefusalKey, type WordFieldsContext } from "@shared/roleProposals";
 import type { ConsentState } from "@shared/roleProposalConsent";
 import type { SeatSettings } from "@shared/seatSettings";
 import type { ConsentOut, ProposalOut, ProposalUpdate, ShareOut } from "@/components/roleProposal/proposalApi";
@@ -34,6 +34,7 @@ export const POSTED: Record<string, Record<string, unknown>> = {
   r4: { name: "Water keeper", aim: "Keep the water clean.", accountabilities: [] },
   r5: { name: "Tool keeper", aim: "Keep the tools sharp.", accountabilities: [] },
   r6: { name: "Seed keeper", aim: "Keep our seeds.", accountabilities: [] },
+  r7: { name: "Hearth keeper", aim: "Keep the hearth warm.", accountabilities: [] },
 };
 
 export const CIRCLES: Record<string, { id: string; name: string }> = {
@@ -79,10 +80,26 @@ export function consentOf(state: ConsentState, extra: Partial<ConsentOut> = {}):
   };
 }
 
+/** The server's own reason this body cannot be submitted yet, worked out by the function the route calls. */
+function reasonOf(body: DraftBody): SubmitRefusalKey | null {
+  const e = emptyBody();
+  const named = (r: { reviewOn?: string | null }) => ({ words: {}, reviewOn: r.reviewOn ?? null });
+  return submitRefusalKey(
+    {
+      ...e,
+      roles: body.roles.map((r) => ({ roleId: r.roleId, ...named(r) })),
+      newRoles: (body.newRoles ?? []).map((r) => ({ id: r.id, circleId: r.circleId, seats: r.seats ?? 1, ...named(r) })),
+      season: { ...e.season, aim: body.season?.aim ?? null, seasonalGoals: body.season?.seasonalGoals ?? [] },
+    },
+    true,
+  );
+}
+
 export function proposalWith(
   body: DraftBody,
   extra: Partial<ProposalOut> = {},
 ): ProposalOut {
+  const reason = extra.submitBlocked === null ? null : reasonOf(body);
   return {
     id: "rp-00000000000000a1",
     status: "draft",
@@ -116,8 +133,9 @@ export function proposalWith(
     season: body.season ?? { aim: null, seasonalGoals: [], servesGoals: [] },
     share: OFF_SHARE,
     mayEdit: true,
-    readyToSubmit: false,
-    submitBlocked: "Write your aim for the season, then submit.",
+    readyToSubmit: reason === null,
+    submitBlocked: reason ? PROPOSAL_WORDS[reason] : null,
+    submitBlockedBy: reason,
     changesRoles: false,
     application: null,
     consent: null,
@@ -152,6 +170,7 @@ export const ORG = {
     { id: "r4", name: "Water keeper", circleId: "c-land", seats: 1, holderCount: 0, holders: [] },
     { id: "r5", name: "Tool keeper", circleId: "c-land", seats: 1, holderCount: 0, holders: [] },
     { id: "r6", name: "Seed keeper", circleId: "c-land", seats: 1, holderCount: 0, holders: [] },
+    { id: "r7", name: "Hearth keeper", circleId: "c-food", seats: 2, holderCount: 1, holders: [{ userId: "u-me" }] },
   ],
   circles: [
     { id: "c-food", name: "Food circle", purpose: "Everyone eats well." },
@@ -179,7 +198,19 @@ export interface Asked {
  * The routes the steps call, answering as the server would. `extra` is laid
  * over every proposal it answers with; `card` is the preview's payload.
  */
-export function fakeServer(start: DraftBody, opts: { extra?: Partial<ProposalOut>; card?: unknown; comments?: unknown[]; whoApproves?: string; failPut?: boolean } = {}) {
+export function fakeServer(
+  start: DraftBody,
+  opts: {
+    extra?: Partial<ProposalOut>;
+    card?: unknown;
+    comments?: unknown[];
+    whoApproves?: string;
+    failPut?: boolean;
+    /** What a submit is refused with, in turn, before it is taken. */
+    refuseSubmit?: Array<{ status: number; body: Record<string, unknown> }>;
+  } = {},
+) {
+  const refusals = [...(opts.refuseSubmit ?? [])];
   let stored = start;
   let share: ShareOut = opts.extra?.share ?? OFF_SHARE;
   const asked: Asked[] = [];
@@ -214,6 +245,8 @@ export function fakeServer(start: DraftBody, opts: { extra?: Partial<ProposalOut
       return json({ share });
     }
     if (url === `${BASE}/submit`) {
+      const no = refusals.shift();
+      if (no) return json(no.body, no.status);
       return json(
         {
           status: "awaiting-holder",

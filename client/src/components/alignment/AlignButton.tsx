@@ -108,7 +108,7 @@ export function ReconfirmPanel({ onConfirmed, reason = ALIGN_WORDS.reconfirmLine
             disabled={busy || !identityReady(state, password)}
             className={BTN_SECONDARY}
           >
-            {ALIGN_WORDS.reconfirm}
+            {t({ message: "Confirm it is you", context: "AlignButton, the button beside the password" })}
           </button>
         )}
       </form>

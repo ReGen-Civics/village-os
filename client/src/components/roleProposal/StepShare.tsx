@@ -14,10 +14,14 @@
  * SUBMIT. "Submit for next season" opens a confirm that says who approves it,
  * shows the exact words the member aligns with (`POST /:id/words`), and sends
  * them back, so nobody aligns with words they did not see. A draft that is
- * not ready says the server's own reason and cannot be submitted.
+ * not ready has no grey button: it says what is missing, and the button is the
+ * way there. Terms that carry money ask who is sending them, right here, where
+ * the server used to refuse with nowhere to answer; and a refusal about the
+ * terms, or about a role asked for before, comes with the page to go to.
  */
-import { useEffect, useState } from "react";
-import { Copy, Link2, RefreshCw, Send } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Link } from "wouter";
+import { ArrowRight, Copy, Link2, RefreshCw, Send } from "lucide-react";
 import type { ShareAudience } from "@shared/roleProposals";
 import {
   fetchComments,
@@ -36,6 +40,31 @@ import DownloadCardText from "./DownloadCardText";
 import { cardTextUrl } from "./roleCardApi";
 import { useRoleCardWords } from "./roleCardWordsMirror";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
+import { stepTitle, type StepKey } from "./proposalWords";
+
+/** The village's own "confirm it is you", fetched only when the server asks for it. */
+const ReconfirmPanel = lazy(() => import("@/components/alignment/AlignButton").then((m) => ({ default: m.ReconfirmPanel })));
+
+/** It opens where the button they pressed was, so the focus goes into it: the password, or the way to Google. */
+function AskWho({ onConfirmed }: { onConfirmed: () => void }) {
+  const RW = useProposalWords();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.querySelector<HTMLElement>("input, a")?.focus(), []);
+  return (
+    <div ref={box}>
+      <ReconfirmPanel reason={RW.confirmYou} onConfirmed={onConfirmed} />
+    </div>
+  );
+}
+
+/** Why the proposal cannot be sent yet, and the one press that puts it right, where there is one. */
+export interface Blocked {
+  why: string;
+  act?: { label: string; go: () => void };
+}
+
+/** The bar's own submit follows this panel: ready to press, busy, or stepped aside while the confirm is open. */
+export type SubmitGate = { open: () => void; state: "ready" | "busy" | "asking" };
 
 const absolute = (link: string) => (typeof window !== "undefined" ? `${window.location.origin}${link}` : link);
 
@@ -199,25 +228,34 @@ export function FeedbackList({ comments }: { comments: readonly CommentOut[] | n
 
 function SubmitPanel({
   proposal,
+  blocked,
   beforeSubmit,
   onSubmitted,
   onSubmitGate,
+  onStep,
 }: {
   proposal: ProposalOut;
+  blocked: Blocked | null;
   beforeSubmit: () => Promise<boolean>;
   onSubmitted: (p: ProposalOut | null) => void;
-  onSubmitGate?: (gate: { open: () => void; off: boolean }) => void;
+  onSubmitGate?: (gate: SubmitGate) => void;
+  onStep: (step: StepKey) => void;
 }) {
   const RW = useProposalWords();
   const [asking, setAsking] = useState(false);
+  /** The server asked who is sending terms that carry money. */
+  const [askWho, setAskWho] = useState(false);
+  const confirmBox = useRef<HTMLDivElement>(null);
   const [words, setWords] = useState<string | null>(null);
   // Who adopts it in this village, as the server read it from who holds the power (E8).
   const [who, setWho] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const blocked = proposal.submitBlocked ?? null;
+  /** Where a refusal at the last press is put right: a step here, or the page of the role asked for before. */
+  const [fix, setFix] = useState<{ step?: StepKey; href?: string } | null>(null);
 
   const open = async () => {
+    setFix(null);
     setSaid(null);
     setBusy(true);
     const saved = await beforeSubmit();
@@ -240,6 +278,7 @@ function SubmitPanel({
   const confirm = async () => {
     setBusy(true);
     setSaid(null);
+    setFix(null);
     const r = await submitProposal(proposal.id, words ?? undefined);
     setBusy(false);
     if (r.ok) {
@@ -247,34 +286,56 @@ function SubmitPanel({
       onSubmitted(r.data.proposal);
       return;
     }
+    if (r.status === 403 && r.body?.error === "reconfirm_required") {
+      setAskWho(true);
+      return;
+    }
     // The words moved under the member: show the new ones and ask again.
     if (r.body?.error === "words_changed" && typeof r.body.body === "string") setWords(r.body.body);
     setSaid(r.error);
+    if (r.field === "seatSettings") setFix({ step: "terms" });
+    else if (typeof r.body?.applicationId === "string") setFix({ href: `/role-applications/${encodeURIComponent(r.body.applicationId)}` });
   };
 
   useEffect(() => {
-    onSubmitGate?.({ open: () => void open(), off: busy || !!blocked || asking });
+    onSubmitGate?.({ open: () => void open(), state: asking ? "asking" : busy ? "busy" : "ready" });
   });
+
+  // The confirm opens under a pinned bar: the eye and the focus go to its first line together.
+  useEffect(() => {
+    if (!asking) return;
+    confirmBox.current?.focus({ preventScroll: true });
+    confirmBox.current?.scrollIntoView?.({ block: "start" });
+  }, [asking]);
 
   return (
     <section aria-labelledby="rp-submit" className={`${PANEL} grid gap-3`} data-submit="">
       <h3 id="rp-submit" className="font-semibold text-foreground">
         {RW.submitHeading}
       </h3>
-      {blocked && (
-        <p className="text-sm font-medium text-foreground" data-submit-blocked="">
-          {blocked}
-        </p>
-      )}
-      {!asking ? (
+      {blocked ? (
+        <>
+          <p className="text-sm font-medium text-foreground" data-submit-blocked="">
+            {blocked.why}
+          </p>
+          {blocked.act && (
+            <div>
+              <button type="button" onClick={blocked.act.go} className={PRIMARY}>
+                {blocked.act.label}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </>
+      ) : !asking ? (
         <div>
-          <button type="button" data-open-submit="" disabled={busy || !!blocked} onClick={() => void open()} className={PRIMARY}>
+          <button type="button" data-open-submit="" disabled={busy} onClick={() => void open()} className={PRIMARY}>
             <Send className="h-4 w-4" aria-hidden="true" />
             {RW.submit}
           </button>
         </div>
       ) : (
-        <div className="grid gap-3 rounded-lg border border-dash-gold bg-dash-gold/10 p-3" data-submit-confirm="">
+        <div ref={confirmBox} tabIndex={-1} className="grid scroll-mt-44 gap-3 rounded-lg border border-dash-gold bg-dash-gold/10 p-3 outline-none" data-submit-confirm="">
           <p className="font-medium text-foreground">{who ?? RW.whoApproves}</p>
           {words && (
             <div className="grid gap-1">
@@ -284,11 +345,32 @@ function SubmitPanel({
               </p>
             </div>
           )}
+          {askWho && (
+            // Once it is them, the proposal goes: no second press on the button they pressed already.
+            <Suspense fallback={null}>
+              <AskWho
+                onConfirmed={() => {
+                  setAskWho(false);
+                  void confirm();
+                }}
+              />
+            </Suspense>
+          )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => void confirm()} className={PRIMARY}>
-              {RW.confirm}
-            </button>
-            <button type="button" disabled={busy} onClick={() => setAsking(false)} className={SECONDARY}>
+            {!askWho && (
+              <button type="button" disabled={busy} onClick={() => void confirm()} className={PRIMARY}>
+                {RW.confirm}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setAskWho(false);
+                setAsking(false);
+              }}
+              className={SECONDARY}
+            >
               {RW.notYet}
             </button>
           </div>
@@ -299,24 +381,42 @@ function SubmitPanel({
           {said}
         </p>
       )}
+      {fix?.step && (
+        <div>
+          <button type="button" onClick={() => onStep(fix.step!)} className={SECONDARY}>
+            {stepTitle(fix.step)}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {fix?.href && (
+        <Link href={fix.href} className={`${SECONDARY} w-fit`}>
+          {RW.profileSee}
+        </Link>
+      )}
     </section>
   );
 }
 
 export default function StepShare({
   proposal,
+  blocked,
   onShare,
   beforeSubmit,
   onSubmitted,
   termsOpen = false,
   partner = "",
   onSubmitGate,
+  onStep,
 }: {
   proposal: ProposalOut;
+  blocked: Blocked | null;
   onShare: (share: ShareOut) => void;
   beforeSubmit: () => Promise<boolean>;
   onSubmitted: (p: ProposalOut | null) => void;
-  onSubmitGate?: (gate: { open: () => void; off: boolean }) => void;
+  onSubmitGate?: (gate: SubmitGate) => void;
+  /** Opens another step, for a refusal that is put right there. */
+  onStep: (step: StepKey) => void;
   /** Terms left open. The server still decides whether submit is ready. */
   termsOpen?: boolean;
   partner?: string;
@@ -342,7 +442,7 @@ export default function StepShare({
         </div>
       </section>
       <FeedbackList comments={comments} />
-      <SubmitPanel proposal={proposal} beforeSubmit={beforeSubmit} onSubmitted={onSubmitted} onSubmitGate={onSubmitGate} />
+      <SubmitPanel proposal={proposal} blocked={blocked} beforeSubmit={beforeSubmit} onSubmitted={onSubmitted} onSubmitGate={onSubmitGate} onStep={onStep} />
     </div>
   );
 }

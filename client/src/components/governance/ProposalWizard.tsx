@@ -201,7 +201,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
     let alive = true;
     // A renewal (PR8) starts from the terms and seats it renews; anything else from the seat's offer.
     if (renewing) {
-      void renewalPrefill(renewing).then((r) => {
+      void renewalPrefill(renewing, answers.seasonId).then((r) => {
         if (alive && r) setAnswers((prev) => (prev[settingsKey] === undefined ? { ...prev, seatIds: r.seatIds, [settingsKey]: r.settings } : prev));
       });
       return () => {

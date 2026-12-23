@@ -118,7 +118,7 @@ describe("suggested roles from your words", () => {
   it("a role card starts with that role picked, and adding another stops at five", async () => {
     draw({ roles: [] }, "?role=r4&path=quick");
     await waitFor(() => expect(server.puts().some((p) => p.roles?.some((r) => r.roleId === "r4"))).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: RP_WORDS.fullControl }));
+    fireEvent.click(screen.getByRole("button", { name: RP_WORDS.straightToSteps }));
     expect(await screen.findByRole("checkbox", { name: /Water keeper/ })).toBeChecked();
     expect(screen.getByRole("button", { name: RP_WORDS.addAnotherRole })).toBeTruthy();
   });

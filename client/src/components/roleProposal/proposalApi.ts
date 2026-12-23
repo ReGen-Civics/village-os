@@ -28,7 +28,7 @@ import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import type { PlayerCardPayload } from "@shared/playerCardPayload";
 import type { ConsentAnswer, ConsentState } from "@shared/roleProposalConsent";
-import type { ProposalStatus, ShareAudience, WordValue } from "@shared/roleProposals";
+import type { ProposalStatus, ShareAudience, SubmitRefusalKey, WordValue } from "@shared/roleProposals";
 import type { SeatSettings } from "@shared/seatSettings";
 import type { WorkPay } from "@shared/workValue";
 import { readerLanguage } from "@/lib/readerLanguage";
@@ -161,6 +161,10 @@ export interface ProposalOut {
   mayEdit?: boolean;
   readyToSubmit?: boolean;
   submitBlocked?: string | null;
+  /** The same reason by name (shared/roleProposals.ts SUBMIT_REFUSALS). Absent from an older server. */
+  submitBlockedBy?: SubmitRefusalKey | null;
+  /** The roles this member has asked for already, each with its application's page. Sent with the draft when it is opened. */
+  askedFor?: Record<string, string>;
   changesRoles?: boolean;
   application: { id: string; href: string } | null;
   consent: ConsentOut | null;

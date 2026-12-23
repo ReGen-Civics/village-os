@@ -99,6 +99,12 @@ export function sharedProposalHref(token: string): string {
 export const NEW_PROPOSAL_HREF = "/role-proposals/new";
 
 /**
+ * The same door for somebody who has already pressed "for next season". Without it the page asks "this moon or next
+ * season?" first (pages/RoleProposal.tsx), with this moon as its gold button.
+ */
+export const NEXT_SEASON_HREF = `${NEW_PROPOSAL_HREF}?season=1`;
+
+/**
  * Fields a role carries that are never its WORDS: structure, flags, money and
  * provenance. A proposal never changes these through the words map. A new
  * role's circle and how many people it holds are fields of their own.

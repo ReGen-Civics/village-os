@@ -241,6 +241,34 @@ describe("the village page", () => {
   });
 });
 
+/*
+ * X-CO-6, 23 Dec 2026: Everyone's plans said "Planning runs from ... to ..." a fortnight after the window had closed,
+ * while the tab beside it said it had closed. Both draw one line now, about today, from the state the server sends.
+ */
+describe("what the planning window means today, in both tabs", () => {
+  it.each([
+    ["before", "Planning opens on 1 February 2027."],
+    ["open", "Planning is open until 31 March 2027."],
+    ["closed", "Planning closed on 31 March 2027. You can still file."],
+  ] as const)("%s", async (state, line) => {
+    const window = { ...VILLAGE.window, state };
+    village = () => json({ ...VILLAGE, window });
+    mine = () => json({ ...MINE, window });
+    render(<SeasonPlans />);
+    expect(await screen.findByText(line)).toBeTruthy();
+    cleanup();
+    render(<MySeason />);
+    expect(await screen.findByText(line)).toBeTruthy();
+  });
+
+  it("names the season the plans are for, which is the next one once planning opens", async () => {
+    render(<SeasonPlans />);
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Season of Testing" })
+    ).toBeTruthy();
+  });
+});
+
 describe("the role holders who have not proposed", () => {
   it("names each with the roles they hold, beside how many have proposed", async () => {
     village = () =>
@@ -352,7 +380,9 @@ describe("your own season", () => {
         .getByRole("link", { name: "Make a proposal for a role" })
         .getAttribute("href")
     ).toBe("/propose?type=role_application&season=s-next");
-    expect(screen.getByText("Open until 31 March 2027.")).toBeTruthy();
+    expect(
+      screen.getByText("Planning is open until 31 March 2027.")
+    ).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Hand it back" })[1]);
     expect(
