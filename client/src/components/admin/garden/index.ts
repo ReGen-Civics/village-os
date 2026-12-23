@@ -36,7 +36,7 @@ export type { NeedsItem, NeedsStripProps } from "./NeedsStrip";
 export type { DeskProps, GardenPlaceState, GroundsProps } from "./Grounds";
 export { useGuideSpeaking, useGardenWords, useNumberWord, dayPartOf, readGuideSpeaking, GARDEN_SPEAKING_KEY, GUIDE_SPEAKING, DEFAULT_GUIDE_SPEAKING } from "./speaking";
 export type { DayPart, GardenWords, GuideSpeaking, GuideSpeakingState } from "./speaking";
-export { GARDEN_EXIT } from "./exit";
+export { GARDEN_EXIT } from "@/components/journey/look";
 export { LensToggle, useGardenLens, GARDEN_LENS_KEY } from "./lens";
 export type { GardenLens, GardenLensState, LensToggleProps } from "./lens";
 export { GroundPicker, SceneryMenu, useGardenGround, GARDEN_GROUND_PICK_KEY } from "./groundPick";

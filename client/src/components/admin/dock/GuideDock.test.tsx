@@ -48,6 +48,7 @@ import { GUIDE_SPEAKING as GARDEN_SPEAKING } from "../garden/speaking";
 import { MAX_MESSAGE_CHARS } from "@shared/assistantLimits";
 import GuideDock, { ROOMY_WINDOW, SHORT_TALK, type DockState, type GuideDockProps } from "./GuideDock";
 import { adminTabOf, splitReply } from "./replyLinks";
+import { askForGuide, offerGuideSeat, resetGuideSeatForTests } from "./guideSeat";
 import type { NavGroup } from "../adminNavGroups";
 
 const GROUPS = [
@@ -202,6 +203,61 @@ describe("docked and expanded", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close the guide" }));
     expect(screen.queryByTestId("guide-dock")).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+});
+
+/**
+ * IN THE PAGE'S OWN PANEL (23 Dec 2026, every place at 1440). She took the keyboard as soon as she was ready and rolled
+ * her last line into view, and both moved the page behind her: a room opened up to 400 px down, its name and its row of
+ * rooms under the header, and a letter typed for Find went to her box.
+ */
+describe("in the page's own panel she never moves the page", () => {
+  const into = vi.fn();
+  const inSlot = () => render(<GuideDock surface="admin" placement="slot" modes={["helper", "organize"]} password="pw" groups={GROUPS} tab="home" initialStatus={ON} now={EVENING} state="docked" onStateChange={() => {}} />);
+  beforeEach(() => {
+    into.mockReset();
+    Element.prototype.scrollIntoView = into;
+  });
+  afterEach(() => act(() => resetGuideSeatForTests()));
+
+  it("a page that opens with her already there keeps its own keyboard, and her first words are read from their first line", () => {
+    inSlot();
+    expect(document.activeElement).toBe(document.body);
+    expect(into).not.toHaveBeenCalled();
+    const list = screen.getByTestId("guide-talk");
+    expect(list.scrollTop).toBe(0);
+  });
+
+  it("takes the box when a person asks for her, and the page stays where it is", () => {
+    inSlot();
+    const focus = vi.spyOn(box(), "focus");
+    act(() => askForGuide());
+    expect(document.activeElement).toBe(box());
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it("asked for while she was closed, she takes the box as she opens", () => {
+    const move = vi.fn();
+    act(() => { offerGuideSeat("closed", move); askForGuide(); });
+    expect(move).toHaveBeenCalledWith("docked");
+    inSlot();
+    expect(document.activeElement).toBe(box());
+    // The ask is spent: the next page that opens with her keeps its keyboard.
+    cleanup();
+    inSlot();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("a finished turn rolls her own list to its end, never the page", async () => {
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ reply: "The Library." }) }) });
+    inSlot();
+    const list = screen.getByTestId("guide-talk");
+    Object.defineProperty(list, "scrollHeight", { configurable: true, value: 640 });
+    fireEvent.change(box(), { target: { value: "Where are the words?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(talk().getByText("The Library.")).toBeTruthy());
+    expect(list.scrollTop).toBe(640);
+    expect(into).not.toHaveBeenCalled();
   });
 });
 

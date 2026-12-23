@@ -72,6 +72,26 @@ const tabDrawn = (key: string): boolean =>
   document.querySelector(`:is([data-garden-place], [data-garden-place-head]) [data-admin-tab="${key}"]`)?.getAttribute("aria-current") === "page" &&
   !!document.querySelector("[data-garden-pages] main");
 
+describe("Admin(): the light look", () => {
+  afterEach(() => localStorage.removeItem("admin.look"));
+  it("the page opens at night; the switch in the You menu brings daylight to the page and the land, and leaving takes it off", async () => {
+    serve();
+    window.history.replaceState({}, "", "/admin");
+    const { unmount } = render(<Admin />);
+    await waitFor(() => expect(garden()).toBeTruthy());
+    const root = document.documentElement;
+    const land = () => (document.querySelector(".gd-land") as HTMLElement).style.getPropertyValue("--gd-land-image");
+    expect([root.dataset.mode, root.dataset.adminLook]).toEqual(["dark", undefined]);
+    expect(land()).toContain("/ground-forest.webp");
+    fireEvent.click(screen.getByRole("button", { name: /^Your settings/ }));
+    fireEvent.click(screen.getByRole("switch", { name: "Light look" }));
+    expect([root.dataset.mode, root.dataset.adminLook]).toEqual(["light", "day"]);
+    expect(land()).toContain("/ground-forest-day.webp");
+    unmount();
+    expect(root.dataset.adminLook).toBeUndefined();
+  });
+});
+
 describe("Admin(): nothing is asked before the garden is drawn", () => {
   it("opens on the garden though every read is still on its way", async () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));

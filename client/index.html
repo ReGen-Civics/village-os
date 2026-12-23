@@ -64,6 +64,10 @@
             m = m || (v === "light" || v === "dark" ? v : fallback);
           }
         }
+        // Admin wears its own look (client/src/components/admin/adminLook.ts): night, or the light look kept on this
+        // device, and never the village's light paper.
+        var a = false;
+        try { if ((a = /^\/admin\/?$/.test(location.pathname))) m = localStorage.getItem("admin.look") === "day" ? "light" : "dark"; } catch (e) {}
         if (!m) return;
         d.setAttribute("data-mode", m);
         d.style.colorScheme = m;
@@ -73,6 +77,7 @@
         // The server's word on the village's paper wins; the device's memory covers an older shell.
         var chart = "#e8d3a3", p = d.getAttribute("data-village-paper");
         if (p !== "plain" && p !== "sea-chart") { p = null; try { p = localStorage.getItem("village-paper"); } catch (e) {} }
+        if (a) p = null;
         if (p === "sea-chart") d.setAttribute("data-paper", p);
         var g = m === "light" ? (p === "sea-chart" ? chart : light) : dark;
         d.style.backgroundColor = g;

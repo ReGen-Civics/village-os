@@ -88,6 +88,7 @@ import { useDockWords, type OneThing } from "./dockWords";
 import "./dock.css";
 import { DOCKED_SUGGESTIONS, MAX_SUGGESTIONS, useDockSuggestions, type SuggestionPlace } from "./dockSuggestions";
 import { replyAsWords, ReplyText, useLinkNamer } from "./replyLinks";
+import { takeGuideAsk, useGuideAsked } from "./guideSeat";
 
 /** The dock's conversations: the helper inside Admin, the launch guide, the organizing guide. */
 export type DockMode = "helper" | "launch" | "organize";
@@ -330,7 +331,7 @@ export default function GuideDock({
   const dock = useRef<HTMLElement>(null);
   const column = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const talk = useRef<HTMLDivElement>(null);
 
   // ── Docked or expanded ────────────────────────────────────────────────────
   const slotted = placement === "slot";
@@ -387,13 +388,28 @@ export default function GuideDock({
       if (opener && opener.isConnected && opener !== document.body && typeof opener.focus === "function") opener.focus({ preventScroll: true });
     };
   }, []);
+  /*
+   * IN THE PAGE'S OWN PANEL SHE IS PART OF THE PAGE (every place at 1440, 23 Dec 2026: the page arrived up to 400 px
+   * down, its name and its rooms under the header, and the keyboard in her box). So when a page opens with her already
+   * in her slot she takes nothing; she takes the box when a person asks for her, or changes what they talk about. And
+   * the page is never moved to show it.
+   */
   const ready = shown === "helper" ? status?.on === true : !gone[shown];
+  const asked = useGuideAsked();
+  const metHer = useRef(false);
   useEffect(() => {
-    if (ready) input.current?.focus();
-  }, [ready, shown]);
+    if (!ready) return;
+    const arriving = !metHer.current;
+    metHer.current = true;
+    const wanted = takeGuideAsk();
+    if (slotted && arriving && !wanted) return;
+    input.current?.focus({ preventScroll: true });
+  }, [ready, shown, slotted, asked]);
 
+  // Her own list alone, and only once somebody has spoken: before that her first words are read from their first line.
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: "end" });
+    const list = talk.current;
+    if (list && (turns.length > 0 || busy)) list.scrollTop = list.scrollHeight;
   }, [turns, busy]);
 
   // Escape contracts an expanded dock, and closes a docked one.
@@ -713,7 +729,7 @@ export default function GuideDock({
       {(shown !== "helper" || status?.on) && (
         <div className={`flex min-h-0 flex-1 flex-col ${expanded ? "@min-[44rem]:flex-row" : ""}`}>
           <div ref={column} className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" data-testid="guide-talk">
+            <div ref={talk} className="min-h-0 flex-1 overflow-y-auto px-4 py-4" data-testid="guide-talk">
               <div className={`space-y-3 ${expanded ? "mx-auto w-full max-w-3xl" : ""}`}>
                 {shown === "helper" && turns.length === 0 && (
                   <div className="space-y-2 text-sm text-muted-foreground">
@@ -792,7 +808,6 @@ export default function GuideDock({
                   </p>
                 )}
                 {errors[shown] && <p role="alert" className="text-sm text-destructive">{errors[shown]}</p>}
-                <div ref={end} />
               </div>
             </div>
 

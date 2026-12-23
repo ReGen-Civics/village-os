@@ -385,6 +385,8 @@ function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabe
           data-open={open ? "" : undefined}
           role={open ? "dialog" : undefined}
           aria-modal={open ? true : undefined}
+          // The page's own panel raised on a phone, never a box of words: it keeps the page's look (index.css, "DIALOGUE IS SAND").
+          data-scene=""
           className="kit-panel"
         >
           {canSize ? (

@@ -38,6 +38,7 @@ import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { legacyModulesTabTarget } from "@shared/moduleSetupLink";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD, LABEL, LINK_DOOR, TICK } from "@/components/journey/look";
 import AdminHeader from "@/components/admin/AdminHeader";
+import { useAdminPageLook } from "@/components/admin/adminLook";
 import AdminHelperHost from "@/components/admin/AdminHelperHost";
 import ProposedChangesLink from "@/components/admin/ProposedChangesLink";
 import AiSetupBanner from "@/components/admin/AiSetupBanner";
@@ -3245,7 +3246,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
 
   return (
     <div>
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Tools</Trans></h2>
           <p className="text-sm text-gray-500 mt-1">
@@ -3254,7 +3255,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
           </Trans></p>
         </div>
         <button onClick={checkLinks} disabled={checking}
-          className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40">
+          className="min-h-11 shrink-0 text-sm border border-gray-200 rounded-lg px-3 py-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40">
           {checking ? t({ message: "Checking…", context: "Admin, tools hub, link check button while it runs" }) : t({ message: "Check links now", context: "Admin, tools hub, link check button" })}
         </button>
       </div>
@@ -5619,7 +5620,7 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2"><Trans context="Admin, p">Decisions the call reached</Trans></p>
                       <ul className="space-y-1.5">
                         {asArray(detail.synthesis.decisions).map((d: any, i: number) => (
-                          <li key={i} className="rounded-lg border border-purple-100 bg-purple-50 px-3 py-2 text-sm text-purple-900">
+                          <li key={i} className="rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground">
                             {typeof d === "string" ? d : d?.text ?? ""}
                           </li>
                         ))}
@@ -6900,6 +6901,7 @@ export function ModuleOff({ module, heading, children }: { module: string; headi
 // ── Main Admin Page ───────────────────────────────────────────────────────────
 
 export default function Admin() {
+  useAdminPageLook();
   const [password, setPassword] = useState<string | null>(null);
   const { user, loading } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
   // Live config, same hook the rest of the app already reads its identity
@@ -7125,7 +7127,6 @@ export default function Admin() {
       grounds={!tabNamed && !viewNamed}
       title={title}
       userName={user?.name ?? ""}
-      night
       onSignOut={() => setPassword(null)}
       extra={<AdminSeraChip password={password} />}
       defaultLocale={cfg?.defaultLocale ?? null}

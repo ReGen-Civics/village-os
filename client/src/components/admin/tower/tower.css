@@ -72,5 +72,9 @@
 .tower-night select,
 .tower-night textarea {
   color: var(--foreground);
-  color-scheme: dark;
+  color-scheme: inherit; /* the garden says which: night, or the light look */
+}
+.tower-night :is(input, textarea)::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
 }

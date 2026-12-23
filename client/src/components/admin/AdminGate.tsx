@@ -21,6 +21,7 @@ import { authToken, useGameConfig } from "@/lib/gameApi";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { PageLanguageBar } from "@/i18n/PageLanguageBar";
+import { BTN_PRIMARY, FIELD, LINK_DOOR, WORLD } from "@/components/journey/look";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { i18n } from "@lingui/core";
@@ -50,6 +51,9 @@ export function signInFailure(err: unknown): string {
   }
   return said;
 }
+
+/** The card the sign-in stands on: the sheet's own panel, so it is night, or the light look, as the garden behind it will be (adminLook.ts). */
+const SIGN_IN_CARD = "w-full max-w-sm rounded-2xl border border-border bg-card shadow-2xl";
 
 export default function AdminGate({ onAuth }: { onAuth: (token: string) => void }) {
   const { t } = useLingui();
@@ -105,7 +109,7 @@ export default function AdminGate({ onAuth }: { onAuth: (token: string) => void 
 
   if (!giveUp && (loading || isAdmin) && !waited) {
     return (
-      <div className="min-h-screen bg-teal-deep flex items-center justify-center">
+      <div className={`${WORLD} flex items-center justify-center`}>
         <BreathingLoader label={t({ message: "Opening the admin", context: "AdminGate, label" })} size={56} />
       </div>
     );
@@ -113,10 +117,10 @@ export default function AdminGate({ onAuth }: { onAuth: (token: string) => void 
 
   if (!giveUp && loading && waited) {
     return (
-      <div className="min-h-screen bg-teal-deep flex items-center justify-center px-4">
-        <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm text-center">
-          <p className="text-sm text-gray-700"><Trans context="AdminGate, p">Still checking your account.</Trans></p>
-          <button type="button" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-teal-deep px-4 text-sm text-white" onClick={() => setGiveUp(true)}>
+      <div className={`${WORLD} flex items-center justify-center px-4`}>
+        <div className={`${SIGN_IN_CARD} p-8 text-center`}>
+          <p className="text-sm text-foreground"><Trans context="AdminGate, p">Still checking your account.</Trans></p>
+          <button type="button" className={`${BTN_PRIMARY} mt-4`} onClick={() => setGiveUp(true)}>
             <Trans context="AdminGate, button">Sign in anyway
           </Trans></button>
         </div>
@@ -131,19 +135,19 @@ export default function AdminGate({ onAuth }: { onAuth: (token: string) => void 
   }
 
   return (
-    <div className="min-h-screen bg-teal-deep flex flex-col px-4">
+    <div className={`${WORLD} flex flex-col px-4`}>
       {/* The language selector (spec i18n US2): a row of its own, so it can never cover the card. */}
-      <PageLanguageBar tone="onDark" className="pt-3" />
+      <PageLanguageBar className="pt-3" />
       <div className="flex flex-1 items-center justify-center py-6">
       {/* px-6 under sm so "Continue with Google" keeps to one line at 375px. */}
-      <div className="bg-white rounded-2xl shadow-2xl px-6 py-10 sm:px-10 w-full max-w-sm">
-        <div className="w-14 h-14 rounded-full bg-teal-deep/10 flex items-center justify-center mx-auto mb-6">
-          <Lock className="w-7 h-7 text-teal-deep" />
+      <div className={`${SIGN_IN_CARD} px-6 py-10 sm:px-10`}>
+        <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+          <Lock className="w-7 h-7 text-notice" aria-hidden="true" />
         </div>
-        <h1 className="font-display text-2xl font-bold text-center text-gray-900 mb-2">
+        <h1 className="font-display text-2xl font-bold text-center text-foreground mb-2">
           {villageName ? t({ message: `${villageName} Admin`, context: "admin sign-in card, heading with the village's name" }) : t({ message: "Admin", context: "admin sign-in card, heading before the village's name is known" })}
         </h1>
-        <p className="text-sm text-gray-500 text-center mb-8">
+        <p className="text-sm text-muted-foreground text-center mb-8">
           <Trans context="AdminGate, p">Sign in with your admin account
         </Trans></p>
         <form onSubmit={submit} className="space-y-4">
@@ -162,7 +166,7 @@ export default function AdminGate({ onAuth }: { onAuth: (token: string) => void 
             aria-label={t({ message: "Email", context: "AdminGate, aria-label" })}
             autoComplete="username"
             autoFocus
-            className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
+            className={FIELD}
           />
           <div className="relative">
             <input
@@ -172,28 +176,27 @@ export default function AdminGate({ onAuth }: { onAuth: (token: string) => void 
               placeholder={t({ message: "Password", context: "AdminGate, placeholder" })}
               aria-label={t({ message: "Password", context: "AdminGate, aria-label" })}
               autoComplete="current-password"
-              className="w-full px-4 py-3 pr-12 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
+              className={`${FIELD} pr-12`}
             />
             {/*
               * The eye stays a 16px icon and the thing a thumb hits becomes
               * 44x44 around it, which is what the input's `pr-12` was already
-              * reserving. gray-600 rather than gray-400 because this is a
-              * control, and 2.6:1 was under the 3:1 a non-text control owes.
+              * reserving.
               */}
             <button
               type="button"
               onClick={() => setShow(!show)}
               aria-label={show ? t({ message: "Hide password", context: "AdminGate, aria-label" }) : t({ message: "Show password", context: "AdminGate, aria-label" })}
-              className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center min-w-[44px] min-h-[44px] text-gray-600 hover:text-gray-900"
+              className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center min-w-[44px] min-h-[44px] text-muted-foreground hover:text-foreground"
             >
               {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          {error && <p role="alert" className="text-red-600 text-xs">{error}</p>}
+          {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
           <button
             type="submit"
             disabled={checking}
-            className="w-full py-3 bg-teal-deep text-white rounded-lg font-medium hover:bg-teal-deep-dark disabled:opacity-60 transition-colors"
+            className={`${BTN_PRIMARY} w-full`}
           >
             {checking ? t({ message: "Signing in...", context: "admin sign-in card, button while it works" }) : t({ message: "Sign in", context: "admin sign-in card, button" })}
           </button>
@@ -213,7 +216,7 @@ export default function AdminGate({ onAuth }: { onAuth: (token: string) => void 
           <p className="text-center">
             <a
               href="/forgot-password?from=admin"
-              className="text-sm text-teal-deep hover:underline"
+              className={`${LINK_DOOR} text-sm`}
             >
               <Trans context="AdminGate, a">Forgot your password?
             </Trans></a>

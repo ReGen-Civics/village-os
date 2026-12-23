@@ -95,6 +95,13 @@ export const LINK = "font-medium text-notice underline underline-offset-2 hover:
  */
 export const LINK_DOOR = `inline-flex min-h-11 items-center ${LINK}`;
 
+/**
+ * A way out of what is drawn (the member's garden, the road to launch): the page's own ink, underlined, a finger tall,
+ * quieter than any switch beside it, and readable on any page because it names only the page's own tokens. Every class
+ * here is one the site already uses: a class nothing else used would add a rule to the one stylesheet every visitor loads.
+ */
+export const GARDEN_EXIT = "jw-btn inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-foreground underline underline-offset-4 hover:no-underline";
+
 /** A chip that names something held (ProfileHero's path chip). */
 export const CHIP = "inline-flex items-center gap-1 rounded-full bg-notice px-3 py-1 text-sm font-medium text-background";
 

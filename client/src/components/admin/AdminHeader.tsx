@@ -9,12 +9,12 @@
  * Right, together: the Sera board shortcut for a steward, Edit words for an
  * admin who may edit words (words/EditWordsHeaderButton.tsx), the language
  * selector at every width (spec i18n US2), and one "you" menu holding the
- * per-device Night look, today's handled count, and sign out (Rye,
- * 2026-11-09: "put these settings neatly in the corner").
+ * per-device Light look (adminLook.ts; night is how Admin opens), today's
+ * handled count, and sign out (Rye, 2026-11-09: "put these settings neatly
+ * in the corner").
  *
- * The header paints with the sheet tokens, so it stays light by ruling and
- * follows the profile's night sheet when Night look is on. The count never
- * leaves the browser, and Night look is remembered on this device only.
+ * The count never leaves the browser, and the look is remembered on this
+ * device only.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, LogOut, MessageCircle } from "lucide-react";
@@ -25,6 +25,7 @@ import { HANDLED_EVENT, readHandledCount } from "./handledToday";
 import { whatIsThis } from "./adminWords";
 import { ADMIN_FILTERS_ID, focusAdminFilters, tabHasFilters } from "./adminFilters";
 import { ADMIN_HEADER_ID } from "./AdminHelperHost";
+import { setAdminLook, useAdminLook } from "./adminLook";
 import "./adminNight.css";
 
 export default function AdminHeader({
@@ -34,8 +35,6 @@ export default function AdminHeader({
   grounds = false,
   title,
   userName = "",
-  night,
-  onNight,
   onSignOut,
   extra,
   defaultLocale = null,
@@ -52,9 +51,6 @@ export default function AdminHeader({
   /** Inside a place that draws its own views: the place's name and what it holds, in place of the open tab's. */
   title?: { name: string; help: string } | null;
   userName?: string;
-  night: boolean;
-  /** Left out where the look is not the person's to switch: the garden, which is drawn at night until its light look is built. */
-  onNight?: (next: boolean) => void;
   onSignOut: () => void;
   extra?: ReactNode;
   /** The village default language, for the selector's ordering (dial `village.default_locale`). */
@@ -118,7 +114,7 @@ export default function AdminHeader({
           <div className="hidden sm:contents">{extra}</div>
           <EditWordsHeaderButton />
           <LanguagePicker tone="onSheet" villageDefault={defaultLocale} />
-          <YouMenu userName={userName} night={night} onNight={onNight} onSignOut={onSignOut} onHelper={onHelper} />
+          <YouMenu userName={userName} onSignOut={onSignOut} onHelper={onHelper} />
         </div>
       </div>
     </header>
@@ -152,21 +148,17 @@ function useHandledToday(): number {
 /** One button in the corner; the personal and device settings open under it. */
 function YouMenu({
   userName,
-  night,
-  onNight,
   onSignOut,
   onHelper,
 }: {
   userName: string;
-  night: boolean;
-  /** Left out where the look is not the person's to switch: the garden, which is drawn at night until its light look is built. */
-  onNight?: (next: boolean) => void;
   onSignOut: () => void;
   onHelper?: () => void;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const handled = useHandledToday();
+  const day = useAdminLook() === "day";
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -242,26 +234,23 @@ function YouMenu({
             </div>
           )}
           <div className="border-t border-border px-3 py-3">
-            {!onNight ? (
-              <p className="text-xs text-muted-foreground" data-night-fixed=""><Trans context="admin header, the garden has no light look yet">The garden is night only for now. For the light look, see the old admin dashboard.</Trans></p>
-            ) : (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p id={`${panelId}-night`} className="text-sm font-medium text-foreground"><Trans context="admin header, per-device dark colours">Night look</Trans></p>
-                <p className="text-xs text-muted-foreground"><Trans>This device only. Admin stays light for everyone else.</Trans></p>
+                <p id={`${panelId}-look`} className="text-sm font-medium text-foreground"><Trans context="admin header, per-device light colours">Light look</Trans></p>
+                <p id={`${panelId}-look-help`} className="text-xs text-muted-foreground"><Trans context="admin header, under the light look's switch">Admin in daylight, on this device only. Off, it is night.</Trans></p>
               </div>
               <button
                 type="button"
                 role="switch"
-                aria-checked={night}
-                aria-labelledby={`${panelId}-night`}
-                onClick={() => onNight(!night)}
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${night ? "border-teal-deep bg-teal-deep" : "border-border bg-muted"}`}
+                aria-checked={day}
+                aria-labelledby={`${panelId}-look`}
+                aria-describedby={`${panelId}-look-help`}
+                onClick={() => setAdminLook(day ? "night" : "day")}
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${day ? "border-teal-deep bg-teal-deep" : "border-border bg-muted"}`}
               >
-                <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${night ? "translate-x-6" : "translate-x-1"}`} />
+                <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${day ? "translate-x-6" : "translate-x-1"}`} />
               </button>
             </div>
-            )}
             <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
               <Trans>Handled today on this device: {handled}</Trans>
             </p>

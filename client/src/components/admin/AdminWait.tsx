@@ -2,7 +2,8 @@
  * WHAT ADMIN SHOWS WHILE IT OPENS: the garden's own code is on its way. It says which page is coming, and after a while
  * that this is slow, with a way to try again. (Admin.tsx)
  *
- * Small and free of the garden's look and art: it is drawn before any of that has arrived.
+ * Small and free of the garden's look and art: it is drawn before any of that has arrived. It is a sheet, so it takes
+ * the look Admin is in (adminLook.ts) and the page never changes colour as it opens.
  */
 import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";

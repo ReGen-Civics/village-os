@@ -17,7 +17,7 @@ export default function OldAdminGone({ personKey }: { personKey: string }) {
   if (!shown) return null;
   return (
     <div role="status" data-old-admin-gone="" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-card px-4 py-1 text-sm text-card-foreground sm:px-6">
-      <p className="min-w-0 flex-1"><Trans context="admin garden, one line, once, for a person who used the old admin dashboard">The old admin dashboard has gone. Every page it had is here, inside its place.</Trans></p>
+      <p className="min-w-0 flex-1"><Trans context="admin garden, one line, once, for a person who used the old admin dashboard">The old admin dashboard has gone. Every page it had is here, inside its place. For light colours, open your settings, top right.</Trans></p>
       <button type="button" onClick={() => setShown(false)} className="inline-flex min-h-11 items-center rounded-lg px-2 font-medium text-foreground underline underline-offset-4">
         {t({ message: "Got it", context: "admin garden, puts away the line about the old admin dashboard" })}
       </button>

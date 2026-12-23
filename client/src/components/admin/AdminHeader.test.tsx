@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AdminHeader from "./AdminHeader";
+import { readAdminLook } from "./adminLook";
 import { announceHandled } from "./handledToday";
 import { NO_FILTER, PlayersFilters } from "./PlayerCard";
 import { ADMIN_FILTERS_ID, tabHasFilters } from "./adminFilters";
@@ -10,15 +11,13 @@ import { describeFailures, measureText, nightOverlay } from "@/test/tokenContras
 
 beforeEach(() => localStorage.clear());
 
-function header({ night = false, tab = "tokens", onNight = vi.fn(), onSignOut = vi.fn() } = {}) {
+function header({ tab = "tokens", onSignOut = vi.fn() } = {}) {
   return render(
     <AdminHeader
       villageName="North Wind"
       siteUrl="https://north.example"
       tab={tab}
       userName="Rye Ashby"
-      night={night}
-      onNight={onNight}
       onSignOut={onSignOut}
     />,
   );
@@ -37,12 +36,12 @@ describe("admin header", () => {
   });
 
   it("on the garden's home, a title handed in (the Desk lens) wins over \"The grounds\"", () => {
-    render(<AdminHeader villageName="North Wind" siteUrl="" tab={null as never} userName="Rye" night={false} onNight={vi.fn()} onSignOut={vi.fn()} grounds title={{ name: "The Desk", help: "Every place as a list." }} />);
+    render(<AdminHeader villageName="North Wind" siteUrl="" tab={null as never} userName="Rye" onSignOut={vi.fn()} grounds title={{ name: "The Desk", help: "Every place as a list." }} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("The Desk");
   });
 
   it("on the garden's home with no title, it says the grounds", () => {
-    render(<AdminHeader villageName="North Wind" siteUrl="" tab={null as never} userName="Rye" night={false} onNight={vi.fn()} onSignOut={vi.fn()} grounds />);
+    render(<AdminHeader villageName="North Wind" siteUrl="" tab={null as never} userName="Rye" onSignOut={vi.fn()} grounds />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("The grounds");
   });
 
@@ -65,7 +64,7 @@ describe("admin header", () => {
     expect(tabHasFilters("players")).toBe(true);
     render(
       <>
-        <AdminHeader villageName="North Wind" siteUrl="" tab="players" userName="Rye" night={false} onNight={vi.fn()} onSignOut={vi.fn()} />
+        <AdminHeader villageName="North Wind" siteUrl="" tab="players" userName="Rye" onSignOut={vi.fn()} />
         <PlayersFilters value={NO_FILTER} onChange={vi.fn()} stages={[]} paths={[]} shown={0} total={0} />
       </>,
     );
@@ -76,20 +75,26 @@ describe("admin header", () => {
     expect(document.activeElement).toBe(screen.getByPlaceholderText("Name, handle or email"));
   });
 
-  it("keeps night look, today's count and sign out together in one menu", async () => {
-    const onNight = vi.fn();
+  it("keeps the light look, today's count and sign out together in one menu", async () => {
     const onSignOut = vi.fn();
-    header({ onNight, onSignOut });
+    header({ onSignOut });
     // Closed, the banner carries none of them loose.
-    expect(screen.queryByRole("switch", { name: "Night look" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Light look" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
     const menu = await openYou();
     expect(within(menu).getByText("Rye Ashby")).toBeTruthy();
     expect(within(menu).getByText(/Handled today on this device: 0/)).toBeTruthy();
-    const nightSwitch = within(menu).getByRole("switch", { name: "Night look" });
-    expect(nightSwitch.getAttribute("aria-checked")).toBe("false");
-    await userEvent.click(nightSwitch);
-    expect(onNight).toHaveBeenCalledWith(true);
+    // Night until this person asks: off, and what it does and where it is kept is read with it.
+    const light = within(menu).getByRole("switch", { name: "Light look" });
+    expect(light.getAttribute("aria-checked")).toBe("false");
+    expect(light).toHaveAccessibleDescription("Admin in daylight, on this device only. Off, it is night.");
+    await userEvent.click(light);
+    expect(light.getAttribute("aria-checked")).toBe("true");
+    expect(readAdminLook()).toBe("day");
+    await userEvent.click(light);
+    expect(readAdminLook()).toBe("night");
+    // Nothing sends a person to an admin that is not there.
+    expect(within(menu).queryByText(/old admin/i)).toBeNull();
     await userEvent.click(within(menu).getByRole("button", { name: "Sign out" }));
     expect(onSignOut).toHaveBeenCalled();
   });
@@ -116,7 +121,7 @@ describe("admin header", () => {
     await openYou();
     expect(describeFailures(measureText(day.container, "light"))).toEqual([]);
     day.unmount();
-    const night = header({ night: true });
+    const night = header();
     await openYou();
     expect(describeFailures(measureText(night.container, "light", nightOverlay()))).toEqual([]);
   });

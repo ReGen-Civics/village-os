@@ -77,7 +77,7 @@
   z-index: 50; display: flex; flex-direction: column; min-height: 0; color: var(--kit-ink);
   background-color: var(--kit-surface);
   border: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
-  box-shadow: 0 1px 2px 0 color-mix(in srgb, black 20%, transparent);
+  box-shadow: 0 1px 2px 0 color-mix(in srgb, var(--gd-shade, black) 20%, transparent);
   position: fixed; left: 0; right: 0; bottom: 0; height: 85dvh; padding: 1rem;
   border-radius: 1rem 1rem 0 0; border-bottom: 0;
   transform: translateY(100%); visibility: hidden;
@@ -166,16 +166,17 @@
   border-top: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
 }
 
-/* A field looks like a field at rest. The standard's text box brings no edge of its own, so inside the kit it takes the
-   panel's line (the night edge, 4.75:1 on the ground and 5.38:1 on a panel, held at 3:1 by textBox.test.tsx), and its
-   placeholder stays on one line and is cut where the box ends, with no dots. Padding is set on the block and the left only,
-   so the mic's room on the right stays the standard's. */
-:where(.kit-page, .kit-side, .kit-slip) [data-text-field] {
+/* A FIELD LOOKS LIKE A FIELD AT REST: ONE BOX, ONE EDGE, ON ITS FRAME. The standard's text box (form/GrowingTextField.tsx)
+   is a frame holding a bare field and its buttons beside it. A page that gives it a look (`className={FIELD}`) dresses the
+   frame. One that brings none takes the panel's line here (the night edge, 4.75:1 on the ground and 5.38:1 on a panel, held
+   at 3:1 by textBox.test.tsx), on the frame too, so the voice button is inside the box. Drawn on the field, as it first was,
+   every dressed box was a box inside a box, and a bare one left its microphone out past the page's margin (23 Dec 2026).
+   The placeholder stays on one line and is cut where the box ends, with no dots. */
+:where(.kit-page, .kit-side, .kit-slip) [data-text-frame]:not(.border):has(> [data-text-field]) {
   border: 1px solid var(--kit-line); border-radius: 0.75rem; background-color: var(--kit-ground); color: var(--kit-ink);
-  padding-block: 0.625rem; padding-left: 0.75rem; overflow-x: hidden;
+  padding: 0.625rem 0.75rem;
 }
 :where(.kit-page, .kit-side, .kit-slip) [data-text-field]::placeholder { color: var(--kit-soft); white-space: nowrap; overflow: hidden; text-overflow: clip; }
-:where(.kit-page, .kit-side, .kit-slip) [data-text-field]:focus-visible { outline: 2px solid var(--kit-ring); outline-offset: 1px; }
 
 /* ---------- Small controls the kit draws itself ---------- */
 .kit-control {
@@ -184,6 +185,8 @@
   color: var(--kit-ink); font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer;
 }
 .kit-control:hover { background-color: var(--kit-raised); }
+/* A field drawn as a control (Find by code): its hint in the quiet ink, never the browser's half-strength one (4.03:1). */
+.kit-control::placeholder { color: var(--kit-soft); opacity: 1; }
 .kit-control:focus-visible, .kit-bar:focus-visible, .kit-room:focus-visible, .kit-more:focus-visible, .kit-press:focus-visible { outline: 2px solid var(--kit-ring); outline-offset: 2px; }
 .kit-press {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 1.25rem;
@@ -222,7 +225,7 @@
   display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; padding: 1.25rem; border-radius: 1rem;
   background-color: var(--kit-surface); color: var(--kit-ink);
   border: 2px solid color-mix(in srgb, var(--kit-gold) 60%, transparent);
-  box-shadow: 0 10px 30px -12px color-mix(in srgb, black 60%, transparent);
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--gd-shade, black) 60%, transparent);
 }
 @media (min-width: 40rem) { .kit-move { padding: 1.5rem; } }
 .kit-turn {
@@ -299,7 +302,7 @@
 .kit-rooms-folded {
   position: absolute; left: 0; top: 100%; z-index: 50; display: flex; flex-direction: column; gap: 0.25rem; min-width: 12rem; margin-top: 0.25rem;
   padding: 0.5rem; border-radius: 0.75rem; border: 1px solid var(--kit-line); background-color: var(--kit-surface);
-  box-shadow: 0 10px 30px -12px color-mix(in srgb, black 60%, transparent);
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--gd-shade, black) 60%, transparent);
 }
 .kit-rooms-folded .kit-room { justify-content: flex-start; width: 100%; }
 

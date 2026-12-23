@@ -1,6 +1,6 @@
 /*
- * ADMIN NIGHT. The panel stays light until Night look is on. Then the page
- * root carries `sheet-night` (the profile's colours) plus `admin-root`.
+ * THE OLD ROOMS IN ADMIN'S LOOK. A room's root carries `sheet-night` plus
+ * `admin-root`, and `sheet-night` is night or day with the page (adminLook.ts).
  *
  * `bg-white` inside that world is a white slab on the forest ground. The
  * profile found those slabs by reading the live page. Admin still paints
@@ -83,7 +83,10 @@
    26 Nov 2026). */
 .admin-root.sheet-night .bg-amber-light,
 .admin-root.sheet-night .bg-aqua-light,
-.admin-root.sheet-night .bg-gray-50\/50 {
+.admin-root.sheet-night .bg-gray-50\/50,
+/* And the rest of the pale washes the rooms use, most of them only after an act (a green "sent", a purple decision). */
+.admin-root.sheet-night :is(.bg-green-50, .bg-green-100, .bg-blue-50, .bg-purple-50, .bg-sage-light, .bg-white\/70),
+.admin-root.sheet-night :is(.bg-emerald-50\/50, .bg-amber-50\/50, .bg-amber-50\/40, .bg-red-50\/50) {
   background-color: var(--muted);
 }
 
@@ -101,7 +104,8 @@
 .admin-root.sheet-night .text-violet-800,
 .admin-root.sheet-night .text-stone-500,
 .admin-root.sheet-night .text-yellow-800,
-.admin-root.sheet-night .text-teal-950 {
+.admin-root.sheet-night .text-teal-950,
+.admin-root.sheet-night :is(.text-stone-600, .text-stone-700, .text-emerald-900, .text-green-700, .text-green-800, .text-blue-800, .text-sky-900, .text-purple-900) {
   color: var(--foreground);
 }
 
@@ -130,13 +134,44 @@
 .admin-root.sheet-night .border-blue-200,
 .admin-root.sheet-night .border-violet-200,
 .admin-root.sheet-night .border-sky-200,
-.admin-root.sheet-night .border-teal-deep\/20 {
+.admin-root.sheet-night .border-teal-deep\/20,
+.admin-root.sheet-night :is(.border-teal-deep\/30, .border-teal-deep\/40, .border-gray-50, .border-stone-200, .border-purple-100) {
   border-color: var(--border);
 }
 
-.admin-root.sheet-night .bg-teal-deep {
+.admin-root.sheet-night .bg-teal-deep,
+.admin-root.sheet-night .hover\:bg-teal-deep-dark:hover,
+/* The words editor's main button: a near-black slab on the night's panel. */
+.admin-root.sheet-night .bg-gray-900,
+.admin-root.sheet-night .hover\:bg-gray-800:hover {
   background-color: var(--ring);
   color: var(--background);
+}
+
+/* WHAT A CONTROL TURNS TO, under a hand or while it is shut, moves with how it rests (23 Dec 2026: the shut fields in
+   Reports stood white at night, and a row under the hand went pale pink beneath light words). adminNightCss.test.ts
+   reads the rooms' own classes, so a new one that is not moved here fails by name. */
+.admin-root.sheet-night .disabled\:bg-gray-50:disabled,
+.admin-root.sheet-night .hover\:bg-red-50:hover,
+.admin-root.sheet-night .hover\:bg-red-100:hover,
+.admin-root.sheet-night .hover\:bg-emerald-50:hover,
+.admin-root.sheet-night .hover\:bg-amber-100:hover,
+.admin-root.sheet-night .hover\:bg-amber\/25:hover,
+.admin-root.sheet-night .hover\:bg-teal-deep\/5:hover,
+.admin-root.sheet-night .hover\:bg-teal-deep\/20:hover {
+  background-color: var(--muted);
+}
+.admin-root.sheet-night .disabled\:text-gray-400:disabled,
+.admin-root.sheet-night .disabled\:text-gray-500:disabled {
+  color: var(--muted-foreground);
+}
+.admin-root.sheet-night .hover\:text-red-500:hover,
+.admin-root.sheet-night .hover\:text-red-600:hover {
+  color: var(--destructive);
+}
+.admin-root.sheet-night .hover\:border-gray-200:hover,
+.admin-root.sheet-night .hover\:border-gray-400:hover {
+  border-color: var(--ring);
 }
 
 .admin-root.sheet-night p.opacity-70,

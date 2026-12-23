@@ -25,6 +25,7 @@ vi.mock("@/lib/gameApi", () => ({
 
 import { EconomicsView } from "./EconomicsView";
 import { EconomicsView as FromTheTracker } from "@/pages/ProjectHistory";
+import { describeFailures, measureText, nightOverlay } from "@/test/tokenContrast";
 
 /** One closed settlement, so there is a row a button could sit on. */
 const payload = (hyphaSpace: unknown) => ({
@@ -100,6 +101,20 @@ describe("Copy for Hypha", () => {
     const text = String((writeText.mock.calls[0] as unknown[])[0]);
     expect(text).toContain("Wren: 7 received (2 seeds + 5 acknowledgments) from 3 member(s)");
     expect(text).toContain("Pool released: 30 SEED");
+  });
+});
+
+/** It is drawn on the old ledger page and inside the garden's money stone, where its fixed mint panel held words at 1.11 to 1 (23 Dec 2026). */
+describe("on whatever page it stands", () => {
+  it("draws in the page's own colours: every word reads at night, a sound ledger and a broken one alike", async () => {
+    for (const ok of [true, false]) {
+      answer = { ...payload("our-space"), modules: [{ id: "library", name: "Library", core: false, served: "public" }, { id: "stays", name: "Stays", core: false, served: "off", demotedBecause: ["map"] }], reconciliation: { invariants: { ok, problems: ok ? [] : ["Credits do not sum to zero"] } } };
+      const { container, unmount } = draw();
+      await waitFor(() => expect(screen.getByText("Wren")).toBeTruthy());
+      expect(describeFailures(measureText(container, "light", nightOverlay())), String(ok)).toEqual([]);
+      expect(container.innerHTML).not.toMatch(/\b(?:bg|text|border)-(?:white|stone|emerald|amber|rose|red|teal)-?/);
+      unmount();
+    }
   });
 });
 

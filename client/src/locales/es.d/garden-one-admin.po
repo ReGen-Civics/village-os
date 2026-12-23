@@ -1,9 +1,29 @@
 # needs-native-review: one admin, and its light look, 23 Dec 2026
 msgctxt "admin garden, one line, once, for a person who used the old admin dashboard"
-msgid "The old admin dashboard has gone. Every page it had is here, inside its place."
-msgstr "El antiguo panel de administración ya no existe. Todas sus páginas están aquí, cada una en su lugar."
+msgid "The old admin dashboard has gone. Every page it had is here, inside its place. For light colours, open your settings, top right."
+msgstr "El antiguo panel de administración ya no existe. Todas sus páginas están aquí, cada una en su lugar. Para ver colores claros, abre tus ajustes, arriba a la derecha."
 
 # needs-native-review: one admin, and its light look, 23 Dec 2026
 msgctxt "admin garden, puts away the line about the old admin dashboard"
 msgid "Got it"
 msgstr "Entendido"
+
+# needs-native-review: one admin, and its light look, 23 Dec 2026
+msgctxt "admin header, per-device light colours"
+msgid "Light look"
+msgstr "Aspecto claro"
+
+# needs-native-review: one admin, and its light look, 23 Dec 2026
+msgctxt "admin header, under the light look's switch"
+msgid "Admin in daylight, on this device only. Off, it is night."
+msgstr "La administración de día, solo en este dispositivo. Apagado, es de noche."
+
+# needs-native-review: one admin, and its light look, 23 Dec 2026
+msgctxt "member garden, the band's button to the light colours"
+msgid "Light look"
+msgstr "Aspecto claro"
+
+# needs-native-review: one admin, and its light look, 23 Dec 2026
+msgctxt "member garden, the band's button to the night colours"
+msgid "Night look"
+msgstr "Aspecto nocturno"

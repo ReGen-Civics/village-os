@@ -14,6 +14,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Suspense, useEffect, useState } from "react";
 import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, GroundsBack, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { setAdminLook, useAdminLook } from "@/components/admin/adminLook";
 import { VIEW_HOMES } from "@shared/gardenHomes";
 import { memberMayOpenView } from "@shared/gardenOpensTo";
 import type { AdminPlace } from "@shared/adminTabs";
@@ -119,6 +120,7 @@ export function useGateMoves(enabled: boolean, token: string): number | null {
 
 export default function MemberGarden({ personKey, villageName, places, doors, onSignIn, onAsk, view: asked = null, token = "" }: MemberGardenProps) {
   const { t } = useLingui();
+  const day = useAdminLook() === "day";
   const view = memberViewOf(asked, doors);
   const open = new Set(places);
   const ask = onAsk ?? (() => window.location.assign(ASK_TO_HOLD));
@@ -137,9 +139,14 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
           : t({ message: "Every place of the village, open where you can act.", context: "member garden, the band's line" })
       }
       exit={
-        <button type="button" onClick={onSignIn} className={GARDEN_EXIT}>
-          <Trans context="member garden, the admin sign-in from the band">Admin sign-in</Trans>
-        </button>
+        <span className="flex flex-wrap items-center gap-x-4">
+          <button type="button" onClick={() => setAdminLook(day ? "night" : "day")} className={GARDEN_EXIT}>
+            {day ? <Trans context="member garden, the band's button to the night colours">Night look</Trans> : <Trans context="member garden, the band's button to the light colours">Light look</Trans>}
+          </button>
+          <button type="button" onClick={onSignIn} className={GARDEN_EXIT}>
+            <Trans context="member garden, the admin sign-in from the band">Admin sign-in</Trans>
+          </button>
+        </span>
       }
     />
   );
