@@ -94,6 +94,7 @@ import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import AdminWait from "@/components/admin/AdminWait";
 import { FeedbackMoved } from "@/components/admin/FeedbackMoved"; // the old Feedback tab's pointer to the garden's board
 import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
 import { hasAdminAccess } from "@/lib/adminAccess";
@@ -7287,7 +7288,7 @@ export function ModuleOff({ module, heading, children }: { module: string; headi
 
 export default function Admin() {
   const [password, setPassword] = useState<string | null>(null);
-  const { user } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
+  const { user, logout } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
   // Live config, same hook the rest of the app already reads its identity
   // from. The panel header used to hardcode "Amora Admin" over
   // "game.amora.cr" — the first screen a founder on a fresh instance opens,
@@ -7535,6 +7536,11 @@ export default function Admin() {
     return <AdminGate onAuth={setPassword} />;
   }
 
+  // The village's switch is not known on this device: say so, never the old frame while waiting or when the read fails.
+  if (gardenNow.phase !== "ready") {
+    return <AdminWait key={gardenNow.phase} failed={gardenNow.phase !== "reading"} refused={gardenNow.phase === "refused"} onRetry={gardenNow.retry} onSignIn={() => { logout(); setPassword(null); }} />;
+  }
+
   // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
   // elements (gardenMount/AdminGardenShell.tsx). No page is rewritten for the garden.
   const adminFind = <AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} field={garden} />;
@@ -7660,7 +7666,7 @@ export default function Admin() {
 
   if (garden) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<AdminWait onRetry={() => window.location.reload()} />}>
         <WithLaunchLines password={password}>{(launch) => (
         <AdminGardenShell
           personKey={personKey}

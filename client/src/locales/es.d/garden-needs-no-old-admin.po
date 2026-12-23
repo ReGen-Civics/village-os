@@ -157,3 +157,43 @@ msgstr "Los dos PDF que los miembros pueden descargar"
 msgctxt "library shelf, pictures"
 msgid "Every picture the village shows, its colours, fonts and sounds, and the characters members pick from."
 msgstr "Cada imagen que muestra la aldea, sus colores, letras y sonidos, y los personajes entre los que eligen los miembros."
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "admin, the page could not be read"
+msgid "Admin didn't open"
+msgstr "La administración no se abrió"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "admin, the page could not be read: the sign-in was refused"
+msgid "Your sign-in is no longer accepted here. Nothing was changed. Sign in again to go on."
+msgstr "Su sesión ya no se acepta aquí. No cambió nada. Inicie sesión de nuevo para continuar."
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "admin, the page could not be read"
+msgid "The village's settings didn't load, so Admin does not know what to show you. Nothing was changed. Check your connection and try again."
+msgstr "Los ajustes de la aldea no se cargaron, así que la administración no sabe qué mostrarle. No cambió nada. Revise su conexión e inténtelo de nuevo."
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "admin, while the page opens"
+msgid "Opening your village's admin"
+msgstr "Abriendo la administración de su aldea"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "admin, the page is slow to open"
+msgid "This is taking longer than usual. You can wait, or try again."
+msgstr "Esto tarda más de lo habitual. Puede esperar o intentarlo de nuevo."
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "admin, the page could not be read: the way to sign in"
+msgid "Sign in again"
+msgstr "Iniciar sesión de nuevo"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "admin, the page could not be read: read it again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "admin garden, a place's page is on its way"
+msgid "Opening {viewLabel}."
+msgstr "Abriendo {viewLabel}."

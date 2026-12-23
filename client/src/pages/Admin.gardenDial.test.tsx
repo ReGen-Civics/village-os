@@ -9,8 +9,9 @@
  * only the page decides:
  *
  *   DIAL OFF   today's shell: the menu rail and the page, and no garden on
- *              screen. An answer without the dial and a read that fails are
- *              both off.
+ *              screen. An answer without the dial is off.
+ *   NOT KNOWN  neither: a device that was never told the switch says Admin is
+ *              opening, and says so with a retry when the read fails.
  *   DIAL ON    the garden. An address that names no tab opens on the grounds.
  *              An address that names a tab opens that tab's page inside its
  *              place, so every old link still lands. The way back clears the
@@ -45,8 +46,10 @@ vi.mock("@/components/admin/gardenMount/useGardenDial", async (load) => {
 import Admin from "./Admin";
 import { GARDEN_DIAL, GARDEN_DIAL_KEPT } from "@/components/admin/gardenMount/useGardenDial";
 
-type Dial = "on" | "off" | "absent" | "fails";
+type Dial = "on" | "off" | "absent" | "fails" | "refused";
 const asked: string[] = [];
+/** What /api/admin/modules answers: null fails the read. */
+let modules: Array<{ id: string; lifecycle: string }> | null = [];
 
 function serve(dial: Dial) {
   vi.stubGlobal(
@@ -56,9 +59,11 @@ function serve(dial: Dial) {
       asked.push(u);
       if (u.endsWith("/admin/variables")) {
         if (dial === "fails") throw new Error("offline");
+        if (dial === "refused") return { ok: false, status: 401, json: async () => ({}) };
         const variables = dial === "absent" ? [] : [{ key: GARDEN_DIAL, value: dial === "on" ? "true" : "false", default: "false" }];
         return { ok: true, status: 200, json: async () => ({ categories: [{ id: "platform", variables }] }) };
       }
+      if (u.endsWith("/admin/modules")) return { ok: !!modules, status: modules ? 200 : 500, json: async () => ({ modules }) };
       return { ok: true, status: 200, json: async () => ({}) };
     }),
   );
@@ -72,6 +77,7 @@ const dialAsked = () => asked.some((u) => u.endsWith("/admin/variables"));
 beforeEach(() => {
   localStorage.clear();
   asked.length = 0;
+  modules = [];
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })));
   window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
@@ -92,7 +98,7 @@ const tabDrawn = (key: string): boolean =>
   !!document.querySelector("[data-garden-pages] main");
 
 describe("Admin(): the dial is off, so the page is today's", () => {
-  for (const dial of ["off", "absent", "fails"] as const) {
+  for (const dial of ["off", "absent"] as const) {
     it(`draws the menu rail and the page, and no garden (${dial})`, async () => {
       serve(dial);
       window.history.replaceState({}, "", "/admin?tab=faqs");
@@ -117,6 +123,41 @@ describe("Admin(): the dial is off, so the page is today's", () => {
     expect(garden()).toBeNull();
     expect(document.querySelector("[data-garden-home]")).toBeNull();
     expect(document.querySelector("main")).toBeTruthy();
+  });
+});
+
+describe("Admin(): the switch is not known, so the page says so and never shows the old frame", () => {
+  const wait = () => document.querySelector("[data-garden-wait]")?.getAttribute("data-garden-wait") ?? null;
+
+  it("says Admin is opening, then says it did not open, and one press reads the switch again", async () => {
+    serve("fails");
+    window.history.replaceState({}, "", "/admin");
+    render(<Admin />);
+    await waitFor(() => expect(wait()).toBe("failed"));
+    expect(screen.getByRole("alert").textContent).toContain("Nothing was changed.");
+    expect(rail()).toBeNull();
+    expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBeNull();
+    serve("on");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(garden()).toBeTruthy());
+    expect(rail()).toBeNull();
+  });
+
+  it("a sign-in the server no longer accepts is offered the sign-in", async () => {
+    serve("refused");
+    window.history.replaceState({}, "", "/admin");
+    render(<Admin />);
+    expect(await screen.findByRole("button", { name: "Sign in again" })).toBeTruthy();
+    expect(rail()).toBeNull();
+  });
+
+  it("while the first answer is on its way it says what is opening, and draws no rail", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    window.history.replaceState({}, "", "/admin");
+    render(<Admin />);
+    await waitFor(() => expect(wait()).toBe("opening"));
+    expect(screen.getByRole("status").textContent).toContain("Opening your village's admin");
+    expect(rail()).toBeNull();
   });
 });
 
