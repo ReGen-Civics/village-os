@@ -898,6 +898,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     await cardApplyBy(day(10));
     try {
       const id = await confirmed("window-team@example.test");
+      await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id) VALUES (?, 'first_reply', '', NOW(3), ?)", [id, FOUNDER.id]);
       await shortlisted(id);
       const [iv] = await ivs(id);
       await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE id = ?", [new Date(Date.now() - 4 * 86_400_000), iv.id]);
