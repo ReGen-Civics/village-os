@@ -17,6 +17,8 @@ import { myStepsHeading, myStepWords } from "./myStepWords";
 
 /** Where each act's link lands on the application's page: the walkthrough's act tile, the scorecard, the references, the decision. */
 const hrefOf = (a: MyAct): string => `#${MY_ACT_ANCHOR[a]}`;
+/** A step is pressed with a thumb as often as with a mouse: a row 44 px tall, however short its words. */
+const STEP = "flex min-h-11 items-center py-1 font-semibold text-foreground underline underline-offset-4";
 
 export default function YourNextSteps({ steps, scoreRole, shortlist, toCircle = false, circleAsks = false }: {
   steps: readonly MyAct[];
@@ -33,18 +35,18 @@ export default function YourNextSteps({ steps, scoreRole, shortlist, toCircle = 
   return (
     <div className="mt-4 rounded-xl border-2 border-primary bg-card p-4 shadow-sm" data-walk-yours="">
       <p className={LABEL}>{myStepsHeading(n)}</p>
-      <ol className="mt-2 grid gap-2">
+      <ol className="mt-1 grid">
         {steps.map((a) => (
-          <li key={a} className="grid gap-2" data-walk-your-step={a}>
-            <a href={hrefOf(a)} className="font-semibold text-foreground underline underline-offset-4">
+          <li key={a} className="grid" data-walk-your-step={a}>
+            <a href={hrefOf(a)} className={STEP}>
               {myStepWords(a, scoreRole, toCircle)}
             </a>
-            {a === "shortlist" && shortlist ? shortlist : null}
+            {a === "shortlist" && shortlist ? <div className="pb-2">{shortlist}</div> : null}
           </li>
         ))}
         {circleAsks && (
           <li data-walk-your-step="consent">
-            <a href="#op-round" className="font-semibold text-foreground underline underline-offset-4">
+            <a href="#op-round" className={STEP}>
               {t({ message: "Say whether you consent, or object", context: "your next step on an application: the circle asked this reader" })}
             </a>
           </li>

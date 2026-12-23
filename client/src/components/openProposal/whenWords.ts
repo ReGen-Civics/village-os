@@ -20,7 +20,8 @@ export function useWhenWords() {
     moment: (iso: string): string => {
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return iso;
-      const time = new Intl.DateTimeFormat(displayLocale(), { hour: "numeric", minute: "2-digit" }).format(d);
+      // The 24-hour clock in every language: a clock that writes "4:50 p. m." ends a sentence with two full stops.
+      const time = new Intl.DateTimeFormat(displayLocale(), { hour: "numeric", minute: "2-digit", hourCycle: "h23" }).format(d);
       if (d.toDateString() === new Date().toDateString()) {
         return t({ message: `today at ${time}`, context: "a moment inside a sentence: something that happened today" });
       }
