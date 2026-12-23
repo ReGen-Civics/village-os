@@ -389,7 +389,7 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
         expect(later.body).toMatchObject({ sent: true, replyMoons: null, afterFounding: true });
         expect(state.sent[before].text).toContain(LANGUAGES.en.replyPromise(null));
         const confirmed = await call("POST", "/api/open-proposals/confirm", { token: tokenOf(state.sent[before]) });
-        expect(confirmed.body).toMatchObject({ confirmed: true, replyMoons: null, afterFounding: true, steps: applicantSteps("en", null, { reachedAlready: true }) });
+        expect(confirmed.body).toMatchObject({ confirmed: true, replyMoons: null, afterFounding: true, steps: applicantSteps("en", null) });
         expect(confirmed.body.steps.find((s: any) => s.key === "review").when).toMatch(/Once our founding team is in place/);
         const status = state.sent.find((m) => m.idempotencyKey.endsWith(":status") && m.to.email === "later@example.test");
         expect(status?.text).toContain(LANGUAGES.en.replyPromise(null));
@@ -442,7 +442,7 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       const ok = await call("POST", "/api/open-proposals/confirm", { token });
       // The applicant also gets the link to their own status page (role journey L5); only its hash is kept.
       // The firefly path's confirmed page: it speaks the language proposed in, and dates the first reply.
-      expect(ok.body).toEqual({ confirmed: true, message: OPEN_WORDS.confirmed, statusPath: expect.stringContaining(`/application-status/${id}?token=`), locale: "en", replyMoons: expect.any(Number), afterFounding: false, steps: applicantSteps("en", ok.body.replyMoons, { reachedAlready: true }) });
+      expect(ok.body).toEqual({ confirmed: true, message: OPEN_WORDS.confirmed, statusPath: expect.stringContaining(`/application-status/${id}?token=`), locale: "en", replyMoons: expect.any(Number), afterFounding: false, steps: applicantSteps("en", ok.body.replyMoons) });
       // The confirmed page draws the one step list the status page uses (shared/applicantWords.ts), in order.
       expect(ok.body.steps.map((s: { key: string }) => s.key)).toEqual(["received", "review", "invitation", "conversations", "decision", "first_cycle"]);
       expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
