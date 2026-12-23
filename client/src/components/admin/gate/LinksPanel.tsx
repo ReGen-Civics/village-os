@@ -12,6 +12,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { OPEN_WORDS } from "@shared/openProposals";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import MicInput from "@/components/form/MicInput";
+import { startSecretCopy } from "@/lib/secretCopy";
 import type { DeskLinks } from "./deskTools";
 
 export default function LinksPanel({ links, token, onChanged }: { links: DeskLinks; token: string; onChanged: () => void }) {
@@ -83,11 +84,13 @@ export default function LinksPanel({ links, token, onChanged }: { links: DeskLin
             onSubmit={(e) => {
               e.preventDefault();
               if (!label.trim()) return;
+              const clip = startSecretCopy();
               void call("/admin/open-proposals/links", "POST", { label }).then((d) => {
                 if (d && typeof d.url === "string") {
                   setMade({ label: typeof d.label === "string" ? d.label : label, url: d.url });
                   setLabel("");
-                }
+                  void clip.give(d.url, { kind: "link" });
+                } else clip.drop();
               });
             }}
           >

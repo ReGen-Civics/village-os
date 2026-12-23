@@ -12,6 +12,7 @@
  * village has a Brevo list set up, it also says who has reached it and sends those waiting. Read through the one capability gate on `intake.moderate`
  * (server/routes/entrance.ts). Nothing here sends anybody an email.
  */
+import { startSecretCopy } from "@/lib/secretCopy";
 import { useCallback, useEffect, useState } from "react";
 import { DoorOpen } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
@@ -132,6 +133,7 @@ export default function PortalVisitorsTab({ password }: { password: string }) {
 
   const inviteToJoin = async (e: PortalEntry) => {
     if (admitting) return;
+    const clip = startSecretCopy();
     setAdmitting(e.id);
     setMemberNote("");
     try {
@@ -142,11 +144,13 @@ export default function PortalVisitorsTab({ password }: { password: string }) {
         return;
       }
       setInviteLinks((m) => ({ ...m, [e.id]: `${window.location.origin}${body.path}` }));
+      void clip.give(`${window.location.origin}${body.path}`, { kind: "field" });
       setMemberNote(t({ message: `An invitation for ${e.name} is ready. Copy the link and send it to them yourself: nothing has been emailed.`, context: "admin portal visitors: invite to join done" }));
       void load();
     } catch {
       setMemberNote(t({ message: "That did not go through. Check your connection.", context: "admin portal visitors" }));
     } finally {
+      clip.drop(); // does nothing once `give` has run
       setAdmitting("");
     }
   };

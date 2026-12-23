@@ -27,6 +27,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Link2 } from "lucide-react";
 
 import { gameFetch } from "@/lib/gameApi";
+import { copyText, startSecretCopy, useShownSecret } from "@/lib/secretCopy";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 // A value import of the runtime: the build compiles the English of a file that imports it.
@@ -71,6 +72,7 @@ export default function InvitePanel() {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
+  const linkBox = useShownSecret<HTMLDivElement>(link);
 
   const load = useCallback(async (): Promise<InviteList | null> => {
     const res = await gameFetch("/api/me/invites");
@@ -116,21 +118,25 @@ export default function InvitePanel() {
     }
   };
 
-  const make = () =>
-    act("/api/invites", (body) => {
+  const make = async () => {
+    const clip = startSecretCopy();
+    let made = false;
+    await act("/api/invites", (body) => {
+      made = true;
+      const url = `${window.location.origin}${String(body?.path ?? "")}`;
       setCopied(false);
-      setLink(`${window.location.origin}${String(body?.path ?? "")}`);
+      setLink(url);
+      void clip.give(url, { kind: "link" }).then(setCopied);
     });
+    if (!made) clip.drop();
+  };
 
   const withdraw = (id: string) => act(`/api/invites/${encodeURIComponent(id)}/revoke`, () => undefined);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      setSaid(t({ message: "Copying did not work here. Select the link and copy it by hand.", context: "invitations panel, the clipboard was refused" }));
-    }
+    if (await copyText(link)) return setCopied(true);
+    setCopied(false);
+    setSaid(t({ message: "Copying did not work here. Select the link and copy it by hand.", context: "invitations panel, the clipboard was refused" }));
   };
 
   const days = list.days ?? 14;
@@ -168,7 +174,7 @@ export default function InvitePanel() {
           )}
 
           {link && (
-            <div className="mt-4 space-y-2">
+            <div ref={linkBox} tabIndex={-1} className="mt-4 space-y-2 scroll-mt-24 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <label htmlFor="invite-link" className="block text-sm font-medium text-card-foreground">
                 <Trans context="InvitePanel, label">Your invitation link
               </Trans></label>
