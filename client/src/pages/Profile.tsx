@@ -785,9 +785,22 @@ export default function Profile() {
                   <Suspense fallback={null}><OnboardingPath onDay={setPathDay} /></Suspense>
                 </div>
                 <div className="grid items-start gap-6 sm:gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" data-road="">
-                  {config && prog ? (
-                    <MaturityLadder title={config.ladder?.title} stages={config.stages} stageIndex={prog.stageIndex} />
-                  ) : null}
+                  {/* WHERE YOU STAND AND WHAT YOU HOLD, together: the stage, then a walked path's particulars. A path not
+                      walked yet is offered once, in the list beside them. */}
+                  <div className="flex min-w-0 flex-col gap-6 empty:hidden sm:gap-8">
+                    {config && prog ? (
+                      <MaturityLadder title={config.ladder?.title} stages={config.stages} stageIndex={prog.stageIndex} />
+                    ) : null}
+                    {SHEET_SECTIONS.filter((sec) => sec.band === "path" && sec.path && user.paths.includes(sec.path)).map((sec) => (
+                      <PathFacts
+                        key={sec.id}
+                        pathId={sec.path ?? ""}
+                        title={offeredPaths.find((p) => p.id === sec.path)?.label ?? sec.path ?? ""}
+                        particulars={particulars}
+                        unavailable={laddersFailed}
+                      />
+                    ))}
+                  </div>
                   {/* The anchor the surfaced banner points at. Each path you do not walk yet is offered here, once. */}
                   <div id="sheet-paths" className="min-w-0 scroll-mt-40">
                     <PathsPanel
@@ -801,16 +814,6 @@ export default function Profile() {
                     />
                   </div>
                 </div>
-                {/* A WALKED PATH'S PARTICULARS: what you hold on it. A path not walked yet is offered once, above. */}
-                {SHEET_SECTIONS.filter((sec) => sec.band === "path" && sec.path && user.paths.includes(sec.path)).map((sec) => (
-                  <PathFacts
-                    key={sec.id}
-                    pathId={sec.path ?? ""}
-                    title={offeredPaths.find((p) => p.id === sec.path)?.label ?? sec.path ?? ""}
-                    particulars={particulars}
-                    unavailable={laddersFailed}
-                  />
-                ))}
                 {/* YOUR OWN WORDS: what you wrote when you joined, what you have read, your journal, your lines and
                     your contributions. One fold, so the road stays a road; a link into any of them opens it. */}
                 <details id="your-words" className="group scroll-mt-28 rounded-2xl border border-border bg-card shadow-sm" open={wordsOpen} onToggle={(e) => setWordsOpen((e.currentTarget as HTMLDetailsElement).open)}>

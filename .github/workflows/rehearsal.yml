@@ -50,9 +50,10 @@ jobs:
           set +e
           mkdir -p control
           say() { echo "$1: $2" >> control/codes.txt; }
-          ( pnpm check > control/types.txt 2>&1; say "types" $? ) &
-          ( npx tsc -p tsconfig.tests.json --noEmit > control/types-tests.txt 2>&1; say "types of the tests" $? ) &
-          wait
+          git fetch -q --depth=1 origin main:refs/remotes/origin/main
+          # In turn, as ci.yml runs them: side by side they ran out of memory.
+          pnpm check > control/types.txt 2>&1; say "types" $?
+          npx tsc -p tsconfig.tests.json --noEmit > control/types-tests.txt 2>&1; say "types of the tests" $?
           npx vitest run $(cat .proof-tests) --reporter=default --reporter=json --outputFile.json=control/tests.json > control/tests.txt 2>&1; say "tests" $?
           for g in check-voice check-i18n-ratchet check-i18n-catalogs check-brand-refs check-file-lines check-design-rule check-hook-order check-text-boxes check-theme-literals check-tailwind-gray check-tailwind-palette check-mirror-annotations check-server-index-size check-route-limits check-save-honesty check-public-tree check-hyphen-dash check-auth-fetch check-server-dates check-village-facts check-doc-links check-generated-docs-untouched check-test-pool-timezone check-identity-keys check-boot-imports; do
             node scripts/$g.mjs > control/$g.txt 2>&1; say "$g" $?
@@ -114,7 +115,7 @@ jobs:
           npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.10.2
           npx playwright install --with-deps chromium
       - name: Rehearse
-        run: node --import tsx scripts/rehearsal/run.mjs --only professional,steward,holder,pictures
+        run: node --import tsx scripts/rehearsal/run.mjs --only neighbour,professional,steward,holder,pictures
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

@@ -71,7 +71,10 @@ describe("how much you give, across your roles", () => {
       expect(slider().value).toBe("100");
       expect(screen.getByText("100%")).toBeTruthy();
       expect(screen.getByText("From your agreement")).toBeTruthy();
-      expect(document.getElementById(slider().getAttribute("aria-describedby")!)?.textContent).toBe("From your agreement");
+      const from = document.getElementById(slider().getAttribute("aria-describedby")!)!;
+      expect(from.textContent).toBe("From your agreement");
+      // It stands right under the percent it is about, before the time that percent covers.
+      expect(from.compareDocumentPosition(screen.getByLabelText("The time this covers")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       fireEvent.change(slider(), { target: { value: "80" } });
       expect(screen.queryByText("From your agreement")).toBeNull();
       expect(screen.getByText("80%")).toBeTruthy();
