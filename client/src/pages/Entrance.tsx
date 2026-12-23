@@ -39,15 +39,15 @@ import EntranceBackdrop, { GLASS, GLASS_PANEL, HERO, ON_VIDEO, VIDEO_WORLD, useR
 import type { EntranceBackdrop as EntranceBackdropValue } from "@shared/entrance";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, STATEMENT, WORLD } from "@/components/journey/look";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
-import { INTERESTS, OPENED_ROLE_META, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
+import { crowdpoolIsOn, INTERESTS, OPENED_ROLE_META, portalDestination, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
 import { firstDrawDone } from "@/lib/afterFirstView";
 import { useModule } from "@/modules/ModuleProvider";
 
-/*
- * The code step draws the same film behind it, and takes it from here (EntranceCode.tsx): with one importer the build
- * keeps it in the entrance's own file, where a file of its own cost every first visitor one more request.
+/**
+ * The film behind the entrance, for the code step (EntranceCode.tsx), handed over as a value of this file's own: the
+ * build then keeps the film in this file, where a file for it alone was one more request for every first visitor.
  */
-export { default as EntranceBackdrop, GLASS, VIDEO_WORLD } from "@/components/EntranceBackdrop";
+export const FILM = { Backdrop: EntranceBackdrop, GLASS, VIDEO_WORLD };
 
 declare global {
   interface Window {
@@ -67,6 +67,20 @@ export function openedRole(doc: Document = document, at: string = window.locatio
   const tag = doc.querySelector<HTMLMetaElement>(`meta[name="${OPENED_ROLE_META}"]`);
   return tag?.dataset.at === at ? tag.content.trim() : "";
 }
+
+/**
+ * "COME IN" IS ALWAYS ON A PHONE'S FIRST SCREEN (23 Dec 2026). Over the village's film the welcome can be taller than a
+ * phone's screen between its bars: Spanish, a long village name, the line about the public site, the role whose link was
+ * opened. So on a short phone the door keeps the foot of the screen, just above the tab bar, on a band of the shade's
+ * own colour, and the words pass under it; the ring, which is only a drawing, makes room. A taller screen is as it was.
+ *
+ * Here and not in index.css: that sheet is every page's first download, and only the entrance needs this.
+ */
+const SHORT_PHONE = `@media (max-width: 767px) and (max-height: 740px) {
+  .entrance-hero { padding-bottom: var(--tabbar-h) }
+  .entrance-ring { display: none }
+  .entrance-come-in { position: sticky; bottom: var(--tabbar-h); margin: 0 -1rem; padding: 1.5rem 1rem 1rem; background: linear-gradient(to top, #0a1614 70%, #0a161400) }
+}`; // theme-ok: the shade over the village's own film, as HERO's
 
 type MicField = typeof import("@/components/form/MicInput").default;
 
@@ -232,7 +246,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   const [interest, setInterest] = useState<Interest | null>(null);
   // With crowdpooling on, a living-here reason leads to it once inside (MEMBER-9, Q25). `/api/modules` is open
   // before the Portal, so this knows; off, or unknown, every destination is what it was.
-  const crowdpool = useModule("crowdpool");
+  const crowdpoolOn = crowdpoolIsOn(useModule("crowdpool"));
   const [website, setWebsite] = useState("");
   const [token, setToken] = useState("");
   const [sending, setSending] = useState(false);
@@ -292,11 +306,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
       }
       // The entry is kept and the cookie set; the keep-in-touch question is the next step.
       setSentTo(body?.code?.sentTo ?? null);
-      const asked = safeNext(body?.next) ?? safeNext(next) ?? "/";
-      // The doors into crowdpooling are asked for now that somebody has come in, so the first view carries none of it.
-      // When they cannot be fetched, the page they asked for stands.
-      const doors = await import("@/components/crowdpool/doors").catch(() => null);
-      setGoTo(doors ? doors.portalDestination(asked, interest, doors.crowdpoolIsOn(crowdpool)) : asked);
+      setGoTo(portalDestination(safeNext(body?.next) ?? safeNext(next) ?? "/", interest, crowdpoolOn));
     } catch {
       setError({ field: null, message: t({ message: "That did not go through. Check your connection and try again.", context: "portal entrance: the network failed" }) });
     } finally {
@@ -364,6 +374,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   return (
     <Layout headerScrollsOnPhone atTheDoor>
       <div className={backdrop ? `${WORLD} ${VIDEO_WORLD}` : WORLD}>
+        {backdrop && <style>{SHORT_PHONE}</style>}
         {backdrop && <EntranceBackdrop backdrop={backdrop} />}
         {backdrop && (
           <div className={HERO} data-entrance-hero="">

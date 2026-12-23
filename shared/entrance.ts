@@ -489,6 +489,27 @@ export const SIGN_IN_STORE_KEY = "village-auth-token";
  */
 export const OPENED_ROLE_META = "village-role";
 
+// ── The doors into crowdpooling (client/src/components/crowdpool/doors.ts says why) ────────────────
+
+export const CROWDPOOL_HOME = "/crowdpool";
+
+/** The Portal reasons that mean "I want to live here", which crowdpooling by lots answers. */
+export const CROWDPOOL_REASONS: readonly Interest[] = ["seeder", "home"];
+
+/** On means present and not off. A catalog that failed to load is not a yes here: the doors stay as they were. */
+export function crowdpoolIsOn(m: { lifecycle: string } | undefined): boolean {
+  return !!m && m.lifecycle !== "off";
+}
+
+/**
+ * Where the Portal sends someone once they are in. A visitor who asked for a page keeps it (`/roles` lands on
+ * `/roles`); one who came in at the front door and gave a living-here reason goes to crowdpooling, while it is on.
+ */
+export function portalDestination(dest: string, interest: Interest | null, on: boolean): string {
+  if (!on || interest === null || !CROWDPOOL_REASONS.includes(interest)) return dest;
+  return dest === "/" ? CROWDPOOL_HOME : dest;
+}
+
 /** The backdrop from the three dials, or null when there is no video to play. */
 export function backdropOf(video: unknown, mobile: unknown, poster: unknown): EntranceBackdrop | null {
   const v = safeMediaUrl(video);
