@@ -30,8 +30,7 @@
  *
  * ONE PLACE EACH, easy to swap: her "nothing needs you" is `nothingNeeds`
  * below (the band's own all-clear is the garden's, ../garden/speaking.tsx).
- * WHAT SHE READS AND MAY PREPARE is `WhatICanSee` (../helperPieces.tsx), folded
- * under her first words: the helper panel and the dock say it once, together.
+ * WHAT SHE READS AND MAY PREPARE is ./WhatICanSee.tsx, folded under her first words.
  *
  * The off states (no key yet, switched off) are the helper panel's own steps
  * (../helperPieces.tsx) and are not rewritten here: they are setup steps for

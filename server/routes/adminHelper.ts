@@ -27,7 +27,7 @@
  * never ranks, scores or recommends a candidate. `DENIED_READS` refuses reads
  * by name in the tool layer, whatever the model asks for, and the system
  * prompt says it cannot help with selection. What the person is told of all
- * this is `WhatICanSee` (client/src/components/admin/helperPieces.tsx): a
+ * this is `WhatICanSee` (client/src/components/admin/dock/): a
  * reader or an act added here needs its words there, and a test says so.
  *
  * ── THE SWITCH AND WHO ANSWERS ─────────────────────────────────────────────

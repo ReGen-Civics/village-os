@@ -80,7 +80,7 @@ import { GARDEN } from "../garden/Garden";
 import { dayPartOf, useGuideSpeaking } from "../garden/speaking";
 import type { NavGroup } from "../adminNavGroups";
 import { askGuide, askHelper, fetchHelperStatus, fileForReview, tabsFromGroups, type GuideConsulted, type HelperLine } from "../adminHelperApi";
-import { ConnectSteps, OpenLabel, proposalMarkOf, readPicked, rememberPicked, secondaryBtn, SwitchedOff, WhatICanSee, type ProposalState } from "../helperPieces";
+import { ConnectSteps, OpenLabel, proposalMarkOf, readPicked, rememberPicked, secondaryBtn, SwitchedOff, type ProposalState } from "../helperPieces";
 import { ActCards } from "./ActCards";
 import { AdviceCard, ConsultedLine, FilingCard, GuideChoice, GuideFace, PreparedCard, PressCard, type FilingState } from "./DockCards";
 import { dockDraftKey, dockSaidKey, personTag, readDockShape, rememberDockShape, type DockShape } from "./dockState";
@@ -89,6 +89,7 @@ import "./dock.css";
 import { DOCKED_SUGGESTIONS, MAX_SUGGESTIONS, useDockSuggestions, type SuggestionPlace } from "./dockSuggestions";
 import { replyAsWords, ReplyText, useLinkNamer } from "./replyLinks";
 import { takeGuideAsk, useGuideAsked } from "./guideSeat";
+import { WhatICanSee } from "./WhatICanSee";
 
 /** The dock's conversations: the helper inside Admin, the launch guide, the organizing guide. */
 export type DockMode = "helper" | "launch" | "organize";
