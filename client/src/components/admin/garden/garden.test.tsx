@@ -1730,18 +1730,19 @@ describe("a place closed to you", () => {
     const ask = screen.getByRole("button", { name: "Ask to hold this" });
     fireEvent.click(ask);
     expect(onAsk).toHaveBeenCalledTimes(1);
-    expect(heldLine(closedPlace())?.hidden).toBe(true);
+    expect(closedPlace().getAttribute("data-open")).toBe("false");
     // Focus moving from the place onto its own button keeps the line showing.
     fireEvent.focus(closedPlace());
     fireEvent.blur(closedPlace(), { relatedTarget: ask });
-    expect(heldLine(closedPlace())?.hidden).toBe(false);
+    expect(closedPlace().getAttribute("data-open")).toBe("true");
   });
 
   it("never carries the Ask button on an open place", () => {
     show(<Place place="store" href="/admin/cash" onAsk={() => {}} holders={byName} />);
-    expect(screen.getByRole("link", { name: "The Store" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: "The Store" });
     expect(screen.queryByRole("button", { name: "Ask to hold this" })).toBeNull();
-    expect(document.querySelector(".gd-held")).toBeNull();
+    // Who holds it is said on an open place as well: part of the link, so a press on it opens the place.
+    expect(heldLine(link)?.textContent).toBe("Held by Treasurer (Rick).");
   });
 
   it("leaves an open place exactly as it was", () => {

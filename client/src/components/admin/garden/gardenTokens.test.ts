@@ -366,6 +366,9 @@ describe("what the garden's stylesheet promises a host page", () => {
     it("says it with an edge and a mark as well as a colour: a dashed edge on the place and on its plaque", () => {
       expect(rule(".gd-closed")["border-style"]).toBe("dashed");
       expect(rule(".gd-closed .gd-plaque")["border-style"]).toBe("dashed");
+      // A long line of who holds it never pushes a closed building's words under its painting (seen at 390, 23 Dec 2026):
+      // the words' basis is the row without the painting's own width and the gap, as those two are written.
+      expect([rule(".gd-place .gd-sprite").width, rule(".gd-place").gap, rule(".gd-closed .gd-plaque")["flex-basis"]]).toEqual(["3.5rem", "0.75rem", "calc(100% - 4.25rem)"]);
       expect(rule(".gd-latch").color).toBe("var(--garden-closed-ink)");
     });
 
@@ -387,9 +390,16 @@ describe("what the garden's stylesheet promises a host page", () => {
       expect(rule(".gd-ask:focus-visible")["outline-offset"]).toBe("1px");
     });
 
-    it("hides the holders line by the hidden attribute, whatever its own display is", () => {
+    it("shows who holds a place in every row, and on the map only while the place is pointed at, focused or tapped", () => {
+      // Where the places are rows (a phone) the line is simply there: nothing outside a map's own block hides it.
       expect(rule(".gd-held").display).toBe("block");
-      expect(rule(".gd-held[hidden]").display).toBe("none");
+      const rows = flat.replace(/@(?:container|media)[^{]*\{[\s\S]*?\n\}\n/g, "");
+      expect(rows).toMatch(/\n\.gd-held \{/);
+      for (const [, body] of rows.matchAll(/\.gd-held[^{,]*\{([^}]*)\}/g)) expect(body).not.toMatch(/visibility: hidden|display: none/);
+      // On the full map it is a plate over the painting, out of sight at rest, and never in the way of a press.
+      const plate = rule('.gd-place[data-lens="grounds"] .gd-held');
+      expect([plate.visibility, plate["pointer-events"]]).toEqual(["hidden", "none"]);
+      expect(flat).toMatch(/:is\(:hover, :focus-visible\) \.gd-held,[^{]*\[data-open="true"\] \.gd-held,[^{]*\{\s*visibility: visible;/);
     });
 
     it("stays still: no motion in its rules, and a closed place never lifts under the hand", () => {

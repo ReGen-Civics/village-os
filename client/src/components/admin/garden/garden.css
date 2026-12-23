@@ -143,8 +143,11 @@
   border-style: dashed;
   cursor: default;
 }
+/* In a row the words always stand beside the painting (3.5rem, and the gap), however long the line of who holds it: only
+   the button takes a line of its own. Both maps size the plaque themselves. */
 .gd-closed .gd-plaque {
   border-style: dashed;
+  flex-basis: calc(100% - 4.25rem);
 }
 .gd-latch {
   flex: none;
