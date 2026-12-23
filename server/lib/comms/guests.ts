@@ -304,7 +304,14 @@ export async function personKeyForContact(deps: GuestDeps, contact: ContactRow):
 // ── The confirmation, from the email ────────────────────────────────────────
 
 const GONE: ActResult = { ok: false, status: 404, ...refusalWords("comms.linkIsntOursAnyMore", "This link isn't ours any more. Ask again on the calendar.") };
-/** The expired-link sentence, in the page's language (English by default, the way it always read). */
+/**
+ * The expired-link sentence as a refusal's English. It is a literal here on purpose: the refusal carries a `code` the client draws from its own
+ * table, and the gate that holds the two sides together (client/src/lib/serverWords/serverWords.test.ts) reads the English from the call or a
+ * named constant, never from a function. `pageWords("en").linkExpired` is the same sentence, and pageWords.test.ts holds the two together.
+ */
+// email-words-ok: the English of a coded refusal the client draws in the reader's language; pageWords.ts holds the Spanish
+const EXPIRED = "This link has expired. Ask again on the calendar and we'll send a new one.";
+/** The same sentence in the page's language. */
 const expiredWords = (lang?: MailLanguage): string => pageWords(lang).linkExpired;
 
 interface Found {
@@ -398,7 +405,7 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
       }
       if (body.choice !== "confirm") return { ok: false, status: 400, ...refusalWords("comms.pressConfirmMyPlace", "Press Confirm my place.") };
 
-      if (!found.request.live) return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", expiredWords()), error: expiredWords(lang) };
+      if (!found.request.live) return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", EXPIRED), error: expiredWords(lang) };
       const door = await guestDoorFacts(deps, eventId, occ);
       if (door.refusal) return { ok: false, status: door.refusal === "not_found" ? 404 : 409, error: w.guestRefusal[door.refusal] };
       if (who.member && !(await deps.memberMayRsvp(who.key))) {
@@ -408,7 +415,7 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
       // a second too late changes nothing.
       if (found.request.status === "pending" && !(await confirmGuestRequest(pool, found.request.id))) {
         const again = await guestRequestByTokenHash(pool, hashToken(String(payload.k)));
-        if (!again || again.status === "pending") return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", expiredWords()), error: expiredWords(lang) };
+        if (!again || again.status === "pending") return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", EXPIRED), error: expiredWords(lang) };
       }
       const seat = await takeSeatOrQueue(pool, eventId, who.key, occ, lang);
       if (seat.kind === "refused") return { ok: false, status: seat.status, error: seat.error };

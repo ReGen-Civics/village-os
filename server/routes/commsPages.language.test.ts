@@ -240,7 +240,8 @@ describe.skipIf(!configured)("the one-click pages answer in the reader's languag
   it("gives a seat back in the member's own language, and says so on the second press", async () => {
     const g = await createGathering(
       pool,
-      { title: "Cena comunitaria", startsAt: inDays(3), endsAt: inDays(3), status: "scheduled", locationText: "La casa común" } as any,
+      // A FIXED hour, never the clock's: 19:00 UTC is one o'clock in the village's zone (America/Costa_Rica), where Spanish says "a la 1:00", not "a las".
+      { title: "Cena comunitaria", startsAt: "2099-01-15T19:00:00.000Z", endsAt: "2099-01-15T20:00:00.000Z", status: "scheduled", locationText: "La casa común" } as any,
       "pl-host",
     );
     for (const id of ["pl-es", "pl-en"]) expect((await rsvp(pool, g.id, id, "going")).ok).toBe(true);
@@ -249,11 +250,11 @@ describe.skipIf(!configured)("the one-click pages answer in the reader's languag
     const page = (await call("GET", `/api/comms/action${t(esLink)}`)).body.description;
     expect(page.title).toBe("¿No puede asistir a Cena comunitaria?");
     expect(page.paragraphs[1]).toBe("Devuelva su lugar y pasa a la siguiente persona en espera.");
-    expect(page.paragraphs[0]).toMatch(/^[A-ZÁÉÍÓÚ][a-záéíóú]+, \d+ de [a-z]+ a las .+m\.$/);
+    expect(page.paragraphs[0]).toMatch(/^[A-ZÁÉÍÓÚ][a-záéíóú]+, 15 de enero a la 1:00 p\. m\.$/);
     expect(page.choices[0].label).toBe("Devolver mi lugar");
     const back = await call("POST", `/api/comms/action${t(esLink)}`, { body: { choice: "cant" } });
     expect(back.body.outcome.title).toBe("Lugar devuelto");
-    expect(back.body.outcome.paragraphs[0]).toMatch(/^Su lugar en Cena comunitaria \(el .+\) pasa a la siguiente persona en espera\.$/);
+    expect(back.body.outcome.paragraphs[0]).toMatch(/^Su lugar en Cena comunitaria \(el [a-záéíóú]+, 15 de enero a la 1:00 p\. m\.\) pasa a la siguiente persona en espera\.$/);
     const again = (await call("GET", `/api/comms/action${t(esLink)}`)).body.description;
     expect(again.title).toBe("Sin lugar reservado");
     expect(again.paragraphs[1]).toBe("Si al final quiere asistir, diga que sí en el calendario.");

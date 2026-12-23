@@ -202,6 +202,35 @@ describe("a Spanish time inside a sentence (read aloud, with the real shape of t
   });
 });
 
+describe("the hour in a Spanish time: 'a la' for one o'clock, 'a las' for every other, and noon and midnight", () => {
+  const CR = "America/Costa_Rica";
+  const at = (iso: string) => whenIn("es", new Date(iso), CR, null);
+  it("says a la 1:00 and a las 8:00, 12:00", () => {
+    expect(at("2099-01-15T19:00:00Z")).toMatch(/^[a-záéíóú]+, 15 de enero a la 1:00 p\. m\.$/);
+    expect(at("2099-01-16T02:00:00Z")).toMatch(/^[a-záéíóú]+, 15 de enero a las 8:00 p\. m\.$/);
+    expect(at("2099-01-15T18:00:00Z")).toMatch(/^[a-záéíóú]+, 15 de enero a las 12:00 p\. m\.$/);
+    expect(at("2099-01-15T06:00:00Z")).toMatch(/^[a-záéíóú]+, 15 de enero a las 12:00 a\. m\.$/);
+    expect(at("2099-01-15T07:00:00Z")).toMatch(/^[a-záéíóú]+, 15 de enero a la 1:00 a\. m\.$/);
+  });
+  it("reads right in every sentence that holds a time, at each of those hours, with no double full stop", () => {
+    for (const iso of ["2099-01-15T19:00:00Z", "2099-01-16T02:00:00Z", "2099-01-15T18:00:00Z", "2099-01-15T06:00:00Z"]) {
+      const when = at(iso);
+      for (const sentence of [es.seatBackNote("Cena", when), es.noSeatNote("Cena", when), es.about("Cena", when), es.seeYou("Cena", when), es.endedNote(when), es.cancelledNote(when), es.titleWhen("Cena", when), es.whenSentence(when)]) {
+        expect(sentence, when).toContain(when.charAt(0) === when.charAt(0).toUpperCase() ? when : when.slice(1));
+        expect(sentence).not.toMatch(/\.\./);
+      }
+    }
+    expect(es.endedNote(at("2099-01-15T19:00:00Z"))).toBe("Fue el " + at("2099-01-15T19:00:00Z"));
+  });
+});
+
+describe("the expired-link refusal's English is the table's", () => {
+  it("is the same sentence as guests.ts writes at the call", () => {
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, "guests.ts"), "utf8");
+    expect(src).toContain(`const EXPIRED = "${en.linkExpired}";`);
+  });
+});
+
 describe("a deliberate pin update (23 Dec 2026): the unsubscribe-everything sentence", () => {
   // OLD, from main: "Done. You will not get any email except the kind you ask for from <village>."  NEW below, in both languages. Only this sentence moved.
   it("says what the village WILL do, in both languages, and starts a sentence with a capital", () => {
