@@ -52,6 +52,7 @@ async function send() {
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -131,5 +132,77 @@ describe("each answer's limit (the ops request of 19 Nov 2026)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Send your Quest proposal/ }));
     expect(await screen.findByText("One answer is longer than its box holds. Trim the answer marked under its box, then send.")).toBeTruthy();
     expect(fetchMock.mock.calls.some(([url]) => url === "/api/forms/submit")).toBe(false);
+  });
+});
+
+describe("their words and their file", () => {
+  const DRAFT = "propose-quest-draft";
+  const what = () => screen.getByLabelText(/What do you want to do/) as HTMLTextAreaElement;
+
+  it("keeps what they typed when they leave and come back", () => {
+    serve({ success: true });
+    const page = render(<ProposeQuest />);
+    fireEvent.change(what(), { target: { value: "A seed library in the old bookcase." } });
+    page.unmount();
+    render(<ProposeQuest />);
+    expect(what().value).toBe("A seed library in the old bookcase.");
+  });
+
+  it("forgets the draft once the idea is in the queue, and keeps it while the idea is held", async () => {
+    serve({ success: true, idea: { queued: false, held: "contained_an_email" } });
+    await send();
+    await screen.findByText(/held back from review/);
+    expect(window.localStorage.getItem(DRAFT)).toContain("seed library");
+    fireEvent.click(screen.getByRole("button", { name: /Change it and send again/ }));
+    serve({ success: true, idea: { queued: true } });
+    fireEvent.click(screen.getByRole("button", { name: /Send your Quest proposal/ }));
+    await screen.findByText(/Your Quest idea is in/);
+    expect(window.localStorage.getItem(DRAFT)).toBeNull();
+  });
+
+  it("clears only on a second press", () => {
+    serve({ success: true });
+    render(<ProposeQuest />);
+    fireEvent.change(what(), { target: { value: "A seed library." } });
+    fireEvent.click(screen.getByRole("button", { name: "Clear them" }));
+    expect(what().value).toBe("A seed library.");
+    fireEvent.click(screen.getByRole("button", { name: "Yes, clear every answer" }));
+    expect(what().value).toBe("");
+    expect(window.localStorage.getItem(DRAFT)).toBeNull();
+  });
+
+  it("sends a PDF ahead and names it on the idea", async () => {
+    const name = `proposal-${Date.now()}-ab12c.pdf`;
+    fetchMock.mockImplementation(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => (url === "/api/work-with-us/attachment" ? { filename: name, originalName: "x.pdf" } : url === "/api/assistant/status" ? { available: false } : { success: true, idea: { queued: true } }),
+    }));
+    const { container } = render(<ProposeQuest />);
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [new File(["%PDF-1.7"], "my plan.pdf", { type: "application/pdf" })] } });
+    await screen.findByText("my plan.pdf");
+    fireEvent.change(screen.getByLabelText(/Your name/), { target: { value: "Ada Wren" } });
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "ada@example.test" } });
+    fireEvent.change(what(), { target: { value: "A seed library." } });
+    fireEvent.click(screen.getByRole("button", { name: /Send your Quest proposal/ }));
+    await screen.findByText(/Your Quest idea is in/);
+    const sent = fetchMock.mock.calls.find(([url]) => url === "/api/forms/submit")!;
+    expect(JSON.parse(sent[1].body).data).toMatchObject({ attachment: name, attachmentName: "my plan.pdf" });
+  });
+
+  it("says when a file cannot go, before sending anything", async () => {
+    serve({ success: true });
+    const { container } = render(<ProposeQuest />);
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [new File(["x"], "setup.exe")] } });
+    expect((await screen.findByRole("alert")).textContent).toContain("setup.exe");
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/work-with-us/attachment")).toBe(false);
+  });
+
+  it("asks for a file again when the draft is older than the server keeps one", () => {
+    serve({ success: true });
+    window.localStorage.setItem(DRAFT, JSON.stringify({ whatYouWantToDo: "A seed library.", attachment: `proposal-${Date.now() - 3 * 86_400_000}-ab12c.pdf`, attachmentName: "my plan.pdf" }));
+    render(<ProposeQuest />);
+    expect(what().value).toBe("A seed library.");
+    expect(screen.getByText(/We no longer have my plan.pdf/)).toBeTruthy();
   });
 });

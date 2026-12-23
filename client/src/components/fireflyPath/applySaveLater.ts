@@ -10,7 +10,7 @@
  * is new, and a file removed on the page is dropped from the draft.
  */
 import { aboutYouOf, type AboutYouValue } from "@/components/openProposal/AboutYou";
-import { DRAFT_ERRORS, resumePath, type DraftError, type DraftFileRef, type DraftOpened, type DraftSaved } from "@shared/applicationDrafts";
+import { DRAFT_ERRORS, DRAFT_LIMITS, resumePath, type DraftError, type DraftFileRef, type DraftOpened, type DraftSaved } from "@shared/applicationDrafts";
 
 /** The parts door a send uses (components/openProposal/sendParts.ts PARTS_PATH), written here so this lazy file imports nothing from the page's chunk. */
 const PARTS_PATH = "/api/open-proposals/parts";
@@ -22,19 +22,44 @@ export interface ServerExtras {
   consent: boolean;
   agreed: { nda: boolean };
   early: boolean;
+  /** Their photo, already shrunk by the page, carried inside the draft (`photoOut`). */
+  photo?: File | null;
+}
+
+const PHOTO = /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/;
+
+/** The photo as text the draft can carry, or null when there is none or it would not fit beside the words. */
+async function photoOut(photo: File | null | undefined, words: number): Promise<string | null> {
+  const room = DRAFT_LIMITS.bodyBytes - words - 2_000;
+  if (!photo || !/^image\/(webp|png|jpeg)$/.test(photo.type) || Math.ceil(photo.size / 3) * 4 > room) return null;
+  const bytes = new Uint8Array(await photo.arrayBuffer());
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...Array.from(bytes.subarray(i, i + 8192)));
+  return `data:${photo.type};base64,${btoa(text)}`;
+}
+
+/** The photo read back from a draft, or null. */
+function photoIn(raw: unknown): File | null {
+  const m = typeof raw === "string" ? PHOTO.exec(raw) : null;
+  if (!m) return null;
+  try {
+    return new File([Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0))], `photo.${m[1].slice(6)}`, { type: m[1] });
+  } catch {
+    return null;
+  }
 }
 
 export function serverExtrasOf(draft: Record<string, unknown> | undefined): ServerExtras {
   const s = draft && typeof draft.server === "object" && draft.server ? (draft.server as Record<string, unknown>) : {};
   const about = aboutYouOf({ references: s.references, consent: s.consent });
-  return { references: about.references, consent: about.consent, agreed: { nda: (s.agreed as { nda?: unknown } | undefined)?.nda === true }, early: s.early === true };
+  return { references: about.references, consent: about.consent, agreed: { nda: (s.agreed as { nda?: unknown } | undefined)?.nda === true }, early: s.early === true, photo: photoIn(s.photo) };
 }
 
 
 /** The server's id for each File it keeps in the draft. */
 const KEPT = new WeakMap<File, string>();
 
-export type SaveResult = { ok: true; saved: DraftSaved } | { ok: false; error: DraftError | "network"; message?: string };
+export type SaveResult = { ok: true; saved: DraftSaved; /** They chose a photo and it did not fit in the draft. */ photoLeftOut?: boolean } | { ok: false; error: DraftError | "network"; message?: string };
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 const defaultFetch: Fetch = (url, init) => fetch(url, init);
@@ -58,6 +83,7 @@ export interface DraftToSave {
   name: string;
   locale: string;
   files: readonly File[];
+  photo?: File | null;
 }
 
 /** Save the whole application as a draft. Never throws: a dropped line is `network`. */
@@ -82,14 +108,16 @@ export async function saveDraft(d: DraftToSave, fetchImpl: Fetch = defaultFetch)
       sentNow.push([f, parts.length]);
       parts.push(data.id);
     }
-    const r = await fetchImpl(SAVE_PATH, json({ token: d.token ?? undefined, roleId: d.roleId, link: d.link || undefined, step: d.step, draft: d.draft, email: d.email, name: d.name, locale: d.locale, files: { keep, parts } }));
+    const photo = await photoOut(d.photo, new TextEncoder().encode(JSON.stringify(d.draft)).length);
+    const draft = photo ? { ...d.draft, server: { ...(d.draft.server as object | undefined), photo } } : d.draft;
+    const r = await fetchImpl(SAVE_PATH, json({ token: d.token ?? undefined, roleId: d.roleId, link: d.link || undefined, step: d.step, draft, email: d.email, name: d.name, locale: d.locale, files: { keep, parts } }));
     const data = await r.json().catch(() => ({}));
     if (!r.ok) return { ok: false, error: errorOf(r.status, data), message: typeof data?.message === "string" ? data.message : undefined };
     const saved = data as DraftSaved;
     // The new files are the last ones in the answer, in the order they were sent.
     const fresh = saved.files.slice(keep.length);
     for (const [f, i] of sentNow) if (fresh[i]) KEPT.set(f, fresh[i].id);
-    return { ok: true, saved };
+    return { ok: true, saved, ...(d.photo && !photo ? { photoLeftOut: true } : {}) };
   } catch {
     return { ok: false, error: "network" };
   }

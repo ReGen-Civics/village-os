@@ -38,7 +38,7 @@
  * outside the platform." beside every money row.
  */
 import { gardenGate } from "@/lib/gardenGate";
-import { AboutYouView } from "@/components/openProposal/AboutYou";
+import { AboutYouView } from "@/components/openProposal/AboutYouView";
 import TermsWeOffer, { HeldByThem, OpenTalksWarning, OverLimitWarning, prefillFromSearch, type ServedOverLimit } from "@/components/openProposal/TermsWeOffer";
 import { ABOUT_WORDS } from "@shared/proposalAbout";
 import WorkPayBlock from "@/components/WorkPayBlock";

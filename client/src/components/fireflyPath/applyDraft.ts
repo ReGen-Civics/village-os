@@ -7,7 +7,8 @@
  * applicant's own words. What it never keeps, by rule:
  *   - references (other people's names and contacts) and the background-check
  *     consent: third-party data stays on the screen until it is sent;
- *   - files, which a browser cannot store safely anyway;
+ *   - files and the photo themselves: the browser's own database keeps those (applyFiles.ts), and the draft keeps
+ *     only the names, so the form can say which to add again when the browser gave none back;
  *   - the agreements and the membership alignment, which are asked fresh.
  * A draft older than DRAFT_DAYS is ignored, and a sent application clears it.
  *
@@ -17,7 +18,8 @@
 import { GOAL_LIMITS } from "@shared/proposalGoals";
 import { isExperienceYears, isLocationChoice, isWouldLive } from "@shared/proposalPlace";
 import { KNOW_US_MAX, KNOW_US_TEXT_MAX } from "@shared/openProposals";
-import { PROPOSAL_LINKS_MAX } from "@shared/proposalAttachments";
+import { PROPOSAL_FILES_MAX, PROPOSAL_LINKS_MAX } from "@shared/proposalAttachments";
+import { APPLICANT_SOCIALS_MAX } from "@shared/applicantPhoto";
 import type { ProposalLink } from "@shared/proposalAttachments";
 import type { ProposalGoal } from "@shared/proposalGoals";
 import type { TermAnswers } from "@shared/termsWords";
@@ -25,13 +27,14 @@ import type { DraftMarks } from "@shared/seraDrafts";
 import { pieceSuggestionsOf, type PieceSuggestion } from "@shared/pieceSuggestions";
 import { payAskOf, type PayAsk } from "@shared/commitmentRange";
 import type { ShapeShare } from "@shared/proposalSplit";
+import { DRAFT_KEY_START, DRAFT_VERSION } from "./draftKeyStart";
 
-export const DRAFT_VERSION = 1;
+export { DRAFT_VERSION };
 export const DRAFT_DAYS = 30;
 
 /** The key a draft is kept under: the role, and the personal link when there is one. */
 export function draftKey(roleId: string, link: string): string {
-  return `apply-draft:v${DRAFT_VERSION}:${link ? `link:${link.slice(0, 100)}` : "public"}:${roleId}`;
+  return `${DRAFT_KEY_START}${link ? `link:${link.slice(0, 100)}` : "public"}:${roleId}`;
 }
 
 export interface ApplyDraft {
@@ -60,6 +63,11 @@ export interface ApplyDraft {
    * 2026). Kept under the first role's key, so a reload comes back with every role. Absent on a draft saved before.
    */
   extras?: DraftExtra[];
+  /** The role's name when it was written, so a list of unfinished proposals can name it off this page. */
+  roleName?: string;
+  /** Their social links (shared/applicantPhoto.ts), and the names of the files they attached. */
+  socials?: string[];
+  attached?: string[];
 }
 
 /** One role added to the application, as the draft keeps it. */
@@ -107,6 +115,9 @@ export function toDraft(d: Omit<ApplyDraft, "savedAt">, now: Date): ApplyDraft {
     practical: { timeZone: d.practical.timeZone, windows: [...d.practical.windows], earliestStart: d.practical.earliestStart },
     pieceSuggestions: d.pieceSuggestions.map((x) => ({ ...x })),
     ...(d.extras?.length ? { extras: d.extras.slice(0, EXTRAS_MAX).map((x) => ({ roleId: x.roleId, terms: termsToDraft(x.terms) })) } : {}),
+    ...(d.roleName ? { roleName: d.roleName } : {}),
+    ...(d.socials?.some((x) => x.trim()) ? { socials: [...d.socials] } : {}),
+    ...(d.attached?.length ? { attached: [...d.attached] } : {}),
   };
 }
 
@@ -180,6 +191,9 @@ export function fromDraft(raw: unknown, now: Date, lastStep: number): ApplyDraft
     practical: { timeZone: str(o.practical?.timeZone, 64), windows: strs(o.practical?.windows, 6, 40), earliestStart: str(o.practical?.earliestStart, 10) },
     pieceSuggestions: pieceSuggestionsOf(o.pieceSuggestions),
     ...(extras.length ? { extras } : {}),
+    ...(str(o.roleName, 200) ? { roleName: str(o.roleName, 200) } : {}),
+    ...(strs(o.socials, APPLICANT_SOCIALS_MAX, 2000).length ? { socials: strs(o.socials, APPLICANT_SOCIALS_MAX, 2000) } : {}),
+    ...(strs(o.attached, PROPOSAL_FILES_MAX).length ? { attached: strs(o.attached, PROPOSAL_FILES_MAX) } : {}),
   };
 }
 

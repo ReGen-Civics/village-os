@@ -18,6 +18,7 @@
  * Every read and write is wrapped: a private window, blocked storage or a
  * quota error leaves the form working and simply remembers nothing.
  */
+import { forgetKeptFiles } from "./useKeptFiles";
 
 /**
  * This browser's own answer to the box, kept apart from the drafts: "off" once they untick or forget, removed when
@@ -81,5 +82,6 @@ export function forgetApplyAnswers(): number {
       // Blocked storage: nothing more this device can do, and nothing was sent anywhere.
     }
   }
+  forgetKeptFiles(); // the files and photo beside them (applyFiles.ts)
   return removed;
 }

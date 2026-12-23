@@ -8,6 +8,7 @@
  * a download of all of it, and delete. And the one way further: request an invitation to full
  * membership, which a steward answers in Admin, Portal visitors.
  */
+import UnfinishedDoor from "@/components/fireflyPath/UnfinishedDoor";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { DoorOpen, Download, Trash2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
@@ -220,6 +221,8 @@ export default function VisitorProfile() {
               </form>
             )}
           </section>
+
+          <UnfinishedDoor />
 
           {/* A stable address (7 Dec 2026): every screen after Send links here, /visitor#applications. */}
           <section id="applications" className={`${CARD} flex scroll-mt-28 flex-col gap-4`} aria-labelledby={`${ids}-apps`} data-visitor-applications="">

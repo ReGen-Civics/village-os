@@ -14,6 +14,9 @@ import GuideChat from "@/components/GuideChat";
 import { useGuideName } from "@/hooks/useGuideName";
 import { sendProposal, assistantAvailable } from "@/lib/proposals";
 import type { IdeaHold, IdeaReceipt } from "@shared/questIdeas";
+import FormFileField from "@/components/form/FormFileField";
+import { NO_FILE, stillKept } from "@/lib/formFile";
+import { readStoredJson, removeStored, writeStoredJson } from "@/lib/safeStorage";
 import GrowingField from "@/components/form/GrowingField";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { APPLY_TEXT } from "@shared/applyLimits";
@@ -36,12 +39,34 @@ interface QuestProposal {
   resourcesNeeded: string;
   compensation: string;
   timelineMilestones: string;
+  /** The one file they attached (lib/formFile.ts), or empty. */
+  attachment: string;
+  attachmentName: string;
 }
 
 const EMPTY: QuestProposal = {
   title: "", name: "", email: "", whatYouWantToDo: "",
   resourcesBringing: "", resourcesNeeded: "", compensation: "", timelineMilestones: "",
+  attachment: "", attachmentName: "",
 };
+
+const QUIET = "min-h-11 underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+
+/** The words on this device, saved as they are typed and removed once the idea is in. */
+const DRAFT_KEY = "propose-quest-draft";
+
+/** The kept draft, whole strings only, with a file the server no longer keeps taken off it and named. */
+function keptDraft(): { form: QuestProposal; gone: string | null } | null {
+  const read = readStoredJson("local", DRAFT_KEY);
+  if (read.status !== "value" || !read.value || typeof read.value !== "object") return null;
+  const form = { ...EMPTY };
+  for (const k of Object.keys(EMPTY) as (keyof QuestProposal)[]) {
+    const v = (read.value as Record<string, unknown>)[k];
+    if (typeof v === "string") form[k] = v;
+  }
+  const dead = !!form.attachment && !stillKept(form.attachment, Date.now());
+  return { form: dead ? { ...form, ...NO_FILE } : form, gone: dead ? form.attachmentName || null : null };
+}
 
 /** A receipt that says the idea was held in the inbox. */
 type Held = Extract<IdeaReceipt, { queued: false }>;
@@ -114,11 +139,14 @@ export default function ProposeQuest() {
   const assistantName = guide.name;
   const [aiAvailable, setAiAvailable] = useState(false);
   const [mode, setMode] = useState<"ai" | "form">("form");
-  const [form, setForm] = useState<QuestProposal>({
-    ...EMPTY,
-    name: user?.name ?? "",
-    email: user?.email ?? "",
-  });
+  const [kept] = useState(keptDraft);
+  const [form, setForm] = useState<QuestProposal>(() => ({
+    ...(kept?.form ?? EMPTY),
+    name: kept?.form.name || user?.name || "",
+    email: kept?.form.email || user?.email || "",
+  }));
+  const [attaching, setAttaching] = useState(false);
+  const [clearing, setClearing] = useState(false); // the first press asks, the second clears
   const [hp, setHp] = useState(""); // honeypot: real people never fill this
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -130,7 +158,7 @@ export default function ProposeQuest() {
 
   useEffect(() => {
     fetchConfigCached().then((c) => { if (c?.project?.name) setProjectName(c.project.name); });
-    assistantAvailable().then((ok) => { setAiAvailable(ok); if (ok) setMode("ai"); });
+    assistantAvailable().then((ok) => { setAiAvailable(ok); if (ok && !kept) setMode("ai"); }); // words already begun here open on the form that holds them
   }, []);
 
   // Prefill for a signed-in member, without clobbering anything they've typed.
@@ -140,6 +168,14 @@ export default function ProposeQuest() {
 
   const set = (k: keyof QuestProposal, v: string) =>
     setForm((p) => ({ ...p, [k]: v }));
+
+  // Saved as they go, once there is something of theirs to keep: a prefilled name and email alone are not.
+  const begun = [form.title, form.whatYouWantToDo, form.resourcesBringing, form.resourcesNeeded, form.compensation, form.timelineMilestones, form.attachment].some((v) => v.trim());
+  const landed = submitted && (!idea || idea.queued);
+  useEffect(() => {
+    if (landed || !begun) removeStored("local", DRAFT_KEY);
+    else writeStoredJson("local", DRAFT_KEY, form);
+  }, [form, begun, landed]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -234,6 +270,7 @@ export default function ProposeQuest() {
                       resourcesNeeded: "",
                       compensation: "",
                       timelineMilestones: "",
+                      ...NO_FILE,
                     }));
                     setSubmitted(false);
                   }}
@@ -487,18 +524,44 @@ export default function ProposeQuest() {
               </VoiceArea>
             </div>
 
+            <div>
+              <p className="mb-1 text-sm font-medium text-foreground">
+                {t({ message: "Bring a file (optional)", context: "propose a quest, the file field" })}
+              </p>
+              <FormFileField value={form} gone={kept?.gone} onChange={(file) => setForm((p) => ({ ...p, ...file }))} onBusy={setAttaching} />
+            </div>
+
             {error && (
               <p role="alert" className="text-sm text-destructive">{error}</p>
             )}
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || attaching}
               className={`${BTN_PRIMARY} w-full`}
             >
               <SeedGlint className="w-5 h-5" />
               {submitting ? t({ message: "Sending…", context: "propose a quest, submit button while sending" }) : t({ message: "Send your Quest proposal", context: "propose a quest, submit button" })}
             </button>
+            {begun && (
+              <p className="flex flex-wrap items-center justify-center gap-x-3 text-sm text-muted-foreground" data-quest-kept="">
+                {t({ message: "Your words save on this device as you go.", context: "propose a quest, under the send button" })}
+                {!clearing ? (
+                  <button type="button" onClick={() => setClearing(true)} className={QUIET}>
+                    {t({ message: "Clear them", context: "propose a quest: empties the form and what this device keeps" })}
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => { setForm((p) => ({ ...EMPTY, name: p.name, email: p.email })); setClearing(false); }} className={`${QUIET} font-semibold text-destructive`}>
+                      {t({ message: "Yes, clear every answer", context: "propose a quest: the second press that empties the form" })}
+                    </button>
+                    <button type="button" onClick={() => setClearing(false)} className={QUIET}>
+                      {t({ message: "Keep them", context: "propose a quest: the way back from emptying the form" })}
+                    </button>
+                  </>
+                )}
+              </p>
+            )}
             <p className="text-xs text-muted-foreground text-center">
               <Trans context="ProposeQuest, p">Your proposal goes straight to the {projectName} team. No idea is too small. The
               village is built from them.

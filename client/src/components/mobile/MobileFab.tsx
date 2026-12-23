@@ -14,8 +14,14 @@
  * the various character and the fixes and features button which needs a better
  * icon to say what it does"). The phone's own round button on the right is gone:
  * a tap on the companions shows the characters and, nearest the button, Fixes &
- * features with its wrench and spark (FixesMark). Inside Admin, where this corner
- * draws nothing, the app's root still stands that round button (FixDeskRoot).
+ * features with its wrench and spark (FixesMark).
+ *
+ * INSIDE ADMIN IT IS THE SAME CORNER (the ops request of 23 Dec 2026: "this fab
+ * shouldn't be the wrench and star icon this should be the scarlet bird one and
+ * then clicking on that would open the list that would show this button"). Admin
+ * draws no Layout, so the app's root stands it there on a phone (FixDeskRoot,
+ * `overAdmin`): bottom right, over Admin's own bar, the guide's macaw alone on
+ * the button, and every row it has anywhere else.
  *
  * EDIT WORDS IS ANOTHER (Rye, 7-8 Dec 2026: "give both page edit and fixes and features buttons within the list when you
  * click on scarlet - do the same for mobile"). For a person who may edit words (and only for them: `useCanEditWords`) the
@@ -46,9 +52,8 @@
  *   Sign in           for a visitor.
  *
  * A member with no companions yet, and a visitor, see the guide's spiral in the
- * same spot. Inside Admin the companions draw nothing: Admin's own Ask holds
- * that corner, and the Fixes & features button there is the app root's
- * (components/feedback/FixDeskRoot.tsx; see the Admin branch below).
+ * same spot. A page under Admin that draws the shell leaves the corner to the
+ * app root's (components/feedback/FixDeskRoot.tsx; see the Admin branch below).
  *
  * THE FORM IS NOT HOSTED HERE since the hosting move (4 Dec 2026): the guide's
  * door and the round button only call `openGuideFeedback()`, and the app's
@@ -135,7 +140,7 @@ export const ADMIN_HELPER_HREF = "/admin?helper=open";
 /** Where a member asks the concierge: the village map's search, focused (power/SearchBar.tsx reads the hash). */
 export const ASK_GUIDE_HREF = "/map/circles#ask";
 
-/** Inside Admin the companions draw nothing: the header's Ask and Admin's phone bar hold that corner. */
+/** Inside Admin the shell's corner draws nothing: the app's root stands one for all of Admin (FixDeskRoot). */
 export function isAdminRoute(location: string): boolean {
   const here = normalisePath(location);
   return here === "/admin" || here.startsWith("/admin/");
@@ -279,7 +284,11 @@ export function guideDoors(o: { admin: boolean; signedIn?: boolean; t: T }): Gui
   return doors;
 }
 
-export default function MobileFab() {
+/**
+ * `overAdmin`: the corner as Admin's own, on a phone (FixDeskRoot). It holds the offset over whichever bar Admin has at
+ * its foot (`--fab-bottom`), and the corner then stands bottom right, never tucks, and shows the guide's macaw alone.
+ */
+export default function MobileFab({ overAdmin }: { overAdmin?: React.CSSProperties } = {}) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [location] = useLocation();
@@ -296,12 +305,12 @@ export default function MobileFab() {
   const canEditWords = useCanEditWords();
   const editing = useEditing();
   const rows = cornerRows({ signedIn: !!user, admin, army, guide: guideName, t, canEditWords });
-  const standing = (army ?? []).slice(0, STANDING);
+  const standing = overAdmin ? [] : (army ?? []).slice(0, STANDING);
   const waiting = draftsWaiting(army ?? []);
   // A link to /profile#companions (and the welcome tour) opens the panel once the companions are read.
   useEffect(() => {
-    if (army?.length && window.location.hash === "#companions") setPanel("companions");
-  }, [army]);
+    if (army?.length && !overAdmin && window.location.hash === "#companions") setPanel("companions");
+  }, [army, overAdmin]);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   // Set when the menu was opened from the keyboard, so focus can move into it.
@@ -408,7 +417,7 @@ export default function MobileFab() {
   useEffect(() => setTucked(false), [location]);
   // Companions stay put (the lead, 7 Dec 2026: the dock "vanishes when I scroll down; it should stay put").
   // Only the plain round button, with no companion standing in it, still steps aside while reading down.
-  const hidden = tucked && !open && standing.length === 0;
+  const hidden = tucked && !open && !overAdmin && standing.length === 0;
 
   const guidePanel = panel ? (
     <CompanionsDialog
@@ -438,11 +447,14 @@ export default function MobileFab() {
   // The founding team's pages keep their own quiet register and their one act;
   // the button sat over their hero words on a phone (go-live pass, M4).
   if (isFoundingRoute(location)) return guidePanel;
-  // Inside Admin its own Ask button and phone bar hold the companions' corner (the Admin evolution lane). The
-  // Fixes & features button on a phone there is the app root's (FixDeskRoot), on every Admin page alike, lifted
-  // over Admin's own phone bar: /admin draws no Layout, so this corner is never mounted on it, and one owner for
+  // Inside Admin the corner on a phone is the app root's (FixDeskRoot), on every Admin page alike, lifted over
+  // Admin's own phone bar: /admin draws no Layout, so the shell's corner is never mounted on it, and one owner for
   // all of Admin means a page under /admin/ that does draw the shell never shows two.
-  if (isAdminRoute(location)) return guidePanel;
+  if (isAdminRoute(location) && !overAdmin) return guidePanel;
+  // Bottom left on a phone and bottom right from `md` up; in Admin, whose phone corner is on the right, right always.
+  const side = overAdmin
+    ? { box: "right-4 md:hidden", menu: "right-0 items-end", row: "flex-row", words: "items-end text-right", away: "translate-x-5", main: "col-start-2 justify-self-end", guide: "col-start-1" }
+    : { box: "left-4 md:left-auto md:right-6 md:bottom-6", menu: "left-0 md:left-auto md:right-0 items-start md:items-end", row: "flex-row-reverse md:flex-row", words: "items-start md:items-end text-left md:text-right", away: "-translate-x-5 md:translate-x-5", main: "col-start-1 justify-self-start md:col-start-2 md:justify-self-end", guide: "col-start-2 md:col-start-1" };
 
   return (
     <>
@@ -460,8 +472,9 @@ export default function MobileFab() {
         data-mobile-fab
         // Bottom LEFT on a phone (Rye, 4 Dec 2026: "agents on the left and fab on the right"), bottom right from
         // `md` up, where it always stood. The offset is FAB_BOTTOM's.
-        className="fixed left-4 bottom-[var(--fab-bottom)] md:left-auto md:right-6 md:bottom-6 z-[60] flex flex-col items-end pointer-events-none print:hidden"
-        style={FAB_BOTTOM}
+        className={`fixed bottom-[var(--fab-bottom)] ${side.box} z-[60] flex flex-col items-end pointer-events-none print:hidden`}
+        style={overAdmin ?? FAB_BOTTOM}
+        data-admin-corner={overAdmin ? "" : undefined}
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -482,7 +495,7 @@ export default function MobileFab() {
           // waits 400ms on the way out, past the rows' 300ms fade plus their
           // stagger, so closing still animates exactly as before.
           // On a phone the rows rise from the left edge, face nearest the edge; from `md` up from the right, as ever.
-          className={`absolute bottom-full left-0 md:left-auto md:right-0 mb-3 flex w-max flex-col items-start md:items-end gap-2.5 ${
+          className={`absolute bottom-full ${side.menu} mb-3 flex w-max flex-col gap-2.5 ${
             open ? "visible pointer-events-auto" : "invisible pointer-events-none"
           }`}
           style={{ transition: `visibility 0s linear ${open ? "0s" : "400ms"}` }}
@@ -491,14 +504,14 @@ export default function MobileFab() {
           const drawRow = (a: CornerRow, i: number, gridRow?: number) => {
             // Nearest the trigger reveals first, so the stack springs upward.
             const delay = open ? `${(rows.length - 1 - i) * 38}ms` : `${i * 18}ms`;
-            const shown = open ? "opacity-100 translate-x-0 scale-100" : "opacity-0 -translate-x-5 md:translate-x-5 scale-90";
-            const base = "group/row flex flex-row-reverse md:flex-row items-center gap-2.5 outline-none focus-visible:opacity-100";
+            const shown = open ? "opacity-100 translate-x-0 scale-100" : `opacity-0 ${side.away} scale-90`;
+            const base = `group/row flex ${side.row} items-center gap-2.5 outline-none focus-visible:opacity-100`;
             const cls = `${base} transition-[transform,opacity] duration-300 ${shown}`;
             const style: React.CSSProperties = { transitionDelay: delay, transitionTimingFunction: SPRING };
 
             const inner = (
               <>
-                <span className="flex max-w-[16rem] select-none flex-col items-start md:items-end rounded-xl border border-border bg-card px-3 py-1.5 text-left md:text-right shadow-lg transition-colors group-hover/row:bg-muted">
+                <span className={`flex max-w-[16rem] select-none flex-col ${side.words} rounded-xl border border-border bg-card px-3 py-1.5 shadow-lg transition-colors group-hover/row:bg-muted`}>
                   <span className="flex items-center gap-2 text-sm font-semibold text-card-foreground">
                     {a.label}
                     {a.editWords ? (
@@ -558,7 +571,7 @@ export default function MobileFab() {
                   key={a.key}
                   type="button"
                   onClick={closeThenRun}
-                  className={`${cls} col-start-1 justify-self-start md:col-start-2 md:justify-self-end`}
+                  className={`${cls} ${side.main}`}
                   style={cell}
                   role={a.editWords ? "switch" : "menuitem"}
                   aria-checked={a.editWords ? editing : undefined}
@@ -567,7 +580,7 @@ export default function MobileFab() {
                 >
                   {inner}
                 </button>,
-                <span key={`${a.key}-guide`} className={`col-start-2 md:col-start-1 flex transition-[transform,opacity] duration-300 ${shown}`} style={cell}>
+                <span key={`${a.key}-guide`} className={`${side.guide} flex transition-[transform,opacity] duration-300 ${shown}`} style={cell}>
                   <GuideDownloadLink guide={a.download} tone="chip" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
                 </span>,
               ];

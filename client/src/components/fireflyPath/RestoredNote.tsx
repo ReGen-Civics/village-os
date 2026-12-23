@@ -1,15 +1,29 @@
 /**
- * The lines that say where the words already in the form came from, and the door to a
- * next role from the sent screen (Rye, 15 Nov 2026: a second application carries over
- * what the person wrote in the first; fireflyPath/applyCarry.ts says what carries).
+ * The lines that say where the words already in the form came from (applyStart.ts weighs which; Rye, 15 Nov 2026).
  */
 import { useLingui } from "@lingui/react/macro";
-import { ArrowRight } from "lucide-react";
-import { BTN_SECONDARY } from "@/components/journey/look";
 
-/** "draft": this role's own saved draft. "carry": their words from an earlier application. */
-export function RestoredNote({ kind }: { kind: "draft" | "carry" }) {
+/**
+ * "draft": this role's own saved draft. "unsent": what they wrote for another role and have not sent (applyStart.ts).
+ * "carry": their words from an earlier application. `missing`: files the draft names that this browser did not keep.
+ */
+export function RestoredNote({ kind, from = "", missing = [] }: { kind: "draft" | "unsent" | "carry"; from?: string; missing?: readonly string[] }) {
   const { t } = useLingui();
+  const names = missing.join(", ");
+  const again = missing.length > 0 && (
+    <span className="mt-1 block font-semibold" data-files-missing="">
+      {t({ message: `Please add these files again: ${names}.`, context: "founding application draft: files this browser did not keep" })}
+    </span>
+  );
+  if (kind === "unsent") {
+    const other = from || t({ message: "another role", context: "founding application: an unsent proposal for a role with no name here" });
+    return (
+      <p className="mt-2 text-sm text-foreground" data-unsent-brought="">
+        {t({ message: `We brought over what you wrote for ${other}. That proposal is still saved as you left it. Change what is different for this role, and set its terms.`, context: "founding application: an unsent proposal's words brought to another role" })}
+        {again}
+      </p>
+    );
+  }
   if (kind === "carry") {
     return (
       <p className="mt-2 text-sm text-foreground" data-carried-over="">
@@ -19,21 +33,8 @@ export function RestoredNote({ kind }: { kind: "draft" | "carry" }) {
   }
   return (
     <p className="mt-2 text-sm text-foreground" data-draft-restored="">
-      {t({ message: "We kept your answers from last time. References, the background check tick, the agreements, files and recordings are never saved, so add them again.", context: "founding application draft" })}
+      {t({ message: "We kept your answers from last time. This browser never keeps references, the background check tick, the agreements or recordings, so add those again.", context: "founding application draft" })}
+      {again}
     </p>
-  );
-}
-
-/** On the sent screen: apply for another role, starting from what they just wrote. */
-export function AnotherRoleDoor({ onChoose }: { onChoose: () => void }) {
-  const { t } = useLingui();
-  return (
-    <div className="grid gap-1" data-another-role="">
-      <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={onChoose}>
-        {t({ message: "Make a proposal for another role too", context: "open proposal sent" })}
-        <ArrowRight className="size-4" aria-hidden="true" />
-      </button>
-      <p className="text-sm text-muted-foreground">{t({ message: "Your name, contact and what you wrote about yourself come with you, so you only add what is new for that role.", context: "open proposal sent" })}</p>
-    </div>
   );
 }

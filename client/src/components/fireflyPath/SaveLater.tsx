@@ -16,6 +16,8 @@ export interface SaveLaterState {
   saved: DraftSaved | null;
   url: string | null;
   problem: SaveResult | null;
+  /** Their photo was too big to go in the saved copy. */
+  photoLeftOut?: boolean;
 }
 
 export default function SaveLater({ state, onSave, email }: { state: SaveLaterState; onSave: () => void; email: string }) {
@@ -96,7 +98,8 @@ export default function SaveLater({ state, onSave, email }: { state: SaveLaterSt
             </button>
           </div>
           <p className={HINT}>{emailLine}</p>
-          <p className={HINT}>{t({ message: `Keep it to yourself: anyone with the link can open your saved answers. We keep it for ${days} days after your last save, and nothing reaches the team until you send.`, context: "founding application, save and finish later" })}</p>
+          {state.photoLeftOut && <p className={HINT} data-photo-left-out="">{t({ message: "Your photo is too big for the saved copy, so add it again when you come back.", context: "founding application, save and finish later: the photo did not fit" })}</p>}
+          <p className={HINT}>{t({ message: `Keep it to yourself: anyone with the link can open your saved answers. We keep it for ${days} days after your last save, bring it up to date as you move through the steps, and nothing reaches the team until you send.`, context: "founding application, save and finish later" })}</p>
         </div>
       )}
     </div>

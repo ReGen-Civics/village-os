@@ -26,6 +26,7 @@ import { m, AnimatePresence } from "framer-motion";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { WovenBasket } from "@/components/sacred/living";
 import { iconFor } from "@/lib/circleIcons";
+import UnfinishedDoor from "@/components/fireflyPath/UnfinishedDoor";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { GROUP_BREAK, GROUP_H2 } from "@/components/roleCard/groupLook";
 import { AnchorCircleTip } from "@/components/roleCard/CardTips";
@@ -700,6 +701,7 @@ export default function Roles() {
               </div>
             )}
           </div>
+          <UnfinishedDoor className="mx-auto mb-10 max-w-4xl" />
           {/* FOUR WAYS TO BUILD (the lead, 23 Nov 2026), at the top. Join the team scrolls down to the founding team and Start a
               venture to the open ventures, on this page; with no founding team leading, neither section is drawn, so they go to
               the role board and the venture form. */}
