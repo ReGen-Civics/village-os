@@ -336,7 +336,7 @@ export async function professional(w, ctx) {
     await card.locator("[data-testid=pay-split]").first().waitFor();
     await settle(page);
   });
-  await w.look("founding-card", { next: page.locator(`[data-apply-role="${ctx.seed.roles.finance}"]`).first() });
+  await w.look("founding-card", { next: page.locator(`[data-apply-role="${ctx.seed.roles.finance}"]`).first(), meets: page.getByRole("button", { name: /Show every piece/i }) });
   // QA2-02: no "Step one" on the founding team's page; the game's door sits inside "Other ways to join".
   await w.step("one step one only: the game's door sits inside Other ways to join", async () => {
     await page.locator("[data-other-ways] [data-game-way] [data-game-door]").waitFor({ state: "attached" });
@@ -658,7 +658,7 @@ export async function holder(w, ctx) {
     // The step she just took is not asked for again: the same page moves on without a reload.
     await page.waitForFunction(() => ![...document.querySelectorAll("[data-next-act]")].some((e) => e.offsetParent && /Read and align/i.test(e.innerText)), null, { timeout: 10_000 });
   });
-  await w.look("aligned");
+  await w.look("aligned", { meets: page.getByRole("link", { name: /The roles this village names/i }) });
   await w.step("align with the terms", async () => {
     // Her role's terms wait on her in the quest log on Today, by name, and the log never says nothing waits.
     await w.goto("/profile");
@@ -682,7 +682,7 @@ export async function holder(w, ctx) {
     await w.goto("/profile");
     await settle(page, 1500);
   });
-  await w.look("profile");
+  await w.look("profile", { meets: page.locator("[data-sheet-search] p").getByRole("button") });
   // The moon garden (Phase C, lane C2): My moon opens on this moon as a golden
   // spiral of days with its four chapters and one bed per role, and the board
   // draws no ring or percent.
@@ -785,7 +785,7 @@ export async function holder(w, ctx) {
     const body = await res.json();
     if (!Array.isArray(body.completed) || body.completed.length !== 1) throw new Error(`the server holds ${JSON.stringify(body.completed)} after one lesson`);
   });
-  await w.look("training-steward");
+  await w.look("training-steward", { meets: page.getByRole("navigation", { name: /Breadcrumb/i }).getByRole("link") });
   await w.step("the resident training reads the same record", async () => {
     await w.goto("/training/resident");
     await page.getByText(/^1 of \d+ lessons done$/).waitFor({ timeout: 10_000 });

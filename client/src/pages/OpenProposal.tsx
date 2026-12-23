@@ -90,7 +90,7 @@ import UndoBar from "@/components/UndoBar";
 /** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
 const NOTES: TeamNotesClasses = {
   details: `mt-3 ${QUIET}`,
-  summary: `cursor-pointer ${LABEL}`,
+  summary: `-my-3 cursor-pointer py-3 ${LABEL}`,
   body: "mt-3 grid gap-3",
   list: "grid gap-2",
   item: "grid gap-1 rounded-lg border border-border/60 p-3",

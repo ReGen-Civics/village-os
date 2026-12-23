@@ -111,15 +111,24 @@ Each run is a folder under `.rehearsal/runs/<time>/` (in CI, the `rehearsal-<run
 names the person, the width and the act, and the exit code is 1 (2 when the rehearsal itself could
 not start). A walk stops at its first failed act, because the rest depend on it.
 
-**Everything else is reported and fails nothing, at first:**
+**A control too small to press at 390 also fails the run.** Every control must give a finger 44px both ways
+(`scripts/rehearsal/tapTargets.mjs`). What counts is what a finger reaches, not what is drawn: an unseen 44px box round a
+small button counts, a label's whole row counts for its radio button, and a box that a parent clips or a neighbour covers
+does not. The summary lists each one with the size it is drawn at and the size a finger gets. Two things are let off: a link
+inside a running sentence, and the short named list `TAP_EXEMPT` in that file, where each entry says why. Fix the control
+before you add to the list. The ruler measures a small page whose answers are known before anybody walks, so it cannot go
+blind without stopping the run. What nobody meets on a walk is not measured: a page no walk opens, a closed panel or menu.
+Where a look is there for one control, it names it (`meets`), and the run fails if that control leaves the page.
+
+**Everything else is reported and fails nothing:**
 
 - Console errors and failed requests, per person and width. Some are expected today (the password
   re-check before aligning answers 403 first, by design); read `<run>/walks.json` for which.
 - Sideways scroll on any page.
 - Axe violations: contrast, names, labels, landmarks and heading order.
-- **Phone findings at 390:** sideways scroll, tap targets under 44px (each reported once per walk,
-  so the footer is not counted on every page; inline links in running text are exempt), and a next
-  act outside thumb reach: not kept on screen and not in the lower part of the first screen.
+- **Phone findings at 390:** sideways scroll, a control whose unseen 44px box lies over a neighbour (each
+  reported once per walk, so the footer is not counted on every page), and a next act outside thumb
+  reach: not kept on screen and not in the lower part of the first screen.
 - **Desktop findings at 1280:** a journey page whose content spans under 600px with nothing beside
   it, which is a phone column stretched onto a desktop.
 - Visual change: a screenshot whose pixels moved by more than 24 of 255 in any channel on more than
@@ -143,7 +152,7 @@ redesign does not make a walk stale.
 Run workflow). It never runs on a pull request. It boots the same MySQL as `ci.yml`, builds, installs
 Playwright and axe-core outside the repository at exact versions, restores the last complete run's
 screenshots from the actions cache, rehearses, saves tonight's screenshots for tomorrow only when
-every act passed, and uploads the run folder as an artifact kept for 14 days. A first run, or a run
+the run passed, and uploads the run folder as an artifact kept for 14 days. A first run, or a run
 after the cache expired, compares with nothing and says so.
 
 ## The launch rehearsal
