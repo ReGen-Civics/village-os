@@ -99,7 +99,7 @@ export function buildSummary({ walks, emails, aiCalls, visual, meta }) {
 
 export function summaryMarkdown(s) {
   const L = [];
-  L.push(`# Nightly rehearsal: ${s.stopped ? "someone was stopped" : s.ok ? "everyone got through" : "everyone got through, but some targets are too small to press"}`);
+  L.push(`# Nightly rehearsal: ${s.stopped ? "someone was stopped" : s.ok ? "everyone got through" : "everyone got through, but a tap target fails"}`);
   L.push("");
   L.push(`Build ${s.meta.build ?? "unknown"}, ${s.meta.startedAt}, ${Math.round(s.meta.seconds)}s.`);
   L.push("");
@@ -117,7 +117,7 @@ export function summaryMarkdown(s) {
     for (const r of stopped) for (const f of r.steps.failed) L.push(`- ${r.persona} at ${r.width}: ${f}`);
   }
   if (s.failing.length) {
-    L.push("", "## Too small to press (these fail the run)", "");
+    L.push("", "## Tap targets that fail the run", "");
     for (const f of s.failing) for (const line of f.samples) L.push(`- ${f.who}, ${f.page}: ${line}`);
   }
   const finds = s.rows.flatMap((r) => r.findings.filter((f) => !f.fails).map((f) => ({ ...f, who: `${r.persona} at ${r.width}` })));

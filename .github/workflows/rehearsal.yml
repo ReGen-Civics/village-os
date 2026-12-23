@@ -10,9 +10,10 @@
 # it is a list somebody reads in the morning, and a red run means a person
 # could not get through on main last night.
 #
-# WHAT FAILS THE RUN: an act that did not complete. Console errors, failed
-# requests, sideways scroll, axe violations, the phone and desktop findings and
-# visual change are reported in the summary and fail nothing, at first.
+# WHAT FAILS THE RUN: an act that did not complete, and at 390 a control that
+# gives a finger less than 44px. Console errors, failed requests, sideways
+# scroll, axe violations, the other phone and desktop findings and visual change
+# are reported in the summary and fail nothing.
 #
 # NEVER PRODUCTION. The runner refuses any base URL that is not loopback and
 # any database that is not a loopback schema named village_rehearsal*, mail goes
@@ -112,9 +113,9 @@ jobs:
           echo "the rehearsal exited $code"
 
       - name: Keep these screenshots for tomorrow
-        # Only after a complete run: the runner writes the baseline only when
-        # every act passed, and a stopped run would leave tomorrow nothing to
-        # compare most pages with.
+        # Only after a run that passed: the runner writes the baseline only
+        # then, and a stopped run would leave tomorrow nothing to compare most
+        # pages with.
         if: ${{ steps.rehearse.outputs.code == '0' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

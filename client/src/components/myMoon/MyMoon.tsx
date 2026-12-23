@@ -141,7 +141,7 @@ export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomVie
           </div>
           {room ? <p className={MUTED} aria-live="polite">{MW.myMoon.roomViewOn}. {MW.moon.roomViewLine}</p> : null}
           <details className="rounded-lg border border-border bg-muted/40 px-3 py-2" data-testid="accomplished-pay">
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-foreground">
+            <summary className="-my-2 cursor-pointer py-2 text-sm font-medium text-foreground pointer-coarse:min-h-11">
               {accomplishedPayLine("title", i18n)} <span className="font-normal text-muted-foreground">{accomplishedPayLine("show", i18n)}</span>
             </summary>
             <div className="mt-2 flex flex-col gap-2">

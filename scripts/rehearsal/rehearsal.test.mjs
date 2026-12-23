@@ -92,12 +92,12 @@ test("a control too small to press fails the run, and is named; an overlap is on
     });
     return { ok: s.ok, md: summaryMarkdown(s) };
   };
-  const small = tapLine({ what: 'button "Now"', drawn: "58x40", finger: "58x40" });
-  assert.equal(small, 'button "Now" drawn 58x40, a finger gets 58x40');
+  const small = tapLine({ what: 'button "Now"', drawn: "58x40", finger: "only 40px of height" });
+  assert.equal(small, 'button "Now" is drawn 58x40 and gives a finger only 40px of height');
   const bad = run([{ kind: "small-targets", fails: true, detail: "1", samples: [small] }]);
   assert.equal(bad.ok, false);
-  assert.match(bad.md, /too small to press/);
-  assert.match(bad.md, /holder at 390, map: button "Now" drawn 58x40/);
+  assert.match(bad.md, /# Nightly rehearsal: everyone got through, but a tap target fails/);
+  assert.match(bad.md, /holder at 390, map: button "Now" is drawn 58x40/);
   assert.equal(run([{ kind: "tap-overlap", detail: "1", samples: [tapLine({ what: "a", over: "b" })] }]).ok, true);
   assert.equal(run([]).ok, true);
   assert.match(run([], { name: "act", ok: false, error: "no" }).md, /someone was stopped/);

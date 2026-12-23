@@ -117,7 +117,8 @@ small button counts, a label's whole row counts for its radio button, and a box 
 does not. The summary lists each one with the size it is drawn at and the size a finger gets. Two things are let off: a link
 inside a running sentence, and the short named list `TAP_EXEMPT` in that file, where each entry says why. Fix the control
 before you add to the list. The ruler measures a small page whose answers are known before anybody walks, so it cannot go
-blind without stopping the run. A control on a page nobody walks is not measured.
+blind without stopping the run. What nobody meets on a walk is not measured: a page no walk opens, a closed panel or menu.
+Where a look is there for one control, it names it (`meets`), and the run fails if that control leaves the page.
 
 **Everything else is reported and fails nothing:**
 

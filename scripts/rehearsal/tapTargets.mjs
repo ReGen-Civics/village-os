@@ -105,8 +105,9 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
           await pause(700);
           m = measure(el);
         }
-        const px = (b) => `${Math.round(b.width)}x${Math.round(b.height)}`;
-        if (short()) small.push({ what: name(el), drawn: px(m.drawn), finger: m.by === undefined ? px(m) : `nothing, under ${m.by ? name(m.by) : "the edge of the screen"}` });
+        const lacks = ["width", "height"].filter((side) => m[side] < MIN - 0.75).map((side) => `${Math.round(m[side])}px of ${side}`);
+        const finger = m.by === undefined ? `only ${lacks.join(" and ")}` : `nothing: it lies under ${m.by ? name(m.by) : "the edge of the screen"}`;
+        if (short()) small.push({ what: name(el), drawn: `${Math.round(m.drawn.width)}x${Math.round(m.drawn.height)}`, finger });
         else for (const o of m.over) overlaps.push({ what: name(el), over: name(o) });
       }
       return { measured, small, overlaps };
@@ -116,7 +117,7 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
 }
 
 /** One of `measureTapTargets`' findings as a line of the report. */
-export const tapLine = (t) => (t.over ? `${t.what} lies over ${t.over}` : `${t.what} drawn ${t.drawn}, a finger gets ${t.finger}`);
+export const tapLine = (t) => (t.over ? `${t.what} lies over ${t.over}` : `${t.what} is drawn ${t.drawn} and gives a finger ${t.finger}`);
 
 /**
  * A page whose answers are known. The rehearsal measures it before anybody walks, so a ruler that has stopped seeing

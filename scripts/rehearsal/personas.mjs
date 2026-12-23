@@ -256,7 +256,7 @@ export async function neighbour(w, ctx) {
     await card.locator(`[data-apply-role="${ctx.seed.roles.land}"]`).first().waitFor();
     await settle(page);
   });
-  await w.look("founding-land", { next: page.locator(`[data-apply-role="${ctx.seed.roles.land}"]`).first(), meets: page.getByRole("button", { name: /Show every piece/i }) });
+  await w.look("founding-land", { next: page.locator(`[data-apply-role="${ctx.seed.roles.land}"]`).first() });
   await w.step("open the application", async () => {
     await page.locator(`[data-apply-role="${ctx.seed.roles.land}"]:visible`).first().click();
     await page.locator("form[data-open-proposal]").waitFor();
@@ -336,7 +336,7 @@ export async function professional(w, ctx) {
     await card.locator("[data-testid=pay-split]").first().waitFor();
     await settle(page);
   });
-  await w.look("founding-card", { next: page.locator(`[data-apply-role="${ctx.seed.roles.finance}"]`).first() });
+  await w.look("founding-card", { next: page.locator(`[data-apply-role="${ctx.seed.roles.finance}"]`).first(), meets: page.getByRole("button", { name: /Show every piece/i }) });
   // QA2-02: no "Step one" on the founding team's page; the game's door sits inside "Other ways to join".
   await w.step("one step one only: the game's door sits inside Other ways to join", async () => {
     await page.locator("[data-other-ways] [data-game-way] [data-game-door]").waitFor({ state: "attached" });

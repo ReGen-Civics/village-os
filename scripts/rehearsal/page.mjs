@@ -131,8 +131,8 @@ export class Walk {
   }
 
   /**
-   * A full-page picture can leave the page without its touch screen until the next page load, so a page reached by a
-   * link inside the app was drawn, and measured, as with a mouse: /training/steward's breadcrumb at 24px on 22 Dec 2026.
+   * A full-page picture takes the page's touch screen away until the next page load (Playwright 1.63), so a page reached
+   * by a link inside the app was drawn, and measured, as with a mouse: /training/steward's breadcrumb read 24px tall.
    */
   async touchAgain() {
     this.cdp ??= await this.ctx.newCDPSession(this.page);
@@ -280,6 +280,7 @@ async function thumbReach(page, locator) {
   if (info.pinned && info.bottom <= info.vh && info.top >= 0) return null;
   if (info.top >= info.vh * 0.4 && info.bottom <= info.vh) return null;
   if (info.top > info.vh) return `the next act starts ${info.top}px down the page, ${Math.round(info.top / info.vh)} screens below where a person arrives, and is not kept on screen`;
+  if (info.bottom > info.vh) return `the next act is cut off by the foot of the first screen (y=${info.top}px to ${info.bottom}px of ${info.vh}px)`;
   return `the next act sits at the top of the screen (y=${info.top}px of ${info.vh}px), out of a thumb's reach`;
 }
 
