@@ -35,6 +35,7 @@
  * and the fix is to update the act in the same pull request as the page.
  */
 import { settle } from "./page.mjs";
+import { throughTheEntrance } from "./entrance.mjs";
 import { PEOPLE } from "./seed.mjs";
 
 const emailFor = (who, vp) => `${who}.${vp}@example.test`;
@@ -200,6 +201,7 @@ async function valueItem(page, what, doneWhen, goal) {
 export async function neighbour(w, ctx) {
   const page = await w.open();
   const email = emailFor("neighbour", w.vp);
+  if (ctx.entrance) await throughTheEntrance(w, ctx, { name: "Lucía Mora", route: "/roles/an-old-link-from-the-chat" });
   // An old link to one role: its page says so kindly, with one door to the open roles and the roles open now by name.
   const openRoles = page.getByRole("link", { name: /Ver los roles abiertos|See the open roles/i });
   await w.step("follow an old link to a role that is gone", async () => {
@@ -304,6 +306,7 @@ export async function neighbour(w, ctx) {
 export async function professional(w, ctx) {
   const page = await w.open();
   const email = emailFor("professional", w.vp);
+  if (ctx.entrance) await throughTheEntrance(w, ctx, { name: "Ana Whitfield", route: "/steward?utm_source=newsletter&utm_medium=email" });
   await w.step("arrive on the steward page from the newsletter", async () => {
     await w.goto("/steward?utm_source=newsletter&utm_medium=email");
     await page.locator("main").waitFor();

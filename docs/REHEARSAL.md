@@ -84,7 +84,9 @@ It takes about five minutes. Useful options:
   token is written to the seed file in the run folder.
 - `--baseline <dir>`: compare with these screenshots. By default a run compares with the latest
   complete run in `.rehearsal/runs/`.
-- `--save-baseline <dir>`: copy this run's screenshots there, only when every act passed.
+- `--save-baseline <dir>`: copy this run's screenshots there, only when the run passed.
+- `--entrance`: keep the portal entrance on. The neighbour and the professional come in through it (the form, the
+  keep-in-touch question, a short look, the emailed code); the others are signed in and never meet it.
 
 | variable | default | what it is |
 |---|---|---|

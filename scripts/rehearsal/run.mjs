@@ -14,6 +14,7 @@
  *   --save-baseline <dir>  copy this run's shots there when every act passed
  *   --only a,b             walk only these personas (ids in personas.mjs)
  *   --width 390|1280       walk only one width
+ *   --entrance             keep the portal entrance: the two strangers come in through it (entrance.mjs)
  *   --keep                 leave the server up after the walks, for looking around
  *
  * Environment:
@@ -38,6 +39,7 @@ import { startMail, startAiStub, MAIL_KEY } from "./stubs.mjs";
 import { seedVillage } from "./seed.mjs";
 import { loadBrowserDeps, VIEWPORTS, Walk } from "./page.mjs";
 import { checkTheRuler } from "./tapTargets.mjs";
+import { turnOnTheEntrance } from "./entrance.mjs";
 import { PERSONAS } from "./personas.mjs";
 import { buildSummary, compareShots, summaryMarkdown } from "./report.mjs";
 
@@ -146,13 +148,16 @@ async function main() {
     const health = await waitForHealth(child);
     log(`server up, build ${health?.build ?? health?.marker ?? "?"}`);
     const seed = await seedVillage({ base: BASE, dbUrl: `${DB_SERVER}/${SCHEMA}`, adminPassword: ADMIN_PASSWORD, log });
+    const entrance = flag("entrance");
+    if (entrance) await turnOnTheEntrance({ base: BASE, founder: seed.founder });
+    log(`the portal entrance is ${entrance ? "on" : "off"}`);
 
     const { chromium, axeSource } = await loadBrowserDeps();
     const browser = await chromium.launch();
     await checkTheRuler(browser, VIEWPORTS.phone.options);
     const only = opt("only") ? opt("only").split(",") : null;
     const widths = opt("width") ? [WIDTHS[opt("width")]] : ["phone", "desktop"];
-    const ctx = { base: BASE, mail, seed, carry: {} };
+    const ctx = { base: BASE, mail, seed, entrance, carry: {} };
     const walks = [];
     let ip = 0;
     for (const vp of widths) {
