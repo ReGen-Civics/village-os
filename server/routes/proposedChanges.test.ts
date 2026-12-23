@@ -834,7 +834,7 @@ describe.skipIf(!configured)("proposed changes, on a real schema", () => {
     expect(c.kind).toBe("page_content");
     expect(c.target).toEqual({ section: "app-vocabulary" });
     expect(c.live.contributionToken).toEqual({ one: "contribution token", many: "contribution tokens" });
-    expect(c.where.label).toContain("Make it yours");
+    expect(c.where.label).toContain("Look and names");
     const acc = await call("POST", "/api/admin/proposals/accept", { items: [{ id: filed.body.ids[0] }] });
     expect(acc.body.accepted).toBe(1);
     expect(hits.find((h) => h.method === "PUT")).toEqual(expect.objectContaining({ path: "/api/admin/content/app-vocabulary", auth: `Bearer ${ADMIN.id}` }));

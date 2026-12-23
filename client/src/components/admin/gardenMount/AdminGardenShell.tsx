@@ -48,14 +48,17 @@ import { gardenNeeds } from "./needs";
 import { publishNeedsBrief, type NeedsBrief } from "./needsBrief";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
 import type { InboxSource } from "@shared/reviewInboxSources";
-import { placeEntries, setPlaceEntries, type PlaceFind } from "@/components/admin/search/placeIndex";
-import { firstView, hasView, lazyPart, PLACE_META, usePlaceParts, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
+import { setPlaces, type PlaceFind } from "@/components/admin/search/placeIndex";
+import { firstView, hasView, lazyPart, PLACE_META, servedWhole, usePlaceParts, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
 import { useGuidePresent } from "@/components/admin/dock/guideSeat";
 import { fetchHelperStatus } from "@/components/admin/adminHelperApi";
 // From the kit's own files, never its barrel (the barrel pulls the whole kit into whatever imports it).
 import { KitPage } from "@/components/kit/KitPage";
 import { SidePanel } from "@/components/kit/SidePanel";
+import { FindDoor } from "@/components/admin/search/AdminSearch";
+import { outsidePagesIn } from "@/components/admin/gardenOutside/outsidePagesIn";
+import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 import "./gardenMount.css";
 
@@ -248,6 +251,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     return w.known ? w.waiting.length : 0;
   };
 
+  // The pages beside Admin follow the modules a person sees, as the place's own row of them does (OutsideRow.tsx).
+  const modules = useModules();
+  const runs = (module: string) => !modules.loaded || moduleIsOn(modules, module);
   // What Admin search may find: each place that is a door for this person, and each page of it (search/placeIndex.ts).
   const found: PlaceFind[] = [];
   const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {
@@ -285,6 +291,13 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         holds: subtitle ? words(subtitle) : i18n._(GARDEN_PLACES[place].holds),
         door,
         views: onOpenView ? viewsOf(place).map((v) => ({ key: v.key, label: words(v.label), href: viewAddress(place, v.key) })) : [],
+        // Its old rooms (one its own view names, or that a view now serves, is that view), then the pages beside Admin.
+        rooms: [
+          ...rowsOnGround(tabs, place, groups)
+            .filter((r) => !servedWhole(r.key) && !(onOpenView && viewsOf(place).some((v) => words(v.label) === r.label)))
+            .map((r) => ({ key: r.key, label: r.label, href: `/admin?tab=${encodeURIComponent(r.key)}` })),
+          ...outsidePagesIn(place, runs).map(({ page, href }) => ({ key: page.path, label: page.label, href })),
+        ],
       });
     if (ownFirst && onOpenView) {
       offer(viewAddress(place, ownFirst));
@@ -306,8 +319,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   // Handed to search when what is found changes, and taken back when the garden is no longer drawn.
   const foundKey = JSON.stringify(found);
   useEffect(() => {
-    setPlaceEntries(placeEntries(JSON.parse(foundKey)));
-    return () => setPlaceEntries([]);
+    setPlaces(JSON.parse(foundKey));
+    return () => setPlaces([]);
   }, [foundKey]);
 
   // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860
@@ -506,7 +519,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
             {openView && View ? (
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
-                <Suspense fallback={null}>
+                <Suspense fallback={<p role="status" className="text-sm text-muted-foreground"><Trans context="admin garden, a place's page is on its way">Opening {viewLabel}.</Trans></p>}>
                   <View view={openView.view} params={openView.params} token={token} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(openView.place, v, p)} />
                 </Suspense>
               </div>
@@ -539,6 +552,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
           onPanelWidthChange={panelSize.setWidth}
           panelFull={panelFull}
           barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
+          // On a phone the field stands in the shut sheet, so the bar carries its own door: every page is two presses away.
+          barBeside={<FindDoor className="kit-bar"><Trans context="admin garden, the phone's door to the list of every page">All pages</Trans></FindDoor>}
           rail={Rail && ground ? <div data-garden-rail=""><Rail tab={tab} view={openView?.view ?? null} params={openView?.params ?? {}} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></div> : undefined}
           dock={PlaceDock ? <PlaceDock tab={tab} view={openView?.view ?? null} /> : undefined}
         >

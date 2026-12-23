@@ -213,7 +213,14 @@ export async function applyPreferencesChange(
 /** The day an idempotency key is stamped with, so a page pressed twice in a day sends one email. */
 const dayOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
-/** The confirmation's words with no words lane in the build: the platform default, filled in plainly. */
+/**
+ * The confirmation's words with no words lane in the build: the platform default, filled in plainly.
+ *
+ * ENGLISH BY CONSTRUCTION, and only reached when `deps.letters.render` is absent (a unit test; the people route always hands the
+ * renderer, server/routes/commsPeople.ts). It does not go through `renderTemplate`, so no language decision is made for it, and the
+ * one-decision rule says an email nobody decided is English whole: subject, body and button together, with no Spanish frame to
+ * sit beside it. Every literal in it is waived below for that reason.
+ */
 function defaultLettersWords(vars: { "village.name": string; "person.firstName": string; "links.lettersConfirm": string }, _contactId?: string): LettersWords {
   const t = defaultTemplate("letters.confirm");
   const fill = (s: string, html: boolean) =>
@@ -221,14 +228,18 @@ function defaultLettersWords(vars: { "village.name": string; "person.firstName":
       const value = String((vars as Record<string, string>)[field] ?? "");
       return html ? escapeHtml(value) : value;
     });
+  // email-words-ok: English whole by construction, see above
   const subject = fill(t?.subject ?? "Confirm your letters from {{village.name}}", false);
+  // email-words-ok: English whole by construction, see above
   const body = fill(t?.bodyMd ?? "Press the link below to start getting letters from {{village.name}}.", false);
   const link = vars["links.lettersConfirm"];
+  // email-words-ok: English whole by construction, see above
   const html =
     `<!doctype html><html><body style="font-family:system-ui,-apple-system,sans-serif;color:#1f2937;padding:24px">` +
     `<p style="font-size:16px;line-height:1.5">${escapeHtml(body)}</p>` +
     `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#1f2937;color:#fff;padding:10px 20px;` +
     `border-radius:8px;text-decoration:none;font-weight:600">Yes, send me letters</a></p></body></html>`;
+  // email-words-ok: English whole by construction, see above
   return { subject, html, text: `${body}\n\nYes, send me letters: ${link}\n`, preheader: null };
 }
 
@@ -245,7 +256,9 @@ export async function askToConfirmLetters(
   const link = `${deps.letters.origin().replace(/\/$/, "")}/email/a?t=${encodeURIComponent(token)}`;
   const vars = {
     "village.name": villageOf(deps),
-    "person.firstName": String(contact.name ?? "").trim().split(/\s+/)[0] || "there",
+    // Empty when there is no name: the renderer then writes the field's own fallback in the language it decided ("there", "amiga o amigo"),
+    // where a "there" written here would sit in English inside a Spanish email.
+    "person.firstName": String(contact.name ?? "").trim().split(/\s+/)[0] ?? "",
     "links.lettersConfirm": link,
   };
   const words = await (deps.letters.render ?? defaultLettersWords)(vars, contact.id);

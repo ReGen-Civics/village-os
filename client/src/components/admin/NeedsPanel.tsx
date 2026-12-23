@@ -69,6 +69,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Heart, ListChecks } from "lucide-react";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { goTo } from "./search/adminSearchModel";
 import {
   HUMAN_NEEDS,
   HUMAN_NEEDS_BY_ID,
@@ -439,7 +440,7 @@ export default function NeedsPanel({
                 <Trans context="NeedsPanel, p">Designed your needs in a ReGen Civics session? Start from your profile, and read every part before
                 anything is set.
               </Trans></p>
-              <button type="button" className={QUIET} onClick={() => onOpenTab("setup")}>
+              <button type="button" className={QUIET} onClick={() => goTo("/admin?tab=setup&setting=look.name")}>
                 <Trans context="NeedsPanel, button">Start from my profile
               </Trans></button>
             </div>

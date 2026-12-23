@@ -96,7 +96,7 @@ export default function BatchCard({ batch, items, zone, expanded, onToggle, busy
       <div className="@container">
         <div className="grid @4xl:grid-cols-[19rem_minmax(0,1fr)]">
           <header className="relative min-w-0 border-b border-border bg-muted/40 p-5 @lg:p-6 @4xl:border-b-0 @4xl:border-r">
-            <CodeChip code={batch.code} className="absolute right-3 top-3 z-10" />
+            <CodeChip code={batch.code} className="absolute right-3 top-1 z-10" />
             {/* On a wide card the batch and its two acts stay in view while its changes are read. */}
             <div className="flex min-w-0 flex-col gap-4 @4xl:sticky @4xl:top-28">
             <div className="space-y-2">
@@ -233,7 +233,7 @@ export function HistoryBatch({ title, code, found = false, by, byKind, items, zo
       <div className="@container">
         <div className="grid @4xl:grid-cols-[19rem_minmax(0,1fr)]">
           <header className="relative flex min-w-0 flex-col gap-3 border-b border-border bg-muted/40 p-5 @lg:p-6 @4xl:border-b-0 @4xl:border-r">
-            <CodeChip code={code} className="absolute right-3 top-3 z-10" />
+            <CodeChip code={code} className="absolute right-3 top-1 z-10" />
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               <Trans context="proposed changes: a batch">Decided</Trans>
             </p>

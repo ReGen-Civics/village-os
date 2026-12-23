@@ -257,7 +257,7 @@ export default function RolePieces({ pieces, tabs, level, after, marks, initial 
           type="button"
           onClick={() => setAll((a) => !a)}
           aria-pressed={all}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 sm:ml-auto text-sm text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 py-1 sm:ml-auto text-sm text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Rows3 className="size-4" aria-hidden="true" />
           <span className="max-sm:sr-only">{all ? t({ message: "One piece at a time", context: "role card: back to the stepped view" }) : t({ message: "Show every piece", context: "role card: open every piece at once" })}</span>

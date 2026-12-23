@@ -354,6 +354,17 @@ export function stoneOfWizardStep(step: string): Placed {
   return { stone: "name", placed: "fallback" };
 }
 
+/** The `setting=` an address names a setup step by: `step.needs`. The old Setup tab's address opens that step's stone. */
+const STEP_SETTING = "step.";
+export function wizardStepSetting(step: RoadWizardStep): string {
+  return `${STEP_SETTING}${step}`;
+}
+/** The setup step a `setting=` names, or null when it names none. */
+export function stepOfSetting(setting: string): RoadWizardStep | null {
+  const step = setting.startsWith(STEP_SETTING) ? setting.slice(STEP_SETTING.length) : "";
+  return (ROAD_WIZARD_STEPS as readonly string[]).includes(step) ? (step as RoadWizardStep) : null;
+}
+
 /**
  * Every box the wizard draws, as `<group>.<key>` of the brand record, with the
  * step it is drawn in. A field sits on its step's stone. The test holds this

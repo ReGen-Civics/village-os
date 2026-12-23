@@ -56,6 +56,8 @@ export default function NoticeWordsPanel({ password }: { password: string }) {
     return { ok: true };
   };
 
+  // Values, never text written in the sentence: a brace there is read as a blank to fill, and the example vanished.
+  const [platformTitle, village] = ["{default}", "{village}"];
   return (
     <div className="bg-card border border-border rounded-2xl p-6 mt-6">
       <h3 className="font-semibold text-foreground mb-1">
@@ -63,8 +65,8 @@ export default function NoticeWordsPanel({ password }: { password: string }) {
       </h3>
       <p className="text-xs text-muted-foreground mb-3 max-w-prose">
         <Trans>
-          Your own title and description for any notice a member gets. Write {"{default}"} to keep the platform's title,
-          with the person or the thing it names. {"{village}"} and your words for things fill in too. Blank keeps the
+          Your own title and description for any notice a member gets. Write {platformTitle} to keep the platform's title,
+          with the person or the thing it names. {village} and your words for things fill in too. Blank keeps the
           platform's words.
         </Trans>
       </p>

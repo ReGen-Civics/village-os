@@ -140,7 +140,7 @@ export const TEMPLATE_VILLAGE_NAME = "Unnamed Village";
 export function villageNameCheck(shown: string | null | undefined, templateName: string = TEMPLATE_VILLAGE_NAME): { state: "ok" | "missing"; detail: string } {
   const name = String(shown ?? "").trim();
   if (!name || name === templateName.trim()) {
-    return { state: "missing", detail: `This village still introduces itself as “${templateName}”. Give it its own name in Project Settings.` };
+    return { state: "missing", detail: `This village still introduces itself as “${templateName}”. Give it its own name in the Library, under Name and contact.` };
   }
   return { state: "ok", detail: `This village introduces itself as “${name}”` };
 }
@@ -335,8 +335,8 @@ const PLATFORM_REQUIREMENTS: LaunchRequirement[] = [
     why: "The project name, tagline and location flow into every page, email and the network handshake. Until they are set, your village introduces itself as a template.",
     severity: "blocking",
     checkKey: "brand-basics",
-    fixAt: "/admin?tab=setup",
-    fixLabel: "Open Project Settings",
+    fixAt: "/admin?tab=setup&setting=look.name",
+    fixLabel: "Open Name and contact",
   },
   {
     id: "brand-token-names",
@@ -376,8 +376,8 @@ const PLATFORM_REQUIREMENTS: LaunchRequirement[] = [
     why: "Every later change is judged against this sentence, so the village writes it before it starts. It says who this village serves, what they are up against, the move it is making, by what means, and what becomes true if it works.",
     severity: "blocking",
     checkKey: "gps-written",
-    fixAt: "/admin?tab=setup",
-    fixLabel: "Open Project Settings",
+    fixAt: "/admin?tab=setup&setting=step.needs",
+    fixLabel: "Open the purpose step",
   },
   {
     id: "welcome-walk",

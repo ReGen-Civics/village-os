@@ -35,9 +35,9 @@ export interface ContentDocument {
 }
 
 export const CONTENT_DOCUMENTS: readonly ContentDocument[] = [
-  { section: VOCAB_SECTION, label: "The village's words for things", where: { label: "Admin, Make it yours, Identity", href: "/admin?tab=setup" }, problem: vocabularyProblem },
-  { section: MENU_SECTION, label: "The menu and phone tabs", where: { label: "Admin, Make it yours, Menu", href: "/admin?tab=setup" }, problem: menuDocumentProblem },
-  { section: NOTICE_SECTION, label: "The village's notice words", where: { label: "Admin, Make it yours, Notices", href: "/admin?tab=setup" }, problem: noticeWordsProblem },
+  { section: VOCAB_SECTION, label: "The village's words for things", where: { label: "Admin, Look and names, Words for things", href: "/admin?tab=setup&setting=look.words" }, problem: vocabularyProblem },
+  { section: MENU_SECTION, label: "The menu and phone tabs", where: { label: "Admin, Look and names, Menu", href: "/admin?tab=setup&setting=look.menu" }, problem: menuDocumentProblem },
+  { section: NOTICE_SECTION, label: "The village's notice words", where: { label: "Admin, Look and names, Notices", href: "/admin?tab=setup&setting=look.notices" }, problem: noticeWordsProblem },
 ];
 
 /** The content document a section names, or null for a page or any other section. */

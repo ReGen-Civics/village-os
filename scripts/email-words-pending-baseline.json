@@ -1,33 +1,13 @@
 {
  "note": "English-only text a recipient reads in an email, held per file as `entry: count`, where an entry is the first 48 characters of a string the email-words reader (scripts/lib/emailWords.mjs) finds in a file that scripts/email-words-scope.json lists as recipient-facing, or a default template key or footer reason line with no Spanish (the two tables). This list only ever shrinks: new email text goes through the recipient's language, and an entry that gets Spanish leaves the list. server/lib/comms/emailWords.gate.test.ts fails on a new English-only literal, on a new email producer on no list, and on an entry that no longer matches the source. scripts/check-ratchet-baselines.mjs fails a number that rises. Written by scripts/email-words-pending.ts --update.",
- "total": 93,
+ "total": 74,
  "files": {
   "(default templates)": {
    "letter.layout": 1
   },
-  "server/lib/comms/ics.ts": {
-   "Google Calendar": 1,
-   "Join online:": 1
-  },
-  "server/lib/comms/letters.ts": {
-   "An audience this village no longer has": 1,
-   "No provider key is set, so nothing can be sent. ": 1,
-   "No sender address is set, so nothing can be sent": 1,
-   "Nobody was marked as having come, so this is eve": 1,
-   "This letter has gone out. Its words stay as they": 1,
-   "This letter is scheduled. Cancel it before chang": 1,
-   "a role no longer on the chart": 1
-  },
-  "server/lib/comms/preferences.ts": {
-   "Confirm your letters from {{village.name}}": 1,
-   "Press the link below to start getting letters fr": 1,
-   "Yes, send me letters:": 1
-  },
   "server/lib/comms/timePolls.ts": {
    "Leading now: .": 1,
-   "Pick a time for": 1,
-   "The vote has to close before the earliest time o": 1,
-   "The vote has to close in the future.": 1
+   "Pick a time for": 1
   },
   "server/lib/invoiceMail.ts": {
    "(code name )": 1,
@@ -72,14 +52,9 @@
    "Write your name here, and your email in the box ": 1
   },
   "shared/comms/recap.ts": {
-   "Already sent.": 1,
    "One person": 1,
-   "Opens once the gathering begins.": 1,
    "Thank you to everyone who came.": 2,
-   "The time to send this recap has passed.": 1,
-   "Village email is off. Turn on Village Comms to s": 1,
    "We met for .": 1,
-   "Write the recap first.": 1,
    "said yes to .": 1,
    "the gathering": 1
   },

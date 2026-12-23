@@ -4,7 +4,6 @@
   "comms pages and code-built text": {
    "server/lib/comms/timePolls.ts": null,
    "server/lib/comms/recaps.ts": null,
-   "server/lib/comms/letters.ts": null,
    "server/lib/comms/guests.ts": null,
    "server/lib/comms/cantMakeIt.ts": null,
    "server/lib/comms/actions.ts": null,
@@ -29,6 +28,7 @@
   "server/lib/comms/keyHealth.ts": "the sending key's health, read by the founder",
   "server/lib/comms/retention.ts": "the retention sweep's log line for the operator",
   "server/lib/comms/webhook.ts": "delivery-report reasons shown to a founder in Sent",
+  "server/lib/comms/letters.ts": "the Letters room as its author uses it: every literal in the file is a refusal or a preview note shown to the person writing the letter (no such letter, the unconfigured-village and state refusals, the audience note and label in the preview and the list). What a recipient reads is the author's own words, set in letter.layout through renderLetter, and no literal of this file is in it",
   "server/lib/comms/transport.ts": "provider errors an operator reads",
   "server/lib/comms/suppressions.ts": "the reason a founder must give to lift a suppression",
   "server/lib/comms/permissions.ts": "why an address may or may not be written to, read by a founder in People",

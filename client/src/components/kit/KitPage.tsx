@@ -37,6 +37,8 @@ export interface KitPageProps {
   panel: ReactNode;
   /** The side panel's name, read aloud and on its fold control ("Scarlet and Find anything"). */
   panelName: string;
+  /** A door that stands beside the bar at the foot of a phone (the shell's list of every page). Left out: the bar alone. */
+  barBeside?: ReactNode;
   /** The words on the bar at a phone's foot ("Ask Scarlet or find anything"). */
   barLabel: string;
   /** The place's main act, in the thumb dock above the bar on a phone. */
@@ -272,7 +274,7 @@ function PanelEdge({ label, width, windowPx, pagePx, onLive, onDone }: { label: 
   );
 }
 
-function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabel, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, panelWidth = null, onPanelWidthChange, panelFull = false, className = "" }: KitPageProps) {
+function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabel, barBeside, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, panelWidth = null, onPanelWidthChange, panelFull = false, className = "" }: KitPageProps) {
   const { t } = useLingui();
   // How many inner pages hold each slot. A held slot is drawn empty here, and the inner page portals into it.
   const [held, setHeld] = useState<Record<KitSlot, number>>({ rail: 0, save: 0, dock: 0 });
@@ -344,6 +346,13 @@ function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabe
   const foldLabel = t({ message: `Fold ${panelName} away`, context: "shared kit, the side panel's fold control" });
   const unfoldLabel = t({ message: `Open ${panelName}`, context: "shared kit, the side panel's fold control" });
   const closeLabel = t({ message: `Close ${panelName}`, context: "shared kit, the side panel's sheet on a phone" });
+
+  const panelBar = (
+    <button ref={bar} type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls={sheetId} data-kit-bar="" className="kit-bar">
+      <span aria-hidden="true" className="kit-bar-dot" />
+      {barLabel}
+    </button>
+  );
 
   return (
     <KitPageContext.Provider value={nested}>
@@ -426,12 +435,7 @@ function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabe
           <div ref={setDockEl} data-kit-dock="" className="kit-dock">
             {innerDock ? null : ownDock}
           </div>
-          {hasPanel ? (
-            <button ref={bar} type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls={sheetId} data-kit-bar="" className="kit-bar">
-              <span aria-hidden="true" className="kit-bar-dot" />
-              {barLabel}
-            </button>
-          ) : null}
+          {hasPanel ? (barBeside ? <div className="kit-bar-row">{panelBar}{barBeside}</div> : panelBar) : null}
         </div>
       </div>
     </DockContext.Provider>
