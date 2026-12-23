@@ -145,7 +145,7 @@ describe("the Sun Watchtower's page", () => {
     server(HAPPY);
     show();
     await drawn();
-    expect(tile("fire.needs").textContent).toContain("2 decisions waiting on you.");
+    expect(tile("fire.needs").textContent).toContain("2 decisions wait on you.");
     expect(tile("hall.waiting").textContent).toContain("2 decisions wait here");
     expect(tile("fire.waiting").textContent).toContain("Nothing waits here");
     expect(tile("store.waiting").textContent).toContain("At least 1 decision waits here");
