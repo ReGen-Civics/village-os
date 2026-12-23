@@ -4,13 +4,14 @@
  * There is no score, level, rank or rating here, and nothing is totalled or compared. Read by the
  * reviewers and the final-call role; the notes go when the application's review does.
  */
-import { useId, useState } from "react";
+import { createContext, useContext, useId, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { BTN_SECONDARY, EYEBROW, FIELD, HINT, LABEL, TILE } from "@/components/journey/look";
 import PrivacyNote from "@/components/openProposal/PrivacyNote";
 import { GUIDE_LIMITS, type GuideItem, type GuideView } from "@shared/conversationGuide";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { useKept } from "@/components/form/useKept";
 
 /** A guide line said as a question, in the reader's language. Shared with each conversation's notes (QA round 1). */
 export function useGuideQuestion(): (i: GuideItem) => string {
@@ -21,9 +22,14 @@ export function useGuideQuestion(): (i: GuideItem) => string {
       : t({ message: `How did this quality show in the conversation: ${i.text}?`, context: "conversation guide: a question made from a quality the card hopes for" });
 }
 
+/** True once the application is decided: it takes no more notes, so the ones written are read and no box is drawn. */
+export const GuideClosed = createContext(false);
+
 export default function ConversationGuide({ base, guide, onSaved }: { base: string; guide: GuideView; onSaved: () => void }) {
   const { t } = useLingui();
   const question = useGuideQuestion();
+  const closed = useContext(GuideClosed);
+  if (closed && !guide.notes.length) return null;
   return (
     <section className="mt-6" data-walk-guide="">
       <p className={EYEBROW}>{t({ message: "Private to the team", context: "conversation notes: the kicker" })}</p>
@@ -48,16 +54,20 @@ export default function ConversationGuide({ base, guide, onSaved }: { base: stri
 /** One guide question with the reader's note and the others'. `quiet` draws it as a row inside a conversation, not a box. */
 export function GuideLine({ item, q, base, notes, onSaved, quiet = false }: { item: GuideItem; q: string; base: string; notes: GuideView["notes"]; onSaved: () => void; quiet?: boolean }) {
   const { t } = useLingui();
+  const closed = useContext(GuideClosed);
   const mine = notes.find((n) => n.mine);
   const others = notes.filter((n) => !n.mine);
-  const [text, setText] = useState(mine?.note ?? "");
+  // Changed and not saved, a note waits for this application and question alone (useKept).
+  const [text, setText, forget] = useKept(`guide:${base}:${item.key}`, mine?.note ?? "");
   const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const save = async () => {
     setState("saving");
     try {
       const r = await gameFetch(`${base}/guide-notes`, { method: "POST", body: JSON.stringify({ key: item.key, note: text }) });
       setState(r.ok ? "saved" : "failed");
-      if (r.ok) onSaved();
+      if (!r.ok) return;
+      forget();
+      onSaved();
     } catch {
       setState("failed");
     }
@@ -65,6 +75,20 @@ export function GuideLine({ item, q, base, notes, onSaved, quiet = false }: { it
   // Unique per box on the page (QA round 2): two boxes for one question once shared an id, and a stale copy could
   // overwrite a note. One guide is drawn now, and the id stays unique even if it were drawn twice.
   const id = `guide-${item.key.replace(/[^a-z0-9]/gi, "-")}-${useId().replace(/[^a-z0-9]/gi, "")}`;
+  if (closed) {
+    return notes.length ? (
+      <li className={quiet ? "min-w-0 py-3" : TILE} data-walk-guide-line={item.key}>
+        <p className={LABEL}>{q}</p>
+        <ul className="mt-2 grid gap-1 text-sm">
+          {notes.map((n, k) => (
+            <li key={`${n.by}-${k}`} className="whitespace-pre-wrap break-words text-foreground">
+              <span className="font-semibold">{n.by}</span>: {n.note}
+            </li>
+          ))}
+        </ul>
+      </li>
+    ) : null;
+  }
   return (
     <li className={quiet ? "min-w-0 py-3" : TILE} data-walk-guide-line={item.key}>
       <label htmlFor={id} className={LABEL}>

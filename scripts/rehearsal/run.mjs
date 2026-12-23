@@ -25,8 +25,9 @@
  *
  * It never touches production: the base URL must be loopback, the database a
  * loopback scratch schema with the rehearsal prefix, mail goes to a fake and the
- * AI endpoint is a stub. Exit code: 0 when every act passed, 1 when any act
- * failed, 2 when the rehearsal itself could not start.
+ * AI endpoint is a stub. Exit code: 0 when every act passed and every control at
+ * 390 can be pressed, 1 when an act failed or a control is too small, 2 when the
+ * rehearsal itself could not start.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -35,7 +36,8 @@ import mysql from "mysql2/promise";
 import { assertLocalBase, assertScratchDb, SCRATCH_PREFIX } from "./guard.mjs";
 import { startMail, startAiStub, MAIL_KEY } from "./stubs.mjs";
 import { seedVillage } from "./seed.mjs";
-import { loadBrowserDeps, Walk } from "./page.mjs";
+import { loadBrowserDeps, VIEWPORTS, Walk } from "./page.mjs";
+import { checkTheRuler } from "./tapTargets.mjs";
 import { PERSONAS } from "./personas.mjs";
 import { buildSummary, compareShots, summaryMarkdown } from "./report.mjs";
 
@@ -146,7 +148,8 @@ async function main() {
     const seed = await seedVillage({ base: BASE, dbUrl: `${DB_SERVER}/${SCHEMA}`, adminPassword: ADMIN_PASSWORD, log });
 
     const { chromium, axeSource } = await loadBrowserDeps();
-    const browser = await chromium.launch();
+    let browser = await chromium.launch();
+    await checkTheRuler(browser, VIEWPORTS.phone.options);
     const only = opt("only") ? opt("only").split(",") : null;
     const widths = opt("width") ? [WIDTHS[opt("width")]] : ["phone", "desktop"];
     const ctx = { base: BASE, mail, seed, carry: {} };
@@ -158,8 +161,14 @@ async function main() {
         ip++;
         const w = new Walk({ browser, axeSource, persona: p.id, vp, shotsDir, base: BASE, locale: p.locale, token: p.member ? p.member(seed, vp) : null, ip: `10.77.${ip}.1` });
         log(`walk ${p.id} at ${vp}`);
-        await p.run(w, ctx).catch((e) => w.steps.push({ name: "walk", ok: false, error: String(e?.message ?? e).slice(0, 300) }));
+        const ended = await w.walk(p.run, ctx);
         const done = await w.finish();
+        if (!ended) {
+          log(`  stood still at: ${w.doing}`);
+          // The next person gets a browser of their own.
+          void browser.close().catch(() => {});
+          browser = await chromium.launch();
+        }
         const passed = done.steps.filter((s) => s.ok).length;
         log(`  ${passed}/${done.steps.length} acts`);
         walks.push(done);
@@ -187,7 +196,7 @@ async function main() {
     console.log("\n" + md);
 
     const saveTo = opt("save-baseline");
-    if (saveTo && !summary.ok) log(`not saving a baseline: someone was stopped, so the last complete run stays the one to compare with`);
+    if (saveTo && !summary.ok) log(`not saving a baseline: the run did not pass, so the last complete run stays the one to compare with`);
     if (saveTo && summary.ok) {
       fs.rmSync(saveTo, { recursive: true, force: true });
       fs.cpSync(shotsDir, saveTo, { recursive: true });

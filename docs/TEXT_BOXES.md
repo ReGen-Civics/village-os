@@ -59,6 +59,7 @@ until the person edits it, then `edited`) and `data-prepared-source`, so the fra
 | A one-line field that takes words | `MicInput`, a drop-in `<input>` with the voice button trailing | `client/src/components/form/MicInput.tsx` |
 | A box with Send, in a conversation (Scarlet, the companions, the guides) | `ChatComposer` | `client/src/components/chat/ChatComposer.tsx` |
 | An answer on the application, with a limit or a voice clip | `GrowingField` (draws through `GrowingTextField`) | `client/src/components/form/GrowingField.tsx` |
+| Half-written words on a page that moves from one person to the next: a form, a choice, or a box that opens on saved words | `useKept` in place of `useState`, one place for each person | `client/src/components/form/useKept.ts` |
 | An existing `<textarea>` you cannot replace, or "Talk it out" | wrap it in `VoiceArea`: it grows the box and adds the mic | `client/src/components/voice/VoiceArea.tsx` |
 | The journal's look | `GrowingTextarea` (draws through `GrowingTextField`) | `client/src/components/journal/GrowingTextarea.tsx` |
 | The meeting room | the room's own `GrowingText`, capped by `TEXTBOX_MAX` and speaking the room's keys | `client/src/components/sessions/GrowingText.tsx` |

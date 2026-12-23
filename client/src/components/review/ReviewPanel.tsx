@@ -9,11 +9,13 @@
  * ROLE, never the person. The applicant never reaches this panel: the door
  * answers 404 and the panel renders nothing.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { GUT_ANSWERS, GUT_NOTE_MAX, GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, type GutAnswer, type ScoreLevel } from "@shared/applicationReview";
 import MicInput from "@/components/form/MicInput";
+import DidNotLoad from "@/components/openProposal/DidNotLoad";
+import { useKept } from "@/components/form/useKept";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 interface Card {
@@ -49,6 +51,8 @@ async function call(path: string, method: "GET" | "POST", body?: unknown): Promi
 
 export interface ReviewPanelProps {
   applicationRef: string;
+  /** Raised by the page each time it has read the application again: an invitation opens the first conversation, so this asks again too. */
+  version?: number;
   /** The page reloads its own data after an act here. */
   onChanged?: () => void;
   /** The moon the proposal was for has ended and the viewer may adopt: offers the moon running now. */
@@ -58,31 +62,55 @@ export interface ReviewPanelProps {
   nobodyAtTheDoor?: boolean;
 }
 
-export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayAdopt, nobodyAtTheDoor }: ReviewPanelProps) {
+export default function ReviewPanel({ applicationRef, version, onChanged, moonEnded, mayAdopt, nobodyAtTheDoor }: ReviewPanelProps) {
   const { t } = useLingui();
   const [card, setCard] = useState<Card | null>(null);
   const [hidden, setHidden] = useState<string | null>(null);
+  const [broke, setBroke] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [entries, setEntries] = useState<Record<string, { level: ScoreLevel | ""; evidence: string }>>({});
-  const [gut, setGut] = useState<{ answer: GutAnswer | ""; note: string }>({ answer: "", note: "" });
+  // Half filled in, a scorecard waits for this application alone, and is dropped once it is in (useKept).
+  const [entries, setEntries] = useKept<Record<string, { level: ScoreLevel | ""; evidence: string }>>(`scorecard:${applicationRef}`, {});
+  const [gut, setGut] = useKept<{ answer: GutAnswer | ""; note: string }>(`scorecard-gut:${applicationRef}`, { answer: "", note: "" });
   const [stepping, setStepping] = useState(false);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useKept(`step-out:${applicationRef}`, "");
 
   const base = `/api/governance/applications/${encodeURIComponent(applicationRef)}`;
 
+  const asked = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++asked.current;
     const a = await call(`${base}/scorecards`, "GET");
+    // Only the last question's answer counts, in whatever order they come back.
+    if (mine !== asked.current) return;
+    // Refused, this is not the reader's, and nothing is drawn. A read that broke is said, and keeps what is there: a scorecard may
+    // be half written in it, and the server checks it again when it is sent.
+    const refused = [401, 403, 404].includes(a.status);
+    setBroke(!a.ok && !refused);
     if (a.ok) {
       setCard(a.data.scorecards as Card);
       setHidden(a.data.words ?? null);
-    } else setCard(null);
+    } else if (refused) setCard(null);
   }, [base]);
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, version]);
 
+  /** After an act here: a page that raises `version` reads everything again, this panel with it. */
+  const again = async () => {
+    if (version !== undefined && onChanged) return onChanged();
+    await load();
+    onChanged?.();
+  };
+
+  if (broke && !card) {
+    return (
+      <section id="scorecards" className="scroll-mt-24 rounded-xl border border-border bg-card p-5" data-review-panel="failed">
+        <DidNotLoad onRetry={() => void load()} />
+      </section>
+    );
+  }
   // No review (an older application), or the viewer is the applicant: nothing is shown, and nothing says why.
   if (!card || card.interviews.length === 0) {
     return moonEnded && mayAdopt ? <MoonDoor applicationRef={applicationRef} onChanged={onChanged} /> : null;
@@ -102,8 +130,7 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
     if (a.ok) {
       setEntries({});
       setGut({ answer: "", note: "" });
-      await load();
-      onChanged?.();
+      await again();
     }
   };
 
@@ -112,9 +139,9 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
     const a = await call(`${base}/recuse`, "POST", { reason: reason || undefined });
     setBusy(false);
     setStepping(false);
+    if (a.ok) setReason("");
     setSaid({ ok: a.ok, text: a.ok ? String(a.data?.message ?? "") : String(a.data?.error ?? t({ message: "That did not save.", context: "review, application scorecard: stepping out did not save" })) });
-    await load();
-    onChanged?.();
+    await again();
   };
 
   const criterionText = (id: string) => card.criteria.find((c) => c.id === id)?.text ?? id;
@@ -125,6 +152,7 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
         {PANEL_WORDS.heading}
       </h2>
       <p className="mt-1 text-sm text-foreground">{PANEL_WORDS.intro}</p>
+      {broke && <div className="mt-3"><DidNotLoad onRetry={() => void load()} old /></div>}
       {card.booking && <p className="mt-1 text-sm text-foreground">{card.booking.words}</p>}
 
       <ol className="mt-4 space-y-3">

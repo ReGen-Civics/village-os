@@ -2915,7 +2915,8 @@ html:has(#sera-changes [data-sera-strip-on]) {
   color: var(--jw-gold);
 }
 
-/* The status path, standing up: each row draws its half of the line to the next stone. */
+/* The status path, standing up: each row draws its part of the line to the next stone. A row taller than its stone says
+   where the stone's middle is (`--jw-at`), so the line ends in the last stone and turns at the one they stand at. */
 .jw-trail-v > li {
   position: relative;
 }
@@ -2927,8 +2928,8 @@ html:has(#sera-changes [data-sera-strip-on]) {
   width: 3px;
   background: color-mix(in srgb, var(--nat-water, #4d8b93) 24%, transparent);
 }
-.jw-trail-v > li::before { top: 0; height: 50%; }
-.jw-trail-v > li::after { top: 50%; bottom: 0; }
+.jw-trail-v > li::before { top: 0; height: var(--jw-at, 50%); }
+.jw-trail-v > li::after { top: var(--jw-at, 50%); bottom: 0; }
 .jw-trail-v > li:first-child::before,
 .jw-trail-v > li:last-child::after {
   content: none;
