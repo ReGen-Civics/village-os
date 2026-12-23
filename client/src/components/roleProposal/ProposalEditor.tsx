@@ -179,7 +179,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
     };
   }, [me, orgAttempt]);
 
-  const send = useCallback(async (groups: ReadonlySet<Group>): Promise<SaveResult> => {
+  const send = useCallback(async (groups: ReadonlySet<Group>, signal: AbortSignal): Promise<SaveResult> => {
     const s = latest.current;
     const p = s.proposal;
     const update: ProposalUpdate = {};
@@ -218,7 +218,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
         beyond: s.season.beyond,
       };
     }
-    const r = await saveProposal(p.id, update);
+    const r = await saveProposal(p.id, update, signal);
     if (!r.ok) return { ok: false, error: r.error };
     setProposal(r.data.proposal);
     return { ok: true };

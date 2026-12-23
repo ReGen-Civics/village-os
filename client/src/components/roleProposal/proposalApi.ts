@@ -40,7 +40,7 @@ export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; err
 /** The sentence for a call that never reached the server, in the reader's language. Call it when the answer is built. */
 export const failed = (): string => i18n._(msg({ message: "That did not reach the server. Try again.", context: "role proposals, a call that never reached the server" }));
 
-async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", body?: unknown, locale?: string): Promise<Answer<T>> {
+async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", body?: unknown, locale?: string, signal?: AbortSignal): Promise<Answer<T>> {
   const t = authToken();
   // A read that names the reader's language gets the card said in it (client/src/lib/readerLanguage.ts).
   const readIn = (readerLanguage(locale ?? "").headers as Record<string, string> | undefined) ?? {};
@@ -49,6 +49,7 @@ async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" =
       method,
       headers: { "Content-Type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}), ...readIn },
       ...(body !== undefined ? { body: JSON.stringify(body) } : method === "POST" ? { body: "{}" } : {}),
+      ...(signal ? { signal } : {}),
     });
     const out = await res.json().catch(() => null);
     if (!res.ok) {
@@ -204,7 +205,8 @@ const sharedPath = (token: string) => `${PROPOSALS_URL}/shared/${encodeURICompon
 export const fetchMine = () => call<MineOut>(`${PROPOSALS_URL}/mine`);
 export const startFromCard = () => call<{ proposal: ProposalOut }>(`${PROPOSALS_URL}/prefill`, "POST");
 export const fetchProposal = (id: string) => call<{ proposal: ProposalOut }>(one(id));
-export const saveProposal = (id: string, update: ProposalUpdate) => call<{ proposal: ProposalOut }>(one(id), "PUT", update);
+/** `signal` stops a save the page has given up on (./useAutosave.ts), so its late answer never overwrites a newer one. */
+export const saveProposal = (id: string, update: ProposalUpdate, signal?: AbortSignal) => call<{ proposal: ProposalOut }>(one(id), "PUT", update, undefined, signal);
 export const fetchProposalCard = (id: string, locale?: string) => call<PlayerCardPayload>(`${one(id)}/card`, "GET", undefined, locale);
 /** `whoApproves` names who adopts it in this village, read from who holds the power (E8); an older server sends none. */
 export const fetchSubmitWords = (id: string) =>
