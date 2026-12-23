@@ -54,6 +54,7 @@ const NOTHING_YET: Array<[path: string, body: unknown]> = [
   ["/admin/map/concierge-log", []],
   ["/admin/failures", { open: [], resolved: [], blindSpots: [], job: { everyMinutes: 60, schedulerEnabled: true, lastRunSecondsAgo: null, lastResult: null } }],
   ["/admin/road", { stones: ROAD_STONE_IDS.map((id, i) => ({ id, n: i + 1, state: i ? "ahead" : "current", blocking: 0, recommended: 0, seedsOpen: 0, items: [], conditions: [] })), walked: 0, total: 14, current: "host", blocking: 0, recommended: 0, rows: { blockingOpen: 0, recommendedOpen: 0, carriedByVote: 0 }, vote: { carried: false, open: false, canOpen: false }, frozen: false }],
+  ["/admin/setup-game", { village: "", phase: "before-launch", layers: [], modules: [], seeds: {} }],
   ["/admin/comms/settings", {
     lifecycle: "members", ready: false, checklist: [], settings: { ...DEFAULT_COMMS_SETTINGS }, paths: [], members: [], holders: [], admins: [], testEmail: null, me: { email: "" }, secretsKeySet: true,
     key: { configured: false, source: "none", last4: null, setAt: null, setBy: null },
