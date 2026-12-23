@@ -45,6 +45,23 @@
     0 0 0 3px color-mix(in srgb, var(--gd-glow) 18%, transparent),
     0 0 12px 2px color-mix(in srgb, var(--gd-glow) 55%, transparent);
 }
+/* LIT, IN DAYLIGHT (the light look). A glow is made of darkness: by day the lit lantern was a small brown dot that read as
+   a bullet, and it is the one mark a founder looks for every morning. So by day it is a flame: a drop with its point up, a
+   bright heart in amber, a firm dark edge (what keeps it 3:1 off its plaque) and a soft ring. It is larger than the hollow
+   one and filled, so the two are told apart by shape and size, never by colour alone. It takes the same room. */
+:root[data-admin-look="day"] .gd-lantern[data-lit="true"] {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin: -0.125rem;
+  border-width: 1.5px;
+  border-radius: 6% 56% 56% 56%;
+  transform: rotate(45deg);
+  background-color: var(--gd-flame);
+  background-image: radial-gradient(circle at 64% 64%, var(--gd-flame-heart) 0 18%, transparent 58%);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--gd-flame) 32%, transparent),
+    0 0 12px 4px color-mix(in srgb, var(--gd-flame) 48%, transparent);
+}
 
 /* ---------- A place ---------- */
 .gd-place {
@@ -643,6 +660,11 @@
     aspect-ratio: 3 / 2;
     min-height: max(22rem, calc(var(--gd-units, 52) * var(--gd-k-floor) + 3 * (var(--gd-plaque) + var(--gd-quick)) + 4 * var(--gd-rowgap)));
     max-height: none;
+  }
+  /* Where a place is closed to the reader (a member's garden), what opens under its plaque is a button to ask, so the
+     line kept free under every row is a finger tall and the button lands on empty ground too. */
+  .gd-grounds[data-fill="true"]:has(.gd-closed) .gd-land {
+    --gd-quick: 3.25rem;
   }
   .gd-grounds[data-fill="true"] .gd-places > li {
     left: calc(var(--gd-wx) * 1%);

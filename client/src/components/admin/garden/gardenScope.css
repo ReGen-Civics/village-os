@@ -143,6 +143,9 @@
 :root[data-admin-look="day"] .garden {
   --gd-shade: color-mix(in srgb, var(--garden-gold-deep) 45%, transparent);
   --gd-glow: var(--garden-gold-deep);
+  /* The lit lantern's flame by day (garden.css): amber, warmed by the village's own gold, with the day's sun at its heart. */
+  --gd-flame: color-mix(in srgb, orange 74%, var(--garden-gold-deep));
+  --gd-flame-heart: var(--day-sun, var(--pal-day-sun));
   --gd-veil: 0.94;
   --gd-closed-dim: grayscale(0.55) contrast(0.7) brightness(1.2) opacity(0.8);
   --gd-sprite-light: brightness(1.14) saturate(1.04);

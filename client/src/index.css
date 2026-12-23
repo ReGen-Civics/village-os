@@ -1969,8 +1969,9 @@ html:has(#sera-changes [data-sera-strip-on]) {
 }
 
 /* By day the page titles are the ocean, and a panel carries a champagne rule
-   across its top, after the formal documents' accent rules. */
-:root[data-mode="light"] .sheet-night :is(h1, h2):is(.text-foreground, .text-card-foreground) {
+   across its top, after the formal documents' accent rules. Never inside the
+   living map, which keeps its own dark ground: there the ocean read 2.11:1. */
+:root[data-mode="light"] .sheet-night :is(h1, h2):is(.text-foreground, .text-card-foreground):not(.circle-lens *) {
   color: var(--day-heading, var(--pal-day-heading));
 }
 :root[data-mode="light"] .sheet-night .rounded-2xl.border.bg-card:not(.border-2) {

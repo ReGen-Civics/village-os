@@ -209,6 +209,19 @@ describe("the garden's tokens", () => {
     expect(TOKENS["--jw-gold"]).toBe("var(--garden-gold)");
   });
 
+  it("by day a lit lantern is a flame, larger than the hollow one, with the dark edge that keeps it 3:1 off its plaque", () => {
+    const rule = (selector: string) => gardenCss.slice(gardenCss.indexOf(`${selector} {`), gardenCss.indexOf("}", gardenCss.indexOf(`${selector} {`)));
+    const hollow = rule("\n.gd-lantern");
+    const lit = rule(':root[data-admin-look="day"] .gd-lantern[data-lit="true"]');
+    const size = (r: string) => Number(/width: ([\d.]+)rem/.exec(r)![1]);
+    expect(size(lit)).toBeGreaterThanOrEqual(size(hollow) * 1.4);
+    // A drop with its point up, filled, in the flame's own amber: never told from the hollow one by colour alone.
+    expect(lit).toMatch(/border-radius: 6% 56% 56% 56%;\s*transform: rotate\(45deg\);/);
+    expect(lit).toContain("background-color: var(--gd-flame)");
+    // Its edge stays the measured lantern token (the day pairs above hold it to 3:1 on the plaque).
+    expect(lit).not.toMatch(/border-color/);
+  });
+
   it("carries no literal colour, so a village's night re-tints all of it", () => {
     expect(gardenCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(gardenCss).not.toMatch(/\b(?:rgb|rgba|hsl|hsla|oklch)\(/);
