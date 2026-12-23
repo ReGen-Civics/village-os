@@ -1,1 +1,1 @@
-bash .proof/setup.sh || exit 1; node --import tsx .proof/resume.mjs; node --import tsx .proof/words.mjs
+export EXTRA=""; bash .proof/setup.sh && CHROME=1 node --import tsx .proof/roles.mjs
