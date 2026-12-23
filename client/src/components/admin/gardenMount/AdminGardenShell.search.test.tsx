@@ -17,7 +17,7 @@ import { navGroups } from "@/components/admin/adminNavGroups";
 import { ADMIN_TABS } from "@shared/adminTabs";
 import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
 import { GARDEN_PLACES, GARDEN_PLACE_KEYS } from "@/components/admin/garden/places";
-import { firstView, viewsOf, viewAddress } from "./placeKit";
+import { firstView, servedWhole, viewsOf, viewAddress } from "./placeKit";
 
 function show() {
   return render(
@@ -66,6 +66,24 @@ describe("Admin search finds the garden's places", () => {
     }
     expect(firstView(key), `${key} declares a first page`).toBeTruthy();
     expect(window.location.pathname + window.location.search).toBe(viewAddress(key, firstView(key)!));
+  });
+
+  it("before a word is typed, lists every page of every place: its own pages, its old rooms and the pages beside Admin", async () => {
+    show();
+    await userEvent.click(screen.getByRole("button", { name: "Search Admin" }));
+    const dialog = screen.getByRole("dialog", { name: "Search Admin" });
+    // Drawn at the garden's root, so a phone's shut sheet cannot take it along.
+    expect(dialog.closest("[data-kit-panel]")).toBeNull();
+    expect(dialog.closest("[data-admin-garden]")).toBeTruthy();
+    const listed = new Set(within(dialog).getAllByRole("option").map((o) => o.textContent));
+    for (const key of GARDEN_PLACE_KEYS) {
+      const place = within(dialog).getByRole("group", { name: i18n._(GARDEN_PLACES[key].name) });
+      for (const v of viewsOf(key)) expect(within(place).getByRole("option", { name: typeof v.label === "string" ? v.label : i18n._(v.label) })).toBeTruthy();
+    }
+    // Nothing the menu holds is missing: each row is listed, or is the page a place now draws in its stead.
+    const missing = navGroups(true).flatMap((g) => g.items).filter((r) => !listed.has(r.label) && !servedWhole(r.key)).map((r) => r.key);
+    expect(missing).toEqual([]);
+    expect(within(within(dialog).getByRole("group", { name: "The Stage" })).getByRole("option", { name: "Build Progress" })).toBeTruthy();
   });
 
   it("'The Gate' returns the Gate, never the Admin sign-in gate dial", async () => {

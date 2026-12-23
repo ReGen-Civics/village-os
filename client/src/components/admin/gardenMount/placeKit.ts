@@ -299,6 +299,11 @@ const SERVED_BY_SETTING: ReadonlyMap<string, OpenView> = new Map(
   ),
 );
 
+/** Whether a place now draws this old tab whole as one of its views, so a list of pages names the view and not the tab. */
+export function servedWhole(tab: string): boolean {
+  return !!SERVED_BY_TAB[tab] && !SERVED_BY_TAB[tab].types;
+}
+
 /** In the garden, the view an old tab's address now opens, with the rest of that address as params; else null. */
 export function viewForTab(tab: string, search: string): OpenView | null {
   const q = new URLSearchParams(search);

@@ -1,0 +1,144 @@
+# needs-native-review: Find lists every page, 22 Dec 2026
+msgctxt "admin search, the list before a word is typed"
+msgid "Every page, by its place"
+msgstr "Todas las páginas, según su lugar"
+
+# needs-native-review: Find lists every page, 22 Dec 2026
+msgctxt "admin search, footer while every page is listed"
+msgid "Arrows to move, Page Down for the next place, Enter to open, Esc to close."
+msgstr "Flechas para moverse, Av Pág para el lugar siguiente, Intro para abrir, Esc para cerrar."
+
+# needs-native-review: Find lists every page, 22 Dec 2026
+msgctxt "admin garden, the phone's door to the list of every page"
+msgid "All pages"
+msgstr "Todas las páginas"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Fire, a page: what needs you now"
+msgid "Today"
+msgstr "Hoy"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "admin garden, the Hall's view: what waits on you"
+msgid "Waiting"
+msgstr "En espera"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "admin garden, the Hall's view: what was decided"
+msgid "Decided"
+msgstr "Decidido"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "admin garden, the Hall's view: proposal batches"
+msgid "Batches"
+msgstr "Lotes"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "admin garden, the Hall's view: the approvals page"
+msgid "Approvals"
+msgstr "Aprobaciones"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "admin garden, the Hall's view: the village's decisions"
+msgid "Decisions"
+msgstr "Decisiones"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "admin garden, the Hall's hidden view: a page beside Admin"
+msgid "A page"
+msgstr "Una página"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "admin garden, the Hall's view: held suggestions"
+msgid "Held"
+msgstr "Retenidas"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "greenhouse, the view of every module"
+msgid "Shelf"
+msgstr "Estante"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "greenhouse, the view of every dial"
+msgid "Dials"
+msgstr "Diales"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "greenhouse, the view of the season"
+msgid "Season"
+msgstr "Temporada"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "greenhouse, the view of what changed"
+msgid "Changes"
+msgstr "Cambios"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "greenhouse, the view of one module"
+msgid "One module"
+msgstr "Un módulo"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "greenhouse, the place's line"
+msgid "What the village runs"
+msgstr "Lo que la aldea tiene en marcha"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Macaw Nest, a page: every agent act, newest first"
+msgid "What agents did"
+msgstr "Lo que hicieron los agentes"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Macaw Nest, a page: every agent account and connector"
+msgid "Each agent"
+msgstr "Cada agente"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Macaw Nest, a page: the three shelves of what an agent may do"
+msgid "What agents may do"
+msgstr "Lo que pueden hacer los agentes"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Macaw Nest, the line under its name"
+msgid "What agents did, and who directed them"
+msgstr "Lo que hicieron los agentes y quién los dirigió"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Spring, a page: whether the village is well"
+msgid "Now"
+msgstr "Ahora"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Spring, a page: pages that crashed in members' browsers"
+msgid "Crashes"
+msgstr "Fallos"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Spring, the line under its name"
+msgid "The village's health"
+msgstr "La salud de la aldea"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Store, a page: what moved, by whom and when"
+msgid "The record"
+msgstr "El registro"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Store, a page: the village's crowdpool campaign, from its settings to the last delivery"
+msgid "Crowdpool"
+msgstr "Crowdpool"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Store, a page: one person's money"
+msgid "One person"
+msgstr "Una persona"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Store, a page: one recap's road from the work to paid"
+msgid "Pay"
+msgstr "Pago"
+
+# needs-native-review: the names of the pages Find lists, 22 Dec 2026
+msgctxt "the Store, the line under its name"
+msgid "Money: what the village holds, owes and has promised"
+msgstr "Dinero: lo que la aldea tiene, debe y ha prometido"
