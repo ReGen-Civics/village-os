@@ -293,7 +293,7 @@ export function bodyFromText(p: LetterPalette, text: string, button?: { label: s
     };
     const lines = para.split("\n");
     // In the house document a short line that names the part under it ("Next step:") is that part's label.
-    if (p.house && lines.length > 1 && LABEL_LINE.test(lines[0])) out.push(houseLabel(p.house, escapeHtml(lines.shift()!.slice(0, -1))));
+    if (p.house && lines.length > 1 && LABEL_LINE.test(lines[0]) && !/^https?:/.test(lines[1])) out.push(houseLabel(p.house, escapeHtml(lines.shift()!.slice(0, -1))));
     for (const line of lines) {
       if (line.startsWith("- ")) {
         flushText();

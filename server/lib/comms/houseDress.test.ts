@@ -6,6 +6,7 @@ import { labelLinks } from "../applicantUpdates";
 import { emailShell } from "../notify";
 import { taskEmailHtml } from "../sessionTaskMail";
 import { withAgentSmallPrint } from "./agentSent";
+import { PROOF_VILLAGE, proofKeys, renderProof, renderSpanish } from "./emailWordsProof";
 import { dressedEmail, dressInHouse } from "./houseDress";
 
 const mail = resolveMailLook({ on: true, band: "#14362b", link: "#15604a" }, { seed: null, character: null });
@@ -25,7 +26,8 @@ describe("an email no frame has drawn, in the village's look", () => {
     )!;
     expect(html).not.toContain("max-width:520px");
     expect(html).not.toContain("#404040");
-    expect(html).not.toMatch(/<h1/);
+    expect(html).toMatch(/<h1[^>]*>Quest accepted<\/h1>/);
+    expect(html.match(/Quest accepted</g)).toHaveLength(1);
     expect(html).toContain("Quest accepted");
     expect(html).toContain('href="https://h.example/x?a=1&amp;b=2"');
     expect(html).toContain('<td bgcolor="#14362b"');
@@ -68,5 +70,62 @@ describe("an email no frame has drawn, in the village's look", () => {
     expect(out).toContain("background-color:#14362b;color:#f3ede0;");
     expect(out).toContain(">Book with Ops</a>");
     expect(out).not.toContain("data-chip");
+  });
+
+  it("one main button: a link alone on its line is it, and a second act is a link", () => {
+    const alone = dress(`<p>Your answers are saved.</p><p><a href="https://h.example/a">finish it</a> (works for a day)</p>`)!;
+    expect(alone.match(/<td bgcolor="#14362b" style="border-radius/g)).toHaveLength(1);
+    expect(alone).toMatch(/Finish it&nbsp;/);
+    expect(alone).toContain("Works for a day.");
+    const btn = (n: string) => `<p><a href="https://h.example/${n}" style="display:inline-block;background:#404040">${n}</a></p>`;
+    const two = dress(`<p>Hi.</p>${btn("one")}${btn("two")}`)!;
+    expect(two.match(/<td bgcolor="#14362b" style="border-radius/g)).toHaveLength(1);
+    expect(two).toMatch(/<a href="https:\/\/h\.example\/two"[^>]*text-decoration:underline/);
+  });
+
+  it("an address to paste stays whole, in small print, under a button that opens it", () => {
+    const url = `https://h.example/verify?token=${"a".repeat(80)}`;
+    const html = dress(`<p>Made it? <a href="${url}">confirm this address</a> today.</p><p>If the button does nothing, paste this into your browser:<br>${url}</p>`)!;
+    expect(html).toMatch(/Confirm this address&nbsp;/);
+    expect(html).toMatch(new RegExp(`font-size:14px[^>]*>If the button does nothing[^<]*<br><span[^>]*>${url.replace("?", "\\?")}</span>`));
+  });
+
+  it("signs for the village once, in the email's own language, and never on an alert to its team", () => {
+    expect(dress("<p>Here is your link for this.</p>")).toMatch(/>The Harbour team</);
+    expect(dress("<p>Este es su enlace para la cuenta.</p>")).toMatch(/<html lang="es"[\s\S]*>El equipo de Harbour</);
+    const signed = dress("<p>Thank you.</p><p>With care,<br>The Harbour team<br></p>")!;
+    expect(signed.match(/The Harbour team/g)).toHaveLength(1);
+    expect(signed).toContain("With care,");
+    expect(dressInHouse({ origin: "forms.team_alert", subject: "S", html: "<p>New form.</p>" }, village)).not.toContain("The Harbour team");
+  });
+
+  it("a form's fields are rows, named in words", () => {
+    const html = dress("<p><strong>name:</strong> Sam</p><p><strong>heardFrom:</strong> A friend</p><p><strong>why:</strong> The land</p>")!;
+    expect(html).toMatch(/<td[^>]*>Heard from<\/td>/);
+    expect(html).toMatch(/<td[^>]*>A friend<\/td>/);
+  });
+});
+
+describe("every template a village sends", () => {
+  const FACES = /font-family:([^;"]*)/g;
+  const colours = new Set(Object.values(mail!).filter((v): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)).map((v) => v.toLowerCase()));
+  const look: EmailVillage = { ...PROOF_VILLAGE, name: "Harbour", url: "https://harbour.example", seed: null, character: null, postalAddress: "", mail };
+
+  it("wears the look in English and Spanish: one title, a signature, the village's faces, no colour from elsewhere", async () => {
+    const wrong: string[] = [];
+    const keys = proofKeys();
+    expect(keys.length).toBeGreaterThan(20);
+    for (const key of keys) {
+      for (const [lang, made] of [["en", await renderProof(key, {}, look)], ["es", await renderSpanish(key, {}, look)]] as const) {
+        const say = (what: string) => wrong.push(`${key} (${lang}): ${what}`);
+        const html = made.html;
+        if (!html.includes(HOUSE_MARK)) say("not in the look");
+        if ((html.match(/<h1/g) ?? []).length !== 1) say("not one title");
+        if (!/The Harbour team|El equipo de Harbour/.test(html)) say("not signed");
+        for (const [, face] of Array.from(html.matchAll(FACES))) if (![mail!.fontBody, mail!.fontTitle, mail!.fontAccent].includes(face)) say(`font ${face}`);
+        for (const [hex] of Array.from(html.matchAll(/#[0-9a-f]{6}\b/gi))) if (!colours.has(hex.toLowerCase())) say(`colour ${hex}`);
+      }
+    }
+    expect(Array.from(new Set(wrong))).toEqual([]);
   });
 });

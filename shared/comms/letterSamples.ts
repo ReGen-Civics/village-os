@@ -17,6 +17,7 @@ import { declineLetter } from "../joinAnswers";
 import { declinedLetter, invitedLetter, notInvitedLetter } from "../openProposalDecide";
 import { comeAndPlayWords, renderComeAndPlay, type PlayAudience } from "./comeAndPlay";
 import { bodyFromText, renderLetterFrame, villagePalette } from "./letterFrame";
+import { shortenLinks } from "./houseMail";
 import { composeEmail, type EmailVillage } from "./letterHtml";
 
 export const LETTER_SAMPLE_IDS = ["not-invited", "not-invited-es", "declined", "join-declined", "invited", "member-footer"] as const;
@@ -84,7 +85,7 @@ export function renderSampleLetters(i: SampleInput = {}): LetterSample[] {
       why: w.why(village.name),
       palette,
     });
-    return { id, label: LABELS[id], ...f };
+    return { id, label: LABELS[id], ...f, html: village.mail ? shortenLinks(f.html) : f.html };
   };
 
   const connect = { gathering: null, eventsUrl: `${site}/events`, venturesUrl: `${site}/roles#open-ventures` };

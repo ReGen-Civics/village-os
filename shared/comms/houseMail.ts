@@ -30,7 +30,7 @@ export type MailLookColour = (typeof MAIL_LOOK_COLOURS)[number];
 
 /** A look, whole: every colour resolved and every text pair readable (`resolveMailLook`, shared/comms/mailLook.ts). */
 export interface MailLook extends Record<MailLookColour, string> {
-  /** The button is the band's colour and its words the band's text; thin lines follow the site. */
+  /** The button is the band's colour and its words the band's text; thin lines are a light mix of the two. */
   button: string;
   buttonText: string;
   line: string;
@@ -76,6 +76,43 @@ export const houseChipStyle = (l: Pick<MailLook, "button" | "buttonText">): stri
 export const houseLabel = (l: MailLook, words: string): string =>
   `<p style="margin:26px 0 8px 0;font-family:${l.fontBody};font-size:13px;line-height:20px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase;color:${l.link};">${words}</p>`;
 
+/** Who signs, in the accent face: a team, never a person. The words over it are left out of short service mail. */
+export const houseSignature = (l: MailLook, s: { signOff?: string; team: string }): string =>
+  `${s.signOff ? `<p style="margin:26px 0 0 0;${houseText(l)}">${escapeHtml(s.signOff)}</p>\n` : ""}<p style="margin:${s.signOff ? 2 : 22}px 0 0 0;font-family:${l.fontAccent};font-style:italic;font-size:23px;line-height:30px;color:${l.link};">${escapeHtml(s.team)}</p>`;
+
+/** True when the words already end in a goodbye of their own, so the frame adds none. `html` is the words. */
+export function signsOff(html: string, village: string): boolean {
+  const said = (html.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi) ?? []).slice(-2).map((p) => p.replace(/<br\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "").trim());
+  const last = (said.at(-1) ?? "").split("\n").at(-1)!.trim();
+  if (last.length > 60) return false;
+  const team = /^(the (.{1,40} )?team|our team|(el|nuestro) equipo( de .{1,40})?)[.]?$/i.test(last) || (last !== "" && last.replace(/[.]$/, "") === village.trim());
+  return team || said.some((p) => p.split("\n").some((line) => /^(with|in|much|warmly|love|kindly|sincerely|con|un|abrazos|gracias|thank you|saludos)\b[^.!?]{0,40},$/i.test(line.trim())));
+}
+
+/**
+ * An address shown in the words, short enough to read: the site and the page, without the protocol, a query or a long
+ * code, so it never breaks across lines mid-word. The link itself, and the plain-text part, keep the address whole.
+ */
+export function shortenLinks(html: string): string {
+  return html.replace(/(<a\b[^>]*\bhref="([^"]+)"[^>]*>)([^<]*)<\/a>/gi, (whole, open: string, href: string, shown: string) => {
+    if (shown.trim() !== href || !/^https?:\/\//i.test(href)) return whole;
+    const path = href.replace(/^https?:\/\/(www\.)?/i, "").split(/[?#]/)[0].replace(/\/+$/, "").split("/");
+    const long = path.findIndex((part, n) => n > 0 && part.length > 24);
+    const short = (long > 0 ? path.slice(0, long) : path).join("/");
+    return `${open.replace(/word-break:break-all;?/i, "").replace(/ data-chip="[^"]*"/i, "")}${short}</a>`;
+  });
+}
+
+/** One weight for every bold word (the look's fonts carry it), and no link said twice: once alone, once on the button under it. */
+function tidy(html: string): string {
+  return html
+    .replace(/<p\b[^>]*>\s*<a href="([^"]+)"[^>]*>[^<]*<\/a>\s*<\/p>(\s*<table\b[^>]*>\s*<tr><td bgcolor="[^"]*"[^>]*>\s*<a href="([^"]+)")/gi, (whole, one: string, rest: string, two: string) => (one === two ? rest : whole))
+    // "10:00 a. m." at the end of a sentence already has its full stop.
+    .replace(/([ap]\.\s?m\.)\.(?!\.)/g, "$1")
+    .replace(/<(strong|b)>/gi, '<$1 style="font-weight:600;">')
+    .replace(/font-weight:\s*(bold|700|800)/gi, "font-weight:600");
+}
+
 export interface HouseMailInput {
   look: MailLook;
   village: { name: string; url: string; logoUrl: string | null; postalAddress: string };
@@ -120,14 +157,13 @@ export function houseDocument(i: HouseMailInput): string {
     .filter(Boolean)
     .join("\n");
   const signature = i.signature
-    ? `<p style="margin:26px 0 0 0;${houseText(l)}">${escapeHtml(i.signature.signOff)}</p>
-<p style="margin:2px 0 0 0;font-family:${l.fontAccent};font-style:italic;font-size:23px;line-height:30px;color:${l.link};">${escapeHtml(i.signature.team)}</p>`
+    ? houseSignature(l, i.signature)
     : "";
   const title = i.title
     ? `<h1 class="hm-title" style="margin:0 0 22px 0;font-family:${l.fontTitle};font-size:32px;line-height:38px;font-weight:500;letter-spacing:-0.5px;color:${l.title};">${escapeHtml(i.title)}</h1>`
     : "";
 
-  return `<!DOCTYPE html>
+  return tidy(`<!DOCTYPE html>
 <html${i.lang ? ` lang="${escapeHtml(i.lang)}"` : ""} xmlns="http://www.w3.org/1999/xhtml">
 <head>
 ${HOUSE_MARK}
@@ -145,7 +181,7 @@ table,td{mso-table-lspace:0pt;mso-table-rspace:0pt;}
 </style>
 </head>
 <body bgcolor="${l.ground}" style="margin:0;padding:0;background-color:${l.ground};">
-<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${l.ground};mso-hide:all;">${escapeHtml(i.preheader)}${PREHEADER_PAD}</div>
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${l.ground};mso-hide:all;">${escapeHtml(i.preheader.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim())}${PREHEADER_PAD}</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${l.ground}" style="background-color:${l.ground};">
 <tr><td class="hm-page" align="center" style="padding:32px 16px;">
 <!--[if mso]><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
@@ -159,7 +195,7 @@ ${title}
 ${i.inner}
 ${signature}
 </td></tr>
-${i.extra ? `<tr><td class="hm-wide" style="padding:0 24px 32px 24px;">\n${i.extra}\n</td></tr>\n` : ""}<tr><td class="hm-pad" align="center" bgcolor="${l.band}" style="background-color:${l.band};padding:32px 48px;border-radius:0 0 16px 16px;text-align:center;">
+${i.extra ? `<tr><td class="hm-wide" style="padding:0 24px 32px 24px;">\n${i.extra}\n</td></tr>\n` : ""}<tr><td class="hm-pad" align="center" bgcolor="${l.band}" style="background-color:${l.band};padding:32px 48px;border-radius:0 0 16px 16px;text-align:center;font-family:${l.fontBody};">
 ${footer}
 </td></tr>
 </table>
@@ -167,5 +203,5 @@ ${footer}
 </td></tr>
 </table>
 </body>
-</html>`;
+</html>`);
 }

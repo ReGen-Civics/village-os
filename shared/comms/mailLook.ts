@@ -24,6 +24,12 @@ const AA = 4.5;
 
 const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
+/** A thin line between two things: the paper with a fifth of the band in it. */
+function mix(paper: string, band: string): string {
+  const at = (hex: string, n: number) => parseInt(hex.slice(1 + n * 2, 3 + n * 2), 16);
+  return `#${[0, 1, 2].map((n) => Math.round(at(paper, n) * 0.8 + at(band, n) * 0.2).toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** The look a village's emails wear, or null when it has not turned one on. */
 export function resolveMailLook(raw: unknown, theme: { seed: string | null; character: string | null }): MailLook | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -57,7 +63,7 @@ export function resolveMailLook(raw: unknown, theme: { seed: string | null; char
     button: c.band,
     buttonText: bandText,
     bandAccent: inkOn(c.band, c.bandAccent, 3),
-    line: d.line,
+    line: mix(c.paper, c.band),
     // Titles wear the face of the words when the village names one.
     fontTitle: stack("fontBody", p.fontDisplay),
     fontBody: stack("fontBody", p.fontBody),

@@ -30,7 +30,8 @@ import { deriveTheme } from "../brandTokens";
 import type { MailLanguage } from "../mailLanguage";
 import { whyKeyFor } from "./defaults/templates";
 import { frameWords } from "./frameWords";
-import { houseDocument, titleOf, type MailLook } from "./houseMail";
+import { comeAndPlayWords } from "./comeAndPlay";
+import { houseDocument, shortenLinks, signsOff, titleOf, type MailLook } from "./houseMail";
 import type { EmailKind } from "./kinds";
 import {
   blocksHtml,
@@ -196,6 +197,9 @@ export function emailLook(seed: string | null, character: string | null): { styl
   };
 }
 
+/** Escaped words as they were typed. */
+const unescapeHtml = (s: string): string => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+
 /** The same style, from the village's own email look. */
 function houseStyle(l: MailLook): EmailStyle {
   return { ink: l.ink, muted: l.muted, brand: l.link, brandText: l.buttonText, border: l.line, tint: l.ground, radiusPx: 12, fontBody: l.fontBody, fontDisplay: l.fontTitle, house: l };
@@ -243,19 +247,24 @@ function documentHtml(p: {
   lang: MailLanguage;
 }): string {
   if (p.village.mail) {
-    return houseDocument({
+    // Words that open with a heading of their own give it as the title, so every title is drawn alike.
+    const own = /^\s*<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/.exec(p.inner);
+    const bare = own && !/</.test(own[1]);
+    const inner = bare ? p.inner.slice(own[0].length) : p.inner;
+    const w = comeAndPlayWords(p.lang);
+    return shortenLinks(houseDocument({
       look: p.village.mail,
       village: p.village,
       lang: frameWords(p.lang).htmlLang,
       subject: p.subject,
-      // Words that open with a heading of their own keep it as the title.
-      title: /^\s*<h[1-3]\b/.test(p.inner) ? null : titleOf(p.subject),
+      title: bare ? unescapeHtml(own[1]) : own ? null : titleOf(p.subject),
       preheader: p.preheader,
-      inner: p.inner,
+      inner,
+      signature: signsOff(inner, p.village.name) ? null : { signOff: w.signOff, team: w.team(p.village.name) },
       extra: p.extra,
       why: p.why,
       preferences: p.preferencesUrl ? { label: frameWords(p.lang).preferencesLink, url: p.preferencesUrl } : null,
-    });
+    }));
   }
   const s = p.look.style;
   const name = escapeHtml(p.village.name);
