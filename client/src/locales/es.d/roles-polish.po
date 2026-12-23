@@ -1,0 +1,9 @@
+# needs-native-review: the note that a role's last day to apply has passed, 22 Dec 2026
+msgctxt "role card, for the people who may edit it: the role is still open and its last day to apply has gone by"
+msgid "The last day to apply has passed: {day}"
+msgstr "El último día para postularse ya pasó: {day}"
+
+# needs-native-review: the note that a role's last day to apply has passed, 22 Dec 2026
+msgctxt "role card, for the people who may edit it: opens the card editor on the last day to apply"
+msgid "Change it in the card editor: Apply by"
+msgstr "Cámbielo en el editor de la tarjeta: Postúlese hasta"
