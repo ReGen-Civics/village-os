@@ -213,42 +213,78 @@ const tried = async (what, work) => { try { return await work(); } catch (e) { s
 async function chromiumRuns(v) {
   const browser = await pw.chromium.launch();
   say("chromium", browser.version());
-  for (const [rate, rounds, sizes] of [[1, 2, [200, 2_000, 18_000, 60_000]], [4, 2, [2_000]]]) {
-    for (let round = 1; round <= rounds; round++) {
-      for (const old of [true, false]) {
-        await tried(`chromium slowed ${rate}`, async () => {
-          const { ctx, page, box } = await openBox(browser, v, { old, rate });
-          const out = {};
-          for (const chars of sizes) out[chars] = await keys(page, box, chars, { n: rate === 1 ? 10 : 6 });
-          out["6000, in the middle"] = await keys(page, box, 6_000, { middle: true, n: rate === 1 ? 10 : 6 });
-          say(JSON.stringify({ engine: "chromium", slowed: rate, round, box: old ? "before" : "after", elements: await page.evaluate(() => document.querySelectorAll("*").length), ...out }));
-          await ctx.close();
-        });
-      }
-    }
-  }
-  // Whole-page style passes for each key, and where the rest of the time goes.
-  for (const old of [true, false]) {
-    await tried("trace", async () => {
-      const { ctx, page, box } = await openBox(browser, v, { old });
-      for (const middle of [false, true]) {
-        await words(box, talk(6_000), middle);
-        await page.waitForTimeout(1_000);
-        await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline"] });
-        for (const k of "abcdefghij") { await page.keyboard.press(k); await page.waitForTimeout(400); }
-        const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
-        const passes = events.filter((e) => e.name === "UpdateLayoutTree" && e.ph === "X");
-        const whole = passes.filter((e) => (e.args?.elementCount ?? 0) > 500);
-        const kinds = new Map();
-        for (const e of events) if (e.ph === "X" && e.dur && !/^(RunTask|EventDispatch|FunctionCall|ThreadControllerImpl|ProfileChunk)/.test(e.name)) kinds.set(e.name, (kinds.get(e.name) ?? 0) + e.dur / 1000);
-        say(JSON.stringify({ trace: old ? "before" : "after", caret: middle ? "middle" : "end", keys: 10, stylePasses: passes.length, overTheWholePage: whole.length, elements: whole[0]?.args?.elementCount ?? 0, styleMs: one(passes.reduce((a, e) => a + e.dur / 1000, 0)), msByKind: Object.fromEntries([...kinds].sort((a, b) => b[1] - a[1]).slice(0, 9).map(([k, ms]) => [k, one(ms)])) }));
-      }
-      await ctx.close();
-    });
-  }
-  await tried("rules", () => rules(browser, v));
-  await tried("pieces", () => pieces(browser, v));
+  await tried("groups", () => groups(browser, v));
+  await tried("what asks for the last pass", () => lastPass(browser, v));
   await browser.close();
+}
+
+/** One element in and out, with one group of the `:has()` rules taken away at a time. */
+async function groups(browser, v) {
+  const { ctx, page } = await openBox(browser, v, { old: false });
+  const out = await page.evaluate(() => {
+    const cost = (n = 15) => {
+      const all = [];
+      for (let i = 0; i < n; i++) {
+        const s = performance.now();
+        const d = document.createElement("div");
+        document.body.appendChild(d);
+        void d.offsetHeight;
+        d.remove();
+        void document.body.offsetHeight;
+        all.push(performance.now() - s);
+      }
+      return Math.round(all.sort((a, b) => a - b)[n >> 1] * 100) / 100;
+    };
+    const arg = (sel) => { const at = sel.indexOf(":has("); let depth = 0; for (let i = at + 4; i < sel.length; i++) { if (sel[i] === "(") depth++; if (sel[i] === ")" && --depth === 0) return sel.slice(at + 5, i); } return sel.slice(at + 5); };
+    const pseudo = (sel) => /:(?!is\(|where\()/.test(arg(sel).replace(/\\:/g, ""));
+    const onRoot = (sel) => /(^|,|\s)(:root|html|body)[^,\s]*:has\(/.test(sel);
+    const run = (which) => {
+      const taken = [];
+      const walk = (parent) => {
+        for (let i = parent.cssRules.length - 1; i >= 0; i--) {
+          const r = parent.cssRules[i];
+          if (r.selectorText && r.selectorText.includes(":has(")) { if (which(r.selectorText)) { taken.push([parent, i, r.cssText, r.selectorText]); parent.deleteRule(i); } } else if (r.cssRules?.length) walk(r);
+        }
+      };
+      for (const s of document.styleSheets) { try { walk(s); } catch { /* another site's sheet */ } }
+      const ms = cost();
+      for (const [parent, i, text] of taken.reverse()) parent.insertRule(text, i);
+      return { ms, rules: taken.length, sels: taken.map((t) => t[3]) };
+    };
+    const all = run(() => true).sels;
+    const say = {};
+    const put = (name, which) => { const r = run(which); say[name] = `${r.ms} ms without ${r.rules}`; };
+    say.asBuilt = `${cost()} ms with all ${all.length}`;
+    put("no rules on the root, html or body", onRoot);
+    put("no others", (x) => !onRoot(x));
+    put("no rule that asks a state inside has()", pseudo);
+    put("no root rule that asks a state", (x) => onRoot(x) && pseudo(x));
+    put("no other rule that asks a state", (x) => !onRoot(x) && pseudo(x));
+    put("only the root rules without a state left", (x) => !(onRoot(x) && !pseudo(x)));
+    say.asBuiltAgain = `${cost()} ms`;
+    const roots = all.filter(onRoot);
+    const each = roots.map((sel) => { const r = run((x) => x === sel); return [r.ms, pseudo(sel), sel.replace(/\s+/g, " ").slice(0, 230)]; }).sort((a, b) => a[0] - b[0]);
+    const others = [...new Set(all.filter((x) => !onRoot(x) && pseudo(x)))].map((x) => x.replace(/\s+/g, " ").slice(0, 120));
+    return { say, each, others };
+  });
+  for (const [k, x] of Object.entries(out.say)) say("group:", k, "->", x);
+  for (const [ms, state, sel] of out.each) say("without this one:", ms, "ms", state ? "(asks a state)" : "", sel);
+  say("others that ask a state:", out.others.length, JSON.stringify(out.others.slice(0, 60)));
+  await ctx.close();
+}
+
+/** What still asks for one pass over the whole page on each key: the browser's own reasons. */
+async function lastPass(browser, v) {
+  const { ctx, page, box } = await openBox(browser, v, { old: false });
+  await words(box, talk(2_000), false);
+  await page.waitForTimeout(1_000);
+  await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.invalidationTracking"] });
+  for (const k of "abcde") { await page.keyboard.press(k); await page.waitForTimeout(400); }
+  const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+  const why = new Map();
+  for (const e of events) if (/Invalidat/.test(e.name)) { const d = e.args?.data ?? {}; const k = `${e.name} | ${d.reason ?? ""} | ${d.nodeName ?? ""} | ${d.extraData ?? ""} | ${(d.selectorPart ?? d.changedAttribute ?? d.changedClass ?? "")}`.slice(0, 260); why.set(k, (why.get(k) ?? 0) + 1); }
+  for (const [k, n] of [...why].sort((a, b) => b[1] - a[1]).slice(0, 26)) say("reason x", n, k);
+  await ctx.close();
 }
 
 /** Which rule makes a small change dear: one element in and out, with every such rule off, then with each alone. */
@@ -336,23 +372,23 @@ async function pieces(browser, v) {
 async function webkitRuns(v) {
   const browser = await pw.webkit.launch();
   say("webkit", browser.version());
-  for (let round = 1; round <= 2; round++) {
-    for (const old of [true, false]) {
-      await tried("webkit", async () => {
-        const { ctx, page, box } = await openBox(browser, v, { old });
-        const out = {};
-        for (const chars of [200, 2_000, 18_000]) out[chars] = await keys(page, box, chars);
-        // The same key with the page's drawing out of the way: only the box's own surroundings are shown.
-        out["2000, the page behind hidden"] = await tried("webkit bare", async () => {
-          await page.addStyleTag({ content: "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;box-shadow:none!important;background-image:none!important;animation:none!important}" });
-          return keys(page, box, 2_000);
-        });
-        say(JSON.stringify({ engine: "webkit", slowed: 1, round, box: old ? "before" : "after", ...out }));
-        await ctx.close();
-      });
-    }
+  const off = {
+    "as it is": "",
+    "no backdrop-filter": "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}",
+    "no filter": "*,*::before,*::after{filter:none!important}",
+    "no box-shadow": "*,*::before,*::after{box-shadow:none!important}",
+    "no background images": "*,*::before,*::after{background-image:none!important}",
+    "no animation": "*,*::before,*::after{animation:none!important;transition:none!important}",
+    "no mask or blend": "*,*::before,*::after{mask:none!important;-webkit-mask:none!important;mix-blend-mode:normal!important}",
+  };
+  for (const [what, css] of Object.entries(off)) {
+    await tried(`webkit ${what}`, async () => {
+      const { ctx, page, box } = await openBox(browser, v, { old: false });
+      if (css) await page.addStyleTag({ content: css });
+      say(JSON.stringify({ engine: "webkit", what, ...(await keys(page, box, 2_000)) }));
+      await ctx.close();
+    });
   }
-  await tried("webkit rules", () => rules(browser, v));
   await browser.close();
 }
 
