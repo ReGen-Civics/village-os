@@ -5,6 +5,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import fs from "node:fs";
+import path from "node:path";
 import MyNextSteps from "./MyNextSteps";
 
 const row = (ref: string, firstName: string, more: Record<string, unknown>) => ({ ref, firstName, roles: ["Chef"], stage: "review", acts: [], waiting: [], waits: "team", turn: null, scoreRole: null, ...more });
@@ -67,5 +69,15 @@ describe("My next steps", () => {
     answer([row("op-b", "Ben", { waiting: ["review"] })]);
     fireEvent.click(screen.getByText("Try again"));
     expect(await screen.findByText("Ben")).toBeTruthy();
+  });
+
+  it("stands in one column at every width, with nothing waiting as with something", async () => {
+    answer([]);
+    render(<MyNextSteps />);
+    const page = (await screen.findByText("My next steps")).closest("section")!;
+    expect(page.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "flex-col"]));
+    // `gate-board` is the kanban's own grid: from 768 px it lays each child in a column of its own.
+    expect(page.classList.contains("gate-board")).toBe(false);
+    expect(fs.readFileSync(path.join(import.meta.dirname, "gate.css"), "utf8")).toMatch(/\.gate-board \{ grid-auto-flow: column;/);
   });
 });

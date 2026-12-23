@@ -663,12 +663,12 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
 
       // The applicant: no scorecard door, and nothing of it on their status page, by link or signed in.
       expect((await cardOf(id, GUT_APPLICANT.id)).status).toBe(404);
-      // With an account the applicant reads their page signed in (no emailed token is minted for them).
-      expect(confirm.statusPath ?? "").not.toContain("token=");
+      // With an account the applicant reads their page signed in, or by the same link their letter carries.
       const signedIn = await call("GET", `/api/governance/applications/${id}/status`, undefined, GUT_APPLICANT.id);
-      // CONTROL: the door answered, so the absence below is about the content.
-      expect(signedIn.status).toBe(200);
-      for (const page of [JSON.stringify(signedIn.body)]) {
+      const byLink = await call("GET", `/api${confirm.statusPath}`, undefined, null);
+      // CONTROL: both doors answered, so the absence below is about the content.
+      expect([signedIn.status, byLink.status]).toEqual([200, 200]);
+      for (const page of [JSON.stringify(signedIn.body), JSON.stringify(byLink.body)]) {
         expect(page).not.toContain("Felt right");
         expect(page).not.toContain("gut");
       }

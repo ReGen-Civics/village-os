@@ -6,7 +6,7 @@
  *
  *   GET  /api/open-proposals/form?link=   next season's roles, when the page is open
  *   POST /api/open-proposals              the proposal; emails a confirmation link
- *   POST /api/open-proposals/confirm      the address answers; the proposal is confirmed
+ *   POST /api/open-proposals/confirm      the address answers; the proposal is confirmed, once, however often it is pressed
  *
  *   GET  /api/admin/open-proposals                    the switch, the links, the confirmed proposals
  *   PUT  /api/admin/open-proposals/settings           the public link on or off
@@ -113,7 +113,7 @@ import { registerJob } from "../lib/scheduler";
 import { registerApplicationDraftRoutes } from "./applicationDrafts";
 import { clearAboutYouDecidedBefore } from "../repos/seatApplications";
 import { arrivalFor, confirmAndAsk, describeFor, startPlanOf, tellTheCircle } from "../lib/openProposalDecide";
-import { addressAccount } from "../lib/applicantAccount";
+import { addressAccount, trustedAccountFor } from "../lib/applicantAccount";
 import { whenInviteDescribed, whenInvitedArrives } from "../lib/inviteDoor";
 import { alignAtApplication, carryToAccount, type SigningDoor } from "../lib/applicationMembership";
 import { currentLetter } from "../lib/membershipLetter";
@@ -141,7 +141,7 @@ import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { LETTERS_TICK_VARIABLE, lettersTickWords, lettersYesFrom } from "../../shared/proposalLettersYes";
 import { recordLettersYes } from "../lib/applicantLettersYes";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
-import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
+import { framedLetter, statusPathFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
 import { onboardingRoleId, welcomesPeople as welcomesPeopleNow, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { readsApplicants } from "../lib/applicantReaders";
@@ -330,18 +330,20 @@ export function register(app: Express, deps: Deps): void {
   /**
    * A KEPT APPLICATION'S ADDRESS ANSWERS the link the tidy job sent later. The
    * note goes, once; the link works for the same 48 hours from when it went.
-   * Only then is the membership letter carried and the account told.
+   * Only then is the membership letter carried and the account told, and the
+   * letter with the link to their page goes: until now none could reach them.
    */
-  async function keptAddressAnswers(confirmHash: string, at: Date): Promise<store.StoredOpenProposal | null> {
+  async function keptAddressAnswers(confirmHash: string, at: Date): Promise<void> {
     const pool = getPool();
-    const p = await store.keptByConfirmHash(pool, confirmHash);
-    const sentAt = p?.addressUnconfirmed?.sentAt;
-    if (!p || !sentAt || at.getTime() - sentAt.getTime() > OPEN_CONFIRM_HOURS * 60 * 60_000) return null;
-    if (!(await store.confirmKeptAddress(pool, p.id, confirmHash))) return null;
+    const kept = await store.keptByConfirmHash(pool, confirmHash);
+    const sentAt = kept?.addressUnconfirmed?.sentAt;
+    if (!kept || !sentAt || at.getTime() - sentAt.getTime() > OPEN_CONFIRM_HOURS * 60 * 60_000) return;
+    if (!(await store.confirmKeptAddress(pool, kept.id, confirmHash))) return;
+    const p = { ...kept, addressUnconfirmed: null };
     await alignedAtApplication(p, at);
     await lettersYesAtConfirm(p, at);
+    await mailTheirPage(p, await statusPathFor({ getPool }, p.id), await replyMoonsFor(pool, p.body.roles.map((r) => r.roleId)), !!(await trustedAccountFor(deps.members, p, pool)));
     await tellApplicant(p.id, "confirmed");
-    return p;
   }
 
   /** The switch, read fresh: one small row, and an admin who just flipped it sees it at once. */
@@ -909,7 +911,7 @@ export function register(app: Express, deps: Deps): void {
     if (proved && proved === emailKey) {
       const at = now();
       const confirmed = await confirmAndAsk(decide, hashOf(token), new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at);
-      if (confirmed) return res.json({ sent: true, confirmed: true, email, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at, { reachedAlready: true })) });
+      if (confirmed) return res.json({ sent: true, confirmed: true, email, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(req, confirmed, at)) });
     }
 
     // In the applicant's language (rehearsal finding 5).
@@ -1228,13 +1230,66 @@ export function register(app: Express, deps: Deps): void {
   }
 
   /**
+   * WHETHER THE PROFILE THIS DEVICE OPENS SHOWS THIS PROPOSAL: the visitor who proved its address here, or the member it
+   * belongs to, signed in. The page offers "Open your profile" only then. To anybody else the profile asks for a code
+   * first, or shows nothing of the proposal, and the proposal's own page is one press away.
+   */
+  async function inThisProfile(req: Request, p: store.StoredOpenProposal): Promise<{ inProfile?: true }> {
+    const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
+    if (proved && p.email && emailKeyOf(p.email) === proved) return { inProfile: true };
+    const viewer = await authedUser(req).catch(() => null);
+    // A member's profile shows it while it waits (GET /api/me/application-next).
+    if (viewer?.id == null || p.status !== "confirmed") return {};
+    return (await trustedAccountFor(deps.members, p, getPool())) === String(viewer.id) ? { inProfile: true } : {};
+  }
+
+  /**
+   * "WHERE YOUR PROPOSAL IS": the letter with the link to the applicant's own page, once, when their address is confirmed.
+   * True when it went, so the page says "we emailed you this link too" only then.
+   */
+  async function mailTheirPage(p: store.StoredOpenProposal, statusPath: string, replyMoons: number | null, account: boolean): Promise<boolean> {
+    if (!p.email) return false;
+    const link = `${site()}${statusPath}`;
+    const lang = languageOf(p);
+    const apply = APPLY_EMAIL_WORDS[lang];
+    // The next step and who acts by role, in the shape of every applicant letter (the lead, 27 Nov 2026: "each step
+    // should come with an email for next steps"), with a booking link only when a conversation is open now. Sent
+    // as before: at confirm, once, under the same key.
+    const next = await receivedNextLines(getPool(), p.id, lang);
+    // With a role's application deadline (0445), when review happens; else the one-moon promise, unchanged.
+    const deadline = await reviewRepo.applicationDeadline(getPool(), p.id).catch(() => null);
+    // Arrived after the deadline (QA round 5): said plainly, never "we review 1 to 2 weeks after" a day long past.
+    const arrived = p.confirmedAt ?? new Date();
+    const late = !!deadline && arrived.toISOString().slice(0, 10) > deadline;
+    const promise = deadline ? (late ? wordsIn(lang).lateApplication(wordsIn(lang).day(deadline)) : wordsIn(lang).reviewWindow(wordsIn(lang).day(deadline))) : wordsIn(lang).replyPromise(replyMoons);
+    const text = [apply.statusText(link, promise), ...(account ? ["", apply.profileLine(`${site()}/profile`)] : []), "", next.join("\n")].join("\n");
+    try {
+      // In the invitation's frame, with the status link as its button (QA: letters overflowed 375 px).
+      const framed = await framedLetter({ getPool, projectName: () => projectName(), siteUrl: site }, lang, { subject: apply.statusSubject, text }, link, await openBookingLinks(getPool(), p.id, lang));
+      const sent = await postEmail({
+        idempotencyKey: `open-proposal:${p.id}:status`,
+        kind: "essential",
+        origin: "open_proposal.status",
+        to: { email: p.email },
+        subject: apply.statusSubject,
+        ...framed,
+        // `html` by name: the economics reader tells an email from a ledger posting by it.
+        html: framed.html,
+      });
+      return WENT.has(sent.status);
+    } catch (e) {
+      console.error("[open-proposals] the status link could not be mailed", e);
+      return false;
+    }
+  }
+
+  /**
    * WHAT FOLLOWS A CONFIRMED ADDRESS, wherever it was confirmed: by the emailed link (POST /api/open-proposals/confirm)
    * or as it was sent, from an address this device had already proved at the entrance (intake). The alignment and
    * the letters yes are recorded, the circle told, the status link made and mailed, and an account holder told. Returns
    * what the confirmed page reads.
    */
-  /** `reachedAlready`: confirmed as it was sent, from an address already proved, so no address was confirmed now. */
-  async function afterConfirmed(confirmed: NonNullable<Awaited<ReturnType<typeof confirmAndAsk>>>, at: Date, opts: { reachedAlready?: boolean } = {}) {
+  async function afterConfirmed(req: Request, confirmed: NonNullable<Awaited<ReturnType<typeof confirmAndAsk>>>, at: Date) {
     await alignedAtApplication(confirmed.proposal, at);
     await lettersYesAtConfirm(confirmed.proposal, at);
     try {
@@ -1243,70 +1298,49 @@ export function register(app: Express, deps: Deps): void {
       // The asks are written and wait under Tasks; a notice that did not go is not the person's problem.
       console.error("[open-proposals] the circle could not all be told", e);
     }
-    // The applicant's own page: the step, who acts next, by when. The link is shown once and mailed; only its hash is kept.
-    let statusPath: string | null = null;
     // The village's days, or null while every role applied for opens after the founding team.
     const replyMoons = await replyMoonsFor(getPool(), confirmed.proposal.body.roles.map((r) => r.roleId));
-    if (confirmed.review?.statusToken) statusPath = `/application-status/${encodeURIComponent(confirmed.proposal.id)}?token=${encodeURIComponent(confirmed.review.statusToken)}`;
-    // An account holder gets the Received email too (QA pass 1: none went), with a signed status link and their profile.
-    const accountHolder = !!confirmed.review && !confirmed.review.statusToken;
-    const mailedLink = statusPath ? `${site()}${statusPath}` : accountHolder ? await statusLinkFor({ siteUrl: site, getPool }, confirmed.proposal.id) : null;
-    if (mailedLink) {
-      if (confirmed.proposal.email) {
-        const lang = languageOf(confirmed.proposal);
-        const apply = APPLY_EMAIL_WORDS[lang];
-        // The next step and who acts by role, in the shape of every applicant letter (the lead, 27 Nov 2026: "each step
-        // should come with an email for next steps"), with a booking link only when a conversation is open now. Sent
-        // as before: at confirm, once, under the same key.
-        const next = await receivedNextLines(getPool(), confirmed.proposal.id, lang);
-        // With a role's application deadline (0445), when review happens; else the one-moon promise, unchanged.
-        const deadline = await reviewRepo.applicationDeadline(getPool(), confirmed.proposal.id).catch(() => null);
-        // Arrived after the deadline (QA round 5): said plainly, never "we review 1 to 2 weeks after" a day long past.
-        const arrived = confirmed.proposal.confirmedAt ?? new Date();
-        const late = !!deadline && arrived.toISOString().slice(0, 10) > deadline;
-        const promise = deadline ? (late ? wordsIn(lang).lateApplication(wordsIn(lang).day(deadline)) : wordsIn(lang).reviewWindow(wordsIn(lang).day(deadline))) : wordsIn(lang).replyPromise(replyMoons);
-        const text = [apply.statusText(mailedLink, promise), ...(accountHolder ? ["", apply.profileLine(`${site()}/profile`)] : []), "", next.join("\n")].join("\n");
-        try {
-          // In the invitation's frame, with the status link as its button (QA: letters overflowed 375 px).
-          const framed = await framedLetter({ getPool, projectName: () => projectName(), siteUrl: site }, lang, { subject: apply.statusSubject, text }, mailedLink, await openBookingLinks(getPool(), confirmed.proposal.id, lang));
-          await postEmail({
-            idempotencyKey: `open-proposal:${confirmed.proposal.id}:status`,
-            kind: "essential",
-            origin: "open_proposal.status",
-            to: { email: confirmed.proposal.email },
-            subject: apply.statusSubject,
-            ...framed,
-            // `html` by name: the economics reader tells an email from a ledger posting by it.
-            html: framed.html,
-          });
-        } catch (e) {
-          console.error("[open-proposals] the status link could not be mailed", e);
-        }
-      }
-    }
+    // The applicant's own page: the step, who acts next, by when. Its first link is shown here and mailed, and only its hash
+    // is kept. An account holder has none minted, so theirs is signed (QA pass 1: they got no letter), beside their profile.
+    const first = confirmed.review?.statusToken;
+    const statusPath = first ? `/application-status/${encodeURIComponent(confirmed.proposal.id)}?token=${encodeURIComponent(first)}` : await statusPathFor({ getPool }, confirmed.proposal.id);
+    const emailed = await mailTheirPage(confirmed.proposal, statusPath, replyMoons, !first);
     // Somebody who already has an account reads it on their profile too; the email above is theirs either way.
     await tellApplicant(confirmed.proposal.id, "confirmed");
     // The language the applicant proposed in, so the confirmed page can speak it, and the first-reply window to date the next step.
-    const steps = stepsAfterSubmit(languageOf(confirmed.proposal), replyMoons, opts);
-    return { statusPath, locale: languageOf(confirmed.proposal), replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) };
+    const steps = stepsAfterSubmit(languageOf(confirmed.proposal), replyMoons);
+    return { statusPath, locale: languageOf(confirmed.proposal), replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}), ...(emailed ? {} : { emailed: false }), ...(await inThisProfile(req, confirmed.proposal)) };
+  }
+
+  /**
+   * A LINK THAT HAS NOTHING LEFT TO CONFIRM. On a weak connection our answer can be lost after the proposal is already
+   * confirmed, and the page then asks again; people also go back to the email to find their way. Nothing is confirmed,
+   * written, mailed or told a second time: this reads what is true now. A proposal still here is led to as its letter leads
+   * to it, and nothing more is given. One that was withdrawn, or whose details were removed, is said to be over, and nothing
+   * of it is shown. A link nobody used in its time, or that no proposal knows, is gone; for a proposal we kept without its
+   * address confirmed, the words never ask for it to be sent again, because it is here.
+   */
+  async function nothingLeftToConfirm(req: Request, res: Response, hash: string | null) {
+    const known = hash ? await store.proposalOfLink(getPool(), hash) : null;
+    if (!known || known.proposal.status === "unconfirmed") return refuse(res, 410, "apply.confirmGone", OPEN_WORDS.confirmGone);
+    if (known.cleared) return refuse(res, 410, "apply.confirmCleared", OPEN_WORDS.confirmCleared);
+    const p = known.proposal;
+    if (p.status === "withdrawn") return refuse(res, 410, "apply.confirmWithdrawn", OPEN_WORDS.confirmWithdrawn);
+    if (p.addressUnconfirmed) return refuse(res, 410, "apply.confirmLate", OPEN_WORDS.confirmLate);
+    return res.json({ confirmed: true, already: true, message: OPEN_WORDS.confirmed, statusPath: await statusPathFor({ getPool }, p.id), locale: languageOf(p), ...(await inThisProfile(req, p)) });
   }
 
   app.post("/api/open-proposals/confirm", async (req, res) => {
     if (await overLimit(`open-proposal:confirm:${clientIp(req)}`, 30, 60 * 60_000)) return refuse(res, 429, "apply.tooManyOpens", OPEN_WORDS.tooManyOpens);
     const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    const hash = token && token.length <= 100 ? hashOf(token) : null;
     const at = now();
     // Confirmed, and the circle asked, in one transaction (part B). A used, old or unknown token asks nobody.
-    const confirmed = token && token.length <= 100 ? await confirmAndAsk(decide, hashOf(token), new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at) : null;
-    if (!confirmed) {
-      // A kept application's later link (server/lib/openProposalKept.ts): the address is confirmed, the application was already in.
-      const kept = token && token.length <= 100 ? await keptAddressAnswers(hashOf(token), at) : null;
-      if (!kept) return refuse(res, 410, "apply.confirmGone", OPEN_WORDS.confirmGone);
-      const lang = languageOf(kept);
-      const replyMoons = await replyMoonsFor(getPool(), kept.body.roles.map((r) => r.roleId));
-      const steps = stepsAfterSubmit(lang, replyMoons);
-      return res.json({ confirmed: true, message: OPEN_WORDS.addressConfirmed, statusPath: null, locale: lang, replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) });
-    }
-    res.json({ confirmed: true, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at)) });
+    const confirmed = hash ? await confirmAndAsk(decide, hash, new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at) : null;
+    if (confirmed) return res.json({ confirmed: true, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(req, confirmed, at)) });
+    // A kept application's later link (server/lib/openProposalKept.ts): its address is confirmed now, and it was already in.
+    if (hash) await keptAddressAnswers(hash, at);
+    return nothingLeftToConfirm(req, res, hash);
   });
 
   // ── The desk ──────────────────────────────────────────────────────────────

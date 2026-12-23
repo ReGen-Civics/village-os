@@ -115,8 +115,7 @@ export default function MyNextSteps({ onOpenView }: { onOpenView?: (view: string
   const later = ready.filter((r) => r.waiting.length === 0);
 
   return (
-    // A plain column: the kanban's own grid stood here, and drew the heading, the words and the list side by side.
-    <section className="gate-path" aria-labelledby="gate-my-steps-title" data-gate-my-steps="">
+    <section className="flex flex-col gap-3" aria-labelledby="gate-my-steps-title" data-gate-my-steps="">
       <h3 id="gate-my-steps-title" className="gate-role">{t({ message: "My next steps", context: "admin gate, the screen of every act waiting on you across open applications" })}</h3>
       <p className="gate-lede">
         {t({ message: "What waits on you now, earliest step first. Each line opens the application where it is done.", context: "admin gate, my next steps: what the screen holds" })}
