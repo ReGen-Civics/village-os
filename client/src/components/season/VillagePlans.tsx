@@ -40,7 +40,7 @@ import {
   EYEBROW,
   H2,
   HINT,
-  LINK,
+  LINK_DOOR,
   TILE,
 } from "@/components/journey/look";
 import { civilDayWords } from "@shared/seasonPlans";
@@ -215,13 +215,13 @@ export default function VillagePlans() {
               })}
             </p>
           ) : (
-            <ul className="mt-2 space-y-1 text-foreground">
+            <ul className="mt-2 text-foreground">
               {notProposed.map(p => (
                 <li key={p.userId}>
                   {p.handle ? (
                     <Link
                       href={`/profile/${encodeURIComponent(p.handle)}`}
-                      className={LINK}
+                      className={LINK_DOOR}
                     >
                       {p.name}
                     </Link>
@@ -248,13 +248,13 @@ export default function VillagePlans() {
         {data.notFiled.length === 0 ? (
           <p className={`${HINT} mt-1`}>{i18n._(SEASON_PLANS_WORDS.allFiled)}</p>
         ) : (
-          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-foreground">
+          <ul className="mt-2 flex flex-wrap items-center gap-x-4 text-foreground">
             {data.notFiled.map(p => (
               <li key={p.userId}>
                 {p.handle ? (
                   <Link
                     href={`/profile/${encodeURIComponent(p.handle)}`}
-                    className={LINK}
+                    className={LINK_DOOR}
                   >
                     {p.name}
                   </Link>
