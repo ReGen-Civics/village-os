@@ -530,7 +530,8 @@ function Gathered({ w, open = true }: { w: ServedWalkthrough; open?: boolean }) 
   const cards = w.scorecards;
   const criterion = (id: string) => cards?.criteria.find((c) => c.id === id)?.text ?? id;
   const { t } = useLingui();
-  const notes = w.references.list.filter((r) => r.notes).length + (cards?.interviews ?? []).filter((iv) => iv.entries || iv.gut).length;
+  // Written is written, also while a scorecard is kept from this reader until theirs is in: "no notes yet" would be untrue.
+  const notes = w.references.list.filter((r) => r.notes).length + (cards?.interviews ?? []).filter((iv) => iv.state === "scored").length;
   return (
     <details className="mt-6" data-walk-gathered="" open={open}>
       <FoldHeading

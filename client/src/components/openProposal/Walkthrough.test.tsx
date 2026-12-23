@@ -315,6 +315,24 @@ describe("the walkthrough", () => {
     expect(section.textContent).not.toContain("(2026-11-27)");
   });
 
+  it("a fold looks like a fold and says what is inside, a scorecard still kept from this reader too (23 Dec 2026)", async () => {
+    served = {
+      status: 200,
+      body: walk({
+        track: { stages: stages("references"), now: "references", who: "People and Operations", next: "x", primary: "follow_up" },
+        references: { asked: true, given: true, list: [{ ...REF, notes: "Called her." , followedUp: true }, { ...REF, id: 8, position: 2 }], total: 2, mayAssign: false },
+        scorecards: { criteria: [], mayRead: false, interviews: [{ position: 1, roleName: "Kitchen Steward", minutes: 30, final: false, state: "scored", entries: null, gut: null }] },
+        you: { ...you, holdsPower: true },
+      }),
+    };
+    render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);
+    await screen.findAllByText("Ana Reference");
+    const heading = (part: string) => document.querySelector(`${part} > summary`) as HTMLElement;
+    expect(heading("[data-walk-references]").textContent).toBe(`${ONBOARDING_WORDS.referencesHeading} · 1 of 2 followed up`);
+    expect(heading("[data-walk-gathered]").textContent).toBe(`${ONBOARDING_WORDS.gatheredHeading} · 2 notes`);
+    for (const part of ["[data-walk-references]", "[data-walk-gathered]", "[data-walk-reference-fold]"]) expect(heading(part).querySelector("svg"), part).not.toBeNull();
+  });
+
   it("gathers the notes and the scorecards, as written, for the final call", async () => {
     served = {
       status: 200,
