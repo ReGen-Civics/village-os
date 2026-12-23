@@ -286,6 +286,17 @@ describe("what a person should look at before the vote", () => {
     );
   });
 
+  it("a season that began today: the launch turns nothing, and says a later day would", () => {
+    const out = launchCarryChanges(firstVillage({ season: seasonTurnAtLaunch(SEASONS, "2027-01-15") }));
+    expect(change(out, "season")).toMatchObject({
+      standing: "nothing",
+      today: "Season of Rooting is running.",
+      after: "Season of Rooting began today, so a carry today begins nothing new. A carry on a later day begins the season after it.",
+    });
+    // Nothing is missing from the calendar, so nobody is asked to add a season.
+    expect(out.attention.find((a) => a.id === "season")).toBeUndefined();
+  });
+
   it("no next season on the calendar", () => {
     const out = launchCarryChanges(firstVillage({ season: seasonTurnAtLaunch([SEASONS[0]], "2026-12-30"), stewardTerm: { endsOn: null, problem: "The running season has no end date." } }));
     expect(change(out, "season")).toMatchObject({ standing: "nothing", after: "No next season is on the calendar, so the season does not turn." });
