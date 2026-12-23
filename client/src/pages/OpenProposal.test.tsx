@@ -14,7 +14,7 @@
  */
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { CONSENT_WORDS, type ConsentState } from "@shared/roleProposalConsent";
 import { DECIDE_WORDS, DOOR } from "@shared/openProposalDecide";
 import { OPEN_WORDS } from "@shared/openProposals";
@@ -51,7 +51,7 @@ vi.mock("wouter", async (orig) => ({
 }));
 
 import OpenProposal from "./OpenProposal";
-import { cancelUndo, setUndoWaitMs } from "@/lib/undoHold";
+import { cancelUndo, holdUndo, setUndoWaitMs } from "@/lib/undoHold";
 
 const READER = { holdsThePower: false, own: false, mayAdopt: false, mayDecline: false, mayReissue: false, readsTeamNotes: true };
 const POWER = { holdsThePower: true, own: false, mayAdopt: true, mayDecline: true, mayReissue: false, readsTeamNotes: true };
@@ -705,7 +705,9 @@ describe("the note for the applicant belongs to one person and one letter (23 De
   });
 
   it("goes out with one letter and leaves the box, but words changed while the letter waited are kept", async () => {
-    setUndoWaitMs(80);
+    // Held for the full ten seconds; an act held after another sends the one that waited, so no clock is raced.
+    setUndoWaitMs(10_000);
+    const theWaitEnds = () => act(() => { holdUndo("Another act.", () => {}, "another"); cancelUndo(); });
     answer = () => json({ proposal: served({ you: POWER }) });
     const sent: unknown[] = [];
     const fetched = globalThis.fetch;
@@ -716,15 +718,19 @@ describe("the note for the applicant belongs to one person and one letter (23 De
     render(<OpenProposal />);
     fireEvent.change(await box(), { target: { value: "First words" } });
     fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    theWaitEnds();
     await waitFor(async () => expect((await box()).value).toBe(""));
     expect(sent).toEqual([{ note: "First words" }]);
 
     fireEvent.change(await box(), { target: { value: "Second words" } });
     fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
     fireEvent.change(await box(), { target: { value: "Second words, and one more thing" } });
-    await waitFor(() => expect(sent).toHaveLength(2));
+    theWaitEnds();
+    // The page has read again after the answer, so it has settled.
+    const reads = () => asked.filter((a) => a === `GET /api/governance/open-proposals/${ID}`).length;
+    const before = reads();
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
     expect(sent[1]).toEqual({ note: "Second words" });
-    await new Promise((r) => setTimeout(r, 60));
     expect((await box()).value).toBe("Second words, and one more thing");
   });
 });

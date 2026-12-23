@@ -8,7 +8,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { LEVEL_WORDS, PANEL_WORDS } from "@shared/applicationReview";
 import { DECIDE_WORDS, DOOR } from "@shared/openProposalDecide";
 import { consentOf } from "@/test/roleProposalFixture";
@@ -33,7 +33,7 @@ vi.mock("./NextAct", () => ({ default: () => null }));
 vi.mock("./CardTimeline", () => ({ default: () => null }));
 
 import UndoBar from "@/components/UndoBar";
-import { cancelUndo, setUndoWaitMs } from "@/lib/undoHold";
+import { cancelUndo, holdUndo } from "@/lib/undoHold";
 import { View } from "./panel";
 
 const ROWAN = "op-rowan";
@@ -100,7 +100,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   cancelUndo();
-  setUndoWaitMs(10_000);
   cleanup();
   window.sessionStorage.clear();
   vi.unstubAllGlobals();
@@ -127,6 +126,12 @@ const step = async (which: "Next →" | "← Previous", name: string) => {
 const noteBox = async () => (await screen.findByLabelText("A note for the applicant (they will see this)")) as HTMLTextAreaElement;
 const write = async (words: string) => fireEvent.change(await noteBox(), { target: { value: words } });
 const accept = async () => fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+/** The ten seconds are over, with no clock to race: an act held after another sends the one that waited (lib/undoHold.ts). */
+const theWaitEnds = () =>
+  act(() => {
+    holdUndo("Another act.", () => {}, "another");
+    cancelUndo();
+  });
 
 describe("Previous and Next in the Gate", () => {
   it("the note typed for one person is not in the next one's box, and is back on the page it was written on", async () => {
@@ -174,7 +179,6 @@ describe("Previous and Next in the Gate", () => {
 
 describe("an Accept still counting down when somebody presses Next", () => {
   it("goes to the person it was pressed for, with their words, keeps its Undo, and is said by name when it lands", async () => {
-    setUndoWaitMs(700);
     render(<Garden />);
     await pageOf("Rowan");
     await write(FOR_ROWAN);
@@ -185,7 +189,8 @@ describe("an Accept still counting down when somebody presses Next", () => {
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
     await write(FOR_SAM);
 
-    await waitFor(() => expect(toasted.success).toHaveBeenCalledTimes(1), { timeout: 4000 });
+    theWaitEnds();
+    await waitFor(() => expect(toasted.success).toHaveBeenCalledTimes(1));
     expect(posted).toEqual([{ to: `/api/governance/open-proposals/${ROWAN}/adopt`, body: { note: FOR_ROWAN } }]);
     expect(toasted.success.mock.calls[0]).toEqual(["On Rowan's page", expect.objectContaining({ description: DECIDE_WORDS.adoptedEmailed(14) })]);
     // The page in front of the reader is still Sam's, with Sam's words, and says nothing of Rowan's answer.
@@ -195,14 +200,13 @@ describe("an Accept still counting down when somebody presses Next", () => {
   });
 
   it("Undo pressed on the next person's page sends nothing, and the words are still on the first one's", async () => {
-    setUndoWaitMs(700);
     render(<Garden />);
     await pageOf("Rowan");
     await write(FOR_ROWAN);
     await accept();
     await step("Next →", "Sam");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    await new Promise((r) => setTimeout(r, 900));
+    theWaitEnds();
     expect(posted).toEqual([]);
     expect(toasted.success).not.toHaveBeenCalled();
     await step("← Previous", "Rowan");
@@ -210,14 +214,14 @@ describe("an Accept still counting down when somebody presses Next", () => {
   });
 
   it("a refusal is said by name too, and stands on that person's page when the reader goes back", async () => {
-    setUndoWaitMs(300);
     decided = () => json({ error: "raced", message: DECIDE_WORDS.raced }, 409);
     render(<Garden />);
     await pageOf("Rowan");
     await write(FOR_ROWAN);
     await accept();
     await step("Next →", "Sam");
-    await waitFor(() => expect(toasted.error).toHaveBeenCalledTimes(1), { timeout: 4000 });
+    theWaitEnds();
+    await waitFor(() => expect(toasted.error).toHaveBeenCalledTimes(1));
     expect(toasted.error.mock.calls[0]).toEqual(["On Rowan's page", expect.objectContaining({ description: DECIDE_WORDS.raced })]);
     expect(toasted.success).not.toHaveBeenCalled();
     await step("← Previous", "Rowan");
@@ -227,14 +231,14 @@ describe("an Accept still counting down when somebody presses Next", () => {
   });
 
   it("control: with the reader back on that page it is said there, not in a toast, and the box is empty again", async () => {
-    setUndoWaitMs(900);
     render(<Garden />);
     await pageOf("Rowan");
     await write(FOR_ROWAN);
     await accept();
     await step("Next →", "Sam");
     await step("← Previous", "Rowan");
-    expect(await screen.findByText(DECIDE_WORDS.adoptedEmailed(14), {}, { timeout: 4000 })).toBeTruthy();
+    theWaitEnds();
+    expect(await screen.findByText(DECIDE_WORDS.adoptedEmailed(14))).toBeTruthy();
     expect(posted.map((p) => p.to)).toEqual([`/api/governance/open-proposals/${ROWAN}/adopt`]);
     expect(toasted.success).not.toHaveBeenCalled();
     expect((await noteBox()).value).toBe("");
