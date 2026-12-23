@@ -11,7 +11,7 @@
  *   - path (b): a consent, the window closing, "Consented by the circle", and
  *     the one click that records the adoption: the new role is created under
  *     its draft id with its words, the changed words are written, and the
- *     record reads "Adopted on ... after the circle consented";
+ *     record reads "Accepted on ... after the circle consented";
  *   - an objection needs a reason, writes a tension into the circle's backlog
  *     naming the roles and never a person, tells the candidate, and blocks
  *     path (b); a holder of the power can still adopt it, "by the founder's
@@ -237,7 +237,7 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
     h.as(HOLDER);
     const adopted = await h.call("POST", `/api/governance/role-applications/${s.applicationId}/adopt`);
     expect(adopted.status, adopted.text).toBe(200);
-    expect(adopted.body).toMatchObject({ status: "adopted", decided: `Adopted on ${shortDay(new Date(), "UTC")} after the circle consented` });
+    expect(adopted.body).toMatchObject({ status: "adopted", decided: `Accepted on ${shortDay(new Date(), "UTC")} after the circle consented` });
     const roles = new Map((await listOrgRoles(pool)).map((r) => [r.id, r]));
     expect(roles.get(newId)).toMatchObject({ name: "Graft Keeper", circleId: "c-land", aim: "Keep every graft alive.", accountabilities: ["Graft each spring", "Label each tree", "Keep the scion wood cool"], seats: 1 });
     expect(roles.get(orchard)).toMatchObject({ domain: "The orchard, the nursery and the grafting.", existsWhile: "the village keeps fruit trees", authorities: ["Choose the rootstock", "Set the pruning days"] });
@@ -279,7 +279,7 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
     h.as(HOLDER);
     const adopted = await h.call("POST", `/api/governance/role-applications/${s.applicationId}/adopt`);
     expect(adopted.status, adopted.text).toBe(200);
-    expect(adopted.body.decided).toBe(`Adopted on ${shortDay(new Date(), "UTC")} by the founder's power`);
+    expect(adopted.body.decided).toBe(`Accepted on ${shortDay(new Date(), "UTC")} by the founder`);
   });
 
   it("records an objection where the circle has not met yet, and says where it waits", async () => {
@@ -304,7 +304,7 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
     h.as(HOLDER);
     const adopted = await h.call("POST", `/api/governance/role-applications/${s.applicationId}/adopt`);
     expect(adopted.status, adopted.text).toBe(200);
-    expect(adopted.body.decided).toBe(`Adopted on ${shortDay(new Date(), "UTC")} by the founder's power`);
+    expect(adopted.body.decided).toBe(`Accepted on ${shortDay(new Date(), "UTC")} by the founder`);
   });
 
   it("the village names the roles that consent and advise: their holders are asked or sent it, advice never counts", async () => {

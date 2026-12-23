@@ -231,8 +231,8 @@ export const STATE_HEADINGS: Record<ConsentState, string> = {
   open: "Waiting on the circle", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   objected: "An objection goes to the circle's next meeting", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   consented: "Consented by the circle, waiting for a holder of the power to record it", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
-  lapsed: "Waiting for a holder of the power", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
-  "no-other-holders": "Waiting for a holder of the power", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  lapsed: "Waiting for somebody who may accept", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  "no-other-holders": "Waiting for somebody who may accept", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
 };
 
-export const ADOPTED_HEADING = "Adopted"; // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+export const ADOPTED_HEADING = "Accepted"; // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)

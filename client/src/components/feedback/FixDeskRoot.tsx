@@ -24,6 +24,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
+import { footReach } from "@/lib/footReach";
 import { FEEDBACK_HASH, OPEN_FEEDBACK_EVENT, rememberPage, takePrefill } from "@/lib/guideFeedback";
 import { standsFixesButtonWithoutShell } from "@/lib/shellLess";
 import { captureNow, notePage, takeCapture, type CaptureEnv } from "./fixDeskCapture";
@@ -50,18 +51,7 @@ const FixDeskPanel = lazy(() => import("./GuideFeedback").then((m) => ({ default
  * clear of the old bar's height read off its classes.
  */
 export const ABOVE_ADMIN_BAR = "calc(max(0.5rem, env(safe-area-inset-bottom, 0px)) + 3rem + 1px + 0.75rem)";
-export const ADMIN_FEET = "[data-admin-bottom-bar], [data-kit-foot], [data-mobile-tabbar]";
 const keep = () => {};
-
-/** How far above the window's foot Admin's own bars reach, in px; 0 when none is drawn. Pure over the page. */
-export function adminFootReach(doc: Document = document, innerHeight: number = window.innerHeight): number {
-  let reach = 0;
-  for (const el of Array.from(doc.querySelectorAll<HTMLElement>(ADMIN_FEET))) {
-    const r = el.getBoundingClientRect();
-    if (r.height > 0 && r.top < innerHeight) reach = Math.max(reach, Math.round(innerHeight - r.top));
-  }
-  return reach;
-}
 
 /** The button's offset over Admin's foot, followed as the page changes. */
 function useAdminLift(): React.CSSProperties {
@@ -70,7 +60,7 @@ function useAdminLift(): React.CSSProperties {
     let frame = 0;
     const read = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setReach(adminFootReach()));
+      frame = requestAnimationFrame(() => setReach(footReach()));
     };
     read();
     const seen = new MutationObserver(read);

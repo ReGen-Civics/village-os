@@ -10,6 +10,8 @@
  *   - the not-invited letter thanks, says it is not personal, points to the
  *     village's way to stay close, quests and events, and closes it
  *   - ONE answer per application; only a decider answers, never their own
+ *   - a role that names no conversations: the yes sends it to the circle, in one letter
+ *   - with no booking link, the interviewer hears what the applicant was told
  *   - the setting is kept per application; off, the older path is untouched
  *   - the clock asks for our review by name, and stops once answered
  */
@@ -20,6 +22,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
+import { makeApplicantTeller } from "../lib/applicantUpdates";
 import { reviewClockTick } from "../lib/applicationReview";
 import { loadVariables } from "../lib/variables";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
@@ -272,9 +275,9 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     expect(page.body.proposal.review).toEqual({
       stage: "review",
       conversations: [
-        { roleId: roleA, role: "Channel Role", minutes: 60, booking: false },
-        { roleId: roleB, role: "Data Role", minutes: 30, booking: false },
-        { roleId: roleC, role: "Build Role", minutes: 30, booking: false, final: true },
+        { roleId: roleA, role: "Channel Role", holders: ["Iva"], minutes: 60, booking: false },
+        { roleId: roleB, role: "Data Role", holders: ["Ivo"], minutes: 30, booking: false },
+        { roleId: roleC, role: "Build Role", holders: ["Ida"], minutes: 30, booking: false, final: true },
       ],
     });
     // Accept stands at every step, our review included (the lead, 30 Nov 2026); decline waits for the review's answer.
@@ -328,6 +331,8 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     const { id } = await confirmed("order@example.test");
     const before = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
     expect(before.body.proposal.review.conversations.map((c: any) => `${c.role}:${c.booking}`)).toEqual(["Channel Role:true", "Data Role:false", "Build Role:false"]);
+    // Whoever decides reads each role with its holder's first name (23 Dec 2026), and never a surname.
+    expect(before.body.proposal.review.conversations.map((c: any) => c.holders)).toEqual([["Iva"], ["Ivo"], ["Ida"]]);
     state.sent.length = 0;
     const out = await call("POST", `/api/governance/open-proposals/${id}/invite`, { order: [roleB, roleA] }, FOUNDER.id);
     expect(out.status, JSON.stringify(out.body)).toBe(200);
@@ -460,6 +465,153 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
       await setVar("org.letter_gathering", "");
       await setVar("org.letter_events_link", "");
     }
+  });
+
+  // BOTH SIDES OF ONE CONVERSATION ARE TOLD THE SAME (23 Dec 2026). With no link the letter said "they write to you with times"
+  // while the interviewer's bell said to book it from the applicant's ask, so each waited for the other.
+  it("the interviewer's bell says what the applicant's letter says: write to them with times, or they book from your link", async () => {
+    const bell = (id: string) => state.notices.filter((n) => n.type === "application_interview_turn" && n.dedupeKey.startsWith(`app:${id}:iv:`)) as Array<{ userId: string; title: string; body?: string | null; words?: { key: string } }>;
+    const letterOf = (id: string) => state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:invited`)!.text;
+    const { id } = await confirmed("no-link@example.test");
+    expect((await call("POST", `/api/governance/open-proposals/${id}/invite`, {}, FOUNDER.id)).status).toBe(200);
+    expect(letterOf(id)).toContain("Channel Role. They write to you with times, and then you meet.");
+    expect(bell(id).map((n) => [n.userId, n.words?.key, n.title])).toEqual([[IA.id, "application.timesWaiting", "Rowan is waiting for times from you, for a 60 minute conversation"]]);
+    expect(bell(id)[0].body).toContain("they were told you will write with times");
+    // The page says it too, to whoever reads it, and the interviewer's own next step is to write.
+    const walk = async (ref: string, as: string) => (await call("GET", `/api/governance/applications/${ref}/walkthrough`, undefined, as)).body.walkthrough;
+    expect((await walk(id, FOUNDER.id)).track).toMatchObject({ who: "Channel Role", turn: "writes", waits: "team" });
+    expect((await walk(id, FOUNDER.id)).track.next).not.toMatch(/The applicant books/);
+    expect((await walk(id, IA.id)).waiting).toEqual(["write_times"]);
+    // CONTROL: with a link the applicant books it, and nothing is due from the interviewer until they have.
+    await q("UPDATE org_roles SET booking_url = ? WHERE id = ?", ["https://cal.example.test/channel", roleA]);
+    try {
+      const { id: linked } = await confirmed("with-link@example.test");
+      expect((await call("POST", `/api/governance/open-proposals/${linked}/invite`, {}, FOUNDER.id)).status).toBe(200);
+      expect(letterOf(linked)).toContain("https://cal.example.test/channel");
+      expect(bell(linked).map((n) => n.words?.key)).toEqual(["application.turnWaiting"]);
+      expect((await walk(linked, IA.id)).track).toMatchObject({ who: "The applicant", turn: "books", waits: "applicant" });
+      expect((await walk(linked, IA.id)).waiting).toEqual([]);
+    } finally {
+      await q("UPDATE org_roles SET booking_url = NULL WHERE id = ?", [roleA]);
+    }
+  });
+
+  /*
+   * A ROLE THAT NAMES NO CONVERSATIONS (23 Dec 2026). A yes sent two letters in one second: "your conversations are written
+   * up, and your proposal is with the circle", and "an invitation to talk". The page then asked to shortlist what the circle
+   * already had, and the last letter said the circle had consented when nobody had answered it.
+   */
+  describe("a role that names no conversations", () => {
+    let garden = "";
+    beforeAll(async () => {
+      garden = await createOrgRole(pool, { id: "ar-role-garden", name: "Garden Role", seats: 6, circleId: "c-core", aim: "g" });
+    });
+    const lettersTo = (email: string) => state.sent.filter((m) => m.to.email === email);
+    const walk = async (id: string, as: string = FOUNDER.id) => (await call("GET", `/api/governance/applications/${id}/walkthrough`, undefined, as)).body.walkthrough;
+    /** Applies for the Garden Role and is answered yes. */
+    const invited = async (email: string, body: Record<string, unknown> = {}) => {
+      const { id } = await confirmed(email, [garden]);
+      state.sent.length = 0;
+      state.notices.length = 0;
+      const out = await call("POST", `/api/governance/open-proposals/${id}/invite`, body, FOUNDER.id);
+      expect(out.status, JSON.stringify(out.body)).toBe(200);
+      return { id, out: out.body };
+    };
+
+    it("our review's yes sends it to the circle in ONE letter, with our thanks and the note, and says nothing that did not happen", async () => {
+      const { id, out } = await invited("garden@example.test", { note: "Loved your garden plan." });
+      expect(out).toMatchObject({ stage: "agreement", emailed: true, letter: { state: "sent" } });
+      expect(out.message).toMatch(/^Sent to the circle\. One letter went by email/);
+      const letters = lettersTo("garden@example.test");
+      expect(letters.map((m) => m.idempotencyKey)).toEqual([`open-proposal:${id}:stage:agreement`]);
+      expect(letters[0].text).toContain("Thank you for proposing to hold Garden Role. We read your proposal with care, and it is now with ");
+      expect(letters[0].text).toContain("Loved your garden plan.");
+      expect(letters[0].text).not.toMatch(/conversation|written up|invit/i);
+      // The circle is asked, and is not told of conversations either.
+      expect((await asks(id)).length).toBeGreaterThan(0);
+      const asked = state.notices.filter((n) => n.type === "open_role_proposal_consent_ask");
+      expect(asked.length).toBeGreaterThan(0);
+      for (const n of asked) expect(n.body).not.toContain("The conversations are written up");
+    });
+
+    it("stands at Agreement: nobody is asked to shortlist it, and a shortlist sent anyway is refused", async () => {
+      const { id } = await invited("garden-track@example.test");
+      expect(await stepKinds(id)).toEqual(expect.arrayContaining(["review", "to_circle", "consent"]));
+      const w = await walk(id);
+      expect(w.track).toMatchObject({ now: "agreement", waits: "circle" });
+      expect(w.track.stages.filter((s: any) => s.state === "skipped").map((s: any) => s.key)).toEqual(["references", "final_interview"]);
+      expect(w.you.mayShortlist).toBe(false);
+      expect(w.yourSteps).not.toContain("shortlist");
+      const no = await call("POST", `/api/governance/applications/${id}/shortlist`, { answer: "no" }, FOUNDER.id);
+      expect(no.status).toBe(409);
+      expect(no.body.error).toBe("with_circle");
+      expect(await stepKinds(id)).not.toContain("shortlist");
+      const page = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
+      expect(page.body.proposal.statusWords).toBe("With the circle");
+      // CONTROL: with conversations named, the yes is an invitation, and the shortlist is still to be answered.
+      const { id: talks } = await confirmed("garden-control@example.test", [gate]);
+      expect((await call("POST", `/api/governance/open-proposals/${talks}/invite`, {}, FOUNDER.id)).body.stage).toBe("invited");
+      expect((await walk(talks)).track.now).toBe("review");
+      expect(await stepKinds(talks)).not.toContain("to_circle");
+    });
+
+    it("one already answered before the send was stamped reads the same", async () => {
+      const { id } = await invited("garden-flight@example.test");
+      await q("DELETE FROM application_steps WHERE application_ref = ? AND kind = 'to_circle'", [id]);
+      expect((await walk(id)).track).toMatchObject({ now: "agreement", waits: "circle" });
+    });
+
+    it("the yes says the circle consented only when it did", async () => {
+      const yes = async (email: string, consent: boolean) => {
+        const { id } = await invited(email);
+        if (consent) for (const a of await asks(id)) expect((await call("POST", `/api/governance/open-proposals/${id}/consent`, { answer: "consent", comment: "" }, a.user_id)).status).toBe(200);
+        expect((await walk(id)).track).toMatchObject(consent ? { waits: "team", primary: "decide" } : { waits: "circle" });
+        const out = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+        expect(out.status, JSON.stringify(out.body)).toBe(200);
+        return lettersTo(email).at(-1)!.text;
+      };
+      const own = await yes("garden-own@example.test", false);
+      expect(own).toContain("Test Village said yes to your proposal: we would love you to hold Garden Role. Welcome.");
+      expect(own).not.toMatch(/consented/);
+      expect(await yes("garden-consent@example.test", true)).toContain("The circle has consented: we would love you to hold Garden Role in Test Village. Welcome.");
+    });
+
+    it("says so when the letter did not go, still sends the proposal on, and the second try carries the same words and note", async () => {
+      const { id } = await confirmed("garden-unsent@example.test", [garden]);
+      state.answer = { status: "failed", reason: "bad_address" } as PostResult;
+      try {
+        const out = await call("POST", `/api/governance/open-proposals/${id}/invite`, { note: "Come and see the orchard." }, FOUNDER.id);
+        expect(out.status, JSON.stringify(out.body)).toBe(200);
+        expect(out.body.emailed).toBe(false);
+        expect(out.body.message).toMatch(/^Sent to the circle\..*Tell them yourself/);
+        expect(out.body.message).not.toMatch(/One letter went/);
+      } finally {
+        state.answer = { status: "sent", messageId: "m-1" } as PostResult;
+      }
+      expect((await walk(id)).track.now).toBe("agreement");
+      // The review clock's pass sends it again, once (server/lib/applicantStageLetters.ts `retryStageLetters`).
+      const tell = makeApplicantTeller({ getPool: () => pool, members: usersRepo(pool), notify: async () => ({ fresh: true }), postEmail: async (email: OutgoingEmail) => { state.sent.push(email); return state.answer; }, projectName: () => "Test Village", siteUrl: () => ORIGIN } as any);
+      state.sent.length = 0;
+      expect(await tell.retry!([id])).toBe(1);
+      expect(state.sent.map((m) => m.idempotencyKey)).toEqual([`open-proposal:${id}:stage:agreement:r1`]);
+      expect(state.sent[0].text).toContain("Thank you for proposing to hold Garden Role.");
+      expect(state.sent[0].text).toContain("Come and see the orchard.");
+      expect(await tell.retry!([id])).toBe(0);
+    });
+
+    it("somebody who asked only to talk is invited to talk: there is no proposal for a circle yet", async () => {
+      const { id } = await confirmed("garden-talk@example.test", [garden], { kind: "conversation" });
+      state.sent.length = 0;
+      const out = await call("POST", `/api/governance/open-proposals/${id}/invite`, {}, FOUNDER.id);
+      expect(out.status, JSON.stringify(out.body)).toBe(200);
+      expect(out.body.stage).toBe("invited");
+      const letters = lettersTo("garden-talk@example.test");
+      expect(letters.map((m) => m.idempotencyKey)).toEqual([`open-proposal:${id}:invited`]);
+      expect(letters[0].text).toContain("We'll write to you with times");
+      expect(letters[0].text).not.toMatch(/circle/i);
+      expect(await asks(id)).toEqual([]);
+      expect(await stepKinds(id)).not.toContain("to_circle");
+    });
   });
 
   it("only a holder of the power to place people answers our review, and never on their own application", async () => {
