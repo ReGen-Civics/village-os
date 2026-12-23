@@ -17,7 +17,7 @@
  *     the appointment is sent again; helping them first sends nothing.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const auth = vi.hoisted(() => ({ user: { id: "u-sam", name: "Sam Reed" } as { id: string; name: string } | null }));
@@ -189,6 +189,44 @@ describe("removing somebody from a power group", () => {
   });
 });
 
+describe("appointing, and what the server says it did", () => {
+  const appoint = async (id: string, day = "") => {
+    await openTab();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Appoint a member" }), id);
+    if (day) fireEvent.change(screen.getByLabelText("Ends on (optional)"), { target: { value: day } });
+    await userEvent.click(screen.getByRole("button", { name: "Appoint" }));
+  };
+
+  it("says until when they hold it, for a place that had ended as for a new one", async () => {
+    holdersReply = () => ({ status: 200, body: { did: "again", endsOn: "2030-03-20", holders: 3 } });
+    await appoint("u-ben");
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ben Cole holds Steward Circle until 20 March 2030"));
+  });
+
+  it("never says it was done for somebody who holds it already: it says until when, and moves the end on a yes", async () => {
+    holdersReply = (body) => (body.insteadOf === "2030-01-03" ? { status: 200, body: { did: "moved", endsOn: "2030-03-20" } } : { status: 409, body: { did: "ask", endsOn: "2030-01-03", error: "Ana already holds Steward Circle. Nothing has changed." } });
+    await appoint("u-ana", "2030-03-20");
+    expect((await screen.findByText(/Ana Ortiz already holds this, until 3 January 2030\./)).textContent).toContain("Nothing has changed.");
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "End it on 20 March 2030 instead" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ana Ortiz holds Steward Circle until 20 March 2030"));
+    expect(writes().map((c) => c.body)).toEqual([
+      { userId: "u-ana", action: "add", termEndsOn: "2030-03-20" },
+      { userId: "u-ana", action: "add", termEndsOn: "2030-03-20", insteadOf: "2030-01-03" },
+    ]);
+  });
+
+  it("an answer about one group never waits under another", async () => {
+    rolesNow = [STEWARDS, { ...STEWARDS, id: "treasury", name: "Treasury", holders: [] }];
+    holdersReply = () => ({ status: 200, body: { did: "holds", endsOn: "2030-01-03" } });
+    await appoint("u-ana");
+    await screen.findByText(/Ana Ortiz already holds this/);
+    await userEvent.click(screen.getByRole("button", { name: /^Treasury/ }));
+    expect(screen.queryByText(/already holds this/)).toBeNull();
+  });
+});
+
 describe("appointing somebody below the group's stage floor", () => {
   const floorRefusal = { status: 409, body: { error: "Ben has not reached the Member stage this role asks for.", minStage: "member" } };
 
@@ -227,6 +265,14 @@ describe("appointing somebody below the group's stage floor", () => {
       body: { userId: "u-ben", action: "add" },
     });
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ben Cole is at Member now, and appointed"));
+  });
+
+  it("says the day as well, when the server names it", async () => {
+    let n = 0;
+    holdersReply = () => (n++ === 0 ? floorRefusal : { status: 200, body: { did: "again", endsOn: "2030-03-20", holders: 3 } });
+    const dialog = await tryToAppointBen();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Promote to Member and appoint" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ben Cole is at Member now, and appointed until 20 March 2030"));
   });
 
   it("appoints nobody when the stage route refuses", async () => {

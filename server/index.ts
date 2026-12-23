@@ -151,6 +151,7 @@ import { adminOrRouteHolder, routePower } from "./lib/operatorRoutes";
 import { giveOnlyWhatYouHold, makePowerAssignGate, register as registerSeatPowerGroupRoutes, registerSeatGrantFreshness } from "./routes/seatPowerGroups";
 import { SeatGrantCache, bridgedHoldings, effectiveHoldings, readSeatGrantSnapshot } from "./lib/seatGrants";
 import { isMemberReadable } from "./lib/memberReadable";
+import { appointToGroup } from "./lib/appointToGroup";
 import { accountsWithReach, adminAccessBeyondSeater, adminGroupsOf, ADMIN_ACCESS_NOT_HELD, LAST_ADMIN_REFUSAL } from "./lib/groupAdmin";
 import { register as registerOrgSeatingRoutes } from "./routes/orgSeatings";
 import { register as registerRoleRenewalRoutes } from "./routes/roleRenewal";
@@ -222,7 +223,7 @@ import { landingRow } from "./lib/applyDue";
 import { closeActivityLine, decisionLink, notifyRollRows, tellRollTheOutcome, type RollNotice } from "./lib/ballotNotices";
 import { isPresentMember, presenceTest } from "./lib/memberPresence";
 import { runSeasonReminders } from "./lib/seasonReminders";
-import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
+import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermEnded, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
 import { seatFoundersAtLaunch } from "./lib/launchSeating";
 import { namedTurnOf, seasonTurnAsNamed, seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
 import { freezeLaunchSeason, frozenLaunchSeason, launchHeldOf, recordLaunchHeld } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
@@ -238,7 +239,7 @@ import { freezeSeatTerm } from "./repos/ballotSeatTerms";
 import { roleHoldersNow } from "./repos/pathLadders";
 import { roleVoteDays, seatVoteLandsAt, termForCarriedSeat } from "./lib/seatTermLanding";
 import { raisedHandTerm } from "./lib/raisedHandTerm";
-import { resolveSeatTerm, type SeatCalendar } from "../shared/seatTerms";
+import type { SeatCalendar } from "../shared/seatTerms";
 import { decideRoleCapabilities, liveHolderCount, rolesCarryingCapability, stewardSeatRefusal } from "./lib/roleGrants";
 import { leftEmptyByRemovalNow, liveHoldersNow, type HolderReads } from "./lib/holdersNow";
 import { accountTitlePowers, namedGrantCapabilitiesFor } from "./lib/powerSources";
@@ -25741,52 +25742,30 @@ Send an empty drafts array when you are still listening. A role payload is {name
       }
     }
 
-    // The snapshot→mutate→replaceAll cycle runs under the role-holder lock so
-    // concurrent appointments cannot erase each other; the pulse line and the
-    // notification (which can sit on an SMTP round trip) run AFTER the write,
-    // so a failed write never announces an appointment that did not happen.
-    const term = action === "add" ? resolveSeatTerm({ requestedEndsOn: req.body?.termEndsOn, calendar: seatCalendar(), capAtSeasonEnd: (((role as any).capabilities ?? []) as string[]).includes(STEWARD_VETO), now: new Date() }) : null;
-    if (term && !term.ok) return res.status(409).json({ error: term.error, code: term.code });
-    let appointedHolderId: string | null = null;
-    const finalHolders = await withRoleHolderLock(async () => {
-      let holders = loadRoleHolders();
-      if (action === "add") {
-        if (!holders.some((h) => h.roleId === role.id && h.userId === userId)) {
-          const row = {
-            id: `rh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            roleId: role.id,
-            userId,
-            // S1 made this a real person instead of the string "admin".
-            grantedBy: appointer ?? "admin",
-            grantedAt: new Date().toISOString(), ...(term?.ok ? { termEndsAt: term.endsAt.toISOString(), seasonId: term.seasonId, termFollowsSeason: term.followsSeason } : {}),
-          };
-          holders.push(row);
-          appointedHolderId = row.id;
-        }
-        await roleHoldersRepo.replaceAll(holders);
-        return holders;
-      }
+    // Nobody there, a place that has ended, one that still runs: what appointing does in each case is server/lib/appointToGroup.ts.
+    if (action === "add") {
+      const out = await appointToGroup(
+        { pool: getPool(), calendar: seatCalendar(), places: loadRoleHolders, write: (rows) => roleHoldersRepo.replaceAll(rows), lock: withRoleHolderLock, addActivity, notify },
+        { role, member: { id: member.id, firstName: firstName(member.name) }, by: appointer, mayEndSooner: isAdminActor, requestedEndsOn: req.body?.termEndsOn, capAtSeasonEnd: (((role as any).capabilities ?? []) as string[]).includes(STEWARD_VETO), insteadOf: req.body?.insteadOf },
+      );
+      return res.status(out.status).json(out.body);
+    }
+
+    const { left, removed } = await withRoleHolderLock(async () => {
+      const holders = loadRoleHolders();
       // A REMOVAL GOES BY ID (0123). Taking the village's last seat back
       // through a filtered snapshot writes an unstamped empty payload, which
       // reads as a seed and used to DELETE every row the table had gained.
       const gone = holders.filter((h) => h.roleId === role.id && h.userId === userId);
       if (gone.length) await roleHoldersRepo.remove(gone.map((h) => String(h.id)));
-      return holders.filter((h) => !gone.includes(h));
+      return { left: holders.filter((h) => !gone.includes(h)), removed: gone.length > 0 };
     });
-    if (appointedHolderId) {
-      await addActivity("role", `${firstName(member.name)} joined the ${role.name}`, { actorUserId: appointer, entityType: "user", entityRef: member.id }); // its subject, for the erasure (server/repos/pulseLines.ts)
-      await notify({
-        userId: member.id,
-        type: "role_appointed",
-        title: `You were appointed to the ${role.name}`,
-        body: role.description ? String(role.description).slice(0, 140) : null,
-        link: "/roles",
-        actorUserId: appointer,
-        // Keyed on the holder row: a re-appointment after removal notifies again.
-        dedupeKey: `role:${appointedHolderId}`, words: { key: "role.appointed", params: { name: role.name } },
-      });
+    if (removed) {
+      // The history of terms is closed with it: a place given again after its end opened a term there (server/lib/appointToGroup.ts).
+      await recordTermEnded(getPool(), { roleId: role.id, userId, endedBy: appointer ?? "admin" }).catch((err) => console.error("[appoint] the term history was not closed; the place itself is gone", err));
+      await recordEvent(getPool(), { kind: "audit", text: `group:removed:${role.id}:${userId}`, actorUserId: appointer, entityType: "user", entityRef: userId, audience: "admin" });
     }
-    res.json({ roleId: role.id, userId, action, holders: finalHolders.filter((h) => h.roleId === role.id).length });
+    res.json({ roleId: role.id, userId, action, holders: left.filter((h) => h.roleId === role.id).length });
   });
 
   // The village pulse and the admin roster, each registered at exactly the

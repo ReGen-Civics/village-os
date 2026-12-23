@@ -37,7 +37,8 @@ import { CAPABILITY_CONSEQUENCE } from "@shared/draftKinds";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGameConfig } from "@/lib/gameApi";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
-import { AppointToRole } from "@/components/admin/AppointToRole";
+import { AppointToRole, type HeldUntil } from "@/components/admin/AppointToRole";
+import { civilDayWords } from "@shared/civilDay";
 import { BelowFloorDialog, RemoveHolderDialog } from "@/components/admin/PowerGroupDialogs";
 import { useLingui } from "@lingui/react/macro";
 import { CAPABILITY_LABELS, type Capability } from "@shared/capabilities";
@@ -58,10 +59,13 @@ type Sent = { ok: boolean; status: number; data: any };
 const unstop = (s: string) => s.replace(/[.\s]+$/, "");
 
 /** An appointment waiting on "promote them, or help them get there". */
-type FloorAsk = { roleId: string; userId: string; termEndsOn: string; stageId: string; done: (ok: boolean) => void };
+type FloorAsk = { roleId: string; userId: string; termEndsOn: string; insteadOf: HeldUntil | null; stageId: string; done: (answer: boolean | HeldUntil) => void };
+
+/** The answer that they have a place that still runs, when that is what the server said: nothing was written. */
+const heldIn = (d: any): HeldUntil | null => (d?.did === "holds" || d?.did === "ask" ? { endsOn: d.endsOn ?? null } : null);
 
 export default function GameRolesTab({ password }: { password: string }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { user } = useAuth();
   const config = useGameConfig();
   const [roles, setRoles] = useState<any[]>([]);
@@ -98,11 +102,12 @@ export default function GameRolesTab({ password }: { password: string }) {
   useEffect(() => { load(); }, [load]);
 
   // `termEndsOn` empty sends no date: the seat ends with the season (0199).
-  const send = async (roleId: string, userId: string, action: "add" | "remove", termEndsOn = ""): Promise<Sent> => {
+  // `insteadOf` is the yes to moving the end of a place that still runs, and names the end that was shown (server/lib/appointToGroup.ts).
+  const send = async (roleId: string, userId: string, action: "add" | "remove", termEndsOn = "", insteadOf: HeldUntil | null = null): Promise<Sent> => {
     const res = await fetch(`${API_BASE}/admin/roles/${roleId}/holders`, {
       method: "POST",
       headers: authHeaders(password, { "Content-Type": "application/json" }),
-      body: JSON.stringify({ userId, action, ...(termEndsOn ? { termEndsOn } : {}) }),
+      body: JSON.stringify({ userId, action, ...(termEndsOn ? { termEndsOn } : {}), ...(insteadOf ? { insteadOf: insteadOf.endsOn } : {}) }),
     });
     return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
   };
@@ -141,15 +146,17 @@ export default function GameRolesTab({ password }: { password: string }) {
     }
   };
 
-  const change = async (roleId: string, userId: string, action: "add" | "remove", termEndsOn = ""): Promise<boolean> => {
+  const change = async (roleId: string, userId: string, action: "add" | "remove", termEndsOn = "", insteadOf: HeldUntil | null = null): Promise<boolean | HeldUntil> => {
     try {
-      const sent = await send(roleId, userId, action, termEndsOn);
+      const sent = await send(roleId, userId, action, termEndsOn, insteadOf);
       // The floor refusal is the only one carrying `minStage`. It becomes a question, not a dead end.
       if (action === "add" && sent.status === 409 && sent.data?.minStage) {
-        return await new Promise<boolean>((done) =>
-          setFloor({ roleId, userId, termEndsOn, stageId: String(sent.data.minStage), done }),
+        return await new Promise<boolean | HeldUntil>((done) =>
+          setFloor({ roleId, userId, termEndsOn, insteadOf, stageId: String(sent.data.minStage), done }),
         );
       }
+      const held = heldIn(sent.data);
+      if (held) return held;
       if (!sent.ok) throw new Error(refusal(sent.data, t({ message: "failed", context: "GameRolesTab, reason when a refusal came with no sentence" })));
       // D9 (the Gate's overseer, 28 Nov 2026): the × deletes the place given here. A role seat carrying the group keeps
       // the person in it with its powers (0322), so after a removal the toast says what is still true.
@@ -157,6 +164,11 @@ export default function GameRolesTab({ password }: { password: string }) {
         const name = memberName(userId);
         const group = roles.find((r) => r.id === roleId)?.name ?? t({ message: "this group", context: "GameRolesTab, toast after a removal" });
         toast.warning(t({ message: `${name} still holds ${group} through their role on the org chart, so its powers stay with them. To end that, unseat them from the role or take the group off it.`, context: "GameRolesTab, toast after a removal" }));
+      } else if (sent.data?.endsOn) {
+        const name = memberName(userId);
+        const group = roles.find((r) => r.id === roleId)?.name ?? "";
+        const day = civilDayWords(sent.data.endsOn, i18n.locale);
+        toast.success(t({ message: `${name} holds ${group} until ${day}`, context: "GameRolesTab, toast after somebody was given a place, given one again, or had its end moved" }));
       } else {
         toast.success(action === "add" ? t({ message: "Appointed", context: "GameRolesTab, toast" }) : t({ message: "Removed", context: "GameRolesTab, toast" }));
       }
@@ -192,8 +204,8 @@ export default function GameRolesTab({ password }: { password: string }) {
   // `GET /api/roles` serves a holder by first name; the roster has the whole one, which is who the admin means.
   const holderName = (h: { userId: string; name?: string }) => players.find((p) => p.id === h.userId)?.name ?? h.name ?? t({ message: "This member", context: "GameRolesTab, name used when a member's name is unknown" });
 
-  const closeFloor = (ok: boolean) => {
-    floor?.done(ok);
+  const closeFloor = (answer: boolean | HeldUntil) => {
+    floor?.done(answer);
     setFloor(null);
   };
 
@@ -218,15 +230,18 @@ export default function GameRolesTab({ password }: { password: string }) {
         setBusy(false);
         return;
       }
-      const sent = await send(floor.roleId, floor.userId, "add", floor.termEndsOn);
+      const sent = await send(floor.roleId, floor.userId, "add", floor.termEndsOn, floor.insteadOf);
+      const day = sent.data?.endsOn ? civilDayWords(sent.data.endsOn, i18n.locale) : "";
       if (!sent.ok) {
         // Said whole, because the first half did happen and the admin has to know it.
         const refused = refusal(sent.data, t({ message: "it was refused", context: "GameRolesTab, reason an appointment was refused" }));
         toast.error(t({ message: `${name} is at ${target} now, but the appointment did not go through: ${refused}`, context: "GameRolesTab, toast when the stage rose but the appointment failed" }));
         load();
-        closeFloor(false);
+        closeFloor(heldIn(sent.data) ?? false);
       } else {
-        toast.success(t({ message: `${name} is at ${target} now, and appointed`, context: "GameRolesTab, toast when the stage rose and the appointment went through" }));
+        toast.success(day
+          ? t({ message: `${name} is at ${target} now, and appointed until ${day}`, context: "GameRolesTab, toast when the stage rose and the appointment went through, with its end" })
+          : t({ message: `${name} is at ${target} now, and appointed`, context: "GameRolesTab, toast when the stage rose and the appointment went through" }));
         load();
         closeFloor(true);
       }
@@ -578,7 +593,7 @@ export default function GameRolesTab({ password }: { password: string }) {
                       );
                     })}
                   </div>
-                  <AppointToRole role={group} players={players} onAppoint={(userId, termEndsOn) => change(group.id, userId, "add", termEndsOn)} />
+                  <AppointToRole key={group.id} role={group} players={players} onAppoint={(userId, termEndsOn, insteadOf) => change(group.id, userId, "add", termEndsOn, insteadOf)} />
 
                   {/* No holders, nothing anyone can do through this group: the heading stays away with its empty list. */}
                   {(group.holders ?? []).length > 0 ? (

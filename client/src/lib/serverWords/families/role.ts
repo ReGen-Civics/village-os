@@ -12,6 +12,7 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "role.alreadyHoldsPlace": msg({ message: "{firstName} already holds {name}. Nothing has changed.", context: "server message: role" }),
   "role.answeredAlready": msg({ message: "You have answered this already.", context: "server message: role proposals" }),
   "role.askAboutWordsStepSeason": msg({ message: "Ask about the words step or the season step.", context: "server message: role guide" }),
   "role.bringFilePasteWordsShare": msg({ message: "Bring in a file, paste the words, or share a Google Doc link.", context: "server message: role card import" }),
@@ -22,6 +23,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "role.couldNotCheckWhatGroup": msg({ message: "Could not check what this group holds for the village. Nothing has changed. Try again in a moment.", context: "server message: role" }),
   "role.couldNotReadMeasures": msg({ message: "Could not read the measures.", context: "server message: role measures" }),
   "role.couldNotReadSeraS": msg({ message: "Could not read Sera's version.", context: "server message: role edit" }),
+  "role.endingPlaceSoonerAdminAct": msg({ message: "{firstName} holds {name} longer than that, and ending a place sooner is an admin act. Nothing has changed.", context: "server message: role" }),
   "role.guideTAnswerRightNow": msg({ message: "The guide can't answer right now. Everything here works without it.", context: "server message: role discover" }),
   "role.guideTAnswerRightNowWordsSafe": msg({ message: "The guide can't answer right now. Your words are safe, and you can carry on by hand.", context: "server message: role guide" }),
   "role.lotAnswersHourWaitLittle": msg({ message: "That is a lot of answers in an hour. Wait a little and try again.", context: "server message: role tensions" }),
