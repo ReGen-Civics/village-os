@@ -88,13 +88,16 @@ import {
   SHARE_TOKEN,
   sharedProposalHref,
   seasonForReader,
-  submitRefusal,
+  submitRefusalKey,
   wordFields,
   type BodyContext,
   type ProposalBody,
   type ShareAudience,
+  type SubmitRefusalKey,
   type WordFieldsContext,
 } from "../../shared/roleProposals";
+import { canonicalJson } from "../../shared/canonicalJson";
+import { carriedTerms, dayInTerm } from "../../shared/carriedTerms";
 import { APPLICATION_ID, applicationHref, seatList } from "../../shared/seatApplications";
 import { CONSENT_WORDS, consentClosesAt, NUDGE_WORDS, PROPOSE_ENTRY_HREF, whoApprovesWords } from "../../shared/roleProposalConsent";
 import { parseSeatSettings, type SeatSettings } from "../../shared/seatSettings";
@@ -129,7 +132,7 @@ import { villageClock } from "../lib/stewardship";
 import { buildPlayerCards, type CardLevel, type CardProposal } from "../lib/playerCardData";
 import { cardForReader } from "../lib/platformSpeech";
 import * as store from "../repos/roleProposals";
-import { readApplications } from "../repos/seatApplications";
+import { holdingApplicationsOf, readApplications } from "../repos/seatApplications";
 import { insertPlanVersion, latestCardWords, planToStore, planVersions, plansOfMember } from "../repos/seasonPlans";
 import { cardContext, cardSeatTier, type CardDeps } from "./playerCard";
 import { roleAdoptersReader, roleApplicationDoor } from "./seatApplications";
@@ -286,7 +289,7 @@ export function register(app: Express, deps: Deps): void {
       ...(membersUp ? { reviewOn: r.reviewOn } : {}),
     }));
     const isOwner = reader === "owner";
-    const refusal = isOwner && p.status === "draft" ? (ended(target) ? PROPOSAL_WORDS.targetEnded : submitRefusal(body, !!target)) : null;
+    const refusal: SubmitRefusalKey | null = isOwner && p.status === "draft" ? (ended(target) ? "targetEnded" : submitRefusalKey(body, !!target)) : null;
     return {
       id: p.id,
       status: p.status,
@@ -314,7 +317,9 @@ export function register(app: Express, deps: Deps): void {
             },
             mayEdit: p.status === "draft",
             readyToSubmit: p.status === "draft" && refusal === null,
-            submitBlocked: refusal,
+            submitBlocked: refusal ? PROPOSAL_WORDS[refusal] : null,
+            // The same reason by name, so the page says it in the reader's language and leads to what puts it right.
+            submitBlockedBy: refusal,
             // A proposal that changes role words or adds a role waits for the step that applies them (PR B).
             changesRoles: changesRoles(body),
           }
@@ -378,6 +383,34 @@ export function register(app: Express, deps: Deps): void {
     return user;
   }
 
+  /**
+   * A DRAFT LETS GO OF THE DAYS OF THE TERM IT RENEWS. Drafts started before 23 Dec 2026 copied the end day of the
+   * terms their writer holds now, which the door refuses at the last press, or takes as a role of a few days
+   * (shared/carriedTerms.ts). So an end day that is over before the season starts, or that is the day a role they
+   * hold now ends, becomes "until the season ends", and a review day before the season goes. An end day they chose
+   * inside the season stays. Kept under the draft's own time: this is no edit of the member's.
+   */
+  async function letGoOfOldDays(p: store.StoredProposal): Promise<void> {
+    const target = p.status === "draft" ? seasonById(p.targetSeasonId) : null;
+    if (!target) return;
+    const { body } = p;
+    const end = body.settings.term?.endsOn;
+    const endIsOld =
+      typeof end === "string" &&
+      (end <= target.startsOn ||
+        (await listOrgAssignments(getPool(), { ...deps.lapse(), now: now() })).some((a) => a.userId === p.userId && !!a.termEndsAt && civilDateKey(a.termEndsAt, tz()) === end));
+    const inTerm = <T extends { reviewOn: string | null }>(r: T): T => ({ ...r, reviewOn: dayInTerm(r.reviewOn, target.startsOn) });
+    const fresh: ProposalBody = {
+      ...body,
+      roles: body.roles.map(inTerm),
+      newRoles: body.newRoles.map(inTerm),
+      settings: carriedTerms(body.settings, { firstDay: target.startsOn, endsOn: target.endsOn }, endIsOld),
+    };
+    if (canonicalJson(fresh) === canonicalJson(body)) return;
+    p.body = fresh;
+    await store.writeDraft(getPool(), p.id, fresh, p.targetSeasonId, p.updatedAt);
+  }
+
   /** The owner's proposal by id, or null after answering. Anybody else is told there is no such proposal. */
   async function owned(req: any, res: any, user: any, draftOnly = false): Promise<store.StoredProposal | null> {
     const id = String(req.params.id ?? "");
@@ -390,6 +423,7 @@ export function register(app: Express, deps: Deps): void {
       res.status(409).json({ error: "submitted", message: PROPOSAL_WORDS.notDraft });
       return null;
     }
+    await letGoOfOldDays(p);
     return p;
   }
 
@@ -403,17 +437,21 @@ export function register(app: Express, deps: Deps): void {
 
   /**
    * START FROM MY CURRENT CARD. The roles the member holds live, each with no
-   * word changed (the diff reads the posted words), up to five; the terms the
-   * newest application they were seated through holds, with each role's
-   * review day from the application that seated it; and the words of their
-   * newest season plan, keeping only the goals served that next season also
-   * has. A member holding no role starts from an empty draft.
+   * word changed (the diff reads the posted words), up to the most one proposal
+   * holds, leaving out a role they have already asked for (the season plan's
+   * "Carry on", or an earlier proposal), which the door would refuse; the terms
+   * the newest application they were seated through holds, with each role's
+   * review day from the application that seated it, and none of the days that
+   * belong to the term closing now (shared/carriedTerms.ts); and the words of
+   * their newest season plan, keeping only the goals served that next season
+   * also has. A member holding no role starts from an empty draft.
    */
   async function prefilled(pool: Pool, userId: string, k: Known, target: Target | null): Promise<ProposalBody> {
     const live = (await listOrgAssignments(pool, { ...deps.lapse(), now: now() })).filter(
       (a) => a.holderKind === "member" && a.userId === userId && !a.isExample && k.posted.has(a.orgRoleId),
     );
-    const roleIds = Array.from(new Set(live.map((a) => a.orgRoleId))).slice(0, MAX_PROPOSAL_ROLES);
+    const asked = new Set((await holdingApplicationsOf(pool, userId)).flatMap((a) => a.seatIds));
+    const roleIds = Array.from(new Set(live.map((a) => a.orgRoleId))).filter((id) => !asked.has(id)).slice(0, MAX_PROPOSAL_ROLES);
     if (!roleIds.length) return emptyBody();
     const throughIds = Array.from(new Set(live.map((a) => a.applicationId).filter((x): x is string => !!x)));
     const apps = throughIds.length ? await readApplications(pool, throughIds) : [];
@@ -432,10 +470,11 @@ export function register(app: Express, deps: Deps): void {
     const plans = (await plansOfMember(pool, userId)).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.version - a.version);
     const plan = plans[0] ?? null;
     const goals = new Set(target?.goals ?? []);
+    const settings: SeatSettings = (newest && settingsOf(newest.settings)) || { v: 1 };
     return {
-      roles: roleIds.map((roleId) => ({ roleId, words: {}, reviewOn: reviewOf(roleId) })),
+      roles: roleIds.map((roleId) => ({ roleId, words: {}, reviewOn: target ? dayInTerm(reviewOf(roleId), target.startsOn) : reviewOf(roleId) })),
       newRoles: [],
-      settings: (newest && settingsOf(newest.settings)) || { v: 1 },
+      settings: target ? carriedTerms(settings, { firstDay: target.startsOn, endsOn: target.endsOn }) : settings,
       season: {
         aim: plan?.aim ?? null,
         seasonalGoals: plan?.seasonalGoals ?? [],
@@ -634,7 +673,11 @@ export function register(app: Express, deps: Deps): void {
     if (!p) return;
     const k = await known(getPool());
     const asks = (await store.asksFor(getPool(), [p.id])).get(p.id) ?? [];
-    res.set("Cache-Control", "no-store").json({ proposal: proposalOut(p, await targetFor(p), k, "owner", asks, String(user.id), await askRolesFor(getPool(), asks)) });
+    // The roles this member has already asked for, each with the page that says where it stands, so the steps say so
+    // before anything is written: the door refuses a second proposal for one of them.
+    const holding = p.status === "draft" ? await holdingApplicationsOf(getPool(), p.userId) : [];
+    const askedFor = Object.fromEntries(holding.flatMap((a) => a.seatIds.map((roleId) => [roleId, applicationHref(a.id)])));
+    res.set("Cache-Control", "no-store").json({ proposal: { ...proposalOut(p, await targetFor(p), k, "owner", asks, String(user.id), await askRolesFor(getPool(), asks)), askedFor } });
   });
 
   app.put(`${BASE}/:id`, async (req, res) => {
@@ -800,6 +843,8 @@ export function register(app: Express, deps: Deps): void {
     const versions = await planVersions(pool, userId, target.id);
     const newest = versions.length ? versions[versions.length - 1] : null;
     const s = body.season;
+    // Asking to hold a role takes back a "Hand it back" the plan said earlier: the member's newest word stands.
+    const asked = new Set(body.roles.map((r) => r.roleId));
     const plan = planToStore(
       {
         aim: s.aim,
@@ -807,7 +852,7 @@ export function register(app: Express, deps: Deps): void {
         servesGoals: s.servesGoals.length ? s.servesGoals : null,
         seasonalGoals: s.seasonalGoals.length ? s.seasonalGoals : null,
         commitments: newest?.commitments ?? {},
-        handingBack: newest?.handingBack ?? [],
+        handingBack: (newest?.handingBack ?? []).filter((id) => !asked.has(id)),
       },
       newest,
       newest ? null : await latestCardWords(pool, userId),
@@ -825,8 +870,8 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const target = await targetFor(p);
     if (ended(target)) return res.status(409).json({ error: "not_ready", message: PROPOSAL_WORDS.targetEnded });
-    const refusal = submitRefusal(p.body, !!target);
-    if (refusal || !target) return res.status(409).json({ error: "not_ready", message: refusal ?? PROPOSAL_WORDS.noTargetSubmit });
+    const refusal = submitRefusalKey(p.body, !!target);
+    if (refusal || !target) return res.status(409).json({ error: "not_ready", message: PROPOSAL_WORDS[refusal ?? "noTargetSubmit"] });
     const applyDoor = roleApplicationDoor();
     if (!applyDoor) return res.status(503).json({ error: "door_closed", message: "Applications are not open on this server yet. Try again in a moment." });
 
