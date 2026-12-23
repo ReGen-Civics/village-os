@@ -6,7 +6,7 @@ by one live deploy (below), so the template is not published until that deploy p
 
 This is a spike: a written answer and the exact template sheet. Nothing here touches a Railway
 account. Creating the template, the proving deploy and publishing it are Rye's, because every
-Railway action reaches production and needs his yes.
+Railway action reaches production and needs their yes.
 
 ## What a founder does today, and with the template
 
@@ -34,7 +34,7 @@ generates, so it cannot quietly forget a variable.
 | Service | Source | Notes |
 |---|---|---|
 | `MySQL` | Railway's own MySQL database service | The app references its connection string. |
-| `village` | Docker image `ghcr.io/regen-civics/village-os:1.3.0`, a pinned release, never `:edge` | Public networking on. Volume mounted at `/app/data` for member uploads. |
+| `village` | Docker image `ghcr.io/regen-civics/village-os:<version>`, pinned to the newest release by its number, never `:edge`. The releases page, <https://github.com/ReGen-Civics/village-os/releases>, lists the numbers, and `docker-compose.yml` in the same release names the image. | Public networking on. Volume mounted at `/app/data` for member uploads. |
 
 **Variables on the `village` service**
 
@@ -84,8 +84,11 @@ follow-up, not part of this spike.
 
 1. In Railway, open Workspace settings, then Templates, then New Template.
 2. Add a MySQL database service and name it `MySQL`.
-3. Add a service from the Docker image `ghcr.io/regen-civics/village-os:1.3.0`, name it `village`,
-   turn on public networking, and attach a volume at `/app/data`.
+3. Add a service from the Docker image `ghcr.io/regen-civics/village-os:<version>`, pinned to the
+   newest release by its number, never `:edge`. The releases page,
+   <https://github.com/ReGen-Civics/village-os/releases>, lists the numbers, and `docker-compose.yml`
+   in the same release names the image. Name the service `village`, turn on public networking, and
+   attach a volume at `/app/data`.
 4. On `village`, add every variable in the table above with the value shown. Mark
    `BREAK_GLASS_ADMIN_EMAIL` as required, with the description "Your own email address".
 5. Deploy the template once into a throwaway project and check the five items above.
