@@ -4,7 +4,7 @@
  * button as their application's page, and nothing when no application of theirs waits.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
 
@@ -12,14 +12,22 @@ i18n.load("en", {});
 i18n.activate("en");
 
 let served: unknown = { next: null };
+let reads = 0;
 vi.mock("@/lib/gameApi", () => ({
   authToken: () => "t",
-  gameFetch: async () => new Response(JSON.stringify(served), { status: 200, headers: { "content-type": "application/json" } }),
+  gameFetch: async (url: string) => {
+    if (url === "/api/me/application-next") reads++;
+    return served === "down" ? new Response("", { status: 503 }) : new Response(JSON.stringify(served), { status: 200, headers: { "content-type": "application/json" } });
+  },
 }));
 
 import ApplicationNextCard from "./ApplicationNextCard";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  reads = 0;
+});
 
 const KEYS = ["received", "review", "references", "final_interview", "agreement", "start"] as const;
 const status = (now: (typeof KEYS)[number], extra: Record<string, unknown> = {}) => ({
@@ -72,10 +80,36 @@ describe("the applicant's next step on their profile", () => {
     served = { next: { ref: "op-1", status: open } };
     draw();
     await screen.findByRole("heading", { name: "Our review" });
-    const doors = screen.getAllByRole("link", { name: "Change your application" });
+    const doors = screen.getAllByRole("link", { name: "Change your proposal" });
     expect(doors).toHaveLength(1);
     expect(doors[0].getAttribute("href")).toBe("/propose-a-role?edit=op-1");
     expect(document.body.textContent).not.toMatch(/Refine/);
+  });
+
+  it("COME BACK AND IT ALREADY KNOWS (23 Dec 2026): it reads again on return, at most once every few seconds, and a second answer changes its words", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const comeBack = async (after: number) => {
+      vi.setSystemTime(Date.now() + after);
+      await act(async () => {
+        // A return fires both.
+        document.dispatchEvent(new Event("visibilitychange"));
+        window.dispatchEvent(new Event("focus"));
+      });
+    };
+    served = { next: { ref: "op-1", status: status("review") } };
+    draw();
+    await screen.findByRole("heading", { name: "Our review" });
+    served = { next: { ref: "op-1", status: status("references") } };
+    await comeBack(1_000);
+    expect(reads).toBe(1);
+    await comeBack(5_000);
+    expect(await screen.findByRole("heading", { name: "References and proposal" })).toBeTruthy();
+    expect(reads).toBe(2);
+    // An answer that does not come leaves the card as it was.
+    served = "down";
+    await comeBack(5_000);
+    expect(reads).toBe(3);
+    expect(screen.getByRole("heading", { name: "References and proposal" })).toBeTruthy();
   });
 
   it("draws nothing when no application of theirs waits", async () => {

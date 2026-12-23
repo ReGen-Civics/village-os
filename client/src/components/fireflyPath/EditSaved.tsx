@@ -18,10 +18,10 @@ export function EditSaved({ changed, back, onMore }: { changed: readonly EditKey
       <div className="grid gap-3" data-edit-saved={changed.join(" ")}>
         <p className={EYEBROW}>{t({ message: "What you changed", context: "application edit: saved" })}</p>
         <p className="break-words text-foreground">{changed.map((k) => words[k]).join(", ")}</p>
-        <p className={HINT}>{t({ message: "The people reviewing your application see what changed. Your earlier answers are kept in its record.", context: "application edit: saved" })}</p>
+        <p className={HINT}>{t({ message: "The people reviewing your proposal see what changed. Your earlier answers are kept in its record.", context: "application edit: saved" })}</p>
         <div className="flex flex-wrap gap-3">
           <a className={BTN_SECONDARY} href={back} data-edit-back="">
-            {t({ message: "Back to your application", context: "application edit: saved" })}
+            {t({ message: "Back to your proposal", context: "application edit: saved" })}
           </a>
           <button type="button" className={BTN_SECONDARY} onClick={onMore} data-edit-more="">
             {t({ message: "Change something else", context: "application edit: saved" })}

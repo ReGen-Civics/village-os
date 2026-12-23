@@ -135,6 +135,9 @@ describe("/steward", () => {
     expect(within(items[7]).getByText("Optional")).toBeInTheDocument();
     expect(within(items[7]).getByRole("link", { name: /See the resident path/ })).toHaveAttribute("href", "/resident");
     expect(hrefOf(/^See the open roles/)).toEqual(["/roles"]);
+    // A proposal, never an application (the lead, 30 Nov 2026).
+    expect(document.body.textContent).toMatch(/We read every proposal/);
+    expect(document.body.textContent).not.toMatch(/\bappl(y|ied|ications?)\b/i);
   });
 
   it("ends the role path on the crossover alone: no early supporters step of its own (the lead's ruling)", async () => {

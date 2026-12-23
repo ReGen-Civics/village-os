@@ -49,7 +49,7 @@ export function EditBackLink({ href }: { href: string }) {
   return (
     <a href={href} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" data-door-back="">
       <ArrowLeft className="size-4" aria-hidden="true" />
-      {t({ message: "Back to your application", context: "application edit: back" })}
+      {t({ message: "Back to your proposal", context: "application edit: back" })}
     </a>
   );
 }
@@ -59,8 +59,8 @@ export function EditingNote({ termsFixed, conversation = false }: { termsFixed: 
   const { t } = useLingui();
   return (
     <div className={`mt-4 ${TILE} grid gap-1 text-sm text-foreground`} data-editing-note="">
-      <p>{t({ message: "You are changing the application you sent. Every change you save is noted, and the people reviewing it see what changed.", context: "application edit: the note at the top" })}</p>
-      <p className="text-muted-foreground">{t({ message: "You can change it until it goes to the anchor circle, the roles you applied for too. Your email address stays as it is.", context: "application edit: the note at the top" })}</p>
+      <p>{t({ message: "You are changing the proposal you sent. Every change you save is noted, and the people reviewing it see what changed.", context: "application edit: the note at the top" })}</p>
+      <p className="text-muted-foreground">{t({ message: "You can change it until it goes to the anchor circle, and its roles too. Your email address stays as it is.", context: "application edit: the note at the top" })}</p>
       {conversation && (
         <p className="text-muted-foreground" data-conversation-to-full="">
           {t({ message: "You started with a short conversation. Saving here makes it a full proposal, so every step needs its answers.", context: "application edit: a conversation becomes a full proposal" })}
@@ -111,7 +111,7 @@ export function KeptVoice({ voice, keep, onKeep, recordingAgain }: { voice: { re
         {recordingAgain
           ? t({ message: "What you record now replaces the voice note you sent, once you save.", context: "application edit: the voice note already sent" })
           : keep
-            ? t({ message: "Your voice note stays with your application. Record again below to replace it.", context: "application edit: the voice note already sent" })
+            ? t({ message: "Your voice note stays with your proposal. Record again below to replace it.", context: "application edit: the voice note already sent" })
             : t({ message: "Your voice note will be deleted when you save.", context: "application edit: the voice note already sent" })}
       </p>
       {!recordingAgain && (
@@ -127,16 +127,16 @@ export function KeptVoice({ voice, keep, onKeep, recordingAgain }: { voice: { re
 export function EditCannotOpen({ why, back }: { why: "closed" | "missing" | "role"; back: string }) {
   const { t } = useLingui();
   const words = {
-    closed: t({ message: "Your application can no longer be changed here: it has been decided, or it has gone to the anchor circle for review.", context: "application edit: cannot open" }),
-    missing: t({ message: "We could not open this application for changes. Open it again from your profile or from the link in your email.", context: "application edit: cannot open" }),
-    role: t({ message: "The role you applied for is not open on this form right now, so your application cannot be changed here. It is still with us, and you can still withdraw it.", context: "application edit: cannot open" }),
+    closed: t({ message: "Your proposal can no longer be changed here: it has been decided, or it has gone to the anchor circle for review.", context: "application edit: cannot open" }),
+    missing: t({ message: "We could not open this proposal for changes. Open it again from your profile or from the link in your email.", context: "application edit: cannot open" }),
+    role: t({ message: "The role you proposed for is not open on this form right now, so your proposal cannot be changed here. It is still with us, and you can still withdraw it.", context: "application edit: cannot open" }),
   } as const;
   return (
-    <EndScreen title={t({ message: "Change your application", context: "application edit: cannot open" })}>
+    <EndScreen title={t({ message: "Change your proposal", context: "application edit: cannot open" })}>
       <div className="grid gap-3" data-edit-cannot-open={why}>
         <p>{words[why]}</p>
         <a className={`${BTN} justify-self-start`} href={back}>
-          {t({ message: "Back to your application", context: "application edit: cannot open" })}
+          {t({ message: "Back to your proposal", context: "application edit: cannot open" })}
         </a>
       </div>
     </EndScreen>

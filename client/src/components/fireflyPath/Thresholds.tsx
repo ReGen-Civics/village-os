@@ -472,8 +472,9 @@ function KeptThreshold({ sent, roles, onAnother }: { sent: SentNote; roles: Comp
           <p className={`${LEDE} break-words`}>{sent.message}</p>
           <ReplyPromise moons={sent.replyMoons} />
           <LazyStateNote role={sent} />
+          {/* The one act, where it is needed, as on Confirmed: under when we reply, on top of no words. */}
           {sent.statusPath && (
-            <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 flex flex-wrap items-center gap-3 lg:static">
+            <div className="flex">
               <Fireflies block className="w-full sm:w-auto">
                 <a href={sent.statusPath} className={`${BUTTON} w-full sm:w-auto`} data-status-link="">
                   {t({ message: "Follow your proposal", context: "founding application confirm" })}
@@ -548,25 +549,22 @@ function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: S
               {t({ message: "We're filling our founding team first, so it may be a while before we reply. We'll write to you as soon as we're ready to talk.", context: "open proposal sent, later role" })}
             </p>
           )}
-          <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 flex flex-wrap items-center gap-3 lg:static">
-            {inbox && (
+          {/* The next act rides above the tab bar on its own ground, the form's own (StoneBar.tsx), so no word shows through it.
+              Fixing the address waits in its place below: a long one would fill the bar. */}
+          {inbox && (
+            <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 flex rounded-2xl border border-border bg-card px-4 py-3 shadow-sm lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none" data-inbox-bar="">
               <Fireflies block className="w-full sm:w-auto">
                 <a href={inbox.href} target="_blank" rel="noopener noreferrer" className={`${BUTTON} w-full sm:w-auto`} data-inbox-link="">
                   <MailOpen className="size-5" aria-hidden="true" />
                   {t({ message: `Open ${inboxName}`, context: "open proposal sent" })}
                 </a>
               </Fireflies>
-            )}
-            <button
-              type="button"
-              className={`${BTN_SECONDARY} max-w-full`}
-              data-fix-address=""
-              onClick={onFixAddress}
-            >
-              <PenLine className="size-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 [overflow-wrap:anywhere]">{t({ message: `Not ${sentTo}? Fix the address`, context: "open proposal sent" })}</span>
-            </button>
-          </div>
+            </div>
+          )}
+          <button type="button" className={`${BTN_SECONDARY} max-w-full justify-self-start`} data-fix-address="" onClick={onFixAddress}>
+            <PenLine className="size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{t({ message: `Not ${sentTo}? Fix the address`, context: "open proposal sent" })}</span>
+          </button>
           <div className="grid gap-2">
             <h2 className={EYEBROW}>{t({ message: "What comes next", context: "open proposal sent" })}</h2>
             <ol className="grid gap-2 text-sm text-foreground" data-dated-steps="">

@@ -259,7 +259,7 @@ export default function Register() {
                   {invitedBy ? t({ message: `${invitedBy} invited you.`, context: "register form, invitation card: who invited you" }) : t({ message: "You were invited.", context: "register form, invitation card" })}{" "}
                   {check?.forRoles?.length ? (
                     <span data-invite-roles="">
-                      {t`The village said yes to your application for ${forRoles}. Make your account to take them up.`}
+                      {t`The village said yes to your proposal to hold ${forRoles}. Make your account to begin.`}
                     </span>
                   ) : (
                     t({ message: "Create your account to step inside.", context: "register form, invitation card" })

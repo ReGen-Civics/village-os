@@ -19,7 +19,7 @@
  * that the proposal is safe, and offers to try again; it tries by itself when the connection returns.
  */
 import { withBackupLine } from "@shared/backupRetention";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useParams } from "wouter";
 import Layout from "@/components/Layout";
 // Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
@@ -32,12 +32,13 @@ import { useModuleOn } from "@/modules/ModuleProvider";
 import { sayPath, tokenFacts, yourPath } from "@shared/yourPath";
 import { BreathingLoader, useReducedMotion } from "@/components/natural";
 import { authToken, gameFetch } from "@/lib/gameApi";
+import { useReadOnReturn } from "@/hooks/useReadOnReturn";
 import OwnChanges from "@/components/openProposal/OwnChanges";
 import { editPath } from "@/components/fireflyPath/editDoors";
 import RoleArtBeside from "@/components/roleCard/RoleArtBeside";
 import { DECLINED_PAGE_WORDS } from "@shared/openProposalDecide";
 import { chooseApplicantLanguage } from "@shared/applicantLanguage";
-import { applicantSteps, LINK_AGAIN_PATH, nameCircle, statusView, wordsIn, type ApplicantLanguage, type StatusServedForView } from "@shared/applicantWords";
+import { LINK_AGAIN_PATH, nameCircle, statusView, wordsIn, type ApplicantLanguage, type StatusServedForView } from "@shared/applicantWords";
 import { rolePath } from "@shared/roleSlug";
 import RefineProposal from "@/components/openProposal/RefineProposal";
 import WithdrawApplication from "@/components/openProposal/WithdrawApplication";
@@ -194,7 +195,7 @@ export function ChangedTerms({ offer, answerUrl, onSaved, lang = "en" }: { offer
   const choice = (c: "accept" | "talk") => (c === "accept" ? tw.accept : tw.talk);
   return (
     // Gold-edged while it waits on them; once every change is answered it is only there to change an answer.
-    <section aria-labelledby="changed-terms" className={`rounded-2xl ${offer.open > 0 ? "border-2 border-notice/60" : "border border-border"} bg-card p-5 shadow-sm sm:p-6`} data-changed-terms="">
+    <section aria-labelledby="changed-terms" className={`rounded-2xl ${offer.open > 0 ? "border-2 border-notice/60" : "border border-border"} bg-card p-5 shadow-sm sm:p-6`} data-unsaved={Object.keys(picks).length ? "" : undefined} data-changed-terms="">
       <p className="text-xs font-semibold uppercase tracking-widest text-notice">{tw.eyebrow}</p>
       <h2 id="changed-terms" className="font-display text-2xl font-bold text-card-foreground">{tw.heading}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{tw.line}</p>
@@ -264,30 +265,6 @@ export function ChangedTerms({ offer, answerUrl, onSaved, lang = "en" }: { offer
   );
 }
 
-/**
- * What happens at each step still ahead, and roughly when, set under its stone (D-07). The path's
- * labels are the page's own words for each step; a conversation's line shows on the first one only.
- */
-export function stepHints(
-  labels: readonly string[],
-  said: { received: string; review: string; invitation: string; decision: string; consent: string; firstCycle: string; conversationWith: (role: string, minutes: number) => string },
-  steps: ReadonlyArray<{ key: string; when: string }>,
-): Array<{ key: string; when: string } | null> {
-  const byLabel: Record<string, string> = { [said.received]: "received", [said.review]: "review", [said.invitation]: "invitation", [said.decision]: "decision", [said.consent]: "decision", [said.firstCycle]: "first_cycle" };
-  const talk = said.conversationWith("\u0000", 0).split("\u0000")[0];
-  let talked = false;
-  return labels.map((label) => {
-    let key = byLabel[label] ?? null;
-    if (!key && talk && label.startsWith(talk)) {
-      if (talked) return null;
-      talked = true;
-      key = "conversations";
-    }
-    const step = key ? steps.find((x) => x.key === key) : undefined;
-    return step ? { key: step.key, when: step.when } : null;
-  });
-}
-
 export default function ApplicationStatus() {
   const { t, i18n } = useLingui();
   const params = useParams<{ ref: string }>();
@@ -296,7 +273,9 @@ export default function ApplicationStatus() {
   const asksAgain = `/application-status/${ref}` === LINK_AGAIN_PATH;
   const [s, setS] = useState<Served | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing" | "closed" | "locked" | "unread">("loading");
-  const [tries, setTries] = useState(0);
+  /** How many times it was read, and whether the last was on its own, behind a page that is already drawn. */
+  const [tries, setTries] = useState({ n: 0, quiet: false });
+  const page = useRef<HTMLElement>(null);
   // The references form opened again to replace the list (the lead, 27 Nov 2026: "offer them a chance to edit").
   const [editRefs, setEditRefs] = useState(false);
   // QA pass 1: the page ran 3,600 to 7,000 px on a phone. The refine form and the reference rows fold behind one button each.
@@ -327,7 +306,9 @@ export default function ApplicationStatus() {
       const data = await res?.json().catch(() => null);
       window.clearTimeout(late);
       const said = res?.ok && data?.status ? "ready" : res?.status === 404 ? "missing" : res?.status === 410 ? "closed" : res?.status === 401 ? "locked" : "unread";
-      if (said === "unread" && tries > 0) await new Promise((r) => window.setTimeout(r, TRY_SHOWS_MS - (Date.now() - began)));
+      // Nobody asked for a quiet read, so one that fails changes nothing on the page.
+      if (said === "unread" && tries.quiet) return;
+      if (said === "unread" && tries.n > 0) await new Promise((r) => window.setTimeout(r, TRY_SHOWS_MS - (Date.now() - began)));
       if (!live) return;
       if (said === "ready") setS(data.status as Served);
       setState(said);
@@ -341,8 +322,12 @@ export default function ApplicationStatus() {
 
   const readAgain = () => {
     setState("loading");
-    setTries((n) => n + 1);
+    setTries(({ n }) => ({ n: n + 1, quiet: false }));
   };
+  useReadOnReturn(page, () => {
+    if (state === "ready") setTries(({ n }) => ({ n: n + 1, quiet: true }));
+    if (state === "unread") readAgain();
+  });
   // The connection came back while the page could not be read: one try, by itself.
   useEffect(() => {
     if (state !== "unread") return;
@@ -399,43 +384,6 @@ export default function ApplicationStatus() {
   const termsWait = !!s?.offer && s.offer.mayAnswer && s.offer.open > 0;
   /** A founding application: our review comes before the conversations (Phase A). Its page is the quiet register. */
   const founding = !!s?.reviewFirst;
-  // The six stages carry their own line; the older steps' hints would add a second and third promise (QA pass 1).
-  const hints = founding && s?.outcome == null && view && !view.six ? stepHints(view.path.map((p) => p.label), w.status, applicantSteps(lang, s?.afterFounding ? null : typeof s?.replyMoons === "number" ? s.replyMoons : 1)).map((h, i) => (view.path[i].state === "done" ? null : h)) : null;
-
-  /** The path as stepping stones, drawn once: first in the right column on the six-stage page, where it stood before otherwise. */
-  const trail = view ? (
-            <>
-            {/* The path as stepping stones: the line fills down to where you stand, one stone after another, and the
-                stone you are on answers with a ring on the water. Reduce motion: the filled path, at once. */}
-            {/* Phone: the guide button rides the right edge, so the steps keep a gutter clear of it (verify item 7). */}
-            {/* A founding application's steps carry what happens at each, and roughly when (D-07): one list, never two. */}
-            <ol className="jw-trail-v pr-16 md:pr-0" data-motion={still ? "still" : "live"} data-what-happens-next={hints ? "" : undefined}>
-              {view.path.map((p, i) => (
-                <li
-                  key={i}
-                  className={`sel-rise flex min-h-[52px] gap-3 py-1 ${hints?.[i] ? "items-start" : "items-center"}`}
-                  data-path-state={p.state}
-                  aria-current={p.state === "now" ? "step" : undefined}
-                  style={{ animationDelay: `${i * 80}ms`, ["--jw-delay" as string]: `${i * 80}ms` }}
-                >
-                  <span className="jw-stone flex w-11 shrink-0 justify-center" data-state={p.state === "done" ? "done" : p.state === "now" ? "here" : "ahead"} aria-hidden="true">
-                    {/* The gold fill says "you are here"; no number on it (QA round 5: dark on gold read at 2.35:1). */}
-                    <span className="jw-stone-face !m-0">{p.state === "done" ? <Check className="size-4" /> : ""}</span>
-                  </span>
-                  <span className={`grid gap-0.5 ${hints?.[i] ? "pt-2.5" : ""}`}>
-                    <span className={p.state === "later" ? "text-muted-foreground" : p.state === "now" ? "font-bold text-foreground" : "font-medium text-foreground"}>{p.label}</span>
-                    {hints?.[i] && (
-                      <span className="text-sm text-muted-foreground" data-applicant-step={hints[i]!.key}>
-                        {hints[i]!.when}
-                      </span>
-                    )}
-                  </span>
-                  <span className="sr-only">{p.state === "done" ? w.status.stateDone : p.state === "now" ? w.status.stateNow : w.status.stateLater}</span>
-                </li>
-              ))}
-            </ol>
-            </>
-  ) : null;
 
   return (
     <Layout>
@@ -482,7 +430,7 @@ export default function ApplicationStatus() {
           </div>
         )}
         {state === "ready" && s && view && (
-          <article className="space-y-6" data-application-step={s.step}>
+          <article ref={page} className="space-y-6" data-application-step={s.step}>
             <header>
               {/* A kicker over the heading, like every page in the night world (QA round 4). */}
               <p className={EYEBROW}>{w.status.kicker}</p>
@@ -501,24 +449,14 @@ export default function ApplicationStatus() {
                 </ul>
               )}
             </header>
-            {/* Phone: the seed across the top, then one thing at a time. Desktop: the seed and whose move it is
-                stand on the left while the steps and the doors are read on the right. */}
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-10">
-              <div className="flex flex-col gap-6 lg:sticky lg:top-28">
-                <div className="flex justify-center" data-status-seed="" data-seed-walked={walked} data-seed-total={total}>
-                  <SeedOfLife
-                    size="lg"
-                    total={total}
-                    walked={walked}
-                    current={nowAt >= 0 ? nowAt : undefined}
-                    label={seedLabel}
-                    labels={view.path.map((p) => p.label)}
-                    bloom={s.outcome === "adopted"}
-                    glowCurrent={s.outcome == null}
-                  />
-                </div>
-                {/* The six stages (QA round 1): the stage card and its one act sit above the art, on the phone's first screen. */}
-                <section aria-label={w.status.nextLabel} className={`sel-rise ${CARD_FEATURED} ${view.six ? "order-first lg:order-none" : ""}`} data-stage-card="">
+            {/* ONE ORDER (23 Dec 2026): where it stands and when they will hear, what they can do, the path, what is optional,
+                and leaving last. A phone reads it in one column: the two halves step aside (`contents`) and the drawing and the
+                path fall in behind the acts. Nothing in either is pressed, so the focus still goes where the eye goes. On a
+                desktop the left half stays in view while the right is read. */}
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-10">
+              <div className="contents lg:sticky lg:top-28 lg:flex lg:flex-col lg:gap-6">
+                {/* What they came for, first at every width: where it stands, when they will hear, and the stage's own act. */}
+                <section aria-label={w.status.nextLabel} className={`sel-rise ${CARD_FEATURED}`} data-stage-card="">
                   <p className={EYEBROW}>{view.stepWords}</p>
                   {!(founding && s.outcome === "adopted") && <p className="mt-1 text-lg text-foreground">{view.move}</p>}
                   {/* The village's real average for this step, once enough have passed it (the lead, 27 Nov 2026). */}
@@ -570,15 +508,24 @@ export default function ApplicationStatus() {
                       <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                     </a>
                   )}
+                  {/* What we do about their references, or the check we run without any: news for them, never small print under "Erase". */}
+                  {view.references && <p className="mt-3 text-sm text-muted-foreground" data-references-given="">{view.references}</p>}
                 </section>
+                <div className="order-1 flex justify-center" data-status-seed="" data-seed-walked={walked} data-seed-total={total}>
+                  <SeedOfLife
+                    size="lg"
+                    total={total}
+                    walked={walked}
+                    current={nowAt >= 0 ? nowAt : undefined}
+                    label={seedLabel}
+                    labels={view.path.map((p) => p.label)}
+                    bloom={s.outcome === "adopted"}
+                    glowCurrent={s.outcome == null}
+                  />
+                </div>
               </div>
-              <div className="space-y-6">
-            {view.six && trail}
-            {ref.startsWith("op-") && (
-              <Suspense fallback={null}>
-                <FacesAsk applicationRef={ref} token={token} />
-              </Suspense>
-            )}
+              <div className="contents lg:flex lg:flex-col lg:gap-6">
+              <div className="space-y-6 empty:hidden" data-status-acts="">
             {/* One button per action, each saying done or to do (the lead, 27 Nov 2026: "easy to see and click
                 buttons so each stage for them is really easy to track and participate in"). */}
             {view.tasks && (
@@ -752,26 +699,6 @@ export default function ApplicationStatus() {
                 onSaved={(o) => setS((cur) => (cur ? { ...cur, offer: o } : cur))}
               />
             )}
-            {!view.six && trail}
-            {/* The quiet way out, while the application is still open (the lead, 27 Nov 2026). */}
-            {s.outcome == null && view.six && (
-              <WithdrawApplication
-                url={token ? `/api/application-status/${encodeURIComponent(ref)}/withdraw?token=${encodeURIComponent(token)}` : `/api/governance/applications/${encodeURIComponent(ref)}/withdraw`}
-                words={w.status.withdraw}
-                onDone={() => setS((cur) => (cur ? { ...cur, outcome: "withdrawn" } : cur))}
-              />
-            )}
-            {/* Erasing their details, at any stage, asked once (the lead, 30 Nov 2026). After it the link reads as closed and cleared. */}
-            <WithdrawApplication
-              act="erase"
-              url={token ? `/api/application-status/${encodeURIComponent(ref)}/erase?token=${encodeURIComponent(token)}` : `/api/governance/applications/${encodeURIComponent(ref)}/erase`}
-              // The erasure promise names how long backups keep an earlier copy, once that number is set (shared/backupRetention.ts).
-              words={{ ...w.status.erase, ask: withBackupLine(w.status.erase.ask, w.status.erase.backups) }}
-              onDone={() => setState("closed")}
-            />
-            {view.references && (
-              <p className="text-sm text-muted-foreground" data-references-given="">{view.references}</p>
-            )}
             {view.booking && !view.six && (
               <section aria-label={w.status.booking.label} className={TILE}>
                 {/* One story whatever the role's conversationMode holds: the applicant books each conversation at times they choose, in order. */}
@@ -793,7 +720,7 @@ export default function ApplicationStatus() {
                 {view.booking.book && "text" in view.booking.book && <p className="mt-2 text-sm text-muted-foreground" data-book-write="">{view.booking.book.text}</p>}
               </section>
             )}
-            {/* Fixed once it is with the circle: said here. While it may change, "Change your application" is the one door (Q78). */}
+            {/* Fixed once it is with the circle: said here. While it may change, "Change your proposal" is the one door (Q78). */}
             {view.refine && !view.refine.open && (
               <RefineProposal
                 refine={view.refine}
@@ -802,8 +729,37 @@ export default function ApplicationStatus() {
                 onSaved={(versions) => setS((cur) => (cur?.sixStages ? { ...cur, sixStages: { ...cur.sixStages, refine: { ...cur.sixStages.refine, versions } } } : cur))}
               />
             )}
+              </div>
+              {/* The path as stepping stones: the line fills down to where you stand, one stone after another, and the stone
+                  you are on answers with a ring on the water. Reduce motion: the filled path, at once. On a phone the
+                  guide button rides the right edge, so the steps keep a gutter clear of it (verify item 7). */}
+              <ol className="jw-trail-v order-1 pr-16 md:pr-0" data-motion={still ? "still" : "live"}>
+                {view.path.map((p, i) => (
+                  <li
+                    key={i}
+                    className="sel-rise flex min-h-[52px] items-center gap-3 py-1"
+                    data-path-state={p.state}
+                    aria-current={p.state === "now" ? "step" : undefined}
+                    style={{ animationDelay: `${i * 80}ms`, ["--jw-delay" as string]: `${i * 80}ms` }}
+                  >
+                    <span className="jw-stone flex w-11 shrink-0 justify-center" data-state={p.state === "done" ? "done" : p.state === "now" ? "here" : "ahead"} aria-hidden="true">
+                      {/* The gold fill says "you are here"; no number on it (QA round 5: dark on gold read at 2.35:1). */}
+                      <span className="jw-stone-face !m-0">{p.state === "done" ? <Check className="size-4" /> : ""}</span>
+                    </span>
+                    <span className={p.state === "later" ? "text-muted-foreground" : p.state === "now" ? "font-bold text-foreground" : "font-medium text-foreground"}>{p.label}</span>
+                    <span className="sr-only">{p.state === "done" ? w.status.stateDone : p.state === "now" ? w.status.stateNow : w.status.stateLater}</span>
+                  </li>
+                ))}
+              </ol>
+              <div className="order-2 space-y-6" data-status-rest="">
             {/* Change anything on it, in place on its own form, and read back what you changed (the lead, 8 Dec 2026). */}
             {view.refine && <OwnChanges applicationRef={ref} token={token} open={view.refine.open} door={!view.tasks?.some((task) => task.key === "proposal" && !!task.action)} />}
+            {/* Optional, and only for a proposal sent before the form asked (the lead, 8 Dec 2026): folded, after the rest. */}
+            {ref.startsWith("op-") && (
+              <Suspense fallback={null}>
+                <FacesAsk applicationRef={ref} token={token} />
+              </Suspense>
+            )}
             {s.outcome == null && !view.applicantActs && (
               <section aria-labelledby="while-you-wait" className={CARD} data-while-you-wait="">
                 <h2 id="while-you-wait" className={H2}>{w.status.wait.heading}</h2>
@@ -842,6 +798,25 @@ export default function ApplicationStatus() {
                 )}
               </section>
             )}
+            {/* Leaving, last and quiet: withdraw while it is still open (the lead, 27 Nov 2026), then erase. */}
+            <div data-status-leaving="">
+            {s.outcome == null && view.six && (
+              <WithdrawApplication
+                url={token ? `/api/application-status/${encodeURIComponent(ref)}/withdraw?token=${encodeURIComponent(token)}` : `/api/governance/applications/${encodeURIComponent(ref)}/withdraw`}
+                words={w.status.withdraw}
+                onDone={() => setS((cur) => (cur ? { ...cur, outcome: "withdrawn" } : cur))}
+              />
+            )}
+            {/* Erasing their details, at any stage, asked once (the lead, 30 Nov 2026). After it the link reads as closed and cleared. */}
+            <WithdrawApplication
+              act="erase"
+              url={token ? `/api/application-status/${encodeURIComponent(ref)}/erase?token=${encodeURIComponent(token)}` : `/api/governance/applications/${encodeURIComponent(ref)}/erase`}
+              // The erasure promise names how long backups keep an earlier copy, once that number is set (shared/backupRetention.ts).
+              words={{ ...w.status.erase, ask: withBackupLine(w.status.erase.ask, w.status.erase.backups) }}
+              onDone={() => setState("closed")}
+            />
+            </div>
+              </div>
               </div>
             </div>
             <p className="text-sm text-muted-foreground">{w.status.private}</p>

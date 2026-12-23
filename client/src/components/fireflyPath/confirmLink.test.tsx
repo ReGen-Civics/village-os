@@ -182,7 +182,7 @@ describe("the confirmed page says where they stand", () => {
     open();
     await screen.findByRole("heading", { name: "Confirmed" });
     const rows = Array.from(document.querySelectorAll<HTMLElement>("[data-dated-steps] > li"));
-    expect(rows.map((li) => [li.dataset.stepAfter, li.dataset.pathState])).toEqual([["received", "done"], ["review", "now"], ["invitation", "later"], ["conversations", "later"], ["decision", "later"], ["first_cycle", "later"]]);
+    expect(rows.map((li) => [li.dataset.stepAfter, li.dataset.pathState])).toEqual([["received", "done"], ["review", "now"], ["references", "later"], ["final_interview", "later"], ["agreement", "later"], ["start", "later"]]);
     expect(rows.map((li) => li.getAttribute("aria-current"))).toEqual([null, "step", null, null, null, null]);
     expect(within(rows[0]).getByText("Received")).toBeTruthy();
     expect(within(rows[0]).getByText("Your proposal has reached us.")).toBeTruthy();
@@ -212,6 +212,25 @@ describe("the confirmed page says where they stand", () => {
 });
 
 describe("check your email", () => {
+  it("the way to a known inbox rides on its own ground, and fixing the address waits in its place below it", async () => {
+    const to = "rowan@gmail.com";
+    render(<SentThreshold sent={{ message: `Check ${to}.`, to, at: new Date("2026-12-23T18:00:00Z"), replyMoons: 1 }} roles={[]} onFixAddress={() => undefined} />);
+    const bar = (await screen.findByRole("link", { name: "Open Gmail" })).closest(".sticky") as HTMLElement;
+    // A ground of its own, so no word shows through it.
+    expect(bar.className).toMatch(/\bbg-card\b/);
+    expect(bar.className).toMatch(/\bborder\b/);
+    const fix = screen.getByRole("button", { name: /Fix the address/ });
+    expect(fix.closest(".sticky")).toBeNull();
+    expect(bar.compareDocumentPosition(fix) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("an address whose inbox we do not know has nothing to pin, and nothing is", async () => {
+    const to = "rowan@example.test";
+    render(<SentThreshold sent={{ message: `Check ${to}.`, to, at: new Date("2026-12-23T18:00:00Z"), replyMoons: 1 }} roles={[]} onFixAddress={() => undefined} />);
+    await screen.findByRole("heading", { name: "Check your email" });
+    expect(document.querySelector(".sticky")).toBeNull();
+  });
+
   it("a long address breaks inside its button and its sentence", async () => {
     const to = "maria.fernanda.de.los.angeles.rodriguez-villalobos@cooperativa-example.test";
     render(<SentThreshold sent={{ message: `Check ${to}.`, to, at: new Date("2026-12-23T18:00:00Z"), replyMoons: 1 }} roles={[]} onFixAddress={() => undefined} />);

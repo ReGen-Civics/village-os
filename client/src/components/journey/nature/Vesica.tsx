@@ -8,8 +8,9 @@
  * drawn, apart or met, with nothing moving between them.
  *
  * Phone and desktop: the drawing scales to its field (`size`), wider on a
- * large screen; the two `names` sit side by side under the circles on a
- * phone and either side of them, in the width a desktop has, from sm up.
+ * large screen; the two `names` stand under the circles on a phone, each under
+ * its own (nature.css), and either side of them, in the width a desktop has,
+ * from sm up.
  */
 import type { CSSProperties } from "react";
 import { useReducedMotion } from "@/components/natural/useReducedMotion";
@@ -79,13 +80,13 @@ export default function Vesica({ met, label, names, size = "md", className = "" 
 
   return (
     <span
-      className={`nk nk-vesica inline-grid grid-cols-2 items-center gap-x-4 gap-y-2 sm:grid-cols-[1fr_auto_1fr] ${className}`.trim()}
+      className={`nk nk-vesica inline-grid grid-cols-2 items-center gap-y-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-x-4 ${className}`.trim()}
       data-motion={still ? "still" : "live"}
       data-met={met ? "true" : "false"}
     >
       <span className="order-1 col-span-2 justify-self-center sm:order-2 sm:col-span-1">{drawing}</span>
-      {names ? <span className="order-2 text-right text-sm text-muted-foreground sm:order-1">{names[0]}</span> : null}
-      {names ? <span className="order-3 text-sm text-muted-foreground">{names[1]}</span> : null}
+      {names ? <span className="nk-vesica-name order-2 text-center text-sm text-muted-foreground sm:order-1 sm:text-right">{names[0]}</span> : null}
+      {names ? <span className="nk-vesica-name order-3 text-center text-sm text-muted-foreground sm:text-left">{names[1]}</span> : null}
     </span>
   );
 }

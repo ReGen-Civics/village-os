@@ -14,7 +14,6 @@ vi.mock("@/lib/imagePrep", () => ({
 vi.mock("@/lib/gameApi", () => ({ gameFetch: vi.fn(async () => new Response(JSON.stringify({ letter: { state: "sent" } }), { status: 200 })) }));
 
 import FacesAsk, { facesUrl } from "./FacesAsk";
-import { BTN_SECONDARY } from "@/components/journey/look";
 import WriteLetter from "@/components/admin/gate/WriteLetter";
 import { gameFetch } from "@/lib/gameApi";
 
@@ -72,13 +71,31 @@ describe("the applicant's page asks for links, then a headshot", () => {
     expect(posts[0].body).toEqual({ decline: true });
   });
 
-  it("inside another card it is a tile with no second main act (the profile's application card, docs/DESIGN_RULE.md)", async () => {
-    const { container } = render(<FacesAsk applicationRef={REF} token="" inCard />);
+  it("is one folded line, optional, a tile wherever it stands and never the page's main act (docs/DESIGN_RULE.md)", async () => {
+    const { container } = render(<FacesAsk applicationRef={REF} token="" />);
     await waitFor(() => expect(container.querySelector('[data-faces-ask="socials"]')).not.toBeNull());
-    const box = container.querySelector("[data-faces-ask]") as HTMLElement;
+    const box = container.querySelector("[data-faces-ask]") as HTMLDetailsElement;
+    expect(box.tagName).toBe("DETAILS");
+    expect(box.open).toBe(false);
+    expect(box.querySelector("summary")?.textContent).toBe("Add links or a photo (optional)");
     expect(box.className).toContain("rounded-xl");
     expect(box.className).not.toContain("shadow");
-    expect((container.querySelector("[data-faces-save]") as HTMLElement).className).toBe(BTN_SECONDARY);
+    expect(container.querySelectorAll(".bg-notice")).toHaveLength(0);
+  });
+
+  it("takes a link as people type it, adds the https:// it needs, and asks again only about what is no web address", async () => {
+    const { container } = render(<FacesAsk applicationRef={REF} token="tok" />);
+    await waitFor(() => expect(container.querySelector("[data-faces-social]")).not.toBeNull());
+    const field = container.querySelector("[data-faces-social]") as HTMLInputElement;
+    const save = container.querySelector("[data-faces-save]") as HTMLButtonElement;
+    fireEvent.change(field, { target: { value: "@rowan.test" } });
+    expect(screen.getByRole("alert").textContent).toBe("That does not look like a web address. Try one like instagram.com/yourname.");
+    expect(save.disabled).toBe(true);
+    fireEvent.change(field, { target: { value: "instagram.com/rowan.test" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(save);
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0].body).toEqual({ socials: ["https://instagram.com/rowan.test"] });
   });
 
   it("shows nothing at all when there is nothing to ask", async () => {

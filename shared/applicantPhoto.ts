@@ -104,8 +104,11 @@ export function parseSocials(raw: unknown): { ok: true; socials: string[] } | { 
   return { ok: true, socials: out };
 }
 
-/** The social links worth sending: blank rows dropped. */
-export const socialsToSend = (socials: readonly string[]): string[] => socials.map((s) => s.trim()).filter(Boolean);
+/** "instagram.com/ana", as people type it, given the https:// it needs. A handle or a bare word is left as typed, for the form to ask about. */
+const fullAddress = (typed: string): string => (/^[a-z\d-]+(\.[a-z\d-]+)+(?=[/?#:]|$)/i.test(typed) ? `https://${typed}` : typed.replace(/^http:\/\//i, "https://"));
+
+/** The social links worth sending: blank rows dropped, and each a full web address. */
+export const socialsToSend = (socials: readonly string[]): string[] => socials.map((s) => fullAddress(s.trim())).filter(Boolean);
 
 /** Stored social links, read back safely: anything that is not one is dropped. Never throws. */
 export function socialsOf(raw: unknown): string[] {
@@ -155,7 +158,8 @@ export const adminPhotoHref = (proposalId: string): string => `/api/admin/open-p
  * Applications sent before the form asked are asked on their own status page: the social links first, and once those
  * are in or declined, a headshot. Either may be declined, and a decline is kept only so the page stops asking; it never
  * reaches review, where the card says "not given" whichever it was. Nothing is sent to anybody by this: a letter asking
- * is written and sent by a person, from the Gate.
+ * is written and sent by a person, from the Gate. A proposal sent since then met both fields in the form, so leaving
+ * them empty was the answer and nothing asks again (23 Dec 2026).
  */
 export type FacesAsk = "socials" | "photo" | null;
 
@@ -174,8 +178,12 @@ export function facesDeclinedOf(raw: unknown): FacesDeclined {
   return { ...(socials ? { socials } : {}), ...(photo ? { photo } : {}) };
 }
 
-/** The one thing to ask now, in order: the social links, then a headshot, then nothing. */
-export function facesAskOf(body: { socials?: readonly string[]; photo?: unknown; facesDeclined?: FacesDeclined }): FacesAsk {
+/** The day after the first release whose form asks for both (1.4.80, 9 Dec 2026). */
+export const FORM_ASKS_FACES_SINCE = Date.UTC(2026, 11, 10);
+
+/** The one thing to ask now of a proposal sent at `sentAt`, in order: the social links, then a headshot, then nothing. */
+export function facesAskOf(body: { socials?: readonly string[]; photo?: unknown; facesDeclined?: FacesDeclined }, sentAt: Date): FacesAsk {
+  if (sentAt.getTime() >= FORM_ASKS_FACES_SINCE) return null;
   const declined = body.facesDeclined ?? {};
   if (!(body.socials?.length) && !declined.socials) return "socials";
   if (!body.photo && !declined.photo) return "photo";

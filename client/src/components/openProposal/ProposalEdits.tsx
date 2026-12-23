@@ -20,7 +20,7 @@ export function useEditKeyWords(own = false): Record<EditKey, string> {
     return {
       name: t({ message: "Your name", context: "proposal edits: an answer's name, the applicant's own" }),
       kind: t({ message: "The full proposal", context: "proposal edits: an answer's name" }),
-      appliedFor: t({ message: "The roles you applied for", context: "proposal edits: an answer's name, the applicant's own" }),
+      appliedFor: t({ message: "The roles you proposed for", context: "proposal edits: an answer's name, the applicant's own" }),
       roles: t({ message: "What you bring to each role", context: "proposal edits: an answer's name, the applicant's own" }),
       why: t({ message: "Why you", context: "proposal edits: an answer's name, the applicant's own" }),
       aim: t({ message: "Your aim in the role", context: "proposal edits: an answer's name, the applicant's own" }),
@@ -44,7 +44,7 @@ export function useEditKeyWords(own = false): Record<EditKey, string> {
   return {
     name: t({ message: "Their name", context: "proposal edits: an answer's name" }),
     kind: t({ message: "The full proposal", context: "proposal edits: an answer's name" }),
-    appliedFor: t({ message: "The roles applied for", context: "proposal edits: an answer's name" }),
+    appliedFor: t({ message: "The roles proposed for", context: "proposal edits: an answer's name" }),
     roles: t({ message: "What they bring to each role", context: "proposal edits: an answer's name" }),
     why: t({ message: "Why them", context: "proposal edits: an answer's name" }),
     aim: t({ message: "Their aim in the role", context: "proposal edits: an answer's name" }),
@@ -109,14 +109,14 @@ export default function ProposalEdits({ edits, own = false }: { edits: readonly 
   const longWords = t({ message: "Too long to keep here", context: "proposal edits: an earlier answer too long to keep" });
   return (
     <section id="proposal-edits" className="mt-6 min-w-0 scroll-mt-24" aria-labelledby="proposal-edits-heading" data-walk-proposal-edits="">
-      <p className={EYEBROW}>{t({ message: "The application", context: "proposal edits: the kicker" })}</p>
+      <p className={EYEBROW}>{t({ message: "The proposal", context: "proposal edits: the kicker" })}</p>
       <h3 id="proposal-edits-heading" className={`mt-1 ${H2}`}>
         {own ? t({ message: "Your changes", context: "proposal edits: the heading, the applicant's own" }) : t({ message: "What the applicant changed", context: "proposal edits: the heading" })}
       </h3>
       <p className={`mt-1 ${HINT}`}>
         {own
-          ? t({ message: "Every save that changed something, newest first, with what each answer said before. The people reviewing your application see this too.", context: "proposal edits: what this is, the applicant's own" })
-          : t({ message: "Every save that changed something, newest first, with what each answer said before. Their answers now are on the application itself.", context: "proposal edits: what this is" })}
+          ? t({ message: "Every save that changed something, newest first, with what each answer said before. The people reviewing your proposal see this too.", context: "proposal edits: what this is, the applicant's own" })
+          : t({ message: "Every save that changed something, newest first, with what each answer said before. Their answers now are on the proposal itself.", context: "proposal edits: what this is" })}
       </p>
       <ol className="mt-3 grid grid-cols-[minmax(0,1fr)] divide-y divide-border">
         {[...edits].reverse().map((e, i) => (

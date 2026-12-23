@@ -590,14 +590,12 @@ export interface StepAfterSubmit {
 }
 
 /**
- * The applicant's steps after submit, in one language: the one list in
- * shared/applicantWords.ts (`APPLICANT_STEPS`: received, review, invitation,
- * conversations, decision, first_cycle), so the confirmed page, the status
- * email and the status page never drift apart.
+ * The applicant's path from here, in one language: the six stages and one line
+ * each (`applicantSteps`, shared/applicantWords.ts), so the confirmed page and
+ * the status page one press on never name two different paths.
  *
- * Its readers: the status email (server/routes/openProposals.ts) and the
- * confirmed page (`steps` on the confirm route's answer, drawn by
- * components/fireflyPath/Thresholds.tsx).
+ * Its reader: the confirmed page (`steps` on the confirm route's answer, drawn
+ * by components/fireflyPath/Thresholds.tsx).
  */
 export function stepsAfterSubmit(lang: ApplicantLanguage | null | undefined, replyMoons: number | null): StepAfterSubmit[] {
   return applicantSteps(lang, replyMoons);

@@ -60,7 +60,7 @@ describe("the applicant's offers and replies", () => {
     expect(calls).toEqual([{ url: "/api/governance/applications/op-0123456789abcdef0123/offers", auth: "Bearer TEST-reader-token" }]);
     expect(screen.getByText("1 waiting on you")).toBeTruthy();
     expect(container.querySelector("[data-offer-trail-on-you]")?.textContent).toContain("Waiting on you: Price for Ops.");
-    expect(screen.getByRole("link", { name: "Answer on your application's page" }).getAttribute("href")).toBe("/application-status/op-0123456789abcdef0123");
+    expect(screen.getByRole("link", { name: "Answer on your proposal's page" }).getAttribute("href")).toBe("/application-status/op-0123456789abcdef0123");
     expect(container.querySelector("[data-offer-trail-on-us]")?.textContent).toBe("Waiting on us: you asked to talk about Rhythm.");
     const items = Array.from(container.querySelectorAll("[data-offer-trail-item]"));
     expect(items.map((i) => [i.getAttribute("data-offer-trail-who"), i.getAttribute("data-offer-trail-item")])).toEqual([

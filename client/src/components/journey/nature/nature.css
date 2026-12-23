@@ -193,6 +193,13 @@
   }
 }
 
+/* On a phone the two names stand under the drawing, each under its own circle: the middle of a circle apart, and of the
+   part it keeps to itself once they meet, is the same 31.7% in from the side, and this padding centres the name there. */
+@media (max-width: 639.98px) {
+  .nk-vesica-name:nth-child(2) { padding-left: 27%; }
+  .nk-vesica-name:nth-child(3) { padding-right: 27%; }
+}
+
 .nk-bloom path {
   transform: rotate(var(--nk-r));
 }

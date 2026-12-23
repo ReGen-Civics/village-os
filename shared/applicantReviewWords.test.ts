@@ -1,12 +1,13 @@
 /**
  * OUR REVIEW'S WORDS AND PATH (Phase A, lane A2): pure, no database.
- *   - APPLICANT_STEPS is the one list of the applicant's steps, six, in order, in every language
+ *   - one path: the page after confirming, the status page and the team's track name the same six stages, in one order
  *   - the reviewed status path: review, invitation, conversations, decision, first cycle
  *   - the status page's words for it, in English and Spanish
  *   - the invitation lists the role's conversations as given; the not-invited letter is never personal
  */
 import { describe, expect, it } from "vitest";
-import { APPLICANT_LANGUAGES, APPLICANT_STEP_KEYS, APPLICANT_STEPS, applicantSteps, statusView, wordsIn } from "./applicantWords";
+import { TRACK, TRACK_WORDS } from "./applicantOnboarding";
+import { APPLICANT_LANGUAGES, applicantSteps, statusView, wordsIn } from "./applicantWords";
 import { reviewedStatusFor, reviewStageOf, statusFor } from "./applicationReview";
 import { declinedLetter, invitedLetter, letterHref, notInvitedLetter } from "./openProposalDecide";
 
@@ -15,18 +16,28 @@ const ivs = (states: Array<"waiting" | "open" | "scored">) =>
   states.map((state, i) => ({ position: i + 1, state, roleName: ["Ops Role", "Hiring Role", "Vision Role"][i], minutes: [60, 30, 30][i], final: i === 2, dueAt: null }));
 const base = { firstReplyAt: null, confirmedAt: T0, consentOpen: false, consentClosesAt: null, timeZone: "UTC" };
 
-describe("the one list of the applicant's steps", () => {
-  it("names six steps in order, in every applicant language, each with a when line", () => {
-    expect(APPLICANT_STEP_KEYS).toEqual(["received", "review", "invitation", "conversations", "decision", "first_cycle"]);
+describe("one path, with one set of names", () => {
+  it("the page after confirming, the status page one press on, and the team's track name the same six, in one order", () => {
     for (const lang of APPLICANT_LANGUAGES) {
-      const steps = applicantSteps(lang, 7);
-      expect(steps.map((s) => s.key)).toEqual([...APPLICANT_STEP_KEYS]);
-      for (const s of steps) expect(s.name && s.when).toBeTruthy();
+      const confirmed = applicantSteps(lang, 1);
+      expect(confirmed.map((s) => s.key)).toEqual([...TRACK]);
+      const stages = TRACK.map((key, i) => ({ key, state: i === 0 ? ("done" as const) : i === 1 ? ("now" as const) : ("later" as const) }));
+      const status = statusView(lang, { step: "review", actsNext: "x", path: [], booking: null, mode: "block", outcome: null, sixStages: { stages, now: "review", refine: { open: false, frozen: false, why: "", aim: "", versions: 0 } } });
+      expect(confirmed.map((s) => s.name)).toEqual(status.path.map((p) => p.label));
+      // Each says what happens there, in one line of its own.
+      expect(new Set(confirmed.map((s) => s.when).filter(Boolean)).size).toBe(TRACK.length);
     }
-    expect(applicantSteps("en", 1)[1].when).toContain("Within one moon cycle");
-    expect(applicantSteps("en", 2)[1].when).toContain("Within 2 moon cycles");
-    expect(applicantSteps("es", 1)[1].when).toContain("Dentro de un ciclo lunar");
-    expect(APPLICANT_STEPS.es.first_cycle.name).toBe("Primer ciclo");
+    expect(applicantSteps("en", 1).map((s) => s.name)).toEqual(TRACK.map((key) => TRACK_WORDS[key]));
+  });
+
+  it("our review says when, by the village's own window, and once the founding team is in place where it waits on that", () => {
+    const when = (lang: "en" | "es", moons: number | null) => applicantSteps(lang, moons)[1].when;
+    expect(when("en", 1)).toBe("Within one moon cycle we invite you to a first conversation, or write to thank you.");
+    expect(when("en", 2)).toMatch(/^Within 2 moon cycles we invite/);
+    expect(when("en", null)).toMatch(/^Once our founding team is in place, we invite/);
+    expect(when("es", 1)).toMatch(/^Dentro de un ciclo lunar le invitamos/);
+    expect(when("es", 2)).toMatch(/^Dentro de 2 ciclos lunares le invitamos/);
+    expect(when("es", null)).toMatch(/^Cuando nuestro equipo fundador esté completo, le invitamos/);
     // The list is drawn once the address is confirmed, so "Received" says the proposal is here, never that it will be.
     expect(applicantSteps("en", 1)[0].when).toBe("Your proposal has reached us.");
     expect(applicantSteps("es", 1)[0].when).toBe("Su propuesta ya nos llegó.");

@@ -17,6 +17,7 @@
  * `// check:` and listed in the lane's report.
  */
 
+import type { TrackStage } from "./applicantOnboarding";
 import { STEP_WORDS } from "./applicationReview";
 import { BOOKED_WORDS } from "./callBooked";
 
@@ -307,7 +308,7 @@ export interface ApplicantMessages {
      * stage they stand at, and the form to refine their proposal (shared/proposalRefine.ts).
      */
     six: {
-      names: Record<"received" | "review" | "references" | "final_interview" | "agreement" | "start", string>;
+      names: Record<SixStageKey, string>;
       move: {
         received: string;
         review: string;
@@ -731,7 +732,7 @@ const en: ApplicantMessages = {
         referencesInFollow: (role) => `Your references are in. ${role ?? "The team"} is about to reach out to them.`,
         referencesInMove: (role) => `Your references are in. ${role ?? "The team"} moves you to your final conversation next.`,
         final: (role) => (role ? `Book your final conversation with ${role}. It's a chance to connect with the source of this village. Bring your proposal as best you can, and keep refining it as you go.` : "Your final conversation opens here soon. It's a chance to connect with the source of this village. Keep refining your proposal as you go."),
-        toCircle: (anchor) => `Your final conversation is written up. Change your application if you need to, then send it to ${theCircle(anchor)}. It's fixed once you send it.`,
+        toCircle: (anchor) => `Your final conversation is written up. Change your proposal if you need to, then send it to ${theCircle(anchor)}. It's fixed once you send it.`,
         // The lead's words, 30 Nov 2026; the days from `org.agreement_step_days`.
         agreementWaiting: (anchor, days) => `Your proposal is with ${theCircle(anchor)}. Each person in it says whether they consent within two business days; the whole step usually takes up to ${days === 1 ? "1 day" : `${days} days`}.`,
         agreement: (anchor) => `${cap(theCircle(anchor))} sent a counter-offer. Answer each change below, and we'll go back and forth until we agree.`,
@@ -752,7 +753,7 @@ const en: ApplicantMessages = {
         notYet: "Opens when it's ready",
         edit: "Edit your references",
         // The one door to change the application (the lead, 9 Dec 2026, Q78: "Refine your proposal" goes).
-        refine: "Change your application",
+        refine: "Change your proposal",
         done: "Done",
         sendLabel: (anchor) => `Send it to ${theCircle(anchor)}`,
         sendRow: (anchor) => `Your proposal goes to ${theCircle(anchor)}`,
@@ -1154,7 +1155,7 @@ const es: ApplicantMessages = {
         referencesInFollow: (role) => `Sus referencias ya llegaron. ${role ?? "El equipo"} está por contactarlas.`,
         referencesInMove: (role) => `Sus referencias ya llegaron. ${role ?? "El equipo"} le pasa ahora a su conversación final.`,
         final: (role) => (role ? `Reserve su conversación final con ${role}. Es una oportunidad para conectar con la fuente de esta aldea. Traiga su propuesta lo mejor que pueda, y siga mejorándola.` : "Su conversación final se abre aquí pronto. Es una oportunidad para conectar con la fuente de esta aldea. Siga mejorando su propuesta."),
-        toCircle: (anchor) => `Su conversación final está escrita. Cambie su solicitud si lo necesita y luego envíela a ${anchor ?? "el círculo"}. Queda fija una vez que la envíe.`, // needs-native-review: Q78, 9 Dec 2026
+        toCircle: (anchor) => `Su conversación final está escrita. Cambie su propuesta si lo necesita y luego envíela a ${anchor ?? "el círculo"}. Queda fija una vez que la envíe.`, // needs-native-review: Q78, 9 Dec 2026
         agreementWaiting: (anchor, days) => `Su propuesta está con ${anchor ? (/^(el|la)\s/i.test(anchor) ? anchor : `el ${anchor}`) : "el círculo"}. Cada persona en él dice si da su consentimiento en un plazo de dos días hábiles; todo el paso suele tomar hasta ${days === 1 ? "1 día" : `${days} días`}.`, // needs-native-review: the lead's words, 30 Nov 2026
         agreement: (anchor) => `${anchor ?? "El círculo"} le envió una contraoferta. Responda cada cambio abajo, y seguimos hasta llegar a un acuerdo.`,
         agreementAnswered: (anchor) => `Ya tenemos sus respuestas. ${anchor ? (/^(el|la)\s/i.test(anchor) ? cap(anchor) : `El ${anchor}`) : "El círculo"} las lee ahora, y le escribiremos por correo.`, // needs-native-review: 23 Dec 2026
@@ -1173,7 +1174,7 @@ const es: ApplicantMessages = {
         book: "Por reservar",
         notYet: "Se abre cuando esté lista",
         edit: "Editar sus referencias",
-        refine: "Cambiar su solicitud",
+        refine: "Cambiar su propuesta",
         done: "Hecho",
         sendLabel: (anchor) => `Enviarla a ${anchor ?? "el círculo"}`, // needs-native-review: ruling 7, 27 Nov 2026
         sendRow: (anchor) => `Su propuesta va ${anchor ? `al ${anchor}` : "al círculo"}`, // needs-native-review: ruling 7, 27 Nov 2026
@@ -1306,49 +1307,47 @@ const es: ApplicantMessages = {
   },
 };
 
-// ── The applicant's steps: ONE list (Phase A, coordinator 11 Nov 2026) ──────
+// ── The applicant's path: ONE list, everywhere (23 Dec 2026) ────────────────
 
 /**
- * THE APPLICANT'S STEPS, in order, the single source the form (lane A1), the
- * confirmation, the status page's Seed of Life and the letters read. Each has
- * its name and one line of what happens and roughly when, in every applicant
- * language. Timing words that depend on the village (the reply days) take the
- * number as an argument, so nothing here is one village's promise. It is drawn
- * only once the address is confirmed, so "Received" says the proposal is here.
+ * THE SIX STAGES, in the lead's order (27 Nov 2026), under the names the status page gives them (`status.six.names`): the
+ * page after confirming and the page one press on used to name two different paths. The team reads the same six
+ * (`TRACK`, shared/applicantOnboarding.ts: only its type is imported, so no page loads that file for this one list),
+ * and applicantReviewWords.test.ts holds the three together.
  */
-export const APPLICANT_STEP_KEYS = ["received", "review", "invitation", "conversations", "decision", "first_cycle"] as const;
-export type ApplicantStepKey = (typeof APPLICANT_STEP_KEYS)[number];
+export type SixStageKey = TrackStage;
+const SIX_STAGES = ["received", "review", "references", "final_interview", "agreement", "start"] as const satisfies readonly TrackStage[];
 
-export interface ApplicantStepWords {
-  name: string;
-  /** What happens at this step and roughly when. `moons` is the village's reply window (`effectiveReplyMoons`, shared/contributorRoutes.ts). */
-  when(moons: number | null): string;
-}
-
-export const APPLICANT_STEPS: Record<ApplicantLanguage, Record<ApplicantStepKey, ApplicantStepWords>> = {
+/**
+ * One plain line for each stage: what happens there. The village's reply window is handed in, in moon cycles
+ * (`effectiveReplyMoons`, shared/contributorRoutes.ts; null while the founding team comes first), so nothing here is one
+ * village's promise. The path is drawn only once the address is confirmed, so "Received" says the proposal is here.
+ */
+const STAGE_LINES: Record<ApplicantLanguage, Record<SixStageKey, (moons: number | null) => string>> = {
   en: {
-    received: { name: "Received", when: () => "Your proposal has reached us." },
-    review: { name: "Our review", when: (moons) => moons === null ? "Once our founding team is in place, we invite you to book conversation times or write to thank you." : `Within ${moons === 1 ? "one moon cycle" : `${moons} moon cycles`}, we invite you to book conversation times or write to thank you.` },
-    invitation: { name: "Invitation", when: () => "An invitation by email lists the conversations in order, with how long each one is." },
-    conversations: { name: "Conversations", when: () => "One after another with the roles you would work beside, usually within two weeks of the invitation." },
-    decision: { name: "Decision", when: () => "The circle decides by consent, usually within a week of the last conversation." },
-    first_cycle: { name: "First cycle", when: () => "We begin with a first cycle together, and at its end either side may choose to end it there." },
+    received: () => "Your proposal has reached us.",
+    review: (moons) => `${moons === null ? "Once our founding team is in place," : `Within ${moons === 1 ? "one moon cycle" : `${moons} moon cycles`}`} we invite you to a first conversation, or write to thank you.`,
+    references: () => "You add people who know your work, meet the roles you would work beside, and keep refining your proposal.",
+    final_interview: () => "One last conversation before the circle decides.",
+    agreement: () => "The circle decides by consent.",
+    start: () => "We begin with a first cycle together, and at its end either side may choose to end it there.",
   },
-  // needs-native-review
+  // needs-native-review: one path, 23 Dec 2026
   es: {
-    received: { name: "Recibida", when: () => "Su propuesta ya nos llegó." },
-    review: { name: "Nuestra revisión", when: (moons) => moons === null ? "Cuando nuestro equipo fundador esté completo, le invitamos a reservar horarios para las conversaciones o le escribimos para darle las gracias." : `Dentro de ${moons === 1 ? "un ciclo lunar" : `${moons} ciclos lunares`}, le invitamos a reservar horarios para las conversaciones o le escribimos para darle las gracias.` }, // needs-native-review: new words, 24 Nov 2026
-    invitation: { name: "Invitación", when: () => "Una invitación por correo enumera las conversaciones en orden, con la duración de cada una." },
-    conversations: { name: "Conversaciones", when: () => "Una tras otra con los roles con los que trabajaría, por lo general dentro de las dos semanas siguientes a la invitación." },
-    decision: { name: "Decisión", when: () => "El círculo decide por consentimiento, por lo general dentro de la semana siguiente a la última conversación." },
-    first_cycle: { name: "Primer ciclo", when: () => "Empezamos con un primer ciclo juntos, y al terminar, cualquiera de las dos partes puede decidir cerrarlo ahí." },
+    received: () => "Su propuesta ya nos llegó.",
+    review: (moons) => `${moons === null ? "Cuando nuestro equipo fundador esté completo," : `Dentro de ${moons === 1 ? "un ciclo lunar" : `${moons} ciclos lunares`}`} le invitamos a una primera conversación o le escribimos para darle las gracias.`,
+    references: () => "Usted agrega a personas que conocen su trabajo, conversa con los roles con los que trabajaría y sigue mejorando su propuesta.",
+    final_interview: () => "Una última conversación antes de que el círculo decida.",
+    agreement: () => "El círculo decide por consentimiento.",
+    start: () => "Empezamos con un primer ciclo juntos y, al terminar, cualquiera de las dos partes puede decidir dejarlo ahí.",
   },
 };
 
-/** The steps in order, in one language, with the timing line filled in. */
-export function applicantSteps(lang: ApplicantLanguage | null | undefined, replyMoons: number | null): Array<{ key: ApplicantStepKey; name: string; when: string }> {
-  const table = APPLICANT_STEPS[lang && isApplicantLanguage(lang) ? lang : DEFAULT_APPLICANT_LANGUAGE];
-  return APPLICANT_STEP_KEYS.map((key) => ({ key, name: table[key].name, when: table[key].when(replyMoons) }));
+/** The six stages in order, in one language, each by its name and its line. */
+export function applicantSteps(lang: ApplicantLanguage | null | undefined, replyMoons: number | null): Array<{ key: SixStageKey; name: string; when: string }> {
+  const language = lang && isApplicantLanguage(lang) ? lang : DEFAULT_APPLICANT_LANGUAGE;
+  const names = LANGUAGES[language].status.six.names;
+  return SIX_STAGES.map((key) => ({ key, name: names[key], when: STAGE_LINES[language][key](replyMoons) }));
 }
 
 /** The tables. `Record<ApplicantLanguage, ...>` makes a language without a table, or a table with a missing line, a compile error. */
@@ -1449,8 +1448,6 @@ export interface StatusServedForView {
   } | null;
 }
 
-export type SixStageKey = "received" | "review" | "references" | "final_interview" | "agreement" | "start";
-
 export interface StatusView {
   heading: string;
   /** The not-invited answer is shown, in place of the older declined one. */
@@ -1459,7 +1456,8 @@ export interface StatusView {
   closed: boolean;
   stepWords: string;
   move: string;
-  path: Array<{ label: string; state: "done" | "now" | "later" }>;
+  /** `key`: the stage a row is, on the six-stage path. */
+  path: Array<{ label: string; state: "done" | "now" | "later"; key?: SixStageKey }>;
   /**
    * `book.label` is "Book a time with Role (First, First)". One way in: one door with that label.
    * Several: the label stands above one door per person, named by first name.
@@ -1583,15 +1581,18 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
   const stepKey = s.reviewFirst && s.step === "consent" ? "decided" : notInvited ? "not_invited" : s.step;
 
   // THE SIX STAGES (the lead, 27 Nov 2026): only the stage, what to do next, and that stage's booking button. A
-  // declined or withdrawn application keeps its own answer card and the older path.
+  // declined or withdrawn proposal keeps its own answer card, and the stages it walked keep the names it read all along.
   const six = s.sixStages;
+  const sixPath: StatusView["path"] = [];
+  if (six) {
+    const sw = w.six;
+    for (const st of six.stages) {
+      if (st.state === "skipped" || (closed && st.state !== "done")) continue;
+      sixPath.push({ key: st.key, label: sw.names[st.key], state: st.state === "done" ? "done" : st.state === "now" && s.outcome !== "adopted" ? "now" : st.state === "now" ? "done" : "later" });
+    }
+  }
   if (six && !closed) {
     const sw = w.six;
-    const sixPath: StatusView["path"] = [];
-    for (const st of six.stages) {
-      if (st.state === "skipped") continue;
-      sixPath.push({ label: sw.names[st.key], state: st.state === "done" ? "done" : st.state === "now" && s.outcome !== "adopted" ? "now" : st.state === "now" ? "done" : "later" });
-    }
     // A conversation's button belongs to its own stage: the final one's only at the Final conversation (QA round 1).
     const atFinal = six.now === "final_interview";
     // A step with no way to book yet (a role's review window not open) offers no booking and no "book below" (QA round 5).
@@ -1717,7 +1718,7 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
     closed: quietlyClosed,
     stepWords: quietlyClosed ? w.closed.step : s.outcome === "withdrawn" ? w.withdraw.step : ((w.step as Record<string, string>)[stepKey] ?? s.step),
     move,
-    path,
+    path: six ? sixPath : path,
     booking,
     references: referencesLine,
     refine: null,
