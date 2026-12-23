@@ -158,13 +158,18 @@ export interface UpdateFacts {
   bookingLinks?: readonly BookingLink[];
 }
 
+/** What the press that began a stage adds to that stage's letter: the note the person wrote beside it. */
+export interface StageSay {
+  note?: string | null;
+}
+
 /**
  * Tell the applicant one update. Its two companions send the next-step letters (server/lib/applicantStageLetters.ts):
  * `stage` the letter of the stage the application stands at, once per stage; `refined` the one letter after a first
  * refinement. Each answers true when a letter went now. A test's plain function carries neither, and tells no stage.
  */
 export type TellApplicant = ((ref: string, kind: ApplicantUpdateKind, facts?: UpdateFacts) => Promise<void>) & {
-  stage?: (ref: string) => Promise<boolean>;
+  stage?: (ref: string, say?: StageSay) => Promise<boolean>;
   refined?: (ref: string) => Promise<boolean>;
   /** The one reminder to book a conversation still open (server/lib/applicantNudges.ts). */
   nudge?: (ref: string, interviewId: number) => Promise<boolean>;
@@ -214,6 +219,8 @@ async function wordsFor(deps: Pick<TellDeps, "getPool" | "projectName" | "siteUr
     // The yes on the bell names the circle the email names (the review of 28 Nov 2026): in the conversation flow only,
     // the same test the start plan uses (server/lib/openProposalDecide.ts `startPlanOf`).
     anchorCircle: kind === "adopted" && (await review.interviewsOf(deps.getPool(), p.id)).length > 0 ? await review.anchorCircleName(deps.getPool()) : null,
+    // "Your conversations are written up" only to somebody who had any.
+    ...(kind === "consent" ? { talked: (await review.interviewsOf(deps.getPool(), p.id)).length > 0 } : {}),
   });
 }
 
@@ -250,7 +257,7 @@ export function makeApplicantTeller(deps: TellDeps): TellApplicant {
     }
   };
   // Loaded when first used: the stage letters read the review, which reads this file's type.
-  tell.stage = async (ref) => (await import("./applicantStageLetters")).tellStageLetter(deps, ref);
+  tell.stage = async (ref, say) => (await import("./applicantStageLetters")).tellStageLetter(deps, ref, 0, say);
   tell.refined = async (ref) => (await import("./applicantStageLetters")).tellRefinedLetter(deps, ref);
   tell.nudge = async (ref, interviewId) => (await import("./applicantStageLetters")).tellBookingNudge(deps, ref, interviewId);
   tell.retry = async (refs) => (await import("./applicantStageLetters")).retryStageLetters(deps, refs);

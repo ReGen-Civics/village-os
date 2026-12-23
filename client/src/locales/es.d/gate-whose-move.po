@@ -1,0 +1,264 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate board, what is due from the reader did not load"
+msgid "What waits on you did not load, so no card here says it is your move."
+msgstr "No cargó lo que espera de usted, así que ninguna tarjeta dice que le toca."
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate board, open the oldest proposal waiting on this reader"
+msgid "Open the next: {0}'s proposal, the oldest one waiting on you"
+msgstr "Abrir la siguiente: la propuesta de {0}, la más antigua que espera de usted"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line, the next act after who does it: nobody holds the conversation's role"
+msgid "seat somebody to talk with them"
+msgstr "nombrar a alguien para conversar"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line, the next act after who does it: the applicant's part"
+msgid "book a time to talk"
+msgstr "reservar una hora para conversar"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line, the next act after who does it: nobody can book, so the interviewer writes with times"
+msgid "send them times to talk"
+msgstr "enviarle horarios para conversar"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line, the next act after who does it: the call has been held"
+msgid "write up the conversation"
+msgstr "escribir lo conversado"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line, what is due from the reader: a reference nobody has taken on"
+msgid "take on a reference"
+msgstr "tomar una referencia"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line, what is due from the reader: the reference they took on"
+msgid "follow up your reference"
+msgstr "dar seguimiento a su referencia"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line, what is due from the reader: their circle asks them"
+msgid "say whether you consent"
+msgstr "decir si da su consentimiento"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line, the next act after who does it: the applicant adds their references, and has no time to book"
+msgid "their references"
+msgstr "sus referencias"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line, the next act after who does it: the applicant's part at Agreement"
+msgid "answer our counter-offer"
+msgstr "responder a nuestra contraoferta"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line: somebody else who acts at the same time, then what they do"
+msgid "{actor}, {what}"
+msgstr "{actor}, {what}"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line: a call is booked with the reader, on this day"
+msgid "Talks with you on {day}"
+msgstr "Conversa con usted: {day}"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line: a call is booked with the holder of this role, on this day"
+msgid "Talks with {role} on {day}"
+msgstr "Conversa con {role}: {day}"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line: a call is booked on this day"
+msgid "A call is booked for {day}"
+msgstr "Hay una llamada agendada: {day}"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line: nothing is booked before the role's review opens, on this day"
+msgid "Review opens {day}"
+msgstr "La revisión abre el {day}"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, what waits on you: nobody can book the conversation you hold, so you write with times"
+msgid "Send them times to talk. There is no link for them to book"
+msgstr "Envíele horarios para conversar. No hay un enlace para que reserve"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, what waits on you: the open conversation's role is empty"
+msgid "Nobody holds the role they talk with next. Seat somebody in it, or move them on, done offline"
+msgstr "Nadie ocupa el rol con el que conversa ahora. Nombre a alguien, o avance su solicitud, hecho fuera de línea"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, what waits on you: a reference nobody has taken on"
+msgid "Take on a reference and follow it up"
+msgstr "Tome una referencia y dele seguimiento"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, what waits on you: your circle asks you about this proposal"
+msgid "Say whether you consent, or object"
+msgstr "Diga si da su consentimiento o si tiene una objeción"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, my next steps: what the screen holds"
+msgid "What waits on you now, earliest step first. Each line opens the application where it is done."
+msgstr "Lo que espera de usted ahora, primero los pasos más tempranos. Cada línea abre la solicitud donde se hace."
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, my next steps: the heading over the applications where the reader's own step comes later"
+msgid "Somebody else moves first"
+msgstr "Primero le toca a otra persona"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, my next steps: the applicant sends their proposal to the circle, and the reader may do it for them, before that act"
+msgid "{first} sends it on when they are ready, or you can for them:"
+msgstr "{first} la envía cuando esté lista, o usted puede enviarla:"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "The call is booked and still to come. Then:"
+msgstr "La llamada está agendada y aún no llega. Después:"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "This role's review has not opened yet. Then:"
+msgstr "La revisión de este rol aún no abre. Después:"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "The circle is reading it. Then:"
+msgstr "El círculo la está leyendo. Después:"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "{first} books a time to talk first. Then:"
+msgstr "Primero {first} reserva una hora para conversar. Después:"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "{first} moves first. Then:"
+msgstr "Primero le toca a {first}. Después:"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "Somebody else on the team moves first. Then:"
+msgstr "Primero le toca a otra persona del equipo. Después:"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "notice application, title"
+msgid "{applicant} is waiting for times from you, for a {minutes} minute conversation"
+msgstr "{applicant} espera sus horarios para una conversación de {minutes} minutos"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "notice application, title"
+msgid "An applicant is waiting for times from you, for a {minutes} minute conversation"
+msgstr "Una persona solicitante espera sus horarios para una conversación de {minutes} minutos"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "notice application, body"
+msgid "There is no booking link for it, so they were told you will write with times. Add your booking link in your profile settings and they can pick one, or give your times to the role that welcomes people. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's."
+msgstr "No hay un enlace para reservarla, así que se le dijo que usted le escribirá con horarios. Agregue su enlace de reservas en los ajustes de su perfil para que pueda elegir uno, o dele sus horarios al rol que da la bienvenida. Después de conversar, escriba su ficha de evaluación a solas, según los criterios del rol, antes de leer la de cualquier otra persona."
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "notice application, body"
+msgid "There is nothing to do until a time is set, and their proposal's page says who sets it. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's."
+msgstr "No hay nada que hacer hasta que haya una hora, y la página de su propuesta dice quién la pone. Después de conversar, escriba su ficha de evaluación a solas, según los criterios del rol, antes de leer la de cualquier otra persona."
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "your next step on an application: our review"
+msgid "Read the application, then invite them to the conversations or send the not-invited letter"
+msgstr "Lea la solicitud y luego invite a la persona a las conversaciones, o envíe la carta de no invitación"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "your next step on an application"
+msgid "Send the first reply"
+msgstr "Envíe la primera respuesta"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "your next step on an application: the reader held a conversation and writes it up"
+msgid "Write up your conversation: notes and scorecard"
+msgstr "Escriba lo conversado: notas y ficha de evaluación"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "your next step on an application: the reader held a conversation with this role and writes it up"
+msgid "Write up your conversation ({scoreRole}): notes and scorecard"
+msgstr "Escriba lo conversado ({scoreRole}): notas y ficha de evaluación"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "your next step on an application"
+msgid "Shortlist them, or say they are not shortlisted"
+msgstr "Preseleccione a la persona, o indique que no queda en la preselección"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "your next step on an application"
+msgid "Ask for references. This sends their next email, with the booking link for the next conversation"
+msgstr "Pida referencias. Esto envía su próximo correo, con el enlace para reservar la siguiente conversación"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "your next step on an application"
+msgid "Follow up the reference you took on, and write your notes"
+msgstr "Dé seguimiento a la referencia que tomó y escriba sus notas"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "your next step on an application"
+msgid "Move them to the final conversation"
+msgstr "Avance a la persona a la conversación final"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "your next step on an application"
+msgid "Send the proposal on to the anchor circle"
+msgstr "Envíe la propuesta al círculo ancla"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "your next step on an application"
+msgid "Decide: accept or decline the proposal"
+msgstr "Decida: acepte o decline la propuesta"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "above the one act waiting on you on an application"
+msgid "Your next step"
+msgstr "Su próximo paso"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "above the acts waiting on you on an application"
+msgid "Your next steps"
+msgstr "Sus próximos pasos"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "admin gate board, the top of a card: the act waiting on this reader"
+msgid "Your next step:"
+msgstr "Su próximo paso:"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "admin gate, my next steps loading"
+msgid "Reading what waits on you…"
+msgstr "Leyendo lo que espera de usted…"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "admin gate, my next steps: nothing waits on you"
+msgid "Nothing waits on you now."
+msgstr "Ahora nada espera de usted."
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "admin gate, my next steps did not load"
+msgid "Your next steps did not load."
+msgstr "Sus próximos pasos no cargaron."
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "admin gate board, the count line: cards whose next act is the reader's"
+msgid "{0} your move"
+msgstr "{0} para usted"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "admin gate board, how many of this role's proposals wait on the reader"
+msgid "{mine} wait on you"
+msgstr "{mine} para usted"
+
+# needs-native-review: the same lines in usted, 23 Dec 2026
+msgctxt "admin gate board, the count line: decided cards still on the board"
+msgid "{0} decided"
+msgstr "{0} con decisión"
