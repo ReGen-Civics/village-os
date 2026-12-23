@@ -235,8 +235,8 @@ export function entrancePasses(deps: EntranceGateDeps, entered: (req: Request) =
 /**
  * THE PAGE SAYS THE ENTRANCE STANDS IN FRONT OF IT (shared/entrance.ts, "THE ENTRANCE STARTS WITH THE PAGE").
  *
- * Written on `<html>` for a request that carries no entry and no gathering pass, to a page behind the entrance,
- * while the village keeps one. A cookie that is there but stale writes nothing: its holder is rare, and the status
+ * Written on `<html>` for a request that carries no entry, no gathering pass and no pass of our own automation, to a
+ * page behind the entrance, while the village keeps one. A cookie that is there but stale writes nothing: its holder is rare, and the status
  * read answers for them as it always did. The page's own image preload leaves with the hint, kept in attributes
  * for the shell's script to write back for a signed-in member. Pure, so the splice is tested without a server.
  */

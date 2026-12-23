@@ -455,8 +455,12 @@ export function safeMediaUrl(v: unknown): string {
  *
  * A hint, like the cookie above: a member who never filled the form carries no entry either, and only the browser
  * knows they are signed in, which is why the script and not the server decides. The gate itself is unchanged.
+ *
+ * NOT `data-entrance`: that is the mark on the entrance's own section, and our tools read `[data-entrance] form` as
+ * "the entrance is on the screen" (scripts/browser-smoke.mjs, scripts/applicant-journey.mjs). On `<html>` it would
+ * make any form on any page look like the entrance, for as long as a member's visit lasts.
  */
-export const ENTRANCE_HINT_ATTR = "data-entrance";
+export const ENTRANCE_HINT_ATTR = "data-entrance-hint";
 export const ENTRANCE_HINT_OUTSIDE = "outside";
 export const ENTRANCE_POSTER_ATTR = "data-entrance-poster";
 /**

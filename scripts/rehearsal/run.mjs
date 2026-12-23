@@ -14,6 +14,7 @@
  *   --save-baseline <dir>  copy this run's shots there when every act passed
  *   --only a,b             walk only these personas (ids in personas.mjs)
  *   --width 390|1280       walk only one width
+ *   --entrance             keep the portal entrance: the two strangers come in through it (entrance.mjs)
  *   --keep                 leave the server up after the walks, for looking around
  *
  * Environment:
@@ -25,8 +26,9 @@
  *
  * It never touches production: the base URL must be loopback, the database a
  * loopback scratch schema with the rehearsal prefix, mail goes to a fake and the
- * AI endpoint is a stub. Exit code: 0 when every act passed, 1 when any act
- * failed, 2 when the rehearsal itself could not start.
+ * AI endpoint is a stub. Exit code: 0 when every act passed and every control at
+ * 390 can be pressed, 1 when an act failed or a control is too small, 2 when the
+ * rehearsal itself could not start.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -35,7 +37,9 @@ import mysql from "mysql2/promise";
 import { assertLocalBase, assertScratchDb, SCRATCH_PREFIX } from "./guard.mjs";
 import { startMail, startAiStub, MAIL_KEY } from "./stubs.mjs";
 import { seedVillage } from "./seed.mjs";
-import { loadBrowserDeps, Walk } from "./page.mjs";
+import { loadBrowserDeps, VIEWPORTS, Walk } from "./page.mjs";
+import { checkTheRuler } from "./tapTargets.mjs";
+import { turnOnTheEntrance } from "./entrance.mjs";
 import { PERSONAS } from "./personas.mjs";
 import { buildSummary, compareShots, summaryMarkdown } from "./report.mjs";
 
@@ -144,12 +148,16 @@ async function main() {
     const health = await waitForHealth(child);
     log(`server up, build ${health?.build ?? health?.marker ?? "?"}`);
     const seed = await seedVillage({ base: BASE, dbUrl: `${DB_SERVER}/${SCHEMA}`, adminPassword: ADMIN_PASSWORD, log });
+    const entrance = flag("entrance");
+    if (entrance) await turnOnTheEntrance({ base: BASE, founder: seed.founder });
+    log(`the portal entrance is ${entrance ? "on" : "off"}`);
 
     const { chromium, axeSource } = await loadBrowserDeps();
     const browser = await chromium.launch();
+    await checkTheRuler(browser, VIEWPORTS.phone.options);
     const only = opt("only") ? opt("only").split(",") : null;
     const widths = opt("width") ? [WIDTHS[opt("width")]] : ["phone", "desktop"];
-    const ctx = { base: BASE, mail, seed, carry: {} };
+    const ctx = { base: BASE, mail, seed, entrance, carry: {} };
     const walks = [];
     let ip = 0;
     for (const vp of widths) {
@@ -187,7 +195,7 @@ async function main() {
     console.log("\n" + md);
 
     const saveTo = opt("save-baseline");
-    if (saveTo && !summary.ok) log(`not saving a baseline: someone was stopped, so the last complete run stays the one to compare with`);
+    if (saveTo && !summary.ok) log(`not saving a baseline: the run did not pass, so the last complete run stays the one to compare with`);
     if (saveTo && summary.ok) {
       fs.rmSync(saveTo, { recursive: true, force: true });
       fs.cpSync(shotsDir, saveTo, { recursive: true });

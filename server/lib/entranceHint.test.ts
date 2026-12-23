@@ -4,8 +4,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import express from "express";
 import { describe, expect, it } from "vitest";
-import { ENTRANCE_HELD_ATTR, ENTRANCE_HELD_SIZES_ATTR, ENTRANCE_HELD_SRCSET_ATTR, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_ATTR, pageBehindEntrance } from "../../shared/entrance";
+import { ENTRANCE_HELD_ATTR, ENTRANCE_HELD_SIZES_ATTR, ENTRANCE_HELD_SRCSET_ATTR, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_PASS_HEADER, ENTRANCE_POSTER_ATTR, ENTRY_COOKIE, EVENT_PASS_COOKIE, pageBehindEntrance } from "../../shared/entrance";
+import { register } from "../routes/entrance";
 import { spliceHeroPreload } from "./pageMeta";
 import { withEntranceHint } from "./entrance";
 
@@ -92,5 +94,32 @@ describe("withEntranceHint", () => {
     it("writes no held attribute for a page with no picture of its own", () => {
       expect(withEntranceHint(SHELL, outside)).not.toContain(ENTRANCE_HELD_ATTR);
     });
+  });
+});
+
+describe("who the route says stands outside", () => {
+  const PASS = "a-long-value-that-opens-only-this-test"; // module-review-ok: a test fixture, never a real pass
+  const dials: Record<string, string> = {};
+  const entrance = register(express(), {
+    boolVar: (k: string) => k === "entrance.required",
+    stringVar: (k: string) => dials[k] ?? "",
+    numberVar: () => 0,
+    passToken: () => PASS,
+    secret: "a-test-secret-for-this-file-only", // module-review-ok: a test fixture key
+    mail: { ready: () => false },
+  } as never);
+  const sent = (headers: Record<string, string>, at = "/roles") => entrance.shellHint(SHELL, { path: at, headers, query: {} } as never);
+
+  it("a visitor with nothing in hand", () => {
+    expect(sent({})).toContain(HINT);
+    expect(sent({}, "/login")).toBe(SHELL);
+  });
+
+  it("nobody who has entered, holds a gathering's pass, or carries our own automation's pass", () => {
+    expect(sent({ cookie: `${ENTRY_COOKIE}=x` })).toBe(SHELL);
+    expect(sent({ cookie: `${EVENT_PASS_COOKIE}=x` })).toBe(SHELL);
+    expect(sent({ [ENTRANCE_PASS_HEADER]: PASS })).toBe(SHELL);
+    // Another value is a visitor like any other.
+    expect(sent({ [ENTRANCE_PASS_HEADER]: `${PASS}-not` })).toContain(HINT);
   });
 });
