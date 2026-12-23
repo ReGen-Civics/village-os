@@ -76,7 +76,7 @@ const proposal = () => ({
   decided: stands === "adopted" ? "Adopted by Operations" : null,
   consent: consentOf("open", { you: { asked: false, answer: null, mayAnswer: false } }),
   door: { because: DOOR.aRoleHolds, words: "" },
-  invitation: stands === "adopted" ? { state: "sent", sentAt: new Date().toISOString(), emailed: true, askedAt: null } : null,
+  invitation: stands === "adopted" ? { state: "open", sentAt: new Date().toISOString(), emailed: true, askedAt: null } : null,
   founding: { knowUs: [], rampUp: false },
   offer: terms,
   beforeAdopt: before,

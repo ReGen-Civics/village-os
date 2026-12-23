@@ -194,7 +194,8 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
           : t`The terms as they stand for this proposal. Whoever holds the power to fill roles can change them.`}
       </p>
 
-      <ul className="mt-4 grid gap-3">
+      {/* One column no wider than the panel: left to itself it takes the width of its widest box, and on a phone the tiles ran past the edge. */}
+      <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
         {offer.rows.map((r) => (
           <li key={r.key} className={TILE} data-term-row={r.key}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -250,7 +251,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
 
       {/* EACH ROLE ON ITS OWN TERMS (the lead, 18 Nov 2026): its commitment (the first role's is above) and its price. */}
       {roleRows.length > 0 && (
-        <ul className="mt-4 grid gap-3" data-role-counters="">
+        <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3" data-role-counters="">
           {roleRows.map((r) => {
             const e = roleEdits[r.roleId] ?? {};
             const money = (n: number) => (r.ceiling ? perPeriod(i18n, moneyWords(n, r.ceiling.currency, i18n.locale), r.ceiling.per) : String(n));
