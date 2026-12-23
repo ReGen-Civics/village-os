@@ -89,6 +89,23 @@ describe("the applicant's six stages", () => {
     expect(sayOnProfile("en", "Book your first conversation with Ops below.")).toBe("Book your first conversation with Ops on your proposal's page.");
   });
 
+  it("every change answered: the task is done, nothing asks again, and the move is the circle's (23 Dec 2026)", () => {
+    const at = { sixStages: { ...six("agreement", { open: false, frozen: true, why: "", aim: "", versions: 1 })!, anchorCircle: "Anchor Circle" } };
+    const offer = (open: number) => ({ mayAnswer: true, open, rows: [{}, {}] });
+    const done = statusView("en", served({ ...at, offer: offer(0) }));
+    expect(done.move).toBe("We have your answers. The Anchor Circle reads them next, and we'll write to you by email.");
+    expect(done.applicantActs).toBe(false);
+    // Done, with a quiet way to change the answers while the proposal is still open.
+    expect(done.tasks?.map((t) => [t.key, t.state, t.done, t.action, t.href])).toEqual([["terms", "Done", true, "Change your answers", "#changed-terms"]]);
+    expect(JSON.stringify(done)).not.toMatch(/To do|Answer each change|Answer the counter-offer/);
+    expect(statusView("es", served({ ...at, offer: offer(0) })).move).toBe("Ya tenemos sus respuestas. El Anchor Circle las lee ahora, y le escribiremos por correo.");
+    // CONTROL: one change still without an answer asks for it, and it is theirs to do.
+    const one = statusView("en", served({ ...at, offer: offer(1) }));
+    expect(one.move).toMatch(/Answer each change below/);
+    expect(one.applicantActs).toBe(true);
+    expect(one.tasks?.map((t) => [t.state, t.done, t.action])).toEqual([["To do", false, "Answer the counter-offer"]]);
+  });
+
   it("an adopted applicant reads Start as done; a declined one keeps its own answer and the older path", () => {
     const adopted = statusView("en", served({ outcome: "adopted", sixStages: { ...six("start")!, stages: KEYS.map((key) => ({ key, state: "done" as const })) } }));
     expect(adopted.path.every((p) => p.state === "done")).toBe(true);

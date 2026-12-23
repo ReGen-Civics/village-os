@@ -20,8 +20,8 @@ import { useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { takeLetterAnswer } from "@/lib/letterAnswers";
-import { MyStepLine } from "./MoveOn";
-import { anchorOfPrimary, MY_ACTS, stepSays, type MyAct } from "@shared/myNextStep";
+import { MyStepLine, myRowOf, type MyRow } from "./MoveOn";
+import { anchorOfPrimary, stepSays } from "@shared/myNextStep";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 interface Served {
@@ -33,8 +33,8 @@ interface Served {
   flags: Partial<Record<ActPower, boolean>>;
   /** Whether this village can send email at all, from the walkthrough's answer (QA P4-3). */
   mail: MailReadiness;
-  /** What waits on this reader here (shared/myNextStep.ts), said first (14 Dec 2026). */
-  mine: { acts: MyAct[]; scoreRole: string | null };
+  /** What is due from this reader here now (shared/myNextStep.ts `waitingOf`), said first: the same line as their card on the board. */
+  mine: MyRow | null;
 }
 
 /** A refusal (403 or 404: "not here for you") is its own answer, never a failed read (QA P4-11). */
@@ -102,9 +102,7 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
       mayDecline: p?.you?.mayDecline,
       mayReview: p?.you?.mayReview,
     };
-    const acts = (Array.isArray(wt.walkthrough.yourSteps) ? wt.walkthrough.yourSteps : []).filter((a: unknown): a is MyAct => (MY_ACTS as readonly unknown[]).includes(a));
-    const mine = { acts, scoreRole: typeof wt.walkthrough.scoreRole === "string" ? wt.walkthrough.scoreRole : null };
-    setServed({ now: track.now, primary: track.primary, who: track.who, next: track.next, facts, flags, mail: readMailReadiness(wt.mail), mine });
+    setServed({ now: track.now, primary: track.primary, who: track.who, next: track.next, facts, flags, mail: readMailReadiness(wt.mail), mine: myRowOf(wt.walkthrough) });
   }, [appId, village]);
 
   useEffect(() => { void load(); }, [load, version]);
@@ -154,7 +152,7 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
       <p className="gate-lede" data-gate-whose-move="">
         <Trans context="admin gate, whose move it is">Whose move: {who}.</Trans>
         {/* "Your next step" above names one act, the first: when it is this one, once is enough. */}
-        {stepSays(served.primary, served.mine.acts.slice(0, 1)) ? null : ` ${served.next}`}
+        {stepSays(served.primary, served.mine?.waiting.slice(0, 1) ?? []) ? null : ` ${served.next}`}
       </p>
       {act && may ? (
         <>
