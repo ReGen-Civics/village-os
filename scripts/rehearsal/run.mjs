@@ -162,7 +162,7 @@ async function main() {
     let ip = 0;
     for (const vp of widths) {
       for (const p of PERSONAS) {
-        if (only && !only.includes(p.id)) continue;
+        if ((only && !only.includes(p.id)) || (p.width && p.width !== vp)) continue;
         ip++;
         const w = new Walk({ browser, axeSource, persona: p.id, vp, shotsDir, base: BASE, locale: p.locale, token: p.member ? p.member(seed, vp) : null, ip: `10.77.${ip}.1` });
         log(`walk ${p.id} at ${vp}`);

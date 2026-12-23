@@ -482,6 +482,13 @@ export const ENTRANCE_EARLY_READ = "__villageEntrance";
  */
 export const SIGN_IN_STORE_KEY = "village-auth-token";
 
+/**
+ * The tag in which a role's own address names the role (server/routes/roleShare.ts), `data-at` the address it is served
+ * for. The entrance stands in front of that page too, and a stranger who opened a role's link should read, before
+ * anything is asked of them, that the role is there. The page's title says it in a sentence; this says it as a name.
+ */
+export const OPENED_ROLE_META = "village-role";
+
 /** The backdrop from the three dials, or null when there is no video to play. */
 export function backdropOf(video: unknown, mobile: unknown, poster: unknown): EntranceBackdrop | null {
   const v = safeMediaUrl(video);

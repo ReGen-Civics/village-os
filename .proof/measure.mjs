@@ -1,10 +1,14 @@
 // THROWAWAY: Lighthouse, old build and new on the same machine, taking turns.
 import { execFile } from "node:child_process"; import { promisify } from "node:util"; import fs from "node:fs"; import path from "node:path";
-import { village, deps, median, save, OUT } from "./village.mjs"; import { media, backdrop, MAP } from "./media.mjs";
+import { village, context, deps, median, save, OUT } from "./village.mjs"; import { media, backdrop, MAP } from "./media.mjs";
 const run = promisify(execFile); const N = Number(process.env.RUNS || 3);
 const chrome = deps("playwright").chromium.executablePath(); const cli = path.join(path.resolve(process.env.REHEARSAL_DEPS), "node_modules/lighthouse/cli/index.js");
 const m = await media(); const V = {};
-for (const [name, root, port] of [["before", "../before", 5881], ["after", ".", 5882]]) V[name] = await village({ root, port, name });
+const BUILDS = [["before", "../before", 5881], ...(process.env.THEIRS ? [["theirs", "../theirs", 5883]] : []), ["after", ".", 5882]];
+for (const [name, root, port] of BUILDS) V[name] = await village({ root, port, name });
+// The same count for each build: every request the browser starts, from opening the address until ten seconds later, nobody touching anything.
+const { chromium } = deps("playwright"); const SIZE = { "phone 390x844": { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, "desktop 1440x900": { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 } };
+async function count(at, label) { const b = await chromium.launch({ args: MAP }); for (const [form, size] of Object.entries(SIZE)) for (const v of Object.values(V)) { const ctx = await context(b, { ...size, media: true }); const page = await ctx.newPage(); const by = {}; let n = 0; page.on("request", (r) => { n++; by[r.resourceType()] = (by[r.resourceType()] ?? 0) + 1; }); await page.goto(v.base + at, { waitUntil: "commit" }); await page.waitForTimeout(10_000); console.log(`PROOF count, ${label}, ${form}, ${v.name}: ${n} requests before anyone touches it (${Object.entries(by).sort((x, y) => y[1] - x[1]).map(([k, c]) => `${c} ${k}`).join(", ")})`); await ctx.close(); } await b.close(); }
 const all = [];
 async function once(name, label, url, form, n) {
   const file = path.join(OUT, `lh-${name}-${label}-${form}-${n}.json`.replace(/[^\w.-]+/g, "_"));
@@ -19,12 +23,19 @@ async function set(label, at, setup) {
   for (const v of Object.values(V)) await setup(v);
   for (const v of Object.values(V)) for (let i = 0; i < 3; i++) await fetch(v.base + at, { headers: { "x-forwarded-for": "10.99.0.1" } }); // warm
   for (const form of ["phone", "desktop"]) {
-    for (let n = 1; n <= N; n++) for (const name of n % 2 ? ["before", "after"] : ["after", "before"]) await once(name, label, V[name].base + at, form, n).catch((e) => console.log(`PROOF ${name} ${label} ${form} ${n} failed: ${String(e.message).slice(0, 300)}`));
-    for (const name of ["before", "after"]) { const r = all.filter((x) => x.name === name && x.label === label && x.form === form); if (!r.length) continue; const md = (k) => median(r.map((x) => x[k])); console.log(`PROOF ${label} | ${form} | ${name} | score ${md("score")} (${r.map((x) => x.score).join(", ")}) | first paint ${(md("fcp") / 1000).toFixed(2)} s | largest ${(md("lcp") / 1000).toFixed(2)} s | blocked ${Math.round(md("tbt"))} ms | shift ${md("cls").toFixed(3)} | requests ${md("requests")} | ${md("kb")} KB | a11y ${md("a11y")} bp ${md("bp")} seo ${md("seo")}`); }
+    for (let n = 1; n <= N; n++) for (const name of n % 2 ? Object.keys(V) : Object.keys(V).reverse()) await once(name, label, V[name].base + at, form, n).catch((e) => console.log(`PROOF ${name} ${label} ${form} ${n} failed: ${String(e.message).slice(0, 300)}`));
+    for (const name of Object.keys(V)) { const r = all.filter((x) => x.name === name && x.label === label && x.form === form); if (!r.length) continue; const md = (k) => median(r.map((x) => x[k])); console.log(`PROOF ${label} | ${form} | ${name} | score ${md("score")} (${r.map((x) => x.score).join(", ")}) | first paint ${(md("fcp") / 1000).toFixed(2)} s | largest ${(md("lcp") / 1000).toFixed(2)} s | blocked ${Math.round(md("tbt"))} ms | shift ${md("cls").toFixed(3)} | requests ${md("requests")} | ${md("kb")} KB | a11y ${md("a11y")} bp ${md("bp")} seo ${md("seo")}`); }
   }
 }
-await set("entrance with a picture and a film", "/", async (v) => { await backdrop(v); await v.dial("entrance.required", true); });
-await set("entrance, plain", "/", async (v) => { await v.dial("entrance.background_video", ""); await v.dial("entrance.background_poster", ""); });
-await set("no entrance, front page", "/", async (v) => { await v.dial("entrance.required", false); });
-await set("no entrance, /roles", "/roles", async () => {});
+const door = async (v) => { await backdrop(v); await v.dial("entrance.required", true); };
+if (process.env.PART === "shared") {
+  await set("a shared link to one role, entrance with a film", "/roles/finance-steward", door);
+  await set("a shared link to the quests, entrance with a film", "/quests", door);
+  await count("/roles/finance-steward", "a shared link to one role"); await count("/quests", "a shared link to the quests");
+} else {
+  await set("entrance with a picture and a film", "/", door);
+  await count("/", "entrance with a film");
+  await set("entrance, plain", "/", async (v) => { await v.dial("entrance.background_video", ""); await v.dial("entrance.background_poster", ""); });
+  await count("/", "entrance, plain");
+}
 save("lighthouse.json", all); for (const v of Object.values(V)) await v.stop(); m.stop(); process.exit(0);
