@@ -242,6 +242,8 @@ describe("the application's page, after each press", () => {
     render(<OpenProposal />);
     await screen.findByRole("button", { name: PANEL_WORDS.submit });
     expect(document.querySelector("[data-talk-order]")?.textContent).toBe("They talk with Kitchen Steward.");
+    // Its button is the page's own, which is seen by night as by day; a fixed teal was dark on dark.
+    expect(screen.getByRole("button", { name: PANEL_WORDS.submit }).className).toMatch(/\bbg-notice\b/);
     expect(document.querySelector("[data-review-panel]")?.textContent).not.toMatch(/you book/i);
   });
 

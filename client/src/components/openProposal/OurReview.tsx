@@ -117,7 +117,8 @@ export default function OurReview({ review, toCircle, note, onNote, busy, asking
           {(floating) => (
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy} onClick={() => onInvite(mayOrder && orderChanged(order, cardOrder) ? movableRoles(order) : null)} className={BTN_PRIMARY} data-review-invite="">
-                <Mail className="h-4 w-4" aria-hidden="true" />
+                {/* Floating, "Send to the circle" and "Not this time" fit one row of a phone without it. */}
+                {!(floating && toCircle) && <Mail className="h-4 w-4" aria-hidden="true" />}
                 {toCircle
                   ? floating
                     ? t({ message: "Send to the circle", context: "open proposal: our review, no conversations ahead: the button while it floats on a phone" })

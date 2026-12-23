@@ -172,3 +172,8 @@ msgstr "Lea la solicitud y luego envíela al círculo o envíe la carta de no in
 msgctxt "your next step on an application: the circle asked this reader"
 msgid "Say whether you consent, or object"
 msgstr "Diga si da su consentimiento o si tiene una objeción"
+
+# needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
+msgctxt "open proposal: our review, the first conversation's role has no booking link"
+msgid "{role} has no booking link: the applicant will be told someone will write with times."
+msgstr "{role} no tiene enlace para reservar: a la persona solicitante se le dirá que alguien le escribirá con horarios."

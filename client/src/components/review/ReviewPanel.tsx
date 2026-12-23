@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { GUT_ANSWERS, GUT_NOTE_MAX, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, type GutAnswer, type ScoreLevel } from "@shared/applicationReview";
+import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
 import MicInput from "@/components/form/MicInput";
 import { usePanelWords } from "./panelWords";
 import DidNotLoad from "@/components/openProposal/DidNotLoad";
@@ -35,10 +36,9 @@ interface Card {
   }>;
 }
 
-const SECONDARY =
-  "inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep disabled:opacity-50";
-const PRIMARY =
-  "inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-teal-deep px-5 text-sm font-semibold text-primary-foreground hover:bg-teal-deep-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep focus-visible:ring-offset-2 disabled:opacity-50";
+// The page's own buttons: the scorecard's were a fixed dark teal, which at night all but vanished on the panel (23 Dec 2026).
+const SECONDARY = BTN_SECONDARY;
+const PRIMARY = BTN_PRIMARY;
 
 async function call(path: string, method: "GET" | "POST", body?: unknown): Promise<{ ok: boolean; status: number; data: any }> {
   try {
