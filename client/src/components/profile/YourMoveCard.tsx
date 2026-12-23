@@ -14,13 +14,10 @@ import { ArrowRight } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { authToken } from "@/lib/gameApi";
 import { fetchMyAlignments, type ServedAlignment } from "@/components/alignment/alignmentsApi";
+import { waitingOnYou } from "@/components/alignment/waitingOnYou";
+import { onProfileRefresh } from "@/lib/profileRefresh";
 
-/** What waits on this reader: a text they are a party to, have not aligned with, and may align with now. */
-export function waitingOnYou(alignments: readonly ServedAlignment[] | null | undefined): ServedAlignment[] {
-  // A response without the list (an older server, a page's own test mock) waits on nothing.
-  if (!Array.isArray(alignments)) return [];
-  return alignments.filter((a) => a.you && !a.you.aligned && a.you.mayAlign);
-}
+export { waitingOnYou };
 
 /** `embedded`: inside the profile's "Your path" card (the Root), as a list with a small heading and no frame or footer of its own. */
 export default function YourMoveCard({ embedded = false }: { embedded?: boolean } = {}) {
@@ -29,11 +26,15 @@ export default function YourMoveCard({ embedded = false }: { embedded?: boolean 
   useEffect(() => {
     if (!authToken()) return;
     let alive = true;
-    void fetchMyAlignments().then((r) => {
-      if (alive && r.ok) setWaiting(waitingOnYou(r.data?.alignments));
-    });
+    const load = () =>
+      void fetchMyAlignments().then((r) => {
+        if (alive && r.ok) setWaiting(waitingOnYou(r.data?.alignments));
+      });
+    load();
+    const off = onProfileRefresh(load);
     return () => {
       alive = false;
+      off();
     };
   }, []);
   if (!waiting.length) return null;

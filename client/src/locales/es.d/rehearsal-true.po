@@ -1,0 +1,41 @@
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address"
+msgid "We can't find that role"
+msgstr "No encontramos ese rol"
+
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address"
+msgid "The link may be an older one. Roles get filled, renamed or closed, and new ones open."
+msgstr "Puede que el enlace sea antiguo. Los roles se ocupan, cambian de nombre o se cierran, y se abren otros nuevos."
+
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address, the way on"
+msgid "See the open roles"
+msgstr "Ver los roles abiertos"
+
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: no role by this address, the roles open today"
+msgid "Open now"
+msgstr "Abiertos ahora"
+
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: the read failed"
+msgid "The role could not be read just now"
+msgstr "No pudimos leer el rol en este momento"
+
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: the read failed"
+msgid "This often passes in a moment. The role may still be here."
+msgstr "Suele resolverse en un momento. Es posible que el rol siga aquí."
+
+# needs-native-review: the page of a role that is gone, 2026-12-22
+#: client/src/pages/RoleShare.tsx
+msgctxt "a role's own page: the read failed"
+msgid "Try again"
+msgstr "Intentar de nuevo"

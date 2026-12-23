@@ -180,13 +180,19 @@ export class Walk {
     // The village's CSP refuses an inline <script>, so addScriptTag never ran axe and every
     // page read "axe-error" (counted as 0). evaluate() runs outside the page's CSP.
     await page.evaluate(this.axeSource).catch(() => {});
-    return page
+    // Read the page at rest: a card below the fold waits at 40% opacity until it scrolls in (`.m-germ`), and axe, which
+    // never scrolls, read that as faint words. Asking for less motion draws every card as a person meets it.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForTimeout(200);
+    const found = await page
       .evaluate(async (rules) => {
         const r = await window.axe.run(document, { runOnly: { type: "rule", values: rules } });
         // The first few nodes' selectors, so a finding names where to look.
         return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((n) => n.target.join(" ")) }));
       }, AXE_RULES)
       .catch((e) => [{ id: "axe-error", impact: "unknown", nodes: 0, error: String(e).slice(0, 160) }]);
+    await page.emulateMedia({ reducedMotion: null });
+    return found;
   }
 
   async finish() {
@@ -226,12 +232,19 @@ export async function settle(page, ms = 600) {
   await page.waitForTimeout(ms);
 }
 
-/** Visible tap targets under 44px in either direction. Inline links inside running text are exempt (WCAG 2.5.8). */
+/**
+ * Visible tap targets under 44px in either direction. Inline links inside running text are exempt (WCAG 2.5.8).
+ *
+ * Each small one is brought into view and measured again before it is reported: a card below the fold is drawn at
+ * 98.5% until it scrolls in (`.m-germ`), so a 44px button there reads 43 from the top of the page. What counts is its
+ * size when a thumb can reach it.
+ */
 async function smallTargets(page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
     const out = [];
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     for (const el of document.querySelectorAll("button, a[href], [role=button], input[type=checkbox], input[type=radio], select")) {
-      const r = el.getBoundingClientRect();
+      let r = el.getBoundingClientRect();
       // Zero or one pixel is a visually hidden skip link, which grows when focused.
       if (r.width <= 2 || r.height <= 2) continue;
       const cs = getComputedStyle(el);
@@ -239,6 +252,11 @@ async function smallTargets(page) {
       if (el.tagName === "A" && cs.display === "inline" && el.closest("p,li")) continue;
       // A box inside a 44px label row is reached through the row.
       if ((el.type === "checkbox" || el.type === "radio") && el.closest("label")?.getBoundingClientRect().height >= 44) continue;
+      if (r.width < 44 || r.height < 44) {
+        el.scrollIntoView({ block: "center", behavior: "instant" });
+        await frames();
+        r = el.getBoundingClientRect();
+      }
       if (r.width < 44 || r.height < 44) {
         const label = (el.innerText || el.getAttribute("aria-label") || el.getAttribute("name") || "").trim().replace(/\s+/g, " ").slice(0, 30);
         out.push(`${el.tagName.toLowerCase()} "${label}" ${Math.round(r.width)}x${Math.round(r.height)}`);
