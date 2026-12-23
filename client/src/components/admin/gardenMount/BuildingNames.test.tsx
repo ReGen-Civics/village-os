@@ -15,7 +15,7 @@ afterEach(cleanup);
 const page = (here: "store" | null = "store") => (
   <Garden personKey="7">
     <YouMenuMore.Provider value={<BuildingNames here={here} />}>
-      <AdminHeader villageName="Fenmere" siteUrl="" tab="home" title={{ name: "The Store", help: "" }} userName="Ada Fenwick" night onSignOut={() => {}} />
+      <AdminHeader villageName="Fenmere" siteUrl="" tab="home" title={{ name: "The Store", help: "" }} userName="Ada Fenwick" onSignOut={() => {}} />
     </YouMenuMore.Provider>
     <Place place="store" href="/s" />
   </Garden>
@@ -52,7 +52,7 @@ describe("Your names for the buildings", () => {
   });
 
   it("is in the garden's You menu only: the header drawn without the garden has no such fold", () => {
-    render(<AdminHeader villageName="Fenmere" siteUrl="" tab="home" userName="Ada" night onSignOut={() => {}} />);
+    render(<AdminHeader villageName="Fenmere" siteUrl="" tab="home" userName="Ada" onSignOut={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /^Your settings/ }));
     expect(document.querySelector("[data-building-names]")).toBeNull();
   });
