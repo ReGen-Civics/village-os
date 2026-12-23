@@ -849,7 +849,7 @@ const EN: PathTable = {
   "path.agreements.terms": "Align with your role's terms",
   "path.agreements.afterDay": "Your role as {role} starts on {day}.",
   "path.agreements.afterNow": "Your role as {role} starts once the last one is aligned.",
-  "path.agreements.afterStarted": "Your role has started. Its terms are the last thing to agree.",
+  "path.agreements.afterStarted": "They are the last thing to agree.",
   "path.heldForSeat.step": "Read the terms you agreed for {role}",
   "path.heldForSeat.after": "Every place in {role} is filled. Your role starts when one opens, and we tell you the day.",
   "path.startDay.step": "Get to know {role} before it starts",
@@ -915,7 +915,7 @@ const ES: PathTable = {
   "path.agreements.terms": "Alinéese con los términos de su rol",
   "path.agreements.afterDay": "Su rol de {role} empieza el {day}.",
   "path.agreements.afterNow": "Su rol de {role} empieza cuando se alinee con el último.",
-  "path.agreements.afterStarted": "Su rol ya empezó. Sus términos son lo último por acordar.", // needs-native-review: new words, 23 Dec 2026
+  "path.agreements.afterStarted": "Son lo último por acordar.", // needs-native-review: new words, 23 Dec 2026
   "path.heldForSeat.step": "Lea los términos que acordó para {role}",
   "path.heldForSeat.after": "Todos los lugares de {role} están ocupados. Su rol empieza cuando se abra uno, y le avisamos el día.",
   "path.startDay.step": "Conozca {role} antes de empezar",

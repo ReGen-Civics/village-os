@@ -75,7 +75,7 @@ describe("pathFor", () => {
     providePathFacts("termsWaiting", read);
     const seat = (startedAt: string) => [{ roleId: "r1", role: "Land Steward", startedAt: new Date(startedAt), termEndsAt: null }];
     ownSeatings.mockResolvedValue(seat("2026-11-10T15:00:00Z"));
-    expect((await pathFor(env(), "u1")).said).toEqual({ step: "Align with your role's terms", after: "Your role has started. Its terms are the last thing to agree.", whose: "Your move" });
+    expect((await pathFor(env(), "u1")).said).toEqual({ step: "Align with your role's terms", after: "They are the last thing to agree.", whose: "Your move" });
     expect(read).toHaveBeenCalledTimes(1);
     ownSeatings.mockResolvedValue(seat("2026-09-10T15:00:00Z"));
     expect((await pathFor(env(), "u1")).state).not.toBe("agreements");

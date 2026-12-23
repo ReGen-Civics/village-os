@@ -310,7 +310,7 @@ describe("yourPath: words", () => {
       const waiting = yourPath(facts({ termsWaiting: [{ href: "/role-applications/a1", roleIds: ["r1"] }] }));
       expect(waiting.state).toBe("agreements");
       expect(waiting.step.href).toBe("/role-applications/a1");
-      expect(sayPath(waiting, "en")).toEqual({ step: "Align with your role's terms", after: "Your role has started. Its terms are the last thing to agree.", whose: "Your move" });
+      expect(sayPath(waiting, "en")).toEqual({ step: "Align with your role's terms", after: "They are the last thing to agree.", whose: "Your move" });
       // The walk does not claim an agreement still to come, and says the role has started all the same.
       expect(waiting.walked).toContain("seated");
       expect(waiting.walked).not.toContain("agreements");
