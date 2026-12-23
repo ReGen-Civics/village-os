@@ -182,8 +182,9 @@ entrance. Of the rows above, that closes `GET /api/game/mechanics` and
 **Branch on `supports`, never on version ordering.** A village that disabled a
 module is differently shaped, not older, and semver cannot say that. `supports`
 names the document types a village publishes. It does not name the agent
-surface, which sits at the same paths on every village that has it: a `200` from
-`GET /api/agent/v1/skills` is how to tell.
+surface, which sits at the same paths on every village that has it. A `200`
+from `GET /api/agent/v1/skills` shows the agent API, and a `200` from
+`GET /.well-known/oauth-protected-resource` shows the connector.
 
 **Verify signatures, do not trust the transport.** Published documents carry a
 detached `proof` (`alg`, `kid`, `signedAt`, `signature`) and the matching public
@@ -281,7 +282,9 @@ and no stream: one JSON-RPC message in, one JSON answer out, and `GET` and
 token's scopes open. A tool whose module the village has not turned on still
 lists, and says so when called. The list of tools is generated from the code:
 read it in `docs/registry/tools.json` in the repository, and trust no count
-typed by hand.
+typed by hand. That file follows the newest code, which can be ahead of the
+release a village runs. What a village's own `tools/list` answers is what that
+village has.
 
 **Signing an assistant in.** A client that sends a header uses a token from
 `/nest`. A client that signs in by itself needs nothing pasted. A `POST` to the
@@ -301,8 +304,11 @@ the repository's tests walk it with that client's return address.
 `echo` of exactly what would be written and a `confirmToken`. The agent shows
 the echo to the member and, after their yes, sends the same request again with
 the token. The token lasts ten minutes and works once. If what would be written
-changed in between, nothing is written. The skills give the exact fields. Some
-writes also wait for the member to press Yes inside the village itself.
+changed in between, nothing is written. The skills give the exact fields.
+
+A village can check a token. It cannot check that an agent asked its member
+first. So a write that carries an approval also waits for the member to press
+Yes inside the village itself, on exactly what will be written.
 
 These cases work another way.
 
@@ -315,22 +321,27 @@ These cases work another way.
   inside the village makes the move. With the member's permission quoted from
   the chat, the agent makes the move in the two calls.
 - **An agent account.** This is an account a village gives to an agent of its
-  own. It can hold a short list of tools that write at once. Each of those
-  writes can be undone for 30 days, as long as nobody has changed it since.
+  own. It can hold a short list of tools that write at once. That list is
+  fixed in the code and is itself the permission: these tools do not run the
+  account's own routes. Each of those writes can be undone for 30 days, as
+  long as nobody has changed it since.
 
 **Limits to plan for.**
 
-- A token may make 120 reads and 20 writes an hour. The public documents
-  answer 120 requests an hour for each address that asks. Registering a client
-  is held to 20 an hour for each address, and exchanging a code to 60.
+- A token may make 120 reads and 20 writes an hour. The skills list, each
+  skill and the OpenAPI document share 120 requests an hour for each address
+  that asks. Registering a client is held to 20 an hour for each address, and
+  exchanging a code to 60.
 - The connector has no tool for the calendar, an RSVP, the member search or the
   map draft. Those live in the agent API, and the assistant sign-in does not
   offer their scopes. An assistant uses them through plain HTTP calls, with a
   token from `/nest`.
 - A token from the assistant sign-in lasts 90 days, and there is no refresh
   token. After that the member signs in again.
-- No tool sends money or a recap, approves, issues or pays. No tool result
-  carries an amount, a pay route, a legal name or an address.
+- No connector tool sends a recap or an invoice, takes one back, issues,
+  approves or returns one, marks one paid, or reads or changes a pay route. A
+  person presses those in the village. Every tool result leaves out any field
+  named for money, a pay route, a legal name or an address.
 
 ### 6.3 The shape to follow if you build on this
 
@@ -366,9 +377,10 @@ It is never a fact about your village.
   village turns that off with the dial `org.public_people`. Reading more about
   them takes a signed-in member with the capability `map.viewPeople`.
 - Let a member's agent change what is live in one call. A change takes the two
-  calls, with the member's yes between them, or a person's yes given inside
-  the village itself (6.2). The exception is the short list of tools that an
-  agent account can hold: they write at once, and each write can be undone.
+  calls, made so the member can say yes in between, or a person's yes given
+  inside the village itself (6.2). The exception is the short list of tools
+  that an agent account can hold: they write at once, and each write can be
+  undone.
 - Let an integration hold a permission the member it acts for does not have.
 - Join a registry, or depend on one to keep working.
 
@@ -435,11 +447,12 @@ describes.
 account, and so is the org chart wherever a village publishes its structure.
 An integration that acts for a person needs a member: their session, or a
 token they made for their own agent. An agent writes to a village only as that
-member. A write takes two calls with the member's yes between them, and
-section 6.2 names the cases that work another way. That is deliberate.
+member. A write takes two calls, made so the member can say yes in between,
+and section 6.2 names the cases that work another way. That is deliberate.
 
 This section dates faster than the rest of the document. For the documents a
 village publishes, the well-known document's `supports` array is the
 machine-readable version of it, and it cannot go stale, so trust that over this
 paragraph. `supports` does not name the agent surface: ask
-`GET /api/agent/v1/skills`.
+`GET /api/agent/v1/skills` for the agent API and
+`GET /.well-known/oauth-protected-resource` for the connector.
