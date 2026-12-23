@@ -28,7 +28,12 @@ async function set(label, at, setup) {
   }
 }
 const door = async (v) => { await backdrop(v); await v.dial("entrance.required", true); };
-if (process.env.PART === "shared") {
+if (process.env.PART === "final") {
+  const film = "entrance with a picture and a film", plain = "entrance, plain", link = "a shared link to one role";
+  await set(film, "/", door); await count("/", film); await set(link, "/roles/finance-steward", door); await count("/roles/finance-steward", link);
+  await set(plain, "/", async (v) => { await v.dial("entrance.background_video", ""); await v.dial("entrance.background_poster", ""); }); await count("/", plain);
+  await set("front page, no entrance", "/", async (v) => { await v.dial("entrance.required", false); }); await count("/", "front page, no entrance"); await set("/roles, no entrance", "/roles", async () => {}); await count("/roles", "/roles, no entrance");
+} else if (process.env.PART === "shared") {
   await set("a shared link to one role, entrance with a film", "/roles/finance-steward", door);
   await set("a shared link to the quests, entrance with a film", "/quests", door);
   await count("/roles/finance-steward", "a shared link to one role"); await count("/quests", "a shared link to the quests");
