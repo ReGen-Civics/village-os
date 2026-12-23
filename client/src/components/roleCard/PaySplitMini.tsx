@@ -47,28 +47,32 @@ export default function PaySplitMini({ shape, names, pay = null, className = "" 
           <span key={`${p.part}-${i}`} className={`block h-full ${fillOf(p, parts.indexOf(p))}`} style={{ width: `${(p.pct / total) * 100}%` }} data-pay-segment={p.part} />
         ))}
       </span>
-      <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-card-foreground" data-pay-split-words="">
-        {parts.map((p, i) => (
-          // The middle dot trails its share, so a legend that wraps never starts a line with one.
-          <span key={`${p.part}-${i}`} className="inline-flex items-center gap-1.5">
-            {p.pct > 0 ? <span className={`size-2 shrink-0 rounded-full ${fillOf(p, i)}`} aria-hidden="true" /> : <span className="size-2 shrink-0 rounded-full border border-muted-foreground" aria-hidden="true" />}
-            {p.pct > 0 ? (
-              (pay?.amounts[i] ?? p.words)
-            ) : (
-              // A 0% credits share: said, quietly, with the credits token's tip, and that it is not in use yet.
-              <span className="text-muted-foreground" data-pay-share-zero={p.part}>
-                <CreditsWord>{p.words}</CreditsWord>
-                {t({ message: ", not in use yet", context: "role card front: after a 0% credits share in the pay split" })}
-              </span>
-            )}
-            {i < parts.length - 1 && (
-              <span className="text-muted-foreground" aria-hidden="true">
-                ·
-              </span>
-            )}
-          </span>
-        ))}
-      </p>
+      {/* THE DOT NEVER ENDS OR STARTS A LINE, at any width or in any language: each share after the first opens with its
+          middle dot in a gutter of its own, and the row hangs one gutter past the clipped edge, so the dot of a share
+          that opens a line falls outside it and the shares still line up on the left. */}
+      <div className="overflow-x-clip">
+        <p className="-ml-4 flex flex-wrap items-center text-sm text-card-foreground" data-pay-split-words="">
+          {parts.map((p, i) => (
+            <span key={`${p.part}-${i}`} className="relative inline-flex items-center gap-1.5 pl-4" data-pay-share={p.part}>
+              {i > 0 && (
+                <span className="absolute left-0 w-4 text-center text-muted-foreground" aria-hidden="true" data-pay-dot="">
+                  ·
+                </span>
+              )}
+              {p.pct > 0 ? <span className={`size-2 shrink-0 rounded-full ${fillOf(p, i)}`} aria-hidden="true" /> : <span className="size-2 shrink-0 rounded-full border border-muted-foreground" aria-hidden="true" />}
+              {p.pct > 0 ? (
+                (pay?.amounts[i] ?? p.words)
+              ) : (
+                // A 0% credits share: said, quietly, with the credits token's tip, and that it is not in use yet.
+                <span className="text-muted-foreground" data-pay-share-zero={p.part}>
+                  <CreditsWord>{p.words}</CreditsWord>
+                  {t({ message: ", not in use yet", context: "role card front: after a 0% credits share in the pay split" })}
+                </span>
+              )}
+            </span>
+          ))}
+        </p>
+      </div>
     </div>
   );
 }
