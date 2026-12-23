@@ -388,7 +388,7 @@ function ConfirmedBody({ met, replyMoons, steps, statusPath, emailed, inProfile,
           <ReplyPromise moons={replyMoons} />
           {/* The one act, where it is needed: under when we reply and above the path, on top of no words (23 Dec 2026). */}
           {statusPath && (
-            <div className="grid justify-items-center gap-2 lg:justify-items-start">
+            <div className="grid justify-items-center gap-4 lg:justify-items-start">
               <Fireflies block>
                 <a href={statusPath} className={`${BUTTON} w-full sm:w-auto`} data-status-link="">
                   {t({ message: "Follow your proposal", context: "founding application confirm" })}
@@ -406,7 +406,7 @@ function ConfirmedBody({ met, replyMoons, steps, statusPath, emailed, inProfile,
           )}
           {/* The path, drawn as their own page draws it one press from here: walked, here, and ahead. */}
           {steps.length > 0 && (
-            <ol className="jw-trail-v text-left" data-dated-steps="">
+            <ol className="jw-trail-v text-left" style={{ ["--jw-at" as string]: "23px" }} data-dated-steps="">
               {steps.map((step, i) => {
                 const at = STANDS[step.key] ?? "later";
                 return (

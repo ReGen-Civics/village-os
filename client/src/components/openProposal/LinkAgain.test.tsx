@@ -4,7 +4,7 @@
  * the same words whatever the server knows about it.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { wordsIn } from "@shared/applicantWords";
 import LinkAgain from "./LinkAgain";
 
@@ -47,11 +47,15 @@ describe("send me my link again", () => {
     expect((await screen.findByRole("status")).textContent).toBe(W.tooMany);
   });
 
-  /** Type an address and press the button, and answer what the screen then says. */
-  const ask = async () => {
+  /** Type an address and press the button. */
+  const press = () => {
     render(<LinkAgain words={W} />);
     fireEvent.change(screen.getByLabelText(W.label), { target: { value: "test-applicant@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: W.button }));
+  };
+  /** Press it, and answer what the screen then says. */
+  const ask = async () => {
+    press();
     return (await screen.findByRole("status")).textContent;
   };
 
@@ -69,12 +73,14 @@ describe("send me my link again", () => {
   });
 
   it("a request that never answers is given up, and says nothing went", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers();
     try {
       vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => new Promise((_ok, no) => init?.signal?.addEventListener("abort", () => no(new DOMException("aborted", "AbortError"))))));
-      const saying = ask();
-      await vi.advanceTimersByTimeAsync(20_000);
-      expect(await saying).toBe(W.failed);
+      press();
+      await act(() => vi.advanceTimersByTimeAsync(19_000));
+      expect(screen.queryByRole("status")).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(1_000));
+      expect(screen.getByRole("status").textContent).toBe(W.failed);
       expect((screen.getByRole("button", { name: W.button }) as HTMLButtonElement).disabled).toBe(false);
     } finally {
       vi.useRealTimers();

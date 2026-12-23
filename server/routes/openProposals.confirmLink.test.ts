@@ -58,7 +58,7 @@ describe.skipIf(!configured)("the link in the confirmation email, pressed more t
     // Somebody in the role's circle, so confirming asks them, once.
     const users = usersRepo(pool);
     await users.add({ id: "u-opl-ana", name: "Ana Seated", email: "ana.seated@example.test", passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
-    await seatHolder(pool, gate, { userId: "u-opl-ana", seasonId: "s-now", termEndsAt: new Date("2098-12-31T00:00:00Z") } as any);
+    await seatHolder(pool, gate, { userId: "u-opl-ana", seasonId: "s-now", termEndsAt: new Date("2036-12-01T00:00:00Z") } as any);
     const app = express();
     app.use(express.json());
     register(app, {
@@ -109,7 +109,7 @@ describe.skipIf(!configured)("the link in the confirmation email, pressed more t
   });
 
   afterAll(async () => {
-    await new Promise<void>((resolve) => server?.close(() => resolve()));
+    if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
     await pool?.end();
     await db?.drop();
   });
