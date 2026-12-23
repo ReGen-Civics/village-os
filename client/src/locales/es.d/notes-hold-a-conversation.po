@@ -167,3 +167,18 @@ msgstr "{by} sobre {name}, unos {read} de {of} minutos"
 msgctxt "guide dock, under her answer: the long notes she read only part of"
 msgid "Too long to read whole, so I read the beginning and the end: {each}."
 msgstr "Eran demasiado largas para leerlas completas, así que leí el principio y el final: {each}."
+
+# needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
+msgctxt "conversation notes: in place of the button that adds one, once the application is decided"
+msgid "This application is decided. Its notes stay for the people who decided it."
+msgstr "Esta postulación ya se decidió. Sus notas quedan para quienes la decidieron."
+
+# needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
+msgctxt "conversation notes: empty, and the application is decided"
+msgid "No notes were written."
+msgstr "No se escribió ninguna nota."
+
+# needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
+msgctxt "conversation notes: the note box, once the application is decided"
+msgid "Your note, not saved"
+msgstr "Su nota, sin guardar"

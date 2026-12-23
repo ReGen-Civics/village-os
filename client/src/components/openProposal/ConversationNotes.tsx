@@ -16,19 +16,22 @@
  * A NOTE HOLDS A WHOLE CALL (the lead, 23 Dec 2026). The box, its limit and how a long note is read back are
  * WholeCall.tsx. What is written and not saved stays in this tab for each conversation: after a reload the form opens on
  * it by itself, and while the form is closed one line says that it is there.
+ *
+ * ONCE THE APPLICATION IS DECIDED (`GuideClosed`) the server takes no new note and no call date, so the panel offers
+ * neither: one line says that the notes stay. Words that were still waiting keep their box, to be copied.
  */
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { authToken, gameFetch } from "@/lib/gameApi";
 import { BTN_NOTICE, BTN_SECONDARY, EYEBROW, H2, HINT, LABEL } from "@/components/journey/look";
 import type { ConversationNoteKind, ConversationNotesView, ServedNote } from "@shared/conversationNotes";
 import type { GuideView } from "@shared/conversationGuide";
 import BookedIt, { bookedLine } from "@/components/openProposal/BookedIt";
-import { GuideLine, useGuideQuestion } from "@/components/openProposal/ConversationGuide";
+import { GuideClosed, GuideLine, useGuideQuestion } from "@/components/openProposal/ConversationGuide";
 import PrivacyNote from "@/components/openProposal/PrivacyNote";
 import PrivateFile from "@/components/openProposal/PrivateFile";
 import { useDayWords, useHowLong, useNotSaved, type SaveAnswer } from "@/hooks/useNoteWords";
-import { AskOnce, WholeCallView, WholeCallWriter, useWaiting } from "@/components/openProposal/WholeCall";
+import { AskOnce, LOOK, WholeCallView, WholeCallWriter, useWaiting } from "@/components/openProposal/WholeCall";
 
 export { useDayWords };
 
@@ -52,6 +55,7 @@ export default function ConversationNotes({
 }) {
   const { t } = useLingui();
   const question = useGuideQuestion();
+  const closed = useContext(GuideClosed);
   if (!conversations.length) return null;
   return (
     <section id={CONVERSATION_NOTES_ID} aria-labelledby="conversation-notes-heading" className="mt-6 min-w-0 scroll-mt-24" data-walk-conversation-notes="">
@@ -67,7 +71,12 @@ export default function ConversationNotes({
           context: "conversation notes: who reads them",
         })}
       />
-      {guide && guide.items.length > 0 && (
+      {closed ? (
+        <p className={`mt-2 ${HINT}`}>
+          {t({ message: "This application is decided. Its notes stay for the people who decided it.", context: "conversation notes: in place of the button that adds one, once the application is decided" })}
+        </p>
+      ) : null}
+      {guide && (closed ? guide.notes : guide.items).length > 0 && (
         <details className="mt-3 min-w-0" data-conversation-guide="">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium text-foreground">
             {t({ message: "Questions to talk through", context: "conversation notes: the guide's questions, folded in" })}
@@ -90,6 +99,7 @@ export default function ConversationNotes({
 
 function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotesView; onSaved: () => void }) {
   const { t, i18n } = useLingui();
+  const closed = useContext(GuideClosed);
   const day = useDayWords();
   const place = `conversation-note:${c.interviewId}`;
   // Null until the form is opened. Words from before a reload that were never saved open it by themselves. Closed, it is
@@ -168,13 +178,13 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
       <details open={c.state === "open" || adding !== null} data-conversation-fold={c.state}>
       <summary className="flex min-h-11 cursor-pointer items-center font-display text-lg font-semibold text-foreground">{c.label}</summary>
       {/* The call's date when somebody said it ("I've booked it"); the team may set or correct it while it is open. */}
-      {c.mayBook ? (
+      {c.mayBook && !closed ? (
         <BookedIt booked={c.bookedAt ?? null} zone={c.zone ?? ""} lang={i18n.locale === "es" ? "es" : "en"} url={`${base}/interviews/${c.interviewId}/booked`} onSaved={() => onSaved()} />
       ) : c.bookedAt ? (
         <p className="text-sm text-foreground" data-booked-line="">{bookedLine(c.bookedAt, c.zone ?? "", i18n.locale === "es" ? "es" : "en")}</p>
       ) : null}
       {c.notes.length === 0 ? (
-        <p className={`mt-1 ${HINT}`}>{t({ message: "No notes yet.", context: "conversation notes: empty" })}</p>
+        <p className={`mt-1 ${HINT}`}>{closed ? t({ message: "No notes were written.", context: "conversation notes: empty, and the application is decided" }) : t({ message: "No notes yet.", context: "conversation notes: empty" })}</p>
       ) : (
         <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] divide-y divide-border/60">
           {c.notes.map((n) => (
@@ -183,7 +193,7 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
         </ul>
       )}
 
-      {adding ? null : (
+      {adding || closed ? null : (
         <>
           {waiting ? <p className={`mt-3 ${HINT}`}>{t({ message: "Your note here is not saved yet.", context: "conversation notes: the form was closed with words in it" })}</p> : null}
           <button type="button" className={`mt-3 ${BTN_NOTICE}`} onClick={() => setAdding(true)} data-conversation-add="">
@@ -191,44 +201,49 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
           </button>
         </>
       )}
-      {adding === null ? null : (
-        <div className="mt-3 grid min-w-0 gap-3" hidden={!adding}>
+      {adding === null || (closed && !waiting) ? null : (
+        <div className="mt-3 grid min-w-0 gap-3" hidden={!adding && !closed}>
           <WholeCallWriter
             place={place}
             box={box}
-            label={t({ message: "Write a note", context: "conversation notes: the note box" })}
+            label={closed ? t({ message: "Your note, not saved", context: "conversation notes: the note box, once the application is decided" }) : t({ message: "Write a note", context: "conversation notes: the note box" })}
             saveLabel={t({ message: "Save the note", context: "conversation notes: save a written note" })}
             onSave={saveText}
             wayOut={t({ message: "Keep it whole as a transcript file, or put the rest in a second note.", context: "conversation notes: what to do with a text past the limit" })}
             asFile={saveAsFile}
+            foot={closed ? <p className={LOOK.over}>{t({ message: "This application has been decided, so it takes no new notes. Your words are still in the box, to copy.", context: "a long note or comment: the save was refused" })}</p> : undefined}
           />
 
-          <fieldset className="grid min-w-0 gap-2">
-            <legend className={LABEL}>{t({ message: "Add a file", context: "conversation notes: the file picker" })}</legend>
-            <div className="flex flex-wrap gap-x-4 gap-y-1" role="radiogroup">
-              {FILE_KINDS.map((k) => (
-                <label key={k} className="flex min-h-11 items-center gap-2 text-sm text-foreground">
-                  <input type="radio" name={`conv-kind-${c.interviewId}`} value={k} checked={kind === k} onChange={() => setKind(k)} />
-                  {kindWords[k]}
-                </label>
-              ))}
-            </div>
-            {/* The picker drawn as a button; the input itself is visually hidden but kept for keyboards and screen readers.
-                The input comes first so its label can show the keyboard's focus ring (QA round 2: peer-focus-visible). */}
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <input id={fileId} ref={fileRef} type="file" className="peer sr-only w-full min-w-0" onChange={(e) => setChosen(e.target.files?.[0]?.name ?? "")} />
-              <label htmlFor={fileId} className={`${BTN_SECONDARY} cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-notice peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background`} data-file-choose="">
-                {t({ message: "Choose the file", context: "conversation notes: the file input" })}
-              </label>
-              {chosen ? <span className="min-w-0 break-all text-sm text-foreground">{chosen}</span> : null}
-            </div>
-            <button type="button" className={`justify-self-start ${BTN_SECONDARY}`} disabled={busy || !chosen} onClick={() => void sendFile()}>
-              {t({ message: "Add the file", context: "conversation notes: send the chosen file" })}
-            </button>
-          </fieldset>
-          <button type="button" className={`justify-self-start ${BTN_SECONDARY}`} onClick={() => setAdding(false)}>
-            {t({ message: "Done", context: "conversation notes: closes the note box" })}
-          </button>
+          {closed ? null : (
+            <>
+              <fieldset className="grid min-w-0 gap-2">
+                <legend className={LABEL}>{t({ message: "Add a file", context: "conversation notes: the file picker" })}</legend>
+                <div className="flex flex-wrap gap-x-4 gap-y-1" role="radiogroup">
+                  {FILE_KINDS.map((k) => (
+                    <label key={k} className="flex min-h-11 items-center gap-2 text-sm text-foreground">
+                      <input type="radio" name={`conv-kind-${c.interviewId}`} value={k} checked={kind === k} onChange={() => setKind(k)} />
+                      {kindWords[k]}
+                    </label>
+                  ))}
+                </div>
+                {/* The picker drawn as a button; the input itself is visually hidden but kept for keyboards and screen readers.
+                    The input comes first so its label can show the keyboard's focus ring (QA round 2: peer-focus-visible). */}
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <input id={fileId} ref={fileRef} type="file" className="peer sr-only w-full min-w-0" onChange={(e) => setChosen(e.target.files?.[0]?.name ?? "")} />
+                  <label htmlFor={fileId} className={`${BTN_SECONDARY} cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-notice peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background`} data-file-choose="">
+                    {t({ message: "Choose the file", context: "conversation notes: the file input" })}
+                  </label>
+                  {chosen ? <span className="min-w-0 break-all text-sm text-foreground">{chosen}</span> : null}
+                </div>
+                <button type="button" className={`justify-self-start ${BTN_SECONDARY}`} disabled={busy || !chosen} onClick={() => void sendFile()}>
+                  {t({ message: "Add the file", context: "conversation notes: send the chosen file" })}
+                </button>
+              </fieldset>
+              <button type="button" className={`justify-self-start ${BTN_SECONDARY}`} onClick={() => setAdding(false)}>
+                {t({ message: "Done", context: "conversation notes: closes the note box" })}
+              </button>
+            </>
+          )}
         </div>
       )}
       {said?.text && <p role={said.ok ? "status" : "alert"} className={`mt-2 text-sm ${said.ok ? "text-foreground" : "text-destructive"}`}>{said.text}</p>}

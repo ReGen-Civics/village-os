@@ -80,13 +80,15 @@ export interface WholeCallWriterProps {
   wayOut: string;
   /** Past the limit, where the place takes files: the whole of it as one, in one press. */
   asFile?: Save;
+  /** Where nothing can be saved any more: what stands in place of the lines and the save. The words stay, to be copied. */
+  foot?: ReactNode;
   /** The marks tests and scripts find the box and its save by. */
   boxMark?: Record<`data-${string}`, string>;
   saveMark?: Record<`data-${string}`, string>;
   cls?: WholeCallLook;
 }
 
-export function WholeCallWriter({ place, box, label, saveLabel, onSave, wayOut, asFile, boxMark, saveMark, cls = LOOK }: WholeCallWriterProps) {
+export function WholeCallWriter({ place, box, label, saveLabel, onSave, wayOut, asFile, foot, boxMark, saveMark, cls = LOOK }: WholeCallWriterProps) {
   const { t, i18n } = useLingui();
   const talk = useTalk();
   const id = useId();
@@ -132,38 +134,42 @@ export function WholeCallWriter({ place, box, label, saveLabel, onSave, wayOut, 
         aria-describedby={why}
         {...boxMark}
       />
-      {before && text === before ? (
-        <p className={cls.line}>{t({ message: "These are your words from before. They are not saved yet.", context: "a long note or comment: the box opened on what was written before a reload" })}</p>
-      ) : null}
-      {why ? (
-        <p id={why} className={cls.over}>
-          {t({ message: `Too long to save, by ${plural(over, { one: "# character", other: "# characters" })}. Every word is still here.`, context: "a long note or comment past its limit: nothing was cut" })} {wayOut}
-        </p>
-      ) : long ? (
-        <p className={cls.line}>{t({ message: `About ${words} words, some ${length} of talk.`, context: "under a long note or comment while it is written" })}</p>
-      ) : null}
-      {long && !kept ? (
-        <p className={cls.line}>{t({ message: "This browser cannot keep a copy while you write. Save before you close or reload this page.", context: "a long note or comment: the browser's storage is full or closed" })}</p>
-      ) : null}
-      {/* Said once when it goes over, for a screen reader: the line above changes with every key. */}
-      <span className="sr-only" role="status">
-        {why ? t({ message: "Too long to save. Nothing was cut.", context: "a long note or comment past its limit, read aloud once" }) : ""}
-      </span>
-      <div className={cls.row}>
-        {why && asFile ? (
-          <button type="button" className={cls.gold} disabled={sending} onClick={() => void send(asFile)}>
-            {t({ message: "Keep it as a transcript file", context: "conversation notes: one press saves a text past the limit as a file" })}
-          </button>
-        ) : null}
-        <button type="button" className={cls.button} disabled={sending || !!why || !text.trim()} aria-describedby={why} onClick={() => void send(onSave)} {...saveMark}>
-          {sending ? t({ message: "Saving…", context: "a long note or comment: while it saves" }) : saveLabel}
-        </button>
-      </div>
-      {said ? (
-        <p ref={land} tabIndex={-1} role={said.ok ? "status" : "alert"} className={said.ok ? cls.line : cls.alert}>
-          {said.words}
-        </p>
-      ) : null}
+      {foot ?? (
+        <>
+          {before && text === before ? (
+            <p className={cls.line}>{t({ message: "These are your words from before. They are not saved yet.", context: "a long note or comment: the box opened on what was written before a reload" })}</p>
+          ) : null}
+          {why ? (
+            <p id={why} className={cls.over}>
+              {t({ message: `Too long to save, by ${plural(over, { one: "# character", other: "# characters" })}. Every word is still here.`, context: "a long note or comment past its limit: nothing was cut" })} {wayOut}
+            </p>
+          ) : long ? (
+            <p className={cls.line}>{t({ message: `About ${words} words, some ${length} of talk.`, context: "under a long note or comment while it is written" })}</p>
+          ) : null}
+          {long && !kept ? (
+            <p className={cls.line}>{t({ message: "This browser cannot keep a copy while you write. Save before you close or reload this page.", context: "a long note or comment: the browser's storage is full or closed" })}</p>
+          ) : null}
+          {/* Said once when it goes over, for a screen reader: the line above changes with every key. */}
+          <span className="sr-only" role="status">
+            {why ? t({ message: "Too long to save. Nothing was cut.", context: "a long note or comment past its limit, read aloud once" }) : ""}
+          </span>
+          <div className={cls.row}>
+            {why && asFile ? (
+              <button type="button" className={cls.gold} disabled={sending} onClick={() => void send(asFile)}>
+                {t({ message: "Keep it as a transcript file", context: "conversation notes: one press saves a text past the limit as a file" })}
+              </button>
+            ) : null}
+            <button type="button" className={cls.button} disabled={sending || !!why || !text.trim()} aria-describedby={why} onClick={() => void send(onSave)} {...saveMark}>
+              {sending ? t({ message: "Saving…", context: "a long note or comment: while it saves" }) : saveLabel}
+            </button>
+          </div>
+          {said ? (
+            <p ref={land} tabIndex={-1} role={said.ok ? "status" : "alert"} className={said.ok ? cls.line : cls.alert}>
+              {said.words}
+            </p>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }

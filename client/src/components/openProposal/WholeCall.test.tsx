@@ -30,6 +30,7 @@ vi.mock("@/lib/gameApi", () => ({
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: { id: "u-me" } }) }));
 
+import { GuideClosed } from "./ConversationGuide";
 import ConversationNotes from "./ConversationNotes";
 import TeamNotes, { type TeamNotesClasses } from "./TeamNotes";
 
@@ -263,6 +264,64 @@ describe("a conversation's note holds a whole call", () => {
     await act(async () => yes(json({ success: true })));
     await waitFor(() => expect(noteBox().value).toBe("One more thing."));
     expect(waits(NOTE_SLOT)).toBe("One more thing.");
+  });
+});
+
+describe("once the application is decided", () => {
+  const panel = (closed: boolean, c: ConversationNotesView) => (
+    <I18nProvider i18n={i18n}>
+      <GuideClosed.Provider value={closed}>
+        <ConversationNotes base={APP} conversations={[c, { ...c, interviewId: 8, label: "Conversation with Community Role", notes: [] }]} guide={{ items: [{ key: "q1", question: "How was the week?" }], notes: [] } as any} onSaved={() => {}} />
+      </GuideClosed.Provider>
+    </I18nProvider>
+  );
+  const mine: ServedNote = { id: 41, kind: "text", author: "Mara", on: "2026-12-20", mine: true, body: "Warm and clear about the books." } as ServedNote;
+  const STAYS = "This application is decided. Its notes stay for the people who decided it.";
+
+  it("offers no box, no file and no call date, says once that the notes stay, and still takes your own note off", () => {
+    const page = render(panel(false, { ...conversation([mine]), mayBook: true }));
+    // CONTROL: undecided, the same panel offers all of it.
+    expect(screen.getAllByRole("button", { name: "Add a note or file" })).toHaveLength(2);
+    expect(document.querySelectorAll("[data-booked-open]")).toHaveLength(2);
+    expect(document.querySelector("[data-conversation-guide]")).toBeTruthy();
+    expect(screen.queryByText(STAYS)).toBeNull();
+    page.rerender(panel(true, { ...conversation([mine]), mayBook: true }));
+    expect(screen.queryByRole("button", { name: "Add a note or file" })).toBeNull();
+    expect(document.querySelector("[data-booked-open]")).toBeNull();
+    // The guide's questions fold open to nothing when nobody answered one, so they are not drawn.
+    expect(document.querySelector("[data-conversation-guide]")).toBeNull();
+    expect(screen.getAllByText(STAYS)).toHaveLength(1);
+    expect(screen.getByText("Warm and clear about the books.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Take it off" })).toBeTruthy();
+    expect(screen.getByText("No notes were written.")).toBeTruthy();
+  });
+
+  it("words that wait unsaved keep their box to copy, with the reason and no save, and the box goes when they do", async () => {
+    const page = render(panel(false, conversation()));
+    fireEvent.click(screen.getAllByRole("button", { name: "Add a note or file" })[0]!);
+    await paste(noteBox(), CALL);
+    const box = noteBox();
+    page.rerender(panel(true, conversation()));
+    // The same box, so somebody writing as the decision arrives loses neither a word nor their place.
+    const still = screen.getByLabelText("Your note, not saved") as HTMLTextAreaElement;
+    expect(still).toBe(box);
+    expect(still.value === CALL, "every word is there to copy").toBe(true);
+    expect(document.activeElement).toBe(still);
+    expect(screen.getByText("This application has been decided, so it takes no new notes. Your words are still in the box, to copy.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save the note" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add the file" })).toBeNull();
+    // Emptied, there is nothing left to keep: the box goes with the next draw.
+    fireEvent.change(still, { target: { value: "" } });
+    page.rerender(panel(true, conversation()));
+    expect(screen.queryByLabelText("Your note, not saved")).toBeNull();
+    expect(net.calls.filter((c) => c.method === "POST")).toEqual([]);
+  });
+
+  it("after a reload the words are still there to copy", () => {
+    leave(NOTE_SLOT, CALL);
+    render(panel(true, conversation([], "waiting")));
+    expect((screen.getByLabelText("Your note, not saved") as HTMLTextAreaElement).value === CALL).toBe(true);
+    expect((document.querySelector("details[data-conversation-fold]") as HTMLDetailsElement).open).toBe(true);
   });
 });
 
