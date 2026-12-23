@@ -1,1 +1,6 @@
-bash .proof/setup.sh && node --import tsx .proof/corner.mjs
+BEFORE=$(git merge-base HEAD origin/main); echo "PROOF before is main at $(git log -1 --format='%h' $BEFORE)"; git worktree add ../before "$BEFORE" >/dev/null 2>&1; cp -r .proof ../before/.proof
+( cd ../before && pnpm install --frozen-lockfile --prefer-offline >/dev/null && python3 .proof/parts.py && pnpm build > /tmp/before-build.log 2>&1 || tail -30 /tmp/before-build.log ) &
+b=$!; python3 .proof/parts.py; pnpm build > /tmp/after-build.log 2>&1 || tail -40 /tmp/after-build.log; wait $b; ls -la parts.json ../before/parts.json
+HEAD_OF=text-box,lazy-shell,Entrance node .proof/parts.mjs Entrance text-box lazy-shell lazy-pool1 icons-shell icons first-page route-preload smallui latin-400 | cut -c1-900
+echo "PROOF ---- everything in lazy-shell"; ALL=1 node .proof/parts.mjs lazy-shell | cut -c1-300; echo "PROOF ---- everything in Entrance"; ALL=1 node .proof/parts.mjs Entrance text-box | cut -c1-300
+mkdir -p .proof/out; cp parts.json .proof/out/after-parts.json; cp ../before/parts.json .proof/out/before-parts.json; cp dist/public/assets/Entrance-*.js dist/public/assets/lazy-shell-*.js dist/public/assets/text-box-*.js .proof/out/; mkdir -p .proof/out/before; cp ../before/dist/public/assets/Entrance-*.js ../before/dist/public/assets/lazy-shell-*.js ../before/dist/public/assets/text-box-*.js .proof/out/before/
