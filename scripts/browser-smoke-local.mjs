@@ -136,6 +136,7 @@ async function openBox(browser, v, { old, rate = 1 }) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: "en-US", timezoneId: "America/Costa_Rica", reducedMotion: "reduce", serviceWorkers: "block" });
   await ctx.addInitScript((t) => { localStorage.setItem("village-auth-token", t); localStorage.setItem("village-mode", "dark"); localStorage.setItem("vos_locale", "en"); }, v.iva.token);
   const page = await ctx.newPage();
+  page.setDefaultTimeout(150_000);
   page.on("dialog", (d) => void d.accept());
   let back = 0;
   if (old) {
@@ -171,65 +172,82 @@ async function openBox(browser, v, { old, rate = 1 }) {
   }
   return { ctx, page, box, cdp };
 }
-/** Ten keys, one after another, each timed from the key to the frame that shows it. */
-async function keys(page, box, chars, { middle = false } = {}) {
-  await box.evaluate((el) => { el.removeAttribute("maxlength"); });
-  await box.fill(talk(chars));
-  await box.click();
-  await box.evaluate((el, m) => { const at = m ? Math.floor(el.value.length / 2) : el.value.length; el.setSelectionRange(at, at); }, middle);
-  await page.waitForTimeout(600);
-  await box.evaluate((el) => {
+/** The box holds these words, set the way typing sets them, in one go. */
+const words = (box, text, middle) => box.evaluate((el, [t, m]) => {
+  el.removeAttribute("maxlength");
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(el, t);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.focus();
+  const at = m ? Math.floor(t.length / 2) : t.length;
+  el.setSelectionRange(at, at);
+}, [text, middle]);
+/**
+ * Keys, one after another, each split in three: the page's own work (every handler, React's drawing included), the wait
+ * for the frame, and the frame itself with what the browser paints.
+ */
+async function keys(page, box, chars, { middle = false, n: many = 10 } = {}) {
+  await words(box, talk(chars), middle);
+  await page.waitForTimeout(700);
+  await page.evaluate(() => {
     window.__t = [];
-    if (el.__timed) return;
-    el.__timed = true;
-    el.addEventListener("beforeinput", () => { window.__s = performance.now(); }, true);
-    el.addEventListener("input", () => requestAnimationFrame(() => setTimeout(() => window.__t.push(performance.now() - window.__s), 0)), true);
+    if (window.__timed) return;
+    window.__timed = true;
+    addEventListener("beforeinput", () => { window.__s = performance.now(); }, true);
+    addEventListener("input", () => {
+      const s = window.__s;
+      const own = performance.now() - s;
+      requestAnimationFrame(() => { const frame = performance.now() - s; setTimeout(() => window.__t.push([own, frame, performance.now() - s]), 0); });
+    });
   });
   let n = 0;
-  for (const k of "abcdefghij") {
+  for (const k of "abcdefghij".slice(0, many)) {
     await page.keyboard.press(k);
     n++;
-    await page.waitForFunction((x) => window.__t.length >= x, n, { timeout: 60_000, polling: 50 });
+    await page.waitForFunction((x) => window.__t.length >= x, n, { timeout: 120_000, polling: 50 });
   }
   const t = await page.evaluate(() => window.__t);
-  return { median: one(mid(t)), worst: one(Math.max(...t)) };
+  return { own: one(mid(t.map((x) => x[0]))), toFrame: one(mid(t.map((x) => x[1]))), all: one(mid(t.map((x) => x[2]))), worst: one(Math.max(...t.map((x) => x[2]))) };
 }
+const tried = async (what, work) => { try { return await work(); } catch (e) { say("part failed:", what, String(e).split("\n")[0].slice(0, 200)); return null; } };
 
 async function chromiumRuns(v) {
   const browser = await pw.chromium.launch();
-  say("chromium", browser.version(), "elements on the page follow");
-  for (const rate of [4, 1]) {
-    for (let round = 1; round <= 2; round++) {
+  say("chromium", browser.version());
+  for (const [rate, rounds, sizes] of [[1, 2, [200, 2_000, 18_000, 60_000]], [4, 2, [2_000]]]) {
+    for (let round = 1; round <= rounds; round++) {
       for (const old of [true, false]) {
-        const { ctx, page, box } = await openBox(browser, v, { old, rate });
-        const out = {};
-        for (const chars of [200, 2_000, 18_000]) out[chars] = await keys(page, box, chars);
-        out["6000, in the middle"] = await keys(page, box, 6_000, { middle: true });
-        say(JSON.stringify({ engine: "chromium", slowed: rate, round, box: old ? "before" : "after", elements: await page.evaluate(() => document.querySelectorAll("*").length), ...out }));
-        await ctx.close();
+        await tried(`chromium slowed ${rate}`, async () => {
+          const { ctx, page, box } = await openBox(browser, v, { old, rate });
+          const out = {};
+          for (const chars of sizes) out[chars] = await keys(page, box, chars, { n: rate === 1 ? 10 : 6 });
+          out["6000, in the middle"] = await keys(page, box, 6_000, { middle: true, n: rate === 1 ? 10 : 6 });
+          say(JSON.stringify({ engine: "chromium", slowed: rate, round, box: old ? "before" : "after", elements: await page.evaluate(() => document.querySelectorAll("*").length), ...out }));
+          await ctx.close();
+        });
       }
     }
   }
-  // Whole-page style passes for each key.
+  // Whole-page style passes for each key, and where the rest of the time goes.
   for (const old of [true, false]) {
-    const { ctx, page, box } = await openBox(browser, v, { old });
-    for (const middle of [false, true]) {
-      await box.fill(talk(6_000));
-      await box.click();
-      await box.evaluate((el, m) => { const at = m ? 3_000 : el.value.length; el.setSelectionRange(at, at); }, middle);
-      await page.waitForTimeout(800);
-      await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline"] });
-      for (const k of "abcdefghij") { await page.keyboard.press(k); await page.waitForTimeout(200); }
-      const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
-      const passes = events.filter((e) => e.name === "UpdateLayoutTree" && e.ph === "X");
-      const whole = passes.filter((e) => (e.args?.elementCount ?? 0) > 500);
-      const layout = events.filter((e) => e.name === "Layout" && e.ph === "X").reduce((s, e) => s + e.dur / 1000, 0);
-      say(JSON.stringify({ trace: old ? "before" : "after", caret: middle ? "middle" : "end", keys: 10, stylePasses: passes.length, overTheWholePage: whole.length, elements: whole[0]?.args?.elementCount ?? 0, styleMs: one(passes.reduce((s, e) => s + e.dur / 1000, 0)), layoutMs: one(layout) }));
-    }
-    await ctx.close();
+    await tried("trace", async () => {
+      const { ctx, page, box } = await openBox(browser, v, { old });
+      for (const middle of [false, true]) {
+        await words(box, talk(6_000), middle);
+        await page.waitForTimeout(1_000);
+        await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline"] });
+        for (const k of "abcdefghij") { await page.keyboard.press(k); await page.waitForTimeout(400); }
+        const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+        const passes = events.filter((e) => e.name === "UpdateLayoutTree" && e.ph === "X");
+        const whole = passes.filter((e) => (e.args?.elementCount ?? 0) > 500);
+        const kinds = new Map();
+        for (const e of events) if (e.ph === "X" && e.dur && !/^(RunTask|EventDispatch|FunctionCall|ThreadControllerImpl|ProfileChunk)/.test(e.name)) kinds.set(e.name, (kinds.get(e.name) ?? 0) + e.dur / 1000);
+        say(JSON.stringify({ trace: old ? "before" : "after", caret: middle ? "middle" : "end", keys: 10, stylePasses: passes.length, overTheWholePage: whole.length, elements: whole[0]?.args?.elementCount ?? 0, styleMs: one(passes.reduce((a, e) => a + e.dur / 1000, 0)), msByKind: Object.fromEntries([...kinds].sort((a, b) => b[1] - a[1]).slice(0, 9).map(([k, ms]) => [k, one(ms)])) }));
+      }
+      await ctx.close();
+    });
   }
-  await rules(browser, v);
-  await pieces(browser, v);
+  await tried("rules", () => rules(browser, v));
+  await tried("pieces", () => pieces(browser, v));
   await browser.close();
 }
 
@@ -293,9 +311,8 @@ async function rules(browser, v) {
 async function pieces(browser, v) {
   const { ctx, page, box } = await openBox(browser, v, { old: false, rate: 4 });
   for (const chars of [2_000, 18_000, 60_000, 200_000]) {
-    await box.evaluate((el) => el.removeAttribute("maxlength"));
-    await box.fill(talk(chars));
-    await page.waitForTimeout(800);
+    await words(box, talk(chars), false);
+    await page.waitForTimeout(1_500);
     const out = await box.evaluate((el) => {
       const time = (n, work) => { const s = performance.now(); for (let i = 0; i < n; i++) work(i); return Math.round(((performance.now() - s) / n) * 1000) / 1000; };
       const words = el.value;
@@ -321,14 +338,21 @@ async function webkitRuns(v) {
   say("webkit", browser.version());
   for (let round = 1; round <= 2; round++) {
     for (const old of [true, false]) {
-      const { ctx, page, box } = await openBox(browser, v, { old });
-      const out = {};
-      for (const chars of [200, 2_000, 18_000, 60_000]) out[chars] = await keys(page, box, chars);
-      out["6000, in the middle"] = await keys(page, box, 6_000, { middle: true });
-      say(JSON.stringify({ engine: "webkit", slowed: 1, round, box: old ? "before" : "after", ...out }));
-      await ctx.close();
+      await tried("webkit", async () => {
+        const { ctx, page, box } = await openBox(browser, v, { old });
+        const out = {};
+        for (const chars of [200, 2_000, 18_000]) out[chars] = await keys(page, box, chars);
+        // The same key with the page's drawing out of the way: only the box's own surroundings are shown.
+        out["2000, the page behind hidden"] = await tried("webkit bare", async () => {
+          await page.addStyleTag({ content: "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;box-shadow:none!important;background-image:none!important;animation:none!important}" });
+          return keys(page, box, 2_000);
+        });
+        say(JSON.stringify({ engine: "webkit", slowed: 1, round, box: old ? "before" : "after", ...out }));
+        await ctx.close();
+      });
     }
   }
+  await tried("webkit rules", () => rules(browser, v));
   await browser.close();
 }
 
