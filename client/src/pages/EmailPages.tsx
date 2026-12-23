@@ -56,7 +56,8 @@ interface Answer {
 /** One call to the comms routes. Never throws: a failure is an answer with ok false. */
 async function call(path: string, token: string, init?: { method: string; body?: unknown }): Promise<Answer> {
   try {
-    const res = await fetch(`${path}?t=${encodeURIComponent(token)}`, {
+    // `lang` is the language this page is drawn in, so the server's own sentences are in it too (server/lib/comms/pageLanguage.ts).
+    const res = await fetch(`${path}?t=${encodeURIComponent(token)}&lang=${encodeURIComponent(i18n.locale)}`, {
       method: init?.method ?? "GET",
       headers: init?.body === undefined ? undefined : { "Content-Type": "application/json" },
       body: init?.body === undefined ? undefined : JSON.stringify(init.body),
@@ -72,8 +73,9 @@ const errorOf = (a: Answer, fallback: string): string => String(a.body?.error ??
 /** The reason a change was refused, then the one fact that stays true: nothing moved. */
 const unchanged = (reason: string): string => i18n._(msg({ message: `${reason} Nothing changed.`, context: "email pages, a change was refused and nothing moved" }));
 
-const dateWords = (iso: string): string =>
-  new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+// The page's own language, not the browser's: a Spanish page opened in an English browser writes its date in Spanish.
+export const dateWords = (iso: string): string =>
+  new Date(iso).toLocaleDateString(i18n.locale, { day: "numeric", month: "long", year: "numeric" });
 
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
