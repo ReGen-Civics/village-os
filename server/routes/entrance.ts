@@ -139,6 +139,13 @@ const HUMAN_WORDS: Record<string, string> = {
 export interface EntranceHandle {
   passes(req: Request): Promise<boolean>;
   /**
+   * This device opened a link we mailed to `email`. When its own entry was made with that same address, the address is
+   * proved as the code would prove it: the same person, at the same device, reading the same mailbox. Never an entry made
+   * on another device, where somebody may have typed an address that is not theirs, and never a new entry here, which
+   * would sign in whoever the link was handed to.
+   */
+  provedByLink(req: Request, email: string): Promise<void>;
+  /**
    * The address this device proved with a code, as its key (`emailKeyOf`), or null: no entry, an entry not yet
    * verified, or a test entry. Read by the application form, which confirms an application from that same address
    * as it is sent (server/routes/openProposals.ts).
@@ -185,7 +192,14 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     const e = id ? await entryLook(deps.getPool(), id) : null;
     return e && e.verified && !e.isTest && e.emailKey ? e.emailKey : null;
   };
-  const handle: EntranceHandle = { passes: entrancePasses(gateDeps, entered), verifiedAddress };
+  const provedByLink = async (req: Request, email: string): Promise<void> => {
+    const id = ownEntry(req);
+    const e = id ? await entryLook(deps.getPool(), id) : null;
+    if (!id || !e || e.verified || e.isTest || !e.emailKey || e.emailKey !== emailKeyOf(email)) return;
+    await markEntryVerified(deps.getPool(), id, new Date(now()), null);
+    await listIfYes(id);
+  };
+  const handle: EntranceHandle = { passes: entrancePasses(gateDeps, entered), verifiedAddress, provedByLink };
   const secureOf = (req: Request) => req.secure || String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim() === "https";
 
   const siteKey = (): string | null => {

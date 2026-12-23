@@ -227,6 +227,8 @@ type Deps = Pick<
    * 2026). Absent: every application waits for its link, as before.
    */
   verifiedAddress?: (req: Request) => Promise<string | null>;
+  /** The link we mailed was opened on this device: its own entry at that address counts as proved (EntranceHandle.provedByLink). */
+  provedByLink?: (req: Request, email: string) => Promise<void>;
 };
 
 /** The admin's switch for the public link (sheet 19i: on unless switched off). */
@@ -1338,7 +1340,12 @@ export function register(app: Express, deps: Deps): void {
     const at = now();
     // Confirmed, and the circle asked, in one transaction (part B). A used, old or unknown token asks nobody.
     const confirmed = hash ? await confirmAndAsk(decide, hash, new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at) : null;
-    if (confirmed) return res.json({ confirmed: true, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(req, confirmed, at)) });
+    if (confirmed) {
+      // Before the rest, so the page can say truly whether the profile on this device shows it. Only on the press that
+      // confirms: a used link gives no more than the letter did.
+      await deps.provedByLink?.(req, confirmed.proposal.email ?? "").catch((e: unknown) => console.error("[open-proposals] the address was not marked as proved", e));
+      return res.json({ confirmed: true, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(req, confirmed, at)) });
+    }
     // A kept application's later link (server/lib/openProposalKept.ts): its address is confirmed now, and it was already in.
     if (hash) await keptAddressAnswers(hash, at);
     return nothingLeftToConfirm(req, res, hash);
