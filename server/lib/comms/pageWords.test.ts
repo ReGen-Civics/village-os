@@ -109,7 +109,8 @@ function sentencesOf(w: PageWords): Array<[string, string]> {
       } else if (key === "waitlistTitle") out.push([key, f(3)]);
       else if (key === "noticePaused") out.push([key, f(14)]);
       else if (key === "seatBackNote" || key === "noSeatNote" || key === "seeYou" || key === "about") out.push([key, f(title, when)]);
-      else if (key === "cancelledNote" || key === "endedNote") out.push([key, f(when)]);
+      else if (key === "cancelledNote" || key === "endedNote" || key === "whenAlone" || key === "whenSentence") out.push([key, f(when)]);
+      else if (key === "titleWhen") out.push([key, f(title, when)]);
       else if (key === "youWrote") out.push([key, f(answer)]);
       else if (key === "voteYourPicks") out.push([key, f(list)]);
       else if (key === "voteTakeBack" || key === "voteCanMake") out.push([key, f(label)]);
@@ -184,6 +185,8 @@ describe("a Spanish time inside a sentence (read aloud, with the real shape of t
     expect(es.about("Cena comunitaria", when)).toBe("Sobre Cena comunitaria, el sábado, 19 de diciembre a las 8:00 p. m.");
     expect(es.seeYou("Cena comunitaria", when)).toBe("Nos vemos en Cena comunitaria, el sábado, 19 de diciembre a las 8:00 p. m.");
     expect(es.endedNote(when)).toBe("Fue el sábado, 19 de diciembre a las 8:00 p. m.");
+    // The time ends in a full stop of its own ("p. m."): a sentence must not write a second one.
+    for (const sentence of [es.noSeatNote("X", when), es.about("X", when), es.seeYou("X", when), es.endedNote(when), es.titleWhen("X", when), es.whenSentence(when), es.cancelledNote(when)]) expect(sentence).not.toMatch(/\.\./);
     expect(es.cancelledNote(when)).toBe("Estaba previsto para el sábado, 19 de diciembre a las 8:00 p. m. No hay nada que hacer.");
     expect(es.titleWhen("Cena comunitaria", when)).toBe("Cena comunitaria, el sábado, 19 de diciembre a las 8:00 p. m.");
   });

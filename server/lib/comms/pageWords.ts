@@ -251,6 +251,9 @@ const EN: PageWords = {
   },
 };
 
+/** A full stop after a time, unless the time already ends in one ("8:00 p. m." is a time that ends in a stop). */
+const stop = (s: string): string => (s.endsWith(".") ? s : `${s}.`);
+
 /** A name that starts a sentence: "the village" is "The village". */
 const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -284,16 +287,16 @@ const ES: PageWords = {
     erased: "Esta dirección se borró de la aldea, así que no se le envía ningún correo.",
   },
   seatBackTitle: "Lugar devuelto", // needs-native-review
-  titleWhen: (title, when) => `${title}, el ${when}.`, // needs-native-review
+  titleWhen: (title, when) => stop(`${title}, el ${when}`), // needs-native-review
   whenAlone: (when) => upper(when), // needs-native-review
-  whenSentence: (when) => `${upper(when)}.`, // needs-native-review
+  whenSentence: (when) => stop(upper(when)), // needs-native-review
   seatBackNote: (title, when) => `Su lugar en ${title} (el ${when}) pasa a la siguiente persona en espera.`, // needs-native-review
   cancelledTitle: (title) => `${title} se canceló`, // needs-native-review
-  cancelledNote: (when) => `Estaba previsto para el ${when}. No hay nada que hacer.`, // needs-native-review
+  cancelledNote: (when) => `${stop(`Estaba previsto para el ${when}`)} No hay nada que hacer.`, // needs-native-review
   endedTitle: (title) => `${title} ya terminó`, // needs-native-review
-  endedNote: (when) => `Fue el ${when}.`, // needs-native-review
+  endedNote: (when) => stop(`Fue el ${when}`), // needs-native-review
   noSeatTitle: "Sin lugar reservado", // needs-native-review
-  noSeatNote: (title, when) => `Usted no figura entre quienes asisten a ${title}, el ${when}.`, // needs-native-review
+  noSeatNote: (title, when) => stop(`Usted no figura entre quienes asisten a ${title}, el ${when}`), // needs-native-review
   noSeatAdvice: "Si al final quiere asistir, diga que sí en el calendario.", // needs-native-review
   cantTitle: (title) => `¿No puede asistir a ${title}?`, // needs-native-review
   cantNote: "Devuelva su lugar y pasa a la siguiente persona en espera.", // needs-native-review
@@ -313,7 +316,7 @@ const ES: PageWords = {
   placeGivenBack: "Lugar devuelto", // needs-native-review
   placeGoesOn: "Pasa a quien lleva más tiempo esperando.", // needs-native-review
   inTitle: "¡Ya tiene su lugar!", // needs-native-review
-  seeYou: (title, when) => `Nos vemos en ${title}, el ${when}.`, // needs-native-review
+  seeYou: (title, when) => stop(`Nos vemos en ${title}, el ${when}`), // needs-native-review
   filledUp: (title) => `${title} se llenó, así que usted está en la lista de espera. Le escribiremos en cuanto se libere un lugar.`, // needs-native-review
   priced: "Este encuentro tiene un precio por lugar. Cree una cuenta para asistir.", // needs-native-review
   alreadyBegun: "Ya comenzó", // needs-native-review
@@ -321,7 +324,7 @@ const ES: PageWords = {
   saveSeatTitle: (title) => `Guarde un lugar en ${title}`, // needs-native-review
   saveSeat: "Guárdenme un lugar", // needs-native-review
   hostSees: "La persona anfitriona ve su respuesta y su nombre.", // needs-native-review
-  about: (title, when) => `Sobre ${title}, el ${when}.`, // needs-native-review
+  about: (title, when) => stop(`Sobre ${title}, el ${when}`), // needs-native-review
   youWrote: (answer) => `Usted escribió: ${answer}`, // needs-native-review
   yourAnswer: "Su respuesta", // es.po: "Your answer"
   yes: "Sí", // needs-native-review
