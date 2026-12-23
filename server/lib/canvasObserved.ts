@@ -249,7 +249,7 @@ function facts(block: CanvasBlockId, deps: ObservedDeps): FactReader[] {
       return [
         {
           id: "purpose-statement",
-          href: "/admin?tab=setup",
+          href: "/admin?tab=setup&setting=step.needs",
           label: "The governing purpose statement",
           read: async () => {
             const doc = await governingPurpose(deps.pool);

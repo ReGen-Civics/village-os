@@ -31,7 +31,7 @@ export const CEIBA_ACTS = inPlace("ceiba", [
     moves: { sources: [] },
   },
   {
-    id: "ceiba.purpose.save", parity: ["F11"], tab: "setup", power: "admin", holder: "story.tell",
+    id: "ceiba.purpose.save", parity: ["F11"], tab: "setup", setting: "step.needs", power: "admin", holder: "story.tell",
     title: "Write the purpose statement",
     help: "The village's own sentence for what it is for.",
     synonyms: ["purpose", "purpose statement", "what we are for", "mission"],
@@ -96,7 +96,7 @@ export const CEIBA_ACTS = inPlace("ceiba", [
     route: DELETE("/api/canvas/season"),
   },
   {
-    id: "ceiba.import.door", tab: "setup", power: "admin", parity: ["F3"],
+    id: "ceiba.import.door", tab: "setup", setting: "look.name", power: "admin", parity: ["F3"],
     title: "Start from a profile file",
     help: "Bring in a project's profile file at the top of Make this yours. It fills the identity boxes, unsaved.",
     synonyms: ["import", "profile file", "bring in a file"],

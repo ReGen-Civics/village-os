@@ -11,7 +11,8 @@
  *   a control   /admin?tab=<tab>&setting=<id>     (the page focuses it)
  *   a dial      /admin?tab=variables&variable=<key>
  *   a page outside Admin   its own path
- *   an act      the page that holds its control: /admin?tab=<tab>, or its own path
+ *   an act      the page that holds its control: /admin?tab=<tab>, or its own path; with the panel that holds it
+ *               (`setting`) where the page has many: /admin?tab=<tab>&setting=<panel>
  *
  * So the search bar, the village's guide, a launch checklist row and a lane
  * pasting a link into a pull request all land on the same control.
@@ -62,6 +63,8 @@ export interface AdminSearchEntry {
   tab?: string;
   /** The path of a page outside /admin, or of the page that draws a dial Game Mechanics does not. */
   path?: string;
+  /** The panel of its page an act lands on (`setting=` in the address), where the page has more than one. */
+  setting?: string;
   /** The capability its route asks the gate for. Absent: any admin. */
   capability?: Capability;
   /** The module it needs on. Absent: always there. */
@@ -98,7 +101,9 @@ export const TAB_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   "org-chart": ["roles", "circles", "seats", "appoint", "role pay", "holders"],
   "game-roles": ["power groups", "permissions", "powers"],
   handover: ["the handover", "grant power", "give power", "steward"],
-  setup: ["make this yours", "project settings", "setup wizard", "village name", "logo", "colours", "colors", "pictures", "identity"],
+  // The name, the logo, the colours and the pictures are found by the acts that change them, each landing on its own
+  // panel (shared/adminActs/library.ts, and the look.* controls below): this page is the setup journey.
+  setup: ["make this yours", "project settings", "setup wizard"],
   integrations: ["keys", "api key", "stripe", "anthropic", "connect", "services", "secrets"],
   variables: ["game mechanics", "dials", "settings", "rules", "numbers"],
   modules: ["module library", "turn on", "turn off", "features", "parts"],
@@ -242,6 +247,25 @@ export const CONTROL_ENTRIES: readonly AdminSearchEntry[] = [
   },
   // A module's own menu entry: its name and its place, chosen by the village (the lead, 27 Nov 2026). Both land on Admin,
   // Menu, Module entries (client/src/components/admin/ModuleMenuList.tsx), saved under story.tell like the rest of the menu.
+  // Look and names, one entry per panel no act already names (client/src/components/admin/library/place.ts).
+  {
+    id: "look.name", kind: "control", tab: "setup",
+    title: "The village's name and contact",
+    help: "The village's name, tagline and place, its website and contact email, and the footer's sentence.",
+    synonyms: ["village name", "name", "tagline", "location", "contact email", "website", "footer", "identity"],
+  },
+  {
+    id: "look.guides", kind: "control", tab: "setup",
+    title: "How-to guides",
+    help: "The two PDFs members can download beside Fixes & features and Edit words.",
+    synonyms: ["how to guide", "guide pdf", "download guide", "help pdf", "pdf"],
+  },
+  {
+    id: "look.pack", kind: "control", tab: "setup",
+    title: "Identity pack",
+    help: "What the village looks and feels like, in words and reference pictures, for anyone who draws for it.",
+    synonyms: ["identity pack", "brand guide", "art direction", "reference pictures"],
+  },
   {
     id: "menu.module-name", kind: "control", tab: "setup", capability: "story.tell",
     title: "Rename a module's menu entry",
@@ -287,11 +311,11 @@ export const OUTSIDE_ENTRIES: readonly AdminSearchEntry[] = [
 // ── Addresses ──────────────────────────────────────────────────────────────
 
 /** The one address an entry lands on. */
-export function adminSearchHref(e: Pick<AdminSearchEntry, "id" | "kind" | "tab" | "path">): string {
+export function adminSearchHref(e: Pick<AdminSearchEntry, "id" | "kind" | "tab" | "path" | "setting">): string {
   // A place of the garden, or one of its views, lands on its own address (`/admin?place=<place>&view=<view>`).
   if (e.kind === "outside" || e.kind === "place" || e.kind === "person") return e.path ?? "/admin";
-  // An act lands on the page that holds its control: its own path, or its tab with nothing focused.
-  if (e.kind === "act") return e.tab ? `/admin?tab=${encodeURIComponent(e.tab)}` : e.path ?? "/admin";
+  // An act lands on the page that holds its control: its own path, or its tab, on the panel it names if it names one.
+  if (e.kind === "act") return e.tab ? `/admin?tab=${encodeURIComponent(e.tab)}${e.setting ? `&setting=${encodeURIComponent(e.setting)}` : ""}` : e.path ?? "/admin";
   const tab = e.tab ?? "home";
   // A dial lands where it is drawn: its own path when the registry names one (a module's card, or the proposal page
   // for a core module's dial: `dialHome`, shared/adminActs/derived.ts), Game Mechanics otherwise.

@@ -1,0 +1,159 @@
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "the Library, a page: how the village looks and what it calls things"
+msgid "Look and names"
+msgstr "Aspecto y nombres"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: the page heading"
+msgid "Look and names"
+msgstr "Aspecto y nombres"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: the page lede"
+msgid "How the village looks, and what it calls things. Open one, change it, and save it there. A change shows to everyone as soon as it is saved."
+msgstr "Cómo se ve la aldea y cómo llama a las cosas. Abra una parte, cámbiela y guárdela ahí mismo. Todos ven el cambio en cuanto se guarda."
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: the page lede, brief"
+msgid "Open one to change it."
+msgstr "Abra una para cambiarla."
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: back to the list of parts"
+msgid "All of look and names"
+msgstr "Todo aspecto y nombres"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a group of parts"
+msgid "What things are called"
+msgstr "Cómo se llaman las cosas"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a group of parts"
+msgid "How it looks and sounds"
+msgstr "Cómo se ve y cómo suena"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part is on its way"
+msgid "Opening."
+msgstr "Abriendo."
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part did not load"
+msgid "{name} didn't load. Nothing was changed."
+msgstr "{name}: no se cargó. No cambió nada."
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "Name and contact"
+msgstr "Nombre y contacto"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "The village's name, tagline, website, contact email and currency"
+msgstr "El nombre de la aldea, su lema, su sitio web, el correo de contacto y la moneda"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "Words for things"
+msgstr "Palabras para las cosas"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "What you call a member, a circle, a role and the rest"
+msgstr "Cómo llama a un miembro, un círculo, un rol y lo demás"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "Menu"
+msgstr "Menú"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "Menu names, folders, what shows, and the phone's four tabs"
+msgstr "Los nombres del menú, las carpetas, lo que se muestra y las cuatro pestañas del teléfono"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "Notices"
+msgstr "Avisos"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "The title and words of each notice a member gets"
+msgstr "El título y las palabras de cada aviso que recibe un miembro"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "Pictures and logo"
+msgstr "Imágenes y logotipo"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "The logo, the tab icon and the large picture on each page"
+msgstr "El logotipo, el ícono de la pestaña y la imagen grande de cada página"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "Colours and style"
+msgstr "Colores y estilo"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "The village's colour, its character and its shapes"
+msgstr "El color de la aldea, su carácter y sus formas"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "Fonts"
+msgstr "Letras"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "The lettering of headings and text, or a font of your own"
+msgstr "La letra de los títulos y del texto, o una propia"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "Sounds"
+msgstr "Sonidos"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "A short sound for each moment, and how loud"
+msgstr "Un sonido corto para cada momento, y a qué volumen"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "Characters"
+msgstr "Personajes"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "The characters a member picks from, their words and faces"
+msgstr "Los personajes entre los que elige un miembro, sus palabras y sus rostros"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "Identity pack"
+msgstr "Paquete de identidad"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "How the village should be drawn, for whoever makes its art"
+msgstr "Cómo se debe dibujar la aldea, para quien haga su arte"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: a part"
+msgid "How-to guides"
+msgstr "Guías de uso"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library, look and names: what a part changes"
+msgid "The two PDFs members can download"
+msgstr "Los dos PDF que los miembros pueden descargar"
+
+# needs-native-review: the garden stands on its own, 22 Dec 2026
+msgctxt "library shelf, pictures"
+msgid "Every picture the village shows, its colours, fonts and sounds, and the characters members pick from."
+msgstr "Cada imagen que muestra la aldea, sus colores, letras y sonidos, y los personajes entre los que eligen los miembros."

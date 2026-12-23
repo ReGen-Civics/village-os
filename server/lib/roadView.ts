@@ -54,6 +54,7 @@ import {
   WIZARD_STEP_ROWS,
   WIZARD_STEP_STONES,
   ROAD_WIZARD_STEPS,
+  wizardStepSetting,
   needKey,
   stoneOfLaunchRow,
   stoneOfNeed,
@@ -239,7 +240,8 @@ function wizardItems(wizard?: readonly SetupRow[] | null): RoadItem[] {
       state: wizardState(row),
       blocks: false,
       detail: blankLine(row),
-      fixAt: "/admin?tab=setup",
+      // The step by its own key: the road opens the stone that holds it (roadDoor.ts), never the stone last worked on.
+      fixAt: `/admin?tab=setup&setting=${wizardStepSetting(step)}`,
       weight: "optional" as const,
       fields: Object.keys(WIZARD_FIELD_STEPS).filter((f) => WIZARD_FIELD_STEPS[f] === step),
     };

@@ -60,3 +60,10 @@
 .library-doors { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .library-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0; }
 .library-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+/* Look and names, one part open. The panel keeps the space above it for the setup journey, so the first drops it here; and
+   the line that says a part is on its way, or did not load, goes the moment the panel draws. */
+.library-look-panel > :first-child { margin-top: 0; }
+.library-look-panel:not(:empty) + .library-look-wait { display: none; }
+/* The parts beside the open one: one sideways line on a phone, a column from 64rem. */
+@media (min-width: 64rem) { .library-parts { flex-direction: column; } }

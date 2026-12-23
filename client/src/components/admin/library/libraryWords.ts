@@ -11,6 +11,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 import { useGuideSpeaking } from "@/components/admin/garden";
+import type { LookPart } from "./place";
 
 export function useLibraryWords() {
   const { t } = useLingui();
@@ -113,6 +114,33 @@ export function useLibraryWords() {
       reload: t({ message: "Reload the words", context: "library word card, reload after a refused save" }),
       failed: t({ message: "The save didn't go through, so nothing changed.", context: "library word card, a save failed with no words from the server" }),
     },
+    look: {
+      heading: t({ message: "Look and names", context: "library, look and names: the page heading" }),
+      lede: say(
+        t({ message: "How the village looks, and what it calls things. Open one, change it, and save it there. A change shows to everyone as soon as it is saved.", context: "library, look and names: the page lede" }),
+        t({ message: "Open one to change it.", context: "library, look and names: the page lede, brief" }),
+      ),
+      all: t({ message: "All of look and names", context: "library, look and names: back to the list of parts" }),
+      groups: {
+        names: t({ message: "What things are called", context: "library, look and names: a group of parts" }),
+        look: t({ message: "How it looks and sounds", context: "library, look and names: a group of parts" }),
+      },
+      opening: t({ message: "Opening.", context: "library, look and names: a part is on its way" }),
+      failed: (name: string) => t({ message: `${name} didn't load. Nothing was changed.`, context: "library, look and names: a part did not load" }),
+      parts: {
+        name: { name: t({ message: "Name and contact", context: "library, look and names: a part" }), line: t({ message: "The village's name, tagline, website, contact email and currency", context: "library, look and names: what a part changes" }) },
+        words: { name: t({ message: "Words for things", context: "library, look and names: a part" }), line: t({ message: "What you call a member, a circle, a role and the rest", context: "library, look and names: what a part changes" }) },
+        menu: { name: t({ message: "Menu", context: "library, look and names: a part" }), line: t({ message: "Menu names, folders, what shows, and the phone's four tabs", context: "library, look and names: what a part changes" }) },
+        notices: { name: t({ message: "Notices", context: "library, look and names: a part" }), line: t({ message: "The title and words of each notice a member gets", context: "library, look and names: what a part changes" }) },
+        pictures: { name: t({ message: "Pictures and logo", context: "library, look and names: a part" }), line: t({ message: "The logo, the tab icon and the large picture on each page", context: "library, look and names: what a part changes" }) },
+        colours: { name: t({ message: "Colours and style", context: "library, look and names: a part" }), line: t({ message: "The village's colour, its character and its shapes", context: "library, look and names: what a part changes" }) },
+        fonts: { name: t({ message: "Fonts", context: "library, look and names: a part" }), line: t({ message: "The lettering of headings and text, or a font of your own", context: "library, look and names: what a part changes" }) },
+        sounds: { name: t({ message: "Sounds", context: "library, look and names: a part" }), line: t({ message: "A short sound for each moment, and how loud", context: "library, look and names: what a part changes" }) },
+        characters: { name: t({ message: "Characters", context: "library, look and names: a part" }), line: t({ message: "The characters a member picks from, their words and faces", context: "library, look and names: what a part changes" }) },
+        pack: { name: t({ message: "Identity pack", context: "library, look and names: a part" }), line: t({ message: "How the village should be drawn, for whoever makes its art", context: "library, look and names: what a part changes" }) },
+        guides: { name: t({ message: "How-to guides", context: "library, look and names: a part" }), line: t({ message: "The two PDFs members can download", context: "library, look and names: what a part changes" }) },
+      } satisfies Record<LookPart, { name: string; line: string }>,
+    },
     shelves: {
       words: {
         name: t({ message: "Words", context: "library shelf name" }),
@@ -148,7 +176,7 @@ export function useLibraryWords() {
       pictures: {
         name: t({ message: "Pictures and look", context: "library shelf name" }),
         line: say(
-          t({ message: "Every picture the village shows, its colours, type and sounds. They are kept in Make this yours today.", context: "library shelf, pictures" }),
+          t({ message: "Every picture the village shows, its colours, fonts and sounds, and the characters members pick from.", context: "library shelf, pictures" }),
           t({ message: "Pictures.", context: "library shelf, pictures, brief" }),
         ),
       },
@@ -169,7 +197,6 @@ export function useLibraryWords() {
     },
     rooms: {
       pages: t({ message: "Pages", context: "library room" }),
-      setup: t({ message: "Make this yours", context: "library room" }),
       "paths-stages": t({ message: "Paths and stages", context: "library room" }),
       team: t({ message: "Team page", context: "library room" }),
       faqs: t({ message: "FAQs", context: "library room" }),

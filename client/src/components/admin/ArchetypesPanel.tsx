@@ -449,7 +449,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
 
   return (
     <div className="bg-white border border-gray-100 rounded-xl p-5 mt-4">
-      <h3 className="font-semibold text-gray-900 mb-1"><Trans context="ArchetypesPanel, h3">Character classes</Trans></h3>
+      <h3 className="font-semibold text-gray-900 mb-1"><Trans context="library, look and names: a part">Characters</Trans></h3>
       <p className="text-xs text-gray-500 mb-2">
         <Trans context="ArchetypesPanel, p">A member picks one of these when they make their character, and these are the words they
         read while choosing. The platform ships five. Rewrite any of them in your village's own

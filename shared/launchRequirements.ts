@@ -335,7 +335,7 @@ const PLATFORM_REQUIREMENTS: LaunchRequirement[] = [
     why: "The project name, tagline and location flow into every page, email and the network handshake. Until they are set, your village introduces itself as a template.",
     severity: "blocking",
     checkKey: "brand-basics",
-    fixAt: "/admin?tab=setup",
+    fixAt: "/admin?tab=setup&setting=look.name",
     fixLabel: "Open Project Settings",
   },
   {
@@ -376,7 +376,7 @@ const PLATFORM_REQUIREMENTS: LaunchRequirement[] = [
     why: "Every later change is judged against this sentence, so the village writes it before it starts. It says who this village serves, what they are up against, the move it is making, by what means, and what becomes true if it works.",
     severity: "blocking",
     checkKey: "gps-written",
-    fixAt: "/admin?tab=setup",
+    fixAt: "/admin?tab=setup&setting=step.needs",
     fixLabel: "Open Project Settings",
   },
   {
