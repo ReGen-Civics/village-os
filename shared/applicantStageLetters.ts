@@ -20,6 +20,7 @@
  * PURE: words only. The server decides which stage, which link and which roles (server/lib/applicantStageLetters.ts).
  * No village or person is named here; the village's name, the circle's name and the roles' names come in from the caller.
  */
+import { stageSubject, theCircle } from "./applicantStageSubjects";
 import { wordsIn, type ApplicantLanguage } from "./applicantWords";
 
 /** The stages that have a letter of their own here, and the refined-proposal letter. */
@@ -68,7 +69,6 @@ export interface StageLetterInput {
 }
 
 interface StageWords {
-  subject: Record<StageLetterKind, (role: string | null, circle: string) => string>;
   onYourPage(link: string): string;
   onYourProfile(link: string): string;
   references: {
@@ -91,21 +91,12 @@ interface StageWords {
   nextStep: string;
   whoActs: string;
   links(links: readonly string[]): string;
-  circle: string;
   team: string;
 }
 
-/** The anchor circle as a sentence says it: "the Anchor Circle" / "el Anchor Circle", one form everywhere (QA round 5). */
-const theCircle = (anchor: string | null | undefined, plain: string): string => (!anchor ? plain : /^(the|el|la)\s/i.test(anchor) ? anchor : `${plain.split(" ")[0]} ${anchor}`);
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 const EN: StageWords = {
-  subject: {
-    references: () => "Next up: your references and your proposal",
-    final_interview: (role) => (role ? `Next up: your final conversation with ${role}` : "Next up: your final conversation"),
-    agreement: (_role, circle) => `Your proposal is with ${circle}`,
-    refined: () => "Got it: your updated proposal",
-  },
   onYourPage: (link) => `Everything for this step is on your page, one button each: ${link}`,
   onYourProfile: (link) => `It's on your profile too: ${link}`,
   references: {
@@ -144,17 +135,10 @@ const EN: StageWords = {
   nextStep: "Next step:",
   whoActs: "Who acts next:",
   links: (links) => (links.length === 1 ? links[0] : `\n${links.map((l, n) => `  ${n + 1}. ${l}`).join("\n")}`),
-  circle: "the circle",
   team: "The team",
 };
 
 const ES: StageWords = {
-  subject: {
-    references: () => "Lo que sigue: sus referencias y su propuesta",
-    final_interview: (role) => (role ? `Lo que sigue: su conversación final con ${role}` : "Lo que sigue: su conversación final"),
-    agreement: (_role, circle) => `Su propuesta está con ${circle}`,
-    refined: () => "Recibido: su propuesta actualizada",
-  },
   onYourPage: (link) => `Todo lo de este paso está en su página, con un botón para cada cosa: ${link}`,
   onYourProfile: (link) => `También está en su perfil: ${link}`,
   references: {
@@ -194,7 +178,6 @@ const ES: StageWords = {
   nextStep: "Siguiente paso:",
   whoActs: "Quién actúa ahora:",
   links: (links) => (links.length === 1 ? links[0] : `\n${links.map((l, n) => `  ${n + 1}. ${l}`).join("\n")}`),
-  circle: "el círculo",
   team: "El equipo",
 };
 
@@ -236,7 +219,7 @@ export function stageLetter(i: StageLetterInput): { subject: string; text: strin
   const base = wordsIn(lang);
   const s = TABLES[lang];
   const roles = base.list(i.roleNames) || base.aRole;
-  const circle = theCircle(i.anchorCircle, s.circle);
+  const circle = theCircle(i.anchorCircle, lang);
   const booking = i.booking && i.booking.links.length ? i.booking : null;
   const page = [...(i.statusLink ? [s.onYourPage(i.statusLink)] : []), ...(i.profileLink ? [s.onYourProfile(i.profileLink)] : [])];
   let lines: string[];
@@ -293,11 +276,10 @@ export function stageLetter(i: StageLetterInput): { subject: string; text: strin
       lines = [s.refined.thanks, ...(i.refineOpen ? [s.refined.again(circle)] : [])];
       break;
   }
-  const subjectRole = i.kind === "final_interview" ? (i.booking?.role ?? i.finalCallRole) : null;
   // The stage letters already point to the page in their own lines; the refined letter and Agreement close with it.
   const tail = i.kind === "references" ? [] : ["", i.statusLink ? base.statusLinkLine(i.statusLink) : base.keepStatusLink];
   return {
-    subject: s.subject[i.kind](subjectRole, circle),
+    subject: stageSubject(i.kind, { finalRole: i.booking?.role ?? i.finalCallRole, anchorCircle: i.anchorCircle, lang }),
     text: [base.hello(i.firstName), "", ...lines, ...tail, ""].join("\n"),
   };
 }

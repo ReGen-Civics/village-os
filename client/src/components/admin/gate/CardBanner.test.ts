@@ -5,7 +5,7 @@
  * can be in, with who the line names.
  */
 import { describe, expect, it } from "vitest";
-import { bannerOf, callOn, type BannerFacts } from "./CardBanner";
+import { bannerOf, callOn, opensOn, type BannerFacts } from "./CardBanner";
 
 const NOW = Date.parse("2026-12-23T18:00:00Z");
 const ago = (days: number) => new Date(NOW - days * 86_400_000 - 60_000).toISOString();
@@ -41,9 +41,17 @@ describe("who acts next, on a card", () => {
 
   it("a call still to come says when and with whom, and is never late", () => {
     const callAt = "2026-12-29T16:00:00Z";
-    const ahead = { who: "Hiring Role", waits: "call", turn: "ahead", talk: "Hiring Role", callAt, latest: { kind: "booked", at: ago(12) } } as const;
-    expect(bannerOf(facts(ahead), NOW)).toMatchObject({ tone: "call", late: null, next: `Talks with Hiring Role on ${callOn(callAt)}` });
+    const ahead = { who: "Hiring Role", waits: "day", turn: "ahead", talk: "Hiring Role", callAt, latest: { kind: "booked", at: ago(12) } } as const;
+    expect(bannerOf(facts(ahead), NOW)).toMatchObject({ tone: "day", late: null, next: `Talks with Hiring Role on ${callOn(callAt)}` });
     expect(next({ ...ahead, withYou: true })).toBe(`Talks with you on ${callOn(callAt)}`);
+  });
+
+  it("before the role's review opens, the day it opens, and nobody is told to act", () => {
+    // The first moment of 27 December, wherever it is read: the day never slips to the 26th.
+    const opensAt = "2026-12-27T00:00:00.000Z";
+    expect(opensOn(opensAt, "en")).toBe("December 27");
+    expect(opensOn(opensAt, "es")).toBe("27 de diciembre");
+    expect(bannerOf(facts({ who: "Hiring Role", waits: "day", turn: "opens", talk: "Hiring Role", opensAt, latest: { kind: "invited", at: ago(12) } }), NOW)).toMatchObject({ tone: "day", late: null, next: `Review opens ${opensOn(opensAt)}` });
   });
 
   it("a held call waits on the write-up from the time of the call, however long ago it was booked", () => {

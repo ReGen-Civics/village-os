@@ -297,14 +297,14 @@ textarea.gate-input { min-height: 5rem; }
 .gate-portrait-seed { display: flex; align-items: center; justify-content: center; }
 
 /* THE COUNT LINE AND THE CARD'S STATUS LINE (the lead, 11 Dec 2026; CardBanner.tsx). The banner's colour says who acts:
-   the reader's move and the team's in the warm "your move" gold, the applicant's and a booked call's neutral, the circle's in the garden's
+   the reader's move and the team's in the warm "your move" gold, the applicant's and a day still to come neutral, the circle's in the garden's
    living green, amber once the card has waited on the village more than a week. Only the edge and a faint wash carry
    the colour; the words stay in the garden's ink, so the contrast never rests on the tone, and the words say who acts. */
 .gate-count-line { margin: 0.25rem 0 0; font-size: 0.9375rem; font-weight: 500; color: var(--garden-ink, var(--color-foreground)); }
 .gate-banner { --gate-tone: var(--garden-line, var(--color-border)); display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0; padding: 0.25rem 0.5rem; border-radius: 0.5rem; border-left: 3px solid var(--gate-tone); background-color: color-mix(in srgb, var(--gate-tone) 12%, transparent); font-size: 0.8125rem; line-height: 1.4; color: var(--garden-ink, var(--color-foreground)); overflow-wrap: anywhere; }
 .gate-banner[data-gate-banner="yours"] { --gate-tone: var(--garden-gold, var(--color-notice)); font-weight: 600; }
 .gate-banner[data-gate-banner="team"] { --gate-tone: var(--garden-gold, var(--color-notice)); }
-.gate-banner[data-gate-banner="applicant"], .gate-banner[data-gate-banner="call"] { --gate-tone: var(--garden-line, var(--color-border)); }
+.gate-banner[data-gate-banner="applicant"], .gate-banner[data-gate-banner="day"] { --gate-tone: var(--garden-line, var(--color-border)); }
 .gate-banner[data-gate-banner="circle"] { --gate-tone: var(--garden-living, var(--color-open, var(--color-border))); }
 .gate-banner[data-gate-banner="late"] { --gate-tone: var(--color-amber, var(--garden-warn)); }
 .gate-banner-late { font-weight: 600; }

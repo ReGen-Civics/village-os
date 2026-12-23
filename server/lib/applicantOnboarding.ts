@@ -83,7 +83,7 @@ import { asksFor } from "../repos/roleProposals";
 import { inTransaction } from "../repos/liveSessions";
 import { readApplication as readSeatApplication } from "../repos/seatApplications";
 import { applicationHref } from "../../shared/seatApplications";
-import { finalCallHolders, isApplicant, openAfterShortlist, stepBookingOf, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
+import { finalCallHolders, isApplicant, openAfterShortlist, reviewOpensAt, stepBookingOf, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
 import { applicantOffer } from "./counterOffer";
 import { BOOKED_WORDS, readBookedAt } from "../../shared/callBooked";
 import { civilDateKey } from "../../shared/lunar";
@@ -761,6 +761,8 @@ export function placingWords(carrying: readonly string[], welcome: string | null
 export interface BoardStage extends Omit<Track, "stages"> {
   /** The time said for the call of the conversation in play (ISO), or null. */
   callAt: string | null;
+  /** When its role's review window opens (ISO), while that is still to come; null otherwise. */
+  opensAt: string | null;
   /** Moved to Agreement offline and not moved back (the board offers the way back; shared/gateBoard.ts), and from where. */
   jumped: boolean;
   jumpedFrom: TrackStage | null;
@@ -783,10 +785,11 @@ export async function stagesOf(deps: Pick<ReviewDeps, "getPool" | "now">, refs: 
   const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
   const roles = { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing: await placingRolesWords(pool, welcomeName) };
   for (const { ref, steps, interviews } of read) {
-    const { stages: _stages, ...t } = trackOf(await factsFrom(pool, ref, steps, interviews, follow.get(ref) ?? [], { now: deps.now(), names }), roles);
+    const facts = await factsFrom(pool, ref, steps, interviews, follow.get(ref) ?? [], { now: deps.now(), names });
+    const { stages: _stages, ...t } = trackOf(facts, roles);
     const jumped = jumpedToOf(steps) !== null && !steps.some((x) => x.kind === "decided");
     const call = t.turn ? interviews.find((i) => i.state === "open")?.bookedAt : null;
-    out.set(ref, { ...t, callAt: call ? call.toISOString() : null, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
+    out.set(ref, { ...t, callAt: call ? call.toISOString() : null, opensAt: facts.opensAt ? new Date(facts.opensAt).toISOString() : null, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
   }
   return out;
 }
@@ -822,11 +825,12 @@ async function factsFrom(
     jumpedTo: jumpedToOf(steps),
   };
   if (!team || facts.decided) return facts;
+  facts.opensAt = (await reviewOpensAt(pool, ref, team.now))?.getTime() ?? null;
   // Nothing is booked before a person's yes (`mayBookOf`), so until then an open conversation is nobody's turn.
   const open = interviews.findIndex((i) => i.state === "open");
   if (open >= 0 && mayBookOf(steps)) {
     const step = await stepBookingOf(pool, ref, interviews[open].roleId);
-    const turn = talkTurnOf({ callAt: interviews[open].bookedAt?.getTime() ?? null, bookable: step.links.length > 0, held: step.held !== false }, team.now.getTime());
+    const turn = talkTurnOf({ callAt: interviews[open].bookedAt?.getTime() ?? null, opensAt: facts.opensAt, bookable: step.links.length > 0, held: step.held !== false }, team.now.getTime());
     facts.interviews = facts.interviews.map((i, n) => (n === open ? { ...i, turn } : i));
   }
   if (!facts.jumpedTo && trackStates(facts).now === "agreement") {

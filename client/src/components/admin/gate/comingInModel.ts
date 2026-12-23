@@ -22,7 +22,7 @@ import { OPEN_STATUSES } from "@shared/seatApplications";
 export interface DeskApplication {
   id: string;
   /** `primary`, `waits` and `turn` (the lead, 11 Dec 2026): the track's next act, who it waits on and whose turn the open conversation is, for the card's status line. */
-  stage?: { key: TrackStage; label?: string; who: string; next: string; primary?: PrimaryAction; waits?: WaitsOn; turn?: TalkTurn | null; talk?: string | null; callAt?: string | null; jumped?: boolean; jumpedFrom?: TrackStage | null } | null;
+  stage?: { key: TrackStage; label?: string; who: string; next: string; primary?: PrimaryAction; waits?: WaitsOn; turn?: TalkTurn | null; talk?: string | null; callAt?: string | null; opensAt?: string | null; jumped?: boolean; jumpedFrom?: TrackStage | null } | null;
   name: string | null;
   roles?: Array<{ roleId: string; name: string | null; futureVenture?: boolean }> | null;
   kind?: "conversation" | null;
@@ -112,6 +112,8 @@ export interface Chip {
   turn: TalkTurn | null;
   talk: string | null;
   callAt: string | null;
+  /** When its role's review opens (ISO), while that is still to come. */
+  opensAt: string | null;
   /** Moved to Agreement because the steps before were done offline (the lead, 11 Dec 2026): it may be moved back. */
   jumped: boolean;
   /** Where it stood before that move: the one column a drag back may land on. */
@@ -290,6 +292,7 @@ export function comingInOf(
       turn: (TALK_TURNS as readonly string[]).includes(p.stage?.turn ?? "") ? (p.stage!.turn as TalkTurn) : null,
       talk: p.stage?.talk?.trim() || null,
       callAt: p.stage?.callAt ?? null,
+      opensAt: p.stage?.opensAt ?? null,
       jumped: p.stage?.jumped === true,
       jumpedFrom: p.stage?.jumped === true && TRACK.includes(p.stage?.jumpedFrom as TrackStage) ? (p.stage!.jumpedFrom as TrackStage) : null,
       yours: yours.has(p.id),

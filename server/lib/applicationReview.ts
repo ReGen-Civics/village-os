@@ -218,6 +218,12 @@ export async function beginReview(
   return { ref: p.ref, roleIds: p.roleIds, interviews: setup.interviewers, reviewFirst, statusToken, holdConsent, at: p.at };
 }
 
+/** When the review window of an application's role opens, while that is still to come; null once it has, or when no role sets a date (ruling 17). */
+export async function reviewOpensAt(db: Db, ref: string, now: Date = new Date()): Promise<Date | null> {
+  const opens = repo.reviewWindowOpensAt(await repo.applicationDeadline(db, ref).catch(() => null));
+  return opens && opens.getTime() > now.getTime() ? opens : null;
+}
+
 /** After commit: the first interviewer's holders hear it waits on them. A retry writes nothing twice (stable keys). Reviewed first, nobody hears until the invitation. */
 export async function announceReview(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, start: ReviewStart, applicantFirstName: string | null): Promise<void> {
   const first = start.interviews[0];
@@ -253,7 +259,7 @@ export async function stepBookingOf(db: Db, ref: string, roleId: string, lang: s
   const unopened: StepBooking = { ...roleBookingFor(label, [], null), held };
   // RULING 17 (the lead, 27 Nov 2026): with a role's application deadline, nothing is booked before its review window
   // opens (QA pass 2: an Ops link stood open beside "we review 1 to 2 weeks after"). The step is named, with no link.
-  if (!repo.reviewWindowOpen(await repo.applicationDeadline(db, ref).catch(() => null), new Date())) return unopened;
+  if (await reviewOpensAt(db, ref)) return unopened;
   // A BOOKING LINK ONLY AFTER A SHORTLIST (the lead, 30 Nov 2026; `mayBookOf`): before a person's yes the step is named,
   // with no link, in every letter, reminder and page that asks here. A member's own application has no shortlist.
   if (kindOfRef(ref) === "open" && !mayBookOf(await repo.stepsOf(db, ref))) return unopened;
@@ -293,8 +299,8 @@ export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notif
   }
   const told = holders.length ? holders : (await (deps as ReviewDeps).liveHoldersOf?.(ADOPTING_POWER).catch(() => [] as string[])) ?? [];
   // THE BELL SAYS WHAT THE APPLICANT WAS TOLD: with no link on their letter and page, this role writes with times. Asked
-  // of the same links they were given, once a person's yes lets them make a time at all (`mayBookOf`).
-  const writes = kindOfRef(ref) === "open" && mayBookOf(await repo.stepsOf(pool, ref)) && !(await stepBookingOf(pool, ref, roleId)).links.length;
+  // of the same links they were given, once a person's yes and the role's open review let them make a time at all.
+  const writes = kindOfRef(ref) === "open" && mayBookOf(await repo.stepsOf(pool, ref)) && !(await reviewOpensAt(pool, ref)) && !(await stepBookingOf(pool, ref, roleId)).links.length;
   if (opts.timesOnly && !writes) return;
   const key = `app:${ref}:iv:${position}${opts.timesOnly ? ":times" : ""}`;
   for (const userId of told) {

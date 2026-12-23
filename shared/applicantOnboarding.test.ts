@@ -280,6 +280,10 @@ describe("whose turn it is", () => {
     expect(talkTurnOf({ callAt: null, bookable: false, held: true }, now)).toBe("writes");
     expect(talkTurnOf({ callAt: 2_000, bookable: false, held: true }, now)).toBe("ahead");
     expect(talkTurnOf({ callAt: 1_000, bookable: true, held: true }, now)).toBe("held");
+    // Nothing is booked before the role's review opens, with a link or without one; a time already said stands.
+    for (const bookable of [true, false]) expect(talkTurnOf({ callAt: null, opensAt: 2_000, bookable, held: true }, now)).toBe("opens");
+    expect(talkTurnOf({ callAt: null, opensAt: 1_000, bookable: false, held: true }, now)).toBe("writes");
+    expect(talkTurnOf({ callAt: 2_000, opensAt: 2_000, bookable: true, held: true }, now)).toBe("ahead");
     // A link to a role nobody holds books a call with nobody.
     expect(talkTurnOf({ callAt: 2_000, bookable: true, held: false }, now)).toBe("unheld");
   });
@@ -300,8 +304,14 @@ describe("whose turn it is", () => {
     expect(own).not.toContain("Give your times to");
   });
 
+  it("before the role's review opens nobody is asked for a time, and no missing link is blamed", () => {
+    expect(first("opens")).toMatchObject({ who: "Hiring Role", waits: "day" });
+    expect(first("opens").next).toContain("Nothing is booked before this role's review opens.");
+    expect(first("opens").next).not.toMatch(/booking link|waiting for times/);
+  });
+
   it("a booked call waits on nobody until its time, and is the interviewer's once it has passed", () => {
-    expect(first("ahead")).toMatchObject({ who: "Hiring Role", waits: "call" });
+    expect(first("ahead")).toMatchObject({ who: "Hiring Role", waits: "day" });
     expect(first("held")).toMatchObject({ who: "Hiring Role", waits: "team" });
     expect(first("held").next).toContain("has passed");
   });

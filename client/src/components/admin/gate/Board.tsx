@@ -819,7 +819,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
   const who = whoOnCard(chip.who) || chip.whoShort;
   const nextName = next ? stageWords[next] : "";
   // What is due from this reader, at the very top (14 Dec 2026), then the status line.
-  const banner = <><MyStepLine mine={mine} base={door.href} /><CardBanner facts={{ firstName: first, who: chip.who, mine: mine?.waiting[0] ?? null, primary: chip.primary, waits: chip.waits, stage: chip.stage, turn: chip.turn, talk: chip.talk, callAt: chip.callAt, withYou: !!mine?.acts.includes("score"), latest, arrived: chip.arrived }} nowMs={nowMs} /></>;
+  const banner = <><MyStepLine mine={mine} base={door.href} /><CardBanner facts={{ firstName: first, who: chip.who, mine: mine?.waiting[0] ?? null, primary: chip.primary, waits: chip.waits, stage: chip.stage, turn: chip.turn, talk: chip.talk, callAt: chip.callAt, opensAt: chip.opensAt, withYou: !!mine?.acts.includes("score"), latest, arrived: chip.arrived }} nowMs={nowMs} /></>;
   const actions = (
     <>
         <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} roles={voteRolesOf(chip, inRole)} note={note} />

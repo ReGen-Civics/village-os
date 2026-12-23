@@ -74,8 +74,11 @@ const NEXT_ACT: Record<PrimaryAction, MessageDescriptor | null> = {
   none: null,
 };
 
-/** What the open conversation needs, by whose turn it is, after the name of whoever does it. `ahead` has a day in place of an act. */
-const TALK_ACT: Record<Exclude<TalkTurn, "ahead">, MessageDescriptor> = {
+/** The turns nobody acts on until a day that is set, which the line says in place of an act. */
+type SetDay = "ahead" | "opens";
+const isSetDay = (turn: TalkTurn): turn is SetDay => turn === "ahead" || turn === "opens";
+/** What the open conversation needs, by whose turn it is, after the name of whoever does it. */
+const TALK_ACT: Record<Exclude<TalkTurn, SetDay>, MessageDescriptor> = {
   unheld: msg({ message: "seat somebody to talk with them", context: "admin gate card status line, the next act after who does it: nobody holds the conversation's role" }),
   books: msg({ message: "book a time to talk", context: "admin gate card status line, the next act after who does it: the applicant's part" }),
   writes: msg({ message: "send them times to talk", context: "admin gate card status line, the next act after who does it: nobody can book, so the interviewer writes with times" }),
@@ -125,6 +128,12 @@ export function callOn(iso: string | null | undefined, locale?: string): string 
   return new Intl.DateTimeFormat(locale ?? i18n.locale ?? undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(at);
 }
 
+/** "27 December": the day a role's review opens, a civil day the server sends as its first moment. */
+export function opensOn(iso: string | null | undefined, locale?: string): string {
+  const at = Date.parse(iso ?? "");
+  return Number.isNaN(at) ? "" : new Intl.DateTimeFormat(locale ?? i18n.locale ?? undefined, { day: "numeric", month: "long", timeZone: "UTC" }).format(at);
+}
+
 export interface BannerFacts {
   firstName: string;
   /** Whose move it is, in the walkthrough's words. */
@@ -138,6 +147,8 @@ export interface BannerFacts {
   turn?: TalkTurn | null;
   talk?: string | null;
   callAt?: string | null;
+  /** When its role's review opens, while that is still to come. */
+  opensAt?: string | null;
   /** The reader holds the conversation in play. */
   withYou?: boolean;
   /** The latest step, when the review has taken one. */
@@ -162,7 +173,7 @@ function moversOf(f: BannerFacts): Mover[] {
   else if (f.primary === "send_to_circle") out.push({ about: "stage", who: f.firstName, act: NEXT_ACT.send_to_circle });
   else if (!talking || turn === null) out.push({ about: "stage", who: whoOnCard(f.who), act: f.primary ? NEXT_ACT[f.primary] : null });
   // The conversation: the stage's own act while it is in our review or the final one, and beside the references.
-  if (turn && turn !== "ahead" && !(turn === "books" && f.primary === "wait_applicant")) out.push({ about: "talk", who: turn === "books" ? f.firstName : whoOnCard(f.talk ?? f.who), act: TALK_ACT[turn] });
+  if (turn && !isSetDay(turn) && !(turn === "books" && f.primary === "wait_applicant")) out.push({ about: "talk", who: turn === "books" ? f.firstName : whoOnCard(f.talk ?? f.who), act: TALK_ACT[turn] });
   if (f.mine) {
     const me: Mover = { about: ABOUT_THE_TALK.has(f.mine) ? "talk" : "stage", who: i18n._(msg({ message: "you", context: "admin gate card status line, the reader acts next" })), act: YOUR_ACT[f.mine] };
     // Theirs stands in place of the team's own line for it. The applicant's part is never dropped, and neither is the
@@ -193,6 +204,10 @@ export function bannerOf(f: BannerFacts, nowMs: number): { tone: ReturnType<type
       : i18n._(msg({ message: `Next: ${actor}`, context: "admin gate card status line: who acts next" }));
   };
   const next = moversOf(f).map((m, n) => line(m, n === 0)).filter(Boolean);
+  if (f.turn === "opens") {
+    const day = opensOn(f.opensAt);
+    if (day) next.push(i18n._(msg({ message: `Review opens ${day}`, context: "admin gate card status line: nothing is booked before the role's review opens, on this day" })));
+  }
   if (f.turn === "ahead") {
     const day = callOn(f.callAt);
     const role = f.talk ? whoOnCard(f.talk) : "";

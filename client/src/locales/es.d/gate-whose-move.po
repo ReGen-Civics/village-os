@@ -79,6 +79,11 @@ msgid "A call is booked for {day}"
 msgstr "Hay una llamada agendada: {day}"
 
 # needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate card status line: nothing is booked before the role's review opens, on this day"
+msgid "Review opens {day}"
+msgstr "La revisión abre el {day}"
+
+# needs-native-review: whose move it is, 23 Dec 2026
 msgctxt "admin gate, what waits on you: nobody can book the conversation you hold, so you write with times"
 msgid "Send them times to talk. There is no link for them to book"
 msgstr "Envíele horarios para conversar. No hay un enlace para que reserve"
@@ -117,6 +122,11 @@ msgstr "{first} la envía cuando esté lista, o usted puede enviarla:"
 msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
 msgid "The call is booked and still to come. Then:"
 msgstr "La llamada está agendada y aún no llega. Después:"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "This role's review has not opened yet. Then:"
+msgstr "La revisión de este rol aún no abre. Después:"
 
 # needs-native-review: whose move it is, 23 Dec 2026
 msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"

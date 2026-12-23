@@ -23,13 +23,14 @@ describe("My next steps", () => {
       row("op-a", "Ana", { acts: ["score"], waits: "applicant", turn: "books", scoreRole: "Chef Lead" }),
       row("op-b", "Ben", { waiting: ["write_times"], turn: "writes" }),
       row("op-c", "Cy", { stage: "agreement", acts: ["decide"], waits: "circle" }),
-      row("op-d", "Dee", { stage: "review", acts: ["score"], waits: "call", turn: "ahead" }),
+      row("op-d", "Dee", { stage: "review", acts: ["score"], waits: "day", turn: "ahead" }),
+      row("op-f", "Fay", { stage: "review", acts: ["score"], waits: "day", turn: "opens" }),
       row("op-e", "Eli", { stage: "final_interview", acts: ["send_to_circle"], waits: "applicant" }),
     ]);
     render(<MyNextSteps />);
     await screen.findByText("Ben");
     expect(list("due")).toEqual(["op-b"]);
-    expect(list("later")).toEqual(["op-a", "op-c", "op-d", "op-e"]);
+    expect(list("later")).toEqual(["op-a", "op-c", "op-d", "op-f", "op-e"]);
     // What is due opens the application at the act that does it.
     const due = rowOf("op-b").querySelector("a") as HTMLAnchorElement;
     expect(due.textContent).toBe("Send them times to talk. There is no link for them to book");
@@ -38,6 +39,7 @@ describe("My next steps", () => {
     expect(rowOf("op-a").textContent).toContain("Write up your conversation (Chef Lead)");
     expect(rowOf("op-c").textContent).toContain("The circle is reading it. Then:");
     expect(rowOf("op-d").textContent).toContain("The call is booked and still to come. Then:");
+    expect(rowOf("op-f").textContent).toContain("This role's review has not opened yet. Then:");
     expect(rowOf("op-e").textContent).toContain("Eli sends it on when they are ready, or you can for them:");
   });
 

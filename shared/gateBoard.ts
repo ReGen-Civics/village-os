@@ -21,7 +21,8 @@ export type BannerTone = "yours" | WaitsOn | "late";
 /**
  * The banner's tone. Late (amber) wins once the card has waited on the VILLAGE for more than `LATE_AFTER_DAYS` whole
  * days since its latest step, or since it arrived when it has taken none: never while it waits on the applicant, and
- * never while a booked call is still to come. A card with no date is never late. PURE.
+ * never while a day that is set, a booked call or its role's review opening, is still to come. A card with no date is
+ * never late. PURE.
  */
 export function bannerToneOf(c: { yours: boolean; waits: WaitsOn; since: string | null }, nowMs: number): BannerTone {
   const since = Date.parse(c.since ?? "");

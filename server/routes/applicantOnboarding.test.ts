@@ -667,8 +667,19 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:stage:final_interview`)).toHaveLength(1);
       // References and proposal's letter never went: that step was jumped over.
       expect(state.sent.some((m) => m.idempotencyKey === `open-proposal:${id}:stage:references`)).toBe(false);
-      // The final-call role's holder now has the write-up waiting on them.
-      expect((await walk(id, FINAL.id)).body.walkthrough.yourSteps).toContain("score");
+      // The final conversation is the final-call role's now. Nobody can book it here, so they owe the applicant times first.
+      const finalRole = (await walk(id, FINAL.id)).body.walkthrough;
+      expect(finalRole.waiting).toEqual(["write_times"]);
+      expect(finalRole.yourSteps).not.toContain("score");
+      // CONTROL: with a booking link the applicant books it, and the write-up is what the role does after.
+      await q("UPDATE org_roles SET booking_url = ? WHERE id = ?", ["https://cal.example.test/final", roleFinal]);
+      try {
+        const linked = (await walk(id, FINAL.id)).body.walkthrough;
+        expect(linked.waiting).toEqual([]);
+        expect(linked.yourSteps).toContain("score");
+      } finally {
+        await q("UPDATE org_roles SET booking_url = NULL WHERE id = ?", [roleFinal]);
+      }
       expect((await call("POST", `${app(id)}/move-on`, { to: "references" }, FOUNDER.id)).status).toBe(409);
     });
 

@@ -16,14 +16,14 @@ describe("the banner's tone", () => {
     expect(bannerToneOf({ yours: false, waits: "applicant", since: ago(1) }, NOW)).toBe("applicant");
     expect(bannerToneOf({ yours: false, waits: "circle", since: ago(1) }, NOW)).toBe("circle");
   });
-  it("amber once it has waited on the village MORE than seven days, yours included; never for the applicant's wait or a call still to come", () => {
+  it("amber once it has waited on the village MORE than seven days, yours included; never for the applicant's wait or a day still to come", () => {
     expect(LATE_AFTER_DAYS).toBe(7);
     expect(bannerToneOf({ yours: false, waits: "team", since: ago(7) }, NOW)).toBe("team");
     expect(bannerToneOf({ yours: false, waits: "team", since: ago(7.01) }, NOW)).toBe("late");
     expect(bannerToneOf({ yours: true, waits: "team", since: ago(9) }, NOW)).toBe("late");
     expect(bannerToneOf({ yours: false, waits: "circle", since: ago(30) }, NOW)).toBe("late");
     expect(bannerToneOf({ yours: false, waits: "applicant", since: ago(30) }, NOW)).toBe("applicant");
-    expect(bannerToneOf({ yours: false, waits: "call", since: ago(30) }, NOW)).toBe("call");
+    expect(bannerToneOf({ yours: false, waits: "day", since: ago(30) }, NOW)).toBe("day");
     // Both owe something: the applicant's part never hides that this reader is late with theirs.
     expect(bannerToneOf({ yours: true, waits: "applicant", since: ago(9) }, NOW)).toBe("late");
   });

@@ -299,8 +299,8 @@ export const TRACK_WORDS: Record<TrackStage, string> = {
 export const PRIMARY_ACTIONS = ["review", "first_reply", "shortlist", "conversation", "ask_references", "wait_applicant", "follow_up", "add_final", "final_conversation", "send_to_circle", "decide", "welcome", "none"] as const;
 export type PrimaryAction = (typeof PRIMARY_ACTIONS)[number];
 
-/** Who the next act waits on: the village's team, the applicant, the anchor circle, or nobody until a booked call. */
-export const WAITS_ON = ["team", "applicant", "circle", "call"] as const;
+/** Who the next act waits on: the village's team, the applicant, the anchor circle, or nobody until a day that is set (a booked call, the role's review opening). */
+export const WAITS_ON = ["team", "applicant", "circle", "day"] as const;
 export type WaitsOn = (typeof WAITS_ON)[number];
 
 /**
@@ -310,18 +310,20 @@ export type WaitsOn = (typeof WAITS_ON)[number];
  * team's page, the board and the interviewer's bell all read it.
  *
  *   unheld   nobody holds its role, so nobody can hold it: the people who place somebody there act
+ *   opens    its role's review window has not opened, and nothing is booked before that day: nobody acts until then
  *   books    the applicant has a way to book and no time is said: they book
  *   writes   they have none: the role holding it writes with times, as they were told
  *   ahead    a call is booked and still to come: nobody acts until then
  *   held     its time has passed: the role holding it writes it up
  */
-export const TALK_TURNS = ["unheld", "books", "writes", "ahead", "held"] as const;
+export const TALK_TURNS = ["unheld", "opens", "books", "writes", "ahead", "held"] as const;
 export type TalkTurn = (typeof TALK_TURNS)[number];
 
-/** Whose turn it is, from the time said for the call (epoch ms, or null), whether it can be booked and whether anybody holds it. PURE. */
-export function talkTurnOf(i: { callAt: number | null; bookable: boolean; held: boolean }, now: number): TalkTurn {
+/** Whose turn it is, from the time said for the call, the review window still to open (epoch ms, or null), whether it can be booked and whether anybody holds it. PURE. */
+export function talkTurnOf(i: { callAt: number | null; opensAt?: number | null; bookable: boolean; held: boolean }, now: number): TalkTurn {
   if (!i.held) return "unheld";
   if (i.callAt !== null) return i.callAt > now ? "ahead" : "held";
+  if (i.opensAt && i.opensAt > now) return "opens";
   return i.bookable ? "books" : "writes";
 }
 
@@ -359,6 +361,8 @@ export interface TrackFacts {
   round?: ConsentState | null;
   /** Our counter-offer has something the applicant has not answered. */
   offerWaits?: boolean;
+  /** When its role's review window opens (epoch ms), while that is still to come, for the team. */
+  opensAt?: number | null;
 }
 
 /**
@@ -548,6 +552,8 @@ function talkNext(which: "first" | "next" | "final", turn: TalkTurn, role: strin
       const how = welcome && welcome !== role ? `Give your times to ${welcome}, who can write to them,` : "Write to them with times from their card at the Gate,";
       return `The applicant is waiting for times to talk, because ${it} has no booking link. ${how} or add your booking link in your profile settings so they can pick one. Then hold it, and ${WRITE_UP}.`;
     }
+    case "opens":
+      return `Nothing is booked before this role's review opens. The ${which} conversation follows then: hold it, and ${WRITE_UP}.`;
     case "ahead":
       return `The ${which} conversation is booked. Hold it, then ${WRITE_UP}.`;
     case "held":
@@ -558,7 +564,7 @@ function talkNext(which: "first" | "next" | "final", turn: TalkTurn, role: strin
 }
 
 /** Who a conversation's turn waits on. */
-const TURN_WAITS: Record<TalkTurn, WaitsOn> = { unheld: "team", books: "applicant", writes: "team", ahead: "call", held: "team" };
+const TURN_WAITS: Record<TalkTurn, WaitsOn> = { unheld: "team", opens: "day", books: "applicant", writes: "team", ahead: "day", held: "team" };
 
 /**
  * WHERE ONE APPLICATION STANDS, as a track of six stages, with who acts next and the one act that moves it. The

@@ -40,8 +40,8 @@ describe("what is due from you now", () => {
     expect(waitingOf(facts({ primary: "decide", you: you({ holdsPower: true }) }))).toEqual(["decide"]);
   });
 
-  it("nothing while the applicant books, a call is still to come, or somebody else writes it up", () => {
-    for (const turn of ["books", "ahead"] as const) expect(waitingOf(facts({ primary: "conversation", turn, waits: turn === "books" ? "applicant" : "call", mayScore: true, you: you(founder) })), turn).toEqual([]);
+  it("nothing while the applicant books, a call or the review's opening is still to come, or somebody else writes it up", () => {
+    for (const turn of ["books", "ahead", "opens"] as const) expect(waitingOf(facts({ primary: "conversation", turn, waits: turn === "books" ? "applicant" : "day", mayScore: true, you: you(founder) })), turn).toEqual([]);
     expect(waitingOf(facts({ primary: "conversation", turn: "held", you: you(founder) }))).toEqual([]);
   });
 

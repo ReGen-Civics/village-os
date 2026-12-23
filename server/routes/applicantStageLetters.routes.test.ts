@@ -889,6 +889,52 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     }
   });
 
+  // BEFORE THE WINDOW NOBODY ACTS, AND A ROLE WITH A LINK NEVER READS THAT IT HAS NONE (23 Dec 2026). At the opening a role with
+  // a link has its letter sent (above); one without has to write, so its holder hears it then, as the applicant was told.
+  it("THE REVIEW WINDOW on the team's side: the page says the review has not opened, and the opening rings the role nobody can book", async () => {
+    const { nudgeTick } = await import("../lib/applicantNudges");
+    const walk = async (id: string, as: string) => (await call("GET", `/api/governance/applications/${id}/walkthrough`, undefined, as)).body.walkthrough;
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    await cardApplyBy(day(10));
+    try {
+      const id = await confirmed("window-team@example.test");
+      await shortlisted(id);
+      const [iv] = await ivs(id);
+      await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE id = ?", [new Date(Date.now() - 4 * 86_400_000), iv.id]);
+      const before = await walk(id, IA.id);
+      expect(before.track).toMatchObject({ turn: "opens", waits: "day" });
+      expect(before.track.next).toContain("Nothing is booked before this role's review opens.");
+      expect(before.track.next).not.toContain("booking link");
+      expect(before.waiting).toEqual([]);
+      // The window opens, and by then neither the role nor its holder has a link to give.
+      await q("UPDATE org_roles SET booking_url = NULL WHERE id = ?", [roleOps]);
+      const prefs = (await q("SELECT prefs FROM users WHERE id = ?", [IA.id]))[0].prefs;
+      await q("UPDATE users SET prefs = NULL WHERE id = ?", [IA.id]);
+      try {
+        await stampApplyBy(id, day(-30));
+        await q("UPDATE application_interviews SET opened_at = ? WHERE id = ?", [new Date(Date.now() - 40 * 86_400_000), iv.id]);
+        const { makeApplicantTeller } = await import("../lib/applicantUpdates");
+        const notify = async (n: any) => { state.notices.push(n); return { fresh: true }; };
+        const deps: any = { getPool: () => pool, notify, notifyAdmins: async () => {}, liveHoldersOf: async () => [FOUNDER.id], now: () => new Date(), members: usersRepo(pool), tellApplicant: makeApplicantTeller({ getPool: () => pool, members: usersRepo(pool), notify, postEmail, projectName: () => "Test Village", siteUrl: () => ORIGIN }) };
+        state.notices.length = 0;
+        state.fresh.length = 0;
+        await nudgeTick(deps);
+        const bell = state.notices.filter((n) => n.dedupeKey === `app:${id}:iv:${iv.position}:times:${IA.id}`);
+        expect(bell).toHaveLength(1);
+        expect(bell[0].title).toContain("is waiting for times from you");
+        expect(state.fresh.some((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:update:conversation:window`))).toBe(false);
+        const after = await walk(id, IA.id);
+        expect(after.track).toMatchObject({ turn: "writes", waits: "team" });
+        expect(after.waiting).toEqual(["write_times"]);
+      } finally {
+        await q("UPDATE org_roles SET booking_url = ? WHERE id = ?", [LINK.ops, roleOps]);
+        await q("UPDATE users SET prefs = ? WHERE id = ?", [typeof prefs === "string" ? prefs : JSON.stringify(prefs), IA.id]);
+      }
+    } finally {
+      await cardApplyBy(null);
+    }
+  });
+
   describe("THE START DAY, ONE DAY EVERYWHERE (e2e round 3: the letter, the adopter's message, the notice, the invite and the seat)", () => {
     // This suite's calendar: the running season ends, and Season of Roots begins, on Thursday 1 January 2037. The
     // all-hands is on Mondays, so the first all-hands day on or after the next season's start is Monday 5 January 2037.
