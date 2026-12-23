@@ -61,11 +61,15 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
         const top = document.elementFromPoint(x, y);
         if (reached(top) !== el) return { drawn, width: 0, height: 0, by: top };
         const arm = (dx, dy) => {
+          const point = (d) => [x + dx * d, y + dy * d];
           let d = 0;
-          for (const step of [0.5, 0.1]) while (d < MIN && at(x + dx * (d + step), y + dy * (d + step)) === el) d += step;
-          // The browser rounds a touch to half a pixel at this scale, which adds 0.4px at each end: boxes of 43 and 44px
-          // read 43.8 and 44.8, wherever they stood (measured 23 Dec 2026).
-          return Math.max(0, d - 0.4);
+          for (const step of [0.5, 0.1]) while (d < MIN && at(...point(d + step)) === el) d += step;
+          // The browser takes a touch as one whole pixel with its top left corner on the point. So it finds a control up
+          // to a pixel before its first edge, and what comes next up to a pixel before the control's last. `under` is how
+          // much of that pixel is still this control, beneath whatever the browser found on top of it.
+          let under = 0;
+          while (under < 1 && document.elementsFromPoint(...point(d + under + 0.1)).some((n) => reached(n) === el)) under += 0.1;
+          return Math.max(0, d + under - (dx + dy < 0 ? 1 : 0));
         };
         const [left, right, up, down] = [arm(-1, 0), arm(1, 0), arm(0, -1), arm(0, 1)];
         const over = new Set();
