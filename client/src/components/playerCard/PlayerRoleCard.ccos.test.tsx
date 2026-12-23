@@ -159,7 +159,7 @@ describe("the CCOS term behind each plain heading", () => {
   });
 
   it("gives each heading its own term, the ARC lines and the time chip included", () => {
-    render(<PlayerRoleCardView data={payload({ ...WORDS, notMine: "Payments and pay." })} />);
+    render(<PlayerRoleCardView data={payload({ ...WORDS, notMine: ["Payments and pay."] })} />);
     const termOf = (name: string) => {
       const b = screen.getByRole("button", { name });
       return document.getElementById(b.getAttribute("aria-describedby")!)!.textContent;
