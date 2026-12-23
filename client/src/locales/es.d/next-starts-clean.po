@@ -1,4 +1,0 @@
-# needs-native-review: whose decision an answer is about, said after the reader has gone on to the next person, 23 Dec 2026
-msgctxt "open proposal: whose decision the line under it is about, said when the reader has gone on to somebody else's page"
-msgid "On {who}'s page"
-msgstr "En la página de {who}"

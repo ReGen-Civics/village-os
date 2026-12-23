@@ -15,6 +15,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-border": "var(--border)",
         } as React.CSSProperties
       }
+      // Above the phone's bottom tab bar; `--tabbar-h` is 0 where the bar is not drawn.
+      offset={{ bottom: "calc(var(--tabbar-h, 0px) + 24px)" }}
+      mobileOffset={{ bottom: "calc(var(--tabbar-h, 0px) + 8px)" }}
       {...props}
     />
   );
