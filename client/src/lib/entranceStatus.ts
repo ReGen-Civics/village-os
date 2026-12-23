@@ -45,6 +45,9 @@ export function entranceLikely(): boolean {
   return typeof document !== "undefined" && document.documentElement.getAttribute(ENTRANCE_HINT_ATTR) === ENTRANCE_HINT_OUTSIDE && !authToken();
 }
 
+/** The same, for the page at `location`: a few pages stand in front of the entrance (signing in, the legal pages). */
+export const entranceAhead = (location: string): boolean => entranceLikely() && pageBehindEntrance(location);
+
 /** Whether the server said, on this page's own response, that the village keeps an entrance. */
 export function gateHinted(): boolean {
   try {

@@ -9,7 +9,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ENTRANCE_EARLY_READ, ENTRANCE_HELD_ATTR, ENTRANCE_HELD_SIZES_ATTR, ENTRANCE_HELD_SRCSET_ATTR, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_ATTR, SIGN_IN_STORE_KEY, type EntranceStatus } from "@shared/entrance";
 import { TOKEN_KEY } from "@/lib/gameApi";
-import { entranceLikely, forgetEntranceStatusRead, readEntranceStatus } from "./entranceStatus";
+import { entranceAhead, entranceLikely, forgetEntranceStatusRead, readEntranceStatus } from "./entranceStatus";
 
 const win = globalThis as unknown as Record<string, unknown>;
 const status = { required: true, entered: false } as unknown as EntranceStatus;
@@ -76,6 +76,16 @@ describe("readEntranceStatus", () => {
       expect(await readEntranceStatus()).toEqual(status);
       expect(fetch).toHaveBeenCalledTimes(1);
     }
+  });
+});
+
+describe("entranceAhead", () => {
+  it("is true for a page behind the entrance and false for one in front of it, for a visitor the server says stands outside", () => {
+    document.documentElement.setAttribute(ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE);
+    expect(entranceAhead("/quests")).toBe(true);
+    expect(entranceAhead("/login")).toBe(false);
+    document.documentElement.removeAttribute(ENTRANCE_HINT_ATTR);
+    expect(entranceAhead("/quests")).toBe(false);
   });
 });
 

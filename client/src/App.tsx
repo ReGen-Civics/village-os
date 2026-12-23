@@ -18,7 +18,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ScrollToTop from "./components/ScrollToTop";
 import EntranceGate from "./components/EntranceGate";
-import { entranceLikely } from "./lib/entranceStatus";
+import { entranceAhead, entranceLikely } from "./lib/entranceStatus";
 import { firstViewDone } from "./lib/afterFirstView";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -364,7 +364,9 @@ export function PageLoading() {
   // own wait without one, so a shell does not flash up and vanish.
   // The pages that draw without the site's header and bar (Admin, OAuthAuthorize, Reset): lib/shellLess.ts.
   if (isShellLess(location)) return quiet;
-  return <Layout>{quiet}</Layout>;
+  // For a visitor the entrance stands in front of, the wait is the entrance's own: no strip and no breadcrumb of the page
+  // behind it, which would show for a moment, move the page as they left, and be ten files fetched for nobody.
+  return <Layout atTheDoor={entranceAhead(location)}>{quiet}</Layout>;
 }
 
 /**
