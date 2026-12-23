@@ -6,15 +6,16 @@
  * ONE PLACE FOR NOTES (QA round 1): the conversation guide's questions, drawn ONCE above the list (QA round 2: one
  * copy per conversation repeated its boxes, and a stale copy could overwrite a note), then each conversation the
  * reader may read with its notes and files and, behind one "Add a note or file" button, the box to write a note and
- * the picker for a transcript, a recording or a document. Quiet rows, never a box inside a box. Never shown to the applicant: the
- * walkthrough door answers them 404, so this panel never draws. Nothing here is scored, ranked or read by an AI.
+ * the picker for a transcript, a recording or a document. Quiet rows, never a box inside a box. Never shown to the
+ * applicant: the walkthrough door answers them 404, so this panel never draws. Nothing here is scored or ranked, and the
+ * village's guide reads the written words only when one of these readers asks her (server/lib/guideComments.ts).
  *
  * A file opens through its own door, which asks who the reader is again, so the bytes are fetched with the reader's
  * sign-in and handed over as a download. No address that works without signing in ever reaches the page.
  *
- * A NOTE HOLDS A WHOLE CALL (the lead, 23 Dec 2026). The box, its limit and how a long note is read back are WholeCall.tsx.
- * What is written and not saved stays in this tab for each conversation: after a reload the form opens on it by itself,
- * and while the form is closed one line says that it is there.
+ * A NOTE HOLDS A WHOLE CALL (the lead, 23 Dec 2026). The box, its limit and how a long note is read back are
+ * WholeCall.tsx. What is written and not saved stays in this tab for each conversation: after a reload the form opens on
+ * it by itself, and while the form is closed one line says that it is there.
  */
 import { useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";

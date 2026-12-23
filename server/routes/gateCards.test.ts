@@ -65,7 +65,8 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     second = await createOrgRole(pool, { id: "gc-role-garden", name: "Garden Keeper", seats: 1, circleId: "c-gc", aim: "Tend the beds." });
 
     const app = express();
-    app.use(express.json());
+    // As server/index.ts mounts it: a comment holds a whole call, and one past the limit is refused in words, never by size.
+    app.use(express.json({ limit: "1mb" }));
     register(app, {
       getPool: () => pool,
       overLimit: async () => false,
