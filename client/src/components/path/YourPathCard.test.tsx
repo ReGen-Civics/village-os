@@ -89,7 +89,8 @@ describe("the Your path card", () => {
     const { rerender } = render(<YourPathCard path={path} roleHere={false} />);
     expect(screen.queryByText("Your role has taken root.")).toBeNull();
     rerender(<YourPathCard path={path} roleHere />);
-    expect(screen.getByText("Your role has taken root.")).toBeInTheDocument();
+    // Said aloud as well: the button they pressed has gone with its card.
+    expect(screen.getByText("Your role has taken root.").closest("[aria-live]")?.getAttribute("aria-live")).toBe("polite");
   });
 
   it("our move draws no act when the step has no door", () => {

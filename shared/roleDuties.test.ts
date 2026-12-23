@@ -77,7 +77,7 @@ describe("the duties in an application's words", () => {
   });
 
   it("leaves out the line that says a long application was shortened", () => {
-    const text = summaryWithin(`${"Tend the long orchard rows. ".repeat(100)}\n${written(CARD)}`);
+    const text = summaryWithin(`${"Tend the long orchard rows. ".repeat(20)}\n${written(CARD)}`, 900);
     expect(text).toContain(SUMMARY_MORE);
     expect(dutiesFrom(text).join("\n")).not.toContain(SUMMARY_MORE);
   });

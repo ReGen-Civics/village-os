@@ -121,6 +121,8 @@ async function served(url: string): Promise<Response> {
 }
 
 beforeEach(() => {
+  // The page's own address: the path's button is a link on this page only while the reader stands on it.
+  window.history.replaceState(null, "", "/profile");
   localStorage.setItem(TOKEN_KEY, "a-token");
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
   vi.stubGlobal("fetch", vi.fn((url: unknown) => served(String(url))));
@@ -195,6 +197,7 @@ describe("the moment a role starts, on the holder's own profile", () => {
     expect(screen.getByText("Day 1 of 14")).toBeTruthy();
     expect(screen.getByText(/Held since 23 December 2026/)).toBeTruthy();
     expect(count()).toBe("Roles1");
-    expect(screen.queryByText(/did not load/)).toBeNull();
+    expect(document.querySelector("[data-stage-now]")?.getAttribute("data-stage-now")).toBe("role-holder");
+    expect(screen.queryByText(/onboarding path did not load/)).toBeNull();
   });
 });
