@@ -139,8 +139,8 @@ describe.skipIf(!configured)("an application from an address this device already
     expect(c.status).toBe(200);
     expect(c.body).toEqual(expect.objectContaining({ confirmed: true, message: OPEN_WORDS.confirmed }));
     expect(String(c.body.statusPath)).toMatch(/^\/application-status\//);
-    // The emailed link's page keeps its words: that applicant did confirm their address.
-    expect(c.body.steps[0]).toEqual(expect.objectContaining({ key: "received", when: "Your proposal reaches us the moment you confirm your address." }));
+    // The page the link opens is read after it was pressed, so the proposal is here and "Received" says so (23 Dec 2026).
+    expect(c.body.steps[0]).toEqual(expect.objectContaining({ key: "received", when: "Your proposal has reached us." }));
   });
 
   it("leaves a release smoke test as it was: removed at once, never confirmed, even from a proved address", async () => {

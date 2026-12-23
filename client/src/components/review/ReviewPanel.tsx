@@ -9,7 +9,7 @@
  * ROLE, never the person. The applicant never reaches this panel: the door
  * answers 404 and the panel renders nothing.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { GUT_ANSWERS, GUT_NOTE_MAX, GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, type GutAnswer, type ScoreLevel } from "@shared/applicationReview";
@@ -50,6 +50,8 @@ async function call(path: string, method: "GET" | "POST", body?: unknown): Promi
 
 export interface ReviewPanelProps {
   applicationRef: string;
+  /** Raised by the page each time it has read the application again: an invitation opens the first conversation, so this asks again too. */
+  version?: number;
   /** The page reloads its own data after an act here. */
   onChanged?: () => void;
   /** The moon the proposal was for has ended and the viewer may adopt: offers the moon running now. */
@@ -59,7 +61,7 @@ export interface ReviewPanelProps {
   nobodyAtTheDoor?: boolean;
 }
 
-export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayAdopt, nobodyAtTheDoor }: ReviewPanelProps) {
+export default function ReviewPanel({ applicationRef, version, onChanged, moonEnded, mayAdopt, nobodyAtTheDoor }: ReviewPanelProps) {
   const { t } = useLingui();
   const [card, setCard] = useState<Card | null>(null);
   const [hidden, setHidden] = useState<string | null>(null);
@@ -73,17 +75,29 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
 
   const base = `/api/governance/applications/${encodeURIComponent(applicationRef)}`;
 
+  const asked = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++asked.current;
     const a = await call(`${base}/scorecards`, "GET");
+    // Only the last question's answer counts, in whatever order they come back.
+    if (mine !== asked.current) return;
     if (a.ok) {
       setCard(a.data.scorecards as Card);
       setHidden(a.data.words ?? null);
-    } else setCard(null);
+    } else if (a.status !== 0 && a.status < 500 && a.status !== 429) setCard(null);
+    // A read that broke keeps what is there: a scorecard may be half written in it, and the server checks it again when it is sent.
   }, [base]);
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, version]);
+
+  /** After an act here: a page that raises `version` reads everything again, this panel with it. */
+  const again = async () => {
+    if (version !== undefined && onChanged) return onChanged();
+    await load();
+    onChanged?.();
+  };
 
   // No review (an older application), or the viewer is the applicant: nothing is shown, and nothing says why.
   if (!card || card.interviews.length === 0) {
@@ -104,8 +118,7 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
     if (a.ok) {
       setEntries({});
       setGut({ answer: "", note: "" });
-      await load();
-      onChanged?.();
+      await again();
     }
   };
 
@@ -116,8 +129,7 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
     setStepping(false);
     if (a.ok) setReason("");
     setSaid({ ok: a.ok, text: a.ok ? String(a.data?.message ?? "") : String(a.data?.error ?? t({ message: "That did not save.", context: "review, application scorecard: stepping out did not save" })) });
-    await load();
-    onChanged?.();
+    await again();
   };
 
   const criterionText = (id: string) => card.criteria.find((c) => c.id === id)?.text ?? id;

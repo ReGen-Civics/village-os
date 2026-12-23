@@ -195,6 +195,8 @@ describe("a member reading one", () => {
     fireEvent.click(screen.getByRole("button", { name: "Withdraw my proposal" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, withdraw it" }));
     await waitFor(() => expect(asked).toContain(`POST /api/governance/role-applications/${ID}/withdraw`));
+    // The references a first role is asked for are read again too, so a withdrawn one stops asking (23 Dec 2026).
+    await waitFor(() => expect(asked.filter((a) => a.endsWith("/references/mine"))).toHaveLength(2));
   });
 
   it("says a carried vote is carried and keeps the link to it (red team U1)", async () => {
