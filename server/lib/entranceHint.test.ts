@@ -107,6 +107,7 @@ describe("who the route says stands outside", () => {
     passToken: () => PASS,
     secret: "a-test-secret-for-this-file-only", // module-review-ok: a test fixture key
     mail: { ready: () => false },
+    accounts: { byEmail: async () => null },
   } as never);
   const sent = (headers: Record<string, string>, at = "/roles") => entrance.shellHint(SHELL, { path: at, headers, query: {} } as never);
 

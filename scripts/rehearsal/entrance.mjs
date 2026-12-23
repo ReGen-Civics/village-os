@@ -48,7 +48,7 @@ export async function throughTheEntrance(w, ctx, { name, route }) {
     met = Date.now();
     if ((await page.getByRole("heading", { level: 1 }).count()) !== 1) throw new Error("the entrance should have one main heading");
   });
-  await w.look("entrance", { next: enter });
+  await w.look("entrance", { next: door.locator("input[name=name]") });
   await w.step("say who they are", async () => {
     await door.locator("input[name=name]").fill(name);
     await door.locator("input[name=email]").fill(email);
@@ -57,7 +57,8 @@ export async function throughTheEntrance(w, ctx, { name, route }) {
     await enter.click();
     await question.waitFor({ timeout: 15_000 });
   });
-  await w.look("entrance-updates", { next: question.locator("[data-answer=yes]") });
+  // One question on a page of its own: narrow at every width, on purpose.
+  await w.look("entrance-updates", { next: question.locator("[data-answer=yes]"), journey: false });
   await w.step("answer, and land on the page they asked for", async () => {
     await question.locator("[data-answer=no]").click();
     await question.waitFor({ state: "detached", timeout: 15_000 });
@@ -67,13 +68,14 @@ export async function throughTheEntrance(w, ctx, { name, route }) {
     if (await door.count()) throw new Error("the entrance still stands after they came in");
   });
   await w.step("look round for a moment, until the page asks for the code we emailed", async () => {
-    for (const next of ["/roles", "/steward", "/resident", "/roles", "/steward"]) {
+    // Pages that count toward the look: the roles and the application are read free of it (LOOK_FREE_PREFIXES).
+    for (const next of ["/steward", "/resident", "/how-we-create", "/quests", "/circles"]) {
       await w.goto(next);
       if (await codeStep.count()) return;
     }
-    throw new Error("five pages in, nobody has asked for the code");
+    throw new Error("five pages in, the page has not asked for the code");
   });
-  await w.look("entrance-code", { next: codeStep.locator("button[type=submit]") });
+  await w.look("entrance-code", { next: codeStep.locator("input[name=code]"), journey: false });
   await w.step("type the code and go on", async () => {
     const at = new URL(page.url()).pathname;
     await codeStep.locator("input[name=code]").fill(await codeFor(ctx.mail, email));
