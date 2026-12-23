@@ -16,12 +16,12 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - { arm: switch-1, fix: 0, watch: os }
-          - { arm: ruler-1, fix: 0, watch: os }
-          - { arm: cure-1, fix: 0, watch: os }
+          - { arm: on-1, fix: 0, watch: os }
           - { arm: tools-1, fix: 0, watch: os }
-          - { arm: switch-2, fix: 0, watch: os }
-          - { arm: ruler-2, fix: 0, watch: os }
+          - { arm: on-2, fix: 0, watch: os }
+          - { arm: on-3, fix: 0, watch: os }
+          - { arm: tools-2, fix: 0, watch: os }
+          - { arm: ruler-1, fix: 0, watch: os }
     services:
       mysql:
         image: mirror.gcr.io/library/mysql:9.7.2

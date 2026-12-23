@@ -14,8 +14,8 @@ const SIGN = new Function("who", "letter", `return ${/data: (\{ name: who\.name[
 const run = PERSONAS.find((p) => p.id === "member").run; const look = Walk.prototype.look;
 // "ruler": pictures of the screen alone, so the touch screen is never lost and never switched. "switch": everything but the ruler.
 if (ARM === "ruler") Walk.prototype.touchAgain = async function () {};
-// "cure": the ruler, and whole-page pictures taken without resizing the page, so touch stays on for good and nothing is switched.
-if (ARM === "cure") { Walk.prototype.touchAgain = async function () {}; Walk.prototype.shot = async function (name) { const file = path.join(this.shotsDir, `${this.shotName(name)}.png`); this.pic ??= await this.ctx.newCDPSession(this.page); const { cssContentSize: c } = await this.pic.send("Page.getLayoutMetrics"); const { data } = await this.pic.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: c.width, height: c.height, scale: 1 } }); fs.writeFileSync(file, Buffer.from(data, "base64")); return file; }; }
+// "on": as today, but touch is only switched on again after a whole-page picture, never off first.
+if (ARM === "on") Walk.prototype.touchAgain = async function () { this.cdp ??= await this.ctx.newCDPSession(this.page); await this.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 }); };
 Walk.prototype.look = async function (name, o = {}) { if (this.stopped) return;
   if (ARM === "person") { this.doing = `reads "${name}"`; await settle(this.page); for (let k = 0; k < 5 && !this.stopped; k++) { await this.page.mouse.wheel(0, 500); await this.page.waitForTimeout(150); } await this.page.mouse.wheel(0, -4000); await this.page.waitForTimeout(400); }
   else await look.call(this, name, ARM === "ruler" ? { ...o, full: false } : o);
