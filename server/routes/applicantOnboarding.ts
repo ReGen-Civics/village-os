@@ -56,6 +56,7 @@ import { AGENT_NOTES_WORDS, isAgentNoteKind } from "../../shared/agentNotes";
 import { echoHash } from "../lib/agentTokens";
 import { confirmationById, decideConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
 import { isMoveOnTarget, MOVE_ON_WORDS } from "../../shared/moveOn";
+import { readerLocale } from "../lib/contentTranslationRead";
 import { addFinalConversation, answerShortlist, directStartNow, nextStepsFor, reopenShortlist, askForReferences, claimReference, giveReferences, ownReferencesFor, saveFollowUp, saveGuideNote, walkthroughFor, type GiveOutcome } from "../lib/applicantOnboarding";
 import { addConversationFile, addConversationNoteFromAgent, addConversationText, bookedByTeam, conversationsForAgent, conversationFileFor, mayAddConversationFile, removeConversationNote } from "../lib/applicantOnboarding";
 import { CONVERSATION_FILE_MAX_BYTES, CONVERSATION_NOTES_PER_HOUR, NOTES_WORDS, isConversationNoteKind, storedExtension } from "../../shared/conversationNotes";
@@ -144,7 +145,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!viewer) return;
     if (await overLimit(`application-walkthrough:${String(viewer.id)}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
-    const view = ref ? await walkthroughFor(work, ref, String(viewer.id), { guide: await guideOf(req), ...(await interviewerOf(req)) }) : null;
+    const view = ref ? await walkthroughFor(work, ref, String(viewer.id), { guide: await guideOf(req), ...(await interviewerOf(req)), lang: readerLocale(req) === "es" ? "es" : "en" }) : null;
     // The applicant and a stranger get the same answer: nothing is here.
     if (!view) return res.status(404).json(NOT_HERE);
     // Whether a letter this page promises can go at all (QA P4-3): "ready", "not_connected", or "unknown" when not known.

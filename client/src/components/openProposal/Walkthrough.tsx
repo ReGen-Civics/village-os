@@ -22,6 +22,7 @@ import { msg, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Check } from "lucide-react";
 import { gameFetch } from "@/lib/gameApi";
+import { readerLanguage } from "@/lib/readerLanguage";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, TILE } from "@/components/journey/look";
 import { FOLLOWUP_NOTE_MAX, type PrimaryAction, type ShortlistAnswer, type TrackStage, type TrackState } from "@shared/applicantOnboarding";
 import { trackStageWords } from "./trackStageWords";
@@ -112,9 +113,10 @@ const STONE_LABEL: Record<TrackState, string> = {
   skipped: "text-muted-foreground line-through",
 };
 
-async function call(path: string, method: "GET" | "POST", body?: unknown): Promise<{ ok: boolean; status: number; data: any }> {
+/** `lang`: the reader's language, for a read whose words the server says (who acts next and what happens next, shared/trackSays.ts). */
+async function call(path: string, method: "GET" | "POST", body?: unknown, lang = ""): Promise<{ ok: boolean; status: number; data: any }> {
   try {
-    const res = await gameFetch(path, { method, cache: "no-store", ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}) });
+    const res = await gameFetch(path, { method, cache: "no-store", ...readerLanguage(lang), ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}) });
     return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
   } catch {
     return { ok: false, status: 0, data: null };
@@ -164,10 +166,11 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const base = `/api/governance/applications/${encodeURIComponent(applicationRef)}`;
 
+  const lang = i18n.locale;
   const asked = useRef(0);
   const load = useCallback(async () => {
     const mine = ++asked.current;
-    const a = await call(`${base}/walkthrough`, "GET");
+    const a = await call(`${base}/walkthrough`, "GET", undefined, lang);
     // Two acts close together ask twice and may be answered in either order: only the last question counts.
     if (mine !== asked.current) return;
     const got = a.ok ? (a.data.walkthrough as ServedWalkthrough) : null;
@@ -179,7 +182,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
     setW((was) => (got && was?.changedSinceRead?.length ? { ...got, changedSinceRead: Array.from(new Set([...was.changedSinceRead, ...(got.changedSinceRead ?? [])])) } : got));
     // The references page for somebody who may not read them: the caller draws "Off the trail" (QA round 5).
     if (only === "references" && !broke && (!got || (!got.references.mayClaim && got.references.list.length === 0))) onRefused?.();
-  }, [base, only, onRefused, onStage]);
+  }, [base, lang, only, onRefused, onStage]);
 
   useEffect(() => {
     void load();
