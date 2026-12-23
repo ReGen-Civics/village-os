@@ -1,1 +1,1 @@
-export ENGINES="webkit firefox"; sudo apt-get install -y ffmpeg xvfb >/dev/null 2>&1; bash .proof/setup.sh && xvfb-run -a node --import tsx .proof/waits.mjs; node --import tsx .proof/words.mjs
+sudo apt-get install -y ffmpeg >/dev/null 2>&1; bash .proof/setup.sh && node --import tsx .proof/pictures.mjs
