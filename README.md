@@ -3,9 +3,11 @@
 Village OS is software for running a village: a land project, a co-op, a
 community of any size. Members take on quests, thank each other in a way the
 whole village can see, decide things together by proposal and vote, and can
-always see who holds which power and how to give it back. More than twenty
-modules add the rest (a map of the land, a forum, messages, events, stays, a library,
-a shared exchange, crowdfunding) and each village chooses which ones it runs.
+always see who holds which power and how to give it back. Modules add the
+rest (a map of the land, a forum, messages, events, stays, a library, a shared
+exchange, crowdfunding) and each village chooses which ones it runs.
+[docs/MODULES.md](docs/MODULES.md) lists every module. It is generated from the
+code, so take any count from there.
 
 It is developed in the open by ReGen Civics.
 
@@ -17,8 +19,13 @@ It is developed in the open by ReGen Civics.
 - **Setup needs a computer.** About an hour the first time, most of it
   waiting. An AI assistant can walk you through it, explaining each step and
   running each command only after you say yes.
-- **English today.** The interface and the guides are in English. Other
-  languages are planned and not built yet.
+- **English and Spanish.** The interface is written in English and can be read
+  in Spanish. Spanish reached the whole site in release 1.3.65 as a first pass,
+  and most of it still waits for a native speaker's review. A sentence with no
+  Spanish yet shows in English. A reader can pick a language, and each village
+  chooses which languages it offers. A village translates its own pages and
+  role cards itself. The guides are in English.
+  [docs/I18N.md](docs/I18N.md) has the detail.
 
 ## Run your own village
 
@@ -33,6 +40,19 @@ It is developed in the open by ReGen Civics.
 A village runs one published image with its own database, domain and settings.
 Its name, words, pictures and modules are set in its own Admin after the first
 sign-in, so most villages never touch the code.
+
+## For AI assistants and integrators
+
+Each village serves, at its own address, an agent API and a connector (a remote MCP server, since
+release 1.3.0) that an assistant uses signed in as one member, with that member's own access.
+These files describe it. The starter kit carries only some of them, so read them in the repository.
+
+- [docs/VILLAGE_OVERVIEW.md](docs/VILLAGE_OVERVIEW.md#6-integrating-with-a-village), section 6: the
+  endpoints, the sign-in and the limits.
+- [docs/skills/](docs/skills/): the skills a village serves to a member's agent.
+- [docs/skills/references/openapi.json](docs/skills/references/openapi.json): the agent API as OpenAPI.
+- [docs/MODULES.md](docs/MODULES.md): the list of modules, generated from the code.
+- [docs/registry/index.json](docs/registry/index.json): the generated map of what the software contains.
 
 ## Modules
 

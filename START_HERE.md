@@ -15,7 +15,10 @@ hosting provider, if you use one. Setting it up needs a computer.
 - About an hour for the first run, most of it waiting for downloads.
 - For a village other people use: a domain name, and an account with an email
   sender (Resend) so the village can send password resets and notices.
-- The software speaks English today.
+- The software reads in English and Spanish. Spanish reached the whole site in
+  release 1.3.65 as a first pass, and most of it still waits for a native
+  speaker's review. A sentence with no Spanish yet shows in English. This guide
+  and the other guides are in English.
 
 **Doing this with an AI assistant?** Give it
 [`docs/FOUNDER_SETUP_PROMPT.md`](docs/FOUNDER_SETUP_PROMPT.md). It will explain
