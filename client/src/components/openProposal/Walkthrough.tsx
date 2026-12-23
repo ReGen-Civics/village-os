@@ -27,6 +27,7 @@ import { FOLLOWUP_NOTE_MAX, type PrimaryAction, type ShortlistAnswer, type Track
 import { trackStageWords } from "./trackStageWords";
 import ConversationGuide, { GuideClosed } from "@/components/openProposal/ConversationGuide";
 import ConversationNotes from "@/components/openProposal/ConversationNotes";
+import { usePanelWords } from "@/components/review/panelWords";
 import DidNotLoad from "@/components/openProposal/DidNotLoad";
 import FoldHeading from "@/components/openProposal/FoldHeading";
 import ProposalVersions from "@/components/openProposal/ProposalVersions";
@@ -39,16 +40,13 @@ import type { ProposalVersion } from "@shared/proposalRefine";
 import type { EditKey, ProposalEdit } from "@shared/proposalEdits";
 import type { GuideView } from "@shared/conversationGuide";
 import type { ConversationNotesView } from "@shared/conversationNotes";
-import { GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, type GutAnswer, type InterviewState, type ScoreLevel } from "@shared/applicationReview";
+import { type GutAnswer, type InterviewState, type ScoreLevel } from "@shared/applicationReview";
 import { onboardingWords, useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { useKept } from "@/components/form/useKept";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 import YourNextSteps from "@/components/openProposal/YourNextSteps";
 import { stepSays, type MyAct } from "@shared/myNextStep";
-
-/** A conversation's state in the review panel's own words. */
-const IV_STATE: Record<InterviewState, string> = { waiting: PANEL_WORDS.waiting, open: PANEL_WORDS.open, scored: PANEL_WORDS.scored, skipped: PANEL_WORDS.skipped };
 
 interface ServedReference {
   id: number;
@@ -242,6 +240,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
   }
   if (!w) return null;
   const t = w.track;
+  const stageWords = trackStageWords();
   // Decided: the server takes no note, date or answer from here on, so nothing below asks for one. What was written stays to read.
   const decided = t.primary === "welcome" || t.primary === "none";
   // "Your next step" leads straight to the act, so a second link to the same place is one hop too many (23 Dec 2026).
@@ -341,7 +340,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
 
   return (
     <section id="walkthrough" aria-labelledby="walk-heading" className={`scroll-mt-24 ${CARD}`} data-walkthrough={t.now}>
-      <p className={EYEBROW}>{decided ? i18n._(msg({ message: "Decided", context: "role application walkthrough, the word above the heading once the proposal is accepted or declined" })) : trackStageWords()[t.now]}</p>
+      <p className={EYEBROW}>{decided ? i18n._(msg({ message: "Decided", context: "role application walkthrough, the word above the heading once the proposal is accepted or declined" })) : stageWords[t.now]}</p>
       <h2 id="walk-heading" className={H2}>{OW.heading}</h2>
       {/* Below sm the intro waits: the act comes first on a phone's first screen (QA round 3). */}
       {!decided && <p className={`mt-1 hidden sm:block ${HINT}`}>{OW.intro}</p>}
@@ -389,7 +388,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
               {/* The gold fill says "you are here"; no number on it (QA round 4: dark on gold read at 2.35:1). */}
               <span className={`jw-stone-face !size-8 !text-xs ${STONE_FACE[s.state]}`}>{s.state === "done" ? <Check className="size-3.5" /> : ""}</span>
             </span>
-            <span className={`${s.state === "now" ? "" : "sr-only sm:not-sr-only"} ${STONE_LABEL[s.state]}`}>{s.label}</span>
+            <span className={`${s.state === "now" ? "" : "sr-only sm:not-sr-only"} ${STONE_LABEL[s.state]}`}>{stageWords[s.key] ?? s.label}</span>
             <span className="sr-only">{OW.stateWords[s.state]}</span>
           </li>
         ))}
@@ -526,10 +525,11 @@ function ReferenceTile({ r, w, busy, act, closed = false }: { r: ServedReference
 /** Everything the final call reads, in one place: each reference's notes and each conversation's scorecard, as written. */
 function Gathered({ w, open = true }: { w: ServedWalkthrough; open?: boolean }) {
   const OW = useOnboardingWords();
-  const role = w.roleNames.finalCall ?? "the role that makes the final call";
+  const { t } = useLingui();
+  const PW = usePanelWords();
+  const role = w.roleNames.finalCall ?? t({ message: "the role that makes the final call", context: "role application walkthrough, that role when it has no name here" });
   const cards = w.scorecards;
   const criterion = (id: string) => cards?.criteria.find((c) => c.id === id)?.text ?? id;
-  const { t } = useLingui();
   // Written is written, also while a scorecard is kept from this reader until theirs is in: "no notes yet" would be untrue.
   const notes = w.references.list.filter((r) => r.notes).length + (cards?.interviews ?? []).filter((iv) => iv.state === "scored").length;
   return (
@@ -563,14 +563,14 @@ function Gathered({ w, open = true }: { w: ServedWalkthrough; open?: boolean }) 
               <p className="font-semibold text-foreground">
                 {iv.roleName}
                 {iv.final ? ` · ${trackStageWords().final_interview}` : ""}
-                <span className="font-normal text-muted-foreground"> · {IV_STATE[iv.state] ?? iv.state}</span>
+                <span className="font-normal text-muted-foreground"> · {PW.panel[iv.state] ?? iv.state}</span>
               </p>
-              {iv.gut && <p className="mt-1 text-foreground">{PANEL_WORDS.gutRead}: {GUT_WORDS[iv.gut.answer]}{iv.gut.note ? `, ${iv.gut.note}` : ""}</p>}
+              {iv.gut && <p className="mt-1 text-foreground">{PW.panel.gutRead}: {PW.gut[iv.gut.answer]}{iv.gut.note ? `, ${iv.gut.note}` : ""}</p>}
               {iv.entries && (
                 <ul className="mt-1 grid gap-1 text-sm">
                   {iv.entries.map((e) => (
                     <li key={e.criterionId} className="text-foreground">
-                      <span className="font-semibold">{criterion(e.criterionId)}</span>: {LEVEL_WORDS[e.level as ScoreLevel] ?? e.level}. {e.evidence}
+                      <span className="font-semibold">{criterion(e.criterionId)}</span>: {PW.level[e.level as ScoreLevel] ?? e.level}. {e.evidence}
                     </li>
                   ))}
                 </ul>

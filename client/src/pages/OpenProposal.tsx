@@ -68,7 +68,7 @@ import Walkthrough from "@/components/openProposal/Walkthrough";
 import { WayInNote } from "@/components/openProposal/WayInNote";
 import type { ConsentAnswerOut, ConsentOut } from "@/components/roleProposal/proposalApi";
 import { gameFetch } from "@/lib/gameApi";
-import { DOOR, type DoorReason } from "@shared/openProposalDecide";
+import { DOOR, type DoorReason, type Stands } from "@shared/openProposalDecide";
 import { type ConsentAnswer } from "@shared/roleProposalConsent";
 import { consentWords } from "@/components/roleProposal/consentWords";
 import { civilDayWords } from "@shared/seasonPlans";
@@ -81,6 +81,7 @@ import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/
 import OurReview, { type ServedReview } from "@/components/openProposal/OurReview";
 import { TypedEnglish, TypedEnglishWhere } from "@/components/openProposal/TypedEnglish";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
+import { useStandsWords } from "@/components/openProposal/standsWords";
 import { useWhenWords } from "@/components/openProposal/whenWords";
 import { displayLocale } from "@/lib/displayLocale";
 import { useDecideHold, useLanding, useWho, type Landed } from "@/components/openProposal/decideHold";
@@ -125,6 +126,8 @@ export interface ServedOpenProposal {
   href: string;
   status: "confirmed" | "adopted" | "declined" | "withdrawn";
   statusWords: string;
+  /** Where it stands, by key (`standsOf`): the page says it in the reader's language. */
+  stands?: Stands;
   proposer: string | null;
   season: { id: string; name: string | null; startsOn: string } | null;
   /** Set when the proposal is for a moon (shared/openProposalTerm.ts). */
@@ -322,6 +325,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
 }) {
   const DW = useDecideWords();
   const when = useWhenWords();
+  const stands = useStandsWords();
   const { t } = useLingui();
   const { user } = useAuth();
   const modules = useModules();
@@ -399,10 +403,13 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
     // The two goodbyes (decline, not invited) go in the language chosen beside them (GoodbyeLanguage), else the applicant's.
     const goodbye = /\/(decline|not-invited)$/.test(path) && goodbyeLang ? { lang: goodbyeLang } : {};
     const payload = { ...(body ?? {}), ...(sent ? { note: sent } : {}), ...goodbye };
-    const answer = await ask<{ message?: string; invitation?: { link: string } | null; link?: string }>(path, "POST", Object.keys(payload).length ? payload : undefined);
+    const answer = await ask<{ message?: string; emailed?: boolean; invitation?: { link: string } | null; link?: string }>(path, "POST", Object.keys(payload).length ? payload : undefined);
     // What really became of the letter, for the Gate's Next act (QA P4-3).
     if (answer.ok) noteLetterAnswer(id, answer.data);
-    landed(answer.ok ? { ok: true, text: String(answer.data.message ?? ""), link: answer.data.invitation?.link ?? answer.data.link ?? null, note: sent } : { ok: false, text: answer.error });
+    // The plain answers are said in the reader's language. One that names a reason or a day comes in the server's own words.
+    const act = path.split("/").at(-1);
+    const plain = !answer.ok || !answer.data.emailed ? null : act === "invite" ? DW.review.invitedEmailed : act === "not-invited" ? DW.review.notInvitedEmailed : act === "decline" ? DW.declinedEmailed : null;
+    landed(answer.ok ? { ok: true, text: plain ?? String(answer.data.message ?? ""), link: answer.data.invitation?.link ?? answer.data.link ?? null, note: sent } : { ok: false, text: answer.error });
   };
 
   // What an act answered stands beside the decision. On a phone that is far from the words above it, and on a laptop the panel
@@ -468,6 +475,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   /** Our review still waits on an answer, so the person's own words come before any step (23 Dec 2026). */
   const wordsFirst = p?.status === "confirmed" && p.review?.stage === "review";
   const arrived = p?.confirmedOn ? when.day(p.confirmedOn) : "";
+  /** Where it stands, in the reader's language; the panel says the same line once it is decided. */
+  const standsNow = p ? stands(p) : "";
   /** "Your decision" to whoever may make it now, "The decision" to anybody else and once it is made. */
   const decision = p?.status === "confirmed" && (p.you.mayAdopt || p.you.mayDecline || p.you.mayReview) ? DW.deciderHeading : DW.decisionHeading;
   const theirWords = p && (
@@ -558,7 +567,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               {!p.agent && <PersonPicture photo={p.faces?.photo ?? null} roleId={p.roles[0]?.id ?? null} />}
               <div className="min-w-0">
               <p className="text-sm font-semibold text-notice" data-person-stands="">
-                {p.statusWords}
+                {standsNow}
                 {p.status === "confirmed" && p.confirmedOn && <span className="font-normal text-muted-foreground"> · {t({ message: `arrived ${arrived}`, context: "open proposal, beside where it stands: the day the proposal came" })}</span>}
               </p>
               <h1 className="font-display text-3xl font-bold text-foreground">
@@ -607,7 +616,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               applicationRef={p.id}
               version={version}
               stepsAbove={!!underPerson}
-              outcome={p.status === "confirmed" ? null : p.statusWords}
+              outcome={p.status === "confirmed" ? null : standsNow}
               onChanged={reread}
               onStage={setStage}
               onMembers={setMembers}
@@ -892,7 +901,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                 <h2 id="op-outcome" className="text-lg font-bold text-foreground">
                   {decision}
                 </h2>
-                <p className="mt-1 text-foreground">{p.statusWords}</p>
+                <p className="mt-1 text-foreground">{standsNow}</p>
               </section>
             )}
 

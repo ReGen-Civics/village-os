@@ -79,6 +79,18 @@ export interface OpenDecision {
 
 /** "Declined on 4 Nov". The day is the caller's, in the village's zone. */
 export const declinedWords = (shortDay: string): string => `Declined on ${shortDay}`;
+/**
+ * WHERE A PROPOSAL STANDS, by key, for a page to say in its reader's own language: the row's status and our review's answer.
+ * `statusWords` beside it stays the server's English, with the power that decided it, for the record.
+ */
+export type Stands = "in_review" | "invited" | "waiting" | "accepted" | "not_invited" | "declined" | "withdrawn";
+export function standsOf(status: string, stage: "review" | "invited" | "not_invited" | null): Stands {
+  if (status === "adopted") return "accepted";
+  if (status === "withdrawn") return "withdrawn";
+  if (status === "declined") return stage === "not_invited" ? "not_invited" : "declined";
+  return stage === "review" ? "in_review" : stage === "invited" ? "invited" : "waiting";
+}
+
 /** "Not invited, on 4 Nov": our review's answer, kept as the decision's words. */
 export const notInvitedWords = (shortDay: string): string => `Not invited, on ${shortDay}`;
 
