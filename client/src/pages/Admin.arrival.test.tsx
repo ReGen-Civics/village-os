@@ -74,6 +74,7 @@ const NOTHING_YET: Array<[path: string, body: unknown]> = [
   ["/admin/resources/treasuries", { treasuries: {} }],
   ["/admin/nav/usage", { from: "2026-12-01", to: "2026-12-23", today: "2026-12-23", recordedSince: null, totals: [] }],
   ["/needs/coverage", { coverage: [], uncovered: [], seatings: [] }],
+  ["/admin/proposal-compare", { items: [], roles: [], categories: [], readsPay: false }],
   ["/admin/audit", []],
   ["/admin/quest-claims/owed", []],
   ["/quests/pay-options", { quest: [], role: [], currency: "USD" }],
