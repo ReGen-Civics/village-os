@@ -1,0 +1,3 @@
+timeout 300 sudo apt-get install -y ffmpeg libnss3-tools >/dev/null 2>&1; mkdir -p "$REHEARSAL_DEPS" .proof/out; ( cd "$REHEARSAL_DEPS"; echo '{"name":"rehearsal-deps","private":true}' > package.json; npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.10.2 >/dev/null; for k in 1 2 3; do if timeout 300 npx playwright install --with-deps chromium webkit firefox > /tmp/pw.log 2>&1; then break; fi; [ $k = 3 ] && exit 1; sudo pkill apt-get || true; done ) & a=$!
+pnpm build > /tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }; wait $a; echo "PROOF built from $(git log -1 --format=%h HEAD^)"
+node --import tsx .proof/shade.mjs
