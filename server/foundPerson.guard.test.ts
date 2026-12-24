@@ -139,7 +139,7 @@ export function comparedTooEarly(file: string, text: string): Array<{ line: numb
     }
     const root = ts.isPropertyAccessExpression(e) ? bare(e.expression) : e;
     if (!ts.isIdentifier(root)) return null;
-    for (let n: ts.Node | undefined = root; n; n = n.parent) {
+    for (let n: ts.Node = root; n; n = n.parent) {
       if (ts.isBlock(n) || ts.isSourceFile(n)) {
         for (const s of n.statements) if (ts.isVariableStatement(s) && s.declarationList.declarations.some((d) => new RegExp(`\\b${root.text}\\b`).test(d.name.getText(src)))) return null;
       }
