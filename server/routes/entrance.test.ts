@@ -320,12 +320,21 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     // nothing the gate would now refuse (lib/entranceStatus.ts pastTheEntrance; QA, 9 Dec 2026).
     expect(await status(cookie)).toMatchObject({ entered: true, look: { needsCode: true, over: true } });
     expect((await post("/api/entrance/code/resend", {}, cookie)).status).toBe(200);
-    // And the right code counts on the very next request, which is the page it opens.
-    expect((await call("/api/roles-like", { headers: { Cookie: cookie } })).status).toBe(401);
-    expect((await post("/api/entrance/code", { code: codeIn(letters.at(-1)!.html) }, cookie)).status).toBe(200);
-    expect((await call("/api/roles-like", { headers: { Cookie: cookie } })).status).toBe(200);
     clock = 0;
   }, 15_000);
+
+  it("a right code counts on the very next request, which is the page it opens", async () => {
+    mailOn = true;
+    const res = await post("/api/entrance", { name: "Quick Test", email: "quick@example.org", website: "", shownAt: Date.now() - 10_000 });
+    const cookie = String(res.headers.get("set-cookie")).split(";")[0];
+    const code = codeIn(letters.at(-1)!.html);
+    for (const page of ["/about", "/circles", "/quests", "/events"]) await post("/api/entrance/view", { path: page }, cookie);
+    // One page past the look: the gate says so, and remembers it for a moment.
+    const open = async () => (await call("/api/roles-like", { headers: { Cookie: cookie } })).status;
+    expect(await open()).toBe(401);
+    expect((await post("/api/entrance/code", { code }, cookie)).status).toBe(200);
+    expect(await open()).toBe(200);
+  });
 
   it("REHEARSAL FINDING 2: the role and apply pages neither count toward the look nor start its clock", async () => {
     mailOn = true;
