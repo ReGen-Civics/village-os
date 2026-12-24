@@ -105,7 +105,7 @@ describe("step 6, share", () => {
   });
 
   it("makes a link, switches who reads it, copies it, makes a new one and turns it off", async () => {
-    draw({ roles: [{ roleId: "r1" }] }, "share");
+    draw({ roles: [{ roleId: "r1" }], settings: { v: 1, pay: { kind: "honorary" } } }, "share");
     fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.makeLink }));
     const link = (await screen.findByLabelText(RP_WORDS.theLink)) as HTMLInputElement;
     expect(link.value).toBe(`${window.location.origin}/role-proposals/shared/${"T".repeat(32)}`);
