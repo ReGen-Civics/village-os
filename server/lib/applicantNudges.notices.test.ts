@@ -10,12 +10,27 @@ const NOW = new Date("2026-12-09T12:00:00Z");
 const DAY = 86_400_000;
 const REF = "op-0123456789abcdef0123";
 
-const repo = vi.hoisted(() => ({ holders: {} as Record<string, string[]> }));
+const repo = vi.hoisted(() => ({
+  holders: {} as Record<string, string[]>,
+  /** Whose turn the open conversation is (the server's `turnOfTalk`), how many days it is open, and how many since a person's yes and since its call. */
+  turn: "held" as string | null,
+  open: 6,
+  yes: null as number | null,
+  call: null as number | null,
+  writes: [] as unknown[][],
+}));
 vi.mock("./variables", () => ({
   numberVar: () => 0,
   stringVar: (key: string) => (key === "org.reference_followup_role" ? "r-follow" : ""),
 }));
-vi.mock("./applicationReview", () => ({ isApplicant: async () => false, scorecardHref: (ref: string) => `/score/${ref}`, stepBookingOf: async () => ({ label: "", links: [] }) }));
+vi.mock("./applicationReview", () => ({
+  isApplicant: async () => false,
+  scorecardHref: (ref: string) => `/score/${ref}`,
+  stepBookingOf: async () => ({ label: "", links: [] }),
+  turnOfTalk: async () => repo.turn,
+  tellInterviewers: async (_deps: unknown, ...said: unknown[]) => void repo.writes.push(said),
+}));
+vi.mock("../repos/openProposals", () => ({ readOpenProposal: async () => ({ name: "Ana Reyes" }) }));
 vi.mock("../repos/applicantOnboarding", () => ({
   referencesOf: async () => [
     { id: 3, followedUpAt: null, addedAt: new Date(NOW.getTime() - 4 * DAY), ownerUserId: "u-owner" },
@@ -28,9 +43,9 @@ vi.mock("../repos/applicationReview", () => ({
   reviewWindowOpen: () => true,
   reviewWindowOpensAt: () => null,
   recusedUsers: async () => [],
-  interviewsOf: async () => [{ id: 7, state: "open", openedAt: new Date(NOW.getTime() - 6 * DAY), roleId: "r-gate", position: 1, bookedAt: null, minutes: 30 }],
+  interviewsOf: async () => [{ id: 7, state: "open", openedAt: new Date(NOW.getTime() - repo.open * DAY), roleId: "r-gate", position: 1, bookedAt: repo.call === null ? null : new Date(NOW.getTime() - repo.call * DAY), minutes: 30 }],
   liveHoldersOfRole: async (_p: unknown, roleId: string) => repo.holders[roleId] ?? [],
-  stepsOf: async () => [{ kind: "confirmed", detail: { roleIds: ["r-gate", "r-seed"] } }],
+  stepsOf: async () => [{ kind: "confirmed", detail: { roleIds: ["r-gate", "r-seed"] } }, ...(repo.yes === null ? [] : [{ kind: "shortlist", at: new Date(NOW.getTime() - repo.yes * DAY), detail: { answer: "yes" } }])],
   roleNamesById: async () => new Map([["r-gate", "Gate Keeper"], ["r-seed", "Seed Keeper"]]),
   closeClockStartOf: () => new Date(NOW.getTime() - 80 * DAY),
 }));
@@ -42,10 +57,13 @@ describe("the team nudges, in these words", () => {
   beforeEach(() => {
     told.length = 0;
     admins.length = 0;
-    repo.holders = { "r-gate": ["u-gate"], "r-follow": ["u-follow"] };
+    Object.assign(repo, { holders: { "r-gate": ["u-gate"], "r-follow": ["u-follow"] }, turn: "held", open: 6, yes: null, call: null, writes: [] });
   });
+  const reminded: number[] = [];
   const run = async () => {
+    reminded.length = 0;
     await nudgeTick({
+      tellApplicant: Object.assign(async () => {}, { nudge: async (_ref: string, id: number) => { reminded.push(id); return true; } }),
       getPool: () => ({}) as Pool,
       now: () => NOW,
       notify: async (n: any) => {
@@ -59,18 +77,57 @@ describe("the team nudges, in these words", () => {
   };
   const about = (prefix: string) => told.filter((n) => n.dedupeKey.startsWith(prefix));
 
-  it("a conversation open and not written up goes to the role up next", async () => {
+  it("a conversation whose time has passed goes to the role holding it", async () => {
+    repo.call = 3;
     await run();
     expect(about(`app:${REF}:nudge:conversation:`)).toEqual([
       {
         userId: "u-gate",
         type: "application_interview_turn",
-        title: "A conversation for Gate Keeper, Seed Keeper has been open 6 days and is not written up yet",
+        title: "A conversation for Gate Keeper, Seed Keeper has been open 6 days. If you have talked, write it up",
         link: `/score/${REF}`,
         actorUserId: null,
-        dedupeKey: `app:${REF}:nudge:conversation:7:u-gate`,
+        dedupeKey: `app:${REF}:nudge:conversation:7:held:u-gate`,
       },
     ]);
+  });
+
+  // THE REMINDER FOLLOWS WHOSE TURN IT IS (23 Dec 2026). On the third day the role read "not written up yet" while the applicant had
+  // still to book, and while it was to write with times itself.
+  it("says nothing to the role until the conversation is theirs, and then says which thing is", async () => {
+    const said = async (facts: Partial<typeof repo>) => {
+      Object.assign(repo, { turn: "held", open: 6, yes: null, call: null, writes: [] }, facts);
+      told.length = 0;
+      await run();
+      return [...about(`app:${REF}:nudge:conversation:`).map((n) => n.dedupeKey.split(":").at(-2)), ...repo.writes.map((w) => (w.at(-1) as { timesOnly: string }).timesOnly)];
+    };
+    // The applicant books: they are reminded on the fifth day, and the role is asked only once they have been silent three more.
+    expect(await said({ turn: "books", open: 4 })).toEqual([]);
+    expect(reminded).toEqual([]);
+    expect(await said({ turn: "books", open: 7 })).toEqual([]);
+    expect(reminded).toEqual([7]);
+    expect(await said({ turn: "books", open: 8 })).toEqual(["books"]);
+    // Nobody can book it: the role was to write with times, so that is what it hears again, and never "write it up".
+    expect(await said({ turn: "writes", open: 2 })).toEqual([]);
+    expect(await said({ turn: "writes", open: 3 })).toEqual(["times:again"]);
+    expect(repo.writes[0]).toEqual([REF, 1, "r-gate", 30, "Ana", { quietApplicant: true, timesOnly: "times:again" }]);
+    // The call was two days ago, however long the conversation stood open before it.
+    expect(await said({ turn: "held", open: 40, call: 2 })).toEqual([]);
+    expect(await said({ turn: "held", open: 40, call: 3 })).toEqual(["held"]);
+    // A call ahead, a review not open yet, a role nobody holds, and no yes yet: nobody is told it is theirs.
+    for (const turn of ["ahead", "opens", "unheld", null]) expect(await said({ turn, open: 60 }), String(turn)).toEqual([]);
+  });
+
+  it("counts from a person's yes: the conversation opened long before anybody could book it", async () => {
+    Object.assign(repo, { turn: "books", open: 60, yes: 1 });
+    await run();
+    expect(reminded).toEqual([]);
+    expect(about(`app:${REF}:nudge:conversation:`)).toEqual([]);
+    // CONTROL: the same conversation, with the yes as old as its opening.
+    repo.yes = 60;
+    await run();
+    expect(reminded).toEqual([7]);
+    expect(about(`app:${REF}:nudge:conversation:`)).toHaveLength(1);
   });
 
   it("a reference not followed up goes to the member who claimed it, or else to the follow-up role", async () => {

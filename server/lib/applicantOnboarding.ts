@@ -23,7 +23,6 @@ import {
   FOLLOWUP_ROLE_VARIABLE,
   mayClaimReference,
   mayReadReference,
-  mayBookOf,
   memberTrackOf,
   ONBOARDING_NOTICES,
   ONBOARDING_WORDS,
@@ -31,7 +30,6 @@ import {
   parseShortlistAnswer,
   shortlistOf,
   shortlistRoundOf,
-  talkTurnOf,
   trackOf,
   trackStates,
   sentToCircleOf,
@@ -83,7 +81,7 @@ import { asksFor } from "../repos/roleProposals";
 import { inTransaction } from "../repos/liveSessions";
 import { readApplication as readSeatApplication } from "../repos/seatApplications";
 import { applicationHref } from "../../shared/seatApplications";
-import { finalCallHolders, isApplicant, openAfterShortlist, stepBookingOf, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
+import { finalCallHolders, isApplicant, openAfterShortlist, tellBookingAfterShortlist, turnOfTalk, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
 import { applicantOffer } from "./counterOffer";
 import { BOOKED_WORDS, readBookedAt } from "../../shared/callBooked";
 import { civilDateKey } from "../../shared/lunar";
@@ -802,7 +800,7 @@ const windowOf = async (pool: Pool, ref: string): Promise<Date | null> => review
 /**
  * THE TRACK'S FACTS FROM WHAT IS STORED, read in one place for the team's walkthrough, the Gate's board and the
  * applicant's own page. `team` adds what only the team's lines say: whose turn the open conversation is, from the very
- * links the applicant's letter and page carry (`stepBookingOf`), and at Agreement, where the circle's round stands and
+ * links the applicant's letter and page carry (`turnOfTalk`), and at Agreement, where the circle's round stands and
  * whether the applicant still has our counter-offer to answer.
  */
 async function factsFrom(
@@ -831,13 +829,9 @@ async function factsFrom(
   };
   if (!team || facts.decided) return facts;
   facts.opensAt = team.opens && team.opens.getTime() > team.now.getTime() ? team.opens.getTime() : null;
-  // Nothing is booked before a person's yes (`mayBookOf`), so until then an open conversation is nobody's turn.
   const open = interviews.findIndex((i) => i.state === "open");
-  if (open >= 0 && mayBookOf(steps)) {
-    const step = await stepBookingOf(pool, ref, interviews[open].roleId);
-    const turn = talkTurnOf({ callAt: interviews[open].bookedAt?.getTime() ?? null, opensAt: facts.opensAt, bookable: step.links.length > 0, held: step.held !== false }, team.now.getTime());
-    facts.interviews = facts.interviews.map((i, n) => (n === open ? { ...i, turn } : i));
-  }
+  const turn = open >= 0 ? await turnOfTalk(pool, ref, interviews[open], steps, team.opens, team.now) : null;
+  if (turn) facts.interviews = facts.interviews.map((i, n) => (n === open ? { ...i, turn } : i));
   if (!facts.jumpedTo && trackStates(facts).now === "agreement") {
     const offer = await applicantOffer(pool, ref);
     facts.offerWaits = !!offer?.mayAnswer && offer.open > 0;
