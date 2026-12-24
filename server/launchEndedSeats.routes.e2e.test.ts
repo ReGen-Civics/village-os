@@ -135,7 +135,7 @@ afterAll(async () => {
 });
 
 let ballot = "";
-/** What each of them may do before the vote: a stage opens some of these keys to every member. */
+/** What each of them may do before the vote, apart from this role: a stage opens some of these keys, and the first founder keeps the budget. */
 const before = new Map<string, string[]>();
 
 describe.skipIf(!DB_CONFIGURED)("the stewards' places ended yesterday, and today the village votes its launch", () => {
@@ -143,10 +143,8 @@ describe.skipIf(!DB_CONFIGURED)("the stewards' places ended yesterday, and today
     for (const who of [mara, wren, ida, tam]) {
       before.set(who.id, await throughRoles(who));
       expect(before.get(who.id)).not.toContain("steward.veto");
+      expect(before.get(who.id)!.length).toBeLessThan(OF_THE_ROLE.length);
     }
-    // Nobody is seated, so all four read the same: what their stage opens.
-    for (const who of [wren, ida, tam]) expect(before.get(who.id)).toEqual(before.get(mara.id));
-    expect(before.get(mara.id)!.length).toBeLessThan(OF_THE_ROLE.length);
   });
 
   it("the vote names two of the three founders, both accept, and the third yes carries it", async () => {
