@@ -94,6 +94,8 @@ describe.skipIf(!testDbConfigured())("the crowdpool's member notices (K49)", () 
     // Ended by a save while its vote ran: the vote still counts, and carried, it stops the person.
     const ended = (await open(pool)).notice;
     await setNoticeBallot(pool, ended.id, "b-1", new Date(T0.getTime() + 7 * DAY));
+    // Running, its vote counts already: it holds the steward's other offers in the campaign.
+    expect((await noticesWhoseVoteMayCount(pool, "cp-1", "co-9", "u-steward")).map((n) => n.id)).toEqual([ended.id]);
     expect(await endNotice(pool, ended.id, "offer-changed", T0)).toBe(true);
     const counting = (await noticeById(pool, ended.id))!;
     expect(noticeView(counting, T0).voteStillCounts).toBe(true);
