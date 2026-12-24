@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { RP_WORDS } from "./proposalWords";
 import { Router } from "wouter";
-import { fakeServer, PROPOSAL_ID, proposalWith } from "@/test/roleProposalFixture";
+import { FRONT, fakeServer, PROPOSAL_ID, proposalWith } from "@/test/roleProposalFixture";
 import ProposalEditor from "./ProposalEditor";
 
 vi.mock("@/lib/gameApi", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/gameApi")>()), authToken: () => "t" }));
@@ -49,9 +49,9 @@ describe("the phone scroll room", () => {
         <ProposalEditor initial={proposalWith({ roles: [] })} me="u-me" />
       </Router>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.startQuestions }));
+    fireEvent.click(await screen.findByRole("button", { name: FRONT.startQuestions }));
     const bar = document.querySelector("[data-step-bar]") as HTMLElement;
-    expect(within(bar).getByRole("button", { name: RP_WORDS.onToRoles })).toBeTruthy();
+    expect(within(bar).getByRole("button", { name: FRONT.onToRoles })).toBeTruthy();
     expect(within(bar).getByRole("button", { name: RP_WORDS.back })).toBeTruthy();
   });
 });

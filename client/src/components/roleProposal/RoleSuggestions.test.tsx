@@ -10,7 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Router } from "wouter";
-import { fakeServer, PROPOSAL_ID, proposalWith, ORG, type DraftBody } from "@/test/roleProposalFixture";
+import { FRONT, fakeServer, PROPOSAL_ID, proposalWith, ORG, type DraftBody } from "@/test/roleProposalFixture";
 import { AUTOSAVE } from "./useAutosave";
 import { RP_WORDS } from "./proposalWords";
 import { suggestInput } from "./StepRoles";
@@ -44,11 +44,11 @@ function draw(body: DraftBody, search: string) {
 }
 
 async function toRoles(love: string, offer = "loaves on Fridays", why = "the kitchen asked") {
-  fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.startQuestions }));
-  fireEvent.change(screen.getByLabelText(RP_WORDS.love), { target: { value: love } });
-  fireEvent.change(screen.getByLabelText(RP_WORDS.offer), { target: { value: offer } });
-  fireEvent.change(screen.getByLabelText(RP_WORDS.whyHere), { target: { value: why } });
-  fireEvent.click(screen.getByRole("button", { name: RP_WORDS.onToRoles }));
+  fireEvent.click(await screen.findByRole("button", { name: FRONT.startQuestions }));
+  fireEvent.change(screen.getByLabelText(FRONT.love), { target: { value: love } });
+  fireEvent.change(screen.getByLabelText(FRONT.offer), { target: { value: offer } });
+  fireEvent.change(screen.getByLabelText(FRONT.whyHere), { target: { value: why } });
+  fireEvent.click(screen.getByRole("button", { name: FRONT.onToRoles }));
   expect(await screen.findByText(RP_WORDS.rolesLede)).toBeTruthy();
 }
 
@@ -118,7 +118,7 @@ describe("suggested roles from your words", () => {
   it("a role card starts with that role picked, and adding another stops at five", async () => {
     draw({ roles: [] }, "?role=r4&path=quick");
     await waitFor(() => expect(server.puts().some((p) => p.roles?.some((r) => r.roleId === "r4"))).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: RP_WORDS.straightToSteps }));
+    fireEvent.click(screen.getByRole("button", { name: FRONT.straightToSteps }));
     expect(await screen.findByRole("checkbox", { name: /Water keeper/ })).toBeChecked();
     expect(screen.getByRole("button", { name: RP_WORDS.addAnotherRole })).toBeTruthy();
   });

@@ -1,20 +1,20 @@
 /**
  * WHAT WAS SAVED, WHAT COMES NEXT, AND WHAT IS STILL MISSING, in the reader's language: the mirrors of `STEP_DONE`
  * (shared/stepDone.ts) and of the reasons a proposal cannot be submitted yet (`SUBMIT_REFUSALS`,
- * shared/roleProposals.ts). Both English tables ship with the page already, so these are declared with `mirrorOf`
- * and the build drops their second copy of the English (client/src/i18n/wordTable.ts).
+ * shared/roleProposals.ts). Plain mirrors, so neither English table ships with the page: declared with `mirrorOf`,
+ * the second one brought in every refusal of the server's.
  */
 // A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
 import { i18n as appI18n, type I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { drawWords, mirrorOf, useWords } from "@/i18n/wordTable";
-import { MAX_PROPOSAL_ROLES, PROPOSAL_WORDS, type SubmitRefusalKey } from "@shared/roleProposals";
-import { STEP_DONE } from "@shared/stepDone";
+import { drawWords, useWords, type WordMirror } from "@/i18n/wordTable";
+import { MAX_PROPOSAL_ROLES, type PROPOSAL_WORDS, type SubmitRefusalKey } from "@shared/roleProposals";
+import type { STEP_DONE } from "@shared/stepDone";
 import type { StepKey } from "./proposalWords";
 
 const max = MAX_PROPOSAL_ROLES;
 
-export const STEP_DONE_MIRROR = mirrorOf(() => STEP_DONE, {
+export const STEP_DONE_MIRROR: WordMirror<typeof STEP_DONE> = {
   welcome: {
     saved: msg({ message: "You started.", context: "role proposal, after a screen: saved" }),
     next: msg({ message: "Three questions, in your own words.", context: "role proposal, after a screen: next" }),
@@ -47,12 +47,10 @@ export const STEP_DONE_MIRROR = mirrorOf(() => STEP_DONE, {
     saved: msg({ message: "You looked over your card.", context: "role proposal, after a screen: saved" }),
     next: msg({ message: "Share it first if you like, then submit it.", context: "role proposal, after a screen: next" }),
   },
-});
-
-const refusals = (): Pick<typeof PROPOSAL_WORDS, SubmitRefusalKey> => PROPOSAL_WORDS;
+};
 
 /** Why it cannot be submitted yet. Keyed by the server's union, so a reason added there and not here fails the compiler. */
-export const BLOCKED_MIRROR = mirrorOf(refusals, {
+export const BLOCKED_MIRROR: WordMirror<Pick<typeof PROPOSAL_WORDS, SubmitRefusalKey>> = {
   noTargetSubmit: msg({ message: "Next season's dates aren't set yet. Submit once they are.", context: "role proposal, why it cannot be submitted yet" }),
   targetEnded: msg({ message: "The season this draft is for has already ended. Start a new draft for the next one.", context: "role proposal, why it cannot be submitted yet" }),
   noRoles: msg({ message: "Pick at least one role, one the village has or a new one.", context: "role proposal, why it cannot be submitted yet" }),
@@ -60,7 +58,7 @@ export const BLOCKED_MIRROR = mirrorOf(refusals, {
   noSeason: msg({ message: "Write your aim and at least one goal for the season, then submit.", context: "role proposal, why it cannot be submitted yet" }),
   noAim: msg({ message: "Write your aim for the season, then submit.", context: "role proposal, why it cannot be submitted yet" }),
   noSeasonalGoal: msg({ message: "Write at least one seasonal goal, then submit.", context: "role proposal, why it cannot be submitted yet" }),
-});
+};
 
 /** Both in the reader's language, for a component. */
 export function useStepWords() {

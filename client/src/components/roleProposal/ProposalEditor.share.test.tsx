@@ -182,7 +182,7 @@ describe("step 6, submit", () => {
 
   it("a draft with no goal has no grey button: the reason is said where the button is, and the button leads to the goal's box and back", async () => {
     draw({ roles: [{ roleId: "r1" }], season: AIM }, "share");
-    await screen.findByText(RP_WORDS.submitHeading);
+    await screen.findByText(RP_WORDS.submit);
     // In the panel and in the pinned bar alike, with nothing to press that does nothing.
     expect(screen.getAllByText(PROPOSAL_WORDS.noSeasonalGoal)).toHaveLength(2);
     expect(within(bar()).getByText(PROPOSAL_WORDS.noSeasonalGoal)).toBeTruthy();
@@ -265,7 +265,7 @@ describe("step 6, submit", () => {
 
   it("moves the focus to the confirm when it opens, and leaves one button that sends", async () => {
     draw({ roles: [{ roleId: "r1" }] }, "share", { extra: { submitBlocked: null, readyToSubmit: true } });
-    await screen.findByRole("heading", { name: RP_WORDS.submitHeading });
+    await screen.findByRole("heading", { name: RP_WORDS.submit });
     fireEvent.click(within(bar()).getByRole("button", { name: RP_WORDS.submit }));
     const confirm = (await screen.findByText(RP_WORDS.whoApproves)).closest("[data-submit-confirm]") as HTMLElement;
     await waitFor(() => expect(confirm).toHaveFocus());

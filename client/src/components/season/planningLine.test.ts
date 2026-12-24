@@ -21,22 +21,22 @@ describe("the planning line", () => {
   });
 
   /*
-   * A village whose next season carries no window of its own, on the days its teams plan it: one season closes as
-   * 3 January begins, the next starts on 4 January. Planning has been open for the next one since 5 December.
+   * A village whose next season carries no window of its own, on the days its teams plan it: one season closes as a day
+   * begins, the next starts the morning after. Planning has been open for the next one for a month.
    */
   it("is true for a village whose next season has no window set by hand", () => {
     const seasons = [
-      { id: "s-one", name: "Season One", startsOn: "2026-09-21", endsOn: "2027-01-03" },
-      { id: "s-two", name: "Season Two", startsOn: "2027-01-04", endsOn: "2027-04-04" },
+      { id: "s-one", name: "Season One", startsOn: "2027-08-02", endsOn: "2027-11-14" },
+      { id: "s-two", name: "Season Two", startsOn: "2027-11-15", endsOn: "2028-02-13" },
     ];
     const on = (day: string) => {
       const now = new Date(`${day}T18:00:00Z`);
-      const w = planWindowPayload(planTargetAt(seasons, LUNAR_CLOCK, "America/Costa_Rica", now), now)!;
+      const w = planWindowPayload(planTargetAt(seasons, LUNAR_CLOCK, "Pacific/Auckland", now), now)!;
       return `${w.seasonName}: ${planningLine(w, en)}`;
     };
-    expect(on("2026-12-04")).toBe("Season One: Planning closed on 9 November 2026. You can still file.");
-    expect(on("2026-12-23")).toBe("Season Two: Planning is open until 6 February 2027.");
-    expect(on("2027-01-03")).toBe("Season Two: Planning is open until 6 February 2027.");
-    expect(on("2027-02-07")).toBe("Season Two: Planning closed on 6 February 2027. You can still file.");
+    expect(on("2027-10-14")).toBe("Season One: Planning closed on 1 September 2027. You can still file.");
+    expect(on("2027-11-01")).toBe("Season Two: Planning is open until 28 December 2027.");
+    expect(on("2027-11-14")).toBe("Season Two: Planning is open until 28 December 2027.");
+    expect(on("2027-12-29")).toBe("Season Two: Planning closed on 28 December 2027. You can still file.");
   });
 });

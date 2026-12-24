@@ -353,7 +353,7 @@ function SubmitPanel({
   return (
     <section aria-labelledby="rp-submit" className={`${PANEL} grid gap-3`} data-submit="">
       <h3 id="rp-submit" className="font-semibold text-foreground">
-        {RW.submitHeading}
+        {RW.submit}
       </h3>
       {blocked ? (
         <>

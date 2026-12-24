@@ -13,6 +13,21 @@ import type { ConsentState } from "@shared/roleProposalConsent";
 import type { SeatSettings } from "@shared/seatSettings";
 import type { ConsentOut, ProposalOut, ProposalUpdate, ShareOut } from "@/components/roleProposal/proposalApi";
 
+/** The front door's English (client/src/components/roleProposal/FrontDoor.tsx), as a member reads it. */
+export const FRONT = {
+  welcomeTitle: "Let's draft your roles",
+  welcomeLede: "Answer three short questions first, or go straight to the seven steps. It saves as you go, so you can stop and come back.",
+  onProposal: (roles: string) => `Already on this proposal: ${roles}.`,
+  keepRole: (n: number) => (n === 1 ? "Keep my role as it is" : "Keep my roles as they are"),
+  startQuestions: "Start with three questions",
+  straightToSteps: "Go straight to the steps",
+  yourWordsKept: "Your words, kept as you wrote them",
+  love: "What do you love doing?",
+  offer: "What would you offer the village?",
+  whyHere: "Why here, why now?",
+  onToRoles: "Pick the roles",
+};
+
 export const WORDS_CTX: WordFieldsContext = {
   fields: ["name", "aim", "domain", "accountabilities", "whyItMatters", "bringMe", "notMine", "runbook", "existsWhile", "authorities", "responsibilities", "signsStretched", "flowsBack", "stepBack", "timeCommitment"],
   lists: new Set(["accountabilities", "bringMe", "notMine", "authorities", "responsibilities"]),

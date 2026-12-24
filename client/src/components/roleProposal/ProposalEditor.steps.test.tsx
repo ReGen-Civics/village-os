@@ -181,7 +181,7 @@ describe("step 2, each role's words", () => {
     draw({ roles: [{ roleId: "r1" }] }, "words");
     await screen.findByLabelText("Purpose");
     await new Promise((r) => setTimeout(r, 10));
-    expect(screen.queryByRole("button", { name: RP_WORDS.aiHelp })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Let AI help me with this" })).toBeNull();
   });
 });
 
@@ -204,7 +204,7 @@ describe("step 3, your season", () => {
         },
       }),
     );
-    expect(screen.queryByRole("button", { name: RP_WORDS.aiHelp })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Let AI help me with this" })).toBeNull();
   });
 
   it("says when next season's goals are not set, and saves anyway", async () => {

@@ -163,7 +163,7 @@ describe("my proposals under My proposals", () => {
     );
     const links = await screen.findByText(RP_WORDS.myProposals);
     const box = links.closest("[data-proposal-links]") as HTMLElement;
-    const start = Array.from(box.querySelectorAll("a")).find((a) => a.textContent === RP_WORDS.propose);
+    const start = Array.from(box.querySelectorAll("a")).find((a) => a.textContent === RP_WORDS.title);
     expect(start?.getAttribute("href")).toBe("/role-proposals/new?season=1");
   });
 

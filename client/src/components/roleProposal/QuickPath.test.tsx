@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Router } from "wouter";
 import { fixturePayload } from "@/test/playerCardFixture";
-import { fakeServer, PROPOSAL_ID, proposalWith, type DraftBody } from "@/test/roleProposalFixture";
+import { FRONT, fakeServer, PROPOSAL_ID, proposalWith, type DraftBody } from "@/test/roleProposalFixture";
 import { AUTOSAVE } from "./useAutosave";
 import { RP_WORDS } from "./proposalWords";
 
@@ -58,10 +58,10 @@ describe("somebody who holds a role and wants to keep it as it is", () => {
   it("is offered that first, and sends it after one screen: her season", async () => {
     // The draft as the server starts it from her card, opened from the profile with no step named.
     draw({ roles: [{ roleId: "r1" }] }, "");
-    const keep = await button(RP_WORDS.keepRole(1));
+    const keep = await button(FRONT.keepRole(1));
     const buttons = screen.getAllByRole("button").map((b) => b.textContent);
-    expect(buttons).toEqual([RP_WORDS.keepRole(1), RP_WORDS.startQuestions, RP_WORDS.straightToSteps]);
-    expect(screen.getByText(RP_WORDS.onProposal("Kitchen keeper"))).toBeTruthy();
+    expect(buttons).toEqual([FRONT.keepRole(1), FRONT.startQuestions, FRONT.straightToSteps]);
+    expect(screen.getByText(FRONT.onProposal("Kitchen keeper"))).toBeTruthy();
 
     fireEvent.click(keep);
     expect(await screen.findByText("Step 1 of 2")).toBeTruthy();
@@ -80,7 +80,7 @@ describe("somebody who holds a role and wants to keep it as it is", () => {
 
   it("keeps the short way over a reload, and opens all seven steps when she wants them", async () => {
     draw({ roles: [{ roleId: "r1" }] }, "");
-    fireEvent.click(await button(RP_WORDS.keepRole(1)));
+    fireEvent.click(await button(FRONT.keepRole(1)));
     expect(window.location.search).toBe("?path=keep&step=season");
     cleanup();
     draw({ roles: [{ roleId: "r1" }] }, window.location.search);
@@ -93,7 +93,7 @@ describe("somebody who holds a role and wants to keep it as it is", () => {
   it("goes by the terms when one paid set of terms covers several roles", async () => {
     const body: DraftBody = { roles: [{ roleId: "r1" }, { roleId: "r7" }], settings: { v: 1, pay: { kind: "fixed", currency: "XTS", amountMinor: 80_000, per: "moon" } } };
     draw(body, "");
-    fireEvent.click(await button(RP_WORDS.keepRole(2)));
+    fireEvent.click(await button(FRONT.keepRole(2)));
     expect(await screen.findByText("Step 1 of 3")).toBeTruthy();
     expect(steps()).toEqual(["Step 1: Your season", "Step 2: Terms and review dates", "Step 3: Share and submit"]);
   });
@@ -105,7 +105,7 @@ describe("somebody who holds a role and wants to keep it as it is", () => {
     ["no role at all", { roles: [] }, {}],
   ] as Array<[string, DraftBody, Parameters<typeof proposalWith>[1]]>)("CONTROL: offers no keeping for %s", async (_what, body, extra) => {
     draw(body, "", extra);
-    expect(await button(RP_WORDS.startQuestions)).toBeTruthy();
+    expect(await button(FRONT.startQuestions)).toBeTruthy();
     // The chart has answered by now: the row of a role asked for, and the guide's line, are drawn from it.
     await screen.findByText(/Your guide here is/);
     expect(screen.queryByRole("button", { name: /^Keep my role/ })).toBeNull();
@@ -121,10 +121,10 @@ describe("somebody who holds a role and wants to keep it as it is", () => {
 describe("the bar and the one sign of progress", () => {
   it("draws no bar until it holds something, and keeps the status line for a screen reader outside it", async () => {
     draw({ roles: [] }, "?path=quick");
-    fireEvent.click(await button(RP_WORDS.startQuestions));
+    fireEvent.click(await button(FRONT.startQuestions));
     expect(bar()).not.toBeNull();
     fireEvent.click(await button(RP_WORDS.back));
-    expect(await button(RP_WORDS.startQuestions)).toBeTruthy();
+    expect(await button(FRONT.startQuestions)).toBeTruthy();
     expect(bar()).toBeNull();
     const status = document.querySelector("[data-save-status]") as HTMLElement;
     expect(status.getAttribute("role")).toBe("status");
@@ -143,21 +143,21 @@ describe("the bar and the one sign of progress", () => {
     draw({ roles: [] }, "?path=full");
     await screen.findByText("Step 1 of 7");
     fireEvent.click(await button(RP_WORDS.back));
-    expect(await button(RP_WORDS.straightToSteps)).toBeTruthy();
+    expect(await button(FRONT.straightToSteps)).toBeTruthy();
   });
 });
 
 describe("the three questions and the steps", () => {
   it("Mia writes the three answers and they are saved as she typed them", async () => {
     draw({ roles: [] }, "?path=quick");
-    expect(await screen.findByText(RP_WORDS.welcomeLede)).toBeTruthy();
+    expect(await screen.findByText(FRONT.welcomeLede)).toBeTruthy();
     expect(await screen.findByText(/Your guide here is .*guide\. Anything left open, you fill in together with the village's operations role/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: RP_WORDS.startQuestions }));
+    fireEvent.click(screen.getByRole("button", { name: FRONT.startQuestions }));
     const love = "I love the bread,  the early oven";
-    fireEvent.change(screen.getByLabelText(RP_WORDS.love), { target: { value: love } });
-    fireEvent.change(screen.getByLabelText(RP_WORDS.offer), { target: { value: "loaves on Fridays" } });
-    fireEvent.change(screen.getByLabelText(RP_WORDS.whyHere), { target: { value: "the kitchen asked" } });
-    expect(screen.getByText(RP_WORDS.yourWordsKept)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(FRONT.love), { target: { value: love } });
+    fireEvent.change(screen.getByLabelText(FRONT.offer), { target: { value: "loaves on Fridays" } });
+    fireEvent.change(screen.getByLabelText(FRONT.whyHere), { target: { value: "the kitchen asked" } });
+    expect(screen.getByText(FRONT.yourWordsKept)).toBeTruthy();
     await waitFor(() => {
       const put = server.puts().at(-1);
       expect(put?.season?.ownWords).toEqual({ love, offer: "loaves on Fridays", why: "the kitchen asked" });
@@ -166,14 +166,14 @@ describe("the three questions and the steps", () => {
 
   it("Lena goes straight to the steps, and the words she wrote before are there when she edits them", async () => {
     draw({ roles: [] }, "?path=quick");
-    fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.startQuestions }));
-    fireEvent.change(screen.getByLabelText(RP_WORDS.love), { target: { value: "The seed lists" } });
+    fireEvent.click(await screen.findByRole("button", { name: FRONT.startQuestions }));
+    fireEvent.change(screen.getByLabelText(FRONT.love), { target: { value: "The seed lists" } });
     fireEvent.click(screen.getByRole("button", { name: RP_WORDS.back }));
-    fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.straightToSteps }));
+    fireEvent.click(await screen.findByRole("button", { name: FRONT.straightToSteps }));
     expect(await screen.findByText(RP_WORDS.rolesLede)).toBeTruthy();
     expect(screen.getByText("Step 1 of 7")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: RP_WORDS.editYourWords }));
-    expect(screen.getByLabelText(RP_WORDS.love)).toHaveValue("The seed lists");
+    expect(screen.getByLabelText(FRONT.love)).toHaveValue("The seed lists");
   });
 
   it("offers no words to edit to somebody who wrote none", async () => {
@@ -185,13 +185,13 @@ describe("the three questions and the steps", () => {
 
   it("Mia can step back from the roles to her own words, and from there to the front door", async () => {
     draw({ roles: [] }, "?path=quick");
-    fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.startQuestions }));
-    fireEvent.click(screen.getByRole("button", { name: RP_WORDS.onToRoles }));
+    fireEvent.click(await screen.findByRole("button", { name: FRONT.startQuestions }));
+    fireEvent.click(screen.getByRole("button", { name: FRONT.onToRoles }));
     expect(await screen.findByText(RP_WORDS.rolesLede)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: RP_WORDS.back }));
-    expect(screen.getByLabelText(RP_WORDS.love)).toBeTruthy();
+    expect(screen.getByLabelText(FRONT.love)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: RP_WORDS.back }));
-    expect(await screen.findByText(RP_WORDS.welcomeLede)).toBeTruthy();
+    expect(await screen.findByText(FRONT.welcomeLede)).toBeTruthy();
   });
 
   it("comes back to the step it left when the profile link names no step", async () => {
@@ -212,7 +212,7 @@ describe("the three questions and the steps", () => {
   it("a role card adds that role, and stops at five", async () => {
     draw({ roles: [] }, "?role=r4&path=quick");
     await waitFor(() => expect(server.puts().some((p) => p.roles?.some((r) => r.roleId === "r4"))).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: RP_WORDS.straightToSteps }));
+    fireEvent.click(screen.getByRole("button", { name: FRONT.straightToSteps }));
     expect(await screen.findByRole("checkbox", { name: /Water keeper/ })).toBeChecked();
   });
 
