@@ -34,14 +34,20 @@
  * `requireModule("comms")`. A village sets up its sending before it turns
  * anything on (shared/modules.ts says the same for the `comms` module).
  *
- * Every change asks the one gate for `comms.manage` through `guardCapability`;
- * every read through `mayStillSee`, because a GET carries no break-glass.
+ * Two doors (the lead, 23 Dec 2026). The provider's setup (the sender, the
+ * domain and its checks, key rights, delivery reports and their secret) asks
+ * `isAdmin`, with `operator.secrets` named for each route in ROUTE_POWERS
+ * (server/lib/operatorRoutes.ts), as the integrations routes do. The rest
+ * asks the one gate for `comms.manage`: every change through
+ * `guardCapability`, every read through `mayStillSee`, because a GET carries
+ * no break-glass. `GET /settings` answers a `comms.manage` holder who is not
+ * an admin with `mailHolderView`.
  */
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { addressProblem } from "../../shared/comms/address";
 import { DEFAULT_JOURNEYS } from "../../shared/comms/defaults/journeys";
-import { addressOnDomain, domainProblem, keyRightsFingerprint, normalizeDomain, senderNameProblem } from "../../shared/comms/settings";
+import { addressOnDomain, domainProblem, keyRightsFingerprint, normalizeDomain, senderNameProblem, type CommsSettings } from "../../shared/comms/settings";
 import { GAME_CONFIG } from "../../shared/gameConfig";
 import type { AppDeps } from "../lib/appDeps";
 import { escapeHtml, validEmailSender } from "../lib/comms/mailer";
@@ -74,6 +80,7 @@ import { refusalWords, refuse } from "../lib/refuse";
 export type CommsSettingsDeps = Pick<
   AppDeps,
   | "authedUser"
+  | "isAdmin"
   | "guardCapability"
   | "mayStillSee"
   | "adminActor"
@@ -129,8 +136,71 @@ function providerRefusal(a: Extract<AdminAnswer<unknown>, { ok: false }>): { sta
   }
 }
 
+/** The stored settings a person who runs the mail reads: their own editors' fields, and the domain's name and state. */
+export const MAIL_HOLDER_SETTINGS = [
+  "senderName",
+  "domain",
+  "domainStatus",
+  "domainCheckedAt",
+  "postalAddress",
+  "consentText",
+  "recapQuestions",
+  "pathContacts",
+  "investorWordsReviewed",
+  "rehearsalTo",
+  "paused",
+  "webhookConnectedAt",
+] as const;
+
+interface FullSettingsAnswer {
+  lifecycle: unknown;
+  ready: boolean;
+  checklist: ReadonlyArray<{ detail: string }>;
+  settings: object;
+  key: { configured: boolean; last4: string | null };
+  webhook: { configured: boolean; lastReportAt: unknown };
+  sender: unknown;
+  paths: unknown;
+  members: unknown;
+  holders: unknown;
+  admins: unknown;
+  testEmail: unknown;
+  me: unknown;
+}
+
+/**
+ * THE SETTINGS ANSWER FOR A PERSON WHO RUNS THE MAIL WITHOUT SETTING THE PROVIDER UP (`comms.manage`, not admin): the
+ * checklist, the everyday settings, the From line, the paths and who answers them, who runs comms, the rehearsal
+ * inbox's fallback, the last test, and whether a key and delivery reports are configured. Left out: the key's last
+ * four, where it lives, when and by whom it was saved, the provider's ids for the domain and the webhook, what the key
+ * may do, who connected or confirmed what, the delivery reports' address, and whether the deployment can seal
+ * secrets. Every field is named, at the top and inside `settings`, so a field added later reaches an admin only until
+ * somebody decides otherwise. Pure.
+ */
+export function mailHolderView<P extends FullSettingsAnswer>(p: P) {
+  const settings = Object.fromEntries(
+    Object.entries(p.settings).filter(([k]) => (MAIL_HOLDER_SETTINGS as readonly string[]).includes(k)),
+  ) as Pick<CommsSettings, (typeof MAIL_HOLDER_SETTINGS)[number]>;
+  const ending = p.key.last4 ? `, ending in ${p.key.last4}` : "";
+  return {
+    lifecycle: p.lifecycle as P["lifecycle"],
+    ready: p.ready,
+    checklist: p.checklist.map((i) => (ending && i.detail.includes(ending) ? { ...i, detail: i.detail.split(ending).join("") } : i)) as P["checklist"],
+    settings,
+    key: { configured: p.key.configured },
+    webhook: { configured: p.webhook.configured, lastReportAt: p.webhook.lastReportAt as P["webhook"]["lastReportAt"] },
+    sender: p.sender as P["sender"],
+    paths: p.paths as P["paths"],
+    members: p.members as P["members"],
+    holders: p.holders as P["holders"],
+    admins: p.admins as P["admins"],
+    testEmail: p.testEmail as P["testEmail"],
+    me: p.me as P["me"],
+  };
+}
+
 export function register(app: Express, deps: CommsSettingsDeps): void {
-  const { authedUser, guardCapability, mayStillSee, adminActor, getPool, commsPostOffice } = deps;
+  const { authedUser, isAdmin, guardCapability, mayStillSee, adminActor, getPool, commsPostOffice } = deps;
   const { members, isPresent, projectName, liveHoldersOf, emailConfigRepo, jobs } = deps;
 
   const admin = () => resendAdmin({ apiKey: () => secretValue("resend_api_key") });
@@ -162,7 +232,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
     const parts = senderParts(facts.sender.line);
     const user = await authedUser(req);
     const s = facts.settings;
-    return {
+    const payload = {
       lifecycle: effectiveLifecycle("comms"),
       ready,
       checklist,
@@ -194,6 +264,8 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
       me: { email: user?.email ? String(user.email) : null },
       secretsKeySet: villageSecretsConfigured(),
     };
+    // Whoever may set the provider up reads all of it; a person who runs the mail reads what their pages use.
+    return (await isAdmin(req)) ? payload : mailHolderView(payload);
   }
 
   /** A read's two refusals, the status route's own: no member session, then no power to look. */
@@ -209,6 +281,20 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
     return true;
   }
 
+
+  /**
+   * THE MAIL PROVIDER'S SETUP (the sending domain, what the key may do, the From line, delivery reports and their
+   * signing secret) is asked the way the village's other provider keys are (the lead, 23 Dec 2026): `isAdmin`, which
+   * also lets through a holder of the power `ROUTE_POWERS` names for the route, `operator.secrets`
+   * (server/lib/operatorRoutes.ts), as `PUT /api/admin/integrations/:key` and `PUT /api/admin/email-config` do. The
+   * village's everyday mail (letters, journeys, words, the queue, Pause all, the rehearsal inbox, a test to yourself)
+   * stays with `comms.manage`.
+   */
+  async function maySetUp(req: Request, res: Response): Promise<boolean> {
+    if (await isAdmin(req)) return true;
+    res.status(401).json({ error: "auth_required" });
+    return false;
+  }
 
   app.get("/api/admin/comms/settings", async (req, res) => {
     if (!(await mayLook(req, res))) return;
@@ -235,7 +321,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
   });
 
   app.put("/api/admin/comms/settings/sender", async (req, res) => {
-    if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
+    if (!(await maySetUp(req, res))) return;
     const name = String(req.body?.name ?? "").trim();
     const address = String(req.body?.address ?? "").trim();
     const pool = getPool();
@@ -281,12 +367,12 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
   }
 
   app.get("/api/admin/comms/settings/domain", async (req, res) => {
-    if (!(await mayLook(req, res))) return;
+    if (!(await maySetUp(req, res))) return;
     res.json(await domainPanel(getPool()));
   });
 
   app.post("/api/admin/comms/settings/domain", async (req, res) => {
-    if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
+    if (!(await maySetUp(req, res))) return;
     const name = normalizeDomain(String(req.body?.name ?? ""));
     const problem = domainProblem(name);
     if (problem) return res.status(400).json({ error: problem });
@@ -321,7 +407,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
   });
 
   app.post("/api/admin/comms/settings/domain/verify", async (req, res) => {
-    if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
+    if (!(await maySetUp(req, res))) return;
     const pool = getPool();
     const s = await readCommsSettings(pool);
     if (!s.domain) return refuse(res, 409, "comms.addSendingDomainFirst", "Add the sending domain first.");
@@ -340,7 +426,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
   });
 
   app.post("/api/admin/comms/settings/domain/confirm", async (req, res) => {
-    if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
+    if (!(await maySetUp(req, res))) return;
     const pool = getPool();
     const s = await readCommsSettings(pool);
     if (!s.domain) return refuse(res, 409, "comms.addSendingDomainFirst", "Add the sending domain first.");
@@ -368,7 +454,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
    * later, through any door, reads as not yet asked.
    */
   app.post("/api/admin/comms/settings/key-rights", async (req, res) => {
-    if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
+    if (!(await maySetUp(req, res))) return;
     const key = secretStatus("resend_api_key");
     if (!key.configured) return refuse(res, 409, "comms.pasteResendKeyFirstStep", "Paste the Resend key first. This step talks to Resend with it.");
     const asked = await admin().listDomains();
@@ -381,7 +467,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
   });
 
   app.post("/api/admin/comms/settings/webhook", async (req, res) => {
-    if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
+    if (!(await maySetUp(req, res))) return;
     // Checked before anything is made at the provider: a webhook whose secret
     // this village cannot keep would only send reports nobody can verify.
     if (!villageSecretsConfigured()) return refuse(res, 503, "common.deploymentNoVillageSecretsKey", NO_VILLAGE_SECRETS_KEY_SENTENCE);
@@ -412,7 +498,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
   });
 
   app.put("/api/admin/comms/settings/webhook", async (req, res) => {
-    if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
+    if (!(await maySetUp(req, res))) return;
     const secret = String(req.body?.secret ?? "").trim();
     const actor = await actorOf(req);
     if (!actor) return refuse(res, 401, "comms.changingDeliveryReportSecretNeeds", "Changing the delivery-report secret needs a named person.");

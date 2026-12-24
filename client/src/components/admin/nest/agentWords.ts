@@ -258,6 +258,7 @@ export function useAgentWords() {
     rulingBy: (who: string, words: string) => t({ message: `${who}: "${words}"`, context: "Agents section, a ruling and its words" }),
     forTheFounder: (q: string) => t({ message: `Asked of the founder: ${q}`, context: "Agents section, an open question on a ruling" }),
     listTitle: t({ message: "The agents' list, as this village keeps it", context: "Agents section, a list on the third shelf" }),
+    listShared: t({ message: "One list, shared by every agent in this village. A change to it applies to all of them.", context: "Agents section, the agents' list is one list for every agent" }),
     listEmpty: t({ message: "No path is on the agents' list.", context: "Agents section, the list is empty" }),
     listEdited: t({ message: "A person has changed this list from the shipped one. It is changed in Players, Agent accounts.", context: "Agents section, the list was edited" }),
     listShipped: t({ message: "This is the shipped list. It is changed in Players, Agent accounts.", context: "Agents section, the list as shipped" }),

@@ -198,7 +198,8 @@ describe.skipIf(!DB_CONFIGURED)("Village Comms setup, every item through the fou
     expect((await call("GET", "/api/admin/comms/overview", { token: null })).status).toBe(401);
     expect((await call("PUT", "/api/admin/comms/settings", { body: { paused: true }, token: null })).status).toBe(403);
     expect((await call("POST", "/api/admin/comms/settings/test", { body: {}, token: null })).status).toBe(403);
-    expect((await call("POST", "/api/admin/comms/settings/webhook", { body: {}, token: null })).status).toBe(403);
+    // The provider's setup answers as the village's other provider keys do (server/routes/commsSettings.ts `maySetUp`).
+    expect((await call("POST", "/api/admin/comms/settings/webhook", { body: {}, token: null })).status).toBe(401);
   });
 
   it("takes the provider key through the existing secrets route, and item 1 turns green", async () => {
@@ -392,7 +393,7 @@ describe.skipIf(!DB_CONFIGURED)("Village Comms setup, every item through the fou
     const c = await checklist();
     expect(c.done.domain && c.done["delivery-reports"] && c.done["api-key"] && c.done["test-email"]).toBe(true);
     // And a stranger may not ask.
-    expect((await call("POST", "/api/admin/comms/settings/key-rights", { body: {}, token: null })).status).toBe(403);
+    expect((await call("POST", "/api/admin/comms/settings/key-rights", { body: {}, token: null })).status).toBe(401);
   });
 
   it("sums it all up on the Overview", async () => {
