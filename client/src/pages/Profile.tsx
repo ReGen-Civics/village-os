@@ -61,6 +61,7 @@ import { SeedOfLife } from "@/components/journey/nature";
 import { rememberPath, type PathView } from "@/lib/usePath";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 const OnboardingPath = lazy(() => import("@/components/profile/OnboardingPath"));
+const GivenBeforeLine = lazy(() => import("@/components/profile/GivenBeforeLine"));
 // MEET YOUR COMPANION (approved design, 14 Nov 2026): the guided welcome and its resume card, never on the first page.
 const CompanionWelcomeMount = lazy(() => import("@/components/companionWelcome/CompanionWelcomeMount"));
 import { Link, useLocation } from "wouter";
@@ -950,6 +951,9 @@ export default function Profile() {
                 <OnchainCard />
                 {/* Deeds: stage turns, firsts, recognition flows, the ledger. */}
                 <div id="ledger" className="scroll-mt-28">
+                  <Suspense fallback={null}>
+                    <GivenBeforeLine />
+                  </Suspense>
                   <ProfileJourney />
                 </div>
               </>,

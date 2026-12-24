@@ -38,7 +38,8 @@ const REFUSALS: Record<string, MessageDescriptor> = {
   "launch.contributionsExampleToken": msg({ message: "That is an example token.", context: "launch contributions panel" }),
   "launch.contributionsNotOurToken": msg({ message: "This village does not issue that token itself.", context: "launch contributions panel" }),
   "launch.contributionsListNotEmpty": msg({ message: "The list has lines on it. Take them off first.", context: "launch contributions panel" }),
-  "launch.contributionsCarried": msg({ message: "The launch vote has carried. A correction is an ordinary mint request now.", context: "launch contributions panel" }),
+  "launch.contributionsCarried": msg({ message: "The launch vote has carried. A correction now is a mint request, made by a steward or the Treasury role.", context: "launch contributions panel" }),
+  "launch.contributionsMarkDiffers": msg({ message: "This person already has a line in this token with the other mark. To change its mark, change the line on the page, or put both rows in the sheet.", context: "launch contributions panel" }),
   "launch.contributionsNoSuchMember": msg({ message: "No member matches that name.", context: "launch contributions panel" }),
   "launch.contributionsSeveralMembers": msg({ message: "More than one member matches. Use their handle or email.", context: "launch contributions panel" }),
   "launch.contributionsTwiceInSheet": msg({ message: "This person and token appear twice in the sheet.", context: "launch contributions panel" }),
@@ -136,7 +137,7 @@ interface Draft {
 
 const personWords = (p: { name: string; handle: string }) => (p.handle ? `${p.name} (@${p.handle})` : p.name);
 
-function LineForm({ list, start, onSaved, onClose }: { list: FounderList; start: Draft; onSaved: () => void; onClose: () => void }) {
+function LineForm({ list, start, onSaved, onStale, onClose, onChange }: { list: FounderList; start: Draft; onSaved: () => void; onStale: () => void; onClose: () => void; onChange: (line: ContributionLine) => void }) {
   const { t } = useLingui();
   const [draft, setDraft] = useState(start);
   const [busy, setBusy] = useState(false);
@@ -145,6 +146,9 @@ function LineForm({ list, start, onSaved, onClose }: { list: FounderList; start:
   const person = list.people.find((p) => personWords(p) === draft.who);
   const listed = person && list.lines.find((l) => l.userId === person.id && l.tokenSlug === draft.tokenSlug);
   const held = listed?.held;
+  const listedName = listed?.name ?? "";
+  const listedAmount = listed?.amount ?? 0;
+  const listedToken = listed?.tokenName ?? "";
   const number = (s: string) => Number(s.replace(",", "."));
   const sends = number(draft.total) - (draft.given ? number(draft.given) : 0);
 
@@ -155,7 +159,12 @@ function LineForm({ list, start, onSaved, onClose }: { list: FounderList; start:
     const body = { userId: person.id, tokenSlug: draft.tokenSlug, total: draft.total, given: draft.given, kind: draft.cash ? "cash" : "other", reason: draft.reason, revision: draft.revision };
     const r = draft.id ? await send(`/api/launch/contributions/${draft.id}`, "PUT", body) : await send("/api/launch/contributions", "POST", body);
     setBusy(false);
-    if (!r.ok) return setRefused(said(r.data));
+    if (!r.ok) {
+      setRefused(said(r.data));
+      // Somebody else may have added or changed it: read the list again so their line is in sight.
+      onStale();
+      return;
+    }
     onSaved();
   };
 
@@ -202,6 +211,16 @@ function LineForm({ list, start, onSaved, onClose }: { list: FounderList; start:
         {sends > 0 ? t({ message: `The launch will send ${sends}.`, context: "launch contributions panel" }) : ""}
         {held !== undefined ? ` ${t({ message: `Their wallet holds ${held} now.`, context: "launch contributions panel" })}` : ""}
       </p>
+      {!draft.id && listed ? (
+        <div className="flex flex-col gap-1" role="status" data-already-listed="">
+          <p className="m-0 text-sm text-foreground">
+            {t({ message: `${listedName} already has a line: ${listedAmount} ${listedToken}.`, context: "launch contributions panel" })}
+          </p>
+          <button type="button" className={`${BTN_SECONDARY} self-start`} onClick={() => onChange(listed)}>
+            <Trans context="launch contributions panel">Change that line</Trans>
+          </button>
+        </div>
+      ) : null}
       <label className="flex min-h-11 items-center gap-3 text-sm text-foreground">
         <input type="checkbox" className="size-5 accent-current" checked={draft.cash} onChange={(e) => set({ cash: e.target.checked })} />
         <Trans context="launch contributions panel">This was money, given in cash</Trans>
@@ -276,17 +295,32 @@ function SheetReader({ onSaved }: { onSaved: () => void }) {
       {refused ? <p role="alert" className="text-sm text-destructive">{refused}</p> : null}
       {preview ? (
         <div className="flex flex-col gap-2" data-contributions-preview="">
-          <p className="m-0 text-sm text-foreground" role="status">
-            {t({ message: `${added} to add, ${changed} to change, ${unchanged} unchanged, ${refusedRows} refused.`, context: "launch contributions panel" })}
+          <p className="m-0 text-sm text-foreground" role="status" data-contributions-summary="">
+            {[
+              added ? t({ message: plural(added, { one: "# line to add.", other: "# lines to add." }), context: "launch contributions panel" }) : "",
+              changed ? t({ message: plural(changed, { one: "# line to change.", other: "# lines to change." }), context: "launch contributions panel" }) : "",
+              unchanged ? t({ message: plural(unchanged, { one: "# row changes nothing.", other: "# rows change nothing." }), context: "launch contributions panel" }) : "",
+              refusedRows ? t({ message: plural(refusedRows, { one: "# row could not be read.", other: "# rows could not be read." }), context: "launch contributions panel" }) : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
           </p>
           <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
             {preview.rows.map((r: any) => {
               const sends = r.send;
+              const sent = r.sendBefore;
               return (
-              <li key={r.row}>
-                <span className="font-medium text-foreground">{personWords(r)}</span>: {r.before === null ? r.after : `${r.before} → ${r.after}`} {r.tokenName},{" "}
-                {t({ message: `sends ${sends}`, context: "launch contributions panel" })}
-              </li>
+                <li key={r.row}>
+                  <span className="font-medium text-foreground">{personWords(r)}</span>: {r.before === null ? r.after : `${r.before} → ${r.after}`} {r.tokenName},{" "}
+                  {sent !== null && sent !== sends
+                    ? t({ message: `would send ${sent} before, now ${sends}`, context: "launch contributions panel" })
+                    : t({ message: `sends ${sends}`, context: "launch contributions panel" })}
+                  {r.givenDown ? (
+                    <span className="block text-destructive">
+                      <Trans context="launch contributions panel">This sheet counts less as already given than the list does.</Trans>
+                    </span>
+                  ) : null}
+                </li>
               );
             })}
             {preview.refused.map((r: any) => {
@@ -300,7 +334,7 @@ function SheetReader({ onSaved }: { onSaved: () => void }) {
             })}
           </ul>
           <button type="button" className={BTN_NOTICE} disabled={busy || added + changed === 0} onClick={() => void save()}>
-            <Trans context="launch contributions panel">Save these rows</Trans>
+            {t({ message: plural(added + changed, { one: "Save # row", other: "Save # rows" }), context: "launch contributions panel" })}
           </button>
         </div>
       ) : null}
@@ -322,7 +356,8 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
   const [list, setList] = useState<(FounderList & { none?: boolean }) | null>(null);
   const [failed, setFailed] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [asking, setAsking] = useState<string | null>(null);
+  /** The line just taken off, so it can be put back. */
+  const [undone, setUndone] = useState<ContributionLine | null>(null);
 
   const load = useCallback(async () => {
     const r = await send("/api/launch/contributions", "GET");
@@ -338,12 +373,23 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
   };
   const act = async (path: string, method: string, body?: unknown) => {
     const r = await send(path, method, body);
-    setAsking(null);
     if (!r.ok) setFailed(said(r.data));
     saved();
+    return r.ok;
+  };
+  const takeOff = async (l: ContributionLine) => {
+    setUndone(null);
+    if (await act(`/api/launch/contributions/${l.id}?revision=${l.revision}`, "DELETE")) setUndone(l);
+  };
+  const putBack = async (l: ContributionLine) => {
+    setUndone(null);
+    await act("/api/launch/contributions", "POST", { userId: l.userId, tokenSlug: l.tokenSlug, total: l.total, given: l.given, kind: l.kind, reason: l.reason });
   };
 
   if (!list) return <p className={HINT} role="status">{failed || t({ message: "Reading the list.", context: "road to launch, the list of contributions is loading" })}</p>;
+  const undoneName = undone?.name ?? "";
+  const undoneAmount = undone?.amount ?? 0;
+  const undoneToken = undone?.tokenName ?? "";
   const open = !list.shut;
   const blank: Draft = { id: null, revision: 0, who: "", tokenSlug: list.tokens[0]?.slug ?? "", total: "", given: "", cash: false, reason: "" };
   const change = (l: ContributionLine): Draft => ({
@@ -365,6 +411,12 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
       <p className={`${HINT} m-0`}>
         <Trans context="launch contributions panel">Every founding member reads this whole list. Each person reads their own line. After the launch, balances show on profiles as they always do; each person can hide theirs.</Trans>
       </p>
+      {list.summary.totals.length ? (
+        <p className="m-0 text-sm text-foreground" data-contribution-totals="">
+          {t({ message: plural(list.summary.people, { one: "Total for # person:", other: "Total for # people:" }), context: "launch contributions panel" })}{" "}
+          {list.summary.totals.map((x) => `${x.amount} ${x.tokenName}`).join(", ")}
+        </p>
+      ) : null}
       {list.shut ? (
         <div className={TILE} role="status" data-contributions-shut={list.shut.code}>
           <p className="m-0 text-sm text-foreground">
@@ -380,6 +432,14 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
         </div>
       ) : null}
       {failed ? <p role="alert" className="m-0 text-sm text-destructive">{failed}</p> : null}
+      {undone ? (
+        <div className={`${TILE} flex flex-wrap items-center justify-between gap-2`} role="status" data-contributions-undo="">
+          <span className="text-sm text-foreground">{t({ message: `Taken off: ${undoneName}, ${undoneAmount} ${undoneToken}.`, context: "launch contributions panel" })}</span>
+          <button type="button" className={BTN_NOTICE} autoFocus onClick={() => void putBack(undone)}>
+            <Trans context="launch contributions panel">Undo</Trans>
+          </button>
+        </div>
+      ) : null}
 
       {list.lines.length ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -419,18 +479,12 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
                     <button type="button" className={BTN_SECONDARY} onClick={() => setDraft(change(l))}>
                       <Trans context="launch contributions panel">Change</Trans>
                     </button>
-                    {asking === l.id ? (
-                      <button type="button" className={BTN_NOTICE} autoFocus onClick={() => void act(`/api/launch/contributions/${l.id}?revision=${l.revision}`, "DELETE")}>
-                        <Trans context="launch contributions panel">Yes, take this line off</Trans>
-                      </button>
-                    ) : (
-                      <button type="button" className={BTN_SECONDARY} onClick={() => setAsking(l.id)}>
-                        <Trans context="launch contributions panel">Take off</Trans>
-                      </button>
-                    )}
+                    <button type="button" className={BTN_SECONDARY} onClick={() => void takeOff(l)}>
+                      <Trans context="launch contributions panel">Take off</Trans>
+                    </button>
                   </span>
                 ) : null}
-                {draft?.id === l.id ? <LineForm list={list} start={draft} onSaved={saved} onClose={() => setDraft(null)} /> : null}
+                {draft?.id === l.id ? <LineForm list={list} start={draft} onSaved={saved} onStale={() => void load()} onClose={() => setDraft(null)} onChange={(x) => setDraft(change(x))} /> : null}
               </li>
             );
           })}
@@ -441,16 +495,9 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
         </p>
       )}
 
-      {list.summary.totals.length ? (
-        <p className="m-0 text-sm text-foreground" data-contribution-totals="">
-          {t({ message: plural(list.summary.people, { one: "Total for # person:", other: "Total for # people:" }), context: "launch contributions panel" })}{" "}
-          {list.summary.totals.map((x) => `${x.amount} ${x.tokenName}`).join(", ")}
-        </p>
-      ) : null}
-
       {open ? (
         <>
-          {draft && draft.id === null ? <LineForm list={list} start={draft} onSaved={saved} onClose={() => setDraft(null)} /> : null}
+          {draft && draft.id === null ? <LineForm list={list} start={draft} onSaved={saved} onStale={() => void load()} onClose={() => setDraft(null)} onChange={(x) => setDraft(change(x))} /> : null}
           <span className="flex flex-wrap gap-2">
             {draft && draft.id === null ? null : (
               <button type="button" className={BTN_PRIMARY} onClick={() => setDraft(blank)}>
