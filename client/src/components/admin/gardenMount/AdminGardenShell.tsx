@@ -30,12 +30,11 @@
  */
 import { Suspense, useEffect, useId, useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, GroundsBack, useGardenPanelWidth, type NeedsItem, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { BuildingNames, Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, GroundsBack, useGardenPanelWidth, type NeedsItem, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { usePlaceHolders } from "./usePlaceHolders";
 import { useFirstEvening } from "./useFirstEvening";
-import { BuildingNames } from "./BuildingNames";
 import { YouMenuMore } from "@/components/admin/AdminHeader";
 import { gardenNeeds } from "./needs";
 import { RoomCatch } from "./gardenRead";
@@ -277,7 +276,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
     // A place with views of its own opens its first view, even when lit: its own view is where its waiting work lives.
     const ownFirst = onOpenView ? firstView(place) : null;
     const subtitle = PLACE_META[place]?.subtitle;
-    const line = { ...(subtitle ? { note: words(subtitle) } : {}), ...(holders?.[place] ? { holders: holders[place] } : {}) };
+    const line = { ...(subtitle ? { note: words(subtitle) } : {}), holders: holders?.[place] };
     const lead = GROUND_LEADS[place];
     const count = waitingAt(place);
     // Two states and no number (Rye): the plaque says "Needs you" when lit, from the one result.
@@ -325,7 +324,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
     // Nothing behind this door is open to this person: it is drawn, and it is not a door. While something waits there it
     // is drawn CLOSED (5d: never dark while rows wait), and a closed place shows no lantern and leaks no count (Rye, 28
     // Nov: "the gate light won't be on and they won't be able to click on it").
-    if (count > 0) return { place, closed: true, ...(holders?.[place] ? { holders: holders[place] } : {}) };
+    if (count > 0) return { place, closed: true, holders: holders?.[place] };
     return { place, ...line, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
   });
 

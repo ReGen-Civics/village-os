@@ -41,7 +41,7 @@ export { LensToggle, useGardenLens, GARDEN_LENS_KEY } from "./lens";
 export type { GardenLens, GardenLensState, LensToggleProps } from "./lens";
 export { GroundPicker, SceneryMenu, useGardenGround, GARDEN_GROUND_PICK_KEY } from "./groundPick";
 export type { GardenGroundState, GroundPickerProps } from "./groundPick";
-export { RenamePlace, usePlaceNames, GARDEN_NAMES_KEY } from "./placeNames";
+export { BuildingNames, RenamePlace, usePlaceNames, GARDEN_NAMES_KEY } from "./placeNames";
 export type { PlaceNames, RenamePlaceProps } from "./placeNames";
 export { GARDEN_PLACES, GARDEN_PLACE_KEYS, PLACE_NAME_MAX } from "./places";
 export type { GardenPlace, GardenPlaceKey } from "./places";

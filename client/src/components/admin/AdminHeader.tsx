@@ -212,7 +212,7 @@ function useHandledToday(): number {
   return handled;
 }
 
-/** What the page adds to the You menu, from inside its own chunk: in the garden, a person's own names for the buildings (gardenMount/BuildingNames.tsx). */
+/** What the page adds to the You menu, from inside its own chunk: in the garden, a person's own names for the buildings (garden/placeNames.tsx). */
 export const YouMenuMore = createContext<ReactNode>(null);
 
 /** One button in the corner; the personal and device settings open under it. */

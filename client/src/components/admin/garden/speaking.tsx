@@ -2,8 +2,8 @@
  * HOW THE GARDEN SPEAKS, AND HOW MUCH (the founder, 28 Nov 2026: "Go with warm
  * and plain with the brief and quiet toggle").
  *
- * WARM AND PLAIN is the voice everywhere: the band's line, the legend under a
- * map, the guide's own lines. BRIEF AND QUIET is the `quiet` setting of the
+ * WARM AND PLAIN is the voice everywhere: the band's line, who holds a
+ * building, the guide's own lines. BRIEF AND QUIET is the `quiet` setting of the
  * speaking dial each person has: the same facts in the fewest words. The game-guide voice ("the Hall's lantern burns
  * brightest") is not used. A place's name is a name, never a way of talking.
  *
@@ -124,10 +124,6 @@ export interface GardenWords {
   dayPart: DayPart;
   /** The band's one line: how many places need the person now. The village's own name, from its brand. */
   band: (input: { village?: string; needing: number }) => string;
-  /** Under a map: what a lit lantern is. A description of the picture, said plainly. */
-  legend: string;
-  /** Under a map with places not built yet: what scaffolding is. */
-  unbuilt: string;
   /** Beside the ground picker: what it does, and whose screen it changes. */
   groundPicker: string;
   /** On a place closed to this person, beside its latch. */
@@ -246,14 +242,6 @@ export function useGardenWords(opts: { personKey?: string; now?: Date } = {}): G
     more: t({ message: "More", context: "garden place, the quick row's last link, which opens the place" }),
     moreRooms: (place) => t({ message: `More rooms in ${place}`, context: "garden place, the quick row's last link, read aloud" }),
     askToHold: say(t({ message: "Ask to hold this", context: "garden place closed to this person, the button that asks for it" }), t({ message: "Ask to hold", context: "garden place closed to this person, the button that asks for it, brief" })),
-    legend: say(
-      t({ message: "A lit lantern marks a place that needs you.", context: "garden map legend" }),
-      t({ message: "Lit: needs you.", context: "garden map legend, brief" }),
-    ),
-    unbuilt: say(
-      t({ message: "A place under scaffolding is not set up yet.", context: "garden map legend, places not built" }),
-      t({ message: "Scaffolding: not set up.", context: "garden map legend, places not built, brief" }),
-    ),
     groundPicker: say(
       t({ message: "Pick the ground behind your garden. It changes only your own screen.", context: "garden ground picker" }),
       t({ message: "Your ground. Only your screen.", context: "garden ground picker, brief" }),

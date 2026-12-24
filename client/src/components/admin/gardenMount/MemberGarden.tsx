@@ -130,9 +130,8 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
   const moves = useGateMoves(gateOpen && !view, token);
   // Who holds each place, on every one of them: the open ones, and the closed ones this person could ask to hold.
   const holders = usePlaceHolders(!view, token);
-  const heldBy = (place: GardenPlaceKey) => (holders?.[place] ? { holders: holders[place] } : {});
   const states: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) =>
-    open.has(place) && doors[place] ? { place, href: doors[place], ...heldBy(place), ...(place === "gate" && moves !== null ? { waiting: moves } : {}) } : { place, closed: true, ...heldBy(place), onAsk: () => ask(place) },
+    open.has(place) && doors[place] ? { place, href: doors[place], holders: holders?.[place], ...(place === "gate" && moves !== null ? { waiting: moves } : {}) } : { place, closed: true, holders: holders?.[place], onAsk: () => ask(place) },
   );
   // The open page's own name, for the line that stands in its place when it cannot be drawn (gardenRead.tsx).
   const roomName = (v: OpenView): string => {

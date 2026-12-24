@@ -5,9 +5,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { Garden, GARDEN_NAMES_KEY, GARDEN_PLACE_KEYS, Place } from "@/components/admin/garden";
+import { BuildingNames, Garden, GARDEN_NAMES_KEY, GARDEN_PLACE_KEYS, Place } from "@/components/admin/garden";
 import AdminHeader, { YouMenuMore } from "@/components/admin/AdminHeader";
-import { BuildingNames } from "./BuildingNames";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);

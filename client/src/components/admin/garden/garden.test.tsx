@@ -949,8 +949,6 @@ describe("the speaking dial, and the garden's own lines in both forms", () => {
       <div>
         <p data-testid="setting">{dial.speaking}</p>
         <p data-testid="band">{words.band({ village, needing })}</p>
-        <p data-testid="legend">{words.legend}</p>
-        <p data-testid="unbuilt">{words.unbuilt}</p>
         <button type="button" aria-pressed={dial.quiet} onClick={() => dial.setQuiet(!dial.quiet)}>
           Brief and quiet
         </button>
@@ -974,8 +972,6 @@ describe("the speaking dial, and the garden's own lines in both forms", () => {
   it("WARM AND PLAIN: the band names the village, the part of the day and how many places need the person", () => {
     show(<Probe />);
     expect(text("band")).toBe("North Wind tonight: four places need you.");
-    expect(text("legend")).toBe("A lit lantern marks a place that needs you.");
-    expect(text("unbuilt")).toBe("A place under scaffolding is not set up yet.");
   });
 
   it("takes the part of the day from the clock: morning from five, afternoon from noon, evening from five", () => {
@@ -1016,8 +1012,6 @@ describe("the speaking dial, and the garden's own lines in both forms", () => {
     expect(text("setting")).toBe("quiet");
     expect(screen.getByRole("button", { name: "Brief and quiet" }).getAttribute("aria-pressed")).toBe("true");
     expect(text("band")).toBe("4 places need you.");
-    expect(text("legend")).toBe("Lit: needs you.");
-    expect(text("unbuilt")).toBe("Scaffolding: not set up.");
     toggle();
     expect(text("setting")).toBe("decisions");
     expect(text("band")).toBe("North Wind tonight: four places need you.");
