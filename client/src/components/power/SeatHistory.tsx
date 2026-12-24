@@ -46,6 +46,7 @@ import { History } from "lucide-react";
 import { authToken, gameFetch } from "@/lib/gameApi";
 import { ROLE_FALLBACK, useRoleWord } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import EndedReason from "@/components/profile/EndedReason";
 
 /** Exactly what `/api/org/roles/:id/history` answers with, per row. */
 export interface SeatSeating {
@@ -261,7 +262,7 @@ export default function SeatHistory({
                 {" · "}
                 {r.endedAt ? `${day(r.startedAt)} to ${day(r.endedAt)}` : `holding since ${day(r.startedAt)}`}
               </span>
-              {r.endedAt && r.endedReason && <span> · {r.endedReason}</span>}
+              {r.endedAt && r.endedReason && <span> · <EndedReason reason={r.endedReason} /></span>}
             </li>
           ))}
         </ul>

@@ -62,3 +62,18 @@ msgstr "{0} le ayuda con este rol."
 msgctxt "YourCompanions, what a quest's or a project's companion is for"
 msgid "{0} helps you with this work."
 msgstr "{0} le ayuda con este trabajo."
+
+# needs-native-review: one answer to what do I do today, 23 Dec 2026
+msgctxt "player card, how ready a role is to hand over, as one folded line in its holder's first days"
+msgid "{heading}: {ready} of {of}"
+msgstr "{heading}: {ready} de {of}"
+
+# needs-native-review: one answer to what do I do today, 23 Dec 2026
+msgctxt "a role's record: one term ended because the next began"
+msgid "Renewed on new terms for {role}."
+msgstr "Se renovó con nuevos términos para {role}."
+
+# needs-native-review: one answer to what do I do today, 23 Dec 2026
+msgctxt "a role's record, on the role's own page: one term ended because the next began"
+msgid "Renewed on new terms."
+msgstr "Se renovó con nuevos términos."
