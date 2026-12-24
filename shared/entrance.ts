@@ -128,6 +128,15 @@ export function lookOver(look: Pick<LookStatus, "needsCode" | "startedAt" | "loo
 }
 
 /**
+ * Whether the server has closed the look, so that every read past the entrance is refused until the code comes: the
+ * time has run and a minute more (`LOOK_GRACE_MS`), or a page past the pages allowed was opened. One rule, read on both
+ * sides: the server refuses by it, and the gate knows by it when the pages read free of the look need the code too.
+ */
+export function lookClosed(look: Pick<LookStatus, "startedAt" | "lookMs" | "lookPages">, opened: number, now: number): boolean {
+  return now - look.startedAt > look.lookMs + LOOK_GRACE_MS || opened > look.lookPages;
+}
+
+/**
  * The pages that stay open while the village keeps an entrance, as leading path segments. A path
  * is open when it equals one of these or begins with one followed by `/`. Every other page draws
  * the entrance (which is itself the taste: it says what is inside before it asks).

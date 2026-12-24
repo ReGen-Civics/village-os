@@ -186,11 +186,14 @@ const LOOK_TTL_MS = 5 * 1000;
  * Whether this request comes from somebody who has passed the entrance, and how: a live cookie
  * whose entry is still on record, and where its short look stands. Signed-in callers are the
  * middleware's question, not this one's. Answers false when there is no live entry.
+ *
+ * An answer is trusted for a moment, so `forget` drops it when it is no longer so: a right code counts on the very next
+ * request, which is the page it opens.
  */
 export function entryChecker(deps: { secret: string; entryState(id: string): Promise<EntryState | null>; now?: () => number }) {
   const now = deps.now ?? (() => Date.now());
   const known = new Map<string, { state: EntryState; at: number }>();
-  return async (req: Request): Promise<EntryState | false> => {
+  const check = async (req: Request): Promise<EntryState | false> => {
     const id = readEntry(deps.secret, cookieValue(req), now());
     if (!id) return false;
     const seen = known.get(id);
@@ -204,6 +207,7 @@ export function entryChecker(deps: { secret: string; entryState(id: string): Pro
     known.set(id, { state, at: now() });
     return state;
   };
+  return Object.assign(check, { forget: (id: string) => void known.delete(id) });
 }
 
 /** Only the listed top-level keys of a JSON object; anything else (an error body, a list) passes as an empty object. */
