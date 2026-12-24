@@ -4,8 +4,8 @@ export TEST_DATABASE_URL="mysql://root:ci-test@127.0.0.1:3306/mysql"; npx vitest
 cp client/src/components/form/fieldName.ts /tmp/new.ts; python3 - <<'P'
 p='client/src/components/form/fieldName.ts'; s=open(p,encoding='utf-8').read().replace('\r\n','\n'); i=s.index('    const label = el.labels'); j=s.index('    const text = (label?.textContent',i); s=s[:i]+'    const label = el.labels?.[0];\n'+s[j:]; open(p,'w',encoding='utf-8').write(s)
 P
-npx vitest run client/src/components/form/fieldName.test.tsx > /tmp/old.log 2>&1; sed 's/\x1b\[[0-9;]*m//g' /tmp/old.log | grep -aE "^ *Tests|^AssertionError|^Received|^Expected" | sort -u | sed 's/^/PROOF control, the label read whole: /' | cut -c1-300; cp /tmp/new.ts client/src/components/form/fieldName.ts
-cp server/routes/entrance.ts /tmp/r.ts; sed -i '/entered.forget(id);/d' server/routes/entrance.ts; npx vitest run server/routes/entrance.test.ts -t "closes the look after its time" > /tmp/old2.log 2>&1; sed 's/\x1b\[[0-9;]*m//g' /tmp/old2.log | grep -aE "^ *Tests|^AssertionError" | sort -u | sed 's/^/PROOF control, a code that is not forgotten: /' | cut -c1-240; cp /tmp/r.ts server/routes/entrance.ts
+ALLOW_STALE_DIST=1 npx vitest run client/src/components/form/fieldName.test.tsx > /tmp/old.log 2>&1; sed 's/\x1b\[[0-9;]*m//g' /tmp/old.log | grep -aE "^ *Tests|^AssertionError|^Received|^Expected" | sort -u | sed 's/^/PROOF control, the label read whole: /' | cut -c1-300; cp /tmp/new.ts client/src/components/form/fieldName.ts
+cp server/routes/entrance.ts /tmp/r.ts; sed -i '/entered.forget(id);/d' server/routes/entrance.ts; ALLOW_STALE_DIST=1 npx vitest run server/routes/entrance.test.ts -t "a right code counts on the very next request" > /tmp/old2.log 2>&1; sed 's/\x1b\[[0-9;]*m//g' /tmp/old2.log | grep -aE "^ *Tests|^AssertionError" | sort -u | sed 's/^/PROOF control, a code that is not forgotten: /' | cut -c1-240; cp /tmp/r.ts server/routes/entrance.ts
 npx tsc --noEmit 2>&1 | sed 's/^/PROOF tsc /' | head -8; echo "PROOF tsc done"
 node scripts/check-dist-budget.mjs 2>&1 | grep -aE "Total dist|Members' side" | sed "s#^ *#PROOF #" | cut -c1-110
 node --import tsx .proof/code.mjs

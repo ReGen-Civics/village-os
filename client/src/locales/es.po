@@ -8858,6 +8858,12 @@ msgctxt "journey, what a seed says about itself: delivery reports are not connec
 msgid "Not connected yet."
 msgstr "Todavía no está conectado."
 
+# needs-native-review: one room that did not load, 23 Dec 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the name of what stands beside a room, when it could not be drawn"
+msgid "Side tools"
+msgstr "Herramientas al lado"
+
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "sent mail, one email's facts: when it is too late to send"
@@ -31964,6 +31970,12 @@ msgstr "Este desacuerdo queda en el registro de la ronda para que todos lo vean.
 msgctxt "Admin, badges, confirm before revoking a badge"
 msgid "Revoke this badge?"
 msgstr "¿Revocar esta insignia?"
+
+# needs-native-review: one room that did not load, 23 Dec 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, one room could not be drawn; its name stands above"
+msgid "This room did not load. Everything else in Admin is still here."
+msgstr "Esta sala no cargó. Todo lo demás de Administración sigue aquí."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/NeedsPanel.tsx
@@ -74933,6 +74945,12 @@ msgstr "Una propuesta lleva su nombre, por eso esta parte se abre para los miemb
 msgctxt "OfferedToYou, button"
 msgid "Accept"
 msgstr "Aceptar"
+
+# needs-native-review: one room that did not load, 23 Dec 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, one room could not be drawn: draw it again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/admin/greenhouse/moduleNames.ts
@@ -177952,6 +177970,12 @@ msgstr "Quitando este formulario."
 msgctxt "land tab, who can see where the land is: what Exactly where does"
 msgid "The coordinates you typed, as you typed them."
 msgstr "Las coordenadas que escribió, tal como las escribió."
+
+# needs-native-review: one room that did not load, 23 Dec 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, a part beside a room could not be drawn; its name stands above"
+msgid "This part did not load. Everything else is still here."
+msgstr "Esta parte no cargó. Todo lo demás sigue aquí."
 
 # needs-native-review: the constitution's laws, 26 Nov 2026
 #: client/src/pages/gameMechanicsConstitutionWords.ts
