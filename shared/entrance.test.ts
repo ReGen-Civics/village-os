@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiBehindEntrance, brochureKeysFor, cleanCode, cleanLink, lookOver, cleanWhatsapp, isUpdatesAnswer, OPEN_APIS, OPEN_PAGES, pageBehindEntrance, parseEntrance, roleSlugOf, safeNext } from "./entrance";
+import { apiBehindEntrance, brochureKeysFor, cleanCode, cleanLink, lookClosed, lookOver, cleanWhatsapp, isUpdatesAnswer, OPEN_APIS, OPEN_PAGES, pageBehindEntrance, parseEntrance, roleSlugOf, safeNext } from "./entrance";
 
 describe("what stands behind the entrance (an allow-list)", () => {
   it("draws the entrance in front of every page but the doors, the legal pages and the applicant's own links", () => {
@@ -126,5 +126,12 @@ describe("a short look, then the code", () => {
     expect(lookOver(look, 3, 1_000_000 + 60_000)).toBe(true);
     expect(lookOver(look, 0, 1_000_000 + 3 * 60 * 1000)).toBe(true);
     expect(lookOver({ ...look, needsCode: false }, 99, 9e12)).toBe(false);
+  });
+
+  it("is closed by the server a minute after its time, or one page past the pages allowed", () => {
+    const look = { startedAt: 1_000_000, lookMs: 3 * 60 * 1000, lookPages: 3 };
+    expect(lookClosed(look, 3, 1_000_000 + 4 * 60 * 1000)).toBe(false);
+    expect(lookClosed(look, 0, 1_000_001 + 4 * 60 * 1000)).toBe(true);
+    expect(lookClosed(look, 4, 1_000_000)).toBe(true);
   });
 });
