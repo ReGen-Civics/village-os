@@ -10,6 +10,8 @@
  *   pnpm build
  *   node --import tsx scripts/rehearse-launch.mjs
  *
+ * `--control-pays-twice` breaks the one thing that stops a second run paying again, and must exit 1.
+ *
  * GitHub runs both kinds on every pull request that touches the launch and every night
  * (.github/workflows/practice-launch.yml).
  *
@@ -69,6 +71,11 @@ const opt = (name, fallback = null) => {
 const flag = (name) => args.includes(`--${name}`);
 
 const FIRST = flag("first");
+/**
+ * The practice's own control: take away what stops a line being paid twice, then let the closer's work run again. The
+ * practice MUST fail on the ledger count. A check nobody has seen fail proves nothing.
+ */
+const PAYS_TWICE = flag("control-pays-twice");
 const PORT = Number(process.env.REHEARSAL_PORT || 5873);
 const BASE = `http://localhost:${PORT}`;
 const SCHEMA = process.env.REHEARSAL_SCHEMA || `${SCRATCH_PREFIX}_launch`;
@@ -345,6 +352,18 @@ async function walk(pool) {
   check("the vote is held once: a second one is refused", again.status === 409, String(again.json?.error ?? "").slice(0, 160));
 }
 
+/**
+ * Make the closer's work run a second time, as it would after a stop: every line reads unsent again. The ledger's key is
+ * what keeps that from paying twice. Under the control the ledger forgets one key, so the second run does pay twice.
+ */
+async function runTheCloserAgain(pool) {
+  await pool.query("UPDATE quest_owed_postings SET state = 'owed', settled_at = NULL WHERE source LIKE 'launch\\_contribution%'"); // module-review-ok: the practice village's own scratch schema, to stand where a run stopped
+  if (PAYS_TWICE) {
+    say("**THE CONTROL: the ledger is made to forget one line's key, so this run pays it twice and the check below must fail.**\n");
+    await pool.query("UPDATE token_ledger SET idempotency_key = CONCAT(idempotency_key, ':forgotten') WHERE source LIKE 'launch\\_contribution%' ORDER BY idempotency_key LIMIT 1"); // module-review-ok: the deliberate fault of the practice's control, in its own scratch schema
+  }
+}
+
 /** With the scheduler on, the job that finishes a half sent list runs, and the ledger still holds two launch rows. */
 async function secondStart(pool) {
   heading("The server starts again, with its jobs running");
@@ -416,6 +435,7 @@ async function main() {
     // The same village started again with its jobs running, as a live one is after any restart.
     child.kill();
     await new Promise((done) => (child.exitCode !== null || child.signalCode !== null ? done() : child.once("exit", done)));
+    await runTheCloserAgain(pool);
     child = startServer(true);
     await waitForHealth(child, logFile);
     await secondStart(pool);
