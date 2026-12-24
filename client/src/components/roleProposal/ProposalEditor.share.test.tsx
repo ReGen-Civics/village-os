@@ -30,6 +30,7 @@ vi.mock("@/components/natural/useReducedMotion", () => ({ useReducedMotion: () =
 
 import ProposalEditor from "./ProposalEditor";
 import ProposalState from "./ProposalState";
+import { SENDING } from "./StepShare";
 import { AUTOSAVE } from "./useAutosave";
 import { ADOPTED_HEADING, RP_WORDS, STATE_HEADINGS } from "./proposalWords";
 import { PROPOSAL_WORDS } from "@shared/roleProposals";
@@ -264,12 +265,111 @@ describe("step 6, submit", () => {
 
   it("moves the focus to the confirm when it opens, and leaves one button that sends", async () => {
     draw({ roles: [{ roleId: "r1" }] }, "share", { extra: { submitBlocked: null, readyToSubmit: true } });
-    await screen.findByText(RP_WORDS.submitHeading);
+    await screen.findByRole("heading", { name: RP_WORDS.submitHeading });
     fireEvent.click(within(bar()).getByRole("button", { name: RP_WORDS.submit }));
     const confirm = (await screen.findByText(RP_WORDS.whoApproves)).closest("[data-submit-confirm]") as HTMLElement;
     await waitFor(() => expect(confirm).toHaveFocus());
     expect(screen.queryByRole("button", { name: RP_WORDS.submit })).toBeNull();
     expect(screen.getAllByRole("button", { name: RP_WORDS.confirm })).toHaveLength(1);
+  });
+
+  /*
+   * 23 Dec 2026: "Yes, submit it" only went dim. On a slow line that was seconds of silence at the most important press
+   * of the way, and a screen reader heard nothing.
+   */
+  describe("while it is being sent", () => {
+    const READY = { extra: { submitBlocked: null, readyToSubmit: true } };
+    const press = async (opts: Parameters<typeof fakeServer>[1]) => {
+      draw({ roles: [{ roleId: "r1" }] }, "share", { ...READY, ...opts });
+      fireEvent.click((await screen.findAllByRole("button", { name: RP_WORDS.submit }))[0]);
+      const yes = await screen.findByRole("button", { name: RP_WORDS.confirm });
+      yes.focus();
+      fireEvent.click(yes);
+      return yes;
+    };
+    const aloud = () => document.querySelector("[data-send-status]") as HTMLElement;
+    const waits = { ...SENDING };
+    afterEach(() => Object.assign(SENDING, waits));
+
+    it("says so on the button and once aloud, keeps the focus, and takes no second press", async () => {
+      let answer = () => {};
+      const yes = await press({ submitWaits: new Promise<void>((done) => (answer = done)) });
+      expect(await screen.findByRole("button", { name: "Sending…" })).toBe(yes);
+      expect(aloud().getAttribute("role")).toBe("status");
+      expect(aloud().textContent).toBe("Sending…");
+      expect(yes).toHaveFocus();
+      expect(yes.getAttribute("aria-disabled")).toBe("true");
+      fireEvent.click(yes);
+      expect(called("POST", "/submit")).toHaveLength(1);
+      // Both labels take their room, so the button is as wide as before and nothing jumps.
+      expect(yes.textContent).toBe(`${RP_WORDS.confirm}Sending…`);
+      answer();
+      expect(await screen.findByText(STATE_HEADINGS.open)).toBeTruthy();
+    });
+
+    /*
+     * Measured on a phone the same day: the answer came at once and was drawn 1,134 px above what the person saw, with
+     * the focus fallen to the page. Nothing they could see or hear said that it had worked.
+     */
+    it("once it is sent, says so where they are looking: the heading takes the focus and is asked into view", async () => {
+      const into = vi.fn();
+      Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, writable: true, value: into });
+      try {
+        await press({});
+        const said = await screen.findByRole("heading", { level: 1, name: "Sent. The circle reads it next, and is asked to answer by 6 November 2026." });
+        await waitFor(() => expect(said).toHaveFocus());
+        expect(into.mock.contexts[into.mock.contexts.length - 1]).toBe(said);
+        // At once for everybody, so nobody who asked for less motion gets a glide.
+        expect(into).toHaveBeenLastCalledWith({ block: "start", behavior: "instant" });
+        expect(screen.getByText("You get a notice when it is accepted, or if somebody objects.")).toBeTruthy();
+      } finally {
+        delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+      }
+    });
+
+    it("says it is still going when it takes long", async () => {
+      SENDING.slowMs = 5;
+      let answer = () => {};
+      await press({ submitWaits: new Promise<void>((done) => (answer = done)) });
+      await waitFor(() => expect(aloud().textContent).toBe("Still sending. What you wrote is saved."));
+      expect(aloud().className).not.toContain("sr-only");
+      answer();
+      expect(await screen.findByText(STATE_HEADINGS.open)).toBeTruthy();
+    });
+
+    it("no answer, and the server says it is still a draft: it was not sent, and it can be pressed again", async () => {
+      const yes = await press({ submitLoses: "request" });
+      expect((await screen.findByRole("alert")).textContent).toBe("It was not sent. What you wrote is saved. Try again.");
+      expect(aloud().textContent).toBe("");
+      expect(yes.getAttribute("aria-disabled")).toBeNull();
+      expect(yes).toHaveFocus();
+      fireEvent.click(yes);
+      await waitFor(() => expect(called("POST", "/submit")).toHaveLength(2));
+    });
+
+    it("no answer, but it had arrived: it is never said to have failed", async () => {
+      await press({ submitLoses: "answer" });
+      expect(await screen.findByText(STATE_HEADINGS.open)).toBeTruthy();
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("nothing can be reached: it says what is not known", async () => {
+      await press({ submitLoses: "request", thenOffline: true });
+      expect((await screen.findByRole("alert")).textContent).toBe("No answer came, so we cannot say if it was sent. What you wrote is saved. Try again: it is never sent twice.");
+    });
+
+    it("stops waiting for a line that never answers", async () => {
+      SENDING.giveUpMs = 20;
+      draw({ roles: [{ roleId: "r1" }] }, "share", READY);
+      const answers = server.fetch;
+      // The browser's own way: a request called off rejects.
+      vi.stubGlobal("fetch", (url: string, init?: { method?: string; body?: string; signal?: AbortSignal }) =>
+        url.endsWith("/submit") ? new Promise((_, no) => init?.signal?.addEventListener("abort", () => no(new DOMException("Aborted", "AbortError")))) : answers(url, init),
+      );
+      fireEvent.click((await screen.findAllByRole("button", { name: RP_WORDS.submit }))[0]);
+      fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.confirm }));
+      expect((await screen.findByRole("alert")).textContent).toBe("It was not sent. What you wrote is saved. Try again.");
+    });
   });
 
   it("Not yet closes the confirm and submits nothing", async () => {
@@ -290,6 +390,32 @@ describe("where a submitted proposal stands", () => {
       submittedAt: "2026-11-04T15:00:00.000Z",
       ...extra,
     });
+
+  it("right after it is sent, promises only what this village's round does", () => {
+    const sent = (consent: Partial<ReturnType<typeof consentOf>> | null, state: ConsentState = "open") => {
+      const p = submitted(state);
+      render(
+        <Router>
+          <ProposalState proposal={{ ...p, consent: consent ? { ...p.consent!, ...consent } : null }} justSent />
+        </Router>,
+      );
+      const said = document.querySelector("[data-just-sent]")!.textContent;
+      cleanup();
+      return said;
+    };
+    // Nobody else holds a role in the circle: nobody there reads it, and nobody can object.
+    expect(sent({}, "no-other-holders")).toBe("Sent. Whoever may place people in roles reads it next.You get a notice when it is accepted.");
+    // A village that counts yeses gives its round no last day.
+    expect(sent({ closesOn: null, needs: 3 })).toBe("Sent. The circle reads it next.You get a notice when it is accepted, or if somebody objects.");
+    expect(sent(null)).toBe("Sent.");
+    // CONTROL: opened later, it says where it stands and nothing about sending.
+    render(
+      <Router>
+        <ProposalState proposal={submitted("open")} />
+      </Router>,
+    );
+    expect(document.querySelector("[data-just-sent]")).toBeNull();
+  });
 
   it.each(CONSENT_STATES.map((s) => [s]))("says %s in plain words, with the server's sentence", (state) => {
     render(

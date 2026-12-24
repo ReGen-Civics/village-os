@@ -208,19 +208,19 @@ const sharedPath = (token: string) => `${PROPOSALS_URL}/shared/${encodeURICompon
 
 export const fetchMine = () => call<MineOut>(`${PROPOSALS_URL}/mine`);
 export const startFromCard = () => call<{ proposal: ProposalOut }>(`${PROPOSALS_URL}/prefill`, "POST");
-export const fetchProposal = (id: string) => call<{ proposal: ProposalOut }>(one(id));
+export const fetchProposal = (id: string, signal?: AbortSignal) => call<{ proposal: ProposalOut }>(one(id), "GET", undefined, undefined, signal);
 /** `signal` stops a save the page has given up on (./useAutosave.ts), so its late answer never overwrites a newer one. */
 export const saveProposal = (id: string, update: ProposalUpdate, signal?: AbortSignal) => call<{ proposal: ProposalOut }>(one(id), "PUT", update, undefined, signal);
 export const fetchProposalCard = (id: string, locale?: string) => call<PlayerCardPayload>(`${one(id)}/card`, "GET", undefined, locale);
 /** `whoApproves` names who adopts it in this village, read from who holds the power (E8); an older server sends none. */
-export const fetchSubmitWords = (id: string) =>
-  call<{ title: string; body: string; money: boolean; intent: string; whoApproves?: string | null }>(`${one(id)}/words`, "POST");
+export const fetchSubmitWords = (id: string, signal?: AbortSignal) =>
+  call<{ title: string; body: string; money: boolean; intent: string; whoApproves?: string | null }>(`${one(id)}/words`, "POST", undefined, undefined, signal);
 export const setShare = (id: string, audience: ShareAudience) => call<{ share: ShareOut }>(`${one(id)}/share`, "POST", { audience });
 export const regenerateShare = (id: string, audience: ShareAudience) => call<{ share: ShareOut }>(`${one(id)}/share/regenerate`, "POST", { audience });
 export const shareOff = (id: string) => call<{ share: ShareOut }>(`${one(id)}/share`, "DELETE");
 export const fetchComments = (id: string) => call<{ comments: CommentOut[] }>(`${one(id)}/comments`);
-export const submitProposal = (id: string, alignedWords?: string) =>
-  call<{ proposal: ProposalOut | null; seasonPlanSaved: boolean; status?: string; message?: string }>(`${one(id)}/submit`, "POST", alignedWords === undefined ? {} : { alignedWords });
+export const submitProposal = (id: string, alignedWords?: string, signal?: AbortSignal) =>
+  call<{ proposal: ProposalOut | null; seasonPlanSaved: boolean; status?: string; message?: string }>(`${one(id)}/submit`, "POST", alignedWords === undefined ? {} : { alignedWords }, undefined, signal);
 export const fetchShared = (token: string, locale?: string) => call<SharedOut>(sharedPath(token), "GET", undefined, locale);
 export const fetchSharedComments = (token: string) => call<{ comments: CommentOut[] }>(`${sharedPath(token)}/comments`);
 export const postSharedComment = (token: string, text: string) => call<{ comments: CommentOut[] }>(`${sharedPath(token)}/comments`, "POST", { text });

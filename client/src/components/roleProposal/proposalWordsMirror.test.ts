@@ -44,6 +44,7 @@ describe("the role proposal's words in the reader's language (lane ES-A)", () =>
       sentToOps: [["the Operations Steward"]],
       fromWho: [["Ana", "3 Nov"]],
       submittedOn: [["3 Nov"]],
+      sentCircle: [["6 November 2026"]],
       proposalFor: [["Rains"], ["  "]],
     });
   });

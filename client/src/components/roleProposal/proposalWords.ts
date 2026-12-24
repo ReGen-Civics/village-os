@@ -67,7 +67,7 @@ export const RP_WORDS = {
   welcomeTitle: "Let's draft your roles", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   welcomeLede: "Answer three short questions first, or go straight to the seven steps. It saves as you go, so you can stop and come back.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   onProposal: (roles: string) => `Already on this proposal: ${roles}.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
-  keepLine: "To carry on as you are, write your aim and one goal for next season, then send it.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  keepLine: "To carry on as you are, write your aim and one goal for the season, then send it.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   keepRole: (n: number) => (n === 1 ? "Keep my role as it is" : "Keep my roles as they are"), // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   askedFor: (role: string) => `You already asked for ${role}.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   askedTakeOff: (role: string) => `You already asked for ${role}, so this proposal cannot ask again. Take it off to send the rest.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
@@ -199,9 +199,23 @@ export const RP_WORDS = {
   whoApproves: "The circle consents within 2 business days, or a founder or steward role adopts it.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   youAlign: "You align with these words when you submit:", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   confirm: "Yes, submit it", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  // The two presses at the end, while they are under way, and when no answer came.
+  gettingReady: "One moment…", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  sending: "Sending…", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  stillSending: "Still sending. What you wrote is saved.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  notSent: "It was not sent. What you wrote is saved. Try again.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  sentUnknown: "No answer came, so we cannot say if it was sent. What you wrote is saved. Try again: it is never sent twice.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   confirmYou: "Your terms carry money, so the village asks you to confirm it is you before you send them.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   notYet: "Not yet", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   submitted: "Submitted. Your circle is asked now.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+
+  // The moment after the last press: what happened and who reads it next, each in words that stand alone.
+  sentCircle: (by: string) => `Sent. The circle reads it next, and is asked to answer by ${by}.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  sentCircleNoDay: "Sent. The circle reads it next.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  sentPower: "Sent. Whoever may place people in roles reads it next.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  sentPlain: "Sent.",
+  hearCircle: "You get a notice when it is accepted, or if somebody objects.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  hearPower: "You get a notice when it is accepted.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
 
   // After submit.
   stateHeading: "Where it stands", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)

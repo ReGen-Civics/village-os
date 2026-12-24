@@ -208,9 +208,16 @@ export function fakeServer(
     failPut?: boolean;
     /** What a submit is refused with, in turn, before it is taken. */
     refuseSubmit?: Array<{ status: number; body: Record<string, unknown> }>;
+    /** The line while a submit is on its way: a promise it waits for, and whether the request or only its answer is lost. */
+    submitWaits?: Promise<unknown>;
+    submitLoses?: "request" | "answer";
+    /** Nothing is reached any more once a submit was lost. */
+    thenOffline?: boolean;
   } = {},
 ) {
   const refusals = [...(opts.refuseSubmit ?? [])];
+  let sent: ProposalOut | null = null;
+  let offline = false;
   let stored = start;
   let share: ShareOut = opts.extra?.share ?? OFF_SHARE;
   const asked: Asked[] = [];
@@ -220,13 +227,14 @@ export function fakeServer(
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(init.body) : undefined;
     asked.push({ method, url, body });
+    if (offline) throw new TypeError("Failed to fetch");
     if (url === "/api/governance/role-applications") return json({ applications: APPLICATIONS });
     if (url === BASE && method === "PUT") {
       if (opts.failPut) return json({ message: "The save did not land." }, 500);
       stored = answerPut(stored, body);
       return json({ proposal: now() });
     }
-    if (url === BASE) return json({ proposal: now() });
+    if (url === BASE) return json({ proposal: sent ?? now() });
     if (url === `${BASE}/card`) return json(opts.card ?? {});
     if (url === `${BASE}/comments`) return json({ comments: opts.comments ?? [] });
     if (url === `${BASE}/words`) {
@@ -245,23 +253,24 @@ export function fakeServer(
       return json({ share });
     }
     if (url === `${BASE}/submit`) {
+      await opts.submitWaits;
       const no = refusals.shift();
       if (no) return json(no.body, no.status);
-      return json(
-        {
-          status: "awaiting-holder",
-          proposal: proposalWith(stored, {
-            ...opts.extra,
-            status: "submitted",
-            mayEdit: false,
-            consent: consentOf("open"),
-            application: { id: "sa-00000000000000b1", href: "/role-applications/sa-00000000000000b1" },
-            submittedAt: "2026-11-04T15:00:00.000Z",
-          }),
-          seasonPlanSaved: true,
-        },
-        201,
-      );
+      if (opts.submitLoses !== "request") {
+        sent = proposalWith(stored, {
+          ...opts.extra,
+          status: "submitted",
+          mayEdit: false,
+          consent: consentOf("open"),
+          application: { id: "sa-00000000000000b1", href: "/role-applications/sa-00000000000000b1" },
+          submittedAt: "2026-11-04T15:00:00.000Z",
+        });
+      }
+      if (opts.submitLoses) {
+        offline = !!opts.thenOffline;
+        throw new TypeError("Failed to fetch");
+      }
+      return json({ status: "awaiting-holder", proposal: sent, seasonPlanSaved: true }, 201);
     }
     return json({});
   };

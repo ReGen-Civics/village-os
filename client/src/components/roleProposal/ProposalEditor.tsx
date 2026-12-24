@@ -58,7 +58,7 @@ import { beyondOf } from "@shared/beyondTheRole";
 import { stepTitle, STEPS, type StepKey } from "./proposalWords";
 import { resumeAt } from "@shared/roleProposalProgress";
 import { changedSections, newWordsToSave, roleProblems, shownText, stateFrom, wordsToSave } from "./roleWords";
-import { FOCUS, H2, LEDE, PRIMARY, QUIET, SaveLine, SaveSaid, SECONDARY } from "./parts";
+import { FOCUS, H2, LEDE, PressButton, PRIMARY, QUIET, SaveLine, SaveSaid, SECONDARY } from "./parts";
 import { useAutosave, type Group, type SaveResult } from "./useAutosave";
 import StepRoles, { groupOf, type OrgView } from "./StepRoles";
 import StepWords, { type WordsRole } from "./StepWords";
@@ -148,6 +148,8 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
   // This tab's place first; failing that, the first unwritten part of the saved draft (a new tab agrees).
   const resumed = !urlNamesPlace() ? readPlace(initial.id) ?? fromDraft(initial) : null;
   const [proposal, setProposal] = useState(initial);
+  /** Sent from this page a moment ago, so where it stands takes the eye and the focus. */
+  const [justSent, setJustSent] = useState(false);
   const [step, setStep] = useState<StepKey>(resumed?.step ?? stepFromUrl);
   const submitOpen = useRef<() => void>(() => {});
   const [submitGate, setSubmitGate] = useState<SubmitGate["state"]>("busy");
@@ -375,7 +377,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
   if (proposal.status === "submitted") {
     return (
       <div className="grid min-w-0 gap-6">
-        <ProposalState proposal={proposal} />
+        <ProposalState proposal={proposal} justSent={justSent} />
         <ProposalPreview proposal={proposal} partner={org === null ? null : opsPartner(operationsRoleName(org !== "failed" ? org.roles : []))} />
       </div>
     );
@@ -628,7 +630,10 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
             onStep={(s) => void go(s, {})}
             onShare={(share: ShareOut) => setProposal((p) => ({ ...p, share }))}
             beforeSubmit={save.flush}
-            onSubmitted={(p) => p && setProposal(p)}
+            onSubmitted={(p) => {
+              setJustSent(true);
+              setProposal(p);
+            }}
             termsOpen={settingsWords(settings).every((row) => !row.set)}
             partner={opsPartner(operationsRoleName(org && org !== "failed" ? org.roles : []))}
             onSubmitGate={onSubmitGate}
@@ -688,18 +693,17 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
               ) : (
                 // While the confirm is open its own "Yes, submit it" is the one button to press.
                 submitGate !== "asking" && (
-                  <button
-                    type="button"
-                    disabled={submitGate === "busy"}
-                    className={PRIMARY}
-                    onClick={() => {
+                  <PressButton
+                    busy={submitGate === "busy"}
+                    underWay={RW.gettingReady}
+                    onPress={() => {
                       // The panel answers this press, so it comes into sight first.
                       document.getElementById("rp-submit")?.scrollIntoView?.({ block: "center" });
                       submitOpen.current();
                     }}
                   >
                     {RW.submit}
-                  </button>
+                  </PressButton>
                 )
               )}
             </div>

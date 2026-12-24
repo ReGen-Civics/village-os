@@ -20,8 +20,8 @@ msgstr "Ya está en esta propuesta: {roles}."
 
 # needs-native-review: proposing roles for next season, 2026-12-23
 msgctxt "role proposal: keepLine"
-msgid "To carry on as you are, write your aim and one goal for next season, then send it."
-msgstr "Para seguir como está, escriba su propósito y una meta para la próxima temporada, y luego envíela."
+msgid "To carry on as you are, write your aim and one goal for the season, then send it."
+msgstr "Para seguir como está, escriba su propósito y una meta para la temporada, y luego envíela."
 
 # needs-native-review: proposing roles for next season, 2026-12-23
 msgctxt "role proposal: keepRole"
@@ -212,3 +212,63 @@ msgstr "La planificación está abierta hasta el {to}."
 msgctxt "season, the planning window: closed, and a late plan is still taken"
 msgid "Planning closed on {to}. You can still file."
 msgstr "La planificación se cerró el {to}. Todavía puede presentar su plan."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: gettingReady, on the button while the confirmation is fetched"
+msgid "One moment…"
+msgstr "Un momento…"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sending, on the button while the proposal is sent"
+msgid "Sending…"
+msgstr "Enviando…"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: stillSending, when it takes long"
+msgid "Still sending. What you wrote is saved."
+msgstr "Todavía se está enviando. Lo que escribió está guardado."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: notSent"
+msgid "It was not sent. What you wrote is saved. Try again."
+msgstr "No se envió. Lo que escribió está guardado. Intente de nuevo."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sentUnknown, when the page cannot reach the server to ask"
+msgid "No answer came, so we cannot say if it was sent. What you wrote is saved. Try again: it is never sent twice."
+msgstr "No llegó respuesta, así que no podemos decir si se envió. Lo que escribió está guardado. Intente de nuevo: nunca se envía dos veces."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "AlignButton, the button beside the password"
+msgid "Confirm it is you"
+msgstr "Confirmar que es usted"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sentCircle, the heading right after it is sent"
+msgid "Sent. The circle reads it next, and is asked to answer by {by}."
+msgstr "Enviada. Ahora la lee el círculo, que tiene hasta el {by} para responder."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sentCircleNoDay, the heading right after it is sent"
+msgid "Sent. The circle reads it next."
+msgstr "Enviada. Ahora la lee el círculo."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sentPower, the heading right after it is sent, when nobody else holds a role in the circle"
+msgid "Sent. Whoever may place people in roles reads it next."
+msgstr "Enviada. Ahora la lee quien puede asignar los roles."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sentPlain, the heading right after it is sent"
+msgid "Sent."
+msgstr "Enviada."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: hearCircle, under the heading right after it is sent"
+msgid "You get a notice when it is accepted, or if somebody objects."
+msgstr "Usted recibe un aviso cuando la acepten, o si alguien objeta."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: hearPower, under the heading right after it is sent"
+msgid "You get a notice when it is accepted."
+msgstr "Usted recibe un aviso cuando la acepten."

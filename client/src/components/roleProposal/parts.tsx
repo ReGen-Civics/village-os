@@ -24,6 +24,41 @@ export const PANEL = "rounded-xl border border-border bg-card p-4 text-foregroun
 export const H2 = "font-display text-xl text-foreground";
 export const LEDE = "text-sm leading-relaxed text-muted-foreground";
 
+/**
+ * A gold button that says what it is doing while it does it. Both labels stand in the same place, the one not meant
+ * hidden from the eye and the ear, so the button keeps its width. Under way it refuses a second press but stays in the
+ * tab order, so the focus is still on it when an answer comes.
+ */
+export function PressButton({
+  busy,
+  underWay,
+  icon,
+  onPress,
+  children,
+  ...rest
+}: {
+  busy: boolean;
+  underWay: string;
+  icon?: ReactNode;
+  onPress: () => void;
+  children: string;
+} & Record<`data-${string}`, string>) {
+  const label = (text: string, meant: boolean) => (
+    <span className={`col-start-1 row-start-1${meant ? "" : " invisible"}`} aria-hidden={meant ? undefined : true}>
+      {text}
+    </span>
+  );
+  return (
+    <button type="button" {...rest} aria-disabled={busy || undefined} onClick={() => !busy && onPress()} className={PRIMARY}>
+      {icon}
+      <span className="grid">
+        {label(children, !busy)}
+        {label(underWay, busy)}
+      </span>
+    </button>
+  );
+}
+
 /** Where the save stands, for a screen reader. Always on the page, outside the bar, so a change in it is heard. */
 export function SaveSaid({ status, error }: { status: SaveStatus; error: string | null }) {
   const RW = useProposalWords();

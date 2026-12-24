@@ -66,7 +66,7 @@ describe("step 1, pick your roles", () => {
     const held = await screen.findByRole("group", { name: RP_WORDS.youHold });
     expect(within(held).getByText("Kitchen keeper")).toBeTruthy();
     expect(within(held).getAllByText(/You hold this role now/)).toHaveLength(2);
-    expect(within(held).getByText("Food circle: Everyone eats well.")).toBeTruthy();
+    expect(within(held).getAllByText("Food circle: Everyone eats well.")).toHaveLength(2);
 
     const open = screen.getByRole("group", { name: RP_WORDS.open });
     const orchard = within(open).getByText("Orchard keeper").closest("label")!;

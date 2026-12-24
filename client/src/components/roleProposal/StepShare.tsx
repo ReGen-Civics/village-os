@@ -18,13 +18,21 @@
  * way there. Terms that carry money ask who is sending them, right here, where
  * the server used to refuse with nowhere to answer; and a refusal about the
  * terms, or about a role asked for before, comes with the page to go to.
+ *
+ * THE LAST PRESS SAYS WHAT IT IS DOING (23 Dec 2026). The button only went dim,
+ * so on a slow line the most important press of the way was seconds of silence,
+ * and a screen reader heard nothing at all. It reads "Sending…", said aloud
+ * once; when it takes long, the page says so. No answer is not the same as not
+ * sent, so the page then asks the server where the proposal stands before it
+ * says anything about it.
  */
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { ArrowRight, Copy, Link2, RefreshCw, Send } from "lucide-react";
 import type { ShareAudience } from "@shared/roleProposals";
 import {
   fetchComments,
+  fetchProposal,
   fetchSubmitWords,
   regenerateShare,
   setShare,
@@ -35,7 +43,7 @@ import {
   type ShareOut,
 } from "./proposalApi";
 
-import { FOCUS, INPUT, LEDE, PANEL, PRIMARY, QUIET, SECONDARY } from "./parts";
+import { FOCUS, INPUT, LEDE, PANEL, PressButton, PRIMARY, QUIET, SECONDARY } from "./parts";
 import DownloadCardText from "./DownloadCardText";
 import { cardTextUrl } from "./roleCardApi";
 import { useRoleCardWords } from "./roleCardWordsMirror";
@@ -61,6 +69,20 @@ function AskWho({ onConfirmed }: { onConfirmed: () => void }) {
 export interface Blocked {
   why: string;
   act?: { label: string; go: () => void };
+}
+
+/** `slowMs`: when a press that is still under way says so. `giveUpMs`: when the page stops waiting and asks where it stands. Tests shorten both. */
+export const SENDING = { slowMs: 6_000, giveUpMs: 30_000 };
+
+/** One request, and no longer than `giveUpMs`: a line that never answers leaves nobody waiting on a button. */
+async function limited<T>(ask: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const stop = new AbortController();
+  const clock = setTimeout(() => stop.abort(), SENDING.giveUpMs);
+  try {
+    return await ask(stop.signal);
+  } finally {
+    clearTimeout(clock);
+  }
 }
 
 /** The bar's own submit follows this panel: ready to press, busy, or stepped aside while the confirm is open. */
@@ -237,7 +259,7 @@ function SubmitPanel({
   proposal: ProposalOut;
   blocked: Blocked | null;
   beforeSubmit: () => Promise<boolean>;
-  onSubmitted: (p: ProposalOut | null) => void;
+  onSubmitted: (p: ProposalOut) => void;
   onSubmitGate?: (gate: SubmitGate) => void;
   onStep: (step: StepKey) => void;
 }) {
@@ -249,7 +271,18 @@ function SubmitPanel({
   const [words, setWords] = useState<string | null>(null);
   // Who adopts it in this village, as the server read it from who holds the power (E8).
   const [who, setWho] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** Which press is under way: opening the confirmation, or sending. */
+  const [doing, setDoing] = useState<"opening" | "sending" | null>(null);
+  const busy = doing !== null;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!doing) return;
+    const clock = setTimeout(() => setSlow(true), SENDING.slowMs);
+    return () => {
+      clearTimeout(clock);
+      setSlow(false);
+    };
+  }, [doing]);
   const [said, setSaid] = useState<string | null>(null);
   /** Where a refusal at the last press is put right: a step here, or the page of the role asked for before. */
   const [fix, setFix] = useState<{ step?: StepKey; href?: string } | null>(null);
@@ -257,15 +290,15 @@ function SubmitPanel({
   const open = async () => {
     setFix(null);
     setSaid(null);
-    setBusy(true);
+    setDoing("opening");
     const saved = await beforeSubmit();
     if (!saved) {
-      setBusy(false);
+      setDoing(null);
       setSaid(RW.notSaved);
       return;
     }
-    const w = await fetchSubmitWords(proposal.id);
-    setBusy(false);
+    const w = await limited((signal) => fetchSubmitWords(proposal.id, signal));
+    setDoing(null);
     if (!w.ok) {
       setSaid(w.error);
       return;
@@ -276,14 +309,22 @@ function SubmitPanel({
   };
 
   const confirm = async () => {
-    setBusy(true);
+    setDoing("sending");
     setSaid(null);
     setFix(null);
-    const r = await submitProposal(proposal.id, words ?? undefined);
-    setBusy(false);
-    if (r.ok) {
+    const r = await limited((signal) => submitProposal(proposal.id, words ?? undefined, signal));
+    // No answer, or "it is no longer a draft": the press before this one may have landed with its answer lost on the way.
+    const unsure = r.ok ? !r.data.proposal : r.status === 0 || (r.status >= 500 && !r.body) || r.body?.error === "submitted";
+    const stands = unsure ? await limited((signal) => fetchProposal(proposal.id, signal)) : null;
+    setDoing(null);
+    const sent = r.ok && r.data.proposal ? r.data.proposal : stands?.ok && stands.data.proposal.status !== "draft" ? stands.data.proposal : null;
+    if (sent) {
       setAsking(false);
-      onSubmitted(r.data.proposal);
+      onSubmitted(sent);
+      return;
+    }
+    if (r.ok || unsure) {
+      setSaid(stands?.ok ? RW.notSent : RW.sentUnknown);
       return;
     }
     if (r.status === 403 && r.body?.error === "reconfirm_required") {
@@ -297,7 +338,8 @@ function SubmitPanel({
     else if (typeof r.body?.applicationId === "string") setFix({ href: `/role-applications/${encodeURIComponent(r.body.applicationId)}` });
   };
 
-  useEffect(() => {
+  // Before the paint, so the bar's button never stands there for a moment with nothing behind it.
+  useLayoutEffect(() => {
     onSubmitGate?.({ open: () => void open(), state: asking ? "asking" : busy ? "busy" : "ready" });
   });
 
@@ -329,10 +371,9 @@ function SubmitPanel({
         </>
       ) : !asking ? (
         <div>
-          <button type="button" data-open-submit="" disabled={busy} onClick={() => void open()} className={PRIMARY}>
-            <Send className="h-4 w-4" aria-hidden="true" />
+          <PressButton data-open-submit="" busy={busy} underWay={RW.gettingReady} icon={<Send className="h-4 w-4" aria-hidden="true" />} onPress={() => void open()}>
             {RW.submit}
-          </button>
+          </PressButton>
         </div>
       ) : (
         <div ref={confirmBox} tabIndex={-1} className="grid scroll-mt-44 gap-3 rounded-lg border border-dash-gold bg-dash-gold/10 p-3 outline-none" data-submit-confirm="">
@@ -351,6 +392,8 @@ function SubmitPanel({
               <AskWho
                 onConfirmed={() => {
                   setAskWho(false);
+                  // The panel that held the focus goes, and what is being sent stands in this box.
+                  confirmBox.current?.focus({ preventScroll: true });
                   void confirm();
                 }}
               />
@@ -358,9 +401,9 @@ function SubmitPanel({
           )}
           <div className="flex flex-wrap gap-2">
             {!askWho && (
-              <button type="button" disabled={busy} onClick={() => void confirm()} className={PRIMARY}>
+              <PressButton busy={busy} underWay={RW.sending} onPress={() => void confirm()}>
                 {RW.confirm}
-              </button>
+              </PressButton>
             )}
             <button
               type="button"
@@ -376,6 +419,10 @@ function SubmitPanel({
           </div>
         </div>
       )}
+      {/* On the page before there is anything to say, so a screen reader hears the change: once when it goes, once when it is slow. */}
+      <p role="status" className={slow && doing === "sending" ? "text-sm text-foreground" : "sr-only"} data-send-status="">
+        {doing === "sending" ? (slow ? RW.stillSending : RW.sending) : doing === "opening" ? RW.gettingReady : ""}
+      </p>
       {said && (
         <p role="alert" className="text-sm text-coral">
           {said}
@@ -413,7 +460,7 @@ export default function StepShare({
   blocked: Blocked | null;
   onShare: (share: ShareOut) => void;
   beforeSubmit: () => Promise<boolean>;
-  onSubmitted: (p: ProposalOut | null) => void;
+  onSubmitted: (p: ProposalOut) => void;
   onSubmitGate?: (gate: SubmitGate) => void;
   /** Opens another step, for a refusal that is put right there. */
   onStep: (step: StepKey) => void;
