@@ -65,8 +65,11 @@ describe("the mark while somebody writes", () => {
     field.remove();
     soon();
     expect(marked()).toBe(false);
+    const looks = vi.spyOn(document.documentElement, "toggleAttribute");
     soon();
-    expect(vi.getTimerCount(), "and nothing goes on looking").toBe(0);
+    soon();
+    expect(looks, "and nothing goes on looking").not.toHaveBeenCalled();
+    looks.mockRestore();
   });
 
   it("stands for a field that had the focus before the corner came, and goes when the corner goes", () => {
@@ -76,6 +79,10 @@ describe("the mark while somebody writes", () => {
     expect(marked()).toBe(true);
     corner.unmount();
     expect(marked()).toBe(false);
-    expect(vi.getTimerCount()).toBe(0);
+    soon();
+    act(() => field.blur());
+    focus(field);
+    soon();
+    expect(marked(), "with no corner on the page nothing is marked any more").toBe(false);
   });
 });

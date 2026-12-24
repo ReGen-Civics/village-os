@@ -413,17 +413,6 @@ describe("index.css bounds its phone-only rules with Tailwind's own md", () => {
    * `data-hides-fab-phone`, and the rule that honours it lives below md only:
    * on a desk the button is nowhere near the sitting's controls.
    */
-  it("steps the button out while somebody writes, exactly below md, by the corner's own mark", () => {
-    const blocks = mediaBlocks.filter((b) => b.body.includes("[data-writing]"));
-    expect(blocks.length).toBe(1);
-    expect(blocks[0].cond).toBe(`(width < ${md})`);
-    expect(blocks[0].body.replace(/\s+/g, " ")).toContain("[data-writing] [data-mobile-fab] { visibility: hidden; }");
-    render(withRouter(<><MobileFab /><textarea aria-label="Why you" /></>));
-    expect(document.documentElement.hasAttribute("data-writing")).toBe(false);
-    act(() => screen.getByLabelText("Why you").focus());
-    expect(document.documentElement.hasAttribute("data-writing"), "the corner sets the mark its rule asks for (whileWriting.ts)").toBe(true);
-  });
-
   it("steps the button out for a phone-only focused task, exactly below md", () => {
     const blocks = mediaBlocks.filter((b) => b.body.includes("[data-hides-fab-phone]"));
     expect(blocks.length).toBe(1);
@@ -446,7 +435,8 @@ describe("index.css bounds its phone-only rules with Tailwind's own md", () => {
 
   /* The keyboard pushes a corner up onto the very field being filled (verify B11): both step out while one has focus. */
   it("steps both corners out while a text field has focus on a phone, exactly below md", () => {
-    const blocks = mediaBlocks.filter((b) => b.body.includes("contenteditable"));
+    // By the mark the corner sets itself (whileWriting.ts): a style may not ask for the focus inside `:has()`.
+    const blocks = mediaBlocks.filter((b) => b.body.includes("[data-writing]"));
     expect(blocks.length).toBe(1);
     expect(blocks[0].cond).toBe(`(width < ${md})`);
     const style = document.createElement("style");
@@ -455,7 +445,7 @@ describe("index.css bounds its phone-only rules with Tailwind's own md", () => {
     try {
       render(withRouter(<><MobileFab /><input aria-label="A field" /></>));
       for (const el of corners()) expect(getComputedStyle(el).visibility).not.toBe("hidden");
-      screen.getByRole("textbox", { name: "A field" }).focus();
+      act(() => screen.getByRole("textbox", { name: "A field" }).focus());
       for (const el of corners()) expect(getComputedStyle(el).visibility).toBe("hidden");
     } finally {
       style.remove();
