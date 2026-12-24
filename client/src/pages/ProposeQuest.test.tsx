@@ -159,7 +159,7 @@ describe("their words and their file", () => {
     serve({ success: true, idea: { queued: true } });
     fireEvent.click(screen.getByRole("button", { name: /Send your Quest proposal/ }));
     await screen.findByText(/Your Quest idea is in/);
-    expect(window.localStorage.getItem(DRAFT)).toBeNull();
+    await waitFor(() => expect(window.localStorage.getItem(DRAFT)).toBeNull());
   });
 
   it("clears only on a second press", () => {
