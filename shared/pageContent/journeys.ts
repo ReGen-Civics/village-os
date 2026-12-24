@@ -347,12 +347,12 @@ function getToKnowSection(): SectionSpec {
     hideable: true,
     fields: [
       text("heading", "Heading", 40, "Get to know us"),
-      long("body", "Paragraph", 240, "Optional to visit, and asked of anyone applying for a role. Take them in this order, and tick each one off as you go."),
+      long("body", "Paragraph", 240, "Optional to visit, and asked of anyone proposing for a role. Take them in this order, and tick each one off as you go."),
       long(
         "exceptions",
         "When someone may apply without them",
         420,
-        "We encourage you to take these first steps. If you have not, you can still apply, especially if we invited you, if you live far away and the next call is more than a week off, or if you feel you are an incredibly strong candidate.",
+        "We encourage you to take these first steps. If you have not, you can still make a proposal, especially if we invited you, if you live far away and the next call is more than a week off, or if you feel you are an incredibly strong candidate.",
         {
           optional: true,
           help: "Shown on this page under the first steps, beside the role application. Leave blank for none. The resident page does not show it.",
@@ -526,7 +526,7 @@ export const STEWARD_JOURNEY: PageSpec = buildJourney({
   beforeSteps: [getToKnowSection(), tracksSection()],
   steps: {
     heading: "The role path",
-    intro: "From your application to the role, in {count} steps. Some are your moves and some are the circle's, and each one says which.",
+    intro: "From your proposal to the role, in {count} steps. Some are your moves and some are the circle's, and each one says which.",
     items: STEWARD_STEPS,
   },
   afterSteps: [

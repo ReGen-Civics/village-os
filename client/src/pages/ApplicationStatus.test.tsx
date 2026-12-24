@@ -91,7 +91,7 @@ describe("a founding application's status page (D-07)", () => {
     render(<ApplicationStatus />);
     await screen.findByRole("heading", { level: 1 });
     const parts = ["[data-stage-card]", "[data-stage-tasks]", "[data-path-state]", "[data-while-you-wait]", "[data-withdraw]", "[data-erase]"].map((s) => document.querySelector(s) as Element);
-    for (const [i, part] of parts.slice(1).entries()) expect(parts[i].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    parts.slice(1).forEach((part, i) => expect(parts[i].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
     // The check we run without references is news for them: said in the first card, once.
     expect(document.querySelector("[data-references-given]")?.closest("[data-stage-card]")).toBeTruthy();
     expect(screen.getAllByText(/You gave no references, so we run a background check/)).toHaveLength(1);

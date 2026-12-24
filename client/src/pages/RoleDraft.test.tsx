@@ -330,7 +330,12 @@ describe("the bar under a phone's thumb", () => {
     const bar = document.querySelector("[data-select-thumb]") as HTMLElement;
     expect(bar.className).toMatch(/\bbg-card\b/);
     expect(bar.className).not.toMatch(/\binvisible\b/);
-    const own = watched.find((el) => el.hasAttribute("data-select-next")) as Element;
+    // The page watches its buttons just after it draws them, so this waits for that.
+    const own = await waitFor(() => {
+      const el = watched.find((x) => x.hasAttribute("data-select-next"));
+      expect(el).toBeTruthy();
+      return el as Element;
+    });
     act(() => tell([{ target: own, isIntersecting: true }]));
     expect(bar.className).toMatch(/\binvisible\b/);
     act(() => tell([{ target: own, isIntersecting: false }]));

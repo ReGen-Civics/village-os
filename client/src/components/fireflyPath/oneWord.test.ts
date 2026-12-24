@@ -25,7 +25,8 @@ const THEIRS = [
 const WAITS_ON_THE_LEAD = ["What happens after you apply", "After you apply", "You align with the Love Letter, the village's membership agreement, when you apply."];
 
 const EN = /\bappl(y|ies|ied|ying|ications?)\b/i;
-const ES = /solicitud|postul/i;
+/** An invitation is asked for, so "solicitud de invitación" is its own word (pages/VisitorProfile.tsx). */
+const ES = /solicitud(?! de invitación)|postul/i;
 
 type Said = { at: string; context: string; message: string };
 const CALL = /message:\s*("(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:,\s*context:\s*("(?:[^"\\]|\\.)*"))?|\bt(`(?:[^`\\]|\\.)*`)/g;

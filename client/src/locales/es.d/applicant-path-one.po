@@ -241,3 +241,56 @@ msgstr "Ya lo confirmó"
 msgctxt "server message: proposal, the link in the confirmation email"
 msgid "You confirmed this a while ago, and this link has run out. We can send a new one to the address you wrote from."
 msgstr "Lo confirmó hace un tiempo, y este enlace ya venció. Podemos enviarle uno nuevo a la dirección desde la que escribió."
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "founding application wait"
+msgid "While you wait"
+msgstr "Mientras espera"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "open proposal sent"
+msgid "Not {sentTo}? Fix the address"
+msgstr "¿No es {sentTo}? Corrija la dirección"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "while you wait"
+msgid "Meet the other roles"
+msgstr "Conozca los otros roles"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "while you wait"
+msgid "Who you would work beside"
+msgstr "Con quién trabajaría"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: the notice near the top"
+msgid "Changed since you last read it"
+msgstr "Cambió desde su última lectura"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register, invitation needed: the button"
+msgid "Ask to join"
+msgstr "Pida unirse"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: pages noted"
+msgid "Pages you opened: {0}"
+msgstr "Páginas que abrió: {0}"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/pages/RoleDraft.tsx
+msgctxt "role draft character"
+msgid "You play this"
+msgstr "Usted juega este personaje"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/pages/RoleDraft.tsx
+msgid "You meet the people the role works closest with."
+msgstr "Conoce a las personas con quienes el rol trabaja más de cerca."

@@ -454,7 +454,7 @@ export default function ApplicationStatus() {
                 path fall in behind the acts. Nothing in either is pressed, so the focus still goes where the eye goes. On a
                 desktop the left half stays in view while the right is read. */}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-10">
-              <div className="contents lg:sticky lg:top-28 lg:flex lg:flex-col lg:gap-6">
+              <div className="contents gap-6 lg:sticky lg:top-28 lg:flex lg:flex-col">
                 {/* What they came for, first at every width: where it stands, when they will hear, and the stage's own act. */}
                 <section aria-label={w.status.nextLabel} className={`sel-rise ${CARD_FEATURED}`} data-stage-card="">
                   <p className={EYEBROW}>{view.stepWords}</p>
@@ -524,7 +524,7 @@ export default function ApplicationStatus() {
                   />
                 </div>
               </div>
-              <div className="contents lg:flex lg:flex-col lg:gap-6">
+              <div className="contents gap-6 lg:flex lg:flex-col">
               <div className="space-y-6 empty:hidden" data-status-acts="">
             {/* One button per action, each saying done or to do (the lead, 27 Nov 2026: "easy to see and click
                 buttons so each stage for them is really easy to track and participate in"). */}
@@ -560,7 +560,7 @@ export default function ApplicationStatus() {
                           className={BTN_NOTICE}
                           onClick={() => {
                             setEditRefs(true);
-                            window.setTimeout(() => document.getElementById("reference-form")?.scrollIntoView({ block: "start" }), 0);
+                            window.setTimeout(() => document.getElementById("reference-form")?.scrollIntoView?.({ block: "start" }), 0);
                           }}
                           data-task-action={task.key}
                         >
@@ -577,7 +577,7 @@ export default function ApplicationStatus() {
                           className={BTN_NOTICE}
                           onClick={() => {
                             setRefsShown(true);
-                            window.setTimeout(() => document.getElementById("reference-form")?.scrollIntoView({ block: "start" }), 0);
+                            window.setTimeout(() => document.getElementById("reference-form")?.scrollIntoView?.({ block: "start" }), 0);
                           }}
                           data-task-action={task.key}
                         >
@@ -640,8 +640,8 @@ export default function ApplicationStatus() {
                 {/* Ruling 12, in every mode (QA round 5): when the roles open again. */}
                 {s.nextSeason && <p className="mt-2 text-foreground" data-next-season="">{w.status.notInvited.nextSeason(s.nextSeason.name, w.day(s.nextSeason.startsOn))}</p>}
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-foreground">
-                  <li><a className="font-semibold underline" href={DECLINED_PAGE_WORDS.quests.href}>{w.page.quests}</a></li>
-                  <li><a className="font-semibold underline" href={DECLINED_PAGE_WORDS.roles.href}>{w.page.roles}</a></li>
+                  <li><a className="inline-flex min-h-11 items-center font-semibold underline" href={DECLINED_PAGE_WORDS.quests.href}>{w.page.quests}</a></li>
+                  <li><a className="inline-flex min-h-11 items-center font-semibold underline" href={DECLINED_PAGE_WORDS.roles.href}>{w.page.roles}</a></li>
                   <li>{w.page.again}</li>
                 </ul>
               </section>

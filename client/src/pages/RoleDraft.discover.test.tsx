@@ -69,16 +69,17 @@ afterEach(() => {
 });
 
 describe("with every optional step skipped", () => {
-  it("shows both doors and still selects a role and links to apply", async () => {
+  it("shows both doors and still selects a role and links to its proposal", async () => {
     serve();
     render(<RoleDraft />);
     expect(await screen.findByRole("heading", { level: 2, name: "Your Ikigai" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Who do you play? Pick one or more." })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add your Human Design or Gene Keys" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Select Gardener" }));
-    // A listed role is applied for (build list section 3: Apply is for a listed role, Propose for a new one).
-    const apply = await screen.findAllByRole("link", { name: /^Apply/ });
-    expect(apply.length).toBeGreaterThan(0);
+    // One word for everybody: what they send is a proposal (the lead, 30 Nov 2026).
+    const doors = await screen.findAllByRole("link", { name: "Make a proposal for this role" });
+    expect(doors.length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: /^Apply/ })).toBeNull();
     // Nothing optional was opened, so nothing but the board's own reads happened.
     expect(calls.some((c) => c.url.includes("role-discover"))).toBe(false);
   });

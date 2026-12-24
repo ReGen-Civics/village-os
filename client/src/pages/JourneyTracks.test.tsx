@@ -83,7 +83,7 @@ describe("the resident page shares the steward page's first steps", () => {
     expect(await screen.findByText("Start with the first steps")).toBeInTheDocument();
     await waitFor(() => expect(firstSteps()).not.toBeNull());
     expect(firstSteps()).toHaveTextContent(/Come to an open call.*Walk the land with us.*Share a meal with the village/);
-    expect(screen.queryByText(/you can still apply/)).toBeNull();
+    expect(screen.queryByText(/you can still make a proposal/)).toBeNull();
     expect(document.querySelector('[data-testid="first-steps-exceptions"]')).toBeNull();
   });
 

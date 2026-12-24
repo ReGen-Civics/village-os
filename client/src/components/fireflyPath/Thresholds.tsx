@@ -553,8 +553,8 @@ function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: S
           {/* The next act rides above the tab bar on its own ground, the form's own (StoneBar.tsx), so no word shows through it.
               Fixing the address waits in its place below: a long one would fill the bar. */}
           {inbox && (
-            <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 flex rounded-2xl border border-border bg-card px-4 py-3 shadow-sm lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none" data-inbox-bar="">
-              <Fireflies block className="w-full sm:w-auto">
+            <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 flex rounded-2xl border border-border bg-card px-4 py-3 shadow-sm md:contents" data-inbox-bar="">
+              <Fireflies block className="w-full justify-self-start sm:w-auto">
                 <a href={inbox.href} target="_blank" rel="noopener noreferrer" className={`${BUTTON} w-full sm:w-auto`} data-inbox-link="">
                   <MailOpen className="size-5" aria-hidden="true" />
                   {t({ message: `Open ${inboxName}`, context: "open proposal sent" })}

@@ -96,8 +96,10 @@ describe("Register", () => {
   it("keeps the act within a thumb's reach on a phone and in the form's flow from sm up (rehearsal: 983px down at 390)", async () => {
     renderRegister();
     const submit = await screen.findByRole("button", { name: /create account/i });
-    const holder = submit.parentElement!;
+    const holder = submit.closest(".sticky") as HTMLElement;
     expect(holder.className.split(/\s+/)).toEqual(expect.arrayContaining(["sticky", "bottom-3", "sm:static"]));
+    // On a ground of its own while it is pinned, so no field shows through around it.
+    expect(submit.parentElement!.className.split(/\s+/)).toEqual(expect.arrayContaining(["bg-card", "border", "sm:contents"]));
     // Inside the form, so the pin ends where the form ends and the Google door below never sits under it.
     expect(holder.closest("form")).not.toBeNull();
   });

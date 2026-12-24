@@ -445,7 +445,7 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       // The firefly path's confirmed page: it speaks the language proposed in, and dates the first reply.
       expect(ok.body).toEqual({ confirmed: true, message: OPEN_WORDS.confirmed, statusPath: expect.stringContaining(`/application-status/${id}?token=`), locale: "en", replyMoons: expect.any(Number), afterFounding: false, steps: applicantSteps("en", ok.body.replyMoons) });
       // The confirmed page draws the one step list the status page uses (shared/applicantWords.ts), in order.
-      expect(ok.body.steps.map((s: { key: string }) => s.key)).toEqual(["received", "review", "invitation", "conversations", "decision", "first_cycle"]);
+      expect(ok.body.steps.map((s: { key: string }) => s.key)).toEqual(["received", "review", "references", "final_interview", "agreement", "start"]);
       expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
       const wrong = await call("POST", "/api/open-proposals/confirm", { token: "nope" });
       expect(wrong.status).toBe(410);
