@@ -32,13 +32,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: rehearsal
+  group: rehearsal-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   rehearse:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     services:
       # The same MySQL as ci.yml's jobs, for the same reasons; read the comments
       # on ci.yml's verify service before changing either.
