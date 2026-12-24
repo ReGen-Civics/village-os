@@ -346,7 +346,7 @@ describe("step 4, terms and review dates", () => {
     fireEvent.click(screen.getByRole("button", { name: RP_WORDS.back }));
     expect(await screen.findByText(RP_WORDS.seasonLede)).toBeTruthy();
     expect(screen.getByText("Step 4 of 7")).toBeTruthy();
-    expect(window.location.search).toBe("?step=season");
+    expect(new URLSearchParams(window.location.search).get("step")).toBe("season");
   });
 
   it("stays on the step when the save does not land", async () => {

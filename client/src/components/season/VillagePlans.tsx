@@ -161,7 +161,7 @@ export default function VillagePlans() {
       </div>
       {data.window && (
         <p className={`${HINT} inline-flex items-center gap-1.5`}>
-          <CalendarDays className="size-4" aria-hidden="true" />
+          <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
           {planningLine(data.window)}
         </p>
       )}
