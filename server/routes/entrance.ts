@@ -351,6 +351,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
       }
     }
     await markEntryVerified(pool, id, new Date(now()), userId);
+    entered.forget(id);
     await listIfYes(id);
     return { ok: true, signedIn };
   }
