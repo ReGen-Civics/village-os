@@ -9,13 +9,15 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 
 /** What client/src/lib/routePreload.ts asks a browser for when the page says its visitor stands outside: its script, run. */
 export function askedForOutside(script) {
   const asked = [];
   const link = () => Object.defineProperty({}, "href", { set: (v) => asked.push(v) });
   const doc = { documentElement: { getAttribute: () => "outside" }, createElement: link, head: { appendChild: () => {} } };
-  new Function("document", "localStorage", "location", "window", script)(doc, { getItem: () => null }, { pathname: "/" }, undefined);
+  // In a sandbox that holds only what it reads.
+  vm.runInNewContext(script, { document: doc, localStorage: { getItem: () => null }, location: { pathname: "/" } });
   return asked;
 }
 
