@@ -79,6 +79,10 @@ export default function CrowdpoolOffer() {
   const idRef = useRef<string | null>(null);
   const markRef = useRef<string | null>(null);
   const draftRef = useRef<OfferDraft | null>(null);
+  /** A money field on the page does not read as a number, so the draft holds nothing in its place. */
+  const unreadableRef = useRef(false);
+  /** The rule a draft's save was refused by, for the line that says it is not saved. */
+  const [saveRefusal, setSaveRefusal] = useState<RefusalCode | null>(null);
 
   useEffect(() => {
     if (!crowdpool || !slug) return;
@@ -145,6 +149,8 @@ export default function CrowdpoolOffer() {
   const send = useCallback(async (): Promise<SaveResult> => {
     const d = draftRef.current;
     if (!d) return { ok: true };
+    // The change waits, marked unsaved, until the amount reads again: saving now would write 0 over the figure saved before.
+    if (unreadableRef.current) return { ok: false, error: "" };
     const r = idRef.current ? await crowdpoolApi.saveOffer(idRef.current, d, markRef.current) : await crowdpoolApi.createOffer(slug, d);
     if (!r.ok) {
       const code = routeCodeOf(r.refusal?.error);
@@ -153,13 +159,16 @@ export default function CrowdpoolOffer() {
         return { ok: false, error: routeWordsFor(i18n, code) };
       }
       if (code === "OFFER_CHANGED") setOlder(true);
-      return { ok: false, error: code ? routeWordsFor(i18n, code, r.refusal?.field) : "" };
+      const rule = code === "OFFER_REFUSED" ? (r.refusal?.codes?.[0] ?? null) : null;
+      setSaveRefusal(rule);
+      return { ok: false, error: code && !rule ? routeWordsFor(i18n, code, r.refusal?.field) : "" };
     }
     if (!idRef.current) {
       idRef.current = r.data.id;
       writePointer(slug, r.data.id);
     }
     markRef.current = r.data.bodyMark;
+    setSaveRefusal(null);
     setServerCheck(r.data.check);
     // What the people on the offer already hold is the server's snapshot (R25), and who has confirmed their address
     // is the server's word (K16): both taken back, never sent, no new save.
@@ -351,6 +360,11 @@ export default function CrowdpoolOffer() {
               draft={draft}
               onChange={onChange}
               saveState={autosave.status}
+              saveError={autosave.error}
+              saveRefusal={saveRefusal}
+              onUnreadable={(any) => {
+                unreadableRef.current = any;
+              }}
               onRetrySave={() => void autosave.flush()}
               onSend={() => void (sent ? onSaveSent() : onSend())}
               sent={sent}

@@ -12,7 +12,7 @@
  * `rolePeriodValueMinor` (a role's value and its method line), `offerValue` on a subset (subtotals), and the
  * server's `publicCashPerOpenPlace` (the cash guidance beside the cash part, REC-23). Nothing here adds two of them.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { checkOffer, type OfferCheck, type RefusalCode } from "@shared/crowdpool";
 import { HINT, LINK } from "@/components/journey/look";
@@ -21,7 +21,8 @@ import { villageToday } from "./format";
 import { MAKER_REF, addPart, asContractOffer, newRolePart } from "./offerDraft";
 import { PlaceSection, WhoSection } from "./BuilderPlace";
 import { PartsSection, RoleSection, UnreadableAmounts } from "./BuilderParts";
-import { SendSection, TotalPanel } from "./BuilderSend";
+import { SendSection, TotalPanel, refusalFacts } from "./BuilderSend";
+import { refusalWords } from "./words";
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 
@@ -38,6 +39,12 @@ export interface BuilderProps {
   sent?: boolean;
   /** A sent offer's changes not saved yet. */
   unsaved?: boolean;
+  /** Why the last save did not go through, in words, when the server gave a reason. */
+  saveError?: string | null;
+  /** The rule of the offer the server refused the last save with, worded by the same table as Send's. */
+  saveRefusal?: RefusalCode | null;
+  /** Told at once when a money field's text stops or starts reading as a number: a draft is not saved while one does not. */
+  onUnreadable?: (any: boolean) => void;
   /** Codes the server refused the send with, worded by the same table. */
   serverRefusals: RefusalCode[];
   /** ENGINE's own answer when it is not a refusal of the offer's rules (a closed campaign, a slow-down, ...). */
@@ -55,12 +62,20 @@ export interface BuilderProps {
 }
 
 /** Who brings a cash or goods part in a household (research REC-17): one member, or the household together. */
-function SaveLine({ state, onRetry, sent, unsaved }: { state: SaveState; onRetry: () => void; sent: boolean; unsaved: boolean }) {
+function SaveLine({ state, error, onRetry, sent, unsaved, unreadable }: { state: SaveState; error: string | null; onRetry: () => void; sent: boolean; unsaved: boolean; unreadable: boolean }) {
   const { t } = useLingui();
   if (sent) {
     return (
       <p className={HINT} role="status" data-unsaved={unsaved ? "yes" : "no"}>
         {unsaved && t({ message: "Your changes are not saved yet. The button at the end saves them.", context: "crowdpool builder: changes to an offer already sent" })}
+      </p>
+    );
+  }
+  // The line said "Saved" beside a figure it could not read, while the figure saved before it was wiped (live QA, 23 Dec 2026).
+  if (unreadable) {
+    return (
+      <p className={HINT} role="status" data-save-state="held">
+        {t({ message: "Not saved yet. One amount is not a number: write it like 18000, and saving goes on.", context: "crowdpool builder: autosave waits while a money field does not read as a number" })}
       </p>
     );
   }
@@ -72,6 +87,7 @@ function SaveLine({ state, onRetry, sent, unsaved }: { state: SaveState; onRetry
       {state === "failed" && (
         <>
           {t({ message: "Not saved.", context: "crowdpool builder: autosave failed" })}{" "}
+          {error && <span data-save-reason="">{error} </span>}
           <button type="button" className={LINK} onClick={onRetry}>
             {t({ message: "Try again", context: "crowdpool builder: retry the save" })}
           </button>
@@ -83,6 +99,7 @@ function SaveLine({ state, onRetry, sent, unsaved }: { state: SaveState; onRetry
 
 export default function Builder(props: BuilderProps) {
   const { read, roles, draft, onChange, saveState, onRetrySave } = props;
+  const { i18n } = useLingui();
   // A role whose band this reader may not read is valued by the server alone (bandHidden): then the server's check on
   // the saved offer decides, and the page shows no figure a hidden band could be read off.
   const hiddenBand = draft.parts.some((p) => p.kind === "role" && roles.some((r) => r.roleId === p.roleId && r.bandHidden));
@@ -95,15 +112,21 @@ export default function Builder(props: BuilderProps) {
   const check = hiddenBand && props.serverCheck ? props.serverCheck : localCheck;
   // Walk 3 W14: the money fields whose text does not read as a number; Send waits while any does.
   const [unreadable, setUnreadable] = useState<ReadonlySet<string>>(() => new Set());
+  const marked = useRef<ReadonlySet<string>>(unreadable);
+  const tell = useRef(props.onUnreadable);
+  tell.current = props.onUnreadable;
+  // The page hears before the field's own change reaches it, so that change is never saved. The callback keeps one
+  // identity: a new one would run every money field's clean-up, which takes its mark off.
   const markUnreadable = useCallback((id: string, bad: boolean) => {
-    setUnreadable((was) => {
-      if (was.has(id) === bad) return was;
-      const next = new Set(was);
-      if (bad) next.add(id);
-      else next.delete(id);
-      return next;
-    });
+    if (marked.current.has(id) === bad) return;
+    const next = new Set(marked.current);
+    if (bad) next.add(id);
+    else next.delete(id);
+    marked.current = next;
+    setUnreadable(next);
+    tell.current?.(next.size > 0);
   }, []);
+  const saveReason = props.saveRefusal ? i18n._(refusalWords(props.saveRefusal, refusalFacts(check, read, null)).says) : props.saveError ?? null;
   const addRole = () => {
     if (roles.length > 0) onChange(addPart(draft, newRolePart(null, MAKER_REF, read.settings)));
     (document.querySelector("[data-builder-roles]") as HTMLElement | null)?.scrollIntoView?.({ block: "start" });
@@ -111,7 +134,7 @@ export default function Builder(props: BuilderProps) {
   return (
     <UnreadableAmounts.Provider value={markUnreadable}>
     <div className="grid gap-6" data-builder="">
-      <SaveLine state={saveState} onRetry={onRetrySave} sent={props.sent === true} unsaved={props.unsaved === true} />
+      <SaveLine state={saveState} error={saveReason} onRetry={onRetrySave} sent={props.sent === true} unsaved={props.unsaved === true} unreadable={unreadable.size > 0} />
       <PlaceSection read={read} draft={draft} onChange={onChange} check={check} />
       <WhoSection draft={draft} onChange={onChange} onCheckHolders={props.onCheckHolders} />
       <RoleSection read={read} roles={roles} draft={draft} onChange={onChange} seasons={seasonsAhead} />

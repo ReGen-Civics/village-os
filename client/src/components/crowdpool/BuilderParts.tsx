@@ -105,7 +105,7 @@ function MoneyField({ id, minor, currency, onChange, label, hintId }: { id: stri
 function QuantityField({ id, quantity, onChange, label }: { id: string; quantity: number; onChange: (n: number) => void; label: string }) {
   const [text, setText] = useState(String(quantity));
   return (
-    <div className="grid gap-1">
+    <div className="grid content-start gap-1">
       <label htmlFor={id} className={LABEL}>{label}</label>
       <input
         id={id}
@@ -419,7 +419,7 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
       </fieldset>
       )}
       {counted ? (
-      <div className="grid grid-cols-[minmax(6rem,1fr)_2fr] gap-2">
+      <div className="grid gap-2 sm:grid-cols-[minmax(6rem,1fr)_2fr]">
         <QuantityField id={`${ids}-qty`} quantity={part.quantity} onChange={(quantity) => set({ quantity })} label={t({ message: "How many", context: "crowdpool builder: goods quantity" })} />
         <div className="grid gap-1">
           <label htmlFor={`${ids}-unit`} className={LABEL}>{t({ message: "Of what", context: "crowdpool builder: goods unit" })}</label>
@@ -458,7 +458,12 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
           ))}
         </select>
       </div>
-      <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={() => onChange(removePart(draft, part.id))}>
+      <button
+        type="button"
+        className={`${BTN_SECONDARY} justify-self-start`}
+        onClick={() => onChange(removePart(draft, part.id))}
+        aria-label={t({ message: `Remove: ${partKindWord(i18n, part.kind)}`, context: "crowdpool builder: remove a part, for screen readers, which heard the same word on every part" })}
+      >
         <Trash2 className="size-4" aria-hidden="true" />
         {t({ message: "Remove", context: "crowdpool builder: remove a part" })}
       </button>

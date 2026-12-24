@@ -175,6 +175,50 @@ describe("save to finish later (research REC-19)", () => {
   });
 });
 
+describe("a draft's save says what is true (live QA, 23 Dec 2026)", () => {
+  const worth = () => q('[data-part-kind="equipment"] input[inputmode="decimal"]') as HTMLInputElement;
+  const storedWorth = () => (stored?.body.parts.find((p) => p.kind === "equipment") as { statedValueMinor: number } | undefined)?.statedValueMinor;
+  async function withEquipment() {
+    await build();
+    fireEvent.click(q('[data-add-part="equipment"]') as HTMLElement);
+    fireEvent.change(worth(), { target: { value: "8000" } });
+    await waitFor(() => expect(storedWorth()).toBe(800_000));
+    await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
+    calls.length = 0;
+  }
+
+  it("a figure that does not read never overwrites the one saved before it, and the line never says Saved", async () => {
+    await withEquipment();
+    fireEvent.change(worth(), { target: { value: "8000x" } });
+    expect(q("[data-save-state]")?.dataset.saveState).toBe("held");
+    await new Promise((r) => setTimeout(r, 30)); // longer than the autosave's pause (0 here)
+    expect(calls).toEqual([]);
+    expect(storedWorth()).toBe(800_000);
+    expect(q("[data-save-state]")?.dataset.saveState).toBe("held");
+    fireEvent.change(worth(), { target: { value: "9,000" } });
+    await waitFor(() => expect(storedWorth()).toBe(900_000));
+    await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
+  });
+
+  it("a part taken off with words in its figure lets the save go on", async () => {
+    await withEquipment();
+    fireEvent.change(worth(), { target: { value: "lots" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove: Equipment" }));
+    await waitFor(() => expect(stored?.body.parts.some((p) => p.kind === "equipment")).toBe(false));
+    await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
+  });
+
+  it("a refused save gives the reason beside Not saved", async () => {
+    await withEquipment();
+    saveAnswer = { status: 422, body: { error: "OFFER_REFUSED", codes: ["VALUE_ABOVE_CAP"] } };
+    fireEvent.change(worth(), { target: { value: "8001" } });
+    await waitFor(() => expect(q("[data-save-reason]")?.textContent).toContain("worth more than any single part can be recorded at"));
+    saveAnswer = { status: 429, body: { error: "SLOW_DOWN" } };
+    fireEvent.change(worth(), { target: { value: "8002" } });
+    await waitFor(() => expect(q("[data-save-reason]")?.textContent).toContain("Wait a minute and try again"));
+  });
+});
+
 describe("send (research REC-24, REC-25; R15)", () => {
   it("submits the saved offer, keeps the private link for the receipt, and opens the status page", async () => {
     // 30% of the role for 5 years reaches the category's minimum, so Send opens.

@@ -82,3 +82,13 @@ msgstr "Su oferta cambió en otra ventana o en otro dispositivo después de que 
 msgctxt "crowdpool status: after changing an offer already sent"
 msgid "Your changes are saved. The stewards now see your offer as it reads below."
 msgstr "Sus cambios están guardados. Los custodios ya ven su oferta como aparece abajo."
+
+# needs-native-review: the crowdpool offer form after the live QA, usted, 23 Dec 2026
+msgctxt "crowdpool builder: autosave waits while a money field does not read as a number"
+msgid "Not saved yet. One amount is not a number: write it like 18000, and saving goes on."
+msgstr "Todavía no se guardó. Un monto no es un número: escríbalo como 18000 y se seguirá guardando."
+
+# needs-native-review: the crowdpool offer form after the live QA, usted, 23 Dec 2026
+msgctxt "crowdpool builder: remove a part, for screen readers, which heard the same word on every part"
+msgid "Remove: {0}"
+msgstr "Quitar: {0}"

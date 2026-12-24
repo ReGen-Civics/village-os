@@ -127,7 +127,9 @@ export function StartCampaign({ token, onStarted }: { token: string; onStarted: 
 
 /** A whole-unit figure as typed, to minor units; blank is null; anything unreadable is NaN, which the contract refuses. PURE. */
 export function toMinor(text: string, currency: string): number | null {
-  const s = text.trim().replace(/[,\s]/g, "");
+  // A comma or a space only where it parts thousands: "1,25" is not 125 (live QA, 23 Dec 2026; minorFromTyped reads the same).
+  const typed = text.trim();
+  const s = /^\d{1,3}(?:[,\s]\d{3})+(?:\.\d+)?$/.test(typed) ? typed.replace(/[,\s]/g, "") : typed;
   if (s === "") return null;
   if (!/^\d+(\.\d+)?$/.test(s)) return Number.NaN;
   return Math.round(Number(s) * 10 ** minorDigits(currency || undefined));
