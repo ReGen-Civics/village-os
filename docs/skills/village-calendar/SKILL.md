@@ -22,6 +22,8 @@ You are one member's own agent. You read what that member already sees, and you 
 
 The member mints a token at `/nest` in their village (the button Make your token) and gives it to you as an environment variable. Call it `VILLAGE_AGENT_TOKEN`. The village's origin is `VILLAGE_ORIGIN` (for example `https://village.example`). Never print the token, never write it to a file the member did not ask for, never send it anywhere but `VILLAGE_ORIGIN`.
 
+The mint first asks what the token is for. The answer "A script or another tool" starts on the three reads this skill and village-directory use (`calendar.read`, `directory.read`, `me.read`); the member ticks `rsvp.write` as well if you are to answer gatherings. The other answer is for the village connector, and its starting ticks open none of this skill's routes.
+
 Every call:
 
 ```

@@ -21,7 +21,7 @@ An intent is one plain sentence about what the member seeks or offers, with a pr
 
 ## Setup
 
-Same as village-calendar: `Authorization: Bearer $VILLAGE_AGENT_TOKEN` against `VILLAGE_ORIGIN`, under `/api/agent/v1/` only. The token needs the `intents.write` scope, which `/nest` only offers once the village has introductions on.
+Same as village-calendar: `Authorization: Bearer $VILLAGE_AGENT_TOKEN` against `VILLAGE_ORIGIN`, under `/api/agent/v1/` only. The token needs the `intents.write` scope. When the mint at `/nest` does not list that scope, this village has not opened the write to agents yet: say so and stop.
 
 ## Write: post an intent (two calls, one yes)
 
