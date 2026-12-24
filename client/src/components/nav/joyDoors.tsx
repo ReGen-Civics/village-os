@@ -2,12 +2,12 @@
  * The shell's doors to the menu's small joys (nav/menuJoys.tsx, a lazy chunk): each loads it only when there is
  * something to draw, so the first page carries a few lines here and none of the joys themselves.
  */
-import { Suspense, lazy, useContext } from "react";
+import { Suspense, useContext } from "react";
 import { MenuFirefly } from "@/components/nav/menuFolders";
-import { firstViewDone } from "@/lib/afterFirstView";
+import { lateExtra } from "@/lib/lateExtra";
 
-// After the first view (lib/afterFirstView.ts): a joy is never what a page is waiting to show, and its file brings a chunk along.
-const MenuJoy = lazy(() => firstViewDone().then(() => import("@/components/nav/menuJoys")));
+// After the first view (lib/lateExtra.ts): a joy is never what a page is waiting to show, and its file brings a chunk along.
+const MenuJoy = lateExtra(() => import("@/components/nav/menuJoys"));
 
 /** The village's season, a small ring before a menu eyebrow. `hang`: it sits in the gutter before the words. */
 export function SeasonMark({ hang = true }: { hang?: boolean }) {

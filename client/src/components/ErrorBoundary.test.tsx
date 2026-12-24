@@ -71,6 +71,29 @@ describe("ErrorBoundary and a page that outlived a deploy", () => {
   });
 });
 
+describe("a page that broke while a field holds words", () => {
+  const page = (broken: boolean) => (
+    <I18nProvider i18n={i18n}>
+      <ErrorBoundary>{broken ? <Boom error={stale()} /> : <input aria-label="on the page" />}</ErrorBoundary>
+    </I18nProvider>
+  );
+
+  it("does not reload under words in a field elsewhere, a letter to the guide for one: the card asks", () => {
+    render(<input aria-label="elsewhere" defaultValue="a line to the guide" />);
+    render(page(true));
+    expect(reload).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("The site just grew");
+    expect(screen.getByLabelText<HTMLInputElement>("elsewhere").value).toBe("a line to the guide");
+  });
+
+  it("reloads when the only words went with the page that broke", () => {
+    const { rerender } = render(page(false));
+    fireEvent.change(screen.getByLabelText("on the page"), { target: { value: "a search" } });
+    rerender(page(true));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("a chunk that fails while offline (performance QA sweep, resilience P2-4)", () => {
   it("does not reload, and says the device is offline instead of claiming an update", () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);

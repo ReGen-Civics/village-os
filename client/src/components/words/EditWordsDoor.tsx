@@ -6,10 +6,12 @@
  * root's (EditWordsRoot.tsx), and it is fetched for those few people alone: for anybody else it never did anything, and
  * every page carried it.
  */
-import { lazy, Suspense, useEffect } from "react";
+import { Suspense, useEffect } from "react";
+import { lateExtra } from "@/lib/lateExtra";
 import { isEditWordsShortcut, setEditing, useCanEditWords, useEditing } from "./wordsSwitch";
 
-const EditWordsRoot = lazy(() => import("./EditWordsRoot"));
+// At once: the server has just said yes, and the bar may be waiting for it after a reload.
+const EditWordsRoot = lateExtra(() => import("./EditWordsRoot"), () => true);
 
 export default function EditWordsDoor() {
   const may = useCanEditWords();

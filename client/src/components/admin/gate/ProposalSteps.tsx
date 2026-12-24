@@ -14,6 +14,7 @@ import { gameFetch } from "@/lib/gameApi";
 import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import type { DeskApplication } from "./comingInModel";
 import { neighboursOf, type Neighbours } from "./boardModel";
+import "./gate.css";
 import { NO_ROLE_CARD, ROLE_CARD_PARAM, roleNameParts } from "./RoleCards";
 
 type OpenView = (view: string, params?: Readonly<Record<string, string>>) => void;
@@ -85,30 +86,28 @@ export default function ProposalSteps({ n, at, onOpenView, keys = false }: { n: 
   // Said by its name alone, as the board's role card says it ("Chef", never "Chef (Its Circle)"); the address keeps the whole.
   const shortName = n.roleName ? roleNameParts(n.roleName).name : null;
   const roleName = shortName ?? t({ message: "proposals naming no role", context: "admin gate application, the list of proposals that name no role" });
-  const dim = { opacity: 0.5, cursor: "not-allowed" } as const;
   const step = (to: string | null, label: string, which: "prev" | "next") =>
     to ? (
       <a className="gate-retry" href={proposalAddress(to, role)} onClick={go("application", toParams(to))} rel={which} data-proposal-step={which}>
         {label}
       </a>
     ) : (
-      <a className="gate-retry" aria-disabled="true" role="link" style={dim} data-proposal-step={which}>
+      <a className="gate-retry" aria-disabled="true" role="link" data-proposal-step={which}>
         {label}
       </a>
     );
   return (
     <nav
-      className="gate-card-row"
-      style={{ flexWrap: "wrap", alignItems: "center", margin: at === "top" ? "0 0 12px" : "16px 0 0" }}
+      className="gate-steps"
       aria-label={t({ message: `Proposals for ${roleName}`, context: "admin gate application, the row that moves between one role's proposals" })}
       data-proposal-steps={at}
     >
       {step(n.prev, t({ message: "← Previous", context: "admin gate application, open the proposal above this one on the board" }), "prev")}
-      <span style={{ padding: "0 0.25rem", fontWeight: 500 }} data-proposal-place="">
+      <span className="gate-steps-place" data-proposal-place="">
         {t({ message: `${n.index + 1} of ${n.refs.length}`, context: "admin gate application, where this proposal stands in its role's list" })}
       </span>
       {step(n.next, t({ message: "Next →", context: "admin gate application, open the proposal below this one on the board" }), "next")}
-      <a className="gate-retry" href={boardAddress(n.roleName, n.refs[n.index])} onClick={go("board", boardParams(n.roleName, n.refs[n.index]))} data-proposal-all="">
+      <a className="gate-retry gate-steps-all" href={boardAddress(n.roleName, n.refs[n.index])} onClick={go("board", boardParams(n.roleName, n.refs[n.index]))} data-proposal-all="">
         {shortName
           ? t({ message: `All proposals for ${shortName}`, context: "admin gate application, back to the board on this role's card" })
           : t({ message: "All proposals naming no role", context: "admin gate application, back to the board on the card of proposals naming no role" })}

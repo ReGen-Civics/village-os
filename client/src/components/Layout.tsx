@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { announceMobileMenu } from "@/lib/mobileMenuState";
-import { firstViewDone } from "@/lib/afterFirstView";
+import { lateExtra } from "@/lib/lateExtra";
 import { m, AnimatePresence } from "framer-motion";
 import { TreePine, Menu, X, User, LogOut, ChevronDown, ExternalLink } from "lucide-react";
 import { useState, useRef, useEffect, lazy, Suspense } from "react";
@@ -22,7 +22,7 @@ import { useSiteMenuWords } from "@/hooks/useSiteMenuWords";
 import { useTokenName } from "@/hooks/useTokenNames";
 import MobileTabBar, { isBareRoute } from "./mobile/MobileTabBar";
 import EditWordsRow from "./words/EditWordsMenuRow"; // Edit words: one row, drawn only for a person the server says may edit words
-const MobileFab = lazy(() => firstViewDone().then(() => import("./mobile/MobileFab"))); // the corner: companions and help (phone doors v4), fixed, so it arrives after the page and shifts nothing
+const MobileFab = lateExtra(() => import("./mobile/MobileFab")); // the corner: companions and help (phone doors v4), fixed, so it arrives after the page and shifts nothing
 const MoreSheet = lazy(() => import("./mobile/MoreSheet")); // the phone's one menu, opened by the bar's More and the header's menu button (27 Nov 2026)
 const PathsSheet = lazy(() => import("./mobile/PathsSheet")); // the village's paths, opened by the phone header's Paths (27 Nov 2026)
 const MemberMoments = lazy(() => import("./MemberMoments")); // nothing on arrival, so off the first page (MemberMoments.tsx)
@@ -947,7 +947,8 @@ export default function Layout({ children, headerScrollsOnPhone = false, atTheDo
       <MobileTabBar inMenu={!!lit} />
       {pathsOpen && <Suspense fallback={null}><PathsSheet onClose={() => setPathsOpen(false)} /></Suspense>}
       {mobileMenuOpen && <Suspense fallback={null}><MoreSheet entries={navEntries} itemsOf={groupItems} account={accountItems} onClose={() => setMobileMenuOpen(false)} villageDefault={cfg?.defaultLocale ?? null} lit={lit} /></Suspense>}
-      <Suspense fallback={null}><MobileFab /></Suspense>
+      {/* The entrance draws no corner, so at the door it is not even asked for. */}
+      {atTheDoor ? null : <Suspense fallback={null}><MobileFab /></Suspense>}
       {/* ONCE, deliberately. The bell above renders twice (desktop bar, mobile
           bar) and CSS hides one of them; React mounts both. The celebration
           surface and the page's single polite live region live here so a
