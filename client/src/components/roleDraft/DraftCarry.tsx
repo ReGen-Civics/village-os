@@ -15,7 +15,9 @@ import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { readStoredJson, removeStored } from "@/lib/safeStorage";
-import { IKIGAI_KEY, hasIkigai, ikigaiFromStored } from "@shared/roleDiscover";
+import { whose } from "@/components/fireflyPath/draftKeyStart";
+import { useReader } from "@/components/fireflyPath/useReader";
+import { dropIkigai, keptIkigai, type KeptIkigai } from "./keptIkigai";
 import { ROLE_DRAFT_KEY, applyHrefFor, draftFromStored } from "@shared/roleDraft";
 import { readsTerms } from "@/components/characters/RolesThatFit";
 import { BTN_PRIMARY } from "@/components/journey/look";
@@ -40,11 +42,14 @@ export default function DraftCarry({
     const read = readStoredJson("local", ROLE_DRAFT_KEY);
     return draftFromStored(read.status === "value" ? read.value : null);
   });
-  // R-Ikigai answers kept beside the draft. They are carried the same way: in this browser, until the person clears them.
-  const [ikigai, setIkigai] = useState(() => {
-    const r = readStoredJson("local", IKIGAI_KEY);
-    return ikigaiFromStored(r.status === "value" ? r.value : null);
-  });
+  // R-Ikigai answers kept beside the draft: their own, or those written here before anybody signed in (keptIkigai.ts).
+  // "Clear my selection" below is the way out for somebody whose they are not.
+  const who = useReader();
+  const reader = whose(who?.email);
+  const [ikigai, setIkigai] = useState<KeptIkigai | null>(null);
+  useEffect(() => {
+    if (who) setIkigai(keptIkigai(reader));
+  }, [!who, reader]); // eslint-disable-line react-hooks/exhaustive-deps
   const [read, setRead] = useState<Record<string, string>>({});
   /** Whether the chart was read at the terms tier: a member applies through a role application. */
   const [member, setMember] = useState(false);
@@ -96,8 +101,7 @@ export default function DraftCarry({
     };
   }, [draft.picks.length]);
   const names = roleNames ?? read;
-  const hasAnswers = hasIkigai(ikigai);
-  if (!draft.chars.length && !draft.picks.length && !hasAnswers) return null;
+  if (!draft.chars.length && !draft.picks.length && !ikigai) return null;
 
   // Only characters in the village's own cast; a stored key it does not know is dropped (red team, 9 Nov).
   const chars = draft.chars.flatMap((k) => {
@@ -134,9 +138,9 @@ export default function DraftCarry({
           </div>
         </div>
       )}
-      {hasAnswers && (
+      {ikigai && (
         <p className="mt-3 text-sm">
-          {ikigai.carry
+          {ikigai.state.carry
             ? t`Your Ikigai answers are saved in this browser, and the open form copies them into Why you.`
             : t`Your Ikigai answers are saved in this browser. Nothing has been sent.`}
         </p>
@@ -157,9 +161,9 @@ export default function DraftCarry({
         type="button"
         onClick={() => {
           removeStored("local", ROLE_DRAFT_KEY);
-          removeStored("local", IKIGAI_KEY);
+          dropIkigai(reader, ikigai);
           setDraft({ chars: [], picks: [] });
-          setIkigai(ikigaiFromStored(null));
+          setIkigai(null);
         }}
         className="mt-3 min-h-11 text-sm text-muted-foreground underline underline-offset-2"
       >

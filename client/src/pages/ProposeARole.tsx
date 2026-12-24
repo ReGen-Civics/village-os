@@ -75,9 +75,7 @@ import type { ExtraRole } from "@/components/fireflyPath/MoreRoles";
 import { LazyStateNote } from "@/components/ComingSoonLazy";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { useReader } from "@/components/fireflyPath/useReader";
-import { readStoredJson } from "@/lib/safeStorage";
 import { useFocusedFieldInView, useKeyboardInset } from "@/lib/keyboardInset";
-import { IKIGAI_KEY, ikigaiFromStored, whyFromIkigai } from "@shared/roleDiscover";
 import { OPEN_AIM_MAX, OPEN_ANONYMISE_DAYS, OPEN_APPLY_ROLES, OPEN_CONFIRM_HOURS, OPEN_WHY_MAX, OPEN_WORDS, SELF_KNOWLEDGE_MAX } from "@shared/openProposals";
 import { addressProblem } from "@shared/comms/address";
 import { foundingSetupOf } from "@shared/foundingApplication";
@@ -95,7 +93,7 @@ import { recordingsReview, reviewExtras } from "@/components/fireflyPath/reviewE
 import { applyWordT, notSentWords } from "@/components/fireflyPath/applyWordsT";
 import { ABOUT_PANES, AboutPanes, CompensationShape, NotOpenYet, ProblemsList, ReviewLines, RoleBeside, FirstDayFacts, GOLD_RULE, KnowUsStep, OpensLaterNote, OtherRole, RewardsBeside, RoleChoice, StepMark, StepTrail, ValueItems, aboutPaneOf } from "@/components/fireflyPath/ApplySteps";
 import { draftKey, fromDraft, toDraft, type ApplyDraft } from "@/components/fireflyPath/applyDraft";
-import { keepsAny, keptForSomebody, whose } from "@/components/fireflyPath/draftKeyStart";
+import { IKIGAI_KEY_START, keepsAny, keptForSomebody, keptNames, whose } from "@/components/fireflyPath/draftKeyStart";
 import { useApplyWords } from "@/components/fireflyPath/applyWords";
 import { EarlyWords } from "@/components/fireflyPath/EarlyWords";
 import { startFor, unfinishedHere, type Start } from "@/components/fireflyPath/applyStart";
@@ -120,7 +118,7 @@ const SafetyNet = lazy(() => import("@/components/fireflyPath/SafetyNet")); // T
 const StartConversation = lazy(() => import("@/components/fireflyPath/StartConversation")); // "Start a conversation", the two-minute way in (the lead, 20 Nov 2026): loaded only when asked for.
 const SaveLater = lazy(() => import("@/components/fireflyPath/SaveLater")); // Save and finish later (the lead, 24 Nov 2026): loaded after the first view, with its resumed line.
 const ResumedNote = lazy(() => import("@/components/fireflyPath/SaveLater").then((m) => ({ default: m.ResumedNote })));
-const [UnfinishedList, RestoredNote, KeptFiles] = [keptPiece("UnfinishedList"), keptPiece("RestoredNote"), keptPiece("KeptFiles")]; // What this browser keeps: off the first view, asked for at once where something is kept.
+const [UnfinishedList, RestoredNote, KeptFiles, IkigaiStart] = [keptPiece("UnfinishedList"), keptPiece("RestoredNote"), keptPiece("KeptFiles"), keptPiece("IkigaiStart")]; // What this browser keeps: off the first view, asked for at once where something is kept.
 
 // The sheet's field and main button (docs/DESIGN_RULE.md, components/journey/look.ts).
 const FIELD = `${LOOK_FIELD} py-3`;
@@ -255,12 +253,9 @@ function ProposeForm({ edit }: { edit: Edit }) {
     setRoleId(o.roleId); setExtras([]); setGone(false); if (resumed?.extras.early) setEarly(true);
   }, [form, resumed, roleId, draftFor]);
 
-  // R-Ikigai answers the person ticked on the draft board become their own words in "Why you", once, and only into an empty field.
-  useEffect(() => {
-    const read = readStoredJson("local", IKIGAI_KEY);
-    const words = whyFromIkigai(ikigaiFromStored(read.status === "value" ? read.value : null));
-    if (words) setWhy((w) => w || words);
-  }, []);
+  // R-Ikigai answers the person ticked on the draft board can start "Why you", once (fireflyPath/IkigaiStart.tsx).
+  const [keepsIkigai] = useState(() => !editing && keptNames(IKIGAI_KEY_START).length > 0);
+  const ikigaiIn = useRef(false);
 
   // Who is proposing, once and theirs to change: a signed-in guest, or a visitor from the portal (7 Dec 2026). A draft's own name wins.
   useEffect(() => {
@@ -834,6 +829,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
                   ))}
                 </div>
                 <GrowingField id="propose-why" clip="why" required minRows={7} limit={OPEN_WHY_MAX} value={why} onChange={setWhy} className={FIELD} {...invalid("why")} />
+                {keepsIkigai && draftFor === roleId && <Suspense fallback={null}><IkigaiStart reader={reader} why={why} once={ikigaiIn} onWhy={(words) => { kept.fills(); setWhy(words); }} /></Suspense>}
                 <Beside id="propose-problem-why" message={problemOn("why")} />
               </div>
               </div>

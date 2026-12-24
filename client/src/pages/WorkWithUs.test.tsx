@@ -10,13 +10,14 @@
  * none, and nothing to choose.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 vi.mock("@/components/Layout", () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 vi.mock("@/lib/gameApi", () => ({
+  authToken: () => null,
   fetchConfigCached: () => Promise.resolve({ project: { name: "Willowbrook" } }),
   useGameConfig: () => ({ project: { name: "Willowbrook" }, currency: { name: "Thanks" } }),
 }));
@@ -420,5 +421,117 @@ describe("the one intake for business with the village (Rye, 30 Nov 2026)", () =
     const button = await screen.findByRole("button", { name: /Make proposal/ });
     expect(button.getAttribute("title")).toBe("As a contractor you're making a proposal for the work you want to bring.");
     expect(screen.queryByRole("button", { name: /Send proposal/ })).toBeNull();
+  });
+});
+
+/*
+ * WHOSE OFFER COMES BACK. Several people use one browser: each is offered their own offer and nobody else's by name. One
+ * written signed out bears no name, so whoever comes next is offered it with the way out beside it.
+ */
+describe("whose offer comes back", () => {
+  const DRAFT = "amora-work-with-us-draft"; // brand-ok: the form's real key
+  const ANA = { name: "Ana", email: "ana@example.test" };
+  const BEN = { name: "Ben", email: "ben@example.test" };
+  const value = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+  const type = (id: string, v: string) => fireEvent.change(document.getElementById(id) as HTMLElement, { target: { value: v } });
+  /** The page, for this reader. */
+  const openAs = async (user: typeof viewer.user) => {
+    cleanup();
+    viewer.user = user;
+    render(<WorkWithUs />);
+    await screen.findByRole("heading", { level: 2, name: "Your proposal" });
+  };
+  const wayOut = () => screen.queryByRole("button", { name: "Not yours? Clear them." });
+
+  it("one written signed in is offered to that person alone, and is there when they come back", async () => {
+    await openAs(ANA);
+    type("work-work", "A bakery with a wood oven.");
+    type("work-phone", "+506 0000 0000");
+    await openAs(BEN);
+    expect([value("work-name"), value("work-email"), value("work-work"), value("work-phone")]).toEqual(["Ben", "ben@example.test", "", ""]);
+    expect(wayOut()).toBeNull();
+    await openAs(null);
+    expect([value("work-name"), value("work-email"), value("work-work"), value("work-phone")]).toEqual(["", "", "", ""]);
+    await openAs(ANA);
+    expect([value("work-name"), value("work-work"), value("work-phone")]).toEqual(["Ana", "A bakery with a wood oven.", "+506 0000 0000"]);
+  });
+
+  it("one written signed out comes back with the way out, which asks once more and then leaves a blank form and nothing kept", async () => {
+    await openAs(null);
+    type("work-name", "Rowan");
+    type("work-work", "Beekeeping.");
+    await openAs(null);
+    expect(value("work-work")).toBe("Beekeeping.");
+    expect(screen.getByText(/We kept your words from last time\./)).toBeTruthy();
+    fireEvent.click(wayOut() as HTMLElement);
+    // "No" takes the cursor, so a second tap in the same place keeps them.
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("No, keep them"));
+    fireEvent.click(screen.getByRole("button", { name: "No, keep them" }));
+    expect(value("work-work")).toBe("Beekeeping.");
+    fireEvent.click(wayOut() as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, clear them" }));
+    expect([value("work-name"), value("work-work")]).toEqual(["", ""]);
+    expect(Object.keys(localStorage).filter((k) => k.startsWith(DRAFT))).toEqual([]);
+    expect(wayOut()).toBeNull();
+    await waitFor(() => expect(document.activeElement?.id).toBe("work-name"));
+  });
+
+  it("one written before signing in comes back to the person whose address is on it, and to nobody else signed in", async () => {
+    await openAs(null);
+    type("work-email", "Ana@Example.test ");
+    type("work-work", "Beekeeping.");
+    await openAs(BEN);
+    expect([value("work-name"), value("work-work")]).toEqual(["Ben", ""]);
+    await openAs(ANA);
+    expect(value("work-work")).toBe("Beekeeping.");
+    expect(wayOut()).toBeTruthy();
+  });
+
+  it("one kept before offers bore a name comes back whole", async () => {
+    localStorage.setItem(DRAFT, JSON.stringify({ name: "Rowan", email: "rowan@example.test", work: "A nursery.", reciprocity: ["Barter"], experienceYears: 0, place: "Nicoya" }));
+    await openAs(null);
+    expect([value("work-name"), value("work-work"), value("work-place")]).toEqual(["Rowan", "A nursery.", "Nicoya"]);
+    expect((await screen.findByRole("button", { name: /Barter/ })).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("opens on the form that holds them, even where the guide could talk it through", async () => {
+    localStorage.setItem(DRAFT, JSON.stringify({ work: "A nursery." }));
+    assistantOn = true;
+    await openAs(null);
+    await screen.findByRole("button", { name: /Talk it through with/ });
+    expect(value("work-work")).toBe("A nursery.");
+    expect(chat.props).toBeNull();
+  });
+
+  it("only reading them writes nothing, and sending them leaves nothing kept", async () => {
+    await openAs(null);
+    type("work-email", "ana@example.test");
+    type("work-work", "Beekeeping.");
+    const before = localStorage.getItem(DRAFT);
+    await openAs(ANA);
+    expect(Object.keys(localStorage).filter((k) => k.startsWith(DRAFT))).toEqual([DRAFT]);
+    expect(localStorage.getItem(DRAFT)).toBe(before);
+    fillRequired();
+    fireEvent.click(await screen.findByRole("button", { name: /Barter/ }));
+    send();
+    await screen.findByRole("heading", { level: 1, name: "Your proposal is with us" });
+    await waitFor(() => expect(Object.keys(localStorage).filter((k) => k.startsWith(DRAFT))).toEqual([]));
+  });
+
+  it("says the answers save only in a browser that takes them", async () => {
+    await openAs(null);
+    const said = () => document.querySelector("[data-offer-kept]")?.textContent;
+    expect(said()).toMatch(/^Your answers save as you go/);
+    const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    try {
+      type("work-work", "Beekeeping.");
+      await waitFor(() => expect(said()).toBe("Only on this open page. It goes when you close it."));
+      await openAs(null);
+      expect(said()).toBe("Only on this open page. It goes when you close it.");
+    } finally {
+      refuse.mockRestore();
+    }
   });
 });

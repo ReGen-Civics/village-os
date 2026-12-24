@@ -4,8 +4,12 @@ import Layout from "@/components/Layout";
 import { useEffect, useRef, useState } from "react";
 import { fetchConfigCached } from "@/lib/gameApi";
 import FormFileField from "@/components/form/FormFileField";
+import { KeptAnswers } from "@/components/form/NotYours";
+import { whose } from "@/components/fireflyPath/draftKeyStart";
+import { useFreshPageFor, useReader } from "@/components/fireflyPath/useReader";
 import { NO_FILE, stillKept } from "@/lib/formFile";
-import { readStoredJson, removeStored, writeStoredJson } from "@/lib/safeStorage";
+import { dropWords, keepWords, ownWords, type OwnWords } from "@/lib/ownWords";
+import { storageAvailable } from "@/lib/safeStorage";
 import { useAuth } from "@/contexts/AuthContext";
 import GuideChat from "@/components/GuideChat";
 import NameYourGuide from "@/components/NameYourGuide";
@@ -76,6 +80,10 @@ const EMPTY: Proposal = {
   attachment: "", attachmentName: "",
   location: "", experienceYears: null, wouldLive: "", place: "",
 };
+
+/** The offer on this device, kept as it is typed for whoever typed it (lib/ownWords.ts), and gone once it is in. */
+const DRAFT_KEY = "amora-work-with-us-draft";
+const blank = (v: unknown) => v == null || v === "" || (Array.isArray(v) && v.length === 0);
 
 type ProposalField = { key: keyof Proposal; label: string; hint: string; required: boolean; rows?: number };
 /** The questions in the reader's language. */
@@ -148,6 +156,9 @@ const RECIPROCITY_FALLBACK: { value: string; title: MessageDescriptor; desc: Mes
 
 export default function WorkWithUs() {
   const { user } = useAuth();
+  const who = useReader();
+  const reader = whose(who?.email);
+  useFreshPageFor(reader);
   const { t, i18n } = useLingui();
   // When they will hear back, said once they have sent (the lead, 24 Nov 2026).
   const replyPromise = useReplyPromise();
@@ -175,6 +186,12 @@ export default function WorkWithUs() {
   // On a phone the thank-you would open scrolled past its own end (lib/thanksInView.ts).
   const thanks = useThanksInView(submitted);
   const [form, setForm] = useState<Proposal>(EMPTY);
+  /** The words that came back from last time: the page opens on the form that holds them. */
+  const [back, setBack] = useState<OwnWords | null>(null);
+  const cameBack = useRef(false);
+  /** Something was typed or picked here, so there is something to keep, and whether this browser keeps it. */
+  const changed = useRef(false);
+  const [keeps, setKeeps] = useState(() => storageAvailable("local"));
   const [goneFile, setGoneFile] = useState<string | null>(null); // a saved draft's file the server no longer keeps
   // The reciprocity line and the thank-you are the village's own, from Admin,
   // Pages, Work With Us (shared/pageContent/workWithUs.ts).
@@ -188,22 +205,33 @@ export default function WorkWithUs() {
       .catch(() => setWwuFailed(true));
     fetch("/api/assistant/status")
       .then((r) => r.json())
-      .then((d) => { setAiAvailable(!!d.available); setMode(d.available ? "ai" : "form"); })
+      .then((d) => { setAiAvailable(!!d.available); setMode(d.available && !cameBack.current ? "ai" : "form"); })
       .catch(() => { setAiAvailable(false); setMode("form"); });
-    // restore a saved form draft
-    const saved = readStoredJson("local", "amora-work-with-us-draft");
-    if (saved.status === "value" && saved.value && typeof saved.value === "object") {
-      const kept = { ...EMPTY, ...(saved.value as Partial<Proposal>) };
-      const dead = !!kept.attachment && !stillKept(kept.attachment, Date.now());
-      if (dead) setGoneFile(kept.attachmentName || null);
-      setForm(dead ? { ...kept, ...NO_FILE } : kept);
-    }
   }, []);
 
-  // Prefill name/email for a signed-in member (only if they haven't typed yet).
+  // Their words from last time, once we know who is reading, then who they are. Neither takes the place of anything typed
+  // meanwhile. An offer with no name on it is offered to somebody signed in only when it carries their address.
   useEffect(() => {
-    if (user) setForm((f) => ({ ...f, name: f.name || user.name || "", email: f.email || user.email || "" }));
-  }, [user]);
+    if (!who) return;
+    const kept = ownWords(DRAFT_KEY, reader, (w) => !reader || whose(String(w.email ?? "")) === reader);
+    const was = { ...EMPTY, ...(kept?.words as Partial<Proposal> | undefined) };
+    const dead = !!was.attachment && !stillKept(was.attachment, Date.now());
+    if (dead) setGoneFile(was.attachmentName || null);
+    const theirs = dead ? { ...was, ...NO_FILE } : was;
+    setForm((f) => {
+      const next = { ...theirs, ...Object.fromEntries(Object.entries(f).filter(([, v]) => !blank(v))) };
+      return { ...next, name: next.name || who.name, email: next.email || who.email };
+    });
+    // Somebody who signs in elsewhere meanwhile still has these words before them, and so still has the way out.
+    setBack((b) => kept ?? b);
+    cameBack.current ||= !!kept;
+    if (kept) setMode("form");
+  }, [!who, reader]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Kept as it is changed, never because it was read.
+  useEffect(() => {
+    if (changed.current && !submitted && who !== undefined) setKeeps(!!who && keepWords(DRAFT_KEY, reader, form));
+  }, [form, submitted, who === undefined, !who, reader]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The village's list once it has answered, an empty one included. Nothing
   // while it is on its way, so a list the founder emptied never flashes the
@@ -221,13 +249,25 @@ export default function WorkWithUs() {
   const guideReady = wwu !== null || wwuFailed;
 
   const saveDraft = (next: Proposal) => {
+    changed.current = true;
     setForm(next);
-    writeStoredJson("local", "amora-work-with-us-draft", next);
+  };
+  const forget = () => {
+    changed.current = false;
+    dropWords(DRAFT_KEY, reader, back);
+    setBack(null);
+  };
+  /** The way out for somebody whose words these are not: everything goes, and the cursor is on the first answer. */
+  const clear = () => {
+    forget();
+    setGoneFile(null);
+    setForm({ ...EMPTY, name: who?.name ?? "", email: who?.email ?? "" });
+    document.getElementById("work-name")?.focus();
   };
 
   const onSubmitted = () => {
     setSubmitted(true);
-    removeStored("local", "amora-work-with-us-draft");
+    forget();
   };
 
   if (submitted) {
@@ -337,7 +377,7 @@ export default function WorkWithUs() {
             />
           ) : (
             /* ProposalForm's one use of the name opens a sentence with it. */
-            <ProposalForm venture={venture} reciprocityLede={page?.reciprocity.fields.lede ?? null} reciprocityOptions={reciprocityOptions} form={form} setForm={saveDraft} goneFile={goneFile} onSubmitted={onSubmitted} />
+            <ProposalForm venture={venture} reciprocityLede={page?.reciprocity.fields.lede ?? null} reciprocityOptions={reciprocityOptions} form={form} setForm={saveDraft} onClear={back ? clear : undefined} keeps={keeps} goneFile={goneFile} onSubmitted={onSubmitted} />
           )}
         </div>
       </section>
@@ -429,7 +469,7 @@ function NextSteps({ signedIn }: { signedIn: boolean }) {
 // ── The structured form ──────────────────────────────────────────────────────
 
 function ProposalForm({
-  venture = false, reciprocityLede, reciprocityOptions, form, setForm, goneFile, onSubmitted,
+  venture = false, reciprocityLede, reciprocityOptions, form, setForm, onClear, keeps, goneFile, onSubmitted,
 }: {
   /** Set up for a venture: the venture's three questions first, and `kind: "venture"` on what is sent. */
   venture?: boolean;
@@ -438,6 +478,10 @@ function ProposalForm({
   reciprocityOptions: ReciprocityOption[];
   form: Proposal;
   setForm: (p: Proposal) => void;
+  /** The way out, while these words came back from last time. */
+  onClear?: () => void;
+  /** Whether this browser keeps the answers as they are typed. */
+  keeps: boolean;
   goneFile: string | null;
   onSubmitted: () => void;
 }) {
@@ -504,6 +548,7 @@ function ProposalForm({
     <form onSubmit={submit} className="bg-card rounded-2xl border border-border shadow-sm p-6 md:p-8 space-y-8">
       {/* About you */}
       <div>
+        {onClear && <div className="mb-4"><KeptAnswers onClear={onClear} /></div>}
         <h2 className="font-display text-xl text-foreground mb-1"><Trans context="WorkWithUs, h2">About you</Trans></h2>
         <p className="text-sm text-muted-foreground mb-4"><Trans context="WorkWithUs, p">So we know who we're speaking with.</Trans></p>
         <div className="grid md:grid-cols-2 gap-4">
@@ -616,7 +661,9 @@ function ProposalForm({
       <button type="submit" disabled={submitting || uploading} title={t({ message: "As a contractor you're making a proposal for the work you want to bring.", context: "work with us: the tooltip on the make proposal button" })} className={`${BTN_PRIMARY} w-full md:w-auto px-8`}>
         {submitting ? t({ message: "Sending…", context: "partner form" }) : t({ message: "Make proposal", context: "work with us: the button that sends a proposal" })} <ArrowRight className="w-4 h-4" />
       </button>
-      <p className="text-xs text-muted-foreground"><Trans context="WorkWithUs, p">Your answers save as you go, so you can come back and finish later.</Trans></p>
+      <p className="text-xs text-muted-foreground" data-offer-kept={keeps ? "yes" : "no"}>
+        {keeps ? <Trans context="WorkWithUs, p">Your answers save as you go, so you can come back and finish later.</Trans> : t({ message: "Only on this open page. It goes when you close it.", context: "unfinished proposals: this browser does not keep them" })}
+      </p>
     </form>
   );
 }

@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { IKIGAI_KEY } from "@shared/roleDiscover";
 import VisitorProfile from "./VisitorProfile";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
@@ -83,7 +84,7 @@ describe("/visitor#applications", () => {
   });
 
   it("deleting their data takes the unsent proposals this browser keeps with it, and only once the server has deleted", async () => {
-    const mine = ["apply-draft:v1:public:r-gate", "apply-draft:v1:by:rowan%40gmail.com:public:r-host", "apply-carried-draft:v1:public", "propose-quest-draft"];
+    const mine = ["apply-draft:v1:public:r-gate", "apply-draft:v1:by:rowan%40gmail.com:public:r-host", "apply-carried-draft:v1:public", "propose-quest-draft", "amora-work-with-us-draft", "amora-work-with-us-draft:by:rowan%40gmail.com:", `${IKIGAI_KEY}:by:rowan%40gmail.com:`]; // brand-ok: the form's real key
     for (const k of [...mine, "something-else"]) window.localStorage.setItem(k, "{}");
     let deleted = 503;
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => new Response(JSON.stringify(init?.method === "DELETE" ? { ok: deleted === 200, error: "failed" } : { profile: PROFILE }), { status: init?.method === "DELETE" ? deleted : 200, headers: { "content-type": "application/json" } })));

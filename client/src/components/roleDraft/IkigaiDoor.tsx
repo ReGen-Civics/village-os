@@ -18,6 +18,7 @@ import { DISCOVER_WORDS, IKIGAI_IDS, IKIGAI_LABELS, clipAnswer, hasIkigai, type 
 import type { DraftRole } from "@shared/roleDraft";
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { KeptAnswers } from "@/components/form/NotYours";
 
 
 export const GUIDE_URL = "/api/governance/role-discover/guide";
@@ -28,6 +29,7 @@ export default function IkigaiDoor({
   asks,
   state,
   onChange,
+  onClear,
   roles,
   onDraft,
   saveBlocked,
@@ -35,6 +37,8 @@ export default function IkigaiDoor({
   asks: Record<IkigaiId, string>;
   state: IkigaiState;
   onChange: (next: IkigaiState) => void;
+  /** The way out, while these answers came back from last time. */
+  onClear?: () => void;
   roles: readonly DraftRole[];
   onDraft: (roleId: string) => void;
   saveBlocked: boolean;
@@ -75,6 +79,7 @@ export default function IkigaiDoor({
     <section aria-labelledby="draft-ikigai" className="rounded-2xl border border-border bg-card p-4 text-card-foreground">
       <h2 id="draft-ikigai" className="font-display text-2xl font-bold">{DISCOVER_WORDS.ikigaiDoor}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{DISCOVER_WORDS.kept}</p>
+      {onClear && <KeptAnswers onClear={onClear} />}
       <div className="mt-3 space-y-3">
         {IKIGAI_IDS.map((id) => (
           <div key={id}>

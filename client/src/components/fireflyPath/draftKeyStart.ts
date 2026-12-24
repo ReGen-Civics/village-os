@@ -16,10 +16,13 @@ export const byReader = (reader: string): string => (reader ? `by:${encodeURICom
 /** Where their files and photo wait (applyFiles.ts). */
 export const FILES_DB = "village-apply-draft-files";
 
-/** The name of every draft this browser keeps, without what they all start with. Never throws: blocked storage keeps none. */
-export function keptNames(): string[] {
+/** How the name of every set of Ikigai answers starts (shared/roleDiscover.ts `IKIGAI_KEY`), here so the form carries none of that file. */
+export const IKIGAI_KEY_START = "village.roleIkigai.";
+
+/** The name of everything this browser keeps that starts so, without that start. Never throws: blocked storage keeps none. */
+export function keptNames(start = DRAFT_KEY_START): string[] {
   try {
-    return Object.keys(window.localStorage).filter((k) => k.startsWith(DRAFT_KEY_START)).map((k) => k.slice(DRAFT_KEY_START.length));
+    return Object.keys(window.localStorage).filter((k) => k.startsWith(start)).map((k) => k.slice(start.length));
   } catch {
     return [];
   }

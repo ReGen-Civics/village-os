@@ -419,7 +419,7 @@ export default function VisitorProfile() {
                 const onDevice = import("@/components/fireflyPath/applyRemember").catch(() => null); // the unsent proposals this browser keeps go with it
                 const r = await send("/api/visitor/me", "DELETE", { confirm: confirmDelete.trim() });
                 if (!r) return;
-                await (await onDevice)?.forgetApplyAnswers("propose-quest-draft");
+                await (await onDevice)?.forgetApplyAnswers("propose-quest-draft", "amora-work-with-us-draft", "village.roleIkigai.");
                 window.location.assign("/");
               }}
             >

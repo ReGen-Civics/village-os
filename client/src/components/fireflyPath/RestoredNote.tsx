@@ -1,8 +1,8 @@
 /**
  * The lines that say where the words already in the form came from (applyStart.ts weighs which; Rye, 15 Nov 2026).
  */
-import { useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { NotYours } from "@/components/form/NotYours";
 import { removeStored } from "@/lib/safeStorage";
 import type { Start } from "./applyStart";
 import { forgetFiles } from "./KeptFiles";
@@ -53,23 +53,10 @@ export function RestoredNote({ start, roles = [], missing = [], files = [], role
   );
 }
 
-const QUIET = "min-h-11 text-left underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
-
-/**
- * The press that takes somebody's words out of this browser. It asks once more, in its own place: "No" stands first and takes
- * the cursor, so a second tap or a held key keeps them. After "Yes" the cursor is for the page to place.
- */
+/** The press that takes a proposal's words, files and photo out of this browser. It asks once more (form/NotYours.tsx). */
 export function RemoveKept({ ask, onYes }: { ask: string; onYes: () => void }) {
   const { t } = useLingui();
-  /** Null until the first press, so nothing takes the cursor when the page arrives. */
-  const [asking, setAsking] = useState<boolean | null>(null);
-  if (!asking) return <button type="button" autoFocus={asking === false} onClick={() => setAsking(true)} className={QUIET}>{ask}</button>;
-  return (
-    <span role="group" aria-label={ask} className="inline-flex flex-wrap gap-x-4">
-      <button type="button" autoFocus onClick={() => setAsking(false)} className={QUIET}>{t({ message: "No, keep them", context: "words this browser kept: the way back from removing them" })}</button>
-      <button type="button" onClick={() => { setAsking(null); onYes(); }} className={`${QUIET} font-semibold text-destructive`}>{t({ message: "Yes, remove the words, files and photo", context: "words this browser kept: the second press that removes them" })}</button>
-    </span>
-  );
+  return <NotYours ask={ask} yes={t({ message: "Yes, remove the words, files and photo", context: "words this browser kept: the second press that removes them" })} onYes={onYes} />;
 }
 
 /** Take these roles' proposals out of this browser, every copy this reader may see, and whatever is kept under `key`: the words at once, then the files and photo. */

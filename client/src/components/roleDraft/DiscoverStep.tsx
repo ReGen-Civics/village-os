@@ -4,19 +4,21 @@
  * children, unchanged), then the optional Human Design or Gene Keys step. Every
  * optional part can be skipped; the board works without any of them.
  *
- * The R-Ikigai answers are kept in this browser under IKIGAI_KEY, beside the
- * draft, and re-read through `ikigaiFromStored` so a hand-edited value is
- * capped and cleaned. The Human Design step loads as its own chunk when opened.
+ * The R-Ikigai answers are kept in this browser for whoever wrote them, beside
+ * the draft (keptIkigai.ts, which caps and cleans a hand-edited value). The
+ * Human Design step loads as its own chunk when opened.
  */
 import { ChevronDown } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { whose } from "@/components/fireflyPath/draftKeyStart";
+import { useFreshPageFor, useReader } from "@/components/fireflyPath/useReader";
 import { usePageContent } from "@/hooks/usePageContent";
-import { readStoredJson, writeStoredJson } from "@/lib/safeStorage";
 import { CO_CREATORS_GUIDE_PAGE } from "@shared/pageContent/coCreatorsGuide";
-import { DISCOVER_WORDS, IKIGAI_ASK_DEFAULTS, IKIGAI_IDS, IKIGAI_KEY, ikigaiFromStored, type IkigaiId, type IkigaiState } from "@shared/roleDiscover";
+import { DISCOVER_WORDS, EMPTY_IKIGAI, IKIGAI_ASK_DEFAULTS, IKIGAI_IDS, type IkigaiAnswers, type IkigaiId, type IkigaiState } from "@shared/roleDiscover";
 import type { DraftRole } from "@shared/roleDraft";
 import IkigaiDoor from "./IkigaiDoor";
+import { dropIkigai, keepIkigai, keptIkigai, type KeptIkigai } from "./keptIkigai";
 import { BTN_SECONDARY } from "@/components/journey/look";
 
 
@@ -40,17 +42,42 @@ export default function DiscoverStep({
   children: ReactNode;
 }) {
   const { t } = useLingui();
-  const [state, setState] = useState<IkigaiState>(() => {
-    const read = readStoredJson("local", IKIGAI_KEY);
-    return ikigaiFromStored(read.status === "value" ? read.value : null);
-  });
+  const who = useReader();
+  const reader = whose(who?.email);
+  useFreshPageFor(reader);
+  const [state, setState] = useState<IkigaiState>(EMPTY_IKIGAI);
+  /** The answers that came back from last time. */
+  const [back, setBack] = useState<KeptIkigai | null>(null);
+  /** Somebody changed an answer here, so there is something to keep. */
+  const changed = useRef(false);
   const [blocked, setBlocked] = useState(false);
   const [opened, setOpened] = useState(false);
   const page = usePageContent(CO_CREATORS_GUIDE_PAGE);
 
+  // Once we know who is reading. What they typed meanwhile stands.
   useEffect(() => {
-    setBlocked(writeStoredJson("local", IKIGAI_KEY, state).status !== "saved");
-  }, [state]);
+    if (!who) return;
+    const kept = keptIkigai(reader);
+    setBack(kept);
+    if (kept) setState((s) => ({ carry: s.carry || kept.state.carry, answers: Object.fromEntries(IKIGAI_IDS.map((id) => [id, s.answers[id] || kept.state.answers[id]])) as IkigaiAnswers }));
+  }, [!who, reader]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Kept as they are changed, never because they were read: opening this page makes nobody's answers this reader's.
+  useEffect(() => {
+    if (!changed.current || who === undefined) return;
+    setBlocked(!who || !keepIkigai(reader, state));
+  }, [state, who === undefined, !who, reader]); // eslint-disable-line react-hooks/exhaustive-deps
+  const change = (next: IkigaiState) => {
+    changed.current = true;
+    setState(next);
+  };
+  const clear = () => {
+    dropIkigai(reader, back);
+    changed.current = false;
+    setBack(null);
+    setState(EMPTY_IKIGAI);
+    document.getElementById(`ikigai-${IKIGAI_IDS[0]}`)?.focus();
+  };
 
   // The village's own questions when it wrote them, the neutral ones otherwise.
   const asks = useMemo(() => {
@@ -66,7 +93,7 @@ export default function DiscoverStep({
   return (
     <div className="mt-8">
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <IkigaiDoor asks={asks} state={state} onChange={setState} roles={roles} onDraft={onDraft} saveBlocked={blocked} />
+        <IkigaiDoor asks={asks} state={state} onChange={change} onClear={back ? clear : undefined} roles={roles} onDraft={onDraft} saveBlocked={blocked} />
         <div>{children}</div>
       </div>
       <div className="mt-6 rounded-2xl border border-dashed border-border p-4">

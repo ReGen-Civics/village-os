@@ -106,6 +106,41 @@ describe("the R-Ikigai answers", () => {
   });
 });
 
+/** Several people use one browser: nobody is offered answers somebody signed in wrote here. */
+describe("whose R-Ikigai answers come back", () => {
+  const ANA = { name: "Ana", email: "ana@example.test" };
+  const love = async () => (await screen.findByLabelText(/What I love/)) as HTMLTextAreaElement;
+  const openAs = async (user: typeof auth.user) => {
+    cleanup();
+    auth.user = user;
+    serve();
+    render(<RoleDraft />);
+    return (await love()).value;
+  };
+  const kept = () => Object.keys(localStorage).filter((k) => k.startsWith(IKIGAI_KEY)).sort();
+
+  it("the ones written signed in come back to that person alone", async () => {
+    await openAs(ANA);
+    fireEvent.change(await love(), { target: { value: "growing food" } });
+    expect(await openAs({ name: "Ben", email: "ben@example.test" })).toBe("");
+    expect(await openAs(null)).toBe("");
+    expect(screen.queryByRole("button", { name: "Not yours? Clear them." })).toBeNull();
+    expect(await openAs(ANA)).toBe("growing food");
+  });
+
+  it("the ones written signed out come back with the way out, and opening the page makes them nobody's", async () => {
+    await openAs(null);
+    fireEvent.change(await love(), { target: { value: "growing food" } });
+    expect(await openAs(ANA)).toBe("growing food");
+    expect(kept()).toEqual([IKIGAI_KEY]);
+    fireEvent.click(screen.getByRole("button", { name: "Not yours? Clear them." }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, clear them" }));
+    expect((await love()).value).toBe("");
+    expect(kept()).toEqual([]);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/What I love/)));
+  });
+});
+
 describe("Ask the guide", () => {
   it("is not offered to a visitor, who is told to sign in", async () => {
     serve();

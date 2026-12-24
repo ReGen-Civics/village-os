@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import { useLingui } from "@lingui/react/macro";
 import { HINT, LINK, TICK, TILE } from "@/components/journey/look";
 import { forgetApplyAnswers, keepRememberChoice } from "./applyRemember";
+import { IKIGAI_KEY_START } from "./draftKeyStart";
 
 /** `brief` after the first step (idea 16): the box and its name stay, the two lines under it were said on the first step. */
 export function RememberOnDevice({ on, onChange, onForgotten, brief = false, refused = false }: { /** This browser refused the last save. */ refused?: boolean; on: boolean; onChange: (on: boolean) => void; onForgotten: () => void; brief?: boolean }) {
@@ -18,7 +19,7 @@ export function RememberOnDevice({ on, onChange, onForgotten, brief = false, ref
     // the draft straight back (RememberOnDevice.test.tsx).
     flushSync(() => onChange(false));
     keepRememberChoice(false);
-    void forgetApplyAnswers();
+    void forgetApplyAnswers(IKIGAI_KEY_START); // the form can start from those too
     onForgotten();
   };
   const tick = () => {

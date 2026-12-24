@@ -12,12 +12,13 @@ import { ArrowRight } from "lucide-react";
 import { CARD_FEATURED, DOOR, HINT } from "@/components/journey/look";
 import { getFormattingLocale } from "@/i18n/i18n";
 import { keptForSomebody, whose } from "./draftKeyStart";
+import { IkigaiStart } from "./IkigaiStart";
 import { forgetFiles, KeptFiles, RemoveKept, RestoredNote, takeOut } from "./RestoredNote";
 import { unfinishedOnDevice, type Unfinished } from "./unfinished";
 import { useReader } from "./useReader";
 import { LAST_STONE, STONES } from "./stones";
 
-export { forgetFiles, KeptFiles, RestoredNote }; // for the form, from this same file (keptPieces.ts)
+export { forgetFiles, IkigaiStart, KeptFiles, RestoredNote }; // for the form, from this same file (keptPieces.ts)
 
 /** The form, opened on one unfinished proposal. `early` opens a role that opens later; an open role ignores it. */
 export function continueHref(u: Pick<Unfinished, "roleId" | "link">): string {

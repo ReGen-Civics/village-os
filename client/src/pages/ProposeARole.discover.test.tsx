@@ -7,7 +7,7 @@
  * never appear in the submit body as anything but that text.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { OPEN_WORDS } from "@shared/openProposals";
 import { IKIGAI_KEY } from "@shared/roleDiscover";
 
@@ -15,7 +15,8 @@ import { IKIGAI_KEY } from "@shared/roleDiscover";
 import { SETUP, fillGoals, sendNow } from "@/test/proposeStones";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
-vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: null }) }));
+const auth = vi.hoisted(() => ({ user: null as null | { name: string; email: string } }));
+vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: auth.user }) }));
 
 import ProposeARole from "./ProposeARole";
 
@@ -47,6 +48,7 @@ async function fillAndSend() {
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "Food grown here." } });
   fireEvent.change(screen.getByLabelText("Your commitment"), { target: { value: "50" } });
   const why = screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement;
+  await waitFor(() => expect(why.value).not.toBe(""));
   const before = why.value;
   // The agreements as PR-E draws them: the membership letter aligned with here, the NDA promised for once approved.
   fireEvent.click(await screen.findByLabelText(LETTER.intent));
@@ -65,6 +67,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  auth.user = null;
   vi.unstubAllGlobals();
 });
 
@@ -91,6 +94,71 @@ describe("the open form after the discover step", () => {
     serve();
     render(<ProposeARole />);
     await screen.findByRole("heading", { name: OPEN_WORDS.heading("Gate Keeper") });
+    await new Promise((r) => setTimeout(r, 50)); // long enough for the piece that would fill it to arrive
     expect((screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement).value).toBe("");
+  });
+});
+
+/** Several people use one browser: Why you starts from nobody else's answers unless the way out stands under them. */
+describe("whose answers Why you starts from", () => {
+  const TICKED = (love: string) => JSON.stringify({ answers: { love, good: "", needs: "", pays: "" }, carry: true });
+  const byAna = `${IKIGAI_KEY}:by:${encodeURIComponent("ana@example.test")}:`;
+  const why = () => screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement;
+  const wayOut = () => screen.queryByRole("button", { name: "Not yours? Clear them." });
+  const open = async (user: typeof auth.user) => {
+    cleanup();
+    auth.user = user;
+    serve();
+    render(<ProposeARole />);
+    await screen.findByRole("heading", { name: OPEN_WORDS.heading("Gate Keeper") });
+  };
+
+  it("the ones somebody signed in wrote start only theirs, and theirs need no way out", async () => {
+    localStorage.setItem(byAna, TICKED("growing food"));
+    for (const other of [null, { name: "Ben", email: "ben@example.test" }]) {
+      await open(other);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(why().value, other?.name ?? "signed out").toBe("");
+    }
+    await open({ name: "Ana", email: "ana@example.test" });
+    await waitFor(() => expect(why().value).toContain("growing food"));
+    expect(wayOut()).toBeNull();
+  });
+
+  it("the ones written signed out stand over the way out, which clears the field and what this browser keeps", async () => {
+    localStorage.setItem(IKIGAI_KEY, TICKED("growing food"));
+    await open(null);
+    await waitFor(() => expect(why().value).toContain("growing food"));
+    expect(await screen.findByText(/This starts from the Ikigai answers kept in this browser\./)).toBeTruthy();
+    fireEvent.click(wayOut() as HTMLElement);
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, clear them" }));
+    expect(why().value).toBe("");
+    expect(localStorage.getItem(IKIGAI_KEY)).toBeNull();
+    expect(wayOut()).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(why()));
+    // Nobody wrote a word, so nothing is kept as a proposal.
+    expect(Object.keys(localStorage).filter((k) => k.startsWith("apply-"))).toEqual([]);
+  });
+
+  it("once they write on, the words are theirs and the line goes; an answer they already gave is never replaced", async () => {
+    localStorage.setItem(IKIGAI_KEY, TICKED("growing food"));
+    await open(null);
+    await waitFor(() => expect(why().value).toContain("growing food"));
+    fireEvent.change(why(), { target: { value: "Because I grow food, and gates need opening." } });
+    await waitFor(() => expect(wayOut()).toBeNull());
+    await open(null);
+    await waitFor(() => expect(why().value).toBe("Because I grow food, and gates need opening."));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(why().value).toBe("Because I grow food, and gates need opening.");
+  });
+
+  it("forgetting the answers on this device takes these too", async () => {
+    localStorage.setItem(IKIGAI_KEY, TICKED("growing food"));
+    localStorage.setItem(byAna, TICKED("bread"));
+    await open(null);
+    await waitFor(() => expect(why().value).toContain("growing food"));
+    fireEvent.click(screen.getByRole("button", { name: "Forget my answers on this device" }));
+    await waitFor(() => expect(Object.keys(localStorage).filter((k) => k.startsWith(IKIGAI_KEY))).toEqual([]));
+    await waitFor(() => expect(wayOut()).toBeNull());
   });
 });

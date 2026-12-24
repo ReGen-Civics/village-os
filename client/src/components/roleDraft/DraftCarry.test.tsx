@@ -8,6 +8,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ROLE_DRAFT_KEY } from "@shared/roleDraft";
+import { IKIGAI_KEY } from "@shared/roleDiscover";
+
+const auth = vi.hoisted(() => ({ user: null as null | { name: string; email: string } }));
+vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: auth.user }) }));
 import DraftCarry from "./DraftCarry";
 
 const CAST = [
@@ -18,7 +22,33 @@ const CAST = [
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   cleanup();
+  auth.user = null;
   vi.unstubAllGlobals();
+});
+
+describe("the R-Ikigai answers on the character page", () => {
+  const answers = JSON.stringify({ answers: { love: "growing food" }, carry: true });
+  const draw = () => render(<DraftCarry cast={CAST} roleNames={{}} onPickCharacter={() => {}} />);
+
+  it("somebody new to the village finds the ones they wrote before joining, and may clear them", () => {
+    localStorage.setItem(IKIGAI_KEY, answers);
+    auth.user = { name: "Ana", email: "ana@example.test" };
+    draw();
+    expect(screen.getByText(/Your Ikigai answers are saved in this browser/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear my selection" }));
+    expect(localStorage.getItem(IKIGAI_KEY)).toBeNull();
+  });
+
+  it("another member's are neither shown nor cleared", () => {
+    const byAna = `${IKIGAI_KEY}:by:${encodeURIComponent("ana@example.test")}:`;
+    localStorage.setItem(byAna, answers);
+    localStorage.setItem(ROLE_DRAFT_KEY, JSON.stringify({ chars: ["catalyzing"], picks: [] }));
+    auth.user = { name: "Ben", email: "ben@example.test" };
+    draw();
+    expect(screen.queryByText(/Your Ikigai answers/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear my selection" }));
+    expect(localStorage.getItem(byAna)).toBe(answers);
+  });
 });
 
 describe("DraftCarry", () => {
