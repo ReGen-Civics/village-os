@@ -665,6 +665,8 @@ export const OPEN_WORDS = {
   confirmCleared: "This proposal is closed, and its details were removed. You're welcome to make a proposal again any time.",
   /** The link of a proposal we kept although its first email failed (server/lib/openProposalKept.ts), pressed after its 48 hours. */
   confirmLate: "That link has run out, and your proposal is with us all the same. There is nothing to send again: we write to you by email.",
+  // A link that did its work so long ago that the one in its letter has run out too (server/routes/openProposals.ts).
+  confirmUsed: "You confirmed this a while ago, and this link has run out. We can send a new one to the address you wrote from.",
   // Refusals, each with what to do.
   needName: "Add your name.",
   needEmail: "Add an email address we can reach you at.",

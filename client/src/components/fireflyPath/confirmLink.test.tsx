@@ -168,6 +168,15 @@ describe("the server says what became of it", () => {
     expect(screen.getByRole("link", { name: "Send me my link again" })).toBeTruthy();
   });
 
+  it("a link that did its work long ago says so, and leads to one thing: their link, sent to their own address again", async () => {
+    serve(says(410, { error: OPEN_WORDS.confirmUsed, code: "apply.confirmUsed" }));
+    open();
+    expect(await screen.findByRole("heading", { name: "You confirmed this already" })).toBeTruthy();
+    expect(document.body.textContent).toContain(OPEN_WORDS.confirmUsed);
+    const doors = Array.from(document.querySelectorAll("[data-link-gone] a"));
+    expect(doors.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Send me my link again", "/application-status/again"]]);
+  });
+
   it("a bare address with no link in it asks the server nothing", async () => {
     serve(says(200, CONFIRMED));
     open("");

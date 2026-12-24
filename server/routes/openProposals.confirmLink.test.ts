@@ -212,6 +212,29 @@ describe.skipIf(!configured)("the link in the confirmation email, pressed more t
     expect((await press(token)).body).toMatchObject({ already: true, statusPath: expect.stringContaining(id) });
   });
 
+  it("a used link leads to the proposal for as long as the link in that day's letter works, and never longer", async () => {
+    const { statusLinkDays } = await import("../lib/applicantUpdates");
+    const { id, token } = await send("much-later");
+    expect((await press(token)).body.already).toBeUndefined();
+    const confirmed = (await readOpenProposal(pool, id))!.confirmedAt!.getTime();
+    const DAY = 24 * HOUR;
+    /** When the way in this answer gives stops working, by the link itself. */
+    const ends = (body: any) => JSON.parse(Buffer.from(new URL(`${ORIGIN}${body.statusPath}`).searchParams.get("token")!.split(".")[0], "base64url").toString("utf8")).e * 1000;
+    // On its last day it still leads there, and the way in it gives ends that same day, not another season later.
+    state.clock = new Date(confirmed + statusLinkDays() * DAY - 6 * HOUR);
+    const last = await press(token);
+    expect(last.body).toMatchObject({ already: true, statusPath: expect.stringContaining(id) });
+    expect(ends(last.body) - Date.now()).toBeLessThanOrEqual(6 * HOUR + 60_000);
+    // A day on it opens nothing, shows nothing of the proposal, and says how to have a new one.
+    state.clock = new Date(confirmed + (statusLinkDays() + 1) * DAY);
+    const sent = state.sent.length;
+    const after = await press(token);
+    expect(after.status).toBe(410);
+    expect(after.body).toEqual({ error: OPEN_WORDS.confirmUsed, code: "apply.confirmUsed" });
+    expect(state.sent).toHaveLength(sent);
+    expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
+  });
+
   it("a withdrawn proposal's link says so and shows nothing of it, whether or not it was ever confirmed", async () => {
     const used = await send("withdrew");
     const first = await press(used.token);

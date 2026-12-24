@@ -229,3 +229,15 @@ msgstr "Elija un rol para su propuesta"
 msgctxt "founding application check"
 msgid "Tick that you will align with the village's confidentiality agreement once you are approved."
 msgstr "Marque que se alineará con el acuerdo de confidencialidad de la aldea una vez aprobada su propuesta."
+
+# needs-native-review: a used link lives as long as its letter, 23 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "the confirmation link, opened long after it did its work"
+msgid "You confirmed this already"
+msgstr "Ya lo confirmó"
+
+# needs-native-review: a used link lives as long as its letter, 23 Dec 2026
+#: client/src/lib/serverWords/families/apply.ts
+msgctxt "server message: proposal, the link in the confirmation email"
+msgid "You confirmed this a while ago, and this link has run out. We can send a new one to the address you wrote from."
+msgstr "Lo confirmó hace un tiempo, y este enlace ya venció. Podemos enviarle uno nuevo a la dirección desde la que escribió."
