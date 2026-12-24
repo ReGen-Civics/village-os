@@ -439,7 +439,12 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
   const target = proposal.target;
 
   // Exactly what the member holds now: one whole agreement, its roles and its terms, with no word changed. Anything else is no keeping.
-  const onIt = (h: { roleIds: string[] }) => h.roleIds.some((id) => picked.includes(id));
+  // Said under the roles as they are ticked, and again where the terms are written.
+  const twoAgreements = held.filter((h) => h.roleIds.some((id) => picked.includes(id))).length > 1 && (
+    <p role="status" className="text-sm font-medium text-foreground" data-two-agreements="">
+      {t({ message: "You hold these roles on different terms now, and one proposal puts the same terms on all of them. To keep each as it is, propose them one after the other.", context: "role proposal: roles held under two agreements are on one proposal" })}
+    </p>
+  );
   const asIs =
     !newRoles.length &&
     settings === initial.settings &&
@@ -525,11 +530,6 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
         </div>
       )}
       {limitNote && <p role="alert" className="text-sm font-medium text-foreground">{limitNote}</p>}
-      {(step === "roles" || step === "terms") && held.filter(onIt).length > 1 && (
-        <p role="status" className="text-sm font-medium text-foreground" data-two-agreements="">
-          {t({ message: "You hold these roles on different terms now, and one proposal puts the same terms on all of them. To keep each as it is, propose them one after the other.", context: "role proposal: roles held under two agreements are on one proposal" })}
-        </p>
-      )}
       {path !== "keep" && Object.values(season.ownWords).some((w) => w.trim()) && (
         <button type="button" className={`${SECONDARY} ${FOCUS} justify-self-start`} onClick={() => { setDone(null); setMending(null); setFront("yours"); }}>
           {RW.editYourWords}
@@ -586,8 +586,10 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
             onRetry={() => setOrgAttempt((n) => n + 1)}
             ownWords={season.ownWords}
             askedFor={askedFor}
+            heldNote={twoAgreements}
           />
         )}
+        {step === "terms" && twoAgreements}
         {step === "beyond" && (
           // Never handed to the role's AI help (OwnAiPrompt, StepWords' ownText): Beyond the role reaches no model.
           <BeyondTheRoleFields

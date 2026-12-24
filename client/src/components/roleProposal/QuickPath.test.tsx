@@ -134,7 +134,10 @@ describe("somebody who holds a role and wants to keep it as it is", () => {
   it("says so when roles held on two agreements are put on one proposal", async () => {
     draw({ roles: [{ roleId: "r1" }] }, "?path=full&step=roles", TWO);
     fireEvent.click(await screen.findByRole("checkbox", { name: /Hearth keeper/ }));
-    expect((await screen.findByText(/^You hold these roles on different terms now/)).getAttribute("role")).toBe("status");
+    const said = await screen.findByText(/^You hold these roles on different terms now/);
+    expect(said.getAttribute("role")).toBe("status");
+    // Right under the tick that brought it up: at the top of the page nobody on a phone would have seen it.
+    expect(said.closest('[data-pick-group="youHold"]')).not.toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: /Hearth keeper/ }));
     expect(document.querySelector("[data-two-agreements]")).toBeNull();
   });
