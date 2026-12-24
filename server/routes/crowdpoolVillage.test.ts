@@ -1999,6 +1999,31 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect([(await offerById(pool, a))!.offer.state, (await offerById(pool, b))!.offer.state]).toEqual(["accepted", "accepted"]);
   });
 
+  it("K52 point 1: accept all judges its set again under its lock; an offer shortlisted while it waited makes it PREVIEW_STALE, and nobody is accepted", async () => {
+    const a = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    const b = await sent("seats", { user: "u-ana" }, bodyOf([roleIn()]));
+    expect((await steward("shortlisted", a)).status).toBe(200);
+    const set = await acceptAllReady(ids.seats, "seats");
+    expect(set).toEqual([a]);
+    const h = pauseAt(pool, CAMPAIGN_LOCK);
+    routePool = h.pool;
+    let press: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+    try {
+      // The press checked the set it was shown, then stops before its lock; a colleague shortlists B meanwhile.
+      press = call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: set } });
+      await h.reached;
+      expect((await steward("shortlisted", b)).status).toBe(200);
+      h.release();
+      const r = await press;
+      expect([r.status, r.body?.error, [...(r.body?.preview?.toAccept ?? [])].sort()], JSON.stringify(r.body)).toEqual([409, "PREVIEW_STALE", [a, b].sort()]);
+    } finally {
+      h.release();
+      routePool = null;
+      await Promise.allSettled([press]);
+    }
+    expect([(await offerById(pool, a))!.offer.state, (await offerById(pool, b))!.offer.state]).toEqual(["shortlisted", "shortlisted"]);
+  });
+
   it("K52 point 6: 'hold this lot' and the freed place, either one paused at its write, never give one lot twice", async () => {
     for (const first of ["hold", "place"] as const) {
       const slug = `k52-${first}`;

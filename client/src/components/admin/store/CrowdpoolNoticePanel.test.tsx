@@ -4,7 +4,7 @@
  * way, it offers the one button.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
 import CrowdpoolNoticePanel from "./CrowdpoolNoticePanel";
 import { useCrowdpoolWords } from "./CrowdpoolWords";
@@ -35,6 +35,18 @@ describe("the member notice's panel", () => {
       expect(document.querySelector("[data-crowdpool-notice-open]"), blocked).toBeNull();
       cleanup();
     }
+  });
+
+  it("K52 point 5: a notice that ended while members were told says so, and the room reads the offer again", async () => {
+    const ended = { error: "NOTICE_ENDED", notice: { id: "cn-1", state: "ended" } };
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: { method?: string }) => (init?.method === "POST" ? new Response(JSON.stringify(ended), { status: 409 }) : new Response(JSON.stringify(read({})), { status: 200 }))));
+    const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
+    const reload = vi.fn();
+    render(<CrowdpoolNoticePanel token="tok" offerId="co-1" w={w} zone="UTC" reload={reload} />);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-notice-open]")).not.toBeNull());
+    fireEvent.click(document.querySelector("[data-crowdpool-notice-open]")!);
+    await screen.findByText(/The notice ended while members were being told/);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it("with nothing in the way, offers the one button", async () => {
