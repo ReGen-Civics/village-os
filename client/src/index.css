@@ -21,6 +21,8 @@
  */
 
 @custom-variant dark (&:is(.dark *));
+/* A choice whose label hides its input, reached by the keyboard: lib/keyboardRing.ts sets the mark. */
+@custom-variant by-keys (&[data-by-keys]:focus-within);
 
 /*
  * PLATFORM DEFAULT DESIGN SYSTEM
@@ -613,21 +615,6 @@
 }
 
 @layer components {
-  /* The ring of a choice whose label hides its input: right after the input, inside a `relative` label. The label cannot
-     ask for the input's focus itself (`:has(:focus-visible)`: client/src/noStateInHas.test.ts). `ring-*` colours it. */
-  .key-ring {
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    pointer-events: none;
-  }
-  :focus-visible + .key-ring {
-    box-shadow: 0 0 0 2px var(--tw-ring-color, var(--ring));
-  }
-  :focus-visible + .key-ring-apart {
-    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tw-ring-color);
-  }
-
   .container {
     width: 100%;
     margin-left: auto;

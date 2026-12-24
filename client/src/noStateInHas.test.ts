@@ -12,9 +12,9 @@
  *
  * Tailwind writes such a rule for a class (a `has-` variant that names a state), so classes are read as well.
  *
- * What to do instead: a component that knows its state sets a class; a hidden input's keyboard ring is `.key-ring`
- * (index.css); "is empty" is `:not(:has(> *))`; anything else is a mark, set where the state is known
- * (components/mobile/whileWriting.ts).
+ * What to do instead: a component that knows its state sets a class; a hidden input's keyboard ring is the `by-keys:`
+ * variant on its label (lib/keyboardRing.ts); "is empty" is `:not(:has(> *))`; anything else is a mark, set where the state
+ * is known (components/mobile/whileWriting.ts).
  */
 import fs from "node:fs";
 import path from "node:path";

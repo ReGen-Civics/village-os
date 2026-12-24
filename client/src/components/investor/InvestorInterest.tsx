@@ -277,9 +277,8 @@ export default function InvestorInterest({ state, onSent }: { state: InvestorAcc
               {INTERESTS.map((k) => {
                 const on = interests.includes(k);
                 return (
-                  <label key={k} className={`relative inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors ${on ? "border-notice bg-notice text-background" : "border-border bg-muted text-foreground hover:border-notice"}`}>
+                  <label key={k} className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors by-keys:ring-2 by-keys:ring-ring ${on ? "border-notice bg-notice text-background" : "border-border bg-muted text-foreground hover:border-notice"}`}>
                     <input type="checkbox" name="interests" value={k} checked={on} onChange={() => setInterests((cur) => (on ? cur.filter((x) => x !== k) : [...cur, k]))} className="sr-only" />
-                    <span aria-hidden="true" className="key-ring" />
                     {interestWords[k]}
                   </label>
                 );

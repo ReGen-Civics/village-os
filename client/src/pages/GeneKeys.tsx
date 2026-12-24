@@ -284,12 +284,11 @@ export default function GeneKeysPage({ visitor = false }: { visitor?: boolean } 
                     {PARTS.map((x) => (
                       <label
                         key={x.id}
-                        className={`relative inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm ${
+                        className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm by-keys:ring-2 by-keys:ring-notice ${
                           part === x.id ? "border-notice bg-notice/15 text-notice" : "border-border text-foreground"
                         }`}
                       >
                         <input type="radio" name="gk-part" className="sr-only" checked={part === x.id} onChange={() => setPart(x.id)} />
-                        <span aria-hidden="true" className="key-ring ring-notice" />
                         {i18n._(x.label)}
                       </label>
                     ))}

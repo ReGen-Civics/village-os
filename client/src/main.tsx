@@ -4,6 +4,7 @@ import { fetchConfigCached } from "./lib/gameApi";
 import { applyPaper } from "./lib/paperLook";
 import { listenForThemeChanges } from "./lib/liveTheme";
 import { installCrashReporting } from "./lib/crashReport";
+import { installKeyboardRing } from "./lib/keyboardRing";
 import { installStaleChunkRecovery } from "./lib/staleChunk";
 import { installRouteGrowth } from "./lib/routeGrowth";
 import { installSignedReads } from "./lib/signedReads";
@@ -126,6 +127,7 @@ void import("./lib/touchLight").then((m) => m.installTouchLight()).catch(() => u
 installStaleChunkRecovery();
 // Page to page: a root across the top and the new page arriving (lib/routeGrowth.ts). Never on the first page.
 installRouteGrowth();
+installKeyboardRing();
 installCrashReporting();
 
 createRoot(document.getElementById("root")!).render(<App />);

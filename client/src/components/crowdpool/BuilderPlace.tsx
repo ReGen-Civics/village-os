@@ -39,7 +39,7 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
             // K34: the village's own line under the category, as plain text; one the contract refuses shows nothing.
             const aboutCategory = publishableDescription(c.description);
             return (
-              <label key={c.id} className={`relative flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-2 ${on ? "border-notice bg-muted" : "border-border"}`} data-category-option={c.id}>
+              <label key={c.id} className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-2 by-keys:ring-2 by-keys:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-category-option={c.id}>
                 <span className="inline-flex min-w-0 flex-1 items-center gap-3">
                   {/* Named by its own words, the category and its minimum (walk W4): no reader falls back to "on". */}
                   <input
@@ -52,7 +52,6 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                     aria-labelledby={`${ids}-cat-${c.id} ${ids}-min-${c.id}`}
                     aria-describedby={aboutCategory !== null ? `${ids}-about-${c.id}` : undefined}
                   />
-                  <span aria-hidden="true" className="key-ring rounded-xl" />
                   <span className="min-w-0">
                     <span id={`${ids}-cat-${c.id}`} className="block font-medium text-foreground">{c.label}</span>
                     {aboutCategory !== null && (
@@ -194,9 +193,8 @@ export function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDr
           const w = seatKindWord(i18n, k);
           const on = draft.seatKind === k;
           return (
-            <label key={k} className={`relative flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 ${on ? "border-notice bg-muted" : "border-border"}`} data-seat-kind={k}>
+            <label key={k} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 by-keys:ring-2 by-keys:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-seat-kind={k}>
               <input type="radio" name={`${ids}-kind`} value={k} className={`${TICK} mt-0.5`} checked={on} onChange={() => onChange(setSeatKind(draft, k))} aria-labelledby={`${ids}-kind-${k}`} aria-describedby={`${ids}-kind-${k}-line`} />
-              <span aria-hidden="true" className="key-ring" />
               <span>
                 <span id={`${ids}-kind-${k}`} className="block font-medium text-foreground">{w.title}</span>
                 <span id={`${ids}-kind-${k}-line`} className={HINT}>{w.line}</span>

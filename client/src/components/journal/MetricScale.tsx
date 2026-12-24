@@ -42,7 +42,7 @@ export default function MetricScale({
           return (
             <label
               key={v}
-              className={`relative flex min-h-14 cursor-pointer items-center justify-center rounded-xl border text-lg font-bold transition-colors ${
+              className={`flex min-h-14 cursor-pointer items-center justify-center rounded-xl border text-lg font-bold transition-colors by-keys:ring-2 by-keys:ring-teal-deep by-keys:ring-offset-2 ${
                 value === v
                   ? "border-teal-deep bg-teal-deep text-white"
                   : "border-border bg-card text-foreground hover:border-teal-deep"
@@ -57,7 +57,6 @@ export default function MetricScale({
                 className="sr-only"
                 aria-label={end ? `${signed(v, centred)}, ${end}` : signed(v, centred)}
               />
-              <span aria-hidden="true" className="key-ring key-ring-apart ring-teal-deep" />
               <span aria-hidden="true">{signed(v, centred)}</span>
             </label>
           );

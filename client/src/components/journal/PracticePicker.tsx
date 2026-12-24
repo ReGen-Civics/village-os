@@ -85,7 +85,7 @@ export default function PracticePicker({
           {(Object.keys(DEPTH_TEXT) as JournalDepth[]).map((d) => (
             <label
               key={d}
-              className={`relative flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border px-4 py-2 ${
+              className={`flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border px-4 py-2 by-keys:ring-2 by-keys:ring-teal-deep ${
                 depth === d ? "border-teal-deep bg-teal-deep/5" : "border-border bg-card"
               }`}
             >
@@ -97,7 +97,6 @@ export default function PracticePicker({
                 onChange={() => onDepth(d)}
                 className="sr-only"
               />
-              <span aria-hidden="true" className="key-ring ring-teal-deep" />
               <span className="font-semibold text-foreground">{i18n._(DEPTH_TEXT[d].label)}</span>
               <span className="text-xs text-muted-foreground">{i18n._(DEPTH_TEXT[d].line)}</span>
             </label>
