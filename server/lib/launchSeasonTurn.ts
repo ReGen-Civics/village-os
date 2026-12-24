@@ -374,6 +374,16 @@ export async function turnSeasonAtLaunch(deps: SeasonTurnDeps): Promise<SeasonTu
   }
 }
 
+/**
+ * A season with its own end date is running and none is queued after it. The launch then turns no
+ * season, and adding one before the vote would start it on the launch day and cut this one short,
+ * so nothing asks for it. An open-ended season is different: only a next one ends it.
+ */
+export function runsToItsEnd(turn: LaunchTurn): { name: string; endsOn: string } | null {
+  if (turn.turned || turn.reason !== "no_next_season" || !turn.running?.endsOn) return null;
+  return { name: turn.running.name, endsOn: turn.running.endsOn };
+}
+
 const MOON_LINE = "Moon 1 is the moon that day falls in. Pay periods follow the moons as they always have, and none of them moves.";
 
 /**
@@ -382,7 +392,7 @@ const MOON_LINE = "Moon 1 is the moon that day falls in. Pay periods follow the 
  * carries, which nobody knows yet, so the sentences name the seasons and never
  * a date for the turn itself.
  */
-export function seasonTurnLines(seasons: readonly TurnSeason[], today: string): string[] {
+export function seasonTurnLines(seasons: readonly TurnSeason[], today: string, reChosen = 0): string[] {
   const turn = seasonTurnAtLaunch(seasons, today);
   if (turn.turned) {
     const begins = turn.from
@@ -395,6 +405,13 @@ export function seasonTurnLines(seasons: readonly TurnSeason[], today: string): 
       `The day this carries is the turn of the season. ${begins}`,
       term,
       "Nothing else on the calendar moves, and every role anybody holds keeps the end date it was given.",
+      ...(reChosen > 0
+        ? [
+            reChosen === 1
+              ? "From that day 1 role on the org chart reads ready to be re-chosen, because this village re-chooses roles at each season. Whoever holds it keeps it until then."
+              : `From that day ${reChosen} roles on the org chart read ready to be re-chosen, because this village re-chooses roles at each season. Whoever holds one keeps it until then.`,
+          ]
+        : []),
       MOON_LINE,
     ];
   }
@@ -403,6 +420,14 @@ export function seasonTurnLines(seasons: readonly TurnSeason[], today: string): 
     return [
       `${turn.running?.name ?? "The season"} began today. If this carries today, that is the season the launch begins, and whoever is seated as a steward by this vote holds the role for the whole of it${until}. If it carries on a later day, the season after it begins that day.`,
       "Every role anybody holds keeps the end date it was given.",
+      MOON_LINE,
+    ];
+  }
+  const running = runsToItsEnd(turn);
+  if (running) {
+    return [
+      `This vote turns no season. ${running.name} is running until ${running.endsOn}, and the next season can wait until after the vote.`,
+      `If this carries while ${running.name} is running, whoever is seated as a steward by this vote holds the role until ${running.endsOn} at the latest.`,
       MOON_LINE,
     ];
   }

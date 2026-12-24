@@ -57,6 +57,7 @@
  * Every sentence is written in English and in Spanish here, so the screens
  * that come later show the server's words and never a second copy of them.
  */
+import { runsToItsEnd } from "./launchSeasonTurn";
 import type { LaunchTurn } from "./launchSeasonTurn";
 
 export interface Person {
@@ -119,6 +120,8 @@ export interface CarryFacts {
   /** The powers the launch hands to the village, by the title the admin list shows. */
   handover: string[];
   season: LaunchTurn;
+  /** Org-chart roles that will read ready to be re-chosen once the turned season runs. */
+  reChosen?: number;
   /** The civil date a steward seated by the carry would hold until, or why none can be seated. */
   stewardTerm: { endsOn: string | null; problem: string | null };
   tokenMint: { alreadyHeld: boolean; rolesWithSomebody: boolean; treasury: Person[] };
@@ -233,6 +236,8 @@ interface Words {
     turned(to: string, from: string | null): string;
     beganToday(name: string): string;
     noNext: string;
+    runsOn(name: string, endsOn: string): string;
+    reChosen(n: number): string;
   };
   moon: { today: string; todayByHand: string; after: string; afterByHand: string };
   moduleSwitch: { today: string; after: string };
@@ -321,6 +326,11 @@ const EN: Words = {
         : `${to} begins that day. Nothing else on the calendar moves, and every role keeps the end date it was given.`,
     beganToday: (name) => `${name} began today, so a carry today begins nothing new. A carry on a later day begins the season after it.`,
     noNext: "No next season is on the calendar, so the season does not turn.",
+    runsOn: (name, endsOn) => `${name} is running until ${endsOn}, so this vote turns no season. The next season can wait until after the vote.`,
+    reChosen: (n) =>
+      n === 1
+        ? "From that day 1 role on the org chart reads ready to be re-chosen, because this village re-chooses roles at each season."
+        : `From that day ${n} roles on the org chart read ready to be re-chosen, because this village re-chooses roles at each season.`,
   },
   moon: {
     today: "The village has no moon count yet.",
@@ -467,6 +477,11 @@ const ES: Words = {
         : `${to} empieza ese día. Nada más se mueve en el calendario, y cada rol conserva la fecha de fin que se le dio.`,
     beganToday: (name) => `${name} empezó hoy, así que una aprobación hoy no inicia nada nuevo. Una aprobación en un día posterior inicia la temporada siguiente.`,
     noNext: "No hay una temporada siguiente en el calendario, así que la temporada no cambia.",
+    runsOn: (name, endsOn) => `${name} está en curso hasta el ${endsOn}, así que esta votación no cambia de temporada. La temporada siguiente puede esperar hasta después de la votación.`,
+    reChosen: (n) =>
+      n === 1
+        ? "Desde ese día 1 rol del organigrama se muestra listo para volver a elegirse, porque esta aldea vuelve a elegir los roles cada temporada."
+        : `Desde ese día ${n} roles del organigrama se muestran listos para volver a elegirse, porque esta aldea vuelve a elegir los roles cada temporada.`,
   },
   moon: {
     today: "La aldea aún no cuenta sus lunas.",
@@ -622,11 +637,13 @@ export function launchCarryChanges(facts: CarryFacts, lang: CarryLang = "en"): C
   // ── The season and the moon ──
   const turn = facts.season;
   if (turn.turned) {
-    add("season", "flips", turn.from ? w.season.today(turn.from.name) : w.season.todayNone, w.season.turned(turn.to.name, turn.from?.name ?? null));
+    const turned = w.season.turned(turn.to.name, turn.from?.name ?? null);
+    add("season", "flips", turn.from ? w.season.today(turn.from.name) : w.season.todayNone, facts.reChosen ? `${turned} ${w.season.reChosen(facts.reChosen)}` : turned);
   } else if (turn.reason === "began_that_day") {
     add("season", "nothing", w.season.today(turn.running?.name ?? ""), w.season.beganToday(turn.running?.name ?? ""));
   } else {
-    add("season", "nothing", turn.running ? w.season.today(turn.running.name) : w.season.todayNone, w.season.noNext);
+    const running = facts.stewardTerm.problem ? null : runsToItsEnd(turn);
+    add("season", "nothing", turn.running ? w.season.today(turn.running.name) : w.season.todayNone, running ? w.season.runsOn(running.name, running.endsOn) : w.season.noNext);
   }
   add("moon-one", facts.moonSetByHand ? "nothing" : "flips", facts.moonSetByHand ? w.moon.todayByHand : w.moon.today, facts.moonSetByHand ? w.moon.afterByHand : w.moon.after);
 
@@ -715,7 +732,8 @@ export function launchCarryChanges(facts: CarryFacts, lang: CarryLang = "en"): C
     const leftOut = byRole.filter((a) => !named.has(a.id) && !facts.holders.pay.includes(a.id)).map((a) => ({ id: a.id, name: a.name }));
     if (leftOut.length) attention.push({ id: "pay-left-out", text: w.attention.payLeftOut(leftOut.length, names(leftOut)), accounts: leftOut });
   }
-  if (!turn.turned && turn.reason === "no_next_season") {
+  // Nothing is asked for while a dated season runs: a next one added now would begin on the launch day.
+  if (!turn.turned && turn.reason === "no_next_season" && !(runsToItsEnd(turn) && !facts.stewardTerm.problem)) {
     attention.push({ id: "season", text: w.attention.seasonNoNext, accounts: [] });
   } else if (turn.turned && !turn.to.endsOn) {
     attention.push({ id: "season", text: w.attention.seasonNoEnd(turn.to.name), accounts: [] });
