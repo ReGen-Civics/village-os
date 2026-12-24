@@ -11,6 +11,10 @@
  *
  * The seasons are dated from today, so "next season" is always next. The
  * people are named by role in the village, never as anybody real.
+ *
+ * `byCalendar` makes the running season the one today falls in, for every
+ * route, the way the server reads it, for the suites that hold the clock on
+ * the days a season turns (server/routes/twoSeasonsOneDay.test.ts).
  */
 import http from "node:http";
 import express from "express";
@@ -19,6 +23,7 @@ import { LUNAR_CLOCK } from "../../shared/cycleClock";
 import type { SeatCalendar } from "../../shared/seatTerms";
 import type { LandingDeps, SubjectCloser } from "../lib/applyDue";
 import { register as registerProposals } from "../routes/roleProposals";
+import { register as registerSeasonPlans } from "../routes/seasonPlans";
 import { register as registerApplications } from "../routes/seatApplications";
 
 export const LADDER = ["visitor", "guest", "member"];
@@ -66,7 +71,7 @@ export function runningSeason(seasons: readonly any[]): any | null {
   return running.length ? running[running.length - 1] : null;
 }
 
-export function harness() {
+export function harness(opts: { byCalendar?: boolean } = {}) {
   const state = {
     viewer: null as { id: string; stage: string } | null,
     /**
@@ -125,7 +130,9 @@ export function harness() {
     notices.push(input);
     return { fresh: true } as any;
   };
-  const calendar = (): SeatCalendar => ({ seasons: state.seasons, currentSeasonId: "s-now", timezone: "UTC" });
+  const currentSeasonId = (): string | null => (opts.byCalendar ? (runningSeason(state.seasons)?.id ?? null) : "s-now");
+  const calendar = (): SeatCalendar => ({ seasons: state.seasons, currentSeasonId: currentSeasonId(), timezone: "UTC" });
+  const lapse = () => ({ currentSeasonId: currentSeasonId(), cadence: "season_turn" });
   const landing = {
     vetoHours: () => 72,
     autoApplyEnabled: () => true,
@@ -167,7 +174,7 @@ export function harness() {
         durationDays: 7,
       }),
       seatCalendar: calendar,
-      lapse: () => ({ currentSeasonId: "s-now", cadence: "season_turn" }),
+      lapse,
       landingDeps: () => ({ pool: state.pool(), ...landing }) as unknown as LandingDeps,
       closers,
     } as any);
@@ -184,7 +191,7 @@ export function harness() {
       isPresent: () => true,
       // The running season the way server/index.ts reads it: the one today falls in.
       seasonState: () => ({ seasons: state.seasons, current: runningSeason(state.seasons), timezone: "UTC" }),
-      lapse: () => ({ currentSeasonId: "s-now", cadence: "season_turn" }),
+      lapse,
       mapLifecycle: () => "public",
       boolVar: () => false,
       villageName: () => "Test village",
@@ -192,6 +199,22 @@ export function harness() {
       governanceLifecycle: () => state.governance,
       sessionsOn: () => state.sessionsOn,
     } as any);
+    if (opts.byCalendar) {
+      registerSeasonPlans(app, {
+        authedUser,
+        guardCapability,
+        capabilityCtx: async () => ctxOf(),
+        getPool: () => state.pool(),
+        notify,
+        overLimit,
+        members,
+        isPresent: () => true,
+        seasonState: () => ({ seasons: state.seasons, timezone: "UTC" }),
+        clock: () => LUNAR_CLOCK,
+        lapse,
+        moduleGate: (_req: unknown, _res: unknown, next: () => void) => next(),
+      } as any);
+    }
     server = http.createServer(app);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const addr = server.address();
@@ -212,5 +235,5 @@ export function harness() {
   const as = (id: string | null, stage = "member") => {
     state.viewer = id ? { id, stage } : null;
   };
-  return { state, notices, closers, start, stop, call, raw, as };
+  return { state, notices, closers, start, stop, call, raw, as, calendar, lapse };
 }

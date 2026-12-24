@@ -162,6 +162,16 @@ function termAtSeating(app: StoredApplication, calendar: SeatCalendar, now: Date
   return { ok: true, endsAt };
 }
 
+/**
+ * The season a seating is filed under: the one its application names, or the newer one that is running by the time it
+ * begins. An application can be decided weeks after it was asked, across the turn of a season; filed under the season
+ * before, the role would wait to be re-chosen from its first hour.
+ */
+function seasonOfSeating(app: Pick<StoredApplication, "termSeasonId">, calendar: SeatCalendar): string | null {
+  const startsOn = (id: string | null) => calendar.seasons.find((s) => s.id === id)?.startsOn ?? "";
+  return startsOn(calendar.currentSeasonId) > startsOn(app.termSeasonId) ? calendar.currentSeasonId : app.termSeasonId;
+}
+
 /** A role with no free place at a start, for the words that say so. */
 export interface FullSeat {
   id: string;
@@ -353,7 +363,7 @@ async function seatInTransaction(conn: PoolConnection, app: StoredApplication, c
     }
     const r = await seatHolder(conn, seatId, {
       userId: app.candidateUserId,
-      seasonId: app.termSeasonId,
+      seasonId: seasonOfSeating(app, ctx.calendar),
       termEndsAt: term.endsAt,
       termFollowsSeason: app.termFollowsSeason,
       grantedBy,
