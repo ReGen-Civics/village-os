@@ -345,6 +345,8 @@ describe("yourPath: words", () => {
     expect(holder("2027-01-04").map((a) => a.state)).not.toEqual(expect.arrayContaining(["recap-due"]));
     expect(holder("2027-01-04")[0].state).toBe("first-days");
     expect(holder("2027-01-04").map((a) => a.state)).not.toContain("holder-moon");
+    // Renewed or in another role from that same morning: they held one before the walkthrough, so the moon asks them still.
+    expect(yourPath(account({ moon: january, seatings: [seating({ startedOn: "2027-01-04", heldFrom: "2026-10-25" })] })).state).toBe("recap-due");
     expect(recapAsks("2027-01-01", "2027-01-01")).toBe(false);
     expect(recapAsks(null, "2027-01-01")).toBe(true);
   });
@@ -443,7 +445,10 @@ describe("yourPath: the walk and newness", () => {
     expect(freshOf(account({ seatings: [seating({ startedOn: "2026-08-01" })], onboarding: { title: "x", dueOn: "2026-12-01", next: { title: "y", dueOn: "2026-12-01", day: 90 } } }))).toBe(false);
     expect(freshOf(account())).toBe(false);
     expect(freshOf(visitorFacts(NOW, TZ))).toBe(true);
-    expect(yourPath(account({ applications: [{ id: "a", roles: ["R"], status: "adopted", steps: [], firstDay: null }] })).fresh).toBe(true);
+    const adopted = [{ id: "a", roles: ["R"], status: "adopted" as const, steps: [], firstDay: null }];
+    expect(yourPath(account({ applications: adopted })).fresh).toBe(true);
+    // Adopted for another term in a role they have held for months: they wait for it like anybody, and are not new.
+    expect(yourPath(account({ applications: adopted, seatings: [seating({ startedOn: "2026-08-01" })] })).fresh).toBe(false);
   });
 
   it("the companion speaks only where it has a line for the path's step", () => {

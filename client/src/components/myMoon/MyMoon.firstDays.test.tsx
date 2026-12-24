@@ -7,14 +7,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const fetchMyMoon = vi.fn();
-vi.mock("./moonApi", async (orig) => ({
-  ...(await orig<typeof import("./moonApi")>()),
-  fetchMyMoon: (...a: unknown[]) => fetchMyMoon(...a),
-  fetchVillageRoles: async () => [],
-}));
-
-import MyMoon, { MyMoonView } from "./MyMoon";
+import { MyMoonView } from "./MyMoon";
 import { invoice, myMoon } from "./myMoon.fixture";
 
 /** The fixture's moon runs 10 October to 8 November 2026, and is walked through on 5 November. */
@@ -25,7 +18,7 @@ const fresh = myMoon({
   coverage: { ...held.coverage, roles: [{ roleId: "role-seeds", name: "Seed keeper", lines: [{ words: "Keep the seed bank in order", kind: "accountability", itemIds: [] }], untagged: [], itemCount: 0 }] },
 });
 const draw = (over: Partial<Parameters<typeof MyMoonView>[0]> = {}) =>
-  render(<MyMoonView data={fresh} villageRoles={[]} onCycle={() => {}} reload={async () => null} today={FIRST_HOUR} firstDays {...over} />);
+  render(<MyMoonView data={fresh} villageRoles={[]} onCycle={() => {}} reload={async () => null} today={FIRST_HOUR} {...over} />);
 const fold = () => screen.queryByTestId("whole-moon") as HTMLDetailsElement | null;
 /** What is read without opening anything. */
 const inView = () => {
@@ -35,7 +28,6 @@ const inView = () => {
 };
 
 beforeEach(() => {
-  fetchMyMoon.mockReset();
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
 });
 afterEach(() => {
@@ -61,7 +53,7 @@ describe("My moon in the first days", () => {
     expect(screen.queryByTestId("moon-act")).toBeNull();
     // CONTROL: the same moon for somebody settled in it says all three.
     cleanup();
-    draw({ firstDays: false });
+    draw({ data: { ...fresh, firstRecapOn: null } });
     expect(screen.queryAllByTestId("resting-line")).toHaveLength(1);
     expect(inView()).toMatch(/Day 3 of 30/);
     expect(screen.getByTestId("moon-act")).toBeTruthy();
@@ -96,14 +88,14 @@ describe("My moon in the first days", () => {
     expect(screen.getByTestId("first-recap").textContent).toBe("Your first recap opens on 4 December.");
   });
 
-  it("waits while the page does not know yet who is reading, and never opens as one page and turns into the other", async () => {
-    fetchMyMoon.mockResolvedValue({ ok: true, data: fresh });
-    const { rerender } = render(<MyMoon firstDays={null} />);
-    await vi.waitFor(() => expect(fetchMyMoon).toHaveBeenCalled());
-    await new Promise((done) => setTimeout(done, 20));
-    expect(screen.queryByTestId("my-moon")).toBeNull();
-    rerender(<MyMoon firstDays={false} />);
-    expect(await screen.findByTestId("my-moon")).toBeTruthy();
-    expect(fold()).toBeNull();
+  /** The server says a first recap only to somebody new here (`myMoon`, server/lib/moonRecap.ts); an older server says nothing. */
+  it("is the whole moon for everybody else, renewed into their role this morning or not", () => {
+    for (const firstRecapOn of [null, undefined]) {
+      draw({ data: { ...fresh, firstRecapOn } });
+      expect(fold()).toBeNull();
+      expect(screen.queryByTestId("first-recap")).toBeNull();
+      expect(screen.getByRole("heading", { name: "Next moon's goals" })).toBeTruthy();
+      cleanup();
+    }
   });
 });

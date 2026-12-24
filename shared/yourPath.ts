@@ -90,8 +90,10 @@ export interface ApplicationFacts {
 export interface SeatingFacts {
   roleId: string;
   role: string;
-  /** The civil day this seating began. "First days" are counted from it. */
+  /** The civil day they first took this role up, and a renewal does not begin it again. "First days" are counted from it. */
   startedOn: string | null;
+  /** The civil day they first held any role here. A village's moon asks them for a recap by this day, not by a change of role. */
+  heldFrom?: string | null;
   termEndsOn: string | null;
   /** The term-ending warning window is open. */
   warningOpen: boolean;
@@ -387,7 +389,7 @@ const roleOf = (a: ApplicationFacts): string => a.roles[0] ?? "";
  * the next moon: a person starting on 4 January 2027 would have read "Send your moon recap, by today" as their first step.
  */
 export const recapAsks = (startedOn: string | null, walkthroughDay: string): boolean => !startedOn || startedOn < walkthroughDay;
-export const moonAsks = (f: PathFacts): boolean => !!f.moon && liveSeatings(f).some((s) => recapAsks(s.startedOn, f.moon!.walkthroughDay));
+export const moonAsks = (f: PathFacts): boolean => !!f.moon && liveSeatings(f).some((s) => recapAsks(s.heldFrom ?? s.startedOn, f.moon!.walkthroughDay));
 const commitmentOf = (f: PathFacts): string => (f.commitment ?? "").trim();
 
 /**
@@ -761,7 +763,8 @@ export function walkedOf(f: PathFacts): PathMilestone[] {
 /** Whether this person is new to this part of the village. Decided by the role's start day, never by whether a path exists. */
 export function freshOf(f: PathFacts): boolean {
   if (!isAccount(f)) return true;
-  if (f.applications.length > 0) return true;
+  // Adopted for their first role and waiting for it. Somebody who holds one already waits for a renewal, and is not new.
+  if (f.applications.length > 0 && f.seatings.length === 0) return true;
   const today = civilDay(f.now, f.timeZone);
   return f.seatings.some((s) => !s.lapsed && inFirstDays(s.startedOn, today));
 }

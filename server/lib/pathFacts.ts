@@ -51,10 +51,19 @@ export interface PathEnv {
 }
 
 /** A seating as the conductor reads it, its days in village time. */
-export function seatingFact(s: { roleId: string; role: string; startedAt: Date; termEndsAt: Date | null }, env: Pick<PathEnv, "now" | "timeZone" | "clock">, renewing: boolean): SeatingFacts {
+export function seatingFact(s: { roleId: string; role: string; startedAt: Date; termEndsAt: Date | null; tookUpAt?: Date; heldFrom?: Date }, env: Pick<PathEnv, "now" | "timeZone" | "clock">, renewing: boolean): SeatingFacts {
   const lapsed = !!s.termEndsAt && s.termEndsAt.getTime() <= env.now.getTime();
   const warningOpen = !!s.termEndsAt && !lapsed && termWarningOpensFor(s.startedAt, s.termEndsAt, env.clock).getTime() <= env.now.getTime();
-  return { roleId: s.roleId, role: s.role, startedOn: civilDayOf(s.startedAt, env.timeZone), termEndsOn: civilDayOf(s.termEndsAt, env.timeZone), warningOpen, lapsed, renewing };
+  return {
+    roleId: s.roleId,
+    role: s.role,
+    startedOn: civilDayOf(s.tookUpAt ?? s.startedAt, env.timeZone),
+    ...(s.heldFrom ? { heldFrom: civilDayOf(s.heldFrom, env.timeZone) } : {}),
+    termEndsOn: civilDayOf(s.termEndsAt, env.timeZone),
+    warningOpen,
+    lapsed,
+    renewing,
+  };
 }
 
 /** Everything the conductor reads about one member, now. */
