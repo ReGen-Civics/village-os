@@ -12,7 +12,7 @@ import { mergedPoText } from "../../../../scripts/lib/poFragments.mjs";
 
 const dir = path.resolve(__dirname, "../../locales");
 const PAGE =
-  /client\/src\/(pages\/OpenProposal\.tsx|components\/(review\/(ReviewPanel\.tsx|panelWords\.ts)|roleProposal\/(CircleConsent\.tsx|consentWords\.ts)|admin\/gate\/(NextAct|ApplicationPath|ProposalSteps|CardTimeline|MoveOn)\.tsx|admin\/gate\/gateActs\.ts|openProposal\/(Walkthrough|YourNextSteps|OurReview|ConversationOrder|ConversationGuide|ConversationNotes|TeamNotes|FactualNote|TermsWeOffer|SettleFirst|BuddyPicker|DidNotLoad|ProposalEdits|WayInNote|GoodbyeLanguage)\.tsx|openProposal\/(myStepWords|decideWords|decideHold|onboardingWords|trackStageWords|standsWords|whenWords)\.ts))$/;
+  /client\/src\/(pages\/OpenProposal\.tsx|components\/(review\/(ReviewPanel\.tsx|(panelWords|scoreWords)\.ts)|roleProposal\/(CircleConsent\.tsx|consentWords\.ts)|admin\/gate\/(NextAct|ApplicationPath|ProposalSteps|CardTimeline|MoveOn)\.tsx|admin\/gate\/gateActs\.ts|openProposal\/(Walkthrough|YourNextSteps|OurReview|ConversationOrder|ConversationGuide|ConversationNotes|TeamNotes|FactualNote|TermsWeOffer|SettleFirst|BuddyPicker|DidNotLoad|ProposalEdits|WayInNote|GoodbyeLanguage)\.tsx|openProposal\/(myStepWords|decideWords|decideHold|onboardingWords|trackStageWords|standsWords|whenWords)\.ts))$/;
 /** Words only "tú" takes, and the commands these pages use. */
 const TU = /(?<!\p{L})(tú|tus?|te|ti|contigo|eres|estés|puedes|quieres|tienes|tomaste|lee la|escribe tus|envía la (primera|propuesta)|redacta|preselecciónal[ea]|pásal[ea]|invítal[ea]|pide referencias|decide: acepta|da seguimiento)(?!\p{L})/iu;
 
