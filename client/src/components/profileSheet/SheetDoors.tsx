@@ -15,10 +15,8 @@ import { useStoryPageShown } from "@/lib/brochure";
 export function SheetTopRow() {
   const { t } = useLingui();
   return (
-      <div className="flex items-start gap-3 pt-4 sm:gap-4 sm:pt-8">
-        <div className="min-w-0 flex-1">
-          <SheetSearch />
-        </div>
+    <div className="pt-4 sm:pt-8">
+      <SheetSearch>
         <Link
           href="/profile/settings"
           className={`${BTN_LINE} max-sm:min-h-12 max-sm:w-12 max-sm:px-0`}
@@ -36,7 +34,8 @@ export function SheetTopRow() {
           <UserPlus className="h-[18px] w-[18px]" aria-hidden="true" />
           <span className="max-sm:sr-only">{t({ message: "Invite", context: "Profile: the top row's door to inviting, short" })}</span>
         </a>
-      </div>
+      </SheetSearch>
+    </div>
   );
 }
 

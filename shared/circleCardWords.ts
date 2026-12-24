@@ -96,7 +96,7 @@ export const CIRCLE_CARD_WORDS = {
   existsWhile: "This circle exists while",
   existsWhileEmpty: "not written yet",
   status: { forming: "Forming", dormant: "Resting" } as Record<string, string>,
-  termsKey: "Underlined headings show the matching CCOS term when you hover or tap them.",
+  termsKey: "Tap an underlined heading to read what it means.",
   backToCircles: "All circles",
 
   // Empty states

@@ -113,6 +113,26 @@ describe("the box", () => {
     expect(window.location.hash).toBe("#cash-owed");
   });
 
+  /** On a phone the last hint read "my": its line stood in the box's narrow column and ran off the end (CO-15, 23 Dec 2026). */
+  it("says its hints whole, under the box and the doors beside it", () => {
+    render(
+      <I18nProvider i18n={i18n}>
+        <SheetSearch>
+          <a href="/profile/settings">Settings</a>
+        </SheetSearch>
+      </I18nProvider>,
+    );
+    const hint = screen.getByRole("button", { name: "my roles" });
+    const line = hint.closest("p")!;
+    expect(line.className).toMatch(/\bflex-wrap\b/);
+    expect(line.className).not.toMatch(/nowrap|overflow-x/);
+    const door = screen.getByRole("link", { name: "Settings" });
+    expect(line.parentElement!.contains(door)).toBe(true);
+    expect(line.previousElementSibling!.contains(door)).toBe(true);
+    // The Tab key goes where the eye goes: box, doors, hints.
+    expect(door.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("types a hint into the box when it is pressed", () => {
     view();
     fireEvent.click(screen.getByRole("button", { name: "invite" }));

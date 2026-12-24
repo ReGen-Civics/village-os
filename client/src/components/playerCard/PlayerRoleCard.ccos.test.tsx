@@ -173,7 +173,7 @@ describe("the CCOS term behind each plain heading", () => {
     expect(termOf("How I can step back")).toBe("CCOS: ARC Choice");
     expect(termOf("Part of a full-time season")).toBe("CCOS: Time Commitment");
     expect(termOf("Not mine to hold")).toBe("CCOS: the edges of Domains and Authorities");
-    expect(screen.getByText("Underlined headings show the matching CCOS term when you hover or tap them.")).toBeTruthy();
+    expect(screen.getByText("Tap an underlined heading to read what it means.")).toBeTruthy();
   });
 
   it("draws plain headings and no CCOS words where the village turned the terms off", () => {

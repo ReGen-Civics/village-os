@@ -10,7 +10,7 @@ import { useLingui, Trans } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { Link } from "wouter";
-import { Bell, Download, ShieldOff } from "lucide-react";
+import { Download, ShieldOff } from "lucide-react";
 import { formatMoney } from "@shared/money";
 import { authToken, clearAuthToken } from "@/lib/gameApi";
 import { actionError } from "@/lib/actionOutcome";
@@ -246,11 +246,6 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
 
   return (
     <div className="bg-card rounded-2xl shadow-lg p-8">
-      <div className="flex items-center gap-2 mb-4">
-        <Bell className="w-5 h-5 text-notice" />
-        <h2 className="font-display text-xl font-bold text-card-foreground"><Trans context="NotifyPrefsPanel, h2">Notifications &amp; your data</Trans></h2>
-      </div>
-
       {/* min-h-11 is the TAP TARGET, not decoration: the label is what a finger
           hits, and this row measured 294x20 at 390px. WCAG 2.5.8 asks 24x24 and
           a thumb wants 44. The box grows with it so the check is findable. */}
@@ -286,20 +281,25 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
           {/* The tasks a member took on in a live session: the email when a
               call closes and a gentle note near each date, only the digest, or
               nothing. Immediate until they choose, because Rye asked for these
-              emails. Its words live with the rest of the task board's. Its
-              longest choice is a sentence, so on a phone the choice sits under
-              its label at full width. */}
+              emails. Its words live with the rest of the task board's. What it
+              covers is said under its label and never in the choice: a select is
+              as wide as its longest choice, and that sentence pushed the whole
+              panel off a laptop's screen (X-CO-1, 23 Dec 2026). */}
           {(sessionsOn || governanceOn) && (
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-              <label htmlFor="notify-tasks-email" className="text-sm text-muted-foreground">
-                {TW.pref.label}
-              </label>
+              <div className="min-w-0 text-muted-foreground">
+                <label htmlFor="notify-tasks-email" className="text-sm">
+                  {TW.pref.label}
+                </label>
+                <p id="notify-tasks-email-hint" className="m-0 text-xs">{TW.pref.hint}</p>
+              </div>
               <select
                 id="notify-tasks-email"
+                aria-describedby="notify-tasks-email-hint"
                 value={isTaskEmailPref(prefs.tasksEmail) ? prefs.tasksEmail : "immediate"}
                 disabled={saving}
                 onChange={(e) => save({ tasksEmail: e.target.value })}
-                className="min-h-11 w-full sm:w-auto sm:max-w-[60%] text-xs border border-border rounded-lg px-2 py-1.5 bg-card"
+                className="min-h-11 w-full sm:w-auto text-xs border border-border rounded-lg px-2 py-1.5 bg-card"
               >
                 {TASK_EMAIL_PREFS.map((v) => (
                   <option key={v} value={v}>{TW.pref.options[v]}</option>

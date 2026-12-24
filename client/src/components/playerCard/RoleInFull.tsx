@@ -246,11 +246,7 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
   const timeChanged = ch("timeCommitment");
   const keyRole = role.chips[0] === W.keyRole;
   const otherChips = keyRole ? role.chips.slice(1) : role.chips;
-  // A10: a held power is a live chip; a "Suited to" reading is a quiet line
-  // under the chips, because nothing has been handed over yet.
-  const shownPowers = role.powers.items.kind === "shown" ? role.powers.items.value : [];
-  const powers = role.powers.note ? [] : shownPowers;
-  const suited = role.powers.note ? shownPowers : [];
+  const powers = role.powers.items.kind === "shown" ? role.powers.items.value : [];
   const playsShown = role.plays && role.plays.chips.length ? role.plays : null;
 
   return (
@@ -296,11 +292,6 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
           ))}
           {playsShown ? <PlaysChips plays={playsShown} /> : null}
         </ul>
-      ) : null}
-      {suited.length ? (
-        <p className="pc-dim" data-role-powers="suited">
-          {role.powers.heading}: {suited.join(", ")}. {role.powers.note}
-        </p>
       ) : null}
       {role.cardSeat ? <RoleCardParams seat={role.cardSeat} /> : null}
       {time.kind === "shown" ? <ChangedMark k="timeCommitment" /> : null}

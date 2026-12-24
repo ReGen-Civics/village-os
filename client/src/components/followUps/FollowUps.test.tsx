@@ -64,6 +64,13 @@ describe("FollowUps", () => {
     expect(screen.getByRole("link", { name: /Open it/ }).getAttribute("href")).toBe("/docs/x");
   });
 
+  /** Halfway down the rail, the companions in the corner of a laptop's first screen stood on its words (X-CO-10). The walk measures it. */
+  it("starts the week's words at the top of their rail", async () => {
+    render(<FollowUps sessionsOn week={{ count: 2, next: null, body: null }} />);
+    await screen.findByRole("heading", { level: 2 });
+    expect(document.querySelector("[data-week-tab]")!.className).not.toMatch(/justify-(center|end|between)/);
+  });
+
   it("says nothing ELSE waits where the page names their next step above it, or it would deny that step", async () => {
     routes["/api/sessions/tasks/mine"] = () => reply(200, { ...BOARD, holding: [] });
     routes["/api/asks"] = () => reply(200, { waitingOnYou: [], yourAsks: [] });

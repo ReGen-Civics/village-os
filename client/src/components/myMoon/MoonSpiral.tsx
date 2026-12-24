@@ -192,7 +192,8 @@ export function SpiralDrawing({
       {days.includes(today) ? (
         <SpiralLabel at={pts[days.indexOf(today)]} text={W.today} gold />
       ) : null}
-      {showNewMoon ? <SpiralLabel at={pts[0]} text={W.newMoon} /> : null}
+      {/* The moon begins inside the curl, where words cross the line: they stand in its open side, at the same height. */}
+      {showNewMoon ? <SpiralLabel at={{ x: 9, y: 0 }} text={W.newMoon} /> : null}
     </svg>
   );
 }

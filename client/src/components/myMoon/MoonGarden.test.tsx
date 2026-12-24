@@ -15,6 +15,7 @@ import {
 } from "@testing-library/react";
 import { MOON_WORDS } from "@shared/moonRecap";
 import { MyMoonView } from "./MyMoon";
+import { spiralDays } from "./moonGarden";
 import { item, myMoon, ROLES } from "./myMoon.fixture";
 
 afterEach(cleanup);
@@ -35,6 +36,22 @@ function renderMoon(
 }
 
 describe("the moon on a golden spiral", () => {
+  /** The words lay across the curve and two of its dots, on the main drawing of the page (RX-19, 23 Dec 2026). */
+  it("sets the new moon's words clear of the line and of every day", () => {
+    renderMoon({}, "2026-10-28");
+    const words = within(screen.getByTestId("moon-spiral")).getByText("New moon");
+    const x = Number(words.getAttribute("x"));
+    const y = Number(words.getAttribute("y"));
+    expect(words.getAttribute("text-anchor")).toBe("start");
+    // Letters eight units high. The Spanish is the longer of the two: "Luna nueva", ten of them.
+    const box = { left: x, right: x + 10 * 4.4, top: y - 6, bottom: y + 2 };
+    const away = (p: { x: number; y: number }) =>
+      Math.hypot(Math.max(box.left - p.x, 0, p.x - box.right), Math.max(box.top - p.y, 0, p.y - box.bottom));
+    for (const p of spiralDays(600, 100)) expect(away(p)).toBeGreaterThan(5);
+    // A day is a dot three units wide on each side of its point.
+    for (const n of [29, 30]) for (const p of spiralDays(n, 100)) expect(away(p) - 3).toBeGreaterThan(4);
+  });
+
   it("draws one dot per day, today in gold, the full moon and the harvest as themselves", () => {
     renderMoon();
     const spiral = screen.getByTestId("moon-spiral");

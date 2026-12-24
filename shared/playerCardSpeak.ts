@@ -265,12 +265,6 @@ export function cardWordsWith(s: CardSay, locale: string): PlayerCardWords {
     get powersShared() {
       return s("powersShared");
     },
-    get suitedTo() {
-      return s("suitedTo");
-    },
-    get suitedNote() {
-      return s("suitedNote");
-    },
     sharedWith: (label: string, roles: string) => s("sharedWith", { label, roles }),
     worksWithLine: (role: string, about: string) => s("worksWithLine", { role, about }),
     get noPowers() {

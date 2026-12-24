@@ -52,6 +52,12 @@ describe("ProfileSettings", () => {
     expect(door.querySelector("a")!.getAttribute("href")).toBe("/nest");
   });
 
+  /** Without a column of its own width the grid grew with its widest child, and Notifications ran off a laptop's screen (X-CO-1). */
+  it("holds each group in one column that nothing in it can widen", () => {
+    render(<ProfileSettings />);
+    expect(document.querySelector("[data-settings-panel]")!.className).toMatch(/\bgrid-cols-1\b/);
+  });
+
   it("opens the group its address names", () => {
     window.history.replaceState(null, "", "/profile/settings#privacy");
     render(<ProfileSettings />);

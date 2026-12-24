@@ -199,8 +199,9 @@ export const TASK_MIRROR: WordMirror<typeof TASK_COPY> = {
   },
   pref: {
     label: msg({ message: "Task emails", context: "task board: pref.label" }),
+    hint: msg({ message: "Tasks handed to your role, the answers to ones you sent, a call's list when it closes, and a gentle note near the date.", context: "task board: pref.hint" }),
     options: {
-      immediate: msg({ message: "As they happen: tasks handed to your role and the answers to ones you sent, a call's list when it closes, and a gentle note near the date", context: "task board: pref.options.immediate" }),
+      immediate: msg({ message: "As they happen", context: "task board: pref.options.immediate" }),
       daily: msg({ message: "Only in my daily digest", context: "task board: pref.options.daily" }),
       off: msg({ message: "Off", context: "task board: pref.options.off" }),
     },

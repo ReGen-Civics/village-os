@@ -10,7 +10,7 @@
  * The keys are heard on `window` in the capture phase, ahead of the site search's own listener on `document`, and a
  * key taken here is `preventDefault`ed, which that listener already respects (FindAnything.tsx).
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import { Search } from "lucide-react";
@@ -26,7 +26,8 @@ const typingInto = (el: EventTarget | null) =>
 // i18n-ok: a keyboard shortcut, printed the way the keyboard prints it in every language
 const SHORTCUT = "Ctrl K";
 
-export default function SheetSearch() {
+/** `children` are the doors that stand beside the box. The hints run under both, so a phone has the room to say them whole. */
+export default function SheetSearch({ children }: { children?: ReactNode }) {
   const { t, i18n } = useLingui();
   const [, navigate] = useLocation();
   const id = useId();
@@ -81,102 +82,107 @@ export default function SheetSearch() {
   const shown = open && query.trim().length > 0;
 
   return (
-    <div className="relative w-full min-w-0" data-sheet-search="">
-      <label htmlFor={`${id}-field`} className="sr-only">
-        {t({ message: "Find anything on your sheet or in settings", context: "sheet search: the box's name, read aloud" })}
-      </label>
-      <div className="flex min-h-12 items-center gap-3 rounded-xl border border-dash-edge bg-card/70 px-4 focus-within:border-dash-gold focus-within:ring-2 focus-within:ring-ring/40">
-        <Search className="h-5 w-5 shrink-0 text-dash-gold-lit" aria-hidden="true" />
-        <MicInput
-          ref={field}
-          id={`${id}-field`}
-          type="search"
-          role="combobox"
-          aria-expanded={shown}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={shown && rows ? optionId(active) : undefined}
-          autoComplete="off"
-          value={query}
-          placeholder={t({ message: "Find anything on your sheet or in settings", context: "sheet search: the box's placeholder" })}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setActive(0);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown" && rows) {
-              e.preventDefault();
-              setOpen(true);
-              setActive((a) => (a + 1) % rows);
-            } else if (e.key === "ArrowUp" && rows) {
-              e.preventDefault();
-              setActive((a) => (a - 1 + rows) % rows);
-            } else if (e.key === "Enter" && shown && rows) {
-              e.preventDefault();
-              go(active);
-            } else if (e.key === "Escape") {
-              if (query) {
-                e.preventDefault();
-                setQuery("");
-              } else field.current?.blur();
-            }
-          }}
-          frameClassName="min-w-0 flex-1"
-          className="min-h-11 w-full min-w-0 bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-        />
-        <span className="hidden shrink-0 items-center gap-1.5 sm:inline-flex" aria-hidden="true">
-          <kbd className="rounded-md border border-border px-1.5 text-xs leading-5 text-muted-foreground">/</kbd>
-          <kbd className="rounded-md border border-border px-1.5 text-xs leading-5 text-muted-foreground">{SHORTCUT}</kbd>
-        </span>
+    <div data-sheet-search="">
+      <div className="flex items-start gap-3 sm:gap-4">
+        <div className="relative min-w-0 flex-1">
+          <label htmlFor={`${id}-field`} className="sr-only">
+            {t({ message: "Find anything on your sheet or in settings", context: "sheet search: the box's name, read aloud" })}
+          </label>
+          <div className="flex min-h-12 items-center gap-3 rounded-xl border border-dash-edge bg-card/70 px-4 focus-within:border-dash-gold focus-within:ring-2 focus-within:ring-ring/40">
+            <Search className="h-5 w-5 shrink-0 text-dash-gold-lit" aria-hidden="true" />
+            <MicInput
+              ref={field}
+              id={`${id}-field`}
+              type="search"
+              role="combobox"
+              aria-expanded={shown}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={shown && rows ? optionId(active) : undefined}
+              autoComplete="off"
+              value={query}
+              placeholder={t({ message: "Find anything on your sheet or in settings", context: "sheet search: the box's placeholder" })}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActive(0);
+                setOpen(true);
+              }}
+              onFocus={() => setOpen(true)}
+              onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown" && rows) {
+                  e.preventDefault();
+                  setOpen(true);
+                  setActive((a) => (a + 1) % rows);
+                } else if (e.key === "ArrowUp" && rows) {
+                  e.preventDefault();
+                  setActive((a) => (a - 1 + rows) % rows);
+                } else if (e.key === "Enter" && shown && rows) {
+                  e.preventDefault();
+                  go(active);
+                } else if (e.key === "Escape") {
+                  if (query) {
+                    e.preventDefault();
+                    setQuery("");
+                  } else field.current?.blur();
+                }
+              }}
+              frameClassName="min-w-0 flex-1"
+              className="min-h-11 w-full min-w-0 bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            <span className="hidden shrink-0 items-center gap-1.5 sm:inline-flex" aria-hidden="true">
+              <kbd className="rounded-md border border-border px-1.5 text-xs leading-5 text-muted-foreground">/</kbd>
+              <kbd className="rounded-md border border-border px-1.5 text-xs leading-5 text-muted-foreground">{SHORTCUT}</kbd>
+            </span>
+          </div>
+
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={t({ message: "What your search found", context: "sheet search: the results, read aloud" })}
+            hidden={!shown}
+            className="absolute inset-x-0 top-full z-40 mt-2 max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-sm"
+          >
+            {hits.map((h, i) => (
+              <li
+                key={h.entry.id}
+                id={optionId(i)}
+                role="option"
+                aria-selected={i === active}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => go(i)}
+                onMouseEnter={() => setActive(i)}
+                className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[15px] ${i === active ? "bg-muted text-foreground" : "text-card-foreground"}`}
+              >
+                <span className="min-w-0 truncate">{h.label}</span>
+                <span className="shrink-0 text-xs uppercase tracking-widest text-muted-foreground">
+                  {h.entry.kind === "settings"
+                    ? t({ message: "Settings", context: "sheet search: a result that opens the settings page" })
+                    : t({ message: "Your sheet", context: "sheet search: a result on the profile itself" })}
+                </span>
+              </li>
+            ))}
+            {query.trim() && siteSearch ? (
+              <li
+                id={optionId(hits.length)}
+                role="option"
+                aria-selected={active === hits.length}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => go(hits.length)}
+                onMouseEnter={() => setActive(hits.length)}
+                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-muted-foreground ${active === hits.length ? "bg-muted text-foreground" : ""}`}
+              >
+                {hits.length
+                  ? t({ message: "Search the whole village", context: "sheet search: the last row, which opens the site's search" })
+                  : t({ message: "Nothing on your sheet. Search the whole village", context: "sheet search: the last row when the sheet has no match" })}
+              </li>
+            ) : null}
+          </ul>
+        </div>
+        {children}
       </div>
 
-      <ul
-        id={listId}
-        role="listbox"
-        aria-label={t({ message: "What your search found", context: "sheet search: the results, read aloud" })}
-        hidden={!shown}
-        className="absolute inset-x-0 top-full z-40 mt-2 max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-sm"
-      >
-        {hits.map((h, i) => (
-          <li
-            key={h.entry.id}
-            id={optionId(i)}
-            role="option"
-            aria-selected={i === active}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => go(i)}
-            onMouseEnter={() => setActive(i)}
-            className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[15px] ${i === active ? "bg-muted text-foreground" : "text-card-foreground"}`}
-          >
-            <span className="min-w-0 truncate">{h.label}</span>
-            <span className="shrink-0 text-xs uppercase tracking-widest text-muted-foreground">
-              {h.entry.kind === "settings"
-                ? t({ message: "Settings", context: "sheet search: a result that opens the settings page" })
-                : t({ message: "Your sheet", context: "sheet search: a result on the profile itself" })}
-            </span>
-          </li>
-        ))}
-        {query.trim() && siteSearch ? (
-          <li
-            id={optionId(hits.length)}
-            role="option"
-            aria-selected={active === hits.length}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => go(hits.length)}
-            onMouseEnter={() => setActive(hits.length)}
-            className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-muted-foreground ${active === hits.length ? "bg-muted text-foreground" : ""}`}
-          >
-            {hits.length
-              ? t({ message: "Search the whole village", context: "sheet search: the last row, which opens the site's search" })
-              : t({ message: "Nothing on your sheet. Search the whole village", context: "sheet search: the last row when the sheet has no match" })}
-          </li>
-        ) : null}
-      </ul>
-
-      <p className="m-0 mt-1 flex items-center gap-x-3 overflow-x-auto whitespace-nowrap text-sm text-muted-foreground [scrollbar-width:none] sm:flex-wrap">
+      <p className="m-0 mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
         <span className="shrink-0">{t({ message: "Try:", context: "sheet search: before the hints under the box" })}</span>
         {hints.map((word) => {
           return (

@@ -102,13 +102,6 @@
   border-radius: 16px;
   min-width: 0;
 }
-/* On a phone the page around the card already keeps the design's 16px gutter,
-   so the card adds none of its own: its sections are the design's width. */
-@media (max-width: 640px) {
-  .pc-card {
-    padding-inline: 0;
-  }
-}
 .pc-card *,
 .pc-card *::before,
 .pc-card *::after {
@@ -599,6 +592,10 @@ button.pc-sign:hover {
   content: none;
 }
 @container pc (max-width: 608px) {
+  /* The card keeps its own side space on a phone too, because the page behind it is cream by day; a role gives some back. */
+  .pc-rolecard {
+    padding: 16px;
+  }
   .pc-rolecard .pc-why q {
     font-size: 20px;
   }

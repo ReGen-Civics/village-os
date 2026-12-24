@@ -1,0 +1,19 @@
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "circle card, terms key"
+msgid "Tap an underlined heading to read what it means."
+msgstr "Toque un título subrayado para leer qué significa."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "player card, terms key"
+msgid "Tap an underlined heading to read what it means."
+msgstr "Toque un título subrayado para leer qué significa."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "task board: pref.hint"
+msgid "Tasks handed to your role, the answers to ones you sent, a call's list when it closes, and a gentle note near the date."
+msgstr "Las tareas entregadas a su rol, las respuestas a las que usted envió, la lista de una reunión cuando cierra y un recordatorio amable cerca de la fecha."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "task board: pref.options.immediate"
+msgid "As they happen"
+msgstr "Al momento"

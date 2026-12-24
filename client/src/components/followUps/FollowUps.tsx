@@ -379,7 +379,8 @@ export default function FollowUps({ sessionsOn, onGo, action, week, also, stepAb
           ) : null}
         </div>
 
-        {/* THE WEEK ON A WIDE SCREEN: a drawer along the card's right edge. Open, it lies over the log's right side. */}
+        {/* THE WEEK ON A WIDE SCREEN: a drawer along the card's right edge. Open, it lies over the log's right side. Its words
+            stand at the top of the rail: halfway down, the companions in the corner of a laptop's first screen covered them. */}
         {week ? (
           <>
             <button
@@ -387,7 +388,7 @@ export default function FollowUps({ sessionsOn, onGo, action, week, also, stepAb
               aria-expanded={weekOpen}
               aria-controls={`${base}-week`}
               onClick={() => setWeekOpen((v) => !v)}
-              className="absolute inset-y-0 right-0 hidden w-14 flex-col items-center justify-center gap-3 border-l border-dash-gold/40 text-dash-gold-lit hover:bg-muted/50 md:flex"
+              className="absolute inset-y-0 right-0 hidden w-14 flex-col items-center gap-3 border-l border-dash-gold/40 pt-6 text-dash-gold-lit hover:bg-muted/50 md:flex"
               data-week-tab=""
             >
               <CalendarDays className="h-5 w-5" aria-hidden="true" />

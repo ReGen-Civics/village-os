@@ -125,8 +125,6 @@ export const CARD_WORDS = {
   powers: "Powers handed to this role",
   powersShared: "Powers handed to this role, shared",
   // Information only: nothing here asks anybody to hand a power over.
-  suitedTo: "Suited to",
-  suitedNote: "The village has not handed these over.",
   sharedWith: (label: string, roles: string) => `${label}, with ${roles}`,
   worksWithLine: (role: string, about: string) => `${role}: ${about}`,
   noPowers: "No powers held",

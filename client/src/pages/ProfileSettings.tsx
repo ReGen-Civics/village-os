@@ -258,7 +258,7 @@ export default function ProfileSettings() {
               {shown.length === 0 ? <p className={HINT}>{t({ message: "Nothing matches. Try email, privacy or language.", context: "settings: a search with no match" })}</p> : null}
             </nav>
 
-            <div className={`${open ? "" : "max-lg:hidden"} mt-6 grid gap-6 lg:mt-0`} data-settings-panel={active}>
+            <div className={`${open ? "" : "max-lg:hidden"} mt-6 grid grid-cols-1 gap-6 lg:mt-0`} data-settings-panel={active}>
               <button type="button" onClick={back} className={`${BTN_SECONDARY} self-start lg:hidden`}>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 {t({ message: "All settings", context: "settings: back to the list on a phone" })}

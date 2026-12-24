@@ -57,6 +57,14 @@ describe("task emails in Notifications", () => {
     expect(JSON.parse(String(put?.[1]?.body))).toEqual({ notify: { tasksEmail: "daily" } });
   });
 
+  /** A select is as wide as its longest choice. This one was a sentence of 138 letters, and it pushed the panel off a laptop's screen (X-CO-1). */
+  it("keeps its choices short, and says what they cover beside the label", async () => {
+    render(<NotifyPrefsPanel />);
+    const select = (await screen.findByLabelText("Task emails")) as HTMLSelectElement;
+    for (const s of document.querySelectorAll("select")) for (const o of s.options) expect(o.textContent!.length, o.textContent!).toBeLessThanOrEqual(30);
+    expect(select).toHaveAccessibleDescription(/^Tasks handed to your role, the answers to ones you sent/);
+  });
+
   it("is not offered where the village does not run Live Sessions", async () => {
     modules.sessions = false;
     render(<NotifyPrefsPanel />);

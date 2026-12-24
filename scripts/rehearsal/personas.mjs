@@ -728,6 +728,19 @@ export async function holder(w, ctx) {
     const counted = (await page.locator("main").innerText()).match(/Day \d+ of (?!14\b)\d+|begins in \d+ days/);
     if (counted) throw new Error(`Today counts other days as well: "${counted[0]}"`);
   });
+  await w.step("the search's hints are whole, and nothing stands on the week's words", async () => {
+    const cut = await page.locator("[data-sheet-search] p button").evaluateAll((hints) => hints.filter((b) => b.getBoundingClientRect().right > b.parentElement.getBoundingClientRect().right + 1).map((b) => b.textContent.trim()));
+    if (cut.length) throw new Error(`search hints run off the end of their line: ${cut.join(", ")}`);
+    // A laptop's first screen, as she arrives on it: the companions' corner stood on the tab's words and took the press.
+    const over = await page.evaluate(() => {
+      const words = document.querySelector("[data-week-tab] span");
+      if (!words?.checkVisibility()) return null;
+      const r = words.getBoundingClientRect();
+      const met = [r.top + 3, (r.top + r.bottom) / 2, r.bottom - 3].filter((y) => y < window.innerHeight).map((y) => document.elementFromPoint((r.left + r.right) / 2, y));
+      return met.find((e) => !e?.closest("[data-week-tab]"))?.outerHTML.slice(0, 160) ?? null;
+    });
+    if (over) throw new Error(`something stands on the week's words: ${over}`);
+  });
   await w.look("profile", { meets: page.locator("[data-sheet-search] p").getByRole("button") });
   // The moon garden (Phase C, lane C2): My moon opens on this moon as a golden
   // spiral of days with its four chapters and one bed per role, and the board
@@ -778,6 +791,21 @@ export async function holder(w, ctx) {
         .map((b) => b.textContent.trim()),
     );
     if (bare.length) throw new Error(`parts of her card are a heading over nothing: ${bare.join(", ")}`);
+    // Room left and right of every word: on a phone they stood on the card's cut edge.
+    const tight = await page.locator(".pc-card").first().evaluate((night) => {
+      const edge = night.getBoundingClientRect();
+      const words = document.createTreeWalker(night, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      const out = [];
+      while (words.nextNode()) {
+        const at = words.currentNode;
+        if (!at.textContent.trim() || !at.parentElement.checkVisibility()) continue;
+        range.selectNodeContents(at);
+        if ([...range.getClientRects()].some((r) => r.width > 1 && (r.left < edge.left + 15 || r.right > edge.right - 15))) out.push(at.textContent.trim().slice(0, 40));
+      }
+      return out;
+    });
+    if (tight.length) throw new Error(`words on the very edge of her card: ${tight.slice(0, 4).join(" | ")}`);
     if (await page.getByRole("link", { name: "Answer them in Waiting on you" }).count()) throw new Error("her card says tensions wait for her on her first day");
     const give = (await page.locator("[data-commitment-field]").innerText()).replace(/\s+/g, " ");
     if (!/100% .*From your agreement/.test(give)) throw new Error(`how much she gives does not start from what was agreed: ${give.slice(0, 240)}`);
@@ -914,6 +942,24 @@ export async function holder(w, ctx) {
     throw new Error("the server does not say her light is on");
   });
   await w.look("map-light", { journey: false, full: false });
+  await w.step("every choice about email stands whole in its column, under one title", async () => {
+    const size = page.viewportSize();
+    for (const width of w.vp === "phone" ? [size.width] : [768, size.width]) {
+      await page.setViewportSize({ width, height: size.height });
+      await w.goto("/profile/settings#notifications");
+      const panel = page.locator('[data-settings-panel="notifications"]');
+      await panel.locator("#notify-tasks-email").waitFor();
+      const out = await panel.evaluate((p) => {
+        const edge = Math.min(p.getBoundingClientRect().right, window.innerWidth);
+        return [...p.querySelectorAll("select, input, button, label, p")].filter((e) => e.getBoundingClientRect().right > edge + 1).map((e) => e.id || e.textContent.trim().slice(0, 40));
+      });
+      if (out.length) throw new Error(`at ${width} these run past the column: ${out.slice(0, 5).join(" | ")}`);
+      const titles = await page.getByRole("heading", { name: /^Notifications (and|&) your data$/ }).locator("visible=true").count();
+      if (titles !== 1) throw new Error(`the panel's title stands ${titles} times`);
+    }
+    await page.setViewportSize(size);
+  });
+  await w.look("settings-notifications", { journey: false });
   await w.step("open the circles map and read today", async () => {
     await w.goto("/map/circles");
     await page.locator("[data-hearths]").first().waitFor({ state: "attached" });

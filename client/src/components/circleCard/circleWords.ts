@@ -38,7 +38,7 @@ const M = {
   existsWhileEmpty: msg({ message: "not written yet", context: "circle card, exists while, empty" }),
   statusForming: msg({ message: "Forming", context: "circle card, status forming" }),
   statusDormant: msg({ message: "Resting", context: "circle card, status dormant" }),
-  termsKey: msg({ message: "Underlined headings show the matching CCOS term when you hover or tap them.", context: "circle card, terms key" }),
+  termsKey: msg({ message: "Tap an underlined heading to read what it means.", context: "circle card, terms key" }),
   backToCircles: msg({ message: "All circles", context: "circle card, back to circles" }),
   notWritten: msg({ message: "Not written yet", context: "circle card, not written" }),
   noPurpose: msg({ message: "No purpose written yet", context: "circle card, no purpose" }),
