@@ -52,7 +52,8 @@ export class Walk {
     this.console = [];
     this.failedRequests = [];
     this.blockedExternal = [];
-    /** Acts that sent something and were answered where nobody was looking (answers.mjs). */
+    /** Acts that sent something and stayed on their page (answers.mjs): how many, and the ones answered where nobody was looking. */
+    this.answers = 0;
     this.unseenAnswers = [];
     this.sent = [];
     this.stopped = false;
@@ -187,7 +188,9 @@ export class Walk {
 
   /** After an act that sent something: is what the page says about it on the screen? Reported, and never this act's failure. */
   async readTheAnswer(name) {
-    const line = answerLine(await answerAfter(this.page).catch(() => null));
+    const answer = await answerAfter(this.page).catch(() => null);
+    if (answer) this.answers++;
+    const line = answerLine(answer);
     if (line) this.unseenAnswers.push({ page: `after "${name}"`, kind: "answer-out-of-sight", detail: line, samples: [...new Set(this.sent)].slice(0, 3) });
   }
 
@@ -279,6 +282,7 @@ export class Walk {
       width: VIEWPORTS[this.vp].width,
       steps: this.steps,
       pages: this.pages,
+      answers: this.answers,
       unseenAnswers: this.unseenAnswers,
       console: this.console,
       failedRequests: this.failedRequests,

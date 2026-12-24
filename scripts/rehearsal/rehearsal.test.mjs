@@ -156,6 +156,8 @@ test("an answer out of sight is named with how far away it stands, and never fai
   assert.equal(s.ok, true);
   assert.match(summaryMarkdown(s), /member at 390, after "submit it": answer-out-of-sight, "Your proposal is in" stands 1134px above the screen \(POST \/api\/role-proposals\/submit\)/);
   assert.equal(s.totals.findings, 1);
+  // How many answers were read at all, so a rule gone blind shows as none.
+  assert.match(summaryMarkdown(s), /Answers on the screen 0 of 1\./);
 });
 
 test("what a page writes by itself is not an act that sends", () => {
