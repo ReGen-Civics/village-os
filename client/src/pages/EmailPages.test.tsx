@@ -14,6 +14,16 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
+const village = vi.hoisted(() => ({ contactEmail: "hello@village.example.test" }));
+vi.mock("@/lib/gameApi", () => ({
+  useVillageLinks: () => ({
+    siteUrl: "",
+    eventsUrl: "",
+    contactEmail: village.contactEmail,
+    mailTo: (subject: string) => (village.contactEmail ? `mailto:${village.contactEmail}?subject=${encodeURIComponent(subject)}` : ""),
+  }),
+}));
+
 vi.mock("@/components/Layout", () => ({
   default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
@@ -193,6 +203,68 @@ describe("the pages an email links to", () => {
       expect(screen.queryByRole("link", { name: "See the gathering" }), bad).toBeNull();
       expect(screen.queryByRole("button", { name: "See the gathering" }), bad).toBeNull();
     }
+  });
+
+describe("a link that leads nowhere", () => {
+    const dead = (reason: string) => ({ status: 400, body: { error: "That link does not work.", code: "comms.linkDoesNotWorkAny", reason } });
+
+    it.each([
+      ["/email/preferences", EmailPreferences],
+      ["/email/unsubscribe", EmailUnsubscribe],
+      ["/email/a", EmailAction],
+    ] as const)("%s says so, says why, and gives two ways on", async (path, Page) => {
+      at(`${path}?t=old`);
+      stubFetch(() => dead("expired"));
+      render(<Page />);
+      expect(await screen.findByRole("heading", { name: "This link no longer works" })).toBeTruthy();
+      expect(screen.getByText("This link is too old. Links in our emails stop working after a while.")).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Choose which emails you get" }).getAttribute("href")).toBe("/profile/settings");
+      const write = screen.getByRole("link", { name: "Write to us: hello@village.example.test" });
+      expect(write.getAttribute("href")).toBe("mailto:hello@village.example.test?subject=A%20link%20from%20an%20email%20no%20longer%20works");
+      expect(writes()).toEqual([]);
+    });
+
+    it("says the other reasons in the page's words", async () => {
+      for (const [reason, sentence] of [
+        ["other", "This link is for something else."],
+        ["unreadable", "We could not read this link. It may have been cut short when it was copied."],
+      ]) {
+        cleanup();
+        at("/email/unsubscribe?t=old");
+        stubFetch(() => dead(reason));
+        render(<EmailUnsubscribe />);
+        expect(await screen.findByText(sentence)).toBeTruthy();
+      }
+    });
+
+    it("draws no address to write to when the village has set none, and still gives the way to the member's own settings", async () => {
+      village.contactEmail = "";
+      try {
+        at("/email/a?t=old");
+        stubFetch(() => dead("expired"));
+        render(<EmailAction />);
+        expect(await screen.findByRole("link", { name: "Choose which emails you get" })).toBeTruthy();
+        expect(screen.queryByRole("link", { name: /Write to us/ })).toBeNull();
+      } finally {
+        village.contactEmail = "hello@village.example.test";
+      }
+    });
+
+    it("gives the address of a stopped email a way to write to the village", async () => {
+      at("/email/a?t=tok-stopped");
+      const described = { purpose: "letters_confirm", title: "Letters from Test Village", paragraphs: ["Email to this address stopped. Ask a person at the village to start it again."], choices: [], current: null, data: { contact: true } };
+      stubFetch(() => ({ status: 200, body: { purpose: "letters_confirm", description: described } }));
+      render(<EmailAction />);
+      expect(await screen.findByRole("link", { name: "Write to us: hello@village.example.test" })).toBeTruthy();
+    });
+
+    it("sends a no-seat page's reader on to the gathering", async () => {
+      at("/email/a?t=tok-noseat");
+      const described = { purpose: "cant_make_it", title: "No seat held", paragraphs: ["You're not down as coming to Supper."], choices: [{ value: "see", label: "See the gathering", primary: true, href: "/events?e=abc.def" }], current: null };
+      stubFetch(() => ({ status: 200, body: { purpose: "cant_make_it", description: described } }));
+      render(<EmailAction />);
+      expect((await screen.findByRole("link", { name: "See the gathering" })).getAttribute("href")).toBe("/events?e=abc.def");
+    });
   });
 
   it("says how to get a link when there is none, and calls nothing", async () => {

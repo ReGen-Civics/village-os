@@ -40,6 +40,7 @@ import { i18n, type MessageDescriptor } from "@lingui/core";
 import type { PermissionKind, SuppressionReason } from "@shared/comms/kinds";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
+import { useVillageLinks } from "@/lib/gameApi";
 import { ownSitePath } from "@shared/ownSitePath";
 
 /** The signed link from the address bar, or "". */
@@ -67,6 +68,23 @@ async function call(path: string, token: string, init?: { method: string; body?:
   } catch {
     return { ok: false, status: 0, body: { error: i18n._(UNREACHABLE) } };
   }
+}
+
+/** Why a link stopped working, when the server can say. The server sends only the reason ("expired", "other", "unreadable"), nothing about the person. */
+const WHY_LINK: Record<string, MessageDescriptor> = {
+  expired: msg({ message: "This link is too old. Links in our emails stop working after a while.", context: "email pages, why a link no longer works: it is too old" }),
+  other: msg({ message: "This link is for something else.", context: "email pages, why a link no longer works: it is for another page" }),
+  unreadable: msg({ message: "We could not read this link. It may have been cut short when it was copied.", context: "email pages, why a link no longer works: it cannot be read" }),
+};
+
+/** The answers that mean the link leads nowhere any more: a link that does not work, one whose subject is gone, an address no longer held. */
+const DEAD_CODES = new Set(["comms.linkDoesNotWorkAny", "comms.whatLinkAboutNotHere", "comms.noLongerHoldAddressThereNothingChange"]);
+
+/** The sentence for a link that leads nowhere, or "" when the answer is not that. */
+function deadEnd(a: Answer): string {
+  if (a.ok || !DEAD_CODES.has(String(a.body?.code ?? ""))) return "";
+  const why = WHY_LINK[String(a.body?.reason ?? "")];
+  return why ? i18n._(why) : errorOf(a, i18n._(NO_LINK));
 }
 
 const errorOf = (a: Answer, fallback: string): string => String(a.body?.error ?? a.body?.message ?? "").trim() || fallback;
@@ -103,6 +121,34 @@ function Notice({ text }: { text: string }) {
     <p role="status" className="rounded-xl border border-border bg-muted text-sm text-card-foreground p-3 mb-4">
       {text}
     </p>
+  );
+}
+
+/** "Write to us: <address>", the address shown as text because a mail link opens nothing on many computers. Nothing when the village set no address. */
+function WriteToUs({ subject }: { subject: string }) {
+  const { t } = useLingui();
+  const village = useVillageLinks();
+  if (!village.contactEmail) return null;
+  return (
+    <a href={village.mailTo(subject)} className={`${quietButton} block text-center no-underline`}>
+      {t({ message: `Write to us: ${village.contactEmail}`, context: "email pages, a way out: the village's address" })}
+    </a>
+  );
+}
+
+/** A link that leads nowhere any more: a heading that says so, one sentence on why when known, and two ways out. */
+function DeadEndPage({ sentence }: { sentence: string }) {
+  const { t } = useLingui();
+  return (
+    <Shell title={t({ message: "This link no longer works", context: "EmailPages, title" })}>
+      <p className="text-sm text-card-foreground mb-4">{sentence}</p>
+      <div className="space-y-3">
+        <a href="/profile/settings" className={`${primaryButton} block text-center no-underline`}>
+          <Trans context="EmailPages, a">Choose which emails you get
+        </Trans></a>
+        <WriteToUs subject={t({ message: "A link from an email no longer works", context: "email pages, the subject of a message to the village from a link that no longer works" })} />
+      </div>
+    </Shell>
   );
 }
 
@@ -184,7 +230,7 @@ function KindSwitch({ k, busy, onChange }: { k: KindView; busy: boolean; onChang
  * Every choice for one address. Shared by the preferences page and the action
  * page, which opens it for a link signed for preferences.
  */
-export function PreferencesPanel({ token, onVillage }: { token: string; onVillage?: (name: string) => void }) {
+export function PreferencesPanel({ token, onVillage, onDead }: { token: string; onVillage?: (name: string) => void; onDead?: (sentence: string) => void }) {
   const { t, i18n } = useLingui();
   const [view, setView] = useState<PreferencesView | null>(null);
   const [error, setError] = useState("");
@@ -198,9 +244,10 @@ export function PreferencesPanel({ token, onVillage }: { token: string; onVillag
       if (a.ok && a.body?.view) {
         setView(a.body.view);
         onVillage?.(a.body.view.village);
-      } else setError(errorOf(a, i18n._(NO_LINK)));
+      } else if (onDead && deadEnd(a)) onDead(deadEnd(a));
+      else setError(errorOf(a, i18n._(NO_LINK)));
     });
-  }, [token, onVillage]);
+  }, [token, onVillage, onDead]);
 
   const change = useCallback(
     async (body: Record<string, unknown>) => {
@@ -232,7 +279,10 @@ export function PreferencesPanel({ token, onVillage }: { token: string; onVillag
       {error && <Problem text={error} />}
 
       {view.blocked ? (
-        <p className="text-sm text-card-foreground mb-4">{BLOCKED_MSG[view.blocked.reason as SuppressionReason] ? i18n._(BLOCKED_MSG[view.blocked.reason as SuppressionReason]) : view.blocked.sentence}</p>
+        <div className="space-y-3 mb-4">
+          <p className="text-sm text-card-foreground">{BLOCKED_MSG[view.blocked.reason as SuppressionReason] ? i18n._(BLOCKED_MSG[view.blocked.reason as SuppressionReason]) : view.blocked.sentence}</p>
+          <WriteToUs subject={t({ message: "About the email to my address", context: "email pages, the subject of a message to the village about stopped email" })} />
+        </div>
       ) : view.stopped ? (
         <div className="space-y-3 mb-4">
           <p className="text-sm text-card-foreground">
@@ -308,9 +358,11 @@ export function EmailPreferences() {
   const { t } = useLingui();
   const token = useMemo(tokenFromUrl, []);
   const [village, setVillage] = useState("");
+  const [dead, setDead] = useState("");
+  if (dead) return <DeadEndPage sentence={dead} />;
   return (
     <Shell title={village ? t({ message: `Your email from ${village}`, context: "EmailPages, title" }) : t({ message: "Your email", context: "EmailPages, title" })}>
-      <PreferencesPanel token={token} onVillage={setVillage} />
+      <PreferencesPanel token={token} onVillage={setVillage} onDead={setDead} />
     </Shell>
   );
 }
@@ -325,11 +377,13 @@ export function EmailUnsubscribe() {
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
+  const [dead, setDead] = useState("");
 
   useEffect(() => {
     if (!token) return;
     void call("/api/comms/unsubscribe", token).then((a) => {
       if (a.ok && a.body?.view) setView(a.body.view);
+      else if (deadEnd(a)) setDead(deadEnd(a));
       else setError(errorOf(a, i18n._(NO_LINK)));
     });
   }, [token]);
@@ -345,6 +399,7 @@ export function EmailUnsubscribe() {
 
   const what = view ? (view.kind === "all" ? t({ message: "every email", context: "email unsubscribe, what will stop, inside a sentence" }) : view.label.toLowerCase()) : "";
   const choices = view?.preferencesToken ? `/email/preferences?t=${encodeURIComponent(view.preferencesToken)}` : null;
+  if (dead) return <DeadEndPage sentence={dead} />;
   return (
     <Shell title={view ? (view.kind === "all" ? t({ message: "Stop every email?", context: "EmailPages, title" }) : t({ message: `Stop ${what}?`, context: "EmailPages, title" })) : t({ message: "Unsubscribe", context: "EmailPages, title" })}>
       {!token ? (
@@ -388,6 +443,7 @@ function ActionPanel({ token, description, onAnswered }: {
   description: ActionDescription;
   onAnswered: (outcome: ActionOutcome) => void;
 }) {
+  const { t } = useLingui();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -459,6 +515,9 @@ function ActionPanel({ token, description, onAnswered }: {
           <Trans context="EmailPages, button">Send
         </Trans></button>
       )}
+      {description.data?.contact === true && (
+        <WriteToUs subject={t({ message: "About the email to my address", context: "email pages, the subject of a message to the village about stopped email" })} />
+      )}
       {preferences && (
         <a href={`/email/preferences?t=${encodeURIComponent(preferences)}`} className={`block text-sm ${LINK}`}>
           <Trans context="EmailPages, a">Your email choices
@@ -476,6 +535,7 @@ export function EmailAction() {
   const [description, setDescription] = useState<ActionDescription | null>(null);
   const [result, setResult] = useState<ActionOutcome | null>(null);
   const [error, setError] = useState("");
+  const [dead, setDead] = useState("");
 
   useEffect(() => {
     if (!token) return;
@@ -483,14 +543,16 @@ export function EmailAction() {
       if (a.ok && a.body?.description) {
         setPurpose(String(a.body.purpose ?? ""));
         setDescription(a.body.description);
-      } else setError(errorOf(a, i18n._(NO_LINK)));
+      } else if (deadEnd(a)) setDead(deadEnd(a));
+      else setError(errorOf(a, i18n._(NO_LINK)));
     });
   }, [token]);
 
+  if (dead) return <DeadEndPage sentence={dead} />;
   if (purpose === "preferences") {
     return (
       <Shell title={description?.title ?? t({ message: "Your email", context: "EmailPages, title" })}>
-        <PreferencesPanel token={token} />
+        <PreferencesPanel token={token} onDead={setDead} />
       </Shell>
     );
   }

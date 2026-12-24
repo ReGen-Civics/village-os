@@ -23,7 +23,7 @@ import { withdrawRsvp } from "../gatherings";
 import { villageTimezone } from "../villageReaders";
 import { rsvpStatusOf } from "../../repos/eventComms";
 import type { ActionHandler } from "./actions";
-import { notEnded, occurrenceOf, snapshotOf, type GatheringSnapshot } from "./gatheringVars";
+import { gatheringPagePath, notEnded, occurrenceOf, snapshotOf, type GatheringSnapshot } from "./gatheringVars";
 import type { LinkPayload } from "./links";
 import type { MailLanguage } from "../../../shared/mailLanguage";
 import { pageWords, whenIn } from "./pageWords";
@@ -97,7 +97,8 @@ export function cantMakeItAction(deps: CantMakeItDeps): ActionHandler {
         ...base,
         title: w.noSeatTitle,
         paragraphs: [w.noSeatNote(g.title, when), w.noSeatAdvice],
-        choices: [],
+        // "say yes on the calendar" is a real link: the gathering's own page, where the answer is given.
+        choices: [{ value: "see", label: w.seeGathering, primary: true, href: gatheringPagePath(g.eventId) }],
         current: null,
       };
     }

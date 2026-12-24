@@ -37,9 +37,7 @@
 import { AUTHORED_KINDS } from "../../../shared/gatherings";
 import { isGuestKey } from "../../../shared/comms/kinds";
 import { gatheringWhen, gatheringWhenBoth, localizedValue, safeUrl, type MergeLink, type MergeValues } from "../../../shared/comms/mergeFields";
-import { ownSitePath } from "../../../shared/ownSitePath";
 import { seatPriceSentence } from "../../../shared/seatPriceWords";
-import { eventPassQuery } from "../entrance";
 import { tokenDef } from "../ledger";
 import type { ActionDescription } from "../../../shared/comms/preferences";
 import {
@@ -78,7 +76,7 @@ import { actionUrl, giveSeatBack, guestDoorFacts, standingOf, takeSeatOrQueue, z
 import { hintsOfPerson, linkPersonGone, linkPersonStands } from "./linkPerson";
 import type { MailLanguage } from "../../../shared/mailLanguage";
 import { PAGE_WORDS, pageWords, whenIn } from "./pageWords";
-import { gatheringUrl } from "./gatheringVars";
+import { gatheringPagePath, gatheringUrl } from "./gatheringVars";
 import { signLink, type LinkPayload } from "./links";
 import { post } from "./postOffice";
 import { loadEmailVillage, renderTemplate } from "./render";
@@ -517,8 +515,7 @@ export function rsvpNextAction(deps: RecapDeps): ActionHandler {
     // A gathering with a seat price: the page says so, names the price and leads to the gathering's own page. It offers no seat to save.
     const price = Math.max(0, Math.trunc(Number(evening.row.seatPrice ?? 0)));
     if (price > 0) {
-      const own = `/events${eventPassQuery(evening.row.id)}`;
-      const href = ownSitePath(own) ? own : "/events";
+      const href = gatheringPagePath(evening.row.id);
       const token = evening.row.seatToken ? (tokenDef(evening.row.seatToken)?.name ?? evening.row.seatToken) : "";
       return {
         ...base,

@@ -22,19 +22,31 @@
  * language decides this page (step 3).
  */
 import type { Pool } from "mysql2/promise";
-import { MAIL_LANGUAGES, type MailLanguage } from "../../../shared/mailLanguage";
+import { MAIL_LANGUAGES, isOffered, type MailLanguage } from "../../../shared/mailLanguage";
+import { villageLanguage, villageOffered } from "../mailLanguage";
 import { matchLocale } from "../../../shared/i18nResolve";
 import { parseAcceptLanguage, savedSiteLocale } from "../i18nShell";
 import { recipientLanguages, type RecipientHints } from "./recipientLanguage";
 
 const matchOf = (tag: string | null | undefined): MailLanguage | null => (tag ? (matchLocale(tag, MAIL_LANGUAGES) as MailLanguage | null) : null);
 
-/** What the browser itself says: the saved site choice, else the first Accept-Language tag the platform has words for, else null. */
-export function languageOfRequest(headers: { cookie?: string | undefined; acceptLanguage?: string | undefined }): MailLanguage | null {
-  const saved = matchOf(savedSiteLocale(headers.cookie));
+/**
+ * What the browser itself says: the saved site choice, else the first Accept-Language tag the platform has words for AND the village offers,
+ * else null. `offered` is the village's list (absent: every language); the page the client draws is in an offered language, so the server
+ * answers in one too.
+ */
+export function languageOfRequest(
+  headers: { cookie?: string | undefined; acceptLanguage?: string | undefined },
+  offered?: readonly string[] | null,
+): MailLanguage | null {
+  const ok = (tag: string | null | undefined): MailLanguage | null => {
+    const hit = matchOf(tag);
+    return hit && isOffered(hit, offered) ? hit : null;
+  };
+  const saved = ok(savedSiteLocale(headers.cookie));
   if (saved) return saved;
   for (const tag of parseAcceptLanguage(headers.acceptLanguage)) {
-    const hit = matchOf(tag);
+    const hit = ok(tag);
     if (hit) return hit;
   }
   return null;
@@ -54,8 +66,13 @@ export async function pageLanguage(
   sent?: unknown,
 ): Promise<MailLanguage> {
   // What the page says it is drawing in wins, always: a sentence in one language beside a page in another is the defect this prevents.
-  if (typeof sent === "string" && sent.trim()) return matchOf(sent.trim()) ?? "en";
-  const own = languageOfRequest(headers);
+  // A language the village does not offer (an old letter's link after Spanish was switched off) is answered in the village's own language.
+  const offered = villageOffered();
+  if (typeof sent === "string" && sent.trim()) {
+    const said = matchOf(sent.trim());
+    return said && isOffered(said, offered) ? said : said ? villageLanguage() : "en";
+  }
+  const own = languageOfRequest(headers, offered);
   if (own) return own;
   try {
     const who = typeof hints === "function" ? await hints() : hints;

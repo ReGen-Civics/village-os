@@ -13,6 +13,11 @@
  *   4. the village's default language (village.default_locale);
  *   5. English.
  * A language with no words here is skipped, and the next source is read. `es-CR` matches `es`.
+ *
+ * THE VILLAGE DECIDES WHAT IT OFFERS. A language the village does not offer is skipped like one with no words: a letter goes out in Spanish only
+ * when the village offers Spanish, so a letter and the page its link opens (drawn in the village's offered languages) are in the same language.
+ * `offered` is the village's list (server/lib/mailLanguage.ts reads it from the same switches the site reads); English is always offered, and
+ * leaving `offered` out offers both, as before.
  */
 import { matchLocale } from "./i18nResolve";
 
@@ -22,6 +27,8 @@ export type MailLanguage = (typeof MAIL_LANGUAGES)[number];
 export type MailLanguageSource = "member" | "contact" | "request" | "village_default" | "english";
 
 export interface MailLanguageSources {
+  /** The mail languages this village offers. Absent: every one. A language outside it is never chosen. */
+  offered?: readonly string[] | null;
   member?: string | null;
   contact?: string | null;
   request?: string | null;
@@ -30,12 +37,19 @@ export interface MailLanguageSources {
 
 const match = (tag: string | null | undefined): MailLanguage | null => (typeof tag === "string" && tag ? (matchLocale(tag, MAIL_LANGUAGES) as MailLanguage | null) : null);
 
+/** Whether a village offering these languages offers this one: English always, the rest only when listed. */
+export const isOffered = (language: MailLanguage, offered: readonly string[] | null | undefined): boolean => language === "en" || !offered || offered.includes(language);
+
 export function mailLanguage(s: MailLanguageSources): { language: MailLanguage; source: MailLanguageSource } {
+  const pick = (tag: string | null | undefined): MailLanguage | null => {
+    const language = match(tag);
+    return language && isOffered(language, s.offered) ? language : null;
+  };
   const steps: Array<[MailLanguageSource, MailLanguage | null]> = [
-    ["member", match(s.member)],
-    ["contact", match(s.contact)],
-    ["request", match(s.request)],
-    ["village_default", match(s.villageDefault)],
+    ["member", pick(s.member)],
+    ["contact", pick(s.contact)],
+    ["request", pick(s.request)],
+    ["village_default", pick(s.villageDefault)],
   ];
   for (const [source, language] of steps) if (language) return { language, source };
   return { language: "en", source: "english" };

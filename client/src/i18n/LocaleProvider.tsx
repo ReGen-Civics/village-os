@@ -192,7 +192,16 @@ export function LocaleProvider({
     // A shared address in a language (`?lang=es`, the lead, 30 Nov 2026: outreach links) is a choice made for this
     // visitor and is remembered like one; a member's own saved choice still comes first. A tag this village does not
     // offer resolves the way any saved tag does (shared/i18nResolve.ts).
-    const pick = sources.saved ?? new URLSearchParams(location.search).get("lang");
+    const urlLang = new URLSearchParams(location.search).get("lang");
+    // THE PAGES AN EMAIL OPENS (/email/...) take `?lang=` only as the LANGUAGE OF THE LETTER, for this visit: opening an email is not choosing a
+    // language. It is used only when this browser holds no choice (a member's saved one, or one stored here), it is never remembered (nothing is
+    // written to storage or a cookie), and, like any tag, it counts only if the village offers it, so an old letter's link opens in the village's own
+    // language after a language is switched off.
+    if (/^\/email\//.test(location.pathname)) {
+      load(choose(sources.saved || storedText("local", LOCALE_STORAGE_KEY) || urlLang), true);
+      return;
+    }
+    const pick = sources.saved ?? urlLang;
     if (pick) rememberChoice(pick);
     load(choose(pick ?? storedText("local", LOCALE_STORAGE_KEY)), true);
     // A member's saved choice arriving after sign-in re-runs this.

@@ -134,7 +134,8 @@ export function lettersConfirmAction(deps: PreferencesDeps): ActionHandler {
     const w = pageWords(ctx.lang);
     if (held && held.reason !== "unsubscribed_all") {
       const sentence = w.blocked[isReason(held.reason) ? held.reason : "manual"];
-      return { ...base, title: w.lettersTitle(ctx.village), paragraphs: [sentence], choices: [], current: null };
+      // An address that stopped asks a person at the village to start it again: the page offers the village's own address when it has one.
+      return { ...base, title: w.lettersTitle(ctx.village), paragraphs: [sentence], choices: [], current: null, data: { contact: true } };
     }
     if (held) {
       return {

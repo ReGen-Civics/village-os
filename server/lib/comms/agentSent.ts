@@ -25,6 +25,7 @@ import type { Pool, RowDataPacket } from "mysql2/promise";
 import { emailKeyOf } from "../../../shared/comms/address";
 import { mailLanguage, savedLanguage, type MailLanguage } from "../../../shared/mailLanguage";
 import { contactByEmailKey } from "../../repos/commsContacts";
+import { villageOffered } from "../mailLanguage";
 
 const mark = new AsyncLocalStorage<{ holder: string }>();
 
@@ -81,7 +82,8 @@ export async function knownLanguageOf(pool: Pool, to: OutgoingEmail["to"]): Prom
       member = savedLanguage({ prefs: typeof raw === "string" ? JSON.parse(raw) : raw });
     }
     const contact = member ? null : ((await contactByEmailKey(pool, emailKeyOf(String(to?.email ?? ""))))?.locale ?? null);
-    const found = mailLanguage({ member, contact });
+    // A language the village does not offer is not one it knows this reader in (shared/mailLanguage.ts).
+    const found = mailLanguage({ member, contact, offered: villageOffered() });
     return found.source === "member" || found.source === "contact" ? found.language : null;
   } catch {
     return null;

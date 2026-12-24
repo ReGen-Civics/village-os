@@ -52,7 +52,7 @@ import { escapeHtml } from "./comms/mailer";
 import { emailAccent } from "./emailAccent";
 import { letterParagraphs, type LetterAction } from "./letterHtml";
 import { emailShell } from "./notify";
-import { languageForAddress } from "./mailLanguage";
+import { languageForAddress, villageOffered } from "./mailLanguage";
 import { deliverySchedule } from "./crowdpoolSchedule";
 import { TEST_LINE, TEST_SUBJECT, campaignIsTest } from "./crowdpoolTestMark";
 
@@ -746,7 +746,7 @@ export const LETTER_WORDS: Record<MailLanguage, LanguageWords> = {
 /**
  * The language a crowdpool letter is written in, by the platform's own rule (server/lib/mailLanguage.ts): the account's
  * saved language when the letter goes to an account, the address book's, the village's default, then English. A person
- * with no account whose language the address book does not hold gets both, the village's own first. Never throws: a
+ * with no account whose language the address book does not hold gets both, the village's own first, when the village offers both languages, and the one it offers when it offers one. Never throws: a
  * letter in English beats no letter.
  */
 export async function crowdpoolLanguageOf(pool: Pool | null, to: { email: string; userId?: string | null }): Promise<LetterLanguage> {
@@ -759,6 +759,9 @@ export async function crowdpoolLanguageOf(pool: Pool | null, to: { email: string
     // No account: the address book's language when it holds one, else both, the village's own first.
     const known = pool ? ((await contactByEmailKey(pool, emailKeyOf(email)))?.locale ?? null) : null;
     if (known) return await languageForAddress(pool, email, {});
+    // A village that offers one language writes in that one; both are only for a village that offers both.
+    const offered = villageOffered();
+    if (offered && offered.length <= 1) return await languageForAddress(null, email, {});
     return (await languageForAddress(null, email, {})) === "es" ? "es+en" : "en+es";
   } catch (err) {
     console.warn("[crowdpool] a letter's language could not be read; English is used", err);

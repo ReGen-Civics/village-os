@@ -1,0 +1,39 @@
+# needs-native-review: the page an email link leads to when it no longer works, 23 Dec 2026
+msgctxt "EmailPages, title"
+msgid "This link no longer works"
+msgstr "Este enlace ya no funciona"
+
+# needs-native-review: why a link no longer works, 23 Dec 2026
+msgctxt "email pages, why a link no longer works: it is too old"
+msgid "This link is too old. Links in our emails stop working after a while."
+msgstr "Este enlace es demasiado antiguo. Los enlaces de nuestros correos dejan de funcionar después de un tiempo."
+
+# needs-native-review: why a link no longer works, 23 Dec 2026
+msgctxt "email pages, why a link no longer works: it is for another page"
+msgid "This link is for something else."
+msgstr "Este enlace es para otra cosa."
+
+# needs-native-review: why a link no longer works, 23 Dec 2026
+msgctxt "email pages, why a link no longer works: it cannot be read"
+msgid "We could not read this link. It may have been cut short when it was copied."
+msgstr "No pudimos leer este enlace. Puede que se haya cortado al copiarlo."
+
+# needs-native-review: the village's address as a way out, 23 Dec 2026
+msgctxt "email pages, a way out: the village's address"
+msgid "Write to us: {0}"
+msgstr "Escríbanos: {0}"
+
+# needs-native-review: the subject of a message to the village, 23 Dec 2026
+msgctxt "email pages, the subject of a message to the village from a link that no longer works"
+msgid "A link from an email no longer works"
+msgstr "Un enlace de un correo ya no funciona"
+
+# needs-native-review: the subject of a message to the village, 23 Dec 2026
+msgctxt "email pages, the subject of a message to the village about stopped email"
+msgid "About the email to my address"
+msgstr "Sobre el correo a mi dirección"
+
+# needs-native-review: one word for a gathering on these pages ("encuentros", never "reuniones"), 23 Dec 2026
+msgctxt "EmailPages, p"
+msgid "Pause gathering reminders, path emails and letters for {PAUSE_DAYS} days. After that they start again by themselves."
+msgstr "Pausar los recordatorios de encuentros, los correos del camino y las cartas durante {PAUSE_DAYS} días. Después vuelven a empezar solos."

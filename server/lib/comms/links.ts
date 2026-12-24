@@ -108,6 +108,31 @@ export function signLink(
   return `${body}.${sign(opts.key ?? linkKey(), body)}`;
 }
 
+/** Why a link that does not open does not: it is too old, it is a link of ours meant for another page, or it cannot be read as one of ours. */
+export type LinkFailure = "expired" | "other" | "unreadable";
+
+/**
+ * WHY A LINK STOPPED WORKING, for the page that says so. Only the signature is trusted, as in `verifyLink`; the answer is one of three words
+ * and says nothing about the person it was for. A link that is not ours, or was cut short or altered, is "unreadable" (the page never tells a
+ * stranger which of those it was); a genuine link past its time is "expired"; a genuine, live link for another purpose is "other".
+ */
+export function whyLinkFailed(token: string, opts: { now?: number; key?: Buffer } = {}): LinkFailure {
+  try {
+    if (typeof token !== "string" || token.length > 4096) return "unreadable";
+    const parts = token.split(".");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) return "unreadable";
+    const [body, given] = parts;
+    const expected = Buffer.from(sign(opts.key ?? linkKey(), body));
+    const offered = Buffer.from(given);
+    if (expected.length !== offered.length || !crypto.timingSafeEqual(expected, offered)) return "unreadable";
+    const parsed = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    if (!parsed || typeof parsed !== "object" || typeof parsed.e !== "number") return "unreadable";
+    return parsed.e <= Math.floor((opts.now ?? Date.now()) / 1000) ? "expired" : "other";
+  } catch {
+    return "unreadable";
+  }
+}
+
 /**
  * The payload of a link signed for this purpose, or null.
  *

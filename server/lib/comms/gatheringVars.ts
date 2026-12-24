@@ -41,6 +41,7 @@ import { eventCreatorOf, readEventComms } from "../../repos/eventComms";
 import { calendarLinks, type IcsGathering } from "./ics";
 import { signLink } from "./links";
 import { eventPassQuery } from "../entrance";
+import { ownSitePath } from "../../../shared/ownSitePath";
 
 const DAY_MS = 86_400_000;
 
@@ -141,6 +142,15 @@ const bare = (origin: string): string => String(origin ?? "").trim().replace(/\/
  */
 export function gatheringUrl(origin: string, eventId: string): string {
   return `${bare(origin)}/events${eventPassQuery(eventId)}`;
+}
+
+/**
+ * The gathering's own page as a PATH on the village's own site, for a page's link button (`ActionChoice.href`). Built from the gathering's id
+ * alone, never from a link's payload or a letter; `ownSitePath` is the test the page applies again. Falls back to the calendar's path.
+ */
+export function gatheringPagePath(eventId: string): string {
+  const own = `/events${eventPassQuery(eventId)}`;
+  return ownSitePath(own) ? own : "/events";
 }
 
 /** The link into the online room, which redirects to whatever room the gathering has now. */

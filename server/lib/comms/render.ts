@@ -28,7 +28,7 @@
 import type { Pool } from "mysql2/promise";
 import { composeEmail, type EmailVillage } from "../../../shared/comms/letterHtml";
 import type { EmailKind } from "../../../shared/comms/kinds";
-import { kindForTemplate, type MergeValues } from "../../../shared/comms/mergeFields";
+import { kindForTemplate, resolveLocalized, type MergeValue, type MergeValues } from "../../../shared/comms/mergeFields";
 import { GAME_CONFIG } from "../../../shared/gameConfig";
 import { readConfigDocument } from "../../repos/appConfigDocs";
 import { villagePaths } from "../villagePaths";
@@ -227,6 +227,30 @@ async function languageOf(ctx: RenderContext): Promise<MailLanguage | undefined>
   }
 }
 
+/** A link to one of the pages an email opens: the one-click answer, the preferences page, the unsubscribe page. */
+const PAGE_LINK = /\/email\/(?:a|preferences|unsubscribe)\?t=/;
+
+/** The same address with the language of the letter it is in, nothing else: `lang=es`. A link that already names one is left as it is. */
+const spoken = (href: string): string => (PAGE_LINK.test(href) && !/[?&]lang=/.test(href) ? `${href}&lang=es` : href);
+
+/**
+ * A SPANISH LETTER'S PAGE LINKS NAME THE LETTER'S LANGUAGE, so the page they open speaks it for that visit (client/src/i18n/LocaleProvider.tsx:
+ * used only when the browser holds no saved choice, never remembered, and only if the village offers the language). The parameter is the language
+ * and nothing else: no token, address or name. An English letter's links are exactly what they were. Decided here, after the render has decided
+ * the one language of the email, so no sender has to know it.
+ */
+export function withPageLanguage(values: MergeValues, lang: MailLanguage): MergeValues {
+  if (lang !== "es") return values;
+  const out: MergeValues = {};
+  for (const [key, value] of Object.entries(values)) {
+    const v: MergeValue = value;
+    if (typeof v === "string") out[key] = spoken(v);
+    else if (v && typeof v === "object" && "links" in v) out[key] = { links: v.links.map((l) => ({ ...l, href: spoken(l.href) })) };
+    else out[key] = v;
+  }
+  return out;
+}
+
 /**
  * One email from a template: the village's live words for `templateKey` (or
  * the platform's, or `ctx.words` when the editor is previewing a draft), with
@@ -250,7 +274,7 @@ export async function renderTemplate(templateKey: string, vars: MergeValues, ctx
   }
   const email = composeEmail({
     words: { subject: words.subject, preheader: words.preheader, bodyMd: words.bodyMd },
-    values,
+    values: withPageLanguage(resolveLocalized(values, decided.lang), decided.lang),
     village: ctx.village,
     kind,
     templateKey,
