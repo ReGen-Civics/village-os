@@ -21,7 +21,8 @@ vi.mock("./FixDeskPanel", () => ({
 }));
 
 // Admin's corner reads who is signed in and the guide's name (mobile/MobileFab.tsx).
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null, loading: false }) }));
+const session = vi.hoisted(() => ({ user: null as null | { id: string; name: string; role: string } }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: session.user, loading: false }) }));
 vi.mock("@/hooks/useGuideName", () => ({ useGuideName: () => ({ name: "Scarlet", named: true, loaded: true, audience: "admin" }) }));
 
 import { ABOVE_ADMIN_BAR, FixDeskRoot, adminFootReach } from "./FixDeskRoot";
@@ -191,6 +192,20 @@ describe("the phone's corner where no shell is drawn", () => {
     act(() => button.click());
     act(() => screen.getByRole("menuitem", { name: /Fixes & features/ }).click());
     expect((await screen.findByTestId("desk")).dataset.start).toBe("form");
+  });
+
+  it("opens the guide's panel with no door back into Admin: Admin's own guide is on the bar below (elsewhere it has one: MobileFab.test.tsx)", async () => {
+    session.user = { id: "u1", name: "Ana", role: "admin" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 403 })));
+    window.history.replaceState(null, "", "/admin");
+    render(<FixDeskRoot />);
+    const button = await cornerButton();
+    act(() => button.click());
+    act(() => screen.getByRole("menuitem", { name: /Scarlet/ }).click());
+    const panel = await screen.findByRole("dialog", { name: "Scarlet" });
+    await waitFor(() => expect(Array.from(panel.querySelectorAll("[data-guide-door]"), (d) => d.getAttribute("data-guide-door"))).toEqual(["ask", "feedback"]));
+    session.user = null;
+    vi.unstubAllGlobals();
   });
 
   it("stands 0.75rem clear of Admin's own foot, measured: the garden's bar, or the old admin's", async () => {

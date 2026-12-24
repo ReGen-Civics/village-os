@@ -429,7 +429,7 @@ export default function MobileFab({ overAdmin }: { overAdmin?: React.CSSProperti
       {...(panel === "guide"
         ? {
             title: guideName,
-            doors: guideDoors({ admin, signedIn: !!user, t }),
+            doors: guideDoors({ admin: admin && !overAdmin, signedIn: !!user, t }), // Admin's own guide is on its bar
             companions: !!personalCompanion(army),
           }
         : {})}
