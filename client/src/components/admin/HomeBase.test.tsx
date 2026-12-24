@@ -69,7 +69,7 @@ describe("home", () => {
   it("says the one count in the review page's own sentence, reads the list once, and can open the form list", async () => {
     serve({ inbox: listAnswer({ decisions: 3 }, [form(1), form(2), form(3)]) });
     const onOpenTab = show();
-    await waitFor(() => expect(count()).toBe("3 decisions waiting on you."));
+    await waitFor(() => expect(count()).toBe("3 decisions wait on you."));
     expect(screen.getByText("Waiting")).toBeTruthy();
     // The sentence at the top says the same number, in the same word.
     expect(screen.getByText(/^3 decisions, /)).toBeTruthy();
@@ -89,7 +89,7 @@ describe("home", () => {
   it("says no second total: the old 'requests' and 'things' sentences are gone", async () => {
     serve({ inbox: listAnswer({ decisions: 2 }, [form(1), form(2)]) });
     show();
-    await waitFor(() => expect(count()).toBe("2 decisions waiting on you."));
+    await waitFor(() => expect(count()).toBe("2 decisions wait on you."));
     expect(screen.queryByText(/requests? (is|are) waiting/)).toBeNull();
     expect(screen.queryByText(/things? (is|are) waiting on you/)).toBeNull();
   });
@@ -105,7 +105,7 @@ describe("home", () => {
     });
     show();
     // The count leaves them out, and says no second number for them: the list right under it is where they are.
-    await waitFor(() => expect(count()).toBe("1 decision waiting on you."));
+    await waitFor(() => expect(count()).toBe("1 decision waits on you."));
     expect(screen.getByText("2 role applications are waiting.")).toBeTruthy();
     expect(screen.getByText(/^1 decision, /)).toBeTruthy();
     const graham = screen.getByText("Graham").closest("a");
@@ -125,7 +125,7 @@ describe("home", () => {
     expect(screen.queryByText("All clear")).toBeNull();
     serve({ inbox: listAnswer({ decisions: 1 }, [form(1)]) });
     await userEvent.click(screen.getAllByRole("button", { name: "Try again" })[0]);
-    await waitFor(() => expect(count()).toBe("1 decision waiting on you."));
+    await waitFor(() => expect(count()).toBe("1 decision waits on you."));
   });
 
   it("with a queue that did not load the number is a floor, and says so", async () => {
@@ -133,7 +133,7 @@ describe("home", () => {
     answer.sections.push({ source: "quest", state: "failed", count: null as unknown as number, atLeast: 0, blocked: 0, more: false });
     serve({ inbox: answer });
     show();
-    await waitFor(() => expect(count()).toBe("At least 1 decision waiting on you. 1 queue did not load, so its number is unknown."));
+    await waitFor(() => expect(count()).toBe("At least 1 decision waits on you. 1 queue did not load, so its number is unknown."));
     // Home's top sentence says the same: a floor, never the firm "1 decision" (polish after train 148, P1).
     expect(screen.getByText(/^At least 1 decision, /)).toBeTruthy();
     expect(screen.queryByText(/^1 decision, /)).toBeNull();
@@ -227,7 +227,7 @@ describe("home", () => {
   it("no decisions and a blocked row: it is said beside the count, and all clear is not", async () => {
     serve({ inbox: listAnswer({ decisions: 0, blocked: 1 }, [{ ...form(1), source: "letter" }]) });
     show();
-    await waitFor(() => expect(count()).toBe("0 decisions waiting on you. 1 blocked."));
+    await waitFor(() => expect(count()).toBe("0 decisions wait on you. 1 blocked."));
     // A blocked row needs a hand first: "Needs you", and never "Waiting" over 0 decisions (X7).
     expect(screen.getByText("Needs you")).toBeTruthy();
     expect(screen.queryByText("Waiting")).toBeNull();

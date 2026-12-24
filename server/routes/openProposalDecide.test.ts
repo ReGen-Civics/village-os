@@ -1062,7 +1062,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const r = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
       expect(r.status, JSON.stringify(r.body)).toBe(200);
       expect(r.body).toMatchObject({ success: true, status: "adopted", account: false, invitation: { emailed: true } });
-      expect(r.body.decided).toMatch(/^Adopted on \d{1,2} \w{3} by the founder's power$/);
+      expect(r.body.decided).toMatch(/^Accepted on \d{1,2} [A-Z][a-z]+ by the founder$/);
       expect(r.body.message).toBe(DECIDE_WORDS.adoptedEmailed(14));
       // QA P4-3: the answer says the letter went, beside the fields it always had.
       expect(r.body.letter).toEqual({ state: "sent" });
@@ -1721,7 +1721,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(await readOpenProposal(pool, account)).toMatchObject({ name: "Rowan Field", email: MO.email });
       expect(await readOpenProposal(pool, recent)).toMatchObject({ name: "Rowan Field", email: "recent-yes@example.test" });
       // The decision record stays: it names a role, never a person.
-      expect((await readOpenProposal(pool, never))?.decision.words).toMatch(/^Adopted on /);
+      expect((await readOpenProposal(pool, never))?.decision.words).toMatch(/^Accepted on /);
     });
   });
 

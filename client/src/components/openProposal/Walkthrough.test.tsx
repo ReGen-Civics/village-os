@@ -117,6 +117,21 @@ describe("told that something on the page was done (23 Dec 2026)", () => {
     expect(changed()).toBe(said);
   });
 
+  it("a step that is the stage's own sentence stands alone; a later stage keeps what follows from its act", async () => {
+    const first = { stages: stages("review"), now: "review", who: "Operations", next: "Send the applicant a first reply.", primary: "first_reply" };
+    served = at("", { track: first, yourSteps: ["first_reply"], you: { ...you, mayFirstReply: true, holdsPower: true } });
+    const page = render(<Walkthrough applicationRef={REFERENCE} version={1} />);
+    await screen.findByRole("button", { name: ONBOARDING_WORDS.primary.first_reply });
+    expect(what()).toBeUndefined();
+    // CONTROL: said to somebody whose step it is not.
+    served = at("", { track: first, yourSteps: [] });
+    page.rerender(<Walkthrough applicationRef={REFERENCE} version={2} />);
+    await waitFor(() => expect(what()).toBe("Send the applicant a first reply."));
+    served = at("Shortlist this application. Shortlisting begins References and proposal.", { yourSteps: ["shortlist"], you: { ...you, mayShortlist: true, holdsPower: true } });
+    page.rerender(<Walkthrough applicationRef={REFERENCE} version={3} />);
+    await waitFor(() => expect(what()).toContain("Shortlisting begins References and proposal."));
+  });
+
   it("a read that breaks is said, with a way to try again; the old lines do not stand on", async () => {
     served = at("Before the act.");
     const page = render(<Walkthrough applicationRef={REFERENCE} version={1} />);
@@ -313,6 +328,25 @@ describe("the walkthrough", () => {
     expect(note.querySelector("details")?.textContent).toContain(ONBOARDING_WORDS.referencesPrivate);
     expect(section.textContent).toContain("November 27, 2026");
     expect(section.textContent).not.toContain("(2026-11-27)");
+  });
+
+  it("a fold looks like a fold and says what is inside, a scorecard still kept from this reader too (23 Dec 2026)", async () => {
+    served = {
+      status: 200,
+      body: walk({
+        track: { stages: stages("references"), now: "references", who: "People and Operations", next: "x", primary: "follow_up" },
+        references: { asked: true, given: true, list: [{ ...REF, notes: "Called her." , followedUp: true }, { ...REF, id: 8, position: 2 }], total: 2, mayAssign: false },
+        scorecards: { criteria: [], mayRead: false, interviews: [{ position: 1, roleName: "Kitchen Steward", minutes: 30, final: false, state: "scored", entries: null, gut: null }] },
+        you: { ...you, holdsPower: true },
+      }),
+    };
+    render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);
+    await screen.findAllByText("Ana Reference");
+    const heading = (part: string) => document.querySelector(`${part} > summary`) as HTMLElement;
+    expect(heading("[data-walk-references]").textContent).toBe(`${ONBOARDING_WORDS.referencesHeading} · 1 of 2 followed up`);
+    expect(heading("[data-walk-gathered]").textContent).toBe(`${ONBOARDING_WORDS.gatheredHeading} · 2 notes`);
+    // Laid out as a row, a summary loses the browser's triangle, and reads as a heading over nothing.
+    for (const part of ["[data-walk-references]", "[data-walk-gathered]", "[data-walk-reference-fold]"]) expect(heading(part).className, part).not.toMatch(/(^| )(flex|grid|block|inline|list-none)( |$)/);
   });
 
   it("gathers the notes and the scorecards, as written, for the final call", async () => {

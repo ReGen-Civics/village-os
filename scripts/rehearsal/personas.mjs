@@ -540,10 +540,12 @@ export async function steward(w, ctx) {
   // Our review comes first (Phase A). The Finance Steward names no conversations, so the steward's yes sends the proposal
   // straight to the circle, and one letter says so. Two went until 23 Dec 2026, and they contradicted each other.
   await w.step("invite to the conversations", async () => {
-    const invite = page.getByRole("button", { name: /Invite to the conversations/i }).first();
+    const invite = page.locator("[data-review-invite]");
     await invite.scrollIntoViewIfNeeded();
     await invite.click();
-    await settle(page, 1500);
+    // It waits ten seconds with an Undo beside it, as every letter pressed on this page does (23 Dec 2026).
+    await page.getByRole("button", { name: /^Undo/i }).first().waitFor();
+    await page.waitForFunction(() => !!document.querySelector("[data-decision-said]")?.innerText.trim(), null, { timeout: 25_000 });
     // The page's answer to the click, and nothing else on it (the open-talks warning is an alert of its own).
     const said = (await page.locator("[data-decision-said]").innerText().catch(() => "")).trim();
     if (!/^Sent to the circle/.test(said)) throw new Error(`our review's yes not answered as sent to the circle: ${said.slice(0, 200)}`);
@@ -566,10 +568,8 @@ export async function steward(w, ctx) {
   await w.step("accept the proposal", async () => {
     // What is left is named on the page, each with its own tick: a step the proposal has not been through, terms still
     // being talked about, and, for a second width whose places the first took, a place or a limit already full.
-    for (const tick of [/Yes, accept it anyway/i, /I know, and I want to adopt anyway/i, /Accept them for when a place opens/i, /Yes, continue above the limit/i]) {
-      const box = page.getByRole("checkbox", { name: tick });
-      if (await box.count()) await box.first().check();
-    }
+    // Whatever it asks for is ticked, by the box they stand in and not by their words.
+    for (const box of await page.locator("[data-settle-first] input[type=checkbox]").all()) await box.check();
     const accept = page.getByRole("button", { name: /^Accept the proposal/i }).first();
     await accept.scrollIntoViewIfNeeded();
     if (await accept.isDisabled()) throw new Error("the page still holds Accept back after every tick it asked for");
@@ -597,9 +597,9 @@ export async function steward(w, ctx) {
     await w.goto(`/open-proposals/${nid}`);
     await page.locator("[data-our-review]").waitFor();
   });
-  await w.look("our-review");
+  await w.look("our-review", { next: page.locator("[data-review-invite]") });
   await w.step("send the not-invited letter", async () => {
-    await page.getByRole("button", { name: /Send the not-invited letter/i }).first().click();
+    await page.locator("[data-review-not-invite]").click();
     await page.getByRole("button", { name: /Yes, send the letter/i }).click();
     // It waits ten seconds with an Undo beside it, as every letter that ends an application does (23 Dec 2026).
     await page.getByRole("button", { name: /^Undo/i }).first().waitFor();
