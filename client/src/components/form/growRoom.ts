@@ -119,17 +119,18 @@ let probe: HTMLElement | undefined;
 /**
  * The phone's tab bar, measured from its own height (`--tabbar-h` in index.css, 0 from md up).
  *
- * ONE PROBE THAT STAYS IN THE PAGE. It was put in and taken out again on every key, and each time the browser worked out
- * the style of the whole page anew, because the root's own style depends on what the page holds (`:root:has(...)`). On
- * the application page that was five passes over 2,170 elements for one key (measured 23 Dec 2026). Reading one that is
- * already there costs nothing, and it is right after a turned phone or a new page by itself.
+ * ONE PROBE THAT STAYS IN THE PAGE, and is only read. It was put in and taken out again on every key, and each time the
+ * browser worked out the style of every element on the page anew: five times a key, over 2,170 elements, on an
+ * application's page (traced 23 Dec 2026). On a slow phone that was seconds for one letter. Read where it stands, its
+ * height is still the one of this moment, after a turned phone and on the next page too. Gone from the page, it is made
+ * again.
  */
 export function tabBarHeight(): number {
   if (!probe?.isConnected) {
     probe = document.createElement("div");
     probe.setAttribute("aria-hidden", "true");
     probe.setAttribute("data-tabbar-probe", "");
-    // Fixed, so it adds nothing to the page's length.
+    // Fixed at the top, so it adds nothing to the page's length.
     probe.style.cssText = "position:fixed;top:0;visibility:hidden;pointer-events:none;width:0;height:var(--tabbar-h, 0px)";
     document.body.appendChild(probe);
   }
