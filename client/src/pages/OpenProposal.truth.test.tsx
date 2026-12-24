@@ -10,6 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { ONBOARDING_WORDS, trackOf, type TrackFacts } from "@shared/applicantOnboarding";
 import { PANEL_WORDS } from "@shared/applicationReview";
 import { DECIDE_WORDS, DOOR } from "@shared/openProposalDecide";
+import { renewalQuestion, type RenewalRisk } from "@shared/renewalPay";
 import { consentOf } from "@/test/roleProposalFixture";
 
 const ID = "op-0123456789abcdef0123";
@@ -275,6 +276,32 @@ describe("what to settle before accepting (23 Dec 2026)", () => {
     expect([accept.disabled, why()]).toEqual([false, null]);
     fireEvent.click(accept);
     await waitFor(() => expect(sent).toEqual([{ act: "adopt", body: { confirmOpenTalks: true, confirmOverLimit: true } }]));
+  });
+});
+
+describe("somebody who holds the role now (23 Dec 2026; shared/renewalPay.ts)", () => {
+  const renewal: RenewalRisk = {
+    name: "Rowan", roles: ["Chef"], only: true, endsOn: "2037-03-23", today: true, vote: false,
+    moon: { firstDay: "2037-03-08", lastDay: "2037-04-06", running: true }, days: 15, dueOn: "2037-04-04", acceptBy: "2037-04-07",
+  };
+
+  it("is asked about on the press, before the ten seconds of Undo; Wait sends nothing, Accept anyway says so to the server", async () => {
+    stands = "invited";
+    before = { conversations: [], seatsFull: [], seatsWords: null, renewal };
+    setUndoWaitMs(10_000);
+    render(<OpenProposal />);
+    const accept = await screen.findByRole("button", { name: DECIDE_WORDS.adopt });
+    fireEvent.click(accept);
+    expect(await screen.findByText(renewalQuestion(renewal))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Undo/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Wait" }));
+    await waitFor(() => expect(document.querySelector("[data-renewal-ask]")).toBeNull());
+    expect([sent, screen.queryByRole("button", { name: /^Undo/ })]).toEqual([[], null]);
+
+    setUndoWaitMs(0);
+    fireEvent.click(accept);
+    fireEvent.click(await screen.findByRole("button", { name: "Accept anyway" }));
+    await waitFor(() => expect(sent).toEqual([{ act: "adopt", body: { confirmRenewal: true } }]));
   });
 });
 

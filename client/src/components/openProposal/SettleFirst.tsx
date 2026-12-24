@@ -9,6 +9,7 @@
  * A GREY BUTTON SAYS WHY IT IS GREY. `WhatWaits` is the line above Accept that names what is left, in that same order, and a
  * press on it goes there. Nothing is ticked for anybody: each stays a person's own act, and the server asks for each too.
  */
+import type { RenewalRisk } from "@shared/renewalPay";
 import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import { displayLocale } from "@/lib/displayLocale";
@@ -25,6 +26,8 @@ export interface ServedBeforeAdopt {
   seatsWords: string | null;
   /** Above the role's commitment limit (the lead, 20 Nov 2026): a confirm step before Adopt. */
   overLimit?: ServedOverLimit | null;
+  /** They hold one of the roles now: what accepting today would leave off their invoice (shared/renewalPay.ts). Asked on the press. */
+  renewal?: RenewalRisk | null;
 }
 
 /** The decider's own ticks, one for each thing that can hold Accept back. */

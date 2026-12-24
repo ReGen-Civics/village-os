@@ -1,0 +1,64 @@
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgid "{name} holds this role now."
+msgstr "{name} ocupa este rol ahora."
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgctxt "renewal: before accepting"
+msgid "{name} holds {roles} now."
+msgstr "{name} ocupa {roles} ahora."
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgid "Accepting ends the present agreement today, and {name}'s invoice for this moon has not been sent, so {days, plural, one {the day} other {the # days}} before today would not be on it."
+msgstr "Al aceptar, el acuerdo actual termina hoy, y la factura de {name} por esta luna todavía no se ha enviado, así que le {days, plural, one {faltaría el día anterior} other {faltarían los # días anteriores}} a hoy."
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgid "Accepting ends the present agreement today, and {name}'s invoice for the moon from {from} to {to} has not been sent, so none of those days would be on it."
+msgstr "Al aceptar, el acuerdo actual termina hoy, y la factura de {name} por la luna del {from} al {to} todavía no se ha enviado, así que no incluiría ninguno de esos días."
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgid "Accepting ends the present agreement on {on}, and {name}'s invoice for the moon from {from} to {to} has not been sent. If it is not in before then, {days, plural, one {the day} other {the # days}} before {on} would not be on it."
+msgstr "Al aceptar, el acuerdo actual termina el {on}, y la factura de {name} por la luna del {from} al {to} todavía no se ha enviado. Si no llega antes, le {days, plural, one {faltaría el día anterior} other {faltarían los # días anteriores}} al {on}."
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgid "If the village says yes, the present agreement ends on {on} at the earliest, and {name}'s invoice for the moon from {from} to {to} has not been sent. If it is not in before then, {days, plural, one {the day} other {the # days}} before {on} would not be on it."
+msgstr "Si la aldea dice que sí, el acuerdo actual terminaría el {on} como pronto, y la factura de {name} por la luna del {from} al {to} todavía no se ha enviado. Si no llega antes, le {days, plural, one {faltaría el día anterior} other {faltarían los # días anteriores}} al {on}."
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgid "Wait until that invoice is in (due by {due}), then accept by {by}, when the next moon begins, and no day is lost."
+msgstr "Espere a que llegue esa factura (vence el {due}), y después acepte a más tardar el {by}, cuando empieza la próxima luna, y así no se pierde ningún día."
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgid "Wait until that invoice is in (due by {due})."
+msgstr "Espere a que llegue esa factura (vence el {due})."
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgid "Wait until {name}'s invoice is in (due by {due}), then accept by {by}."
+msgstr "Espere a que llegue la factura de {name} (vence el {due}), y después acepte a más tardar el {by}."
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgid "Wait until {name}'s invoice is in (due by {due})."
+msgstr "Espere a que llegue la factura de {name} (vence el {due})."
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgctxt "renewal: the button that changes nothing"
+msgid "Wait"
+msgstr "Esperar"
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgctxt "renewal: the button that goes on"
+msgid "Accept anyway"
+msgstr "Aceptar de todos modos"
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgid "Put it to the village anyway"
+msgstr "Llevarla a la aldea de todos modos"
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgctxt "notice waiting, title"
+msgid "Wait for the invoice from {name} before you accept"
+msgstr "Espere la factura de {name} antes de aceptar"
+
+# needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
+msgctxt "notice waiting, body"
+msgid "They hold the role now, and that invoice, due by {dueOn}, is not in yet. Accepting sooner would leave days of pay off it. Tasks on your profile says when to accept."
+msgstr "Ocupa el rol ahora, y esa factura (vence el {dueOn}) todavía no ha llegado. Si acepta antes, le faltarían días de pago. En Tareas, en su perfil, se indica cuándo aceptar."
