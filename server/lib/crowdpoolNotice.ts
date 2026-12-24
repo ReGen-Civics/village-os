@@ -199,9 +199,9 @@ export async function openOfferNotice(
   const stored = await setNoticeBallot(pool, made.notice.id, vote.ballot.id, vote.closesAt);
   if (!stored) await adoptNoticeBallot(pool, made.notice.id, vote.ballot.id);
   const after = (await noticeById(pool, made.notice.id))!;
-  await d.notifyRoll(vote.ballot, vote.bell);
+  await tellVoteOpened(d, vote.ballot, vote.bell);
   if (after.state === "open" && after.ballotId === vote.ballot.id) return { ok: true, notice: after, opened: true };
-  if (after.state === "ended") await d.notifyRoll(vote.ballot, NOTICE_ENDED_BELL);
+  if (after.state === "ended") await tellNoticeEnded(d, vote.ballot);
   return { ok: false, code: "NOTICE_ENDED", notice: after };
 }
 
@@ -293,7 +293,7 @@ async function openStopVote(
   n: NoticeRow,
   rec: OfferRecord,
   w: NoticeWordsInput,
-): Promise<{ ok: true; ballot: { id: string }; closesAt: Date; bell: RollNotice } | { ok: false; why: string; ended?: NoticeRow }> {
+): Promise<{ ok: true; ballot: { id: string }; closesAt: Date; bell: OpenBell } | { ok: false; why: string; ended?: NoticeRow }> {
   const { roll: rollIds, countedSize, turnoutPct, problem } = await noticeRoll(pool, d, rec);
   if (problem) return { ok: false, why: problem };
   const roll = rollIds.map((userId) => ({ userId }));
@@ -321,17 +321,7 @@ async function openStopVote(
     timing: "at_acceptance",
     quorumFallback: false,
   });
-  const stewardFirst = w.stewardFirst ?? "a steward";
-  const campaignTitle = oneLineTitle(w.campaignTitle);
-  const voteDays = NOTICE_RULES.voteDays;
-  const bell: RollNotice = {
-    type: "ballot_opened",
-    title: `Stop ${stewardFirst} from answering their own offer?`,
-    body: `"${campaignTitle}": the vote runs ${voteDays} days, and more yes than no stops it.`,
-    keySuffix: "open",
-    words: { key: "roll.crowdpoolNotice", params: { stewardFirst, campaignTitle, voteDays } },
-    roll: roll.map((e) => e.userId),
-  };
+  const bell: OpenBell = { stewardFirst: w.stewardFirst ?? "a steward", campaignTitle: oneLineTitle(w.campaignTitle), voteDays: NOTICE_RULES.voteDays, roll: roll.map((e) => e.userId) };
   if (!opened.ok) {
     if (opened.alreadyOpen) return { ok: true, ballot: { id: opened.alreadyOpen.id }, closesAt: new Date(opened.alreadyOpen.closesAt), bell };
     return { ok: false, why: opened.error };
@@ -395,22 +385,37 @@ export async function endNoticeAndTell(pool: Pool, d: StopVoteDeps | undefined, 
   if (!(await endNotice(pool, n.id, reason, now))) return false;
   if (voteRuns && d) {
     const ballotId = n.ballotId ?? (await openBallotFor(pool, CROWDPOOL_NOTICE, noticeBallotRef(n)))?.id ?? null;
-    if (ballotId) {
-      const vote = { id: ballotId };
-      await d.notifyRoll(vote, NOTICE_ENDED_BELL);
-    }
+    if (ballotId) await tellNoticeEnded(d, { id: ballotId });
   }
   return true;
 }
 
+/** What the roll's bell says when a stop vote opens (K49 point 13), handed back so it rings after the vote's id is stored. */
+type OpenBell = { stewardFirst: string; campaignTitle: string; voteDays: number; roll: string[] };
+
+/** The roll's one bell when a stop vote opens, rung once the vote's id is on the notice (K52 point 5). */
+async function tellVoteOpened(d: StopVoteDeps, vote: { id: string }, bell: OpenBell): Promise<void> {
+  const { stewardFirst, campaignTitle, voteDays } = bell;
+  await d.notifyRoll(vote, {
+    type: "ballot_opened",
+    title: `Stop ${stewardFirst} from answering their own offer?`,
+    body: `"${campaignTitle}": the vote runs ${voteDays} days, and more yes than no stops it.`,
+    keySuffix: "open",
+    words: { key: "roll.crowdpoolNotice", params: { stewardFirst, campaignTitle, voteDays } },
+    roll: bell.roll,
+  });
+}
+
 /** The roll's one bell when a notice ends while its vote runs; keyed by the vote, so whoever rings it first rings it. */
-const NOTICE_ENDED_BELL: RollNotice = {
-  type: "governance",
-  title: "A crowdpool notice ended before its vote closed",
-  body: "Nothing goes ahead on it now, and the vote still counts.",
-  keySuffix: "ended",
-  words: { key: "roll.crowdpoolNoticeEnded", params: {} },
-};
+async function tellNoticeEnded(d: StopVoteDeps, vote: { id: string }): Promise<void> {
+  await d.notifyRoll(vote, {
+    type: "governance",
+    title: "A crowdpool notice ended before its vote closed",
+    body: "Nothing goes ahead on it now, and the vote still counts.",
+    keySuffix: "ended",
+    words: { key: "roll.crowdpoolNoticeEnded", params: {} },
+  });
+}
 
 /** K49 point 8, on the switch itself: governance closed to members ends every notice whose vote still runs. */
 export async function endNoticesIfVotingClosed(pool: Pool, d: StopVoteDeps, now: Date = new Date()): Promise<number> {
