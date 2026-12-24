@@ -35,7 +35,7 @@ import { useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
 import { useVillageName } from "@/hooks/useVillageName";
 import { useVillageLinks } from "@/lib/gameApi";
-import EntranceBackdrop, { GLASS, GLASS_PANEL, HERO, ON_VIDEO, VIDEO_WORLD, useReducedMotion } from "@/components/EntranceBackdrop";
+import EntranceBackdrop, { GLASS, GLASS_PANEL, HERO, ON_VIDEO, PHONE_DOOR, VIDEO_WORLD, useReducedMotion } from "@/components/EntranceBackdrop";
 import type { EntranceBackdrop as EntranceBackdropValue } from "@shared/entrance";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, STATEMENT, WORLD } from "@/components/journey/look";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
@@ -69,18 +69,6 @@ export function openedRole(doc: Document = document, at: string = window.locatio
   const tag = doc.querySelector<HTMLMetaElement>(`meta[name="${OPENED_ROLE_META}"]`);
   return tag?.dataset.at === at ? tag.content.trim() : "";
 }
-
-/**
- * "COME IN" IS ALWAYS ON A PHONE'S FIRST SCREEN (23 Dec 2026). Over the village's film the welcome can be taller than a
- * phone's screen between its bars: Spanish, a long village name, the line about the public site, the role whose link was
- * opened. So on a short phone the door keeps the foot of the screen, just above the tab bar, on a band of the shade's
- * own colour, and the words pass under it; the ring, which is only a drawing, makes room. A taller screen is as it was.
- *
- * Here and not in index.css: that sheet is every page's first download, and only the entrance needs this.
- */
-// theme-ok: the shade over the village's own film, as HERO's
-const BAND = "#0a1614";
-const SHORT_PHONE = `@media (max-width:767px) and (max-height:740px){.entrance-hero{padding-bottom:var(--tabbar-h)}.entrance-ring{display:none}.entrance-come-in{position:sticky;bottom:var(--tabbar-h);margin:0 -1rem;padding:1.5rem 1rem 1rem;background:linear-gradient(to top,${BAND} 70%,transparent)}}`;
 
 type MicField = typeof import("@/components/form/MicInput").default;
 
@@ -365,7 +353,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   return (
     <Layout headerScrollsOnPhone atTheDoor>
       <div className={backdrop ? `${WORLD} ${VIDEO_WORLD}` : WORLD}>
-        {backdrop && <style>{SHORT_PHONE}</style>}
+        {backdrop && <style>{PHONE_DOOR}</style>}
         {backdrop && <EntranceBackdrop backdrop={backdrop} />}
         {backdrop && (
           <div className={HERO} data-entrance-hero="">
