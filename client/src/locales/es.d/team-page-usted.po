@@ -261,3 +261,8 @@ msgstr "Se invitó a la persona a conversar."
 msgctxt "open proposal decide: talkFirst.notEmailed"
 msgid "Write to them yourself with times."
 msgstr "Escríbale usted con horarios."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "mic button"
+msgid "Speak instead of typing"
+msgstr "Hable en lugar de escribir"
