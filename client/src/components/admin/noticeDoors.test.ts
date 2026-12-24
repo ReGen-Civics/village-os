@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { ADMIN_TABS, type AdminPlace } from "@shared/adminTabs";
+import { ADMIN_TABS } from "@shared/adminTabs";
 import { LEFT_ADMIN, MOVED_TABS } from "./adminTabAliases";
 import { OUTSIDE_TAB } from "./gardenOutside/outsideAddress";
 import { hasView } from "./gardenMount/placeKit";
@@ -40,7 +40,7 @@ function dead(address: string): string | null {
   const tab = q.get("tab") ?? "";
   if (tab && !tab.includes("…") && tab !== OUTSIDE_TAB && !(tab in MOVED_TABS) && !(tab in LEFT_ADMIN) && !ADMIN_TABS.some((t) => t.key === tab)) return "Admin has no such room";
   const place = q.get("place") ?? "";
-  if (place && !place.includes("…") && !hasView(place as AdminPlace, q.get("view") ?? "")) return "that building has no such view";
+  if (place && !place.includes("…") && !hasView(place as Parameters<typeof hasView>[0], q.get("view") ?? "")) return "that building has no such view";
   return null;
 }
 
