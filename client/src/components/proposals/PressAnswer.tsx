@@ -8,7 +8,8 @@
  */
 import { useId, type Ref } from "react";
 import { Plural, Trans } from "@lingui/react/macro";
-import { HINT, LINK } from "@/components/journey/look";
+import { HINT } from "@/components/journey/look";
+import { CLEAR } from "./ChangeCard";
 
 export interface Answer {
   batchId: string;
@@ -17,6 +18,7 @@ export interface Answer {
   /** Where the batch stood in the list, and the change in its batch: this one's place once they have gone. */
   batchAt: number;
   changeAt: number;
+  /** `trouble`: the press did not go through, so nothing is known of any change. */
   kind: "accepted" | "discarded" | "trouble";
   /** The first line: how many were accepted, or put aside, and how many were not. */
   said: string;
@@ -28,26 +30,43 @@ export interface Answer {
   left: number;
 }
 
-export default function PressAnswer({ answer: a, drawn, ref }: { answer: Answer; /** Whether a change still has its card on the page. */ drawn: (id: string) => boolean; ref: Ref<HTMLDivElement> }) {
+interface Props {
+  answer: Answer;
+  /** Whether a change has its card on the page. */
+  drawn: (id: string) => boolean;
+  ref: Ref<HTMLDivElement>;
+}
+
+export default function PressAnswer({ answer: a, drawn, ref }: Props) {
   const why = useId();
   return (
-    <div ref={ref} tabIndex={-1} role="group" aria-label={a.said} aria-describedby={a.failed.length ? why : undefined} style={{ scrollMarginBlock: "7rem" }} className="space-y-3 rounded-xl border border-notice/60 bg-card p-4" data-answer={a.kind} data-testid={a.kind === "accepted" ? "accept-outcome" : "press-answer"}>
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="group"
+      aria-label={a.said}
+      aria-describedby={a.failed.length ? why : undefined}
+      style={CLEAR}
+      className={`space-y-3 rounded-xl border bg-card p-4 ${a.kind === "trouble" ? "border-destructive" : "border-notice/60"}`}
+      data-testid={a.kind === "accepted" ? "accept-outcome" : "press-answer"}
+    >
       <p className="font-display text-xl font-bold text-card-foreground">{a.said}</p>
       {a.failed.length > 0 && (
-        <ul id={why} className="space-y-1 text-sm text-foreground" data-testid="press-failed">
+        <ul id={why} className="space-y-2 text-sm" data-testid="press-failed">
           {a.failed.map((f) => (
-            <li key={f.id}>
+            <li key={f.id} className="rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-destructive">
               {/* On its own card the name is already above. Elsewhere it is the way there, unless that card has gone: somebody else decided it. */}
-              {!drawn(f.id) ? <p className="font-semibold">{f.summary}</p> : f.id === a.changeId ? null : <a className={`${LINK} inline-flex min-h-11 items-center`} href={`#proposal-${f.id}`}>{f.summary}</a>}
+              {!drawn(f.id) ? (
+                <p className="font-semibold">{f.summary}</p>
+              ) : f.id === a.changeId ? null : (
+                <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2" href={`#proposal-${f.id}`}>
+                  {f.summary}
+                </a>
+              )}
               {f.why ? <p>{f.why}</p> : null}
             </li>
           ))}
         </ul>
-      )}
-      {a.kind === "accepted" && !a.changeId && a.failed.some((f) => drawn(f.id)) && (
-        <p className={HINT}>
-          <Trans context="proposed changes">The ones that did not land are still below, each with its reason. Fix them and accept again.</Trans>
-        </p>
       )}
       {a.landed.length > 0 && (
         <ul className="list-disc space-y-1 pl-5 text-sm text-foreground marker:text-notice">

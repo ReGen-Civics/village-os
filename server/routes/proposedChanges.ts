@@ -696,7 +696,7 @@ export function register(app: Express, deps: Deps): void {
       const error = `${REVIEW_WORDS.unknown} (${String((e as Error)?.message ?? e).slice(0, 200)})`;
       await store.markUnknown(pool, id, uid, error);
       await recordEvent(pool, { kind: "proposed_change", text: `A proposed change may or may not have landed, so it waits on a check: ${c.summary.slice(0, 140)}`, actorUserId: uid, actorKind: as.actorKind, entityType: "proposed_change", entityRef: id, audience: "admin" });
-      return { id, ok: false, error, field: null, ...staleOut };
+      return { id, ok: false, error, field: null, code: "check_target", ...staleOut };
     }
     if (!out.ok) {
       await store.markFailed(pool, id, uid, out.error);

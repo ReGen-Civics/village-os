@@ -273,11 +273,17 @@ export interface ChangeCardProps {
   seenLive?: boolean;
   /** Redraw the change against what is live now. Until it has run, a stale change offers this in place of Accept. */
   onSeeLive?: () => void;
-  /** What became of the last press on this change, its reason with it, said beside its acts (PressAnswer.tsx). */
+  /**
+   * What became of the last press on this change, its reason with it, said beside its acts (PressAnswer.tsx); null when the
+   * press was elsewhere. A page that leaves this out says nothing itself, so the card's own reasons are read out.
+   */
   answer?: ReactNode;
 }
 
-export default function ChangeCard({ change: c, found = false, conflicts = [], body, zone, problems, saved, busy, checkedPage, onCheckedPage, onEdit, onAccept, onDiscard, seenLive = false, onSeeLive, answer = null }: ChangeCardProps) {
+/** Clear of what stays at the head and the foot of the page: the garden says how tall its head is, the members' is under 6rem. */
+export const CLEAR = { scrollMarginTop: "calc(var(--kit-sticky-top, 6rem) + 1rem)", scrollMarginBottom: "7rem" };
+
+export default function ChangeCard({ change: c, found = false, conflicts = [], body, zone, problems, saved, busy, checkedPage, onCheckedPage, onEdit, onAccept, onDiscard, seenLive = false, onSeeLive, answer }: ChangeCardProps) {
   const { t } = useLingui();
   const [editing, setEditing] = useState(false);
   // Accepting one of several waiting changes for the same thing is a choice, asked once on the card: the others are
@@ -290,6 +296,7 @@ export default function ChangeCard({ change: c, found = false, conflicts = [], b
   const others = conflicts.length;
   // Drafted before a later accept: Accept waits until the person has seen what is live now.
   const mustLook = (c.stale ?? []).length > 0 && !seenLive;
+  const aloud = answer === undefined ? "alert" : undefined;
   const [json, setJson] = useState(false);
   const face = faceOf(c.kind, c.route);
   const flags = flagsOf(c.kind, c.route, c.target, body);
@@ -301,7 +308,7 @@ export default function ChangeCard({ change: c, found = false, conflicts = [], b
   const editorId = `edit-${c.id}`;
 
   return (
-    <article className={`min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5 ${found ? "border-notice ring-2 ring-notice" : "border-border"}`} data-proposal={c.id} data-code={c.code ?? undefined} data-found={found ? "true" : undefined} id={`proposal-${c.id}`} style={{ scrollMarginTop: "7rem" }} data-testid={`proposal-${c.id}`} aria-label={c.summary}>
+    <article className={`min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5 ${found ? "border-notice ring-2 ring-notice" : "border-border"}`} data-proposal={c.id} data-code={c.code ?? undefined} data-found={found ? "true" : undefined} id={`proposal-${c.id}`} style={CLEAR} data-testid={`proposal-${c.id}`} aria-label={c.summary}>
       <Head
         code={c.code}
         face={face}
@@ -341,22 +348,13 @@ export default function ChangeCard({ change: c, found = false, conflicts = [], b
       )}
 
       {c.status === "failed" && c.error && !problems.length && (
-        <p role="alert" className="rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive" data-testid="last-try">
+        <p role={aloud} className="rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive" data-testid="last-try">
           <Trans context="proposed changes">Last try did not land: {c.error}</Trans>
         </p>
       )}
-      {c.status === "unknown" && (
-        <div role="alert" className="space-y-2 rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {c.error && <p>{c.error}</p>}
-          <label className="flex min-h-11 items-center gap-2 text-foreground">
-            <input type="checkbox" className="size-5 accent-notice" checked={checkedPage} onChange={(e) => onCheckedPage(e.target.checked)} />
-            <Trans context="proposed changes">I checked its page, and this change is not there yet</Trans>
-          </label>
-        </div>
-      )}
-      {/* Said aloud by the answer to the press, which names it too; drawn here for whoever comes to fix it. */}
+      {/* The answer to a press on this card says the reason itself. */}
       {(answer ? [] : loose).map((p, i) => (
-        <p key={i} className="rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p key={i} role={aloud} className="rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {p.error}
         </p>
       ))}
@@ -407,6 +405,16 @@ export default function ChangeCard({ change: c, found = false, conflicts = [], b
       )}
 
       {answer}
+      {/* Beside the Accept it holds back. */}
+      {c.status === "unknown" && (
+        <div role={aloud} className="space-y-2 rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {c.error && !answer && <p>{c.error}</p>}
+          <label className="flex min-h-11 items-center gap-2 text-foreground">
+            <input type="checkbox" className="size-5 shrink-0 accent-notice" checked={checkedPage} onChange={(e) => onCheckedPage(e.target.checked)} />
+            <Trans context="proposed changes">I checked its page, and this change is not there yet</Trans>
+          </label>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         {mustLook && onSeeLive ? (
           <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={onSeeLive} data-testid={`see-live-${c.id}`}>

@@ -504,6 +504,8 @@ describe.skipIf(!configured)("proposed changes, on a real schema", () => {
     expect(acc.status).toBe(200);
     expect(acc.body.results.map((x: any) => [x.id, x.ok])).toEqual([[pageId, false], [faqId, true]]);
     expect(acc.body.results[0].error).toContain("could not tell whether this change reached its page");
+    // Told apart from one that did not land, so the page never counts it as failed.
+    expect(acc.body.results[0].code).toBe("check_target");
     const rows = await q("SELECT id, status, error_text FROM proposed_changes ORDER BY position");
     expect(rows.map((r) => r.status)).toEqual(["unknown", "accepted"]);
     expect(rows[0].error_text).toContain("could not tell whether this change reached its page");

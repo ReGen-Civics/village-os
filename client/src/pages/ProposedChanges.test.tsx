@@ -140,7 +140,7 @@ const DECIDED = [
 ];
 
 /** `after`: what waits once a press went through (left out: the same as before). `down`: a route that never answers. */
-function stub(opts: { changes?: unknown[]; after?: unknown[] | "unreadable"; check?: unknown[]; accept?: unknown[]; acceptBroken?: boolean; discard?: unknown[]; down?: string; decided?: unknown[] } = {}) {
+function stub(opts: { changes?: unknown[]; after?: unknown[] | "unreadable"; check?: unknown[]; accept?: unknown[]; acceptBroken?: boolean; discard?: unknown[]; down?: string; decided?: unknown[]; decidedAfter?: unknown[] } = {}) {
   const calls: Array<{ url: string; method: string; body: any }> = [];
   let pressed = false;
   vi.stubGlobal(
@@ -154,7 +154,7 @@ function stub(opts: { changes?: unknown[]; after?: unknown[] | "unreadable"; che
       if (url === "/api/admin/proposals" && method === "GET") {
         if (pressed && opts.after === "unreadable") return { ok: false, status: 500, json: async () => ({}) };
         const changes = (pressed ? (opts.after as unknown[] | undefined) : undefined) ?? opts.changes ?? [ROLE, PAGE];
-        return json({ timezone: "America/Costa_Rica", batches: BATCHES_SERVED ?? BATCHES, changes, decided: opts.decided ?? [] });
+        return json({ timezone: "America/Costa_Rica", batches: BATCHES_SERVED ?? BATCHES, changes, decided: (pressed ? opts.decidedAfter : undefined) ?? opts.decided ?? [] });
       }
       if (String(url).endsWith("/check")) return json({ results: opts.check ?? [] });
       if (String(url).endsWith("/accept")) return opts.acceptBroken ? { ok: false, status: 500, json: async () => ({ error: "Internal error" }) } : json({ results: opts.accept ?? [] });
@@ -337,7 +337,7 @@ describe("acting on a batch", () => {
     fireEvent.click(within(batch).getByTestId("batch-confirm-yes"));
     await screen.findByTestId("accept-outcome");
     expect(calls.find((c) => c.url.endsWith("/accept"))!.body.items.map((i: any) => i.id)).toEqual(["pc_role", "pc_page"]);
-    expect(screen.getByTestId("accept-outcome").textContent).toMatch(/1 accepted, 1 did not land/);
+    expect(screen.getByTestId("accept-outcome").textContent).toMatch(/^1 accepted\. 1 did not land\./);
     const card = await screen.findByTestId("proposal-pc_page");
     expect(within(card).getByText("This needs a power you do not hold.")).toBeTruthy();
   });
@@ -387,7 +387,7 @@ describe("what became of a press, said where it was pressed", () => {
     expect(follows(answer, within(batch).getByTestId("batch-accept-all")), "right above the acts, where the thumb is").toBe(true);
     // The focus is on it, and what it is called and described by is how many and why: read out once, by nothing else.
     expect(document.activeElement).toBe(answer);
-    expect(answer.getAttribute("aria-label")).toBe("2 accepted, 1 did not land");
+    expect(answer.getAttribute("aria-label")).toBe("2 accepted. 1 did not land.");
     const why = document.getElementById(answer.getAttribute("aria-describedby")!)!;
     expect(why.textContent).toBe("Reword the headline.This needs a power you do not hold.");
     expect(answer.closest("[role=status], [role=alert], [aria-live]")).toBeNull();
@@ -406,7 +406,7 @@ describe("what became of a press, said where it was pressed", () => {
     render(<ProposedChanges />);
     yesTo(await screen.findByTestId("batch-pcb_2"), "accept");
     const answer = await screen.findByTestId("accept-outcome");
-    expect(answer.getAttribute("aria-label")).toBe("1 accepted");
+    expect(answer.getAttribute("aria-label")).toBe("1 accepted.");
     expect(screen.queryByTestId("batch-pcb_2")).toBeNull();
     expect(follows(screen.getByTestId("batch-pcb_1"), answer)).toBe(true);
     expect(follows(answer, screen.getByTestId("batch-pcb_3"))).toBe(true);
@@ -418,7 +418,7 @@ describe("what became of a press, said where it was pressed", () => {
     render(<ProposedChanges />);
     yesTo(await screen.findByTestId("batch-pcb_1"), "accept");
     const answer = await screen.findByTestId("accept-outcome");
-    expect(answer.getAttribute("aria-label")).toBe("2 accepted");
+    expect(answer.getAttribute("aria-label")).toBe("2 accepted.");
     expect(follows(answer, screen.getByText(/^Nothing is waiting\./))).toBe(true);
   });
 
@@ -437,7 +437,7 @@ describe("what became of a press, said where it was pressed", () => {
     const card = await screen.findByTestId("proposal-pc_page");
     fireEvent.click(within(card).getByTestId("accept-pc_page"));
     const stopped = await within(card).findByTestId("accept-outcome");
-    expect(stopped.getAttribute("aria-label")).toBe("Nothing was accepted");
+    expect(stopped.getAttribute("aria-label")).toBe("Nothing was accepted.");
     expect(within(card).getAllByText("A headline is needed.")).toHaveLength(1);
     expect(stopped.contains(within(card).getByText("A headline is needed."))).toBe(true);
     expect(follows(stopped, within(card).getByTestId("accept-pc_page"))).toBe(true);
@@ -458,7 +458,7 @@ describe("what became of a press, said where it was pressed", () => {
     render(<ProposedChanges />);
     yesTo(await screen.findByTestId("batch-pcb_1"), "discard");
     const part = await screen.findByTestId("press-answer");
-    expect(part.getAttribute("aria-label")).toBe("1 discarded, 1 not");
+    expect(part.getAttribute("aria-label")).toBe("1 discarded. 1 not discarded.");
     expect(within(part).getByTestId("press-failed").textContent).toBe("Reword the headline.That one is not waiting any more.");
     expect(within(part).queryByRole("link")).toBeNull();
   });
@@ -482,8 +482,76 @@ describe("what became of a press, said where it was pressed", () => {
     stub({ after: "unreadable", check: ok("pc_role", "pc_page"), accept: ok("pc_role", "pc_page") });
     render(<ProposedChanges />);
     yesTo(await screen.findByTestId("batch-pcb_1"), "accept");
-    expect((await screen.findByTestId("accept-outcome")).getAttribute("aria-label")).toBe("2 accepted");
+    expect((await screen.findByTestId("accept-outcome")).getAttribute("aria-label")).toBe("2 accepted.");
     expect(screen.getByText("The proposed changes could not be read. Reload to try again.")).toBeTruthy();
+  });
+
+  it("one the server could not tell about is never counted as failed, and what to do next stands beside it", async () => {
+    const UNSURE = "We could not tell whether this change reached its page.";
+    const lost = { id: "pc_page", ok: false, error: UNSURE, field: null, code: "check_target" };
+    const waits = { ...PAGE, status: "unknown", error: UNSURE };
+    stub({ after: [waits], check: ok("pc_role", "pc_page"), accept: [...ok("pc_role"), lost] });
+    const { unmount } = render(<ProposedChanges />);
+    yesTo(await screen.findByTestId("batch-pcb_1"), "accept");
+    expect((await screen.findByTestId("accept-outcome")).getAttribute("aria-label")).toBe("1 accepted. 1 may have landed.");
+    unmount();
+
+    stub({ changes: [PAGE], after: [waits], check: ok("pc_page"), accept: [lost] });
+    render(<ProposedChanges />);
+    fireEvent.click(await screen.findByTestId("accept-pc_page"));
+    const answer = await screen.findByTestId("accept-outcome");
+    expect(answer.getAttribute("aria-label")).toBe("1 may have landed.");
+    const card = screen.getByTestId("proposal-pc_page");
+    expect(within(card).getAllByText(UNSURE)).toHaveLength(1);
+    const tick = within(card).getByRole("checkbox");
+    const accept = within(card).getByTestId("accept-pc_page") as HTMLButtonElement;
+    expect(follows(answer, tick) && follows(tick, accept), "the answer, the tick it asks for, the button the tick frees").toBe(true);
+    expect(accept.disabled).toBe(true);
+    fireEvent.click(tick);
+    expect(accept.disabled).toBe(false);
+  });
+
+  /** What the page was scrolled to, in order, and how. */
+  const watchScrolls = () => {
+    const to: Array<{ el: Element; block: unknown }> = [];
+    Element.prototype.scrollIntoView = function (this: Element, o?: boolean | ScrollIntoViewOptions) {
+      to.push({ el: this, block: typeof o === "object" ? o.block : o });
+    };
+    return to;
+  };
+  afterEach(() => {
+    delete (Element.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView;
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("is brought onto the screen: a short one whole, a long one from its first line", async () => {
+    const to = watchScrolls();
+    for (const [tall, block] of [[120, "nearest"], [900, "start"]] as const) {
+      const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(tall);
+      stub({ after: [], check: ok("pc_role", "pc_page"), accept: ok("pc_role", "pc_page") });
+      const { unmount } = render(<ProposedChanges />);
+      yesTo(await screen.findByTestId("batch-pcb_1"), "accept");
+      const answer = await screen.findByTestId("accept-outcome");
+      expect(to[to.length - 1]!.el).toBe(answer);
+      expect(to[to.length - 1]!.block).toBe(block);
+      unmount();
+      height.mockRestore();
+    }
+  });
+
+  it("stays on the screen for somebody who came by a code: the page does not go off to the card the code names", async () => {
+    window.history.replaceState(null, "", "/?find=B-1.2");
+    const to = watchScrolls();
+    const role = { ...ROLE, code: "B-1.1", batchCode: "B-1" };
+    stub({
+      changes: [role, { ...PAGE, code: "B-1.2", batchCode: "B-1" }], after: [role], check: ok("pc_page"), accept: ok("pc_page"),
+      decidedAfter: [{ ...DECIDED[0], id: "pc_page", code: "B-1.2", batchId: "pcb_1", batchCode: "B-1" }],
+    });
+    render(<ProposedChanges />);
+    fireEvent.click(await screen.findByTestId("accept-pc_page"));
+    const answer = await screen.findByTestId("accept-outcome");
+    expect(document.getElementById("decided-pc_page"), "the card it names is in the history now").toBeTruthy();
+    expect(to[to.length - 1]!.el).toBe(answer);
   });
 
   it("takes the focus once: a search typed afterwards keeps it, wherever the answer moves", async () => {
@@ -662,6 +730,18 @@ describe("conflicts", () => {
     expect(calls.find((c) => c.url.endsWith("/accept"))!.body.items.map((i: any) => i.id)).toEqual(["pc_page"]);
     // The answer says why the other is still there.
     expect(within(answer).getByTestId("accept-left").textContent).toBe("One of these waits on your choice on its own card, so it stays out of Accept all.");
+  });
+
+  it("a batch where every change waits on a choice says that nothing was accepted, and why, and sends nothing", async () => {
+    const calls = stub({ changes: [OLD_AIM, NEW_AIM] });
+    render(<ProposedChanges />);
+    const batch = await screen.findByTestId("batch-pcb_1");
+    fireEvent.click(within(batch).getByTestId("batch-accept-all"));
+    fireEvent.click(within(batch).getByTestId("batch-confirm-yes"));
+    const answer = await within(batch).findByTestId("accept-outcome");
+    expect(answer.getAttribute("aria-label")).toBe("Nothing was accepted.");
+    expect(within(answer).getByTestId("accept-left").textContent).toBe("One of these waits on your choice on its own card, so it stays out of Accept all.");
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 });
 

@@ -64,7 +64,7 @@ const putDraft = (id: string, body: Record<string, unknown>) =>
   fetch(`/api/admin/proposals/${encodeURIComponent(id)}/draft`, { method: "PUT", headers: headers(), body: JSON.stringify({ body }) });
 
 type StatusFilter = "all" | "waiting" | "decided";
-type Result = { id: string; ok: boolean; error?: string; field?: string | null; note?: string; stale?: Array<{ id: string; summary: string }> };
+type Result = { id: string; ok: boolean; error?: string; code?: string; field?: string | null; note?: string; stale?: Array<{ id: string; summary: string }> };
 /** Where a press was made, so what became of it is said there. */
 type From = Pick<Answer, "batchId" | "changeId" | "batchAt" | "changeAt" | "left">;
 
@@ -95,9 +95,12 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
   const answerBox = useRef<HTMLDivElement>(null);
   // Each answer takes the focus once, as it comes, so it is read out once; wherever a filter moves it later, it stays quiet.
   useEffect(() => {
-    if (!answer) return;
-    answerBox.current?.focus({ preventScroll: true });
-    answerBox.current?.scrollIntoView?.({ block: "nearest", behavior: scrollBehavior() });
+    const box = answerBox.current;
+    if (!answer || !box) return;
+    box.focus({ preventScroll: true });
+    // The page moves as little as it takes to show it whole. A long one is shown from its first line.
+    const long = box.offsetHeight > window.innerHeight * 0.6;
+    box.scrollIntoView?.({ block: long ? "start" : "nearest", behavior: scrollBehavior() });
   }, [answer]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -215,10 +218,11 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
    * person's choice of this one change over the others for the same thing, made on its own card.
    */
   const accept = async (list: Proposal[], from: From, choice?: { over?: string[] }) => {
-    if (!list.length) return;
+    const nothing = t({ message: "Nothing was accepted.", context: "proposed changes, after a press" });
+    // Every change of the batch waits on a choice of its own: nothing is sent, and that is said.
+    if (!list.length) return tell(from, { kind: "accepted", said: nothing });
     setBusy(true);
     setAnswer(null);
-    const nothing = t({ message: "Nothing was accepted", context: "proposed changes, after a press: not one of the changes was accepted" });
     let trouble = t({ message: "The check could not run. Reload and try again.", context: "proposed changes" });
     try {
       const items = list.map((c) => ({
@@ -261,12 +265,16 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
       if (failed.length) setOpen((o) => ({ ...o, ...Object.fromEntries(list.map((c) => [c.batchId, true])) }));
       // Read again first, so the answer comes once, in the place where it stays.
       await load();
-      const said = !landed.length
-        ? nothing
-        : failed.length
-          ? t({ message: `${landed.length} accepted, ${failed.length} did not land`, context: "proposed changes" })
-          : t({ message: `${landed.length} accepted`, context: "proposed changes" });
-      tell(from, { kind: "accepted", said, landed, failed: reasonsOf(failed), older });
+      // One the server could not tell about has not failed: it may be live already, and its reason says how to find out.
+      const unsure = failed.filter((x) => x.code === "check_target").length;
+      const down = failed.length - unsure;
+      const up = landed.length;
+      const says = [
+        up ? t({ message: `${up} accepted.`, context: "proposed changes, after a press" }) : "",
+        down ? t({ message: `${down} did not land.`, context: "proposed changes, after a press" }) : "",
+        unsure ? t({ message: `${unsure} may have landed.`, context: "proposed changes, after a press" }) : "",
+      ];
+      tell(from, { kind: "accepted", said: up || unsure ? says.filter(Boolean).join(" ") : nothing, landed, failed: reasonsOf(failed), older });
       onDecided?.();
     } catch {
       // No answer came at all: the same words as for one that says nothing.
@@ -291,12 +299,11 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
       const kept = d.results.filter((x) => !x.ok);
       const m = kept.length;
       const n = d.results.length - m;
-      const said = !n
-        ? trouble
-        : m
-          ? t({ message: `${n} discarded, ${m} not`, context: "proposed changes, after a press: how many were put aside, and how many were not" })
-          : t({ message: `${n} discarded. Nothing went live.`, context: "proposed changes, after a press: how many were put aside" });
-      tell(from, { kind: "discarded", said, failed: reasonsOf(kept) });
+      const says = [
+        n ? t({ message: `${n} discarded.`, context: "proposed changes, after a press" }) : "",
+        m ? t({ message: `${m} not discarded.`, context: "proposed changes, after a press" }) : t({ message: "Nothing went live.", context: "proposed changes, after a press" }),
+      ];
+      tell(from, { kind: "discarded", said: says.filter(Boolean).join(" "), failed: reasonsOf(kept) });
       onDecided?.();
     } catch {
       tell(from, { kind: "trouble", said: trouble });
@@ -369,20 +376,21 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
     const code = normalizeCode(q);
     return new Set([...batches.map((b) => ({ id: b.id, code: b.code })), ...decided.map((d) => ({ id: d.batchId ?? "", code: d.batchCode }))].filter((b) => b.id && (code ? b.code === code : b.id.toLowerCase() === q.toLowerCase())).map((b) => b.id));
   }, [find, batches, decided, foundChange]);
-  // Scroll to the first card the search names, once the cards have drawn.
+  // Scroll to the first card the search names, once the cards have drawn. Never for a batch opened later, which would take the
+  // page away from what a press was just answered.
   const firstFound = Array.from(foundChange)[0] ?? Array.from(foundBatch)[0] ?? "";
   useEffect(() => {
     if (!firstFound) return;
     const el = document.getElementById(`proposal-${firstFound}`) ?? document.getElementById(`decided-${firstFound}`) ?? document.getElementById(`batch-card-${firstFound}`);
     el?.scrollIntoView?.({ block: "center", behavior: scrollBehavior() });
-  }, [firstFound, state, open]);
+  }, [firstFound, state]);
 
   const showWaiting = status !== "decided";
   const showDecided = status !== "waiting";
   const filtered = !!(kind || page || who || searching);
 
   // THE ANSWER STANDS WHERE THE PRESS WAS: on the pressed card while it is drawn, else in that card's place.
-  const drawn = (id: string) => state === "ok" && waiting.some((g) => g.items.some((c) => c.id === id));
+  const drawn = (id: string) => state === "ok" && waiting.some((g) => isOpen(g.batch.id) && g.items.some((c) => c.id === id));
   const told = answer ? <PressAnswer ref={answerBox} answer={answer} drawn={drawn} /> : null;
   const batchStands = !!answer && waiting.some((g) => g.batch.id === answer.batchId);
   const changeStands = !!answer?.changeId && drawn(answer.changeId);
