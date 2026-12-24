@@ -278,8 +278,8 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
     const TWICE = "u-two-agreements";
     const PAID = { v: 1, clocks: { commitmentPct: 60 }, pay: { kind: "fixed", currency: "XTS", amountMinor: 80_000, per: "moon" } };
     const HALF = { v: 1, clocks: { commitmentPct: 50 }, pay: { kind: "honorary" } };
-    const holds = async (seatIds: string[], seatSettings: object, day: number) => {
-      h.as(TWICE);
+    const holds = async (seatIds: string[], seatSettings: object, day: number, who = TWICE) => {
+      h.as(who);
       const a = await h.call("POST", "/api/governance/role-applications", { seatIds, deliverables: "The work, done well.", seatSettings });
       expect(a.status, a.text).toBe(201);
       h.as(HOLDER);
@@ -344,19 +344,21 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
       await pool.query("DELETE FROM seat_applications WHERE candidate_user_id = ? AND status = 'awaiting-holder'", [TWICE]); // module-review-ok: clears this suite's own requests
     });
 
-    it("the card they download carries the terms of one agreement, and no pay that is not agreed for all its roles", async () => {
-      h.as(TWICE);
-      expect((await h.call("GET", `${P}/mine/text`)).text).not.toMatch(/800/);
-      // CONTROL: with one agreement its terms are on the card, whatever has been asked for since.
-      const one = "u-one-agreement";
-      PEOPLE[one] = { id: one, name: "Member Seven" };
-      const loom = await role("Loom of one");
-      h.as(one);
-      const a = await h.call("POST", "/api/governance/role-applications", { seatIds: [loom], deliverables: "Cloth for everybody.", seatSettings: PAID });
-      h.as(HOLDER);
-      expect((await h.call("POST", `/api/governance/role-applications/${a.body.id}/adopt`)).body.status).toBe("adopted");
-      h.as(one);
-      expect((await h.call("GET", `${P}/mine/text`)).text).toMatch(/Loom of one[\s\S]*800/);
+    it("the card they download shows what is measured only where that is agreed for every role on it", async () => {
+      const weaver = "u-weaver";
+      PEOPLE[weaver] = { id: weaver, name: "Member Seven" };
+      const text = async () => {
+        h.as(weaver);
+        return (await h.call("GET", `${P}/mine/text`)).text;
+      };
+      await holds([await role("Loom of one")], { ...PAID, scoreboard: { measures: [{ measure: "Blankets finished" }, { measure: "Looms mended" }] } }, 20, weaver);
+      expect(await text()).toMatch(/Loom of one[\s\S]*Blankets finished/);
+      // A second agreement: the blankets are measured for the loom alone.
+      await holds([await role("Spindle of one")], HALF, 5, weaver);
+      const both = await text();
+      expect(both).toContain("Loom of one");
+      expect(both).toContain("Spindle of one");
+      expect(both).not.toContain("Blankets finished");
     });
 
     it("puts a draft from before right when it is opened: one agreement, its own terms, and every word typed", async () => {
