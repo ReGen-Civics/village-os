@@ -36,6 +36,7 @@
  * and the fix is to update the act in the same pull request as the page.
  */
 import { settle } from "./page.mjs";
+import { GOOGLE } from "./google.mjs";
 import { PEOPLE } from "./seed.mjs";
 
 const emailFor = (who, vp) => `${who}.${vp}@example.test`;
@@ -970,6 +971,7 @@ export async function reviewer(w, ctx) {
 }
 
 export const PERSONAS = [
+  ...GOOGLE,
   { id: "neighbour", run: neighbour, locale: "es-CR", member: null },
   { id: "professional", run: professional, locale: "en-GB", member: null },
   { id: "member", run: member, locale: "en-GB", member: (seed, vp) => (vp === "phone" ? seed.memberPhone : seed.memberDesktop) },

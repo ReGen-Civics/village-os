@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  rehearse:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -28,6 +28,8 @@ jobs:
           --health-interval 5s --health-timeout 3s --health-retries 20
     env:
       REHEARSAL_DB_SERVER: mysql://root:ci-test@127.0.0.1:3306
+      REHEARSAL_SCHEMA: village_rehearsal
+      REHEARSAL_DEPS: ${{ github.workspace }}/../rehearsal-deps
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -42,31 +44,46 @@ jobs:
           node -e "const m=require('mysql2/promise');(async()=>{const c=await m.createConnection(process.env.REHEARSAL_DB_SERVER+'/mysql');
           await c.query(\"SET GLOBAL sql_mode='IGNORE_SPACE,ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'\");
           await c.end()})().catch(e=>{console.error(e);process.exit(1)})"
-      - name: Types, tests and guards
+      - name: Build
         env:
-          TEST_DATABASE_URL: mysql://root:ci-test@127.0.0.1:3306/mysql
-          ALLOW_STALE_DIST: "1"
+          ROUTE_VIEW_REPORT: "1"
+        run: |
+          set -o pipefail
+          mkdir -p .rehearsal/runs
+          pnpm build 2>&1 | tee .rehearsal/runs/build.txt
+      - name: Budget
         run: |
           set +e
-          mkdir -p control
-          say() { echo "$1: $2" >> control/codes.txt; }
-          git fetch -q --depth=1 origin main:refs/remotes/origin/main
-          # In turn, as ci.yml runs them: side by side they ran out of memory.
-          pnpm check > control/types.txt 2>&1; say "types" $?
-          npx tsc -p tsconfig.tests.json --noEmit > control/types-tests.txt 2>&1; say "types of the tests" $?
-          npx vitest run $(cat .proof-tests) --reporter=default --reporter=json --outputFile.json=$RUNNER_TEMP/tests.json > control/tests.txt 2>&1; say "tests" $?
-          for g in check-voice check-i18n-ratchet check-i18n-catalogs check-brand-refs check-file-lines check-design-rule check-hook-order check-text-boxes check-theme-literals check-tailwind-gray check-tailwind-palette check-mirror-annotations check-server-index-size check-route-limits check-save-honesty check-public-tree check-hyphen-dash check-auth-fetch check-server-dates check-village-facts check-doc-links check-generated-docs-untouched check-test-pool-timezone check-identity-keys check-boot-imports; do
-            node scripts/$g.mjs > control/$g.txt 2>&1; say "$g" $?
-          done
-          ./node_modules/.bin/tsx scripts/registry/build.ts --check > control/registry.txt 2>&1; say "registry" $?
-          cp $RUNNER_TEMP/tests.json control/
-          cat control/codes.txt
-          tail -70 control/tests.txt
-          tail -30 control/types.txt control/types-tests.txt
+          node scripts/check-dist-budget.mjs > .rehearsal/runs/budget.txt 2>&1; echo "budget: $?" >> .rehearsal/runs/budget.txt; head -40 .rehearsal/runs/budget.txt; tail -3 .rehearsal/runs/budget.txt
+          cp dist/chunk-graph.json .rehearsal/runs/ 2>/dev/null
+          find dist/public -type f -printf '%s %P\n' | sort -k2 > .rehearsal/runs/files.txt
+          exit 0
+      - name: The server's end-to-end test
+        env:
+          TEST_DATABASE_URL: mysql://root:ci-test@127.0.0.1:3306/mysql
+        run: |
+          set +e
+          npx vitest run server/googleMemberExit.routes.e2e.test.ts > .rehearsal/runs/e2e.txt 2>&1; echo "e2e: $?" >> .rehearsal/runs/e2e.txt
+          tail -40 .rehearsal/runs/e2e.txt
+          exit 0
+      - name: Point Google's page at the stand-in, for the walk only
+        run: |
+          grep -c "https://accounts.google.com/o/oauth2/v2/auth" dist/index.js
+          sed -i 's#https://accounts.google.com/o/oauth2/v2/auth#http://127.0.0.1:5879/choose#' dist/index.js
+          grep -c "http://127.0.0.1:5879/choose" dist/index.js
+      - name: Install the browser and axe
+        run: |
+          mkdir -p "$REHEARSAL_DEPS"
+          cd "$REHEARSAL_DEPS"
+          echo '{"name":"rehearsal-deps","private":true}' > package.json
+          npm install --no-audit --no-fund playwright@1.63.0 axe-core@4.10.2
+          npx playwright install --with-deps chromium
+      - name: Rehearse
+        run: node --import tsx scripts/rehearsal/run.mjs --only google-steward,google-renewal,google-draft,google-newcomer,google-leaver,google-password,google-kept
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: control
-          path: control/
+          name: rehearsal
+          path: .rehearsal/runs/
           retention-days: 7
 
