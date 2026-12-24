@@ -7457,6 +7457,11 @@ msgctxt "journey, what a seed says about itself: delivery reports are not connec
 msgid "Not connected yet."
 msgstr "Not connected yet."
 
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the name of what stands beside a room, when it could not be drawn"
+msgid "Side tools"
+msgstr "Side tools"
+
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "sent mail, one email's facts: when it is too late to send"
 msgid "Worth sending until"
@@ -26963,6 +26968,11 @@ msgstr "This disagreement stays in the round's record for everyone to see."
 msgctxt "Admin, badges, confirm before revoking a badge"
 msgid "Revoke this badge?"
 msgstr "Revoke this badge?"
+
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, one room could not be drawn; its name stands above"
+msgid "This room did not load. Everything else in Admin is still here."
+msgstr "This room did not load. Everything else in Admin is still here."
 
 #: client/src/components/admin/NeedsPanel.tsx
 msgctxt "NeedsPanel, p"
@@ -63196,6 +63206,11 @@ msgstr "A proposal carries your name, so this part opens for members."
 msgctxt "OfferedToYou, button"
 msgid "Accept"
 msgstr "Accept"
+
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, one room could not be drawn: draw it again"
+msgid "Try again"
+msgstr "Try again"
 
 #: client/src/components/admin/greenhouse/moduleNames.ts
 #: client/src/components/modules/moduleWords.ts
@@ -150038,6 +150053,11 @@ msgstr "Removing this form."
 msgctxt "land tab, who can see where the land is: what Exactly where does"
 msgid "The coordinates you typed, as you typed them."
 msgstr "The coordinates you typed, as you typed them."
+
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, a part beside a room could not be drawn; its name stands above"
+msgid "This part did not load. Everything else is still here."
+msgstr "This part did not load. Everything else is still here."
 
 #: client/src/pages/gameMechanicsConstitutionWords.ts
 msgctxt "constitution law \"Value is released by human consent, never by a timer\", plain"
