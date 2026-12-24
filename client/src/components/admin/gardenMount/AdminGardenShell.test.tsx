@@ -9,7 +9,7 @@
  * is held by groundTabs.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 let launch: { short: string; full: string } | null = null;
 // The review list's own read: the one count, and whether it loaded. `asked` records when the shell reads it.
@@ -267,10 +267,75 @@ describe("the band", () => {
     show({ header });
     expect(header.mock.calls.at(-1)?.[1]).toBeTruthy();
     const band = within(screen.getByTestId("header")).getByRole("region", { name: "Where the village stands" });
-    expect(band.querySelector(".gd-band-short")?.textContent).toContain("Launch · 2 open");
+    // The short line is itself the way to the road, as on a phone: no second door beside it.
+    const door = within(band).getByRole("link", { name: /See the road to launch/ });
+    expect(door.classList.contains("gd-band-short")).toBe(true);
+    expect(door.textContent).toContain("Launch · 2 open");
     expect(band.querySelector(".sr-only")?.textContent).toContain("Journey to Launch: 2 blocking items open");
-    expect(within(band).getByRole("link", { name: "See the road to launch" })).toBeTruthy();
+    expect(within(band).getAllByRole("link")).toHaveLength(1);
+    expect(within(band).getByRole("button", { name: /Desk/ })).toBeTruthy();
     expect(document.querySelectorAll(".gd-band")).toHaveLength(1);
+  });
+
+  it("folds only where the header's row holds it: too wide, or the page's name cut, and it stands in one row of its own", () => {
+    wide(true, true);
+    launch = { short: "Launch · 2 open", full: "Journey to Launch: 2 blocking items open" };
+    // The header's row as a browser measures it: `needs` px of it asked for, and whether the name still fits on its line.
+    let needs = 0;
+    let nameCut = false;
+    const was = window.innerWidth;
+    const measured = {
+      scrollWidth: vi.spyOn(Element.prototype, "scrollWidth", "get").mockImplementation(function (this: Element) { return this.matches("header > div") ? Math.max(needs, window.innerWidth) : 0; }),
+      clientWidth: vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(function (this: Element) { return this.matches("header > div") ? window.innerWidth : 0; }),
+      scrollHeight: vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) { return this.matches("header h1") ? (nameCut ? 60 : 30) : 0; }),
+      clientHeight: vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) { return this.matches("header h1") ? 30 : 0; }),
+    };
+    const header = (_title: unknown, inline?: ReactNode) => <header><div data-testid="row"><h1>The page</h1>{inline}</div></header>;
+    const at = () => (screen.getByTestId("row").querySelector(".gd-band") ? "in the header" : document.querySelectorAll(".gd-band").length === 1 ? "in a row of its own" : "nowhere");
+    const size = (px: number) => act(() => { Object.defineProperty(window, "innerWidth", { configurable: true, value: px }); window.dispatchEvent(new Event("resize")); });
+    try {
+      size(1280);
+      needs = 1200;
+      show({ header });
+      expect(at()).toBe("in the header");
+      cleanup();
+      needs = 1340;
+      show({ header });
+      expect(at()).toBe("in a row of its own");
+      // In its own row it is still one line, the short words its door.
+      expect(document.querySelector(".gd-band .gd-band-short")?.textContent).toContain("Launch · 2 open");
+      // Asked again when the window widens, and when it narrows.
+      size(1440);
+      expect(at()).toBe("in the header");
+      size(1279);
+      expect(at()).toBe("in a row of its own");
+      cleanup();
+      needs = 0;
+      nameCut = true;
+      show({ header });
+      expect(at()).toBe("in a row of its own");
+    } finally {
+      for (const m of Object.values(measured)) m.mockRestore();
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: was });
+    }
+  });
+
+  it("in a room on a short window, the launch door alone: the lens waits on the grounds, and a village with no launch line has no band there", () => {
+    wide(true, true);
+    const header = (_title: unknown, inline?: ReactNode) => <div data-testid="header">{inline}</div>;
+    launch = { short: "Launch · 2 open", full: "Journey to Launch: 2 blocking items open" };
+    show({ header, tab: "players" });
+    const band = within(screen.getByTestId("header")).getByRole("region", { name: "Where the village stands" });
+    expect(within(band).getByRole("link", { name: /See the road to launch/ })).toBeTruthy();
+    expect(within(band).queryByRole("button", { name: /Desk/ })).toBeNull();
+    cleanup();
+    launch = null;
+    show({ header, tab: "players" });
+    expect(document.querySelector(".gd-band")).toBeNull();
+    cleanup();
+    // CONTROL: on the grounds the same village has its band, with the lens.
+    show({ header });
+    expect(within(screen.getByTestId("header")).getByRole("button", { name: /Desk/ })).toBeTruthy();
   });
 
   it("with nothing to say about launch, names the village and offers no door", () => {

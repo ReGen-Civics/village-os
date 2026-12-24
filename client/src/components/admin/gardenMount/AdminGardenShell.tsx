@@ -28,7 +28,7 @@
  * `?tab=<key>` is still the whole address of a page. Its place is derived, so
  * every link ever sent still lands on its control, now inside its place.
  */
-import { Suspense, useEffect, useId, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -340,27 +340,32 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
     return () => setPlaces([]);
   }, [foundKey]);
 
-  // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860
-  // tall the map needs the band's height back: 47 px at 1280 by 800). Its words are whole there, never cut.
-  const folded = useShortWide();
-  // ON A PHONE the band keeps to one line as well (mobile audit, 7 Dec 2026): its sentence wrapped to three lines above
-  // every page, and with the band's two doors the page began some 190 px down. The sentence is read aloud, as folded.
+  // ON A PHONE the band keeps to one line (mobile audit, 7 Dec 2026): its sentence wrapped to three lines above every page,
+  // and with the band's two doors the page began some 190 px down. The sentence is read aloud.
   const phone = useMatch(PHONE);
+  // ON A SHORT WIDE WINDOW it is one line too, and it folds into the header's own row, so the map keeps its painted size
+  // (47 px at 1280 by 800) and a room its height. ONE ROW BESIDE THE PAGE'S NAME, NEITHER OF THEM CUT, OR ITS OWN ROW
+  // UNDER THE HEADER (the Gate lane, 23 Dec 2026: folded over three rows, the header took 235 of 800 px).
+  const short = useShortWide();
+  const [folded, bandRow] = useOneRow(short && typeof header === "function", `${i18n.locale}|${lens}|${typeof window === "undefined" ? "" : window.location.search}|${launch?.short ?? ""}|${!!brief?.first?.door}`);
   const band = (
     <StatusBand
       label={launch ? launch.short : villageName || t({ message: "Admin", context: "admin garden, the band when the village has no name" })}
       sentence={launch ? launch.full : undefined}
-      // Folded into the header's row, the band keeps to one line: the short words show, the sentence is read aloud and on hover.
-      short={(folded || phone) && launch ? launch.short : undefined}
+      // One line: the short words show, the sentence is read aloud.
+      short={(short || phone) && launch ? launch.short : undefined}
       action={launch ? { label: t({ message: "See the road to launch", context: "admin garden, the band's door" }), href: ROAD } : undefined}
       // The band's switch: the Grounds or the Desk. Where the guide stands is moved from her own dock.
       // "Open the next" (FIRE.md: it belongs to the band): the first thing waiting, from the same brief as the guide's
       // first words, so the band and her greeting can never name two different things.
-      switches={<>{switches ?? <GardenSwitches />}{brief?.first?.door ? <OpenTheNext door={brief.first.door} onOpenTab={onOpenTab} /> : null}</>}
-      // On a phone the short line is the road's door, so the band is one row.
-      compact={phone}
+      // In a room on a short window the lens waits on the grounds, as it does on a phone: the room's name needs the width.
+      switches={<>{short && ground ? null : switches ?? <GardenSwitches />}{brief?.first?.door ? <OpenTheNext door={brief.first.door} onOpenTab={onOpenTab} /> : null}</>}
+      // The short line is the road's door, so the band is one row.
+      compact={phone || short}
     />
   );
+  // Where it would hold nothing but the village's name, which the header says already, it is not drawn.
+  const says = !(short && ground) || !!launch || !!brief?.first?.door;
 
   // ON A PHONE a place's rows are one line that scrolls sideways (gardenMount.css, "a place's rows on a phone"): the open page
   // is brought into view in its line, so the row says where you are without a swipe.
@@ -578,11 +583,11 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
   return (
     <div className="min-h-screen" data-admin-garden="">
       <YouMenuMore.Provider value={<BuildingNames key={ground ?? ""} here={ground} />}>
-        {typeof header === "function" ? header(placeTitle, folded ? band : undefined, phone ? { back: ground ? <GroundsBack arrow onHome={onHome} /> : null } : undefined) : header}
+        {typeof header === "function" ? header(placeTitle, folded && says ? <div ref={bandRow}>{band}</div> : undefined, phone ? { back: ground ? <GroundsBack arrow onHome={onHome} /> : null } : undefined) : header}
       </YouMenuMore.Provider>
       <OldAdminGone personKey={personKey} />
       {/* On a phone the launch strip stands on the grounds alone: in a room it stood over every page it had nothing to do with. */}
-      <GardenFrame band={(folded && typeof header === "function") || (phone && ground !== null) ? undefined : band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
+      <GardenFrame band={folded || !says || (phone && ground !== null) ? undefined : band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
         {back}
         {find ? (
         // In a place the way back stands over the work, 4.25rem of it, so the side panel starts that much lower on first
@@ -620,7 +625,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
   );
 }
 
-/** A window at least 1024 wide and at most 860 tall: the band folds into the header's row. */
+/** A window at least 1024 wide and at most 860 tall: the band keeps to one line, in the header's row where it fits. */
 export const SHORT_WIDE = "(min-width: 64rem) and (max-height: 53.75rem)";
 /** A phone: under 768 wide, where the members' tab bar would stand (index.css `--tabbar-h`). gardenMount.css uses the same width. */
 export const PHONE = "(max-width: 47.99rem)";
@@ -639,6 +644,29 @@ function StageMark({ badge }: { badge?: TabBadge }) {
 
 function useShortWide(): boolean {
   return useMatch(SHORT_WIDE);
+}
+
+/**
+ * Whether the band stands in the header's row: `wanted`, and the row holds it beside the page's name on one line with
+ * neither of them cut. Tried again when the window's width or the words change, and answered before anything is painted,
+ * so nobody sees it try. The ref goes round the band in the header.
+ */
+function useOneRow(wanted: boolean, words: string): [boolean, RefObject<HTMLDivElement | null>] {
+  const band = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
+  const [refused, setRefused] = useState("");
+  useEffect(() => {
+    const sync = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, []);
+  const at = `${width}|${words}`;
+  useLayoutEffect(() => {
+    const row = band.current?.closest("header")?.firstElementChild;
+    const name = row?.querySelector("h1");
+    if (row && (row.scrollWidth > row.clientWidth || (!!name && name.scrollHeight > name.clientHeight + 1))) setRefused(at);
+  });
+  return [wanted && refused !== at, band];
 }
 
 function useMatch(queryText: string): boolean {

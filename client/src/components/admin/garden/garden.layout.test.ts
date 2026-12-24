@@ -60,10 +60,14 @@ const hit = (a: Box, b: Box) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b
 
 /** The widest a plaque may be on the wide map, read out of the stylesheet. */
 const PLAQUE_MAX = Number(/\.gd-grounds\[data-fill="true"\] \.gd-place\[data-lens="grounds"\] > \.gd-plaque \{\s*min-width: 8rem;\s*max-width: ([0-9.]+)rem;/.exec(css)?.[1]) * REM;
-/** A plaque's width from its words, as the stylesheet bounds it: 8rem to its widest, padding 0.75rem a side. */
+/**
+ * A plaque's width from its words, as the stylesheet bounds it: 8rem to its widest, padding 0.75rem a side. On the map it
+ * holds the name and one short line: the place's own word, "Needs you" or "Not built yet" (Place.tsx), never what it holds
+ * in full.
+ */
 function plaqueWidth(place: GardenPlaceKey): number {
   const name = i18n._(GARDEN_PLACES[place].name).length * 9.2;
-  const line = Math.max(i18n._(GARDEN_PLACES[place].holds).length, "Needs you".length) * 6.6 + 16;
+  const line = Math.max(i18n._(GARDEN_PLACES[place].short).length, "Needs you".length, "Not built yet".length) * 6.6 + 16;
   return Math.min(PLAQUE_MAX, Math.max(8 * REM, Math.max(name, line) + 24));
 }
 

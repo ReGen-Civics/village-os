@@ -71,3 +71,20 @@
     margin: 0.25rem 0.25rem 0.5rem auto;
   }
 }
+
+/*
+ * THE BAND IN THE HEADER'S ROW, on a short window (AdminGardenShell.tsx, useOneRow): one row, every piece at its own
+ * width. A row too narrow for them then runs over, which the shell reads before anything is painted, and draws the band
+ * in a row of its own under the header.
+ */
+[data-header-inline] .gd-band {
+  flex-wrap: nowrap;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+[data-header-inline] .gd-band > *,
+[data-header-inline] .gd-band [data-testid="garden-band-switches"] > * {
+  flex: none;
+  white-space: nowrap;
+}

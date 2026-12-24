@@ -101,7 +101,7 @@ export default function AdminHeader({
   onHelper?: () => void;
   /** The Admin search (search/AdminSearch.tsx), shown at every width. */
   search?: ReactNode;
-  /** The garden's band, folded into this row on a short window so the map keeps its height. */
+  /** The garden's band, folded into this row on a short window so the map and a room keep their height. */
   inline?: ReactNode;
   /** On a phone: one row, with the way back to the grounds in its corner (null on the grounds themselves). */
   phone?: { back: ReactNode | null };
@@ -154,8 +154,9 @@ export default function AdminHeader({
   return (
     <header id={ADMIN_HEADER_ID} className="sticky top-0 z-30 border-b border-border bg-card text-card-foreground">
       <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        {/* With the band folded in beside it, the title gives the band the room (the help line is whole on hover). */}
-        <div className={inline ? "min-w-0 lg:max-w-xs" : "min-w-0"}>
+        {/* With the band folded in beside it, the title takes what the band leaves, 15rem at the least (the help line is whole
+            on hover). When that is too little for the page's name, the shell draws the band under this row (useOneRow). */}
+        <div className={inline ? "flex-1" : "min-w-0"} style={inline ? { minWidth: "15rem" } : undefined}>
           <p className="truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">
             {eyebrow}
             {host && (
@@ -175,7 +176,7 @@ export default function AdminHeader({
             )}
           </div>
         </div>
-        {inline ? <div className="hidden min-w-0 flex-1 justify-center lg:flex" data-header-inline="">{inline}</div> : null}
+        {inline ? <div className="hidden shrink-0 lg:flex" data-header-inline="">{inline}</div> : null}
         <div className="flex shrink-0 items-center gap-2">
           {search}
           <div className="hidden sm:contents">{extra}</div>
