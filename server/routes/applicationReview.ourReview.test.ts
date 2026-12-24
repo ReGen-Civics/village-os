@@ -520,7 +520,7 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
 
     it("our review's yes sends it to the circle in ONE letter, with our thanks and the note, and says nothing that did not happen", async () => {
       const { id, out } = await invited("garden@example.test", { note: "Loved your garden plan." });
-      expect(out).toMatchObject({ stage: "agreement", emailed: true, letter: { state: "sent" } });
+      expect(out).toMatchObject({ stage: "agreement", emailed: true, said: [{ says: "toCircle.emailed" }], letter: { state: "sent" } });
       expect(out.message).toMatch(/^Sent to the circle\. One letter went by email/);
       const letters = lettersTo("garden@example.test");
       expect(letters.map((m) => m.idempotencyKey)).toEqual([`open-proposal:${id}:stage:agreement`]);

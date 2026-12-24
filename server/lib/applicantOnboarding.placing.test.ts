@@ -17,4 +17,9 @@ describe("the roles that place people, as the who-acts-next line says them", () 
     expect(placingWords(["Founders Circle", "Steward Circle"], null)).toBe("Founders Circle or Steward Circle");
     expect(placingWords([], null)).toBeNull();
   });
+
+  it("in Spanish the last is joined the way Spanish joins it (23 Dec 2026)", () => {
+    expect(placingWords(["Founders Circle", "Steward Circle"], "Welcome Steward", "es")).toBe("Welcome Steward, Founders Circle o Steward Circle");
+    expect(placingWords(["Operations"], "Welcome Steward", "es")).toBe("Welcome Steward u Operations");
+  });
 });

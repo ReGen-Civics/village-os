@@ -22,11 +22,13 @@ import { msg, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Check } from "lucide-react";
 import { gameFetch } from "@/lib/gameApi";
+import { readerLanguage } from "@/lib/readerLanguage";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, TILE } from "@/components/journey/look";
 import { FOLLOWUP_NOTE_MAX, type PrimaryAction, type ShortlistAnswer, type TrackStage, type TrackState } from "@shared/applicantOnboarding";
 import { trackStageWords } from "./trackStageWords";
 import ConversationGuide, { GuideClosed } from "@/components/openProposal/ConversationGuide";
 import ConversationNotes from "@/components/openProposal/ConversationNotes";
+import { useScoreWords } from "@/components/review/scoreWords";
 import DidNotLoad from "@/components/openProposal/DidNotLoad";
 import FoldHeading from "@/components/openProposal/FoldHeading";
 import ProposalVersions from "@/components/openProposal/ProposalVersions";
@@ -39,16 +41,14 @@ import type { ProposalVersion } from "@shared/proposalRefine";
 import type { EditKey, ProposalEdit } from "@shared/proposalEdits";
 import type { GuideView } from "@shared/conversationGuide";
 import type { ConversationNotesView } from "@shared/conversationNotes";
-import { GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, type GutAnswer, type InterviewState, type ScoreLevel } from "@shared/applicationReview";
+import { type GutAnswer, type InterviewState, type ScoreLevel } from "@shared/applicationReview";
+import { sayFrom } from "@shared/said";
 import { onboardingWords, useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { useKept } from "@/components/form/useKept";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 import YourNextSteps from "@/components/openProposal/YourNextSteps";
 import { stepSays, type MyAct, type WaitingAct } from "@shared/myNextStep";
-
-/** A conversation's state in the review panel's own words. */
-const IV_STATE: Record<InterviewState, string> = { waiting: PANEL_WORDS.waiting, open: PANEL_WORDS.open, scored: PANEL_WORDS.scored, skipped: PANEL_WORDS.skipped };
 
 interface ServedReference {
   id: number;
@@ -114,9 +114,10 @@ const STONE_LABEL: Record<TrackState, string> = {
   skipped: "text-muted-foreground line-through",
 };
 
-async function call(path: string, method: "GET" | "POST", body?: unknown): Promise<{ ok: boolean; status: number; data: any }> {
+/** `lang`: the reader's language, for a read whose words the server says (who acts next and what happens next, shared/trackSays.ts). */
+async function call(path: string, method: "GET" | "POST", body?: unknown, lang = ""): Promise<{ ok: boolean; status: number; data: any }> {
   try {
-    const res = await gameFetch(path, { method, cache: "no-store", ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}) });
+    const res = await gameFetch(path, { method, cache: "no-store", ...readerLanguage(lang), ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}) });
     return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
   } catch {
     return { ok: false, status: 0, data: null };
@@ -166,10 +167,11 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const base = `/api/governance/applications/${encodeURIComponent(applicationRef)}`;
 
+  const lang = i18n.locale;
   const asked = useRef(0);
   const load = useCallback(async () => {
     const mine = ++asked.current;
-    const a = await call(`${base}/walkthrough`, "GET");
+    const a = await call(`${base}/walkthrough`, "GET", undefined, lang);
     // Two acts close together ask twice and may be answered in either order: only the last question counts.
     if (mine !== asked.current) return;
     const got = a.ok ? (a.data.walkthrough as ServedWalkthrough) : null;
@@ -181,7 +183,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
     setW((was) => (got && was?.changedSinceRead?.length ? { ...got, changedSinceRead: Array.from(new Set([...was.changedSinceRead, ...(got.changedSinceRead ?? [])])) } : got));
     // The references page for somebody who may not read them: the caller draws "Off the trail" (QA round 5).
     if (only === "references" && !broke && (!got || (!got.references.mayClaim && got.references.list.length === 0))) onRefused?.();
-  }, [base, only, onRefused, onStage]);
+  }, [base, lang, only, onRefused, onStage]);
 
   useEffect(() => {
     void load();
@@ -235,7 +237,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
     // What really became of the letter, for the Gate's Next act (QA P4-3).
     if (a.ok) noteLetterAnswer(applicationRef, a.data);
     setBusy(false);
-    setSaid({ ok: a.ok, text: String(a.data?.message ?? (a.ok ? "" : i18n._(msg({ message: "That did not go through. Try again.", context: "role application walkthrough, a step failed" })))) });
+    setSaid({ ok: a.ok, text: (a.ok && sayFrom(OW, a.data?.said, String)) || String(a.data?.message ?? (a.ok ? "" : i18n._(msg({ message: "That did not go through. Try again.", context: "role application walkthrough, a step failed" })))) });
     await again(a.ok);
     return a.ok;
   };
@@ -249,6 +251,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
   }
   if (!w) return null;
   const t = w.track;
+  const stageWords = trackStageWords();
   // Decided: the server takes no note, date or answer from here on, so nothing below asks for one. What was written stays to read.
   const decided = t.primary === "welcome" || t.primary === "none";
   // "Your next step" leads straight to the act, so a second link to the same place is one hop too many (23 Dec 2026).
@@ -350,7 +353,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
 
   return (
     <section id="walkthrough" aria-labelledby="walk-heading" className={`scroll-mt-24 ${CARD}`} data-walkthrough={t.now}>
-      <p className={EYEBROW}>{decided ? i18n._(msg({ message: "Decided", context: "role application walkthrough, the word above the heading once the proposal is accepted or declined" })) : trackStageWords()[t.now]}</p>
+      <p className={EYEBROW}>{decided ? i18n._(msg({ message: "Decided", context: "role application walkthrough, the word above the heading once the proposal is accepted or declined" })) : stageWords[t.now]}</p>
       <h2 id="walk-heading" className={H2}>{OW.heading}</h2>
       {/* Below sm the intro waits: the act comes first on a phone's first screen (QA round 3). */}
       {!decided && <p className={`mt-1 hidden sm:block ${HINT}`}>{OW.intro}</p>}
@@ -391,8 +394,8 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
         )}
       </div>
 
-      {/* The stage track as trail stones: one row of six on a phone (the stage's name is the eyebrow above); from sm
-          up, each stone carries its name and the row wraps. */}
+      {/* The stage track as trail stones: one row of six on a phone, with no name between them (the stage's name is the eyebrow
+          above; "References and proposal" pushed the stones over each other). From sm up each carries its name and the row wraps. */}
       <ol className="mt-4 flex items-center gap-2 sm:flex-wrap sm:gap-x-4 sm:gap-y-2" data-walk-track="">
         {t.stages.map((s, i) => (
           <li key={s.key} className="flex items-center gap-2 text-sm" data-walk-stage={s.key} data-walk-state={s.state} aria-current={s.state === "now" ? "step" : undefined}>
@@ -400,7 +403,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
               {/* The gold fill says "you are here"; no number on it (QA round 4: dark on gold read at 2.35:1). */}
               <span className={`jw-stone-face !size-8 !text-xs ${STONE_FACE[s.state]}`}>{s.state === "done" ? <Check className="size-3.5" /> : ""}</span>
             </span>
-            <span className={`${s.state === "now" ? "" : "sr-only sm:not-sr-only"} ${STONE_LABEL[s.state]}`}>{s.label}</span>
+            <span className={`sr-only sm:not-sr-only ${STONE_LABEL[s.state]}`}>{stageWords[s.key] ?? s.label}</span>
             <span className="sr-only">{OW.stateWords[s.state]}</span>
           </li>
         ))}
@@ -424,13 +427,13 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
       {w.proposalEdits && w.proposalEdits.length > 0 && <ProposalEdits edits={w.proposalEdits} />}
       {gathered > 0 && <Gathered w={w} notes={gathered} open={!decided && (t.now === "final_interview" || t.now === "agreement")} />}
       {/* Ruling 8: Ops's own choice of the day they start, with a confirm; once chosen, it is said. At the foot and edged: it
-          records something for later, and is never the step this proposal waits for. */}
+          records something for later, and is never the step this proposal waits for. Once they are accepted it says "Start now". */}
       {(w.you.mayStartNow || w.you.startNow) && (
         <div className="mt-6 border-t border-border pt-4" data-walk-start-now="">
           {w.you.startNow ? (
             <p className={HINT} data-walk-start-now-chosen="">{OW.startNow.chosen}</p>
           ) : (
-            <SendToCircle quiet url={`${base}/start-now`} words={{ button: OW.startNow.button, ask: OW.startNow.ask, yes: OW.startNow.yes, keep: OW.startNow.keep, failed: OW.sendToCircle.failed }} onDone={() => void again(true)} />
+            <SendToCircle quiet url={`${base}/start-now`} words={{ button: decided ? OW.startNow.yes : OW.startNow.button, ask: OW.startNow.ask, yes: OW.startNow.yes, keep: OW.startNow.keep, failed: OW.sendToCircle.failed }} onDone={() => void again(true)} />
           )}
         </div>
       )}
@@ -537,10 +540,11 @@ function ReferenceTile({ r, w, busy, act, closed = false }: { r: ServedReference
 /** Everything the final call reads, in one place: each reference's notes and each conversation's scorecard, as written. */
 function Gathered({ w, notes, open = true }: { w: ServedWalkthrough; notes: number; open?: boolean }) {
   const OW = useOnboardingWords();
-  const role = w.roleNames.finalCall ?? "the role that makes the final call";
+  const { t } = useLingui();
+  const SW = useScoreWords();
+  const role = w.roleNames.finalCall ?? t({ message: "the role that makes the final call", context: "role application walkthrough, that role when it has no name here" });
   const cards = w.scorecards;
   const criterion = (id: string) => cards?.criteria.find((c) => c.id === id)?.text ?? id;
-  const { t } = useLingui();
   return (
     <details className="mt-6" data-walk-gathered="" open={open}>
       <FoldHeading inside={t({ message: plural(notes, { one: "# note", other: "# notes" }), context: "role application walkthrough, how many notes are gathered under the folded heading" })}>{OW.gatheredHeading}</FoldHeading>
@@ -564,14 +568,14 @@ function Gathered({ w, notes, open = true }: { w: ServedWalkthrough; notes: numb
               <p className="font-semibold text-foreground">
                 {iv.roleName}
                 {iv.final ? ` · ${trackStageWords().final_interview}` : ""}
-                <span className="font-normal text-muted-foreground"> · {IV_STATE[iv.state] ?? iv.state}</span>
+                <span className="font-normal text-muted-foreground"> · {SW.state[iv.state] ?? iv.state}</span>
               </p>
-              {iv.gut && <p className="mt-1 text-foreground">{PANEL_WORDS.gutRead}: {GUT_WORDS[iv.gut.answer]}{iv.gut.note ? `, ${iv.gut.note}` : ""}</p>}
+              {iv.gut && <p className="mt-1 text-foreground">{SW.gutRead}: {SW.gut[iv.gut.answer]}{iv.gut.note ? `, ${iv.gut.note}` : ""}</p>}
               {iv.entries && (
                 <ul className="mt-1 grid gap-1 text-sm">
                   {iv.entries.map((e) => (
                     <li key={e.criterionId} className="text-foreground">
-                      <span className="font-semibold">{criterion(e.criterionId)}</span>: {LEVEL_WORDS[e.level as ScoreLevel] ?? e.level}. {e.evidence}
+                      <span className="font-semibold">{criterion(e.criterionId)}</span>: {SW.level[e.level as ScoreLevel] ?? e.level}. {e.evidence}
                     </li>
                   ))}
                 </ul>

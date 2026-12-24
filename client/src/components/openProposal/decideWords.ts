@@ -10,7 +10,7 @@
 // that only uses `msg` (client/src/components/roleCard/payBandWords.ts says the same).
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { DOOR, type DECIDE_WORDS, type FullSeatWords, type NotSentWhy } from "@shared/openProposalDecide";
+import { DOOR, type DECIDE_WORDS, type FullSeatWords, type NotSentWhy, type TALK_FIRST_WORDS, type TO_CIRCLE_WORDS } from "@shared/openProposalDecide";
 import { drawWords, useWords, type Drawn, type WordMirror } from "@/i18n/wordTable";
 
 export type DecideWords = Drawn<typeof DECIDE_WORDS>;
@@ -184,6 +184,29 @@ export const DECIDE_MIRROR: WordMirror<typeof DECIDE_WORDS> = {
     inReview: msg({ message: "Waiting for our review", context: "open proposal decide: review.inReview" }),
   },
 };
+
+/** What is said where our yes opens no conversation: the circle has the proposal, or somebody writes with times to talk. */
+export interface NoTalksTable {
+  toCircle: typeof TO_CIRCLE_WORDS;
+  talkFirst: typeof TALK_FIRST_WORDS;
+}
+
+export const NO_TALKS_MIRROR: WordMirror<NoTalksTable> = {
+  toCircle: {
+    status: msg({ message: "With the circle", context: "open proposal decide: toCircle.status" }),
+    emailed: msg({ message: "Sent to the circle. One letter went by email: we read their proposal with care, and the circle has it now.", context: "open proposal decide: toCircle.emailed" }),
+    notEmailed: (why) => [msg({ message: "Sent to the circle.", context: "open proposal decide: toCircle.notEmailed" }), " ", NOT_SENT[why], " ", msg({ message: "Tell them yourself that the circle has their proposal now.", context: "open proposal decide: toCircle.notEmailed" })],
+  },
+  talkFirst: {
+    emailed: msg({ message: "Invited to talk. The letter went by email and says we write to them with times. Once you have talked, make them the link to the full proposal on this page.", context: "open proposal decide: talkFirst.emailed" }),
+    notEmailed: (why) => [msg({ message: "Invited to talk.", context: "open proposal decide: talkFirst.notEmailed" }), " ", NOT_SENT[why], " ", msg({ message: "Write to them yourself with times.", context: "open proposal decide: talkFirst.notEmailed" })],
+  },
+};
+
+/** Those lines in the reader's language. */
+export function useNoTalksWords(): Drawn<NoTalksTable> {
+  return useWords(NO_TALKS_MIRROR);
+}
 
 /** The door's words in `i18n`'s language, for code outside a component. */
 export function decideWords(i18n: I18n = appI18n): DecideWords {

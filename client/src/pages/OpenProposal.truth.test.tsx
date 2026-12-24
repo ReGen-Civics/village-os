@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { i18n } from "@lingui/core";
 import { ONBOARDING_WORDS, trackOf, type TrackFacts } from "@shared/applicantOnboarding";
 import { PANEL_WORDS } from "@shared/applicationReview";
 import { DECIDE_WORDS, DOOR } from "@shared/openProposalDecide";
@@ -40,6 +41,8 @@ let circleAsks: boolean;
 let panelIsThere: boolean;
 let talks: boolean;
 let kind: "conversation" | null;
+/** This reader holds the power to accept or decline. */
+let decides: boolean;
 /** What a press does to the village before it answers: another person can be quicker. */
 let press: (act: string) => Response;
 let readsBack: boolean;
@@ -82,13 +85,13 @@ const proposal = () => ({
   decided: stands === "adopted" ? "Adopted by Operations" : null,
   kind,
   consent: consentOf("open", { you: { asked: circleAsks, answer: null, mayAnswer: circleAsks } }),
-  door: { because: DOOR.aRoleHolds, words: "" },
+  door: { because: DOOR.aRoleHolds, words: "The server's own English." },
   invitation: stands === "adopted" ? { state: "open", sentAt: new Date().toISOString(), emailed: true, askedAt: null } : null,
   founding: { knowUs: [], rampUp: false },
   offer: terms,
   beforeAdopt: before,
   review: { stage: stands === "review" ? "review" : "invited", conversations: talks ? [{ roleId: "r-lead", role: "Kitchen Steward", holders: ["Ana"], minutes: 30, booking: true }] : [] },
-  you: { holdsThePower: true, own: false, mayAdopt: stands === "invited", mayDecline: stands === "invited", mayReview: stands === "review", mayReissue: false, readsTeamNotes: false },
+  you: { holdsThePower: decides, own: false, mayAdopt: decides && stands === "invited", mayDecline: decides && stands === "invited", mayReview: decides && stands === "review", mayReissue: false, readsTeamNotes: false },
 });
 const walkthrough = () => ({
   track: track(),
@@ -124,6 +127,7 @@ beforeEach(() => {
   panelIsThere = true;
   talks = true;
   kind = null;
+  decides = true;
   press = (act) => {
     if (act === "invite") stands = "invited";
     if (act === "adopt") stands = "adopted";
@@ -235,6 +239,16 @@ describe("the application's page, after each press", () => {
     cardsBreak = false;
     fireEvent.click(old.querySelector("button") as HTMLElement);
     await waitFor(() => expect(document.querySelector("[data-did-not-load]")).toBeNull());
+  });
+
+  it("THE SCORECARD speaks to the people who hold the talks, never with the applicant's own sentence", async () => {
+    stands = "invited";
+    render(<OpenProposal />);
+    await screen.findByRole("button", { name: PANEL_WORDS.submit });
+    expect(document.querySelector("[data-talk-order]")?.textContent).toBe("They talk with Kitchen Steward.");
+    // Its button is the page's own, which is seen by night as by day; a fixed teal was dark on dark.
+    expect(screen.getByRole("button", { name: PANEL_WORDS.submit }).className).toMatch(/\bbg-notice\b/);
+    expect(document.querySelector("[data-review-panel]")?.textContent).not.toMatch(/you book/i);
   });
 
   it("NOT READ AGAIN: the page stays, says it may be old, and a press tries again", async () => {
@@ -424,6 +438,48 @@ describe("the person first, and one clear step (23 Dec 2026)", () => {
     panelIsThere = false;
     render(<OpenProposal />);
     expect((await screen.findByRole("link", { name: "Go to the circle's answer" })).getAttribute("href")).toBe("#op-round");
+  });
+});
+
+describe("what a press answered, in the reader's language (23 Dec 2026)", () => {
+  afterEach(() => act(() => i18n.loadAndActivate({ locale: "en", messages: {} })));
+
+  it("who decides, and what is left before accepting, are said by the page from what the server names", async () => {
+    stands = "invited";
+    before = {
+      skipped: ["conversations", "newerStep"],
+      skippedWords: ["The server's own English.", "A step this page does not know."],
+      conversations: [{ roleId: "r-lead", role: "Kitchen Steward", unheld: false, words: "The server's own English." }],
+      seatsFull: [{ name: "Chef", seats: 1, taken: 1 }],
+      seatsWords: "The server's own English.",
+      overLimit: null,
+    };
+    const { unmount } = render(<OpenProposal />);
+    await screen.findByText(DECIDE_WORDS.skips.conversations);
+    const left = document.querySelector("[data-before-adopt]")?.textContent ?? "";
+    for (const line of [DECIDE_WORDS.conversationMissing("Kitchen Steward"), DECIDE_WORDS.seatsFull([{ name: "Chef", seats: 1, taken: 1 }]), "A step this page does not know."]) expect(left).toContain(line);
+    expect(left).not.toContain("The server's own English.");
+    unmount();
+    // Somebody who holds the conversation and may not decide reads who does.
+    decides = false;
+    render(<OpenProposal />);
+    await waitFor(() => expect(document.querySelector("[data-door]")?.textContent).toBe(DECIDE_WORDS.door[DOOR.aRoleHolds]));
+  });
+
+  it("the page says each sentence itself, and shows the server's English only for one it does not hold", async () => {
+    act(() => i18n.loadAndActivate({ locale: "es", messages: {} }));
+    await opened();
+    press = () => {
+      stands = "invited";
+      return json({ success: true, message: "The server's own English.", said: [{ says: "review.invitedEmailed" }] });
+    };
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.invite }));
+    const answer = () => document.querySelector("[data-decision-said]")?.textContent;
+    await waitFor(() => expect(answer()).toBe(DECIDE_WORDS.review.invitedEmailed));
+    press = () => json({ success: true, message: "A newer server says this.", said: [{ says: "notHereYet" }] });
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.decline }));
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.declineYes }));
+    await waitFor(() => expect(answer()).toBe("A newer server says this."));
   });
 });
 
