@@ -42,11 +42,12 @@ sign-in, so most villages never touch the code.
 
 ## For AI assistants and integrators
 
-Each village serves, at its own address, an agent API and a connector that an assistant uses signed
-in as one member, with that member's own access. The connector is a remote MCP server, in the
-software since release 1.3.0. MCP is the Model Context Protocol, which AI assistants use to reach
-tools. These files describe both. Of them, only `docs/MODULES.md` is in the starter kit: read the
-others in the repository.
+Each village serves, at its own address, an agent API and a connector for a member's own assistant.
+The member makes a token in the village, or signs in on the village's own page when the assistant
+asks, and the assistant then acts within that member's own access. The connector is a remote MCP
+server, in the software since release 1.3.0. MCP is the Model Context Protocol, which AI assistants
+use to reach tools. These files describe both. Of them, only `docs/MODULES.md` is in the starter
+kit: read the others in the repository.
 
 - [docs/VILLAGE_OVERVIEW.md](docs/VILLAGE_OVERVIEW.md#6-integrating-with-a-village), section 6: the
   endpoints, the sign-in and the limits.

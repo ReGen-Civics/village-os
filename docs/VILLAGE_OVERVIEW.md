@@ -161,9 +161,9 @@ outside. A village can keep some of them closed, and each row says when.
 | Endpoint | Gives you |
 |---|---|
 | `GET /.well-known/village.json` | **Start here.** The discovery root, signed: `protocol`, `instanceId`, name, tagline, location, platform version and build, the village's **public signing key**, which document types it `supports`, `links` to the documents it publishes, and each module the village runs with its lifecycle. A module that is off or in preview is left out |
-| `GET /api/public/org.json` | The org chart: circles and roles, **signed**, with an `updatedAt`. It carries counts and never people. Answered only while the village publishes its structure, which means the map module at `public` and the dial `map.public_structure` on. Otherwise `404` |
+| `GET /api/public/org.json` | The org chart: circles and roles, **signed**, with an `updatedAt`. It carries counts and never people. Answered only while the village publishes its structure, which means the map module at `public` and the variable `map.public_structure` on. Otherwise `404` |
 | `GET /org/index.md` | The same org chart as linked Markdown with YAML frontmatter, for a human or a model that would rather read than parse. Answered on the same condition |
-| `GET /api/game/mechanics` | The village's rules as data: its behaviour variables, each with its bounds, default, current value, who may change it, and when a change takes effect. Plus the constitution and which modules are running. A dial marked members-only is left out for a caller who is not signed in. Closed while the village keeps a visitor entrance (below) |
+| `GET /api/game/mechanics` | The village's rules as data: its behaviour variables, each with its bounds, default, current value, who may change it, and when a change takes effect. Plus the constitution and which modules are running. A variable marked members-only is left out for a caller who is not signed in. Closed while the village keeps a visitor entrance (below) |
 | `GET /api/platform/info` | The v0 handshake. Kept answering forever; prefer the well-known document |
 | `GET /api/network/published` | Needs and offers this village has chosen to publish. Answered to a visitor only while the network module is at `public`, otherwise `404`. Closed while the village keeps a visitor entrance (below) |
 | `GET /health` | Liveness, the running build marker, and the verdict. `200` with `status: "ok"` means the village answered a `SELECT 1` through its live pool; `503` with `status: "degraded"` and a `database.error` in plain words means it did not, and the village is up but cannot serve members. `uploads` is a volume gauge and never part of the verdict |
@@ -172,12 +172,14 @@ outside. A village can keep some of them closed, and each row says when.
 | `GET /api/agent/v1/openapi.json` | The agent API as an OpenAPI document |
 | `GET /.well-known/oauth-protected-resource` and `GET /.well-known/oauth-authorization-server` | The two documents an assistant reads to sign a member in to the connector (6.2) |
 
-**A village may keep a visitor entrance.** The dial is `entrance.required`. It
-came in release 1.3.66 and is off unless a village turns it on. While it is on,
-a read under `/api/` that the entrance does not leave open answers `401` with
-`entrance_required` to a caller who has not signed in or come through the
-entrance. Of the rows above, that closes `GET /api/game/mechanics` and
-`GET /api/network/published`. The entrance leaves every other row as it is.
+**A village may keep a visitor entrance.** It is one screen that asks a
+visitor for their name and email before the pages behind it open. The variable
+is `entrance.required`. It came in release 1.3.66 and is off unless a village
+turns it on. While it is on, a read under `/api/` that the entrance does not
+leave open answers `401` with `entrance_required` to a caller who has not
+signed in or come through the entrance. Of the rows above, that closes
+`GET /api/game/mechanics` and `GET /api/network/published`. The entrance
+leaves every other row as it is.
 
 **Branch on `supports`, never on version ordering.** A village that disabled a
 module is differently shaped, not older, and semver cannot say that. `supports`
@@ -242,7 +244,8 @@ id of whoever confirmed it, and the line is left out until somebody has.
 This is what a member's own agent or assistant uses. A village serves it at
 `VILLAGE_ORIGIN/api/agent/v1`. There is no central endpoint and no shared
 sign-in. It has two parts that share one kind of token: the agent API, which is
-plain REST, and the connector, which is a remote MCP server.
+plain HTTP and JSON, and the connector, which is a remote MCP server. MCP is
+the Model Context Protocol, which AI assistants use to reach tools.
 
 **The token.** A member makes one at `/nest` in their own village, a page open
 to every member since release 1.4.64, with a door to it in profile settings.
@@ -283,31 +286,38 @@ token's scopes open. A tool whose module the village has not turned on still
 lists, and says so when called. The list of tools is generated from the code:
 read it in `docs/registry/tools.json` in the repository, and trust no count
 typed by hand. That file follows the newest code, which can be ahead of the
-release a village runs. What a village's own `tools/list` answers is what that
-village has.
+release a village runs. A village's own `tools/list` shows what that village
+has, for the scopes the token carries.
 
 **Signing an assistant in.** A client that sends a header uses a token from
-`/nest`. A client that signs in by itself needs nothing pasted. A `POST` to the
-connector with no token answers `401`, and its `WWW-Authenticate` header names
-`/.well-known/oauth-protected-resource`. That document and
-`/.well-known/oauth-authorization-server` say where to go next. The client
-registers itself at `POST /api/agent/v1/oauth/register`, with a return address
-that is `https`, or `http` on localhost. The member signs in on the village's
-own page, `/oauth/authorize`, and chooses what the assistant may do. The client
-then exchanges the code at `POST /api/agent/v1/oauth/token`. PKCE with S256 is
-required. Clients are public, so no secret is issued. A code works once, within
-ten minutes. What comes back is an ordinary `vat_` token that the member can
-revoke at `/nest`. This sign-in was built for Claude's custom connectors, and
-the repository's tests walk it with that client's return address.
+`/nest`. A client that signs in by itself is given the connector's address,
+`VILLAGE_ORIGIN/api/agent/v1/mcp`, and no token. The member copies that
+address from `/nest`, which also lists the steps for Claude, and adds it in
+their assistant. A `POST` to the connector with no token answers `401`, and
+its `WWW-Authenticate` header names `/.well-known/oauth-protected-resource`.
+That document and `/.well-known/oauth-authorization-server` say where to go
+next. The client registers itself at `POST /api/agent/v1/oauth/register`, with
+a return address that is `https`, or `http` on localhost. The member signs in
+on the village's own page, `/oauth/authorize`, and chooses what the assistant
+may do. The client then exchanges the code at
+`POST /api/agent/v1/oauth/token`. PKCE with S256 is required. Clients are
+public, so no secret is issued. A code works once, within ten minutes. What
+comes back is an ordinary `vat_` token that the member can revoke at `/nest`.
+This sign-in was built for Claude's custom connectors, and the repository's
+tests walk it with that client's return address.
 
 **A write takes two calls.** The first writes nothing. It answers with an
 `echo` of exactly what would be written and a `confirmToken`. The agent shows
 the echo to the member and, after their yes, sends the same request again with
 the token. The token lasts ten minutes and works once. If what would be written
-changed in between, nothing is written. The skills give the exact fields.
+changed in between, nothing is written. The skills give the exact fields. They
+are kept by hand, like the OpenAPI document, so where a skill and the code
+disagree, the code is right.
 
 A village can check a token. It cannot check that an agent asked its member
-first. So a write that carries an approval also waits for the member to press
+first. Some writes carry an approval, which is the agent's own statement of
+who said yes and in what words. Such a write, made with a tool that only an
+admin's token opens, also waits for the member who holds the token to press
 Yes inside the village itself, on exactly what will be written.
 
 These cases work another way.
@@ -319,7 +329,13 @@ These cases work another way.
 - **Moving an application on.** Since release 1.5.1 the tool
   `move_applications_on` files an ask in one call, and the member's own Yes
   inside the village makes the move. With the member's permission quoted from
-  the chat, the agent makes the move in the two calls.
+  the chat, the agent makes the move in the two calls, and nothing is pressed
+  inside the village.
+- **Notes on a conversation.** Since release 1.5.1 the tool
+  `add_conversation_notes` adds an agent's notes, or a transcript, to one
+  conversation of an application. It needs the member's permission quoted
+  from the chat and takes the two calls. Nothing is pressed inside the
+  village.
 - **An agent account.** This is an account a village gives to an agent of its
   own. It can hold a short list of tools that write at once. That list is
   fixed in the code and is itself the permission: these tools do not run the
@@ -328,9 +344,10 @@ These cases work another way.
 
 **Limits to plan for.**
 
-- A token may make 120 reads and 20 writes an hour. The skills list, each
-  skill and the OpenAPI document share 120 requests an hour for each address
-  that asks. Registering a client is held to 20 an hour for each address, and
+- A token may make 120 reads and 20 writes an hour. Each call counts, so a
+  write that takes two calls spends two of the 20. The skills list, each skill
+  and the OpenAPI document share 120 requests an hour for each address that
+  asks. Registering a client is held to 20 an hour for each address, and
   exchanging a code to 60.
 - The connector has no tool for the calendar, an RSVP, the member search or the
   map draft. Those live in the agent API, and the assistant sign-in does not
@@ -338,10 +355,18 @@ These cases work another way.
   token from `/nest`.
 - A token from the assistant sign-in lasts 90 days, and there is no refresh
   token. After that the member signs in again.
-- No connector tool sends a recap or an invoice, takes one back, issues,
-  approves or returns one, marks one paid, or reads or changes a pay route. A
-  person presses those in the village. Every tool result leaves out any field
-  named for money, a pay route, a legal name or an address.
+- As shipped, no connector tool sends a recap or an invoice, takes one back,
+  issues, approves or returns one, marks one paid, or reads or changes a pay
+  route. A person presses those in the village. A recap is a member's account
+  of what they delivered in a cycle. A pay route says how a member is paid,
+  and holds their legal name and address.
+- Every tool result passes through a filter that works on field names. It
+  leaves out a field when a word in its name contains a money word from a
+  fixed list, such as amount, total, currency, fee, pay, price, salary, bank
+  or tax. Words that only look like money, such as payload and feedback, are
+  on a second list and stay. The filter also leaves out a field whose name
+  contains route, legal name, address or private detail. The rule is
+  `isRedactedKey` in `server/lib/agentMcp.ts`.
 
 ### 6.3 The shape to follow if you build on this
 
@@ -374,8 +399,8 @@ It is never a fact about your village.
 - Hand over member data. No route in the agent API lists every member: an
   agent searches by name or handle and gets ten matches at most. By default a
   visitor can read the first names of the people who hold each role, and a
-  village turns that off with the dial `org.public_people`. Reading more about
-  them takes a signed-in member with the capability `map.viewPeople`.
+  village turns that off with the variable `org.public_people`. Reading more
+  about them takes a signed-in member with the capability `map.viewPeople`.
 - Let a member's agent change what is live in one call. A change takes the two
   calls, made so the member can say yes in between, or a person's yes given
   inside the village itself (6.2). The exception is the short list of tools
@@ -446,9 +471,10 @@ describes.
 **What that means for you today.** Discovery is real and verifiable without an
 account, and so is the org chart wherever a village publishes its structure.
 An integration that acts for a person needs a member: their session, or a
-token they made for their own agent. An agent writes to a village only as that
-member. A write takes two calls, made so the member can say yes in between,
-and section 6.2 names the cases that work another way. That is deliberate.
+token they made for their own agent. A member's agent writes to a village only
+as that member. A write takes two calls, made so the member can say yes in
+between, and section 6.2 names the cases that work another way. That is
+deliberate.
 
 This section dates faster than the rest of the document. For the documents a
 village publishes, the well-known document's `supports` array is the

@@ -605,7 +605,7 @@ recognition faucet; `gratitude.proposal_accept_award` is retired, and Gratitude 
 sent from one member to another (`GRATITUDE_ONLY_SENT`). The admin hand-mint and circle
 treasuries refuse it too.
 
-**One named exception: the Game Builder's thanks for a fix (Rye, 4 Dec 2026).** Their words: "Let's
+**One named exception: the Game Builder's thanks for a fix (Rye, 4 Dec 2026).** The founder's words: "Let's
 have the village mint it from a Game Builder account so their things i "Game builder thanks you for
 your feedback abc, about what they did"", and on why it matters: "Yes but gratitude DOES distribute
 earnings tokens (whether credits, or the Amora token or some combination) from what's in the
@@ -1267,7 +1267,7 @@ away, and it is a two-release rename and not an `ALTER` in place.
 
 **PROPOSED BY THE GOVERNANCE SESSION ON 2026-09-04, AND NOT A FOUNDER RULING.**
 Rye has not been asked for this one. It follows from the same measurement that
-decided the scale, and it belongs to the sessions until Rye says otherwise. Every
+decided the scale, and it belongs to the sessions until the founder says otherwise. Every
 waning percentage has a threshold below which it silently does nothing, because
 `decayVoice` floors and skips on zero: at one percent and two decimals that
 threshold is one whole Voice, and at half a percent it is two. **A number that
@@ -2925,7 +2925,7 @@ posting is derived from any of these figures. A token with no rate is a real sta
 and while any money cap is set a request that cannot be valued is refused instead
 of passing unmeasured.
 
-**2026-11-05: the three money ceilings fail closed (Rye's decision 3; their yes came
+**2026-11-05: the three money ceilings fail closed (Rye's decision 3; the yes came
 on 2026-11-06).** `redemption.max_per_request`, `redemption.max_per_member_per_cycle`
 and `redemption.max_village_per_cycle` ship blank, and blank is no ceiling. A
 ceiling of 0 is zero: nobody redeems past it, and it counts as a money cap that is
@@ -3658,7 +3658,7 @@ on 2026-09-27 with no change to what any of them does.
 Rye, verbatim: "As a general rule members keep their tokens." Asked whether a
 leaver should (a) stay on as a former member, account and balances kept, so they
 can come back or claim later, or (b) have the account erased after first moving
-their voice and equity across to Hypha, Rye answered: **"a if b hasn't already
+their voice and equity across to Hypha, the founder answered: **"a if b hasn't already
 happened."**
 
 `resolveExit` in `server/lib/exitResolve.ts` is that sentence. Once the blocking
@@ -3707,7 +3707,7 @@ fact is why coming back costs nothing extra: admitted again, they read as a memb
 everywhere at once, with no flag to clear.
 
 **What the founder decided on 2026-10-30**, when the questions the first ruling
-raised were put to them with suggestions ("yes build all the exit suggestions!"),
+raised were put to the founder with suggestions ("yes build all the exit suggestions!"),
 and where each answer lives. `server/exitLevers.routes.e2e.test.ts` drives all of
 them through the built server.
 
