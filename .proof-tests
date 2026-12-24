@@ -14,3 +14,6 @@ client/src/components/rights/LeavingWellChapter.test.tsx
 client/src/lib/bootSet.test.ts
 client/src/i18n
 server/lib/identityConfirm.test.ts
+client/src/components/roleProposal/StepShare.google.test.tsx
+client/src/components/roleProposal/ProposalEditor.share.test.tsx
+client/src/components/roleProposal/ProposalEditor.steps.test.tsx

@@ -19,7 +19,7 @@ import type { Pool } from "mysql2/promise";
 import { civilDay, civilDayOf, sayPath, yourPath, yourPathAll, type MemberFacts, type PathAnswer, type PathFacts, type PathMilestone, type SaidPath, type SeatingFacts } from "../../shared/yourPath";
 import { termWarningOpensFor, type CycleClock } from "../../shared/cycleClock";
 import { openExitOf, ownSeatings, recapEverSent } from "../repos/pathFacts";
-import { adoptedUnseatedSeats } from "../repos/seatRenewals";
+import { adoptedUnseatedSeats, askedSeats } from "../repos/seatRenewals";
 
 type Reader = (userId: string, now: Date) => Promise<Partial<PathFacts>>;
 
@@ -88,8 +88,10 @@ export async function pathFactsFor(env: PathEnv, userId: string): Promise<PathFa
   };
   const own = await quietly("seatings", () => ownSeatings(env.pool, userId));
   if (own?.length) {
+    // Asked to carry on, or already given a yes: either way they have said it, and the path does not ask them to.
     const renewing = (await quietly("renewals", () => adoptedUnseatedSeats(env.pool))) ?? new Set<string>();
-    facts.seatings = own.map((s) => seatingFact(s, env, renewing.has(`${userId}@${s.roleId}`)));
+    const asked = (await quietly("requests", () => askedSeats(env.pool))) ?? new Set<string>();
+    facts.seatings = own.map((s) => seatingFact(s, env, [renewing, asked].some((seats) => seats.has(`${userId}@${s.roleId}`))));
     facts.recapEverSent = (await quietly("recaps", () => recapEverSent(env.pool, userId))) ?? false;
   }
   const exit = await quietly("exit", () => openExitOf(env.pool, userId));

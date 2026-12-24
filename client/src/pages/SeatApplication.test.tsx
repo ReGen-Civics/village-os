@@ -331,6 +331,8 @@ describe("a steward who signs in with Google aligns a paid proposal for the vill
   beforeEach(() => {
     adopted = 0;
     server = googleServer();
+    // How this member is asked to confirm is read only for somebody signed in.
+    localStorage.setItem("village-auth-token", "a-steward");
     window.history.replaceState(null, "", PAGE);
     vi.stubGlobal(
       "fetch",
@@ -354,6 +356,7 @@ describe("a steward who signs in with Google aligns a paid proposal for the vill
   });
   afterEach(() => {
     endTrip();
+    localStorage.removeItem("village-auth-token");
     window.history.replaceState(null, "", "/");
   });
 

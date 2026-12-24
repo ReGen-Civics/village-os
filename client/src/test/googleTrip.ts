@@ -22,7 +22,7 @@ export function googleServer(confirmWith: "google" | "password" = "google") {
     /** Nothing answers at all. */
     down: false,
     /** An act that asks who it is: refused until they are confirmed. */
-    guarded: (then: () => Response) => (it.fresh ? then() : json(ASKS, 403)),
+    guarded: (then: () => Response | Promise<Response>) => (it.fresh ? then() : json(ASKS, 403)),
     async answer(url: string, init?: { method?: string; body?: string }): Promise<Response | null> {
       if (init?.method && init.method !== "GET") sent.push(`${init.method} ${url}`);
       if (it.down) throw new TypeError("Failed to fetch");
