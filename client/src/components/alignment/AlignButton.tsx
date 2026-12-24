@@ -24,7 +24,7 @@ import { Canopy } from "@/components/sacred/living";
 import { ALIGN_WORDS, alignedOnWords } from "@shared/alignments";
 import { useSeason } from "@/lib/gameApi";
 import { IdentityConfirmField, identityBody, identityReady, useIdentityConfirm } from "@/components/auth/ConfirmWithGoogle";
-import { ITS_YOU, arriveAt, endTrip } from "@/lib/confirmTrip";
+import { ITS_YOU, JUST_YOU, arriveAt, endTrip } from "@/lib/confirmTrip";
 import { announceProfileChange } from "@/lib/profileRefresh";
 import { asksReconfirm, confirmIdentity, type Answer } from "./alignmentsApi";
 import { useTrip } from "./useTrip";
@@ -219,9 +219,9 @@ export default function AlignButton({ label = ALIGN_WORDS.align, sentence, align
         <Check className="size-4" aria-hidden="true" />
         {label}
       </button>
-      {trip.ready && !disabled && (
+      {trip.ready && (
         <p id={itsYou} role="status" className="mt-2 text-sm text-foreground">
-          {i18n._(ITS_YOU)}
+          {i18n._(disabled ? JUST_YOU : ITS_YOU)}
         </p>
       )}
       {asking && !trip.ready && <ReconfirmPanel

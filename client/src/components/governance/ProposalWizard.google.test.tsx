@@ -140,6 +140,17 @@ describe("a paid renewal, confirmed with Google", () => {
     expect(sent()).toEqual([]);
   });
 
+  it("says it is them when something else at that step is still missing, and promises no last press", async () => {
+    drafts = [{ ...DRAFT, payload: { ...ANSWERS, goals: [] } }];
+    await outToGoogle();
+    server.cookie = true;
+    backFromGoogle("yes");
+    render(<ProposalWizard />);
+    expect(await screen.findByText("It's you.")).toBeTruthy();
+    expect(screen.queryByText(YOU)).toBeNull();
+    expect((screen.getByRole("button", { name: "Propose and align" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("says why at the same step when Google did not confirm, and the press waits", async () => {
     await outToGoogle();
     backFromGoogle("cancelled");
