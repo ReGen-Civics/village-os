@@ -23,7 +23,7 @@
 .gate-path { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
 /* A part an address names (what is due from the reader, a bell's link), and a move's question, land under the Admin's own
    header, never behind it. */
-#gate-move-title, .gate-path :is(#walkthrough, #walk-act, #walk-references, #scorecards, #op-round, #op-decide-panel) { scroll-margin-top: calc(var(--kit-sticky-top, 0px) + 1rem); }
+#gate-move-title, .gate-role-grid, .gate-role-sections, .gate-path :is(#walkthrough, #walk-act, #walk-references, #scorecards, #op-round, #op-decide-panel) { scroll-margin-top: calc(var(--kit-sticky-top, 0px) + 1rem); }
 /* Previous, where this one stands, Next, on one calm row, and the way back to everybody under it (ProposalSteps.tsx). */
 .gate-steps { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
 .gate-steps > .gate-retry { justify-content: center; margin-top: 0; min-width: 0; text-decoration: none; white-space: nowrap; }
@@ -94,11 +94,7 @@
 }
 @container kanban (min-width: 50rem) {
   .gate-kanban { overflow: visible; }
-  .gate-kanban > .gate-col > .gate-col-head { position: sticky; z-index: 1; top: var(--kit-sticky-top, 0px); margin: -0.5rem -0.5rem 0; padding: 0.5rem; background-color: var(--garden-surface, var(--color-card)); }
-  /* Held names keep the ground above them too, up to the Admin's header, so no card slides past between the two. The column
-     cuts that ground at its own top edge, where it would cover the row above, and lets a menu hang below its foot. */
-  .gate-kanban > .gate-col { clip-path: inset(0 0 -20rem round 1rem); }
-  .gate-kanban > .gate-col > .gate-col-head::before { content: ""; position: absolute; inset: -5rem -1px 100%; background-color: var(--garden-ground, var(--color-background)); }
+  .gate-kanban > .gate-col > .gate-col-head { position: sticky; z-index: 1; top: var(--kit-sticky-top, 0px); margin: -0.5rem -0.5rem 0; padding: 0.5rem; border-radius: 1rem 1rem 0 0; background-color: var(--garden-surface, var(--color-card)); }
 }
 /* Beside an opened card a column is narrow: the face gives its room to the name, so no name breaks inside a word. */
 @container (max-width: 9rem) {

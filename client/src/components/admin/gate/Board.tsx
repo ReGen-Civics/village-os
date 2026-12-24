@@ -71,6 +71,7 @@ import MovePanel, { type InviteSays, type Move } from "./MovePanel";
 import CardNote from "./CardNote";
 import type { ServedFaces } from "@/components/openProposal/ApplicantFaces";
 import { doorTo, inPlace, viewDoor } from "./cardDoor";
+import { underHeader } from "./underHeader";
 import { TAB_NAMES, TAB_NAMES_CHOSEN } from "./tabNames";
 import { readLetterAnswer, readMailReadiness } from "@shared/letterAnswer";
 import { actFactsOf } from "./actFacts";
@@ -542,7 +543,7 @@ export default function Board({
   };
 
   return (
-    <section className="gate-coming" data-gate-view="board" aria-labelledby="gate-board-title">
+    <section ref={underHeader} className="gate-coming" data-gate-view="board" aria-labelledby="gate-board-title">
       <div className="gate-top">
         <BoardHead total={total} counts={counts} desk={isDeskTab(current)} stepsRead={!!read.steps} decidedRead={!!read.decided} onRetry={reread} nextSteps={viewDoor("next-steps", {}, onOpenView)} token={token} />
         <FirstUp people={firstUp} />

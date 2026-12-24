@@ -17,6 +17,7 @@ import { OpenProposalBody } from "@/pages/OpenProposal";
 import ProposalSteps, { useNeighbours } from "./ProposalSteps";
 import NextAct from "./NextAct";
 import CardTimeline from "./CardTimeline";
+import { underHeader } from "./underHeader";
 
 /** The Gate draws the page itself: no member layout around it. */
 const NoLayout = ({ children }: { children: ReactNode }) => <>{children}</>;
@@ -41,7 +42,7 @@ export default function ApplicationPath({ appRef, role, onOpenView }: { appRef: 
   // Its path (the call cards, the member's four stones) is the later half of step 5.
   const memberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.startsWith("sa-sa-") ? appRef.slice(3) : appRef)}` : null;
   return (
-    <section className="gate-path" data-gate-view="application">
+    <section ref={underHeader} className="gate-path" data-gate-view="application">
       {id ? (
         <>
           <ProposalSteps n={steps} at="top" onOpenView={onOpenView} keys />
