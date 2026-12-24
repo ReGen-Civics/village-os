@@ -3,7 +3,7 @@
  * (the coordinator, 23 Dec 2026, on a founder's desktop with four people in the Gate and none of them on the screen):
  *
  *   - the title and the total, then "12 in review · 3 your move · 4 decided";
- *   - ONE row of tools: My next steps, How the board works as a quiet word, and the download in a small menu at its end;
+ *   - ONE row of tools: My next steps, How it works as a quiet word, and the download in a small menu at its end;
  *   - the explanation, closed until somebody presses for it and then as they left it, on this device.
  *
  * "Your move" is counted only when what is due from the reader loaded (shared/myNextStep.ts `waitingOf`). When it did not,
@@ -65,7 +65,7 @@ export default function BoardHead({ total, counts, desk, stepsRead, decidedRead,
         <div className="gate-tools" data-gate-tools="">
           <a className="gate-open" {...nextSteps} data-gate-my-steps-link="">{t({ message: "My next steps", context: "admin gate, the screen of every act waiting on you across open applications" })}</a>
           <button type="button" className="gate-quiet" aria-expanded={how} aria-controls={id} onClick={turn} data-gate-how="">
-            <Trans context="admin gate board, the folded explanation's summary">How the board works</Trans>
+            <Trans context="admin gate board, the folded explanation's summary">How it works</Trans>
           </button>
           <ApplicantsDownload token={token} />
         </div>

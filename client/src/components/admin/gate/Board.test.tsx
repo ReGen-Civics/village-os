@@ -222,7 +222,7 @@ describe("the one board's tabs and the Roles tab's sections (the lead, 30 Nov 20
     expect(tab.querySelector("[data-gate-tab-count]")?.textContent).toBe("6");
     expect(container.querySelector('[data-gate-board-view="ranked"]')?.getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector("[data-gate-ranked]")).toBeTruthy();
-    expect(container.querySelector("[data-gate-filters-shown], [data-gate-waiting-shown]")).toBeNull();
+    expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
   });
 
   it("the Roles tab's Ranked is a section per role, with how many are proposing and how many wait on you, each in vote order", async () => {
@@ -570,10 +570,13 @@ describe("the board", () => {
     expect(panel.textContent).toContain("Send Cy the first reply?");
     expect(panel.textContent).not.toContain("References and proposal?");
     expect(posts).toEqual([]);
-    // Keep: still nothing sent.
+    // The question has the reader, title first.
+    expect(document.activeElement?.id).toBe("gate-move-title");
+    // Keep: still nothing sent, and the reader is back at the card it was about.
     fireEvent.click(within(panel).getByRole("button", { name: "Keep Cy here" }));
     expect(container.querySelector("[data-gate-move-panel]")).toBeNull();
     expect(posts).toEqual([]);
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('[data-gate-card="op-p3"] [data-gate-door]')));
     // Again by the card's own menu, and this time confirm.
     const entry = container.querySelector('[data-gate-card="op-p3"] [data-gate-move-to="references"]') as HTMLElement;
     expect(entry.textContent).toBe("Send the first reply");
@@ -808,10 +811,10 @@ describe("people's votes, comments and the step's tag", () => {
     expect(card.querySelector(".gate-card-head [data-gate-door]")?.getAttribute("aria-label")).toBe("Open Cy's proposal");
   });
 
-  it("'How the board works' is closed on every screen until pressed, and stays as the reader left it, on this device (the coordinator, 23 Dec 2026)", async () => {
+  it("'How it works' is closed on every screen until pressed, and stays as the reader left it, on this device (the coordinator, 23 Dec 2026)", async () => {
     window.localStorage.removeItem("gate-board-how");
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
-    const how = () => screen.getByRole("button", { name: "How the board works" });
+    const how = () => screen.getByRole("button", { name: "How it works" });
     const explained = (c: HTMLElement) => c.querySelector("[data-gate-explain]");
     const first = render(<Board token="t" />);
     await screen.findByText("Cy Late");
@@ -833,13 +836,13 @@ describe("people's votes, comments and the step's tag", () => {
     window.localStorage.removeItem("gate-board-how");
   });
 
-  it("ONE ROW OF TOOLS: My next steps, How the board works, then the download in a small menu, drawn only for whoever may have the file", async () => {
+  it("ONE ROW OF TOOLS: My next steps, How it works, then the download in a small menu, drawn only for whoever may have the file", async () => {
     answers["/api/admin/applicants-export/roles"] = () => json({ roles: [{ id: "r-ops", name: "Operations Steward" }] });
     const first = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     const tools = first.container.querySelector("[data-gate-tools]") as HTMLElement;
     await waitFor(() => expect(tools.querySelector('[data-gate-menu="download"]')).toBeTruthy());
-    expect(Array.from(tools.children).map((x) => (x.matches("details") ? x.querySelector("summary")?.getAttribute("aria-label") : x.textContent))).toEqual(["My next steps", "How the board works", "Download applicants"]);
+    expect(Array.from(tools.children).map((x) => (x.matches("details") ? x.querySelector("summary")?.getAttribute("aria-label") : x.textContent))).toEqual(["My next steps", "How it works", "Download applicants"]);
     expect((tools.querySelector('[data-gate-menu="download"]') as HTMLDetailsElement).open).toBe(false);
     expect(tools.querySelector('[data-gate-menu="download"] [data-gate-applicants-csv]')).toBeTruthy();
     first.unmount();
@@ -860,7 +863,7 @@ describe("people's votes, comments and the step's tag", () => {
     const everyone = order();
     expect(everyone).toHaveLength(6);
     // Off by default: folded, no count line, every card stands.
-    expect((container.querySelector("[data-gate-filters]") as HTMLDetailsElement).open).toBe(false);
+    expect((container.querySelector("[data-gate-filters]") as HTMLElement).hidden).toBe(true);
     expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
     fireEvent.change(container.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
     expect(new Set(order())).toEqual(new Set(["op-p1", "op-p2", "op-p3", "op-p4"]));
@@ -879,28 +882,53 @@ describe("people's votes, comments and the step's tag", () => {
     expect(container.querySelector("[data-gate-filter-location]")).toBeNull();
   });
 
-  it("THE CHIP ROW (the lead, 30 Nov 2026): Waits on me, Role and Step stand above the cards, the rest behind More filters", async () => {
+  it("ONE FILTER BUTTON (the coordinator, 23 Dec 2026): beside the two views, every filter behind it, and it says how many are on", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    const chips = container.querySelector("[data-gate-chips]") as HTMLElement;
-    expect(chips.querySelector("[data-gate-waiting-filter]")).toBeTruthy();
-    expect(chips.querySelector("[data-gate-filter]")).toBeTruthy();
-    expect(chips.querySelector("[data-gate-filter-step]")).toBeTruthy();
-    // Location joins the row once any proposal carries the answer (the card face test).
-    expect(chips.querySelector("[data-gate-filter-location]")).toBeNull();
-    const more = container.querySelector("[data-gate-filters]") as HTMLDetailsElement;
-    expect(more.open).toBe(false);
-    expect(more.querySelector("summary")?.textContent).toBe("More filters");
-    expect(more.querySelector("[data-gate-filter-step], [data-gate-waiting-filter], [data-gate-filter]")).toBeNull();
-    expect(more.querySelector("[data-gate-filter-arrived]")).toBeTruthy();
-    // Every chip is off to start; one chosen is marked on, and More filters counts only its own.
-    expect(chips.querySelectorAll("[data-on]")).toHaveLength(0);
-    fireEvent.change(chips.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
-    expect(chips.querySelectorAll("[data-on]")).toHaveLength(1);
-    expect(more.querySelector("summary")?.textContent).toBe("More filters");
-    fireEvent.click(more.querySelector("[data-gate-filter-comments]")!);
-    expect(more.querySelector("summary")?.textContent).toBe("More filters (1 on)");
+    const button = container.querySelector("[data-gate-filters-toggle]") as HTMLButtonElement;
+    const box = container.querySelector("[data-gate-filters]") as HTMLElement;
+    expect(button.textContent).toBe("Filter");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.getAttribute("aria-controls")).toBe(box.id);
+    expect(box.hidden).toBe(true);
+    // One row holds the two views and the button; nothing else stands between them and the people.
+    const row = button.parentElement as HTMLElement;
+    expect(Array.from(row.querySelectorAll("button")).map((x) => x.textContent)).toEqual(["Ranked by votes", "Kanban", "Filter"]);
+    fireEvent.click(button);
+    expect(box.hidden).toBe(false);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    for (const one of ["[data-gate-waiting-filter]", "[data-gate-filter]", "[data-gate-filter-step]", "[data-gate-filter-arrived]", "[data-gate-filter-references]", "[data-gate-filter-booked]", "[data-gate-filter-not-voted]", "[data-gate-filter-comments]", "[data-gate-filter-voice]"]) expect(box.querySelector(one), one).toBeTruthy();
+    // Where they live joins once any proposal carries the answer (the card face test).
+    expect(box.querySelector("[data-gate-filter-location]")).toBeNull();
+    // Every kind is counted, the role and the wait too, and one press clears them all.
+    fireEvent.change(box.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
+    expect(button.textContent).toBe("Filter (1)");
+    fireEvent.change(box.querySelector("[data-gate-filter]")!, { target: { value: "Operations Steward" } });
+    expect(button.textContent).toBe("Filter (2)");
+    // Folded again, the button and the line still say that something is hidden, and of how many.
+    fireEvent.click(button);
+    expect(box.hidden).toBe(true);
+    expect(container.querySelector("[data-gate-filters-shown]")?.textContent).toContain("Showing 2 of 6 cards");
+    fireEvent.click(container.querySelector("[data-gate-filters-clear]") as HTMLElement);
+    expect(button.textContent).toBe("Filter");
+    expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
+    expect(shownRefs(container)).toHaveLength(6);
+  });
+
+  it("WHO NEEDS YOU, THEN THE PEOPLE, THEN EVERYTHING ELSE: the roles' measures and the links stand after the people", async () => {
+    answers["/api/admin/open-proposals"] = () => json({ ...DESK, publicLink: true, term: "season", publicPath: "/propose-a-role", links: [] });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const after = (first: string, then: string) => expect(container.querySelector(first)!.compareDocumentPosition(container.querySelector(then)!) & Node.DOCUMENT_POSITION_FOLLOWING, `${first} then ${then}`).toBeTruthy();
+    after("[data-gate-filters-toggle]", "[data-gate-ranked]");
+    after("[data-gate-ranked]", "[data-gate-progress]");
+    after("[data-gate-ranked]", "[data-gate-links]");
+    cleanup();
+    // CONTROL: whoever followed a link to the measures finds them first.
+    const asked = render(<Board token="t" progressOpen />).container;
+    await screen.findByText("Cy Late");
+    expect(asked.querySelector("[data-gate-progress]")!.compareDocumentPosition(asked.querySelector("[data-gate-ranked]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("THEIR PHOTO AND SOCIAL LINKS (the lead, 8 Dec 2026, item 2.1): the photo takes the initials' place, the links sit by site name, and each left out says not given", async () => {
@@ -949,10 +977,8 @@ describe("people's votes, comments and the step's tag", () => {
     expect(face.textContent).toContain("7 years");
     expect(face.textContent).toContain("Would live here: maybe later");
     expect(container.querySelector('[data-gate-card="op-p1"] [data-gate-face]')!.textContent).toBe("Where they live, years, living here: not asked");
-    // Once any proposal carries the answers, the reviewer may filter on them: a choice, never a default. Where they
-    // live is a chip in the row; the others are behind More filters.
-    expect(container.querySelector("[data-gate-chips] [data-gate-filter-location]")).not.toBeNull();
-    expect(container.querySelector("[data-gate-filters] [data-gate-filter-experience]")).not.toBeNull();
+    // Once any proposal carries the answers, the reviewer may filter on them: a choice, never a default.
+    for (const one of ["location", "experience", "would-live"]) expect(container.querySelector(`[data-gate-filters] [data-gate-filter-${one}]`), one).not.toBeNull();
     expect(shownRefs(container)).toHaveLength(6);
   });
 
@@ -998,7 +1024,7 @@ describe("the waiting filter (U12): a filter only, never an order", () => {
       fireEvent.change(container.querySelector("[data-gate-waiting-filter]")!, { target: { value: "7" } });
     });
     expect(all()).toEqual(["op-p1", "op-p5"]);
-    expect(container.querySelector("[data-gate-waiting-shown]")?.getAttribute("data-gate-waiting-shown")).toBe("2");
+    expect(container.querySelector("[data-gate-filters-shown]")?.getAttribute("data-gate-filters-shown")).toBe("2");
     // Off again: every card, in the same order as before.
     await act(async () => {
       fireEvent.change(container.querySelector("[data-gate-waiting-filter]")!, { target: { value: "" } });
@@ -1030,7 +1056,7 @@ describe("the people first, under the title", () => {
     expect(list.getAttribute("data-gate-first-up")).toBe("yours");
     expect(list.getAttribute("aria-label")).toBe("Waiting on you");
     // Before the tabs, the list's own tools and every role card.
-    for (const later of ["[data-gate-tab]", "[data-gate-board-view]", "[data-gate-chips]", "[data-gate-role-grid]"]) expect(list.compareDocumentPosition(container.querySelector(later)!) & Node.DOCUMENT_POSITION_FOLLOWING, later).toBeTruthy();
+    for (const later of ["[data-gate-tab]", "[data-gate-board-view]", "[data-gate-filters-toggle]", "[data-gate-role-grid]"]) expect(list.compareDocumentPosition(container.querySelector(later)!) & Node.DOCUMENT_POSITION_FOLLOWING, later).toBeTruthy();
     const [dee] = first(container);
     expect(dee.textContent).toContain("Dee Agree");
     expect(dee.textContent).toContain("Operations Steward");
@@ -1055,6 +1081,13 @@ describe("the people first, under the title", () => {
       expect(a.hasAttribute("data-yours")).toBe(false);
       expect(a.getAttribute("href")).not.toContain("#");
     }
+  });
+
+  it("a member whose application waits on this reader stands there too, and it says so", async () => {
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [], applications: [{ id: "sa-m1" }] });
+    const { container } = render(<Board token="t" />);
+    await waitFor(() => expect(refs(container)).toEqual(["sa-m1", "op-p3"]));
+    expect(first(container)[0].querySelector('[data-gate-banner="yours"]')?.textContent).toBe("Your move · Waiting for a role holder");
   });
 
   it("holds the same people whatever is chosen under them, and leaves only for one role's own page", async () => {
@@ -2135,6 +2168,10 @@ describe("the status line, the decision stamps and Remove", () => {
     expect(stamp("op-d1")?.getAttribute("data-gate-stamp")).toBe("accepted");
     expect(stamp("op-d1")?.textContent).toMatch(/Accepted.+by Fern/);
     expect(stamp("op-p2")?.getAttribute("data-gate-stamp")).toBe("accepted");
+    // The name is the card's one door and nothing else is pressed under the stamp; its blank space opens it too.
+    const done = foot.querySelector('[data-gate-card="op-d1"]') as HTMLElement;
+    expect(Array.from(done.querySelectorAll("a, button")).map((x) => x.getAttribute("aria-label"))).toEqual(["Open Name's proposal"]);
+    expect(done.hasAttribute("data-gate-opens")).toBe(true);
     // A decision whose letter has not gone carries no stamp, and says so.
     expect(stamp("op-d2")).toBeNull();
     expect(foot.querySelector('[data-gate-card="op-d2"] [data-gate-letter-waiting]')?.textContent).toBe("Declined. Letter not sent yet.");

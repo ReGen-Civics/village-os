@@ -18,6 +18,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { holdUndo, pendingUndoLabel, subscribeUndo } from "@/components/admin/adminUndo";
 import { isStamped, type DecidedCard, type Outcome } from "@shared/gateBoard";
+import { openFromBlank } from "./cardDoor";
+import { shortRole } from "./CompactCard";
 
 /** What the board hands this section: the open tab's decided cards (already narrowed to its role, if one is chosen). */
 export default function DecidedSection({ cards, mayRemove, onChanged, door }: {
@@ -180,15 +182,15 @@ function DecidedCardView({ card, picked, onPick, door }: { card: DecidedCard; pi
   const roles = card.roles.map((r) => r.name).filter((x): x is string => !!x);
   const boxId = `gate-pick-${card.ref}`;
   return (
-    <li className="gate-card gate-card-decided" data-gate-card={card.ref} data-gate-decided-card={card.outcome} data-gate-stamped={stamped ? "" : undefined} data-gate-archived={card.archived ? "" : undefined}>
-      <div className="gate-card-head">
+    <li className="gate-card gate-card-decided" data-gate-card={card.ref} data-gate-opens="" data-gate-decided-card={card.outcome} data-gate-stamped={stamped ? "" : undefined} data-gate-archived={card.archived ? "" : undefined} onClick={openFromBlank}>
+      {/* The name is the card's door, as in the kanban, and the whole card opens it: a button would lie under the stamp. */}
+      <div className="gate-compact-head">
         {onPick ? (
           <input id={boxId} type="checkbox" className="gate-pick" checked={picked} onChange={onPick} data-gate-pick={card.ref} aria-label={t({ message: `Choose ${first}'s card`, context: "admin gate board, Decided: the box that chooses a card to remove or bring back" })} />
         ) : null}
-        <p className="gate-card-name">{name}</p>
-        <a className="gate-open gate-door" {...door} data-gate-door="" aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+        <a className="gate-compact-name" {...door} data-gate-door="" aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><span className="gate-card-name">{name}</span></a>
       </div>
-      {roles.length ? <p className="gate-card-line">{new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(roles)}</p> : null}
+      {roles.length ? <p className="gate-card-line" title={roles.join(", ")}>{roles.map(shortRole).join(", ")}</p> : null}
       {stamped ? (
         <div className="gate-stamp" data-gate-stamp={card.outcome} role="img" aria-label={[STAMP[card.outcome], day, by].filter(Boolean).join(" ")}>
           <span className="gate-stamp-word">{STAMP[card.outcome]}</span>

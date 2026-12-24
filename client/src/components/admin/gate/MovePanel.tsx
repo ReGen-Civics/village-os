@@ -9,12 +9,13 @@
  * leave the card where it stands too, and are asked by name (gateActs.ts `isNamedByAct`).
  */
 import "./gate.css";
-import { useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trans } from "@lingui/react/macro";
 import type { TrackStage } from "@shared/applicantOnboarding";
 import { APPLICANT_NOTE_MAX } from "@shared/applicantWords";
 import { makeFirst, movableRoles } from "@shared/conversationOrder";
 import type { MailReadiness } from "@shared/letterAnswer";
+import GrowingTextField from "@/components/form/GrowingTextField";
 import { KitTells } from "@/components/kit/KitAct";
 import { useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import type { Door } from "./cardDoor";
@@ -34,10 +35,9 @@ export interface InviteSays {
   note: string;
 }
 
-export default function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door, onMoveOn }: {
+export default function MovePanel({ move, stageWords, onConfirm, onKeep, door, onMoveOn }: {
   move: Move;
   stageWords: Record<TrackStage, string>;
-  confirmRef: RefObject<HTMLButtonElement | null>;
   onConfirm: (says?: InviteSays) => void;
   onKeep: () => void;
   door: (c: { ref: string }) => Door;
@@ -49,6 +49,14 @@ export default function MovePanel({ move, stageWords, confirmRef, onConfirm, onK
   const to = stageWords[move.to];
   const [firstRole, setFirstRole] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  // The card may stand far down the page: its question comes to the reader, title first, and the choices follow in order.
+  const title = useRef<HTMLHeadingElement>(null);
+  const asks = move.phase === "confirm";
+  useEffect(() => {
+    if (!asks) return;
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView?.({ block: "start" });
+  }, [asks]);
   if (move.phase === "checking") {
     return <p className="gate-note" role="status" data-gate-move-panel="checking"><Trans context="admin gate board, a move being checked">Checking what moving {first} on would do…</Trans></p>;
   }
@@ -90,7 +98,7 @@ export default function MovePanel({ move, stageWords, confirmRef, onConfirm, onK
   const here = stageWords.review;
   return (
     <div className="gate-next" role="group" aria-labelledby="gate-move-title" data-gate-move-panel="confirm">
-      <h4 id="gate-move-title" className="gate-role">
+      <h4 id="gate-move-title" ref={title} tabIndex={-1} className="gate-role">
         {invite === "circle" ? (
           <Trans context="admin gate board, the confirm's title for our review's yes to a role that names no conversations">Send {first}'s proposal to the circle?</Trans>
         ) : invite === "talk" ? (
@@ -125,12 +133,12 @@ export default function MovePanel({ move, stageWords, confirmRef, onConfirm, onK
       {invite ? (
         <label className="gate-field">
           <span><Trans context="admin gate board, the invitation: the note's label">A note for {first}, if you like. They will read it</Trans></span>
-          <textarea className="gate-input" rows={2} maxLength={APPLICANT_NOTE_MAX} value={note} disabled={sending} onChange={(e) => setNote(e.target.value)} data-gate-invite-note="" />
+          <GrowingTextField className="gate-input" rows={2} maxLength={APPLICANT_NOTE_MAX} value={note} disabled={sending} onChange={(e) => setNote(e.target.value)} data-gate-invite-note="" />
         </label>
       ) : null}
       {opens ? <p><Trans context="admin gate board, the invitation: where the card stands after it">The card stays in {here} until the first conversation is written up.</Trans></p> : null}
       <p className="gate-small">
-        <button ref={confirmRef} type="button" className="gate-retry gate-go" disabled={sending} onClick={() => onConfirm(invite ? { order: at > 0 ? movableRoles(order) : null, note: note.trim() } : undefined)} data-gate-confirm="">
+        <button type="button" className="gate-retry gate-go" disabled={sending} onClick={() => onConfirm(invite ? { order: at > 0 ? movableRoles(order) : null, note: note.trim() } : undefined)} data-gate-confirm="">
           {invite === "circle" ? (
             <Trans context="admin gate board, the confirm's press for our review's yes to a role that names no conversations">Send it to the circle</Trans>
           ) : invite ? (

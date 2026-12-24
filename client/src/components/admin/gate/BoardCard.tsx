@@ -137,9 +137,12 @@ export interface CardProps {
   /** The role section it stands in, and the big picture inside an opened role (CardPortrait.tsx). */
   inRole?: string | null;
   portrait?: ReactNode;
-  /** The kanban's short card, and whether this reader may drag it (boardModel.ts `draggableCard`). */
+  /**
+   * The kanban's short card, and whether this reader may drag it (boardModel.ts `draggableCard`). The drag is told to the
+   * board either way: the name is a link, and a link drags by itself, so a drop somebody may not make is answered with why.
+   */
   compact?: boolean;
-  drag?: { onStart: () => void; onEnd: () => void } | null;
+  drag?: { may: boolean; onStart: () => void; onEnd: () => void } | null;
 }
 
 export function Card({ chip, stageWords, door, act, votes, face, moves, latest, nowMs, mine, voice = null, note = null, inRole = null, portrait = null, compact = false, drag = null }: CardProps) {
@@ -171,7 +174,7 @@ export function Card({ chip, stageWords, door, act, votes, face, moves, latest, 
       data-gate-card={chip.ref}
       data-yours={chip.yours ? "" : undefined}
       data-gate-opens=""
-      draggable={!!drag}
+      draggable={!!drag?.may}
       onDragStart={(e) => {
         e.dataTransfer?.setData("text/plain", chip.ref);
         drag?.onStart();

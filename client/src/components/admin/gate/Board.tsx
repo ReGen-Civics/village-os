@@ -94,7 +94,7 @@ type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "commen
 const NO_FACTS: DeskFacts = { circles: [], hasVoice: null, language: null, referencesGiven: null, booked: null, location: null, place: "", experienceYears: null, wouldLive: null, faces: null };
 const oneOf = <T extends string>(choices: readonly T[], v: unknown): T | null => (typeof v === "string" && (choices as readonly string[]).includes(v) ? (v as T) : null);
 /** What the desk sent, when it is of the kind it should be, else null. */
-const as = <T,>(kind: "string" | "number" | "boolean", v: unknown): T | null => (typeof v === kind ? (v as T) : null);
+const ofKind = <T,>(kind: "string" | "number" | "boolean", v: unknown): T | null => (typeof v === kind ? (v as T) : null);
 function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
   const out = new Map<string, DeskFacts>();
   for (const r of rows) {
@@ -102,14 +102,14 @@ function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
     if (typeof row.id !== "string") continue;
     const roles = Array.isArray(row.roles) ? (row.roles as Array<Record<string, unknown>>) : [];
     out.set(row.id, {
-      circles: roles.map((x) => as<string>("string", x?.circle)).filter((c): c is string => !!c),
-      hasVoice: as("boolean", row.hasVoice),
-      language: as("string", row.language),
-      referencesGiven: as("boolean", row.referencesGiven),
-      booked: as("boolean", row.booked),
+      circles: roles.map((x) => ofKind<string>("string", x?.circle)).filter((c): c is string => !!c),
+      hasVoice: ofKind("boolean", row.hasVoice),
+      language: ofKind("string", row.language),
+      referencesGiven: ofKind("boolean", row.referencesGiven),
+      booked: ofKind("boolean", row.booked),
       location: oneOf(LOCATION_CHOICES, row.location?.choice),
-      place: as<string>("string", row.location?.place) ?? "",
-      experienceYears: as("number", row.experienceYears),
+      place: ofKind<string>("string", row.location?.place) ?? "",
+      experienceYears: ofKind("number", row.experienceYears),
       wouldLive: oneOf(WOULD_LIVE_CHOICES, row.wouldLive),
       // Their photo and social links (the lead, 8 Dec 2026): only when the desk serves them to this reader.
       faces: "socials" in row ? { photo: typeof row.photo === "string" && row.photo.startsWith("/api/") ? row.photo : null, socials: Array.isArray(row.socials) ? row.socials.filter((x: unknown): x is string => typeof x === "string") : [] } : null,
@@ -214,7 +214,6 @@ export default function Board({
   /** The waiting filter (U12): null shows every card; a number keeps the cards that wait on this reader for more than that many days. */
   const [waiting, setWaiting] = useState<number | null>(null);
   const dragged = useRef<Chip | null>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
   const words = {
     theApplicant: t({ message: "the applicant", context: "admin gate board, the applicant when their name is not known" }),
     aRole: t({ message: "a role", context: "admin gate board, a role not named" }),
@@ -287,9 +286,8 @@ export default function Board({
   // Move on to any later step, done offline, with that step's email (MoveOn.tsx).
   const { moveOn, setMoveOn, confirmMoveOn } = useMoveOn({ setLive, load });
   const dropSaid = useDropSaid();
-  useEffect(() => {
-    if (move?.phase === "confirm") confirmRef.current?.focus();
-  }, [move?.phase]);
+  /** A question closed with nothing done takes the reader back to the card it was about. */
+  const backTo = (c: Chip) => void window.setTimeout(() => document.querySelector<HTMLElement>(`[data-gate-card="${c.ref}"] [data-gate-door]`)?.focus(), 0);
 
   /** A move asked for: read the application's walkthrough, as the path's Next act panel does, and say what it would do. */
   const ask = useCallback(
@@ -409,9 +407,7 @@ export default function Board({
   const filtering = waiting !== null || on > 0;
   const keep = (c: Chip | MemberChip) => (waiting === null || waitsOnMeLonger(c, stamped[c.ref], waiting, nowMs)) && (on === 0 || keepsCard(factsOf(c), filters, nowMs));
   const board = !filtering ? whole : { ...whole, columns: whole.columns.map((col) => ({ ...col, cards: col.cards.filter(keep) })), members: whole.members.filter(keep) };
-  const kept = board.columns.reduce((n, col) => n + col.cards.length, 0) + board.members.length;
-  const shown = waiting === null ? null : kept;
-  const filteredShown = on === 0 ? null : kept;
+  const shown = board.columns.reduce((n, col) => n + col.cards.length, 0) + board.members.length;
   const deskRows = Array.from(read.desk.values());
   const circleChoices = Array.from(new Set(deskRows.flatMap((d) => d.circles))).sort();
   const languageChoices = Array.from(new Set(deskRows.map((d) => d.language).filter((l): l is string => !!l))).sort();
@@ -495,9 +491,11 @@ export default function Board({
   const due = everybody.filter((c) => c.yours).sort(byArrival);
   const firstOf = (c: Chip | MemberChip): FirstPerson => ({
     ref: c.ref, name: c.name, roles: c.roles, face: faceOf(c.ref), yours: c.yours, door: actOf(c.ref) ?? door(c),
-    next: c.kind === "outside" ? <CardBanner facts={bannerFactsOf(c, latestOf(c.ref), mineOf(c.ref))} nowMs={nowMs} short /> : <span className="gate-card-line">{c.statusWords}</span>,
+    next: c.kind === "outside" ? <CardBanner facts={bannerFactsOf(c, latestOf(c.ref), mineOf(c.ref))} nowMs={nowMs} short /> : <span className="gate-banner" data-gate-banner={c.yours ? "yours" : "team"}>{c.yours ? `${t({ message: "Your move", context: "admin gate, a chip that waits on this reader" })} · ` : ""}{c.statusWords}</span>,
   });
   const firstUp = roleCard !== undefined ? [] : (due.length ? due : rankedByVotes(everybody, votes, byArrival, best)).slice(0, FIRST_UP).map(firstOf);
+  /** "How roles are going" (ProgressPanel.tsx), after the people, or before them for whoever followed a link to it (`progress=open`). */
+  const progress = current === "roles" && view === "ranked" ? <ProgressPanel defaultOpen={progressOpen} circleName={filters.circle ?? null} circleIds={read.circleIds} asked={initialCircle ?? null} onCircle={(name) => setFilter("circle", name)} /> : null;
   /** The kanban's column a phone shows: the one picked, else the first with anybody in it. */
   const shownCol = phoneCol ?? columns.find((c) => c.cards.length)?.stage ?? COLUMNS[0];
 
@@ -566,38 +564,23 @@ export default function Board({
       ) : (
       <>
 
-      <div className="gate-board-views" role="group" aria-label={t({ message: "How the cards are shown", context: "admin gate board, the two views' group" })}>
-        <button type="button" className="gate-retry" aria-pressed={view === "ranked"} onClick={() => setView("ranked")} data-gate-board-view="ranked">
-          <Trans context="admin gate board, the view ranked by people's votes">Ranked by votes</Trans>
-        </button>
-        <button type="button" className="gate-retry" aria-pressed={view === "kanban"} onClick={() => setView("kanban")} data-gate-board-view="kanban">
-          <Trans context="admin gate board, the kanban view: every card in its step's column">Kanban</Trans>
-        </button>
-      </div>
       {read.votes === null ? (
         <p className="gate-note" role="alert" data-gate-votes-failed=""><Trans context="admin gate board, people's votes did not load">People's votes did not load, so the cards stand in the order they arrived.</Trans></p>
       ) : null}
 
-      {/* What is about the roles stands with the roles: the kanban starts with its columns. */}
-      {current === "roles" && view === "ranked" ? (
-        <ProgressPanel
-          defaultOpen={progressOpen}
-          circleName={filters.circle ?? null}
-          circleIds={read.circleIds}
-          asked={initialCircle ?? null}
-          onCircle={(name) => setFilter("circle", name)}
-        />
-      ) : null}
-      {/* The desk's link tools and its one run that writes recordings down (LinksPanel.tsx, CardVoice.tsx). */}
-      {current === "roles" && view === "ranked" && read.tools.links ? <LinksPanel links={read.tools.links} token={token} onChanged={reread} /> : null}
-      {current === "roles" && waitingVoice > 0 ? <TranscribeWaiting waiting={waitingVoice} token={token} onChanged={reread} /> : null}
-      <BoardFilters filters={filters} setFilter={setFilter} clear={() => setFilters(NO_FILTERS)} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={filteredShown} total={total} roles={board.roles} role={role} setRole={setRole} waiting={waiting} setWaiting={setWaiting} />
-      {shown !== null ? (
-        <p className="gate-note" data-gate-waiting-shown={shown}>
-          {t({ message: `${shown} of ${total} wait on you for more than ${waiting} days since their last step. The order is still people's votes.`, context: "admin gate board, said while the waiting filter is on" })}
-        </p>
-      ) : null}
-
+      {/* WHO NEEDS YOU, THEN THE PEOPLE, THEN EVERYTHING ELSE (the coordinator, 23 Dec 2026): one row holds the two views and the
+          one Filter button, and what is about the roles as a whole stands after the people. */}
+      <BoardFilters filters={filters} setFilter={setFilter} clear={() => { setFilters(NO_FILTERS); setRole(null); setWaiting(null); }} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={shown} total={tabWhole.total} roles={board.roles} role={role} setRole={setRole} waiting={waiting} setWaiting={setWaiting}>
+        <div className="gate-board-views" role="group" aria-label={t({ message: "How the cards are shown", context: "admin gate board, the two views' group" })}>
+          <button type="button" className="gate-retry" aria-pressed={view === "ranked"} onClick={() => setView("ranked")} data-gate-board-view="ranked">
+            <Trans context="admin gate board, the view ranked by people's votes">Ranked by votes</Trans>
+          </button>
+          <button type="button" className="gate-retry" aria-pressed={view === "kanban"} onClick={() => setView("kanban")} data-gate-board-view="kanban">
+            <Trans context="admin gate board, the kanban view: every card in its step's column">Kanban</Trans>
+          </button>
+        </div>
+      </BoardFilters>
+      {progressOpen ? progress : null}
 
       <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>
 
@@ -606,9 +589,9 @@ export default function Board({
         <p className="gate-note" data-gate-tab-empty=""><Trans context="admin gate inbound, a tab with nothing waiting">Nothing waits here now.</Trans></p>
       ) : null}
 
-      {offline ? <OfflinePanel offline={offline} stageWords={stageWords} onConfirm={() => confirmOffline(offline)} onKeep={() => setOffline(null)} /> : null}
-      {moveOn ? <MoveOnPanel moveOn={moveOn} stageWords={stageWords} onConfirm={() => confirmMoveOn(moveOn)} onKeep={() => setMoveOn(null)} /> : null}
-      {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={(says) => void confirm(says)} onKeep={() => setMove(null)} door={door} onMoveOn={mayDecide && isMoveOnTarget(pending.to) && !pending.chip.conversation ? () => { const to = pending.to as MoveOnTarget; setMove(null); setMoveOn({ chip: pending.chip, to }); } : undefined} /> : null}
+      {offline ? <OfflinePanel offline={offline} stageWords={stageWords} onConfirm={() => confirmOffline(offline)} onKeep={() => { setOffline(null); backTo(offline.chip); }} /> : null}
+      {moveOn ? <MoveOnPanel moveOn={moveOn} stageWords={stageWords} onConfirm={() => confirmMoveOn(moveOn)} onKeep={() => { setMoveOn(null); backTo(moveOn.chip); }} /> : null}
+      {pending ? <MovePanel move={pending} stageWords={stageWords} onConfirm={(says) => void confirm(says)} onKeep={() => { setMove(null); backTo(pending.chip); }} door={door} onMoveOn={mayDecide && isMoveOnTarget(pending.to) && !pending.chip.conversation ? () => { const to = pending.to as MoveOnTarget; setMove(null); setMoveOn({ chip: pending.chip, to }); } : undefined} /> : null}
 
       {view === "ranked" && current !== "roles" ? (
         // Every other tab's Ranked is one list in people's vote order (layout A).
@@ -661,7 +644,7 @@ export default function Board({
         <>
         {/* ONE COLUMN AT A TIME ON A PHONE (the lead, 30 Nov 2026): the steps as chips, each with its number; the chosen
             step's column is the one drawn there. On a wider screen the chips are hidden and every column stands (gate.css). */}
-        <div className="gate-step-chips" role="group" aria-label={t({ message: "Which step to show", context: "admin gate board, the step chips that switch the kanban's column on a phone" })} data-gate-step-chips="">
+        <div className="gate-tabs gate-step-chips" role="group" aria-label={t({ message: "Which step to show", context: "admin gate board, the step chips that switch the kanban's column on a phone" })} data-gate-step-chips="">
           {columns.map(({ stage, cards }) => (
             <button key={stage} type="button" className="gate-tab" aria-pressed={shownCol === stage} onClick={() => setPhoneCol(stage)} data-gate-step-chip={stage}>
               {stageWords[stage]} <span className="gate-col-count">{cards.length}</span>
@@ -680,7 +663,7 @@ export default function Board({
                 </h4>
                 <ul className="gate-cards">
                   {cards.map((c) => (
-                    <Card key={c.ref} {...cardProps(c)} compact drag={draggableCard(c, mayDecide) ? { onStart: () => (dragged.current = c), onEnd: () => { dragged.current = null; setOver(null); } } : null} />
+                    <Card key={c.ref} {...cardProps(c)} compact drag={{ may: draggableCard(c, mayDecide), onStart: () => (dragged.current = c), onEnd: () => { dragged.current = null; setOver(null); } }} />
                   ))}
                 </ul>
               </li>
@@ -706,6 +689,11 @@ export default function Board({
         ) : null}
         </>
       )}
+
+      {progressOpen ? null : progress}
+      {/* The desk's link tools and its one run that writes recordings down (LinksPanel.tsx, CardVoice.tsx). */}
+      {current === "roles" && view === "ranked" && read.tools.links ? <LinksPanel links={read.tools.links} token={token} onChanged={reread} /> : null}
+      {current === "roles" && waitingVoice > 0 ? <TranscribeWaiting waiting={waitingVoice} token={token} onChanged={reread} /> : null}
 
       {/* DECIDED, at the foot (the lead, 11 Dec 2026): stamped cards, Remove (archive) and the Archived filter. */}
       <DecidedSection cards={decidedHere} mayRemove={!!read.decided?.mayRemove} onChanged={reread} door={(ref) => door({ ref })} />

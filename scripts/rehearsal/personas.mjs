@@ -534,10 +534,11 @@ export async function steward(w, ctx) {
     await page.evaluate(() => document.fonts.ready);
     if ((await page.locator("[data-gate-first-up]").getAttribute("data-gate-first-up")) !== "yours") throw new Error("two proposals wait on the steward, and the board says none does");
     const at = await waiting.boundingBox();
-    // Whole and above the phone's own foot bar; on a wide screen, right under the place's name.
+    // Whole, above the phone's own foot bar, and right under the board's name with one row of tools between them.
     const foot = await page.evaluate(() => Math.min(innerHeight, ...Array.from(document.querySelectorAll("[data-kit-foot]"), (e) => e.getBoundingClientRect()).filter((r) => r.height > 1).map((r) => r.top)));
-    const most = w.vp === "phone" ? foot - at.height : 460;
-    if (at.y > most) throw new Error(`the first person starts ${Math.round(at.y)}px down the page, and ${Math.round(most)}px is the most`);
+    if (at.y + at.height > foot) throw new Error(`the first person ends ${Math.round(at.y + at.height)}px down the page, and the screen ends at ${Math.round(foot)}px`);
+    const under = at.y - (await page.locator("#gate-board-title").boundingBox()).y;
+    if (under > 130) throw new Error(`the first person stands ${Math.round(under)}px under the board's name, and 130px is the most`);
   });
   await w.look("gate", { next: waiting, journey: false });
   await w.step("a press on that person opens their proposal where the act is done", async () => {
