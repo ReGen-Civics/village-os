@@ -3216,8 +3216,13 @@ html:has(#sera-changes [data-sera-strip-on]) {
  * Scroll-driven, so it moves only with the visitor's own scrolling; a browser without scroll timelines, or a
  * device that asks for less motion, shows the card where it rests.
  */
+/*
+ * It starts at 0.8 and not lower: at 0.4 the card's words and its button fell under the 4.5 to 1 contrast a reader
+ * needs for as long as the card was on its way in (2.9 and 2.5, measured 18 Dec 2026), and a card waiting just
+ * under the screen is read by a screen magnifier and by every contrast check at that strength.
+ */
 @keyframes entrance-rise {
-  from { opacity: 0.4; transform: translateY(48px) scale(0.98); }
+  from { opacity: 0.8; transform: translateY(48px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
 @supports (animation-timeline: view()) {

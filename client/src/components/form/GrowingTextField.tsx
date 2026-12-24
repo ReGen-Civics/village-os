@@ -23,7 +23,7 @@ import LazyMic from "./LazyMic";
 
 const FullScreenWriter = lazy(() => import("./FullScreenWriter"));
 import { caretPlaced, speakInto, typeInto } from "./spoken";
-import { useFieldName } from "./fieldName";
+import { forField, useFieldName } from "./fieldName";
 import { NARROW_PX, PANEL_SHARE, PANEL_SHARE_NARROW, SHARE, composerCap, findPanel, fitTo, FOCUS_RING, frameRow, growHeight, keepSendInView, panelRoom, revealCaret, splitField, visibleRoom } from "./growRoom";
 
 export { splitLayout } from "./growRoom";
@@ -111,7 +111,7 @@ function useJoinedRef<T>(own: RefObject<T | null>, theirs?: Ref<T>) {
     (node: T | null) => {
       own.current = node;
       if (typeof theirs === "function") theirs(node);
-      else if (theirs && typeof theirs === "object") (theirs as { current: T | null }).current = node;
+      else if (theirs) (theirs as { current: T | null }).current = node;
     },
     [own, theirs],
   );
@@ -151,7 +151,7 @@ export function useWriteFullScreen(
       <button
         type="button"
         onClick={() => setFull(true)}
-        aria-label={fieldName ? `${label}: ${fieldName}` : label}
+        aria-label={forField(label, fieldName)}
         title={label}
         className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -200,9 +200,7 @@ export default function GrowingTextField({
   footer,
   className = "",
   rows,
-  style,
   onFocus,
-  onKeyDown,
   ...rest
 }: GrowingTextFieldProps) {
   const own = useRef<HTMLTextAreaElement | null>(null);
@@ -228,13 +226,11 @@ export default function GrowingTextField({
       ref={setRef}
       rows={rows ?? 2}
       {...rest}
-      style={style}
       onFocus={(e) => {
         caretPlaced(e.currentTarget);
         if (frame.current) keepSendInView(frame.current);
         onFocus?.(e);
       }}
-      onKeyDown={onKeyDown}
       data-text-field=""
       className={`block min-h-6 max-w-full min-w-0 flex-auto resize-none whitespace-pre-wrap break-words border-0 bg-transparent p-0 shadow-none outline-none ${field}`}
     />
@@ -246,7 +242,7 @@ export default function GrowingTextField({
       data-text-frame=""
       className={`relative ${row.display} items-stretch ${row.outer} ${look} ${FOCUS_RING} ${frameClassName}`}
       data-prepared={shown ? (String(rest.value ?? "") === shown.value ? "as-prepared" : "edited") : undefined}
-      data-prepared-source={shown ? shown.source : undefined}
+      data-prepared-source={shown?.source}
       // A press on the frame's padding puts the caret in the box, as a press on the old box's edge did.
       onMouseDown={(e) => {
         if (e.target !== e.currentTarget || !own.current) return;

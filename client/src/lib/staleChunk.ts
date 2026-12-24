@@ -17,6 +17,10 @@
  * No storage at all means no marker, so no automatic reload either: we cannot
  * prove it would not loop, and the card is a fine answer.
  *
+ * NEVER UNDER SOMEBODY WHO IS TYPING (23 Dec 2026). A page asks for its later
+ * files while its visitor already fills a form, and a reload empties it. While
+ * a text field has the focus or holds words, a missing file is left missing.
+ *
  * This module is on the first page on purpose (main.tsx and the error
  * boundary import it): code that recovers from a missing chunk cannot itself
  * live in a chunk. It is a few hundred bytes and imports only the list of
@@ -74,6 +78,14 @@ export interface RecoveryEnv {
    * (performance QA sweep, resilience P2-4). Absent means online.
    */
   online?: () => boolean;
+  /** Whether somebody is in a text field, or one holds words: a reload would take them. Absent means no. */
+  typing?: () => boolean;
+}
+
+/** `:read-write` leaves out what cannot be typed in: a link shown to copy, a tick, a hidden field. */
+export function isTyping(doc: Document | undefined = globalThis.document): boolean {
+  const fields = doc?.querySelectorAll<HTMLInputElement>("input:read-write, textarea:read-write") ?? [];
+  return Array.from(fields).some((f) => f === doc?.activeElement || !!f.value.trim());
 }
 
 const browserEnv: RecoveryEnv = {
@@ -87,6 +99,7 @@ const browserEnv: RecoveryEnv = {
   reload: () => window.location.reload(),
   now: () => Date.now(),
   online: () => isOnline(),
+  typing: () => isTyping(),
 };
 
 /** False only when the browser says it is offline; a browser that cannot tell counts as online. */
@@ -111,7 +124,7 @@ export function isReloadPending(): boolean {
  */
 export function reloadOnceForStaleChunk(env: RecoveryEnv = browserEnv): boolean {
   if (reloadPending) return true;
-  if (env.online?.() === false) return false;
+  if (env.online?.() === false || env.typing?.()) return false;
   try {
     const store = env.store();
     if (!store) return false;

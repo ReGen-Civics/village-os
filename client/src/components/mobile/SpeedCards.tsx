@@ -42,9 +42,8 @@ import { buildRegistry, defaultSlots, moveSlot, placeAt, removeAt, resolveSlots,
 import { cardLabel, REGISTERED_CARDS, type RegisteredCard } from "@/lib/speedCards/registered";
 import { useSpeedCards } from "@/lib/speedCards/useSpeedCards";
 import { fallbackGlyph } from "@/lib/speedCards/glyphs";
+import { MessageCountBadge, TaskCountBadge } from "@/components/nav/countBadges";
 
-const TaskCountBadge = lazy(() => import("@/components/tasks/TaskCountBadge"));
-const MessageCountBadge = lazy(() => import("@/components/messages/MessageCountBadge"));
 const SpeedCardPicker = lazy(() => import("./SpeedCardPicker"));
 
 /** How long a press must hold to open edit mode. */

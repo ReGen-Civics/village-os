@@ -1,6 +1,6 @@
 // Moved out of components/Layout.tsx whole (26 Nov 2026), when lighting the page's branch took the shell past the
 // 1000-line ratchet (scripts/check-file-lines.mjs).
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { m, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
@@ -12,9 +12,7 @@ import MenuIcon from "@/components/nav/MenuIcon";
 import LitRule from "@/components/nav/LitRule";
 import { Firefly, SeasonMark } from "@/components/nav/joyDoors";
 import { warmOnHover } from "@/lib/warmRoute";
-
-// Its own chunk, so the first page's scripts do not grow (nav/WaitingCount.tsx).
-const WaitingCount = lazy(() => import("@/components/nav/WaitingCount"));
+import { WaitingCount } from "@/components/nav/countBadges";
 
 /**
  * One grouped menu in the desktop bar.

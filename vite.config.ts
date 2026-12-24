@@ -7,6 +7,7 @@ import zlib from "node:zlib";
 import { defineConfig, type Plugin, type Rollup } from "vite";
 import {
   type ChunkFacts,
+  ENTRANCE_MODULE,
   landingRoutes,
   lazyRoutesFromApp,
   routePreloadScript,
@@ -14,6 +15,7 @@ import {
   copyPartsIn,
 } from "./client/src/lib/routePreload";
 import { pointAtUnhintedFonts } from "./client/src/lib/unhintedFonts";
+import { FACE_TABLE_META, faceTable, faceTableContent } from "./shared/themeFaces";
 import { LAUNCH_PIECES_CHUNK, isLaunchPiece } from "./client/src/lib/launchPieces";
 import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, exceptionsInFirstView, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
 import { allLazyInBoot, bootIntrudersMessage, judgeRoute, kb, lazyModulesInBoot, pageChunk, routeVerdictMessage, shortId, type BootChunkFacts, type RouteChunkFacts } from "./client/src/lib/bootSet";
@@ -201,7 +203,7 @@ function routeChunkPreload(): Plugin {
           modules: out.isEntry ? undefined : Object.keys(out.modules),
         });
       }
-      const table = routePreloadTable([...landingRoutes(app), ...lazyRoutesFromApp(app)], chunks);
+      const table = routePreloadTable([...landingRoutes(app), ...lazyRoutesFromApp(app)], chunks, ENTRANCE_MODULE);
       if (table.routes.length === 0) {
         this.warn("route-chunk-preload: no route in client/src/App.tsx matched a page chunk, so nothing was emitted");
         return;
@@ -243,9 +245,15 @@ function preloadDisplayFace(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(_html, ctx) {
-        const file = Object.keys(ctx.bundle ?? {}).find((f) => PRELOADED_FACE.test(f));
+        const files = Object.keys(ctx.bundle ?? {});
+        const file = files.find((f) => PRELOADED_FACE.test(f));
         if (!file) return;
-        return [{ tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", href: base + file, crossorigin: "anonymous" }, injectTo: "head-prepend" }];
+        // Beside it, the table of every bundled face, for the server to match the links to the village's theme
+        // (shared/themeFaces.ts). An unknown <meta> is inert, so a shell nobody rewrites behaves as it did.
+        return [
+          { tag: "meta", attrs: { name: FACE_TABLE_META, content: faceTableContent(faceTable(files, base)) }, injectTo: "head-prepend" },
+          { tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", href: base + file, crossorigin: "anonymous" }, injectTo: "head-prepend" },
+        ];
       },
     },
   };
@@ -1419,7 +1427,8 @@ function isFirstPageSource(id: string, getModuleInfo: GetModuleInfo, getModuleId
 
 /**
  * The lucide glyphs the shell and the front doors draw, as module ids. Read from the sources themselves: the modules
- * the entry, the `everyPage` pieces and the "/" route pages of scripts/route-first-view.json reach by static import (our
+ * the entry, the `everyPage` pieces and the "/" route pages of scripts/route-first-view.json (and a page it marks
+ * `frontDoor`: the portal entrance, a first visitor's whole page, which waited on the full set for one glyph) reach by static import (our
  * own files; a package's imports are not followed), the names each imports from "lucide-react", and the barrel's
  * own `export { default as Name } from './icons/x.mjs'` lines to turn a name into the glyph's module. Walking the
  * graph alone cannot tell: every import of "lucide-react" goes through the barrel, which re-exports every glyph.
@@ -1428,9 +1437,9 @@ let frontDoorIconIds: Set<string> | null = null;
 function frontDoorIcons(getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): Set<string> {
   if (frontDoorIconIds) return frontDoorIconIds;
   const root = import.meta.dirname;
-  const spec = JSON.parse(fs.readFileSync(path.resolve(root, "scripts", "route-first-view.json"), "utf8")) as { everyPage?: string[]; routes: Array<{ path: string; page: string }> };
+  const spec = JSON.parse(fs.readFileSync(path.resolve(root, "scripts", "route-first-view.json"), "utf8")) as { everyPage?: string[]; routes: Array<{ path: string; page: string; frontDoor?: boolean }> };
   const ids = Array.from(getModuleIds());
-  const starts = [...ids.filter((m) => getModuleInfo(m)?.isEntry), ...[...(spec.everyPage ?? []), ...spec.routes.filter((r) => r.path.split(" ")[0] === "/").map((r) => r.page)].map((p) => path.resolve(root, p))];
+  const starts = [...ids.filter((m) => getModuleInfo(m)?.isEntry), ...[...(spec.everyPage ?? []), ...spec.routes.filter((r) => r.path.split(" ")[0] === "/" || r.frontDoor === true).map((r) => r.page)].map((p) => path.resolve(root, p))];
   const seen = new Set<string>();
   const stack = [...starts];
   while (stack.length) {

@@ -30,7 +30,7 @@
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { guardedFetchJson } from "./toolcheck";
-import { apiBehindEntrance, brochureKeysFor, ENTRANCE_PASS_HEADER, GATE_HINT_COOKIE, ENTRY_COOKIE, ENTRY_DAYS, EVENT_PASS_COOKIE, EVENT_PASS_DAYS, EVENT_PASS_PARAM } from "../../shared/entrance";
+import { apiBehindEntrance, brochureKeysFor, ENTRANCE_HELD_REL, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_PASS_HEADER, ENTRANCE_POSTER_REL, GATE_HINT_COOKIE, ENTRY_COOKIE, ENTRY_DAYS, EVENT_PASS_COOKIE, EVENT_PASS_DAYS, EVENT_PASS_PARAM, pageBehindEntrance, safeMediaUrl } from "../../shared/entrance";
 
 export const ENTRY_MS = ENTRY_DAYS * 24 * 60 * 60 * 1000;
 const KNOWN_TTL_MS = 5 * 60 * 1000;
@@ -230,6 +230,31 @@ export function entrancePasses(deps: EntranceGateDeps, entered: (req: Request) =
     const entry = await entered(req);
     return entry === "in" || entry === "look";
   };
+}
+
+/**
+ * THE PAGE SAYS THE ENTRANCE STANDS IN FRONT OF IT (shared/entrance.ts, "THE ENTRANCE STARTS WITH THE PAGE").
+ *
+ * Written on `<html>` for a request that carries no entry, no gathering pass and no pass of our own automation, to a
+ * page behind the entrance, while the village keeps one. A cookie that is there but stale writes nothing: its holder is rare, and the status
+ * read answers for them as it always did. The entrance's still image and the page's own image each get a link that sleeps
+ * until the shell's script wakes the one this visit shows. Pure, so the splice is tested without a server.
+ */
+export function withEntranceHint(html: string, o: { required: boolean; path: string; hasEntry: boolean; poster?: string | null }): string {
+  if (typeof html !== "string" || !o.required || o.hasEntry || !pageBehindEntrance(o.path)) return html;
+  if (new RegExp(`<html[^>]*\\b${ENTRANCE_HINT_ATTR}=`, "i").test(html)) return html;
+  const poster = safeMediaUrl(o.poster);
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // Up to two links, asleep (shared/entrance.ts): under the charset line, which must stay near the top, and above the
+  // shell's script, which wakes one of them.
+  let asleep = poster ? `<link rel="${ENTRANCE_POSTER_REL}" as="image" href="${esc(poster)}" fetchpriority="high">` : "";
+  html = html.replace(/[ \t]*<link rel="preload" as="image"([^>]*)>\n?[ \t]*/, (_link, rest: string) => {
+    asleep += `<link rel="${ENTRANCE_HELD_REL}" as="image"${rest}>`;
+    return "";
+  });
+  return html
+    .replace(/<html([^>]*)>/i, (_m, rest: string) => `<html${rest} ${ENTRANCE_HINT_ATTR}="${ENTRANCE_HINT_OUTSIDE}">`)
+    .replace(/<meta charset=[^>]*>/i.test(html) ? /<meta charset=[^>]*>/i : /<head(?=[\s>])[^>]*>/i, (above) => above + asleep);
 }
 
 /** The gate. See the header. */
