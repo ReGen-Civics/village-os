@@ -185,7 +185,7 @@ describe("home", () => {
   it("applications alone never put 'Waiting' over 0 decisions, and never read as all clear (X7)", async () => {
     serve({ inbox: listAnswer({ decisions: 0, applications: 1 }, [{ ...form(1), source: "application" }]) });
     show();
-    await waitFor(() => expect(count()).toBe("0 decisions waiting on you."));
+    await waitFor(() => expect(count()).toBe("0 decisions wait on you."));
     expect(screen.queryByText("Waiting")).toBeNull();
     expect(screen.queryByText("All clear")).toBeNull();
   });
