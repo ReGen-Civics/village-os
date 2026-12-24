@@ -251,6 +251,7 @@ describe("the entrance gate", () => {
 
   it("asks on a role page too once the time has closed the look in the middle of the visit", async () => {
     const v = await visit("/about", {});
+    expect(await v.seen()).toBe("page");
     expect(await v.go("/roles", 2)).toBe("page");
     // Past the three minutes, inside the server's minute of grace: still read free.
     expect(await v.go("/roles/garden-steward", 1.5)).toBe("page");
