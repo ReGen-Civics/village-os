@@ -16,7 +16,7 @@
  *   role audit, who helped, moon goals, in my own words, Send my recap
  *   invoice          only when a role's terms carry money
  *
- * IN SOMEBODY'S FIRST DAYS (`firstDays`, 23 Dec 2026) it is three things: the moon with its chapters, what they look
+ * IN SOMEBODY'S FIRST DAYS (`firstRecapOn`, 23 Dec 2026) it is three things: the moon with its chapters, what they look
  * after, and the day their first recap opens. An hour after joining they met eighteen phone screens of it: an invoice
  * with a total, a tax declaration, a role audit. All of that waits in one fold until the recap is theirs to send.
  *
@@ -75,11 +75,9 @@ export interface MyMoonViewProps {
   initialRoomView?: boolean;
   /** The member's civil date, for a test; the browser's own date otherwise. */
   today?: string;
-  /** True in the first fourteen days of their role. */
-  firstDays?: boolean;
 }
 
-export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomView = false, today = localToday(), firstDays = false }: MyMoonViewProps) {
+export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomView = false, today = localToday() }: MyMoonViewProps) {
   const MW = useMoonWords();
   const { i18n, t } = useLingui();
   const [room, setRoom] = useState(initialRoomView);
@@ -133,9 +131,9 @@ export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomVie
   const guide = data.guideUrl ? guideSheetLink({ guideUrl: data.guideUrl }) : null;
   const items = [...data.items].sort((a, b) => a.position - b.position);
   const noRoles = data.roles.length === 0 && items.length === 0;
-  // An older server does not say which moon asks first: this one's day stands then.
-  const recapOpens = data.firstRecapOn ?? data.moon.endOfMoonFriday;
-  const early = firstDays && !noRoles && today < recapOpens;
+  // Said only to somebody in their first days here. A holder renewed this morning has a recap to send, and reads the whole moon.
+  const recapOpens = data.firstRecapOn ?? "";
+  const early = !noRoles && today < recapOpens;
 
   const roomSwitch = (
     <button type="button" aria-pressed={room} onClick={() => setRoom((v) => !v)} className={room ? SMALL_BTN_ON : SMALL_BTN}>
@@ -285,7 +283,7 @@ export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomVie
 }
 
 /** The loader: reads `/api/me/moon`, and draws nothing at all while the module is off. */
-export default function MyMoon({ firstDays = false }: { firstDays?: boolean | null } = {}) {
+export default function MyMoon() {
   const MW = useMoonWords();
   // A link straight into one moon (/profile?moon=<cycle>#my-moon, shared/myCycle.ts) opens on it.
   const [cycle, setCycle] = useState<string | null>(() => (typeof window === "undefined" ? null : moonFromSearch(window.location.search)));
@@ -328,8 +326,8 @@ export default function MyMoon({ firstDays = false }: { firstDays?: boolean | nu
   }, [state]);
 
   if (state === "off") return null;
-  if (state === "loading" || !data || firstDays === null) {
+  if (state === "loading" || !data) {
     return state === "failed" ? <p className={ERROR}>{error}</p> : <p className={MUTED}>{MW.myMoon.loading}</p>;
   }
-  return <MyMoonView key={data.moon.cycleId} data={data} villageRoles={villageRoles} onCycle={setCycle} reload={load} firstDays={firstDays} />;
+  return <MyMoonView key={data.moon.cycleId} data={data} villageRoles={villageRoles} onCycle={setCycle} reload={load} />;
 }

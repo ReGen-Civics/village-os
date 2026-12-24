@@ -10,6 +10,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/t
 import { fileCheckin, hasOpenOnboardingItems, openPathFor, servePaths, tick, type OnboardingEnv } from "./lib/onboarding";
 import { clearPathFactReaders, pathFactsFor } from "./lib/pathFacts";
 import { clockFor } from "../shared/cycleClock";
+import { freshOf } from "../shared/yourPath";
 import { register } from "./routes/onboarding";
 import * as repo from "./repos/onboarding";
 
@@ -144,6 +145,29 @@ describe.skipIf(!configured)("onboarding against a real schema", () => {
     } finally {
       vi.useRealTimers();
       clearPathFactReaders();
+    }
+  });
+
+  /** A renewal ends one seating and opens the next. On 4 January a whole team could be renewed at once, and nobody in it is new. */
+  it("counts first days from the day somebody first took the role up, through renewals", async () => {
+    const facts = () =>
+      pathFactsFor(
+        { pool, now: new Date("2026-11-02T18:00:00Z"), timeZone: "UTC", clock: clockFor("lunar"), role: "user", founderPowerStands: false, member: { trained: true, joining: null, claims: [], budget: { remaining: 0, total: 0 } }, commitment: "" },
+        "u-stranger",
+      );
+    try {
+      await pool.query("INSERT INTO org_role_assignments (id, org_role_id, holder_kind, user_id, holder_key, started_at, ended_at) VALUES ('a-term-1','r-away','member','u-stranger','member:u-stranger','2026-08-01 12:00:00','2026-11-01 12:00:00')"); // module-review-ok: a fixture seating on the scratch schema
+      await seat("a-term-2", "r-away", "u-stranger", "2026-11-01 12:00:00");
+      const renewed = await facts();
+      expect(renewed.seatings).toEqual([expect.objectContaining({ roleId: "r-away", startedOn: "2026-08-01", heldFrom: "2026-08-01" })]);
+      expect(freshOf(renewed)).toBe(false);
+      // The first term was in another role: they are new to this one, and their moons go on as before.
+      await pool.query("UPDATE org_role_assignments SET org_role_id = 'r-mate' WHERE id = 'a-term-1'"); // module-review-ok: a fixture seating on the scratch schema
+      const moved = await facts();
+      expect(moved.seatings).toEqual([expect.objectContaining({ roleId: "r-away", startedOn: "2026-11-01", heldFrom: "2026-08-01" })]);
+      expect(freshOf(moved)).toBe(true);
+    } finally {
+      await pool.query("DELETE FROM org_role_assignments WHERE user_id = 'u-stranger'"); // module-review-ok: put the stranger back outside
     }
   });
 

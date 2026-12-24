@@ -377,6 +377,8 @@ export interface ApplicationFacts {
 }
 export interface SeatingFacts {
   roleId: string; role: string;
+  startedOn: string | null;                               // the day they first took the role up; a renewal does not begin it again (23 Dec 2026)
+  heldFrom?: string | null;                               // the day they first held any role here
   termEndsOn: string | null;
   warningOpen: boolean;                                   // the term_expiring window (stewardship.ts)
   lapsed: boolean;
@@ -419,7 +421,7 @@ First match wins. A rule's `when` is exact; "account" means `person.kind === "ac
 | 9 | `invitation-ran-out` | token, proposal `adopted`, `invite` unused and `until` passed | ours | `path.invitationRanOut.step` → "Ask us for a new invitation" | the status page's ask door (new, see 6.7) | `path.invitationRanOut.after` → "We send a new one to the same address." |
 | 10 | `adopted-sign-in` | token, proposal `adopted`, `ownAccountAtAdoption` | yours | `path.adoptedSignIn.step` → "Sign in to see your role" | `/login?next=/profile` | none |
 | 11 | `recap-returned` | account, `moon.recap === "returned"` | yours | `path.recapReturned.step` → "Your moon recap came back with a note" | `/profile#my-moon` | none |
-| 12 | `recap-due` | account, a live seating that began before `walkthroughDay` (`recapAsks`, 23 Dec 2026), `moon` not null, `today` ≥ `walkthroughDay`, `today` ≤ `sendBy`, recap `none` or `draft` | yours | `path.recapDue.step` → "Send your moon recap" | `/profile#my-moon` | `path.recapDue.after` → "Send it by {weekday} {day}." |
+| 12 | `recap-due` | account, a live seating, some role held before `walkthroughDay` (`recapAsks`, 23 Dec 2026), `moon` not null, `today` ≥ `walkthroughDay`, `today` ≤ `sendBy`, recap `none` or `draft` | yours | `path.recapDue.step` → "Send your moon recap" | `/profile#my-moon` | `path.recapDue.after` → "Send it by {weekday} {day}." |
 | 13 | `term-ending` | account, a seating with `warningOpen`, not `lapsed`, not `renewing` | yours | `path.termEnding.step` → "Say whether you carry on as {role}" | `/season-plans/mine?renew={roleId}` | `path.termEnding.after` → "Your term ends on {day}." |
 | 14 | `lapsed` | account, a seating `lapsed`, not `renewing` | yours | `path.lapsed.step` → "Your term as {role} has ended. Say whether you carry on" | `/season-plans/mine?renew={roleId}` | `path.lapsed.after` → "The village can seat you again for another term." |
 | 15 | `agent-term-ending` | account, an `agentsKept` seating with `warningOpen` or `lapsed`, not `renewing` | yours | `path.agentTermEnding.step` → "Say whether {agent} carries on as {role}" | `/season-plans/mine?renew={roleId}` | `path.termEnding.after` |
@@ -432,7 +434,7 @@ First match wins. A rule's `when` is exact; "account" means `person.kind === "ac
 | 22 | `training` | account, not `trained`, holds no live seating | yours | `path.training.step` → "Finish your community training" | `/training` | none |
 | 23 | `membership-waiting` | account, `joining === "waiting"`, holds no live seating | ours | `path.membershipWaiting.step` → "Your {commitment} is with us. Take a quest while you wait" | `/quests` | none |
 | 24 | `membership` | account, `joining === "unsigned"` | yours | `path.membership.step` → "Sign the {commitment}" | `/love-letter` | none |
-| 25 | `holder-moon` | account, a live seating that began before `walkthroughDay`, `moon` not null | yours | `path.holderMoon.step` → "Add this moon's work to your recap" | `/profile#my-moon` | `path.holderMoon.after` → "We walk through it together on {weekday} {day}." (walkthrough day, said only until it has passed) |
+| 25 | `holder-moon` | account, a live seating, some role held before `walkthroughDay`, `moon` not null | yours | `path.holderMoon.step` → "Add this moon's work to your recap" | `/profile#my-moon` | `path.holderMoon.after` → "We walk through it together on {weekday} {day}." (walkthrough day, said only until it has passed) |
 | 26 | `first-quest` | account, no claims | yours | `path.firstQuest.step` → "Take your first quest" | `/quests` | none |
 | 27 | `finish-quest` | account, a claim `claimed` or `submitted` | yours | `path.finishQuest.step` → "Turn in your quest" | `/quests` | none |
 | 28 | `thank` | account, gratitude left this cycle | yours | `path.thank.step` → "Thank someone this cycle" | `/gratitude` | none |

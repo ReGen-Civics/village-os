@@ -107,7 +107,8 @@ describe("a holder's own card in their first days", () => {
         <PlayerRoleCardView data={fixturePayload(1, "self", { roles: [FIRST_DAY] })} roles={{ heading: "Your roles", mark: () => null, lead: () => null, moonTold }} />
       </FirstDaysContext.Provider>,
     );
-  const held = { unwritten: "[data-card-unwritten]", handover: "[data-role-handover]", moons: "#pc-moons-h" };
+  // The last: "My proposals" stood over nothing for somebody the village seated itself, with no application behind the role.
+  const held = { unwritten: "[data-card-unwritten]", handover: "[data-role-handover]", moons: "#pc-moons-h", proposals: "#pc-apps-h" };
 
   it("lists nothing still to write or to hand over, and counts no day of its own", () => {
     card(true, true);

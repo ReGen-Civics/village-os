@@ -854,7 +854,7 @@ export default function Profile() {
                   className="scroll-mt-28"
                   roles={<><RoleJumpLine />{firstDays && buddyLine ? <p className="m-0 text-foreground" data-buddy="">{buddyLine}</p> : null}</>}
                   card={<MyRoleCards firstDays={firstDays} />}
-                  moon={<MyMoonMount reviewer={holdsReviewPower(prog?.capabilityCatalogue)} firstDays={me ? firstDays : meFailed ? false : null} />}
+                  moon={<MyMoonMount reviewer={holdsReviewPower(prog?.capabilityCatalogue)} />}
                   season={!firstDays ? <SeasonPlanSection /> : null}
                 />
               </>,
