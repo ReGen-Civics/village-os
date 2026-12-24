@@ -16,6 +16,10 @@
  *   role audit, who helped, moon goals, in my own words, Send my recap
  *   invoice          only when a role's terms carry money
  *
+ * IN SOMEBODY'S FIRST DAYS (`firstRecapOn`, 23 Dec 2026) it is three things: the moon with its chapters, what they look
+ * after, and the day their first recap opens. An hour after joining they met eighteen phone screens of it: an invoice
+ * with a total, a tax declaration, a role audit. All of that waits in one fold until the recap is theirs to send.
+ *
  * It loads as its own chunk (`MyMoonMount`). `MyMoonView` takes the payload
  * and draws it, so a test can render any moon without a server.
  */
@@ -32,6 +36,7 @@ import {
   type ThanksEntry,
 } from "@shared/moonRecap";
 import { guideSheetLink } from "@shared/moonRhythm";
+import { dayInWords, pathLanguage } from "@shared/yourPath";
 import { accomplishedPayLine } from "./accomplishedPayWords";
 import * as api from "./moonApi";
 import type { MyMoonData } from "./moonApi";
@@ -74,7 +79,7 @@ export interface MyMoonViewProps {
 
 export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomView = false, today = localToday() }: MyMoonViewProps) {
   const MW = useMoonWords();
-  const { i18n } = useLingui();
+  const { i18n, t } = useLingui();
   const [room, setRoom] = useState(initialRoomView);
   const recap = data.recap;
   const cycleId = data.moon.cycleId;
@@ -126,20 +131,31 @@ export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomVie
   const guide = data.guideUrl ? guideSheetLink({ guideUrl: data.guideUrl }) : null;
   const items = [...data.items].sort((a, b) => a.position - b.position);
   const noRoles = data.roles.length === 0 && items.length === 0;
+  // Said only to somebody in their first days here. A holder renewed this morning has a recap to send, and reads the whole moon.
+  const recapOpens = data.firstRecapOn ?? "";
+  const early = !noRoles && today < recapOpens;
 
-  return (
-    <RoomViewContext.Provider value={room}>
-      <div className={`${PANEL} flex flex-col gap-4 p-4 sm:p-6`} data-testid="my-moon">
+  const roomSwitch = (
+    <button type="button" aria-pressed={room} onClick={() => setRoom((v) => !v)} className={room ? SMALL_BTN_ON : SMALL_BTN}>
+      {MW.moon.roomView}
+    </button>
+  );
+  const top = (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p className={KICKER}>{MW.moon.thisMoon}</p>
+        <h2 className={H2}>{MW.moon.heading}</h2>
+      </div>
+      {early ? null : roomSwitch}
+    </div>
+  );
+  const spiral = <MoonSpiral moon={data.moon} today={today} editable={editable && !noRoles} early={early} />;
+
+  /** Everything a moon asks and pays, under its header. */
+  const whole = (
+    <>
         <header className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className={KICKER}>{MW.moon.thisMoon}</p>
-              <h2 className={H2}>{MW.moon.heading}</h2>
-            </div>
-            <button type="button" aria-pressed={room} onClick={() => setRoom((v) => !v)} className={room ? SMALL_BTN_ON : SMALL_BTN}>
-              {MW.moon.roomView}
-            </button>
-          </div>
+          {early ? <div>{roomSwitch}</div> : top}
           {room ? <p className={MUTED} aria-live="polite">{MW.myMoon.roomViewOn}. {MW.moon.roomViewLine}</p> : null}
           <details className="rounded-lg border border-border bg-muted/40 px-3 py-2" data-testid="accomplished-pay">
             <summary className="-my-2 cursor-pointer py-2 text-sm font-medium text-foreground pointer-coarse:min-h-11">
@@ -151,7 +167,7 @@ export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomVie
               <p className={`${MUTED} m-0`}>{accomplishedPayLine("confirm", i18n)}</p>
             </div>
           </details>
-          <MoonSpiral moon={data.moon} today={today} editable={editable && !noRoles} />
+          {early ? null : spiral}
           {data.moons.length > 1 ? (
             <label className={LABEL}>
               {MW.myMoon.whichMoon}
@@ -193,7 +209,7 @@ export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomVie
             </Section>
 
             <ScoreBlock data={data} />
-            <RoleCardsBlock coverage={data.coverage} items={data.items} outsideRoles={data.outsideRoles} />
+            {early ? null : <RoleCardsBlock coverage={data.coverage} items={data.items} outsideRoles={data.outsideRoles} />}
             <RoleAuditPanel roles={data.roles} audit={audit} onChange={setAudit} outsideRoles={data.outsideRoles} villageRoles={villageRoles} editable={editable} />
             <ThanksPanel thanks={thanks} onChange={setThanks} editable={editable} />
             <GoalsPanel cycleId={cycleId} last={data.lastMoonGoals} goalScore={data.goalScore} next={data.nextMoonGoals} seasonGoals={data.seasonGoals} reload={reload} editable />
@@ -234,6 +250,32 @@ export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomVie
             <InvoicePanel data={data} cycleId={cycleId} editable={editable} reload={reload} />
             <MyTokenPay />
           </>
+        )}
+    </>
+  );
+
+  const opens = dayInWords(recapOpens, pathLanguage(i18n.locale));
+  return (
+    <RoomViewContext.Provider value={room}>
+      <div className={`${PANEL} flex flex-col gap-4 p-4 sm:p-6`} data-testid="my-moon">
+        {early ? (
+          <>
+            {top}
+            {spiral}
+            <RoleCardsBlock coverage={data.coverage} items={data.items} outsideRoles={data.outsideRoles} early />
+            <p className="m-0 text-base text-foreground" data-testid="first-recap">
+              {t({ message: `Your first recap opens on ${opens}.`, context: "my moon, in somebody's first days: when the recap is theirs to write" })}
+            </p>
+            {/* Open again by itself once they have begun, so nothing they brought in is out of sight. */}
+            <details className="rounded-lg border border-border bg-muted/40 px-3 py-2" open={!!recap || undefined} data-testid="whole-moon">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-foreground">
+                {t({ message: "See the whole moon", context: "my moon, in somebody's first days: the fold that holds the recap, the pay and the rest" })}
+              </summary>
+              <div className="mt-3 flex flex-col gap-4">{whole}</div>
+            </details>
+          </>
+        ) : (
+          whole
         )}
       </div>
     </RoomViewContext.Provider>

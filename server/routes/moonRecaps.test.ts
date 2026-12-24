@@ -11,7 +11,7 @@
  * The first block needs no database. The second runs against a real scratch
  * schema and skips without TEST_DATABASE_URL. Every person here is invented.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type mysql from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { LUNAR_CLOCK } from "../../shared/cycleClock";
@@ -244,6 +244,7 @@ describe.skipIf(!configured)("the member doors against a real schema", () => {
     const out = await call(handlers, `GET ${MOON_ROUTES.myMoon}`, { query: { cycle: CYCLE } });
     expect(out.status).toBe(200);
     expect(out.body.moon).toMatchObject({ cycleId: CYCLE, endOfMoonFriday: "2026-11-06" });
+    expect(out.body.firstRecapOn).toBeNull();
     expect(out.body.roles.map((r: any) => r.roleId)).toEqual(["r-water"]);
     expect(out.body.seasonGoals).toEqual([{ id: "g-ready", words: "Ready to take reservations" }]);
     expect(out.body.ownGoals).toEqual(["Clean water for every home"]);
@@ -276,6 +277,36 @@ describe.skipIf(!configured)("the member doors against a real schema", () => {
     } finally {
       await q("UPDATE `org_role_assignments` SET `application_id` = NULL WHERE `id` = 'a-wren'"); // module-review-ok: fixture SQL against the S5 scratch schema
       await q("DELETE FROM `seat_applications`"); // module-review-ok: fixture SQL against the S5 scratch schema
+    }
+  });
+
+  it("tells somebody new which moon asks them first, and says nothing of a first recap to anybody renewed or in a new role", async () => {
+    const said = async (on: string) => {
+      vi.setSystemTime(new Date(`${on}T18:00:00Z`));
+      return (await call(handlers, `GET ${MOON_ROUTES.myMoon}`, { query: { cycle: CYCLE } })).body.firstRecapOn;
+    };
+    const starts = (day: string) => q("UPDATE `org_role_assignments` SET `started_at` = ? WHERE `id` = 'a-wren'", [`${day} 18:00:00`]); // module-review-ok: fixture SQL against the S5 scratch schema
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      // The walkthrough is on 6 November. Whoever holds a role before it is asked by this moon, and whoever comes on it or after it by the next.
+      for (const [day, opens] of [["2026-11-05", "2026-11-06"], ["2026-11-06", "2026-12-04"], ["2026-11-08", "2026-12-04"]]) {
+        await starts(day);
+        expect(await said(day), day).toBe(opens);
+      }
+      // Fifteen days in, their moon is as whole as anybody's.
+      await starts("2026-10-20");
+      expect(await said("2026-11-02")).toBe("2026-11-06");
+      expect(await said("2026-11-03")).toBeNull();
+      // A renewal ends one seating and opens the next, and the person in it still has this moon's recap to send.
+      await q("INSERT INTO `org_role_assignments` (`id`, `org_role_id`, `holder_kind`, `user_id`, `holder_key`, `started_at`, `ended_at`) VALUES ('a-wren-0', 'r-water', 'member', 'm-wren', 'm-wren', '2026-09-01 12:00:00', '2026-11-08 18:00:00')"); // module-review-ok: fixture SQL against the S5 scratch schema
+      await starts("2026-11-08");
+      expect(await said("2026-11-08")).toBeNull();
+      await q("UPDATE `org_role_assignments` SET `org_role_id` = 'r-other' WHERE `id` = 'a-wren-0'"); // module-review-ok: fixture SQL against the S5 scratch schema
+      expect(await said("2026-11-08")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      await q("DELETE FROM `org_role_assignments` WHERE `id` = 'a-wren-0'"); // module-review-ok: fixture SQL against the S5 scratch schema
+      await q("UPDATE `org_role_assignments` SET `started_at` = '2026-09-01 12:00:00' WHERE `id` = 'a-wren'"); // module-review-ok: fixture SQL against the S5 scratch schema
     }
   });
 

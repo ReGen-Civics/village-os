@@ -28,16 +28,19 @@ export function RoleCardsBlock({
   coverage,
   items,
   outsideRoles,
+  early = false,
 }: {
   coverage: Coverage;
   items: readonly RecapItem[];
   outsideRoles: MyMoonResponse["outsideRoles"];
+  /** In somebody's first days: what they look after, with nothing marked as left undone and nothing counted. */
+  early?: boolean;
 }) {
   const MW = useMoonWords();
   const textOf = (id: string) => items.find(i => i.id === id)?.text ?? "";
   const many = coverage.roles.length > 1;
   return (
-    <Section title={MW.moon.againstMyCards} id="moon-beds">
+    <Section title={early ? MOON_GARDEN_WORDS.lookAfter : MW.moon.againstMyCards} id="moon-beds">
       {/* One bed per role (Phase C, lane C2). A phone swipes between beds; a desktop sets them side by side. */}
       <div
         className={
@@ -65,12 +68,14 @@ export function RoleCardsBlock({
               }
             >
               <MemberOnly>
-                <RoleBed role={r.name} plants={bedFor(r.roleId, items)} />
+                <RoleBed role={r.name} plants={bedFor(r.roleId, items)} early={early} />
               </MemberOnly>
               <div className="flex min-w-0 flex-col gap-3">
-                <p className="m-0 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  {MOON_GARDEN_WORDS.lookAfter}
-                </p>
+                {early ? null : (
+                  <p className="m-0 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                    {MOON_GARDEN_WORDS.lookAfter}
+                  </p>
+                )}
                 {r.lines.length === 0 ? (
                   <p className={MUTED}>{MW.myMoon.noLines}</p>
                 ) : null}
@@ -83,7 +88,7 @@ export function RoleCardsBlock({
                       <p className="m-0 text-sm font-medium text-foreground">
                         {l.words}
                       </p>
-                      {l.itemIds.length === 0 ? (
+                      {l.itemIds.length === 0 ? early ? null : (
                         <p
                           className="m-0 text-xs text-muted-foreground"
                           data-testid="resting-line"
@@ -122,6 +127,16 @@ export function RoleCardsBlock({
           </div>
         ))}
       </div>
+      {early ? null : <CoverageRest coverage={coverage} outsideRoles={outsideRoles} />}
+    </Section>
+  );
+}
+
+/** Under the beds: what a resting bed means, the season's goals and one's own with their counts, and work outside one's roles. */
+function CoverageRest({ coverage, outsideRoles }: { coverage: Coverage; outsideRoles: MyMoonResponse["outsideRoles"] }) {
+  const MW = useMoonWords();
+  return (
+    <>
       {coverage.roles.some(r => r.lines.some(l => l.itemIds.length === 0)) ? (
         <p className={MUTED}>{MOON_GARDEN_WORDS.restingNote}</p>
       ) : null}
@@ -173,7 +188,7 @@ export function RoleCardsBlock({
           </ul>
         )}
       </div>
-    </Section>
+    </>
   );
 }
 

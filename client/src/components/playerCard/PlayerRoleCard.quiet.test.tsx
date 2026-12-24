@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { PlayerRoleIn } from "@shared/playerCard";
 import { PlayerRoleCardView } from "./PlayerRoleCard";
 import { countUnwritten } from "./cardParts";
+import { FirstDaysContext } from "./CardLower";
 import { fixturePayload, fixtureRole } from "@/test/playerCardFixture";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), message: vi.fn(), error: vi.fn() } }));
@@ -95,6 +96,38 @@ describe("a role in full on its first day", () => {
   it("draws every part on a proposal, where the empty words say what to fill in", () => {
     render(<PlayerRoleCardView data={fixturePayload(1, "member", { mode: "proposal", roles: [FIRST_DAY] })} mode="proposal" />);
     for (const part of LATER_PARTS) expect(document.querySelector(`[data-role-section="${part}"]`), part).not.toBeNull();
+  });
+});
+
+/** RT-19: an hour after joining they read "0 of 4 ready" to hand over, and "25 parts of your card are not written yet". */
+describe("a holder's own card in their first days", () => {
+  const card = (firstDays: boolean, moonTold = false) =>
+    render(
+      <FirstDaysContext.Provider value={firstDays}>
+        <PlayerRoleCardView data={fixturePayload(1, "self", { roles: [FIRST_DAY] })} roles={{ heading: "Your roles", mark: () => null, lead: () => null, moonTold }} />
+      </FirstDaysContext.Provider>,
+    );
+  // The last: "My proposals" stood over nothing for somebody the village seated itself, with no application behind the role.
+  const held = { unwritten: "[data-card-unwritten]", handover: "[data-role-handover]", moons: "#pc-moons-h", proposals: "#pc-apps-h" };
+
+  it("lists nothing still to write or to hand over, and counts no day of its own", () => {
+    card(true, true);
+    for (const [what, where] of Object.entries(held)) expect(document.querySelector(where), what).toBeNull();
+    expect(document.querySelector("[data-moon-pill]")?.textContent).toMatch(/^\w+ Moon$/);
+    // The role itself is all there, and their card can still be written.
+    expect(document.querySelector('[data-role-section="countOnMe"]')).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Edit my card" })).toBeTruthy();
+  });
+
+  it("keeps the season of moons where no other moon is on the page", () => {
+    card(true);
+    expect(document.querySelector(held.moons)).not.toBeNull();
+  });
+
+  it("is the whole card once those days are over", () => {
+    card(false);
+    for (const [what, where] of Object.entries(held)) expect(document.querySelector(where), what).not.toBeNull();
+    expect(document.querySelector("[data-moon-pill]")?.textContent).toMatch(/Day \d+ of \d+/i);
   });
 });
 

@@ -45,6 +45,7 @@ import {
 } from "../../shared/moonRecap";
 import { EMPTY_RHYTHM, RHYTHM_DOC_KEY, parseRhythm, type RhythmDoc } from "../../shared/moonRhythm";
 import { dutiesFrom, dutyWords, sameWords } from "../../shared/roleDuties";
+import { inFirstDays, recapAsks } from "../../shared/yourPath";
 import type { CycleBounds, CycleClock } from "../../shared/cycleClock";
 import { civilDateKey } from "../../shared/lunar";
 import type { AccomplishmentMoon } from "../../shared/taskAccomplishments";
@@ -359,6 +360,8 @@ export interface FrameDeps {
 export interface Frame {
   roles: RoleHeld[];
   seatings: AssignmentRow[];
+  /** The day they first held any role here, in this moon or long before it. */
+  heldFrom?: string | null;
   terms: TermsInForce[];
   seasonId: string | null;
   seasonGoals: SeasonGoalRef[];
@@ -436,6 +439,7 @@ export async function loadFrame(pool: Pool, userId: string, moon: Moon, deps: Fr
   return {
     roles,
     seatings: held,
+    heldFrom: seatings.map((a) => a.startedOn ?? "").filter(Boolean).sort()[0] ?? null,
     terms: termsFrom(held, roles, apps.filter((a) => !crowdpool.has(a.id)), inForce, moon.days),
     seasonId: season?.id ?? null,
     seasonGoals,
@@ -712,6 +716,9 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
   const roleNames: Record<string, string> = Object.fromEntries([...frame.roles.map((r) => [r.roleId, r.name]), ...belongsCards.map((c) => [c.id, c.name])]);
   const lastGoals = await store.goalsFor(pool, userId, moon.bounds.id);
   const nextBounds = deps.clock.boundsFor(new Date(moon.bounds.endsAt.getTime() + 1000));
+  const rhythm = await rhythmDoc(pool);
+  // Somebody in their first days here is asked by the first moon whose walkthrough they hold a role before.
+  const asksFirst = !inFirstDays(frame.heldFrom, today) ? null : recapAsks(frame.heldFrom ?? null, moon.ref.endOfMoonFriday) ? moon : moonOf(nextBounds, deps.timeZone, rhythm);
   const nextGoals = await store.goalsFor(pool, userId, nextBounds.id);
   const flag = <G extends { carryCount: number }>(g: G) => ({ ...g, flagged: carriedTooOften(g) });
   // A Treasurer's proposal on a voided revision shows on the draft, so the member reads it before re-sending.
@@ -720,6 +727,7 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
 
   return {
     moon: moon.ref,
+    firstRecapOn: asksFirst?.ref.endOfMoonFriday ?? null,
     moons,
     recap: recap ? recapView(recap, !!stored, deps.timeZone) : null,
     items: shown,
@@ -746,7 +754,7 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
     setupGaps: setupGaps(payers, settings),
     attestationWords: attestationWords(settings),
     cashPayHolders: await deps.cashPayHolderNames(),
-    guideUrl: (await rhythmDoc(pool)).guideUrl || null,
+    guideUrl: rhythm.guideUrl || null,
     thanks: thanksOf(recap?.thanksJson ?? null),
   };
 }

@@ -411,6 +411,7 @@ export default function MyRoleCards({ firstDays = false }: { firstDays?: boolean
               </>
             ),
             door: <ProposingDoor mine={mine} apps={apps} />,
+            moonTold: firstDays && moonOn,
           }}
         />
       </section>

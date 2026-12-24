@@ -163,7 +163,7 @@ export default function RolesCommitment({ seats, mine: given }: { seats: readonl
             aria-describedby={fromAgreement ? "my-commitment-from" : undefined}
           />
           {unsaid ? (
-            <span className="text-right text-sm text-muted-foreground" aria-hidden="true" data-commitment-unsaid="">{unsaidWords}</span>
+            <span className="text-right text-sm text-muted-foreground sm:shrink-0" aria-hidden="true" data-commitment-unsaid="">{unsaidWords}</span>
           ) : (
             <span className="w-14 text-right font-display text-xl font-bold text-foreground" aria-hidden="true">{total}%</span>
           )}
