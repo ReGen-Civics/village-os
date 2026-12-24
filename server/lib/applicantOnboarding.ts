@@ -90,7 +90,7 @@ import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
 import { parseRoleShortLabels } from "../../shared/roleShortLabel";
 import { ALL_HANDS_VARIABLES, startOf, weekdayIndex, weekdayName, weekdayOfIso } from "../../shared/startDay";
-import { TRACK_SAYS, type TrackLang } from "../../shared/trackSays";
+import { oneOfEs, TRACK_SAYS, type TrackLang } from "../../shared/trackSays";
 import { numberVar, stringVar } from "./variables";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { applicationDeciders, isOnboardingPerson } from "./onboardingRole";
@@ -614,7 +614,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
   const facts = member ? null : await factsFrom(pool, ref, steps, interviews, stored.map((r) => ({ followedUp: !!r.followedUpAt })), { now: deps.now(), names });
   const shortlist = member ? null : shortlistOf(steps);
   const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
-  const placing = await placingRolesWords(pool, welcomeName, says.or);
+  const placing = await placingRolesWords(pool, welcomeName, lang);
   const track = member
     ? memberTrackOf({ decided: member.decided, refsAsked: steps.some((x) => x.kind === "refs_asked"), refsGiven: steps.some((x) => x.kind === "refs_given"), references: stored.map((r) => ({ followedUp: !!r.followedUpAt })) }, placing, lang)
     : trackOf(
@@ -747,8 +747,8 @@ async function claimsWaitOn(pool: Pool, s: Standing, stored: readonly repo.Store
  * permission group carrying `org.seat`, then the welcoming role, which takes an application through its steps beside
  * them (`applicationDeciders`). "Operations or Stewards". Null when no role can be named.
  */
-export async function placingRolesWords(pool: Pool, welcome: string | null, or?: string): Promise<string | null> {
-  return placingWords(rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name), welcome, or);
+export async function placingRolesWords(pool: Pool, welcome: string | null, lang?: TrackLang): Promise<string | null> {
+  return placingWords(rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name), welcome, lang);
 }
 
 /**
@@ -756,10 +756,11 @@ export async function placingRolesWords(pool: Pool, welcome: string | null, or?:
  * carry the power (rehearsal village, finding 12, 10 Dec 2026). It read "Founders Circle, Steward Circle or Human
  * Operations & Onboarding Lead Steward", generic circles before the one role that acts.
  */
-export function placingWords(carrying: readonly string[], welcome: string | null, or = "or"): string | null {
+export function placingWords(carrying: readonly string[], welcome: string | null, lang: TrackLang = "en"): string | null {
   const names = Array.from(new Set([welcome?.trim() ?? "", ...carrying.map((n) => n.trim())].filter(Boolean)));
   if (!names.length) return null;
-  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} ${or} ${names[names.length - 1]}`;
+  if (names.length === 1) return names[0];
+  return lang === "es" ? oneOfEs(names) : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
 }
 
 export interface BoardStage extends Omit<Track, "stages"> {

@@ -18,7 +18,6 @@ const talkEn = (t: Talk) => `${t} conversation`;
 
 const EN = {
   // ── Who ──
-  or: "or",
   /** The power that places people in roles, said the same way everywhere it stands for a role nobody named. */
   placers: "the holders of the power to place people in roles",
   applicant: "The applicant",
@@ -84,12 +83,14 @@ const TALK_ES: Record<Talk, string> = { first: "la primera conversación", next:
 const TALK_ES_AT_START: Record<Talk, string> = { first: "La primera conversación", next: "La siguiente conversación", final: "La conversación final" };
 const WRITE_UP_ES = "escriba las notas y la ficha de evaluación";
 
+/** "Welcome Steward o Steward Circle", and "u Operations": Spanish says "u" before an "o" sound, and "e" before an "i", as its own list joiner knows. */
+export const oneOfEs = (names: readonly string[]): string => new Intl.ListFormat("es", { type: "disjunction" }).format(names);
+
 /** needs-native-review: 23 Dec 2026, the whole table; usted, plain Costa Rican Spanish. */
 const ES: TrackSays = {
-  or: "o",
   placers: "quienes tienen el poder de asignar personas a roles",
   applicant: "La persona solicitante",
-  applicantAnd: (who) => `La persona solicitante y ${who}`,
+  applicantAnd: (who) => new Intl.ListFormat("es", { type: "conjunction" }).format(["La persona solicitante", who]),
   nobody: "Nadie. La decisión está tomada.",
   owners: "Quienes dan seguimiento a las referencias",
   ownersBeside: (role) => `${role} y las demás personas que dan seguimiento`,
@@ -128,7 +129,7 @@ const ES: TrackSays = {
   booksMeanwhile: "Mientras tanto, la persona solicitante reserva la siguiente conversación.",
   goesAlongside: "La siguiente conversación avanza al mismo tiempo.",
   sendToCircle: (circle, welcomer, deciders) =>
-    `La conversación final ya está escrita. La persona solicitante afina su propuesta y luego la envía a ${circle}. ${welcomer ?? "Ops"} o ${deciders} también pueden enviarla desde aquí. Desde ese momento queda fija.`.replace(" a el círculo", " al círculo"),
+    `La conversación final ya está escrita. La persona solicitante afina su propuesta y luego la envía a ${circle}. ${oneOfEs([welcomer ?? "Ops", deciders])} también pueden enviarla desde aquí. Desde ese momento queda fija.`.replace(" a el círculo", " al círculo"),
   holdFinal: `Tenga la conversación final, una oportunidad para que la persona solicitante conecte con el origen de esta aldea, y luego ${WRITE_UP_ES}. La persona sigue afinando su propuesta.`,
   offline: "Los pasos anteriores se hicieron fuera de línea. Acepte o decline la propuesta en su página; la carta de la decisión sale como siempre.",
   offerWaits: (circle) => `La persona solicitante responde a nuestra contraoferta en su página. Después, ${circle.replace(/^El círculo ancla$/, "el círculo ancla")} lee sus respuestas.`,
