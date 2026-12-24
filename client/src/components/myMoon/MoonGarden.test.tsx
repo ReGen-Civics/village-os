@@ -52,6 +52,20 @@ describe("the moon on a golden spiral", () => {
     for (const n of [29, 30]) for (const p of spiralDays(n, 100)) expect(away(p) - 3).toBeGreaterThan(4);
   });
 
+  /** On the full moon's own day the drawing read "FullToday": two labels in one place. */
+  it("lets today speak alone on a mark's own day and the days beside it", () => {
+    const labels = () => Array.from(screen.getByTestId("moon-spiral").querySelectorAll("text")).map((x) => x.textContent);
+    // The fixture's full moon is 25 October, and its harvest 5 November.
+    for (const [today, away] of [["2026-10-24", "Full moon"], ["2026-10-25", "Full moon"], ["2026-10-26", "Full moon"], ["2026-11-05", "Harvest"]] as const) {
+      renderMoon({}, today);
+      expect(labels(), today).toContain("Today");
+      expect(labels(), today).not.toContain(away);
+      cleanup();
+    }
+    renderMoon({}, "2026-10-28");
+    expect(labels().sort()).toEqual(["Full moon", "Harvest", "New moon", "Today"]);
+  });
+
   it("draws one dot per day, today in gold, the full moon and the harvest as themselves", () => {
     renderMoon();
     const spiral = screen.getByTestId("moon-spiral");

@@ -177,18 +177,11 @@ export function SpiralDrawing({
           </g>
         );
       })}
-      {moon.halfwayDay && days.includes(moon.halfwayDay) ? (
-        <SpiralLabel
-          at={pts[days.indexOf(moon.halfwayDay)]}
-          text={W.fullMoon}
-        />
-      ) : null}
-      {days.includes(moon.endOfMoonFriday) ? (
-        <SpiralLabel
-          at={pts[days.indexOf(moon.endOfMoonFriday)]}
-          text={W.harvest}
-        />
-      ) : null}
+      {/* While today stands on a mark or beside it the two would print on each other: today speaks, and the chapter names the mark. */}
+      {([[moon.halfwayDay, W.fullMoon], [moon.endOfMoonFriday, W.harvest]] as const).map(([day, text]) => {
+        const at = day ? days.indexOf(day) : -1;
+        return at < 0 || (todayAt >= 0 && Math.abs(at - todayAt) < 2) ? null : <SpiralLabel key={text} at={pts[at]} text={text} />;
+      })}
       {days.includes(today) ? (
         <SpiralLabel at={pts[days.indexOf(today)]} text={W.today} gold />
       ) : null}
