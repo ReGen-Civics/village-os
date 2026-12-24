@@ -384,7 +384,7 @@ describe("the walkthrough", () => {
     for (const part of ["[data-walk-references]", "[data-walk-gathered]", "[data-walk-reference-fold]"]) expect(heading(part).className, part).not.toMatch(/(^| )(flex|grid|block|inline|list-none)( |$)/);
     // What is inside never breaks in the middle: it goes to the next line whole, from the space before it.
     for (const [part, inside] of [["[data-walk-references]", "· 1 of 2 followed up"], ["[data-walk-gathered]", "· 2 notes"]]) {
-      expect([...heading(part).querySelectorAll("span")].find((s) => s.className.includes("whitespace-nowrap"))?.textContent, part).toBe(inside);
+      expect(Array.from(heading(part).querySelectorAll("span")).find((s) => s.className.includes("whitespace-nowrap"))?.textContent, part).toBe(inside);
     }
   });
 
