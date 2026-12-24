@@ -4,7 +4,7 @@ import { drawWords } from "@/i18n/wordTable";
 import { expectMirrorMatches } from "@/i18n/wordTableTesting";
 import { PROPOSAL_WORDS, SUBMIT_REFUSALS } from "@shared/roleProposals";
 import { STEP_DONE } from "@shared/stepDone";
-import { BLOCKED_AT, BLOCKED_MIRROR, STEP_DONE_MIRROR } from "./stepWords";
+import { BLOCKED_AT, BLOCKED_MIRROR, STEP_DONE_MIRROR } from "./progressWords";
 
 describe("the step cards and the reasons, in the reader's language", () => {
   it("draws exactly the shared English, and every entry goes through the catalog", () => {

@@ -65,7 +65,7 @@ import StepWords, { type WordsRole } from "./StepWords";
 import StepSeason, { SEASON_BOX, type SeasonState } from "./StepSeason";
 import StepTerms from "./StepTerms";
 import StepShare, { type Blocked, type SubmitGate } from "./StepShare";
-import { BLOCKED_AT, blockedWords, useStepWords, type SeasonPart } from "./stepWords";
+import { BLOCKED_AT, blockedWords, useStepWords, type SeasonPart } from "./progressWords";
 import { WelcomeScreen, YourWordsActions, YourWordsScreen } from "./FrontDoor";
 import { pathFromUrl, readPlace, rememberPlace, roleFromUrl, urlNamesPlace, writePlace, type FrontScreen, type ProposalPath } from "./QuickPath";
 import StepDoneCard from "./StepDoneCard";
