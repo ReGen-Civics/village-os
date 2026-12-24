@@ -63,7 +63,7 @@ const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
 // The admin pages beside /admin, drawn inside their place, and each place's row of them (components/admin/gardenOutside/).
 const OutsideInGarden = lazy(() => import("@/components/admin/gardenOutside/OutsideInGarden"));
-const OutsideRow = lazy(() => import("@/components/admin/gardenOutside/OutsideRow"));
+const OutsideRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.OutsideRow }))); // in the file of the shell that draws it
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
 // The garden for a member without an admin sign-in (gardenMount/MemberGarden.tsx): fetched only for that person.
 const MemberGarden = lazy(() => import("@/components/admin/gardenMount/MemberGarden"));
