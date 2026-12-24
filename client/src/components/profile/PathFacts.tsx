@@ -38,6 +38,7 @@ import { civilDayWords } from "@shared/civilDay";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
+import { isRenewal } from "@shared/seatEndings";
 
 const FACT_WORDS = {
   live: msg({ message: "Live", context: "profile path facts, a fact or role that is still in force" }),
@@ -219,6 +220,10 @@ function HeldDays({ seat }: { seat: Seat }) {
 }
 
 function Seats({ seats }: { seats: NonNullable<PathParticulars["steward"]>["seats"] }) {
+  const { t } = useLingui();
+  /** Why it ended, as the record says it: a renewal in words, with the role's name where the record keeps an application's id. */
+  const endedBecause = (reason: string, role: string) =>
+    isRenewal(reason) ? t({ message: `Renewed on new terms for ${role}.`, context: "a role's record: one term ended because the next began" }) : reason;
   if (seats.length === 0) return <Empty><Trans context="PathFacts, Empty">No roles held yet. A role the village gives you appears here.</Trans></Empty>;
   return (
     <ul className="space-y-2">
@@ -237,7 +242,7 @@ function Seats({ seats }: { seats: NonNullable<PathParticulars["steward"]>["seat
             <p className="mt-0.5 text-sm text-muted-foreground"><Trans context="PathFacts, p">Speaks for a circle.</Trans></p>
           ) : null}
           <HeldDays seat={s} />
-          {s.endedReason ? <p className="text-xs text-muted-foreground">{s.endedReason}</p> : null}
+          {s.endedReason ? <p className="text-xs text-muted-foreground">{endedBecause(s.endedReason, s.roleName)}</p> : null}
         </Card>
       ))}
     </ul>

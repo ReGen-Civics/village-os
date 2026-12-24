@@ -1273,15 +1273,6 @@ a.pc-chip:hover {
 .pc-checks .pc-open {
   color: var(--pc-dim);
 }
-.pc-checks ul {
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 2px;
-  font-size: 12px;
-  color: var(--pc-dim);
-}
 
 /* Tensions raised to the role. */
 .pc-tensions {
