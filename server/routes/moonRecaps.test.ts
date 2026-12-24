@@ -244,7 +244,6 @@ describe.skipIf(!configured)("the member doors against a real schema", () => {
     const out = await call(handlers, `GET ${MOON_ROUTES.myMoon}`, { query: { cycle: CYCLE } });
     expect(out.status).toBe(200);
     expect(out.body.moon).toMatchObject({ cycleId: CYCLE, endOfMoonFriday: "2026-11-06" });
-    expect(out.body.firstRecapOn).toBe("2026-11-06");
     expect(out.body.roles.map((r: any) => r.roleId)).toEqual(["r-water"]);
     expect(out.body.seasonGoals).toEqual([{ id: "g-ready", words: "Ready to take reservations" }]);
     expect(out.body.ownGoals).toEqual(["Clean water for every home"]);
@@ -277,17 +276,6 @@ describe.skipIf(!configured)("the member doors against a real schema", () => {
     } finally {
       await q("UPDATE `org_role_assignments` SET `application_id` = NULL WHERE `id` = 'a-wren'"); // module-review-ok: fixture SQL against the S5 scratch schema
       await q("DELETE FROM `seat_applications`"); // module-review-ok: fixture SQL against the S5 scratch schema
-    }
-  });
-
-  it("asks somebody who started on the walkthrough day or after it for their first recap in the next moon", async () => {
-    try {
-      for (const [started, opens] of [["2026-11-05", "2026-11-06"], ["2026-11-06", "2026-12-04"], ["2026-11-08", "2026-12-04"]]) {
-        await q("UPDATE `org_role_assignments` SET `started_at` = ? WHERE `id` = 'a-wren'", [`${started} 18:00:00`]); // module-review-ok: fixture SQL against the S5 scratch schema
-        expect((await call(handlers, `GET ${MOON_ROUTES.myMoon}`, { query: { cycle: CYCLE } })).body.firstRecapOn, started).toBe(opens);
-      }
-    } finally {
-      await q("UPDATE `org_role_assignments` SET `started_at` = '2026-09-01 12:00:00' WHERE `id` = 'a-wren'"); // module-review-ok: fixture SQL against the S5 scratch schema
     }
   });
 

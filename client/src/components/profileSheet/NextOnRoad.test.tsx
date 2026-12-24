@@ -88,23 +88,6 @@ describe("your next step on Today", () => {
     expect(document.querySelector("[data-next-on-road]")).toBeNull();
   });
 
-  it("says on the first day who welcomes them, and what is theirs to do after", () => {
-    draw(
-      view({
-        onboarding: {
-          title: "Our first 14 days", dueOn: "2026-11-24",
-          next: { title: "A welcome from the Welcomers", dueOn: "2026-11-11", day: 1, with: "Wren" },
-          then: { title: "Talk through the tools", dueOn: "2026-11-13", day: 3 },
-        },
-      }),
-    );
-    expect(screen.getByRole("heading", { name: "A welcome from the Welcomers" })).toBeTruthy();
-    expect(screen.getByText("Our move")).toBeTruthy();
-    expect(screen.queryByText("Your next step")).toBeNull();
-    expect(document.querySelector("[data-path-after]")?.textContent).toBe("With Wren today, day 1 of our first 14 days. Then, by Friday: Talk through the tools.");
-    expect(document.querySelector("[data-next-act]")?.getAttribute("href")).toBe("#onboarding");
-  });
-
   it("leaves an applicant's step to their application card", () => {
     const path = view({});
     draw({ ...path, step: { ...path.step, href: "/application-status/op-1" } });

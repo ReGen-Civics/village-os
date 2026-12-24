@@ -64,16 +64,6 @@ describe("FollowUps", () => {
     expect(screen.getByRole("link", { name: /Open it/ }).getAttribute("href")).toBe("/docs/x");
   });
 
-  it("says nothing ELSE waits where the page names their next step above it, or it would deny that step", async () => {
-    routes["/api/sessions/tasks/mine"] = () => reply(200, { ...BOARD, holding: [] });
-    routes["/api/asks"] = () => reply(200, { waitingOnYou: [], yourAsks: [] });
-    render(<FollowUps sessionsOn stepAbove />);
-    expect(await screen.findByRole("heading", { name: "Nothing else waits on you" })).toBeTruthy();
-    cleanup();
-    render(<FollowUps sessionsOn />);
-    expect(await screen.findByRole("heading", { name: "Nothing waits on you" })).toBeTruthy();
-  });
-
   it("never says nothing waits while an agreement waits to be aligned with: it counts it, and leads there", async () => {
     const terms = (over: object) => ({ textId: "t1", version: 1, title: "Terms for Garden Steward", href: "/role-applications/sa-1", you: { aligned: false, mayAlign: true }, ...over });
     routes["/api/sessions/tasks/mine"] = () => reply(200, { ...BOARD, holding: [] });

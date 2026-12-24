@@ -44,7 +44,6 @@ import { TASK_BOARD_PATH } from "@shared/sessionTasks";
 import RaiseTension from "@/components/roleTension/RaiseTension";
 import DecideDoors, { type DecideDoorWords } from "@/components/review/DecideDoors";
 import { ROLE_PROPOSAL_WORDS } from "@shared/playerCardProposals";
-import { FirstDaysContext } from "./CardLower";
 import { CardEditContext, ChangedContext, ChangedMark, EditInPlace, Eyebrow, GOLD_FRAME, isChanged, ListSlot, PendingNote, SlotView, useChanged, useShows } from "./cardParts";
 import { CardTerm } from "./CcosTerm";
 import InfoTip from "@/components/InfoTip";
@@ -178,40 +177,6 @@ function PlaysChips({ plays }: { plays: NonNullable<RoleOut["plays"]> }) {
         </li>
       ))}
     </>
-  );
-}
-
-/** How ready the role is to hand over, as four checks. Not put to somebody in their first days with it. */
-function Handover({ handover }: { handover: RoleOut["handover"] }) {
-  if (useContext(FirstDaysContext)) return null;
-  return (
-    <div className="pc-box" data-role-handover>
-      <div className="pc-handhead">
-        <Eyebrow>{handover.heading}</Eyebrow>
-        <strong>{handover.summary}</strong>
-      </div>
-      <ul className="pc-checks" data-handover-checks>
-        {handover.checks.map((c) => (
-          <li key={c.key} data-check={c.key} data-ready={c.state === "ready" ? "true" : "false"}>
-            <span aria-hidden="true" className={c.state === "ready" ? "pc-tick" : "pc-open"}>
-              {c.state === "ready" ? "✓" : "○"}
-            </span>
-            <span>
-              <b>{c.label}:</b> <span className={c.state === "ready" ? undefined : "pc-dim"}>{c.words}</span>
-              {c.parts ? (
-                <ul data-handover-parts>
-                  {c.parts.map((p) => (
-                    <li key={p.key} data-done={p.done ? "true" : "false"}>
-                      {p.words}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -540,7 +505,33 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
         </div>
       )}
 
-      <Handover handover={role.handover} />
+      <div className="pc-box" data-role-handover>
+        <div className="pc-handhead">
+          <Eyebrow>{role.handover.heading}</Eyebrow>
+          <strong>{role.handover.summary}</strong>
+        </div>
+        <ul className="pc-checks" data-handover-checks>
+          {role.handover.checks.map((c) => (
+            <li key={c.key} data-check={c.key} data-ready={c.state === "ready" ? "true" : "false"}>
+              <span aria-hidden="true" className={c.state === "ready" ? "pc-tick" : "pc-open"}>
+                {c.state === "ready" ? "✓" : "○"}
+              </span>
+              <span>
+                <b>{c.label}:</b> <span className={c.state === "ready" ? undefined : "pc-dim"}>{c.words}</span>
+                {c.parts ? (
+                  <ul data-handover-parts>
+                    {c.parts.map((p) => (
+                      <li key={p.key} data-done={p.done ? "true" : "false"}>
+                        {p.words}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </article>
   );
 }

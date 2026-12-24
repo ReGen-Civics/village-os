@@ -62,19 +62,6 @@ describe("the first fourteen days, on a page already open", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("hand the page the line that names their buddy, and nothing while nobody is named", async () => {
-    serve([pathOf([step("one", 1)])]);
-    const onBuddy = vi.fn();
-    render(<OnboardingPath onBuddy={onBuddy} />);
-    await waitFor(() => expect(onBuddy).toHaveBeenLastCalledWith("Your buddy is Fern."));
-    cleanup();
-    onBuddy.mockClear();
-    serve([{ ...pathOf([step("one", 1)]), buddyName: "" }]);
-    render(<OnboardingPath onBuddy={onBuddy} />);
-    await screen.findByText("Day 1 of 14");
-    expect(onBuddy).toHaveBeenLastCalledWith("");
-  });
-
   it("tell the rest of the page when a step is done, so nothing goes on naming it as next", async () => {
     serve([pathOf([step("one", 1), step("two", 3)])]);
     render(<OnboardingPath />);

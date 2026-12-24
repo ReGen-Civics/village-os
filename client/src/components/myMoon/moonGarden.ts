@@ -82,7 +82,6 @@ export const MOON_GARDEN_WORDS = {
   get sprout() { return t({ message: "sprouting", context: "moon garden, a plant that is sprouting" }); },
   get seed() { return t({ message: "seed kept", context: "moon garden, a seed kept for later" }); },
   get emptyBed() { return t({ message: "Resting soil this moon", context: "moon garden, a bed with nothing in it, read aloud" }); },
-  get freshBed() { return t({ message: "Fresh soil. Your first work grows here.", context: "moon garden, a new holder's empty bed in their first days" }); },
   get lookAfter() { return t({ message: "What I look after", context: "moon garden, heading above a role's work" }); },
   growing: (n: number) =>
     t({ message: plural(n, { one: "One piece of work growing here", other: "# pieces of work growing here" }), context: "moon garden, how much work grows in a bed" }),

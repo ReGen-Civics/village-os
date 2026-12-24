@@ -78,25 +78,20 @@ function daysToNextMoon(day: number, length: number): number {
   return Math.max(0, length - day + 1);
 }
 
-/**
- * The moon and the season, in words, standing on the horizon.
- *
- * `firstDays`: somebody new counts one thing, day 1 of 14. "Day 61 of 121" and "in 15 days" stood over it in their first
- * hour, so the moon and the season keep their names until those days are over, and their counts wait.
- */
-export default function SheetHorizon({ season, firstDays = false }: { season: { name: string; day: number | null; of: number | null } | null; firstDays?: boolean }) {
+/** The moon and the season, in words, standing on the horizon. */
+export default function SheetHorizon({ season }: { season: { name: string; day: number | null; of: number | null } | null }) {
   const { t } = useLingui();
   const answer = useVillageMoon();
   const lunar = answer?.lunar ?? null;
   if (!lunar && !season) return null;
 
   const moonName = lunar ? lunar.name || moonCountLabel(lunar.cycleNumber, answer?.moonOneCycle ?? null) : "";
-  const next = lunar && !firstDays ? daysToNextMoon(lunar.day, lunar.length) : null;
+  const next = lunar ? daysToNextMoon(lunar.day, lunar.length) : null;
   const nextLine =
     next === null ? ""
     : next <= 1 ? t({ message: "The next moon begins tomorrow", context: "sheet horizon: under the moon's name, on its last day" })
     : t({ message: `The next moon begins in ${next} days`, context: "sheet horizon: under the moon's name" });
-  const day = !firstDays && season && season.day !== null && season.of !== null ? Math.min(season.day, season.of) : null;
+  const day = season && season.day !== null && season.of !== null ? Math.min(season.day, season.of) : null;
   const of = season?.of ?? null;
 
   return (
@@ -122,7 +117,7 @@ export default function SheetHorizon({ season, firstDays = false }: { season: { 
             <p className="m-0 font-display text-xl leading-tight text-foreground sm:text-2xl">
               {[moonName, lunar.phaseName.toLocaleLowerCase()].filter(Boolean).join(", ")}
             </p>
-            {nextLine ? <p className="m-0 text-sm text-muted-foreground">{nextLine}</p> : null}
+            <p className="m-0 text-sm text-muted-foreground">{nextLine}</p>
           </>
         ) : null}
         {season ? (

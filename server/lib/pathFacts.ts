@@ -16,7 +16,7 @@
  * proposals. STATE_MAP 6.7 lists what each one needs.
  */
 import type { Pool } from "mysql2/promise";
-import { civilDay, civilDayOf, inFirstDays, moonAsks, sayPath, yourPath, yourPathAll, type MemberFacts, type PathAnswer, type PathFacts, type PathMilestone, type SaidPath, type SeatingFacts } from "../../shared/yourPath";
+import { civilDay, civilDayOf, sayPath, yourPath, yourPathAll, type MemberFacts, type PathAnswer, type PathFacts, type PathMilestone, type SaidPath, type SeatingFacts } from "../../shared/yourPath";
 import { termWarningOpensFor, type CycleClock } from "../../shared/cycleClock";
 import { openExitOf, ownSeatings, recapEverSent } from "../repos/pathFacts";
 import { adoptedUnseatedSeats } from "../repos/seatRenewals";
@@ -27,7 +27,7 @@ const readers = new Map<string, Reader>();
 const warned = new Set<string>();
 
 /** A route module hands over its reader. A later registration of the same kind replaces the earlier one. */
-export function providePathFacts(kind: "applications" | "onboarding" | "moon" | "proposeWindow" | "termsWaiting", read: Reader): void {
+export function providePathFacts(kind: "applications" | "onboarding" | "moon" | "proposeWindow", read: Reader): void {
   readers.set(kind, read);
 }
 
@@ -94,11 +94,7 @@ export async function pathFactsFor(env: PathEnv, userId: string): Promise<PathFa
   }
   const exit = await quietly("exit", () => openExitOf(env.pool, userId));
   if (exit) facts.exit = { status: exit };
-  const today = civilDay(env.now, env.timeZone);
-  const newlySeated = facts.seatings.some((s) => !s.lapsed && inFirstDays(s.startedOn, today));
   for (const [kind, read] of Array.from(readers.entries())) {
-    // Asked for somebody newly seated alone: it reads every text they are a party to, and this runs on every page.
-    if (kind === "termsWaiting" && !newlySeated) continue;
     const part = await quietly(kind, () => read(userId, env.now));
     if (part) Object.assign(facts, part);
   }
@@ -126,7 +122,7 @@ export function milestoneDates(f: PathFacts): Partial<Record<PathMilestone, stri
   if (started) out.seated = started;
   else if (starts) out.seated = starts;
   if (f.onboarding) out.first_days = f.onboarding.dueOn;
-  if (f.moon && moonAsks(f)) out.first_recap = f.moon.sendBy;
+  if (f.moon && f.seatings.length) out.first_recap = f.moon.sendBy;
   return out;
 }
 

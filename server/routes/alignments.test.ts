@@ -34,13 +34,11 @@ import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hasCapability, type CapabilityCtx } from "../../shared/capabilities";
 import type { SeatCalendar } from "../../shared/seatTerms";
-import { clockFor } from "../../shared/cycleClock";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { openBallotFor } from "../lib/ballots";
 import type { LandingDeps, SubjectCloser } from "../lib/applyDue";
 import { createOrgRole } from "../lib/orgChart";
 import { contentHashOf, settleAll } from "../lib/alignmentSubjects";
-import { pathFactsFor } from "../lib/pathFacts";
 import { adoptApplication } from "../lib/seatApplicationCloser";
 import { installRoleStartGate, makeRoleStartGate } from "../lib/roleStartAgreements";
 import { ensureSigningKey, publicKeyBlock, resetSigningKeyForTests, signingKey, verifyDocument } from "../lib/villageExport";
@@ -621,26 +619,6 @@ describe.skipIf(!configured)("aligning, on a real schema", () => {
     } finally {
       installRoleStartGate(null);
     }
-  });
-
-  /** Her profile led with a step of her first days and named these terms beside it, both as her move. */
-  it("tells her path about the terms of a role that has started, until she aligns with them", async () => {
-    h.state.holders = ["u-hal"];
-    const legacy = await legacyApplication(HONORARY_TERMS);
-    const waiting = async (who = "u-ana") =>
-      ((await pathFactsFor(
-        { pool, now: new Date(), timeZone: "UTC", clock: clockFor("lunar"), role: "user", founderPowerStands: false, member: { trained: true, joining: null, claims: [], budget: { remaining: 0, total: 0 } }, commitment: "" },
-        who,
-      )).termsWaiting ?? []).filter((t) => t.roleIds.includes(legacy.seat));
-    h.state.viewer = { id: "u-hal", stage: "member" };
-    expect((await h.call("POST", `/api/governance/role-applications/${legacy.id}/adopt`)).status).toBe(200);
-    expect(await waiting()).toEqual([{ href: `/role-applications/${legacy.id}`, roleIds: [legacy.seat] }]);
-    // Hal adopted it for the village and holds nothing here: nothing of hers is his to align with.
-    expect(await waiting("u-hal")).toEqual([]);
-    const text = (await textsForSubject(pool, "seat_terms", legacy.id))[0]!;
-    h.state.viewer = { id: "u-ana", stage: "member" };
-    expect((await h.call("POST", "/api/profile/alignments", { textId: text.id, contentHash: text.contentHash })).status).toBe(201);
-    expect(await waiting()).toEqual([]);
   });
 
   // ── Another member's list, and the export ─────────────────────────────────

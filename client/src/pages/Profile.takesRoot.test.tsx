@@ -69,7 +69,7 @@ function path() {
     person: { kind: "account", role: "user", founderPowerStands: false, proposals: [] },
     applications: village.seated ? [] : [{ id: "a1", roles: ["Water Keeper"], status: "adopted", steps: [{ step: "confidentiality", href: "/aligned" }], firstDay: null }],
     seatings: village.seated ? [{ roleId: "r1", role: "Water Keeper", startedOn: DAY, termEndsOn: "2027-01-07", warningOpen: false, lapsed: false, renewing: false }] : [],
-    onboarding: village.seated ? { title: "Our first 14 days", dueOn: "2027-01-05", next: { title: "Meet the pump house", dueOn: "2026-12-25", day: 3 } } : null,
+    onboarding: village.seated ? { title: "Our first 14 days", dueOn: "2027-01-05", next: { title: "Meet the pump house", dueOn: "2026-12-25" } } : null,
   };
   const all = yourPathAll(facts);
   return { ...all[0], today: DAY, also: all.slice(1), dates: {} };

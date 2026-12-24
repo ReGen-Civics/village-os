@@ -21,7 +21,7 @@ import { readConfigDocument } from "../repos/appConfigDocs";
 import * as repo from "../repos/onboarding";
 import { holderFirstName } from "../../shared/roleHolderLabel";
 import {
-  checkinDays, checkinsDue, dayOfPath, lastDayOf, mayFileCheckin, mayReadCheckins, mayTick, mergePath, openItems, ownerRoleNames, pathEnabled, pathTitle, readCheckin, stepIsWith, visibleItems,
+  checkinDays, checkinsDue, lastDayOf, mayFileCheckin, mayReadCheckins, mayTick, mergePath, openItems, ownerRoleNames, pathEnabled, pathTitle, readCheckin, visibleItems,
   type CheckinAnswers, type OwnerKey, type PathItemState, type VillagePathDoc,
 } from "../../shared/onboardingPath";
 import { refusalWords } from "./refuse";
@@ -88,8 +88,9 @@ export interface ServedPath {
   buddyName: string;
   mine: boolean;
   /**
-   * `ownerName`: who the step is with, as the holder reads it (`stepIsWith`): the role the village names for that
-   * owner key with the first name of whoever holds it, the buddy's first name, or empty for the holder's own step.
+   * `ownerName`: who the step waits on, as the holder reads it: the role the
+   * village names for that owner key (the welcome waits on its onboarding
+   * role), the buddy's first name, or empty for the holder's own step.
    */
   items: Array<PathItemState & { mayTick: boolean; ownerName: string }>;
   openCount: number;
@@ -121,18 +122,12 @@ export async function servePath(env: OnboardingEnv, viewerId: string, p: repo.Pa
   const items: ServedPath["items"] = [];
   const roleNames = ownerRoleNames(doc);
   const buddyFirst = p.buddyUserId ? holderFirstName(await repo.nameOf(env.db, p.buddyUserId)) : "";
-  const holding = new Map<string, Awaited<ReturnType<typeof repo.holdersOfRoleNamed>>>();
   for (const r of rows) {
-    const byRole = r.owner === "holder" || r.owner === "buddy" ? "" : (roleNames[r.owner] ?? "");
-    if (byRole && !holding.has(byRole)) holding.set(byRole, await repo.holdersOfRoleNamed(env.db, byRole));
-    const holders = holding.get(byRole) ?? [];
-    const holdsRole = holders.some((h) => h.userId === viewerId);
-    // A step of a role the new holder has themself is their own to take, so it is with nobody else.
-    const withRole = mine && holdsRole ? "" : stepIsWith(r.title, byRole, holders.filter((h) => h.person).map((h) => h.name));
+    const holdsRole = r.owner === "holder" || r.owner === "buddy" ? false : await holdsOwner(env.db, viewerId, doc, r.owner);
     items.push({
       key: r.key, kind: r.kind, title: r.title, owner: r.owner, dueDay: r.dueDay, doneWhen: r.doneWhen, ...(links.has(r.key) ? { link: links.get(r.key) } : {}), ...(versions.has(r.key) ? { version: versions.get(r.key) } : {}), source: r.source, phase: r.phase, phaseFrom: r.phaseFrom, phaseTo: r.phaseTo, doneAt: r.doneAt, doneVersion: r.doneVersion,
       mayTick: mayTick(viewerId, people, r.owner, holdsRole),
-      ownerName: r.owner === "buddy" ? buddyFirst : withRole,
+      ownerName: r.owner === "holder" ? "" : r.owner === "buddy" ? buddyFirst : (roleNames[r.owner] ?? ""),
     });
   }
   const checkins = (await repo.checkinsOfPath(env.db, p.id)).map((c) => {
@@ -140,8 +135,9 @@ export async function servePath(env: OnboardingEnv, viewerId: string, p: repo.Pa
     try { answers = JSON.parse(c.answers) as CheckinAnswers; } catch { /* a damaged row reads as filed, with no answers */ }
     return { day: c.day, answers, filedAt: c.filedAt };
   });
+  const dayNo = Math.max(1, Math.floor((Date.parse(`${env.today}T00:00:00Z`) - Date.parse(`${p.openedOn}T00:00:00Z`)) / 86_400_000) + 1);
   return {
-    id: p.id, roleName: role?.name ?? "", title: p.title || "Your first days", openedOn: p.openedOn, dueOn: p.dueOn, day: Math.max(1, dayOfPath(p.openedOn, env.today)), buddyUserId: p.buddyUserId,
+    id: p.id, roleName: role?.name ?? "", title: p.title || "Your first days", openedOn: p.openedOn, dueOn: p.dueOn, day: dayNo, buddyUserId: p.buddyUserId,
     buddyName: buddyFirst, mine,
     items, openCount: openItems(items), checkinsDue: checkinsDue(p.openedOn, env.today, p.checkinDays).filter((d) => !checkins.some((c) => c.day === d)),
     checkins, mayFile: mayFileCheckin(viewerId, people),

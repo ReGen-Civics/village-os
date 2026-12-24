@@ -62,8 +62,6 @@ export interface MoonSpiralProps {
   today: string;
   /** False once the recap is sent: then there is no act and no fireflies. */
   editable: boolean;
-  /** In somebody's first days the page counts their own days alone, and the recap's act waits with the recap. */
-  early?: boolean;
 }
 
 export function SpiralDrawing({
@@ -229,7 +227,7 @@ function SpiralLabel({
 }
 
 /** The header: spiral, chapter, act and the four chapters. */
-export default function MoonSpiral({ moon, today, editable, early = false }: MoonSpiralProps) {
+export default function MoonSpiral({ moon, today, editable }: MoonSpiralProps) {
   const where = standing(today, moon);
   const chapter: Chapter =
     where.kind === "before"
@@ -238,7 +236,7 @@ export default function MoonSpiral({ moon, today, editable, early = false }: Moo
         ? "harvest"
         : chapterOf(today, moon);
   const index = CHAPTERS.indexOf(chapter);
-  const act = early || where.kind === "after" ? null : nextAct(chapter, editable);
+  const act = where.kind === "after" ? null : nextAct(chapter, editable);
   const when =
     where.kind === "in"
       ? W.dayOf(where.day, where.of)
@@ -266,7 +264,7 @@ export default function MoonSpiral({ moon, today, editable, early = false }: Moo
         >
           {words.name}
         </h3>
-        {early ? null : <p className="m-0 text-sm text-muted-foreground">{when}</p>}
+        <p className="m-0 text-sm text-muted-foreground">{when}</p>
         <p className="m-0 text-base text-foreground">{words.line}</p>
         {act ? (
           <div className="py-2">

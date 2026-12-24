@@ -15,7 +15,6 @@ import {
   civilDay,
   freshOf,
   inFirstDays,
-  recapAsks,
   sayPath,
   sayPathLine,
   tokenFacts,
@@ -108,9 +107,9 @@ const CASES: Array<{ state: PathState; facts: PathFacts; step: string; after?: s
   { state: "agent-term-ending", facts: account({ agentsKept: [seating({ warningOpen: true, agent: "Fern" })] }), step: "Say whether Fern carries on as Land Steward", after: "Your term ends on 8 December.", href: "/season?renew=r1#plan" },
   {
     state: "first-days",
-    facts: account({ onboarding: { title: "Our first 14 days", dueOn: "2026-11-24", next: { title: "Meet your buddy", dueOn: "2026-11-13", day: 3 } } }),
-    step: "Meet your buddy",
-    after: "By Friday, day 3 of our first 14 days.",
+    facts: account({ onboarding: { title: "Our first 14 days", dueOn: "2026-11-25", next: { title: "Meet your buddy", dueOn: "2026-11-12" } } }),
+    step: "Next in Our first 14 days: Meet your buddy",
+    after: "Due on 12 November.",
     href: "/profile#onboarding",
   },
   { state: "task-due", facts: account({ tasksDue: { count: 1, nextDue: "2026-11-12" } }), step: "A task of yours is due tomorrow", href: "/profile#my-tasks" },
@@ -217,7 +216,7 @@ describe("yourPath: the higher rule wins", () => {
   });
 
   it("the proposal window waits while the first days are open", () => {
-    const f = account({ proposeWindow: { href: "/roles/select", closesOn: null }, onboarding: { title: "Our first days", dueOn: "2026-11-25", next: { title: "Meet your buddy", dueOn: "2026-11-12", day: 2 } } });
+    const f = account({ proposeWindow: { href: "/roles/select", closesOn: null }, onboarding: { title: "Our first days", dueOn: "2026-11-25", next: { title: "Meet your buddy", dueOn: "2026-11-12" } } });
     expect(yourPathAll(f).map((a) => a.state)).not.toContain("propose-window");
   });
 });
@@ -234,8 +233,7 @@ describe("yourPath: words", () => {
   it("Spanish differs from English on every key, and uses the same variables", () => {
     const vars = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
     for (const k of PATH_KEYS) {
-      // A sentence made of the village's own words, or of a day alone, holds none of ours to translate.
-      if (/[a-z]/i.test(PATH_WORDS.en[k].replace(/\{\w+\}/g, ""))) expect(PATH_WORDS.es[k], k).not.toBe(PATH_WORDS.en[k]);
+      expect(PATH_WORDS.es[k], k).not.toBe(PATH_WORDS.en[k]);
       expect(vars(PATH_WORDS.es[k]), k).toBe(vars(PATH_WORDS.en[k]));
     }
   });
@@ -260,85 +258,6 @@ describe("yourPath: words", () => {
         }
       }
     }
-  });
-
-  /**
-   * ONE ANSWER TO "WHAT DO I DO TODAY" (23 Dec 2026). A new holder read three: a step of their own due on day 3, the
-   * welcome due today, and "Nothing waits on you". The day holds one step, whoever takes it, and says what comes after.
-   */
-  describe("a step of the first days", () => {
-    const day = (iso: string, n: number, title: string, who?: string) => ({ title, dueOn: iso, day: n, ...(who === undefined ? {} : { with: who }) });
-    const on = (today: string, next: ReturnType<typeof day>, then?: ReturnType<typeof day>) =>
-      yourPath(account({ now: new Date(`${today}T18:00:00Z`), onboarding: { title: "Our first 14 days", dueOn: "2026-11-24", next, then } }));
-
-    it("is ours on the day somebody welcomes them, with the name, and their own next one after it", () => {
-      const a = on("2026-11-11", day("2026-11-11", 1, "A welcome from the Welcomers", "Wren"), day("2026-11-13", 3, "Talk through the tools your role runs on."));
-      expect(a.whose).toBe("ours");
-      expect(sayPath(a, "en")).toEqual({
-        step: "A welcome from the Welcomers",
-        after: "With Wren today, day 1 of our first 14 days. Then, by Friday: Talk through the tools your role runs on.",
-        whose: "Our move",
-      });
-      expect(sayPath(a, "es").after).toBe("Con Wren hoy, día 1 de nuestros primeros 14 días. Después, para el viernes: Talk through the tools your role runs on.");
-    });
-
-    it("says a day the way a person would: today, tomorrow, a weekday this week, a date beyond it", () => {
-      const after = (today: string, lang = "en") => sayPath(on(today, day("2026-11-20", 10, "Community training")), lang).after;
-      expect(after("2026-11-20")).toBe("Today, day 10 of our first 14 days.");
-      expect(after("2026-11-19")).toBe("Tomorrow, day 10 of our first 14 days.");
-      expect(after("2026-11-14")).toBe("By Friday, day 10 of our first 14 days.");
-      expect(after("2026-11-13")).toBe("By 20 November, day 10 of our first 14 days.");
-      expect(after("2026-11-19", "es")).toBe("Mañana, día 10 de nuestros primeros 14 días.");
-      expect(after("2026-11-13", "es")).toBe("Para el 20 de noviembre, día 10 de nuestros primeros 14 días.");
-    });
-
-    it("never calls their own step late, and counts no day past the fourteenth", () => {
-      expect(sayPath(on("2026-11-14", day("2026-11-13", 3, "Meet your circle")), "en").after).toBe("Open since yesterday. Take this step when you can.");
-      expect(sayPath(on("2026-11-16", day("2026-11-13", 3, "Meet your circle")), "en").after).toBe("Open since Friday. Take this step when you can.");
-      expect(sayPath(on("2026-11-16", day("2026-11-13", 3, "Meet your circle")), "es").after).toBe("Pendiente desde el viernes. Dé este paso cuando pueda.");
-      expect(sayPath(on("2026-11-26", day("2026-12-10", 30, "Your first month")), "en").after).toBe("By 10 December.");
-      expect(sayPath(on("2026-11-26", day("2026-12-10", 30, "A walk of the land", "Land Steward (Ana)")), "en").after).toBe("With Land Steward (Ana) by 10 December.");
-      // Nobody is named for it yet: it is still ours, and still says when.
-      const ours = on("2026-11-11", day("2026-11-12", 2, "Your keys", ""));
-      expect(ours.whose).toBe("ours");
-      expect(sayPath(ours, "en").after).toBe("Tomorrow, day 2 of our first 14 days.");
-    });
-
-    it("waits behind the terms of the role they hold, and behind nobody else's", () => {
-      const facts = (over: Partial<PathFacts>) =>
-        account({ seatings: [seating({ startedOn: "2026-11-11" })], onboarding: { title: "x", dueOn: "2026-11-24", next: day("2026-11-11", 1, "A welcome", "Wren") }, ...over });
-      const waiting = yourPath(facts({ termsWaiting: [{ href: "/role-applications/a1", roleIds: ["r1"] }] }));
-      expect(waiting.state).toBe("agreements");
-      expect(waiting.step.href).toBe("/role-applications/a1");
-      expect(sayPath(waiting, "en")).toEqual({ step: "Align with your role's terms", after: "Your role has started. Its terms are the last thing to agree.", whose: "Your move" });
-      // The walk does not claim an agreement still to come, and says the role has started all the same.
-      expect(waiting.walked).toContain("seated");
-      expect(waiting.walked).not.toContain("agreements");
-      // CONTROL: aligned with, or for a role that has not started, the day's own step leads.
-      expect(yourPath(facts({})).state).toBe("first-days");
-      expect(yourPath(facts({})).walked).toContain("agreements");
-      expect(yourPath(facts({ termsWaiting: [{ href: "/role-applications/a2", roleIds: ["r2"] }] })).state).toBe("first-days");
-    });
-  });
-
-  it("a moon asks for a recap from whoever held a role before its walkthrough day, and from nobody who came after", () => {
-    // Monday 4 January 2027, the day a group of new people start: the walkthrough was on Friday, and recaps are due today.
-    const january = { today: "2027-01-04", walkthroughDay: "2027-01-01", sendBy: "2027-01-04", recap: "none" as const, returnedNote: false };
-    const holder = (startedOn: string) =>
-      yourPathAll(account({ now: new Date("2027-01-04T18:00:00Z"), seatings: [seating({ startedOn, termEndsOn: null })], moon: january, onboarding: { title: "x", dueOn: "2027-01-17", next: { title: "A welcome", dueOn: "2027-01-04", day: 1, with: "Wren" } } }));
-    expect(holder("2026-12-01")[0].state).toBe("recap-due");
-    expect(holder("2026-12-31")[0].state).toBe("recap-due");
-    expect(holder("2027-01-04").map((a) => a.state)).not.toEqual(expect.arrayContaining(["recap-due"]));
-    expect(holder("2027-01-04")[0].state).toBe("first-days");
-    expect(holder("2027-01-04").map((a) => a.state)).not.toContain("holder-moon");
-    expect(recapAsks("2027-01-01", "2027-01-01")).toBe(false);
-    expect(recapAsks(null, "2027-01-01")).toBe(true);
-  });
-
-  it("promises a walkthrough day only while it is still to come", () => {
-    const f = (today: string) => yourPath(account({ seatings: [seating()], moon: { ...moon, today, recap: "waiting" as const } }));
-    expect(sayPath(f("2026-12-04"), "en").after).toBe("We walk through it together on Friday 4 December.");
-    expect(f("2026-12-05")).toMatchObject({ state: "holder-moon", after: null });
   });
 
   it("a missing word for what members sign falls back, never a raw brace", () => {
@@ -426,7 +345,7 @@ describe("yourPath: the walk and newness", () => {
     // No path at all, seated today: still new.
     expect(freshOf(account({ seatings: [seating({ startedOn: "2026-11-10" })], onboarding: null }))).toBe(true);
     // A path still open long after the start day does not keep somebody new.
-    expect(freshOf(account({ seatings: [seating({ startedOn: "2026-08-01" })], onboarding: { title: "x", dueOn: "2026-12-01", next: { title: "y", dueOn: "2026-12-01", day: 90 } } }))).toBe(false);
+    expect(freshOf(account({ seatings: [seating({ startedOn: "2026-08-01" })], onboarding: { title: "x", dueOn: "2026-12-01", next: { title: "y", dueOn: "2026-12-01" } } }))).toBe(false);
     expect(freshOf(account())).toBe(false);
     expect(freshOf(visitorFacts(NOW, TZ))).toBe(true);
     expect(yourPath(account({ applications: [{ id: "a", roles: ["R"], status: "adopted", steps: [], firstDay: null }] })).fresh).toBe(true);
