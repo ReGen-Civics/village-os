@@ -1,0 +1,5 @@
+export ENGINES="webkit firefox" TEST_DATABASE_URL="mysql://root:ci-test@127.0.0.1:3306/mysql"; bash .proof/setup.sh || exit 1
+for x in ../before .; do ( cd $x; node scripts/check-dist-budget.mjs 2>&1 | grep -aE "Total dist|Members' side" | sed "s#^ *#PROOF $x: #" | cut -c1-110 ); done; node .proof/size.mjs ../before . | head -12
+( npx vitest run client/src/components/EntranceGate.test.tsx client/src/pages/Entrance client/src/pages/EntranceCode.test.tsx shared/entrance.test.ts server/routes/entrance.test.ts server/lib/entrance client/src/lib/entranceStatus client/src/lib/areasInUseReads.test.ts > /tmp/vt.log 2>&1; npx tsc --noEmit > /tmp/tsc.log 2>&1; echo done >> /tmp/tsc.log; for g in check-voice check-hyphen-dash check-file-lines check-brand-refs check-i18n-catalogs; do node scripts/$g.mjs > /tmp/g.log 2>&1; echo "gate $g exit $?" >> /tmp/gates.log; done ) & bg=$!
+node --import tsx .proof/hash.mjs
+wait $bg; sed 's/\x1b\[[0-9;]*m//g' /tmp/vt.log | grep -aE "Test Files|^ *Tests|FAIL|AssertionError|Error:" | sort -u | sed 's/^/PROOF /' | head -30 | cut -c1-300; sed 's/^/PROOF tsc /' /tmp/tsc.log | head -14; sed 's/^/PROOF /' /tmp/gates.log
