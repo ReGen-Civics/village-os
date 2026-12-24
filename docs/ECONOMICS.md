@@ -1670,6 +1670,8 @@ The notices a grant vote tells its opener (too few voted, not carried, carried a
 
 The notice a member reads when another member sends them credits, and the administrators' alerts that a stay order or an exchange order was refunded or disputed without ever delivering, now carry `words` too (10 Dec 2026, `server/index.ts`). The English `title`, the `dedupeKey` and the amount the producer prints (`fromLedgerUnits`) are what they were; a sender with no name and each of the two alerts' cases are their own whole-sentence keys, so no English fallback travels as a value; and no posting, amount, clawback or order status moved: the producers only gained a property. The administrators' alert that a product payment was reversed carries `words` as well (`server/index.ts`, 10 Dec 2026): its three cases (no token granted, a delivered period clawed back, a period that was never delivered) are each a whole-sentence key; the clawback, its idempotency key and the alert's text are what they were.
 
+A notice about value opens the page it speaks of (24 Dec 2026). An administrator told that a member has begun a departure lands on Departures (`server/routes/exits.ts`), one told that a stay was asked for lands on Stays (`server/routes/stays.ts`), and a member told what came of their moon lands on their moon (`server/lib/moonRewardReview.ts`). Only the address moved: the English `title`, the `dedupeKey`, the recipients and every amount are what they were, and no posting or gate changed. `client/src/components/admin/noticeDoors.test.ts` walks every address a sender carries.
+
 ## 9. What has actually been proven
 
 An audit drove real value through a scratch database and through the built
