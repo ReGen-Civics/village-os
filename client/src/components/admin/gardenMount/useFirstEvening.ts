@@ -1,7 +1,7 @@
 /**
  * A NEW VILLAGE'S FIRST EVENING (the founder: "Tell me about the village you want to play in, and we'll set the first
  * conditions together."). The first time a person opens the garden of a village nobody has begun, the guide opens wide and
- * says her welcome. Never again after that, and never in a village that is running.
+ * says her welcome (on a phone, her sheet rises by itself). Never again after that, and never in a village that is running.
  *
  *   - Nobody has begun: shared/setupMeasure.ts `nobodyHasBegun`, read once from the village's own identity document.
  *   - Not this person's first time: the answer is kept in their browser (`garden.met`), whichever way it went, so a founder

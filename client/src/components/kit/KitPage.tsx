@@ -79,6 +79,8 @@ export interface KitPageProps {
   onPanelPulled?: () => void;
   /** The panel takes the whole area beside the band, and the work is set aside until it returns (1280 and wider). */
   panelFull?: boolean;
+  /** Below 1280, where the panel is a sheet: raise it, once, when this turns true. Lowered, it stays down. */
+  panelRaised?: boolean;
   className?: string;
 }
 
@@ -310,7 +312,7 @@ function PanelEdge({ label, width, windowPx, pagePx, workMin, onPulled, onLive, 
   );
 }
 
-function OuterKitPage({ children, head, rail: ownRail, railName, railOf, panel, panelName, barLabel, barBeside, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, panelWidth = null, onPanelWidthChange, workMinPx = KIT_WORK_MIN_PX, onPanelPulled, panelFull = false, className = "" }: KitPageProps) {
+function OuterKitPage({ children, head, rail: ownRail, railName, railOf, panel, panelName, barLabel, barBeside, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, panelWidth = null, onPanelWidthChange, workMinPx = KIT_WORK_MIN_PX, onPanelPulled, panelFull = false, panelRaised = false, className = "" }: KitPageProps) {
   const { t } = useLingui();
   // How many inner pages hold each slot. A held slot is drawn empty here, and the inner page portals into it.
   const [held, setHeld] = useState<Record<KitSlot, number>>({ rail: 0, save: 0, dock: 0 });
@@ -361,6 +363,9 @@ function OuterKitPage({ children, head, rail: ownRail, railName, railOf, panel, 
       root.style.removeProperty("--kit-stack-h");
     };
   }, [footH, saveH]);
+
+  // Raised by the page itself: where the panel stands beside the work there is no sheet to raise.
+  useEffect(() => { if (panelRaised && !window.matchMedia?.(WIDE_QUERY).matches) setOpen(true); }, [panelRaised]);
 
   // The sheet open: Escape closes it and the bar takes focus back.
   useEffect(() => {

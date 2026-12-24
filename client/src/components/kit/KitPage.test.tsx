@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Suspense, createContext, lazy, useContext, useState, type ReactNode } from "react";
-import { KitPage, useKitRailCount } from "./KitPage";
+import { KitPage, WIDE_QUERY, useKitRailCount } from "./KitPage";
 
 afterEach(cleanup);
 
@@ -139,6 +139,22 @@ describe("KitPage", () => {
     const css = fs.readFileSync(path.join(import.meta.dirname, "kit.css"), "utf8").replace(/\r\n/g, "\n");
     expect(css).toMatch(/\n\.kit-rail-toggle \{ display: none; \}\n@media \(width < 64rem\) \{/);
     expect(css).toMatch(/\.kit-work\[data-rail-folds\] > \.kit-rail:not\(\[data-open\]\) \{ display: none; \}/);
+  });
+
+  it("raises its sheet by itself when the page asks, once, and never where the panel stands beside the work", () => {
+    const raised = () => document.querySelector("[data-kit-panel]")!.hasAttribute("data-open");
+    const view = render(page());
+    expect(raised()).toBe(false);
+    view.rerender(page({ panelRaised: true }));
+    expect(raised()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Close Scarlet and Find anything" }));
+    view.rerender(page({ panelRaised: true }));
+    expect(raised()).toBe(false);
+    view.unmount();
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === WIDE_QUERY, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    render(page({ panelRaised: true }));
+    expect(raised()).toBe(false);
+    vi.unstubAllGlobals();
   });
 
   it("CONTROL: a rail with no name stands open, with no button", () => {

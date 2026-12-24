@@ -595,6 +595,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
           workMinPx={ground ? KIT_ROOM_MIN_PX : undefined}
           onPanelPulled={guideOn && !dock ? () => moveGuideSeat("expanded") : undefined}
           panelFull={panelFull}
+          panelRaised={firstEvening}
           barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
           // On a phone the field stands in the shut sheet, so the bar carries its own door: every page is two presses away.
           barBeside={<FindDoor className="kit-bar"><Trans context="admin garden, the phone's door to the list of every page">All pages</Trans></FindDoor>}
