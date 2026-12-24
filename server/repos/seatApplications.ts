@@ -583,6 +583,24 @@ export async function seatingsEverHolding(db: Db, applicationId: string): Promis
 /** The statuses that hold a seat for a member's application: a second one for the same seat waits. */
 export const HOLDING_STATUSES = ["awaiting-holder", "voting", "held-full"] as const;
 
+/** One of those, or adopted and not yet seated. Takes HOLDING_STATUSES. */
+const STILL_HOLDING =
+  `(status IN (${HOLDING_STATUSES.map(() => "?").join(",")}) ` +
+  "OR (status = 'adopted' AND NOT EXISTS (SELECT 1 FROM org_role_assignments s WHERE s.application_id = a.id)))";
+
+/**
+ * The member's applications still holding a role: asked for and not decided, or accepted and waiting for their first
+ * day. The same rows `holdingApplicationsLocked` refuses a second application over, read without a lock, so a member
+ * hears it before they write a proposal and not at its last press.
+ */
+export async function holdingApplicationsOf(db: Db, candidateUserId: string): Promise<StoredApplication[]> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM seat_applications a WHERE candidate_user_id = ? AND ${STILL_HOLDING} ORDER BY created_at, id`, [
+    candidateUserId,
+    ...HOLDING_STATUSES,
+  ]);
+  return rows.map(rowToApplication);
+}
+
 /**
  * Lock the seats, then read the member's applications still holding any of
  * them (red team G6). Inside the transaction that writes the new
@@ -596,11 +614,10 @@ export async function holdingApplicationsLocked(conn: PoolConnection, candidateU
     const sorted = [...seatIds].sort();
     await conn.query(`SELECT id FROM org_roles WHERE id IN (${sorted.map(() => "?").join(",")}) ORDER BY id FOR UPDATE`, sorted);
   }
-  const [rows] = await conn.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM seat_applications a WHERE candidate_user_id = ? AND (status IN (${HOLDING_STATUSES.map(() => "?").join(",")}) ` +
-      "OR (status = 'adopted' AND NOT EXISTS (SELECT 1 FROM org_role_assignments s WHERE s.application_id = a.id))) FOR UPDATE",
-    [candidateUserId, ...HOLDING_STATUSES],
-  );
+  const [rows] = await conn.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM seat_applications a WHERE candidate_user_id = ? AND ${STILL_HOLDING} FOR UPDATE`, [
+    candidateUserId,
+    ...HOLDING_STATUSES,
+  ]);
   return rows.map(rowToApplication).filter((a) => a.seatIds.some((sid) => seatIds.includes(sid)));
 }
 

@@ -3,7 +3,7 @@
  * The profile's "Propose my roles for next season" button, and the owner's
  * proposals under My proposals (role proposals PR C).
  *
- *   - with no draft it starts one at /role-proposals/new;
+ *   - with no draft it starts one for next season, with nothing asked first;
  *   - with a draft open it reads "Continue my proposal for next season" and
  *     opens that draft;
  *   - a guest (403) or a village with governance off (404) gets no button;
@@ -52,7 +52,7 @@ describe("the profile button", () => {
     answer = () => json(mine(null));
     draw();
     const link = await screen.findByRole("link", { name: RP_WORDS.profilePropose });
-    expect(link.getAttribute("href")).toBe("/role-proposals/new");
+    expect(link.getAttribute("href")).toBe("/role-proposals/new?season=1");
     expect(screen.getByText(RP_WORDS.profileProposeLine)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith("/api/governance/role-proposals/mine", expect.anything());
   });
@@ -71,6 +71,17 @@ describe("the profile button", () => {
     expect(screen.queryByRole("link", { name: RP_WORDS.profilePropose })).toBeNull();
   });
 
+  it("says a finished draft is ready and not sent yet, whatever optional part is empty", async () => {
+    const draft = proposalWith(
+      { roles: [{ roleId: "r1" }], season: { aim: "Every meal from our own land.", seasonalGoals: [{ title: "A harvest supper", doneWhen: null }], servesGoals: [] } },
+      { id: "rp-00000000000000a1", status: "draft" },
+    );
+    answer = () => json(mine(draft.id, [draft]));
+    draw();
+    expect(await screen.findByText(RP_WORDS.draftReady)).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: RP_WORDS.draftReady })).toHaveAttribute("aria-valuenow", "3");
+  });
+
   it("says where a submitted proposal stands", async () => {
     const submitted = proposalWith({ roles: [{ roleId: "r1" }] }, { id: "rp-00000000000000b2", status: "submitted", consent: consentOf("open") });
     answer = () => json(mine(null, [submitted]));
@@ -78,6 +89,21 @@ describe("the profile button", () => {
     expect(await screen.findByText("Waiting on the circle")).toBeTruthy();
     const link = screen.getByRole("link", { name: RP_WORDS.profileSee });
     expect(link.getAttribute("href")).toBe("/role-proposals/rp-00000000000000b2");
+  });
+
+  it("leads on to the next proposal while a role they hold is on none", async () => {
+    const submitted = proposalWith({ roles: [{ roleId: "r1" }] }, { id: "rp-00000000000000b2", status: "submitted", consent: consentOf("open") });
+    answer = () => json({ ...mine(null, [submitted]), notProposed: ["Hearth keeper"] });
+    draw();
+    expect(await screen.findByText(RP_WORDS.alsoHeld("Hearth keeper"))).toBeTruthy();
+    expect(screen.getByRole("link", { name: RP_WORDS.startNext }).getAttribute("href")).toBe("/role-proposals/new?season=1");
+    cleanup();
+    // CONTROL: with a draft open, that draft is the way on.
+    const draft = proposalWith({ roles: [{ roleId: "r7" }] }, { id: "rp-00000000000000a1", status: "draft" });
+    answer = () => json({ ...mine(draft.id, [draft, submitted]), notProposed: ["Kitchen keeper"] });
+    draw();
+    expect(await screen.findByRole("link", { name: RP_WORDS.profileContinue })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: RP_WORDS.startNext })).toBeNull();
   });
 
   it("tries again when the proposal did not load", async () => {
@@ -98,7 +124,7 @@ describe("the profile button", () => {
       });
     draw();
     const link = await screen.findByRole("link", { name: RP_WORDS.profilePropose });
-    expect(link.getAttribute("href")).toBe("/role-proposals/new");
+    expect(link.getAttribute("href")).toBe("/role-proposals/new?season=1");
     expect(screen.getByRole("link", { name: RP_WORDS.profileSee }).getAttribute("href")).toBe("/role-proposals/rp-old");
   });
 
@@ -152,8 +178,8 @@ describe("my proposals under My proposals", () => {
     );
     const links = await screen.findByText(RP_WORDS.myProposals);
     const box = links.closest("[data-proposal-links]") as HTMLElement;
-    const start = Array.from(box.querySelectorAll("a")).find((a) => a.textContent === RP_WORDS.propose);
-    expect(start?.getAttribute("href")).toBe("/role-proposals/new");
+    const start = Array.from(box.querySelectorAll("a")).find((a) => a.textContent === RP_WORDS.title);
+    expect(start?.getAttribute("href")).toBe("/role-proposals/new?season=1");
   });
 
   it("is not asked on somebody else's card, or on a proposal card", async () => {
