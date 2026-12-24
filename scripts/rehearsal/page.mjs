@@ -84,9 +84,11 @@ export class Walk {
     return !late;
   }
 
-  async open() {
+  /** Opens the walk's own browser window; `size` changes its shape for a walk that is about one. */
+  async open(size = {}) {
     const ctx = await this.browser.newContext({
       ...VIEWPORTS[this.vp].options,
+      ...size,
       locale: this.locale,
       extraHTTPHeaders: { "Accept-Language": this.locale, "x-forwarded-for": this.ip },
     });

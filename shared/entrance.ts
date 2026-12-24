@@ -442,6 +442,54 @@ export function safeMediaUrl(v: unknown): string {
   return /^https:\/\/[^\s]+$/i.test(s) ? s : "";
 }
 
+/**
+ * THE ENTRANCE STARTS WITH THE PAGE (page speed, 18 Dec 2026).
+ *
+ * A first-time visitor's page is the entrance, and the browser used to learn that late: the shell ran, asked
+ * `/api/entrance`, fetched the entrance's own script, drew it, and only then met the still image behind it, which is
+ * the largest thing on the screen. The server knows most of it while it writes the page: the village keeps an
+ * entrance, the path is behind it, and the request carries no entry. So it says so on `<html>`
+ * (never in script, so the shell's CSP hashes hold): `ENTRANCE_HINT_ATTR="outside"`. A small script in
+ * client/index.html reads it, and for a device with no stored sign-in it asks for the status, into
+ * `ENTRANCE_EARLY_READ`, and for the still image, at once.
+ *
+ * A PICTURE'S LINK IS WRITTEN BY THE SERVER AND ONLY WOKEN BY THE SCRIPT. The still image's link stands at the top of
+ * the head asleep: its `rel` is `ENTRANCE_POSTER_REL`, which no browser acts on. The script turns that into "preload"
+ * for the visit that will show it. No address ever passes through the script.
+ *
+ * A hint, like the cookie above: a member who never filled the form carries no entry either, and only the browser
+ * knows they are signed in, which is why the script and not the server decides. The gate itself is unchanged.
+ *
+ * NOT `data-entrance`: that is the mark on the entrance's own section, and our tools read `[data-entrance] form` as
+ * "the entrance is on the screen" (scripts/browser-smoke.mjs, scripts/applicant-journey.mjs). On `<html>` it would
+ * make any form on any page look like the entrance, for as long as a member's visit lasts.
+ */
+export const ENTRANCE_HINT_ATTR = "data-entrance-hint";
+export const ENTRANCE_HINT_OUTSIDE = "outside";
+export const ENTRANCE_POSTER_REL = "entrance-poster";
+/**
+ * THE PAGE BEHIND KEEPS ITS PICTURE FOR WHOEVER WILL SEE IT. The server names a page's own large picture in an image
+ * preload (the landing page's photograph, server/lib/pageMeta.ts). A visitor who stands outside is shown the
+ * entrance, so that download is spent on a picture they are not shown, at the entrance's own picture's expense.
+ * For a request that stands outside, the server puts that link to sleep too, beside the still image's, and the shell's
+ * script wakes it for a signed-in member, whose sign-in the server cannot see and who is shown the page.
+ */
+export const ENTRANCE_HELD_REL = "entrance-held";
+/** The window property the shell's script leaves the status read in: a promise of the status, or of null. */
+export const ENTRANCE_EARLY_READ = "__villageEntrance";
+/**
+ * Where the browser keeps a member's sign-in, as the shell's script and the route preload read it. Neither can import
+ * the client, so the name is repeated here; client/src/lib/entranceStatus.test.ts holds it to `TOKEN_KEY`.
+ */
+export const SIGN_IN_STORE_KEY = "village-auth-token";
+
+/**
+ * The tag in which a role's own address names the role (server/routes/roleShare.ts), `data-at` the address it is served
+ * for. The entrance stands in front of that page too, and a stranger who opened a role's link should read, before
+ * anything is asked of them, that the role is there. The page's title says it in a sentence; this says it as a name.
+ */
+export const OPENED_ROLE_META = "village-role";
+
 /** The backdrop from the three dials, or null when there is no video to play. */
 export function backdropOf(video: unknown, mobile: unknown, poster: unknown): EntranceBackdrop | null {
   const v = safeMediaUrl(video);

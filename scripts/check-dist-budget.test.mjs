@@ -417,6 +417,14 @@ check("text that is not the table is not read as one", () => {
   assert.deepStrictEqual(readRoutePreloadTable(`(function () {\n  var b = "/", f = ["a.js"], r = [["^/x/?$",[0]]];\n  var p = location.pathname;\n})();\n`), { files: ["a.js"], rows: [["^/x/?$", [0]]] });
 });
 
+check("the entrance's own files are read with the table, and they are a member's files", () => {
+  const read = readRoutePreloadTable(`(function () {\n  var b = "/", f = ["a.js","door.js","adm.js"], r = [["^/x/?$",[0]],["^/admin/?$",[2]]], e = [1];\n  var d = document;\n})();\n`);
+  assert.deepStrictEqual(read, { files: ["a.js", "door.js", "adm.js"], rows: [["^/x/?$", [0]], ["^/admin/?$", [2]]], entrance: [1] });
+  assert.deepStrictEqual(preloadFilesForMembers(read, [{ path: "/x" }, { path: "/admin" }], []), ["a.js", "door.js"]);
+  assert.deepStrictEqual(readRoutePreloadTable(`  var b = "/", f = ["a.js"], r = [["^/x/?$",[0]]], e = [];\n`), { files: ["a.js"], rows: [["^/x/?$", [0]]] }, "a build with no entrance page");
+  assert.strictEqual(readRoutePreloadTable(`  var b = "/", f = ["a.js"], r = [["^/x/?$",[0]]], e = [4];\n`), null, "an entrance index past the end of the file list");
+});
+
 /*
  * The table is written by client/src/lib/routePreload.ts, which is TypeScript
  * and so out of this file's reach. client/src/lib/routePreloadReader.test.ts

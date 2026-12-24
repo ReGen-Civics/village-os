@@ -22,6 +22,7 @@ import { isShown } from "../../shared/roleListing";
 import { RESERVED_ROLE_SLUGS, roleForSlug, rolePath } from "../../shared/roleSlug";
 import { goalOf } from "../../shared/roleOneMinute";
 import { castArt } from "../../shared/archetypeRoots";
+import { OPENED_ROLE_META } from "../../shared/entrance";
 
 type SiteConfig = Parameters<typeof sitePageMeta>[2];
 
@@ -68,6 +69,11 @@ export function roleShareMeta(role: ShareableRole, roles: readonly ShareableRole
   return meta;
 }
 
+const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** The role's name as a name, for the portal entrance in front of this page (shared/entrance.ts, OPENED_ROLE_META). */
+export const openedRoleTag = (name: string, at: string): string => `<meta name="${OPENED_ROLE_META}" content="${esc(name)}" data-at="${esc(at)}" />`;
+
 export function register(app: Express, deps: RoleShareDeps): void {
   app.get("/roles/:slug", async (req, res, next) => {
     const slug = String(req.params.slug ?? "");
@@ -78,6 +84,6 @@ export function register(app: Express, deps: RoleShareDeps): void {
     const role = roleForSlug(slug, roles);
     if (!role) return next();
     const meta = roleShareMeta(role, roles, deps.origin(req), deps.config(), deps.content(), deps.shareCard);
-    deps.send(req, res, spliceMeta(shell, meta));
+    deps.send(req, res, spliceMeta(shell, meta).replace("</head>", () => `  ${openedRoleTag(role.name, req.path)}\n  </head>`));
   });
 }

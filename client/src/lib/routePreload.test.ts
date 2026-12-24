@@ -2,8 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
+import { ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, SIGN_IN_STORE_KEY } from "../../../shared/entrance";
 import {
   type ChunkFacts,
+  ENTRANCE_MODULE,
   LANDING_ROUTE,
   landingRoutes,
   lazyRoutesFromApp,
@@ -230,5 +232,64 @@ describe("routePreloadTable and the emitted script", () => {
     });
     const part = added.find((l) => l.href.includes("/part/"))!;
     expect([part.rel, part.as, part.href, part.crossOrigin]).toEqual(["preload", "fetch", "/api/i18n/catalog/en/part/Part_K-12345", ""]);
+  });
+
+  /*
+   * THE PORTAL ENTRANCE (page speed, 18 Dec 2026). No route draws it: it stands in front of whichever page a first
+   * visitor asked for. When the page says the visitor stands outside (shared/entrance.ts) the script hints the
+   * entrance's files in place of that page's, which the visitor will not be shown.
+   */
+  describe("the portal entrance", () => {
+    const withDoor: ChunkFacts[] = [
+      ...chunks,
+      chunk("assets/Entrance-D.js", { isDynamicEntry: true, facadeModuleId: "/w/client/src/pages/Entrance.tsx", imports: ["assets/icons-I.js", "assets/shared-S.js"], copyParts: ["DoorPart0001"] }),
+    ];
+    const doored = routePreloadTable(routes, withDoor, ENTRANCE_MODULE);
+    const run = (pathname: string, o: { hint?: string | null; signedIn?: boolean; storageThrows?: boolean } = {}) => {
+      const added: string[] = [];
+      vm.runInNewContext(routePreloadScript(doored, "/"), {
+        location: { pathname },
+        localStorage: {
+          getItem: (k: string) => {
+            if (o.storageThrows) throw new Error("blocked");
+            return o.signedIn && k === SIGN_IN_STORE_KEY ? "a-token" : null;
+          },
+        },
+        document: {
+          documentElement: { getAttribute: (a: string) => (a === ENTRANCE_HINT_ATTR ? (o.hint ?? null) : null) },
+          createElement: () => ({}),
+          head: { appendChild: (l: Record<string, string>) => added.push(l.href) },
+        },
+      });
+      return added;
+    };
+    const door = ["/assets/Entrance-D.js", "/api/i18n/catalog/en/part/DoorPart0001", "/assets/shared-S.js"];
+    const quests = ["/assets/Quests-Q.js", "/assets/QuestCard-K.js", "/assets/shared-S.js"];
+
+    it("lists the entrance's files after the routes, which keep the indexes they had", () => {
+      expect(doored.entrance!.map((i) => doored.files[i])).toEqual(door.map((f) => f.slice(1)));
+      expect(doored.routes).toEqual(table.routes);
+      expect(doored.files.slice(0, table.files.length)).toEqual(table.files);
+    });
+
+    it("lists none when the build has no entrance page, or nobody asked for it", () => {
+      expect(routePreloadTable(routes, chunks, ENTRANCE_MODULE).entrance).toBeUndefined();
+      expect(routePreloadTable(routes, withDoor).entrance).toBeUndefined();
+    });
+
+    it("hints the entrance in place of the page for a visitor the page says stands outside", () => {
+      expect(run("/quests", { hint: ENTRANCE_HINT_OUTSIDE })).toEqual(door);
+      expect(run("/nowhere", { hint: ENTRANCE_HINT_OUTSIDE })).toEqual(door);
+    });
+
+    it("hints the page, as before, with no word from the page or with a sign-in stored", () => {
+      expect(run("/quests")).toEqual(quests);
+      expect(run("/quests", { hint: "inside" })).toEqual(quests);
+      expect(run("/quests", { hint: ENTRANCE_HINT_OUTSIDE, signedIn: true })).toEqual(quests);
+    });
+
+    it("hints the page when the browser's storage cannot be read", () => {
+      expect(run("/quests", { hint: ENTRANCE_HINT_OUTSIDE, storageThrows: true })).toEqual(quests);
+    });
   });
 });

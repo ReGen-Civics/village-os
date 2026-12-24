@@ -27,6 +27,11 @@ on:
     # the evening for the village it was first written for.
     - cron: "41 4 * * *"
   workflow_dispatch:
+    inputs:
+      entrance:
+        description: "Keep the portal entrance on: the strangers come in through it"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -104,10 +109,13 @@ jobs:
 
       - name: Rehearse
         id: rehearse
-        # The exit code is read on the next line, never through a pipe.
+        # The exit code is read on the next line, never through a pipe. With the entrance on, a page is met a step
+        # later, so that run neither compares with a night's pictures nor becomes one.
+        env:
+          HOW: ${{ inputs.entrance && '--entrance' || '--baseline .rehearsal/baseline --save-baseline .rehearsal/baseline' }}
         run: |
           set +e
-          node --import tsx scripts/rehearsal/run.mjs --baseline .rehearsal/baseline --save-baseline .rehearsal/baseline
+          node --import tsx scripts/rehearsal/run.mjs $HOW
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "the rehearsal exited $code"
@@ -116,7 +124,7 @@ jobs:
         # Only after a run that passed: the runner writes the baseline only
         # then, and a stopped run would leave tomorrow nothing to compare most
         # pages with.
-        if: ${{ steps.rehearse.outputs.code == '0' }}
+        if: ${{ steps.rehearse.outputs.code == '0' && !inputs.entrance }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .rehearsal/baseline

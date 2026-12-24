@@ -565,25 +565,37 @@ export function routePatternOf(routePath) {
   return `^${body}/?$`;
 }
 
-/** The table inside a built route-preload script, `{ files, rows }` with rows of [pattern, indexes into files], or null when the text is not one. */
+/**
+ * The table inside a built route-preload script, `{ files, rows }` with rows of [pattern, indexes into files], or
+ * null when the text is not one. The writer also lists the portal entrance's own files (`e`, indexes into files):
+ * a table that names any carries them as `entrance`. The form without `e` is still read, so a bundle built before
+ * the entrance was listed measures the same.
+ */
 export function readRoutePreloadTable(text) {
-  const m = /^\s*var b = "(?:[^"\\]|\\.)*", f = (\[.*\]), r = (\[.*\]);\s*$/m.exec(text);
+  const m =
+    /^\s*var b = "(?:[^"\\]|\\.)*", f = (\[.*\]), r = (\[.*\]), e = (\[[\d,]*\]);\s*$/m.exec(text) ??
+    /^\s*var b = "(?:[^"\\]|\\.)*", f = (\[.*\]), r = (\[.*\]);\s*$/m.exec(text);
   if (!m) return null;
   try {
     const files = JSON.parse(m[1]);
     const rows = JSON.parse(m[2]);
+    const entrance = m[3] === undefined ? [] : JSON.parse(m[3]);
+    const inFiles = (i) => Number.isInteger(i) && i >= 0 && i < files.length;
     const sound =
       Array.isArray(files) &&
       files.every((f) => typeof f === "string") &&
       Array.isArray(rows) &&
-      rows.every((r) => Array.isArray(r) && typeof r[0] === "string" && Array.isArray(r[1]) && r[1].every((i) => Number.isInteger(i) && i >= 0 && i < files.length));
-    return sound ? { files, rows } : null;
+      rows.every((r) => Array.isArray(r) && typeof r[0] === "string" && Array.isArray(r[1]) && r[1].every(inFiles)) &&
+      Array.isArray(entrance) &&
+      entrance.every(inFiles);
+    if (!sound) return null;
+    return entrance.length ? { files, rows, entrance } : { files, rows };
   } catch {
     return null;
   }
 }
 
-/** The files a route-preload table names for members: every row but the rows that serve admin routes only. */
+/** The files a route-preload table names for members: every row but the rows that serve admin routes only, and the entrance's own. */
 export function preloadFilesForMembers(table, routes, roadPaths = ROAD_TO_LAUNCH_PATHS) {
   const admin = new Set(routes.filter((r) => isAdminPath(r.path, roadPaths)).map((r) => routePatternOf(r.path)));
   const member = new Set(routes.filter((r) => !isAdminPath(r.path, roadPaths)).map((r) => routePatternOf(r.path)));
@@ -592,5 +604,7 @@ export function preloadFilesForMembers(table, routes, roadPaths = ROAD_TO_LAUNCH
     if (admin.has(pattern) && !member.has(pattern)) continue;
     for (const i of ids) out.add(table.files[i]);
   }
+  // The entrance stands in front of a visitor's page, so its files are a member's files.
+  for (const i of table.entrance ?? []) out.add(table.files[i]);
   return Array.from(out);
 }

@@ -1,5 +1,15 @@
 import { I18nProvider } from "@lingui/react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  startTransition,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LOCALES, offeredLocaleTags } from "@shared/i18nLocales";
 import { removeStored, storedText, writeStored } from "@/lib/safeStorage";
 import { fetchCatalog as fetchCatalogFromServer, type CatalogResponse } from "./catalog";
@@ -64,6 +74,11 @@ function browserLanguages(): string[] {
   return list.length > 0 ? [...list] : navigator.language ? [navigator.language] : [];
 }
 
+/** The choice a visit starts from: the member's saved one, then a shared address's `?lang=`, then this browser's. */
+function firstPick(saved: string | null | undefined): string | null | undefined {
+  return saved ?? new URLSearchParams(location.search).get("lang") ?? storedText("local", LOCALE_STORAGE_KEY);
+}
+
 function rememberChoice(tag: string | null): void {
   if (tag) {
     writeStored("local", LOCALE_STORAGE_KEY, tag);
@@ -102,7 +117,16 @@ export function LocaleProvider({
   }, [offeredKey]);
   const browser = useMemo(() => sources.browser ?? browserLanguages(), [sources.browser]);
   const [locale, setActive] = useState(SOURCE_LOCALE);
-  const [ready, setReady] = useState(false);
+  // A visit that resolves to the source language has every word it needs already, so the page is drawn in the
+  // first pass. Waiting for the effect below drew the whole app in one unbroken stretch of work after it, which
+  // on a phone was the longest pause of the page's start.
+  const [ready, setReady] = useState(
+    () =>
+      i18n.locale === SOURCE_LOCALE &&
+      resolveLocale({ supported, saved: firstPick(sources.saved), browser, villageDefault: sources.villageDefault }) ===
+        SOURCE_LOCALE,
+  );
+  const shown = useRef(ready);
   const loadSeq = useRef(0);
   // Whether the visitor has typed into a field. A tap or a scroll is not typing (Spanish phone QA, 15 Nov 2026).
   const typed = useRef(false);
@@ -120,8 +144,17 @@ export function LocaleProvider({
   const show = useCallback(
     (tag: string, messages: Record<string, unknown>) => {
       activateLocale(tag, messages, browser[0]);
-      setActive(tag);
-      setReady(true);
+      if (shown.current) {
+        setActive(tag);
+        return;
+      }
+      // The first showing draws the whole app. As a transition React does it in short steps and the page stays
+      // able to answer a touch meanwhile.
+      shown.current = true;
+      startTransition(() => {
+        setActive(tag);
+        setReady(true);
+      });
     },
     [browser],
   );
@@ -194,7 +227,7 @@ export function LocaleProvider({
     // offer resolves the way any saved tag does (shared/i18nResolve.ts).
     const pick = sources.saved ?? new URLSearchParams(location.search).get("lang");
     if (pick) rememberChoice(pick);
-    load(choose(pick ?? storedText("local", LOCALE_STORAGE_KEY)), true);
+    load(choose(firstPick(sources.saved)), true);
     // A member's saved choice arriving after sign-in re-runs this.
   }, [choose, load, sources.saved]);
 
