@@ -34,15 +34,12 @@ import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hasCapability, type CapabilityCtx } from "../../shared/capabilities";
 import type { SeatCalendar } from "../../shared/seatTerms";
-import { clockFor } from "../../shared/cycleClock";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { openBallotFor } from "../lib/ballots";
 import type { LandingDeps, SubjectCloser } from "../lib/applyDue";
 import { createOrgRole } from "../lib/orgChart";
 import { contentHashOf, settleAll } from "../lib/alignmentSubjects";
-import { pathFactsFor } from "../lib/pathFacts";
 import { adoptApplication } from "../lib/seatApplicationCloser";
-import { installRoleStartGate, makeRoleStartGate } from "../lib/roleStartAgreements";
 import { ensureSigningKey, publicKeyBlock, resetSigningKeyForTests, signingKey, verifyDocument } from "../lib/villageExport";
 import { alignmentsOf, partiesOf, readText, sealsOf, textsForSubject } from "../repos/alignments";
 import { insertApplication, readApplication } from "../repos/seatApplications";
@@ -596,51 +593,6 @@ describe.skipIf(!configured)("aligning, on a real schema", () => {
     const after = (await h.call("GET", `/api/governance/role-applications/${legacy.id}`)).body.application.alignment;
     expect(after.textId).toBe(text.id);
     expect(after.you.aligned).toBe(true);
-  });
-
-  // ── The last agreement a role was waiting on ──────────────────────────────
-
-  it("a paid role that waited on its terms has started by the time the align is answered", async () => {
-    installRoleStartGate(
-      makeRoleStartGate({ dials: () => ({ confidentiality: false, membership: false, paidTerms: true }), agreement: () => null, membershipGranted: async () => true }),
-    );
-    try {
-      h.state.holders = ["u-hal"];
-      const legacy = await legacyApplication(MONEY_TERMS);
-      const seatings = async () => ((await pool.query<any[]>("SELECT id FROM org_role_assignments WHERE application_id = ? AND ended_at IS NULL", [legacy.id]))[0] as any[]).length; // module-review-ok: fixture read against the S5 scratch schema, never a production table
-      h.state.viewer = { id: "u-hal", stage: "member" };
-      expect((await h.call("POST", `/api/governance/role-applications/${legacy.id}/adopt`)).status).toBe(200);
-      // CONTROL: the village said yes and the role still waits, on the terms alone.
-      expect(await seatings()).toBe(0);
-      const text = (await textsForSubject(pool, "seat_terms", legacy.id))[0]!;
-      h.state.viewer = { id: "u-ana", stage: "member" };
-      const r = await h.call("POST", "/api/profile/alignments", { textId: text.id, contentHash: text.contentHash });
-      expect(r.status, JSON.stringify(r.body)).toBe(201);
-      // Her profile reads itself again the moment this answer lands, so the role has to be there already.
-      expect(await seatings()).toBe(1);
-    } finally {
-      installRoleStartGate(null);
-    }
-  });
-
-  /** Her profile led with a step of her first days and named these terms beside it, both as her move. */
-  it("tells her path about the terms of a role that has started, until she aligns with them", async () => {
-    h.state.holders = ["u-hal"];
-    const legacy = await legacyApplication(HONORARY_TERMS);
-    const waiting = async (who = "u-ana") =>
-      ((await pathFactsFor(
-        { pool, now: new Date(), timeZone: "UTC", clock: clockFor("lunar"), role: "user", founderPowerStands: false, member: { trained: true, joining: null, claims: [], budget: { remaining: 0, total: 0 } }, commitment: "" },
-        who,
-      )).termsWaiting ?? []).filter((t) => t.roleIds.includes(legacy.seat));
-    h.state.viewer = { id: "u-hal", stage: "member" };
-    expect((await h.call("POST", `/api/governance/role-applications/${legacy.id}/adopt`)).status).toBe(200);
-    expect(await waiting()).toEqual([{ href: `/role-applications/${legacy.id}`, roleIds: [legacy.seat] }]);
-    // Hal adopted it for the village and holds nothing here: nothing of hers is his to align with.
-    expect(await waiting("u-hal")).toEqual([]);
-    const text = (await textsForSubject(pool, "seat_terms", legacy.id))[0]!;
-    h.state.viewer = { id: "u-ana", stage: "member" };
-    expect((await h.call("POST", "/api/profile/alignments", { textId: text.id, contentHash: text.contentHash })).status).toBe(201);
-    expect(await waiting()).toEqual([]);
   });
 
   // ── Another member's list, and the export ─────────────────────────────────

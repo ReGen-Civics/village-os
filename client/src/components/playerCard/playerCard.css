@@ -305,8 +305,7 @@
   border-left: 2px solid var(--pc-gold);
   padding-left: 14px;
 }
-.pc-goals,
-.pc-quests {
+.pc-goals {
   display: grid;
   gap: 8px;
   margin: 0;
@@ -327,6 +326,13 @@
 .pc-goal span {
   color: var(--pc-dim);
   font-size: 14px;
+}
+.pc-quests {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .pc-quest {
   display: grid;
@@ -395,17 +401,14 @@
   display: grid;
   min-width: 0;
 }
-.pc-sign,
-.pc-mini {
+.pc-sign {
   background: var(--pc-raised);
   border-radius: 14px;
   padding: 16px;
   display: grid;
   gap: 6px;
-  min-width: 0;
-}
-.pc-sign {
   align-content: start;
+  min-width: 0;
 }
 /* A sign whose rows can be read opens its sheet on a tap. */
 button.pc-sign {
@@ -465,6 +468,14 @@ button.pc-sign:hover {
   .pc-trio {
     grid-template-columns: 1fr;
   }
+}
+.pc-mini {
+  background: var(--pc-raised);
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 .pc-load {
   display: flex;
@@ -1271,6 +1282,15 @@ a.pc-chip:hover {
   font-weight: 700;
 }
 .pc-checks .pc-open {
+  color: var(--pc-dim);
+}
+.pc-checks ul {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
   color: var(--pc-dim);
 }
 

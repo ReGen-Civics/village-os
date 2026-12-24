@@ -20,6 +20,7 @@ import PathsPanel, { type PathTile } from "@/components/profile/PathsPanel";
 import InvitePanel from "@/components/profile/InvitePanel";
 import StartHereCard from "@/components/profile/StartHereCard";
 import RoleStartSteps from "@/components/profile/RoleStartSteps";
+import type { MembershipSigning } from "@shared/membershipSigning";
 import PathFacts from "@/components/profile/PathFacts";
 import InventoryCard from "@/components/profile/InventoryCard";
 import { SHEET_SECTIONS, sectionLine } from "@/components/profile/sheetSections";
@@ -27,7 +28,6 @@ import SeasonPlanSection from "@/components/profile/SeasonPlanSection";
 import JoiningWordsSection from "@/components/profile/JoiningWordsSection";
 import MyRoleCards, { RoleJumpLine, useHeldSeats } from "@/components/profileDash/MyRoleCards";
 import { useClaimedAdvance } from "@/components/profileDash/useClaimedAdvance";
-import { useProgression } from "@/components/profileDash/useProgression";
 import MyMoonMount, { holdsReviewPower } from "@/components/myMoon/MyMoonMount";
 import RolesBand from "@/components/profileDash/RolesBand";
 import ProposeBanner from "@/components/roleProposal/ProposeBanner";
@@ -48,7 +48,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLingui, Trans } from "@lingui/react/macro";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { useModule, useModuleOn } from "@/modules/ModuleProvider";
-import { fetchGameMe, useGameConfig, type GameMe } from "@/lib/gameApi";
+import { authToken, fetchGameMe, gameFetch, useGameConfig, type GameMe, type ProgressionCapability } from "@/lib/gameApi";
 import { m, AnimatePresence } from "framer-motion";
 import { Heart, Edit2, CheckCircle2, ChevronDown } from "lucide-react";
 import { useTokenName } from "@/hooks/useTokenNames";
@@ -78,7 +78,7 @@ import { AlsoWaiting } from "@/components/profileDash/TodayStrip";
 import LevelUpMoment from "@/components/profileDash/LevelUpMoment";
 import ProfileTabs, { panelId, tabButtonId, type ProfileTab, type SheetTab } from "@/components/profileDash/ProfileTabs";
 import { SheetFoot, SheetTopRow } from "@/components/profileSheet/SheetDoors";
-import NextOnRoad, { saysNextStep } from "@/components/profileSheet/NextOnRoad";
+import NextOnRoad from "@/components/profileSheet/NextOnRoad";
 import SheetHorizon, { HorizonSky } from "@/components/profileSheet/SheetHorizon";
 import { PlateKeys, PlateStats } from "@/components/profileSheet/PlateParts";
 import AgentsPanel, { NEST_HREF } from "@/components/profileSheet/AgentsPanel";
@@ -205,12 +205,29 @@ export default function Profile() {
   const [startStepsShown, setStartStepsShown] = useState(false);
   /** The reader's own onboarding day: undefined until the path is read, null with none. */
   const [pathDay, setPathDay] = useState<number | null | undefined>(undefined);
-  const [buddyLine, setBuddyLine] = useState("");
   const eventsOn = useModuleOn("events");
   const geneKeysOn = useModuleOn("gene-keys");
 
-  /** The progression read, once for the page; null while nobody knows yet. */
-  const { prog, failed: progFailed } = useProgression();
+  /**
+   * The progression read, once for the page.
+   *
+   * Null until it lands, and null means UNKNOWN: Maturity and Powers stay away
+   * until there is something true to draw, and never render a zero standing in
+   * for an answer that has not arrived.
+   */
+  /** The progression read failed: the Quests door then says the general words, and My work keeps its link. */
+  const [progFailed, setProgFailed] = useState(false);
+  const [prog, setProg] = useState<{
+    stageIndex: number;
+    consentedQuests: number;
+    /** Mandatory-module progress, absent on a server that predates the field. */
+    training?: { done: number; required: number };
+    capabilityCatalogue: ProgressionCapability[];
+    /** This member's signed letter and the village's answer (shared/membershipSigning.ts). */
+    signing?: MembershipSigning | null;
+    /** The roles this member holds (`rolesFor`), named "Role (FirstName)" in the hero. */
+    roles?: Array<{ id: string; name: string }>;
+  } | null>(null);
   /*
    * ONE READ OF /api/game/me, AND IT IS WHAT MAKES THE BALANCE CORRECT.
    *
@@ -287,6 +304,24 @@ export default function Profile() {
     const to = MOVED_TO_SETTINGS[hash];
     if (to) navigate(to, { replace: true });
   }, [navigate]);
+
+  useEffect(() => {
+    let live = true;
+    // Signed out there is no progression to read and the route answers 401,
+    // which every browser logs as a failure on the page itself. `authToken`
+    // reads a blocked store as no session, so it cannot throw here.
+    if (!authToken()) return;
+    gameFetch("/api/game/progression")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (live && d) setProg(d);
+        else if (live) setProgFailed(true);
+      })
+      .catch(() => live && setProgFailed(true));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   /**
    * Where this member stands on each path they walk.
@@ -652,7 +687,7 @@ export default function Profile() {
           {/* THE HORIZON: the moon and the season, standing on the sky, to the right of the plate on a wide screen. */}
           <div className="mt-5 flex sm:mt-6 lg:justify-end">
             <div className="w-full lg:w-[440px]">
-              <SheetHorizon season={dash.season} firstDays={firstDays} />
+              <SheetHorizon season={dash.season} />
             </div>
           </div>
 
@@ -707,7 +742,6 @@ export default function Profile() {
                 <FollowUps
                   sessionsOn={sessionsOn}
                   onGo={openFromFollowUps}
-                  stepAbove={saysNextStep(path)}
                   week={week}
                   also={<AlsoWaiting data={dash} />}
                   action={
@@ -735,7 +769,7 @@ export default function Profile() {
                 </div>
               ) : null}
               <Suspense fallback={null}>
-                <CompanionWelcomeMount firstName={firstName} onTab={onPlace} path={path} />
+                <CompanionWelcomeMount firstName={firstName} onTab={onPlace} />
               </Suspense>
 
               {/* THE WHOLE LOG: the board, the asks in full, your quests and the village's board. */}
@@ -772,9 +806,9 @@ export default function Profile() {
               <>
                 {/* THE ROAD (B+): your one next step first, then how far you have come and the paths you may walk. */}
                 {path ? (
-                  <YourPathCard path={path} roleHere={!!heldSeats?.length}>
+                  <YourPathCard path={path}>
                     <RoleStartSteps embedded skipHref={path.step.href} onShown={setStartStepsShown} />
-                    {!startStepsShown && <YourMoveCard embedded skipHref={path.step.href} />}
+                    {!startStepsShown && <YourMoveCard embedded />}
                   </YourPathCard>
                 ) : (
                   <>
@@ -784,25 +818,12 @@ export default function Profile() {
                 )}
                 {/* "Our first 14 days" sits directly under the path card (audit M8). */}
                 <div className="empty:hidden">
-                  <Suspense fallback={null}><OnboardingPath onDay={setPathDay} onBuddy={setBuddyLine} /></Suspense>
+                  <Suspense fallback={null}><OnboardingPath onDay={setPathDay} /></Suspense>
                 </div>
                 <div className="grid items-start gap-6 sm:gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" data-road="">
-                  {/* WHERE YOU STAND AND WHAT YOU HOLD, together: the stage, then a walked path's particulars. A path not
-                      walked yet is offered once, in the list beside them. */}
-                  <div className="flex min-w-0 flex-col gap-6 empty:hidden sm:gap-8">
-                    {config && prog ? (
-                      <MaturityLadder title={config.ladder?.title} stages={config.stages} stageIndex={prog.stageIndex} />
-                    ) : null}
-                    {SHEET_SECTIONS.filter((sec) => sec.band === "path" && sec.path && user.paths.includes(sec.path)).map((sec) => (
-                      <PathFacts
-                        key={sec.id}
-                        pathId={sec.path ?? ""}
-                        title={offeredPaths.find((p) => p.id === sec.path)?.label ?? sec.path ?? ""}
-                        particulars={particulars}
-                        unavailable={laddersFailed}
-                      />
-                    ))}
-                  </div>
+                  {config && prog ? (
+                    <MaturityLadder title={config.ladder?.title} stages={config.stages} stageIndex={prog.stageIndex} />
+                  ) : null}
                   {/* The anchor the surfaced banner points at. Each path you do not walk yet is offered here, once. */}
                   <div id="sheet-paths" className="min-w-0 scroll-mt-40">
                     <PathsPanel
@@ -816,6 +837,16 @@ export default function Profile() {
                     />
                   </div>
                 </div>
+                {/* A WALKED PATH'S PARTICULARS: what you hold on it. A path not walked yet is offered once, above. */}
+                {SHEET_SECTIONS.filter((sec) => sec.band === "path" && sec.path && user.paths.includes(sec.path)).map((sec) => (
+                  <PathFacts
+                    key={sec.id}
+                    pathId={sec.path ?? ""}
+                    title={offeredPaths.find((p) => p.id === sec.path)?.label ?? sec.path ?? ""}
+                    particulars={particulars}
+                    unavailable={laddersFailed}
+                  />
+                ))}
                 {/* YOUR OWN WORDS: what you wrote when you joined, what you have read, your journal, your lines and
                     your contributions. One fold, so the road stays a road; a link into any of them opens it. */}
                 <details id="your-words" className="group scroll-mt-28 rounded-2xl border border-border bg-card shadow-sm" open={wordsOpen} onToggle={(e) => setWordsOpen((e.currentTarget as HTMLDetailsElement).open)}>
@@ -852,7 +883,7 @@ export default function Profile() {
                 <RolesBand
                   id="roles"
                   className="scroll-mt-28"
-                  roles={<><RoleJumpLine />{firstDays && buddyLine ? <p className="m-0 text-foreground" data-buddy="">{buddyLine}</p> : null}</>}
+                  roles={<RoleJumpLine />}
                   card={<MyRoleCards firstDays={firstDays} />}
                   moon={<MyMoonMount reviewer={holdsReviewPower(prog?.capabilityCatalogue)} />}
                   season={!firstDays ? <SeasonPlanSection /> : null}

@@ -30,7 +30,7 @@
  * hero centred, the tiles two to a row, every control at least 44px, and no
  * row wider than the screen.
  */
-import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { EDIT_WORDS } from "@shared/playerCardEdit";
 import type { PlayerCardPayload } from "@shared/playerCardPayload";
@@ -49,7 +49,6 @@ import { AcrossSection } from "./AcrossSection";
 import { RoleInFull } from "./RoleInFull";
 import {
   Agreements,
-  FirstDaysContext,
   HowIHold,
   MoonTimeline,
   MyApplications,
@@ -122,8 +121,6 @@ export interface RolesLayout {
   after?: ReactNode;
   /** The proposing door, before the member's role history. */
   door?: ReactNode;
-  /** True where My moon stands on the same page and the holder is new: one moon is told, not a whole season of them. */
-  moonTold?: boolean;
 }
 
 /** The card itself, from a payload already read. Exported so tests draw it without a fetch. */
@@ -148,7 +145,6 @@ export function PlayerRoleCardView({
   const { i18n } = useLingui();
   const W = useMemo(() => cardWordsFor(data.card.words, i18n), [data.card.words, i18n, i18n.locale]);
   const [editing, setEditing] = useState(false);
-  const firstDays = useContext(FirstDaysContext);
   const { card, sheets, links, viewer, timeZone } = data;
   const mayEdit = viewer.isSelf && mode === "live";
   const unwritten = countUnwritten(card);
@@ -191,7 +187,7 @@ export function PlayerRoleCardView({
           <div className="pc-wrap">
             <CardHero header={card.header} actions={actions} />
             {layout ? null : <RoleTiles tiles={card.tiles} />}
-            {mayEdit && !editing && !firstDays ? <UnwrittenLine count={unwritten} onWrite={() => setEditing(true)} /> : null}
+            {mayEdit && !editing ? <UnwrittenLine count={unwritten} onWrite={() => setEditing(true)} /> : null}
 
             {layout ? null : <AcrossSection across={card.across} sheets={sheets} timeZone={timeZone} />}
 
@@ -230,7 +226,7 @@ export function PlayerRoleCardView({
             {layout?.after}
 
             {layout && !noRoles ? <AcrossSection across={card.across} sheets={sheets} timeZone={timeZone} /> : null}
-            {layout?.moonTold ? null : <MoonTimeline timeline={card.timeline} />}
+            <MoonTimeline timeline={card.timeline} />
             <AccomplishedSection accomplished={card.accomplished} />
             <HowIHold howIHold={card.howIHold} />
             {noRoles ? null : layout?.door}

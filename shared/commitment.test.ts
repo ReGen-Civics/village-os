@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  agreedCommitment,
   commitmentOn,
   orderByFit,
   questFit,
@@ -116,28 +115,6 @@ describe("quest ordering by fit", () => {
     const copy = [...board];
     orderByFit(board, (x) => x.pct, 50);
     expect(board).toEqual(copy);
-  });
-});
-
-describe("what the agreements already say", () => {
-  const seat = (heldThrough: string | null, agreedPct: number | null, lapsed = false) => ({ heldThrough, agreedPct, lapsed });
-  it("adds the agreements up, each one once however many roles it covers, and never past the whole person", () => {
-    expect(agreedCommitment([seat("app-1", 100)])).toBe(100);
-    expect(agreedCommitment([seat("app-1", 60), seat("app-1", 60)])).toBe(60);
-    expect(agreedCommitment([seat("app-1", 40), seat("app-2", 30)])).toBe(70);
-    expect(agreedCommitment([seat("app-1", 80), seat("app-2", 50)])).toBe(100);
-  });
-  it("says nothing unless every role held names one, because the number stands for all of them", () => {
-    expect(agreedCommitment([])).toBeNull();
-    expect(agreedCommitment([seat(null, null)])).toBeNull();
-    expect(agreedCommitment([seat("app-1", 100), seat(null, null)])).toBeNull();
-    expect(agreedCommitment([seat("app-1", 0)])).toBeNull();
-    // An older server sends no number at all.
-    expect(agreedCommitment([{ heldThrough: "app-1" }])).toBeNull();
-  });
-  it("leaves out a role whose term has run out", () => {
-    expect(agreedCommitment([seat("app-1", 50), seat("app-2", 40, true)])).toBe(50);
-    expect(agreedCommitment([seat("app-2", 40, true)])).toBeNull();
   });
 });
 

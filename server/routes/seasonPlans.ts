@@ -99,16 +99,6 @@ interface ConsentSummary {
   closesOn: string | null;
 }
 
-/** One role a member holds, as their plan and their profile read it. */
-interface Held {
-  id: string;
-  name: string;
-  termEndsOn: string | null;
-  lapsed: boolean;
-  /** The application this seating came through, or null. */
-  heldThrough: string | null;
-}
-
 /** Everything a member's plans hold, for `GET /api/profile/export`. */
 export { plansOfMember as seasonPlansForMember } from "../repos/seasonPlans";
 
@@ -250,12 +240,12 @@ export function register(app: Express, deps: Deps): void {
   }
 
   /** The member's live seats, by member, with names. Examples and documented holders are left out. */
-  async function heldSeats(): Promise<Map<string, Held[]>> {
+  async function heldSeats(): Promise<Map<string, Array<{ id: string; name: string; termEndsOn: string | null; lapsed: boolean; heldThrough: string | null }>>> {
     const pool = getPool();
     const tz = seasonState().timezone || "UTC";
     const [live, roles] = await Promise.all([listOrgAssignments(pool, { ...lapse(), now: now() }), listOrgRoles(pool)]);
     const nameOf = new Map(roles.map((r) => [r.id, r.name]));
-    const out = new Map<string, Held[]>();
+    const out = new Map<string, Array<{ id: string; name: string; termEndsOn: string | null; lapsed: boolean; heldThrough: string | null }>>();
     for (const a of live) {
       if (a.holderKind !== "member" || !a.userId || a.isExample) continue;
       const list = out.get(a.userId) ?? [];
@@ -437,29 +427,18 @@ export function register(app: Express, deps: Deps): void {
     return l ? { cycleId: l.cycleId, level: l.level } : null;
   }
 
-  /** The terms each seating came through, in one read, and only for a reader who may read terms. */
-  async function throughOf(seats: readonly Held[], termsReadable: boolean): Promise<Map<string, StoredApplication>> {
-    const ids = termsReadable ? Array.from(new Set(seats.map((s) => s.heldThrough).filter((id): id is string => !!id))) : [];
-    return new Map((ids.length ? await readApplications(getPool(), ids) : []).map((a) => [a.id, a]));
-  }
-
-  /** Each seat with the commitment its own agreement names, so "How much you give" starts from what was agreed. Shown to the member alone. */
-  const withAgreed = (seats: readonly Held[], through: ReadonlyMap<string, StoredApplication>) =>
-    seats.map((s) => ({ ...s, agreedPct: (s.heldThrough ? through.get(s.heldThrough)?.settings?.clocks?.commitmentPct : null) ?? null }));
-
   async function mineOut(userId: string, termsReadable: boolean) {
     const at = now();
     const target = targetAt(at);
     // No season to plan still has seats in it: the profile's "Your roles" lists what the member holds either way.
     // No suggestions here: with no season there is no plan form to fill.
     if (!target) {
-      const seats = (await heldSeats()).get(userId) ?? [];
       return {
         season: null,
         window: null,
         plan: null,
         filed: null,
-        heldSeats: withAgreed(seats, await throughOf(seats, termsReadable)),
+        heldSeats: (await heldSeats()).get(userId) ?? [],
         applications: [],
         questsThisMoon: { done: 0 },
         suggestions: null,
@@ -483,7 +462,9 @@ export function register(app: Express, deps: Deps): void {
     const names = new Map(roles.map((r) => [r.id, r.name]));
     const nameOf = (id: string) => names.get(id) ?? id;
     const seats = held.get(userId) ?? [];
-    const through = await throughOf(seats, termsReadable);
+    // The terms each seating came through, in one read, and only for a reader who may read terms.
+    const throughIds = termsReadable ? Array.from(new Set(seats.map((s) => s.heldThrough).filter((id): id is string => !!id))) : [];
+    const through = new Map((throughIds.length ? await readApplications(pool, throughIds) : []).map((a) => [a.id, a]));
     const { newest, filed } = latestOf(versions);
     // Card words carry across seasons until the member writes this season's.
     const cardWords = newest ? newest.cardWords : await latestCardWords(pool, userId);
@@ -504,7 +485,7 @@ export function register(app: Express, deps: Deps): void {
         : null,
       filed: filed ? { version: filed.version, filedOn: filed.filedAt ? civilDateKey(filed.filedAt, tz) : null } : null,
       changedSinceFiling: changedSinceFiling(newest, filed),
-      heldSeats: withAgreed(seats, through),
+      heldSeats: seats,
       applications: apps.filter((a) => a.status !== "withdrawn").map((a) => appOut(a, nameOf)),
       questsThisMoon: { done: consented.get(userId) ?? 0 },
       // Suggestions for Your part. The page shows them; nothing is saved until the member saves.

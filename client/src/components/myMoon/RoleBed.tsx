@@ -79,13 +79,10 @@ export default function RoleBed({
   role,
   plants,
   className = "",
-  early = false,
 }: {
   role: string;
   plants: readonly BedPlant[];
   className?: string;
-  /** In somebody's first days an empty bed is new, and nobody left it to rest. */
-  early?: boolean;
 }) {
   const spots = bedSpots(plants.length, SIZE * 0.82);
   // A sparse bed grows its plants larger; a full one keeps them apart.
@@ -96,7 +93,7 @@ export default function RoleBed({
       (SIZE * 0.82 * 0.8) / Math.sqrt(Math.max(plants.length, 6)) / 12
     )
   );
-  const words = plants.length > 0 ? bedWords(plants) : early ? W.freshBed : W.emptyBed;
+  const words = plants.length === 0 ? W.emptyBed : bedWords(plants);
   return (
     <figure
       className={`m-0 flex flex-col items-center gap-2 ${className}`}

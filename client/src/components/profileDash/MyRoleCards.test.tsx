@@ -8,7 +8,7 @@
  * much you give stay on the tab, once. A member with no role reads one plain empty state and the door.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Router } from "wouter";
 import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
@@ -25,8 +25,7 @@ vi.mock("@/modules/ModuleProvider", () => ({
   moduleIsOn: () => false,
 }));
 
-import MyRoleCards, { RoleJumpLine, partOfYou, useHeldSeats } from "./MyRoleCards";
-import { announceProfileChange } from "@/lib/profileRefresh";
+import MyRoleCards, { RoleJumpLine, partOfYou } from "./MyRoleCards";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -184,55 +183,6 @@ describe("My roles", () => {
     expect(again.className).toContain("min-w-11");
     fireEvent.click(again);
     await waitFor(() => expect(document.querySelectorAll("article.pc-rolecard")).toHaveLength(2));
-  });
-});
-
-/** A role can start while its holder has the profile open, with the last agreement they align with (RT-7). */
-describe("a role that starts on the open page", () => {
-  function Count() {
-    const seats = useHeldSeats();
-    return <p data-count="">{seats ? seats.length : "unread"}</p>;
-  }
-  const page = () =>
-    render(
-      <I18nProvider i18n={i18n}>
-        <Router>
-          <Count />
-          <RoleJumpLine />
-          <MyRoleCards />
-        </Router>
-      </I18nProvider>,
-    );
-  const count = () => document.querySelector("[data-count]")?.textContent;
-  const asked = (path: string) => (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter((c) => String(c[0]).startsWith(path)).length;
-
-  it("reaches the count, the jump line and the cards together, on one read of the roles held", async () => {
-    rolesN = 0;
-    page();
-    await waitFor(() => expect(document.querySelector("[data-no-roles]")).not.toBeNull());
-    expect(count()).toBe("0");
-    const before = asked("/api/season-plans/mine");
-    rolesN = 1;
-    act(() => announceProfileChange());
-    await waitFor(() => expect(document.querySelectorAll("article.pc-rolecard")).toHaveLength(1));
-    await waitFor(() => expect(count()).toBe("1"));
-    expect(document.querySelector("[data-role-jumps]")?.textContent).toContain(FIXTURE_ROLE_TITLE(1));
-    expect(document.querySelector("[data-no-roles]")).toBeNull();
-    // Three readers hear it, and they share one request.
-    expect(asked("/api/season-plans/mine")).toBe(before + 1);
-  });
-
-  it("keeps the cards and the roles in hand when that second read fails", async () => {
-    page();
-    await waitFor(() => expect(document.querySelectorAll("article.pc-rolecard")).toHaveLength(2));
-    await waitFor(() => expect(document.querySelectorAll("[data-commitment-field]")).toHaveLength(1));
-    vi.stubGlobal("fetch", vi.fn(async () => json({ error: "down" }, 500)));
-    act(() => announceProfileChange());
-    await new Promise((r) => setTimeout(r, 30));
-    expect(document.querySelectorAll("article.pc-rolecard")).toHaveLength(2);
-    expect(document.querySelector("[data-card-failed]")).toBeNull();
-    expect(document.querySelector("[data-roles-failed]")).toBeNull();
-    expect(count()).toBe("2");
   });
 });
 

@@ -42,7 +42,7 @@ import { alignConfidentiality, currentAgreement, holdsCurrentAgreement } from ".
 import { confirmedUntil, confirmWithFor } from "../lib/identityConfirm";
 import { installRoleStartGate, makeRoleStartGate, roleStartDials, stepHref, stepsBeforeStart, type StartStep } from "../lib/roleStartAgreements";
 import { seatNamesFor } from "../lib/alignmentSubjects";
-import { startWaitingRoles } from "../lib/seasonSweep";
+import { seasonSaved } from "../lib/seasonTurn";
 import { applicationsOfCandidates, inApplicationTransaction, seatingsEverHolding } from "../repos/seatApplications";
 import { firstDayOf } from "../lib/seatApplicationCloser";
 import type { SeatCalendar } from "../../shared/seatTerms";
@@ -309,8 +309,8 @@ export function register(app: Express, deps: Deps): void {
     }
     const out = await inApplicationTransaction(getPool(), (conn) => alignConfidentiality(conn, { agreement: current, userId, now: now() }));
     holds.delete(userId);
-    // A role waiting on this alignment starts now, and the answer waits for it, so the page reads the role it opened.
-    await startWaitingRoles();
+    // A role waiting on this alignment starts now rather than at the next hour.
+    void seasonSaved();
     res.json({ success: true, textId: out.textId, already: out.already, alignedAt: now().toISOString() });
   });
 }

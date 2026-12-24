@@ -98,12 +98,6 @@ export interface LadderRung extends RungDef {
    * it. Null is common and is never filled in with a nearby date.
    */
   moon: VillageMoon | null;
-  /**
-   * The day itself, a civil day in village time (YYYY-MM-DD), on the rungs a role of the member's own lights. A role
-   * taken up on 23 December began on that day: printing its moon after "Seated" said 9 December to 7 January, two weeks
-   * the member had not held it. Absent on every other rung, which keeps its moon.
-   */
-  on?: string | null;
 }
 
 export interface PathLadder {
@@ -324,8 +318,6 @@ export const hasLadder = (pathId: string): pathId is LadderPathId =>
  *
  * Every instant is a moon, resolved once for the whole response. No raw
  * timestamp goes out, so no client can date-compare and no client has to.
- * A seat carries its own days as well, already civil days in village time:
- * what a member holds is dated by the day they took it up.
  */
 
 /** One dated fact on the investor path. */
@@ -393,10 +385,6 @@ export interface SeatParticular {
   startedMoon: VillageMoon | null;
   endedMoon: VillageMoon | null;
   endedReason: string | null;
-  /** The days, civil and in village time (YYYY-MM-DD). `endsOn` is a term's end still ahead; `endedOn` the day it stopped. Absent on an older server. */
-  startedOn?: string | null;
-  endsOn?: string | null;
-  endedOn?: string | null;
 }
 
 /**

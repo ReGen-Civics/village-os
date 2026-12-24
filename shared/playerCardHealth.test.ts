@@ -88,16 +88,14 @@ describe("the handover meter: the four checks Rye approved, read as a count", ()
     expect(JSON.stringify(h)).not.toMatch(/%|percent/i);
   });
 
-  it("reads card complete and the runbook straight off handoverChecks, and names each missing part once", () => {
+  it("reads card complete and the runbook straight off handoverChecks, the five parts listed under the card", () => {
     for (const role of [base, written, { ...base, bringMe: ["x"] }, { ...base, aim: null, runbook: "Notes" }]) {
       const h = roleHandover(role);
       const shared = handoverChecks(role);
       expect(h.checks[0].state).toBe(shared.cardComplete ? "ready" : "not-yet");
       expect(h.checks[1].state).toBe(shared.runbook ? "ready" : "not-yet");
-      const missing = shared.checks.filter((c) => c.key !== "runbook" && !c.done).map((c) => c.label);
-      expect(h.checks[0].words.endsWith(`: ${missing.join(", ")} missing`)).toBe(missing.length > 0);
-      // In that one line, and in no list beside it.
-      expect(Object.keys(h.checks[0]).sort()).toEqual(["key", "label", "state", "words"]);
+      expect(h.checks[0].parts?.map((p) => p.key)).toEqual(["purpose", "decide", "countOnMe", "bringMe", "notMine"]);
+      expect(h.checks[0].parts?.map((p) => p.words)).toEqual(shared.checks.filter((c) => c.key !== "runbook").map((c) => c.words));
     }
   });
 

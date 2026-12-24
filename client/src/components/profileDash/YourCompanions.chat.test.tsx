@@ -20,13 +20,11 @@ const PAYLOAD = { companions: [SCARLET], ceiling: 3, today: "2026-12-08", consen
 const json = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 
 let chatPost: () => Promise<Response>;
-let companions: object[];
 beforeEach(() => {
   gameFetch.mockReset();
-  companions = [SCARLET];
   chatPost = () => json(200, { messages: [] });
   gameFetch.mockImplementation((url: string, init?: RequestInit) => {
-    if (url === "/api/me/companions") return json(200, { ...PAYLOAD, companions });
+    if (url === "/api/me/companions") return json(200, PAYLOAD);
     if (url.endsWith("/chat") && init?.method === "POST") return chatPost();
     if (url.endsWith("/chat")) return json(200, { messages: [] });
     return json(404, {});
@@ -40,21 +38,6 @@ async function sendWords(words: string) {
   fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
   return box as HTMLTextAreaElement;
 }
-
-/** The line was written for Scarlet and drawn for every companion, so a role's companion called itself the Village Guide (27 Nov 2026). */
-describe("what a companion says it is", () => {
-  it.each([
-    ["personal", "Scarlet", "Scarlet is your Village Guide"],
-    ["role", "Heron", "Heron helps you with this role."],
-    ["quest", "Tern", "Tern helps you with this work."],
-    ["project", "Wren", "Wren helps you with this work."],
-  ])("%s: %s", async (scope, name, line) => {
-    companions = [{ ...SCARLET, id: `c-${scope}`, scope, name }];
-    render(<YourCompanions chatFirst />);
-    expect(await screen.findByText(line)).toBeTruthy();
-    expect(screen.queryAllByText(/is your Village Guide/)).toHaveLength(scope === "personal" ? 1 : 0);
-  });
-});
 
 describe("Scarlet's chat", () => {
   it("comes first when opened from the corner, above the companions and their cards", async () => {

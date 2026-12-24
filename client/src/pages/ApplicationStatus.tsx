@@ -29,7 +29,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { SeedOfLife } from "@/components/journey/nature";
 import NextAct from "@/components/path/NextAct";
 import { useModuleOn } from "@/modules/ModuleProvider";
-import { outsidePathAll, sayPath, tokenFacts } from "@shared/yourPath";
+import { sayPath, tokenFacts, yourPath } from "@shared/yourPath";
 import { BreathingLoader, useReducedMotion } from "@/components/natural";
 import { authToken, gameFetch } from "@/lib/gameApi";
 import OwnChanges from "@/components/openProposal/OwnChanges";
@@ -378,7 +378,7 @@ export default function ApplicationStatus() {
    */
   const path =
     s && s.outcome !== "adopted"
-      ? outsidePathAll(
+      ? yourPath(
           tokenFacts(new Date(), "UTC", {
             ref,
             statusHref: `/application-status/${encodeURIComponent(ref)}${token ? `?token=${encodeURIComponent(token)}` : ""}`,
@@ -393,7 +393,7 @@ export default function ApplicationStatus() {
             ownAccountAtAdoption: false,
             nextSeason: null,
           }),
-        )[0]
+        )
       : null;
   const pathSaid = path ? sayPath(path, lang) : null;
   const termsWait = !!s?.offer && s.offer.mayAnswer && s.offer.open > 0;

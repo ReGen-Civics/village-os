@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PHASES, cardItems, checkinDays, checkinsDue, dayOfPath, lastDayOf, mayFileCheckin, mayReadCheckins, mayTick, mergePath, openItems, ownerRoleNames, pathEnabled,
-  isSitePath, readCheckin, readLink, readVersion, readVillageDoc, standingStep, stepIsWith, visibleItems, LINK_HREF_MAX, LINK_LABEL_MAX, VERSION_MAX,
+  isSitePath, readCheckin, readLink, readVersion, readVillageDoc, visibleItems, LINK_HREF_MAX, LINK_LABEL_MAX, VERSION_MAX,
 } from "./onboardingPath";
 
 const village = {
@@ -217,37 +217,5 @@ describe("a step's document version", () => {
     const items = (r.doc as { phases: Array<{ items: Array<Record<string, unknown>> }> }).phases[0].items;
     expect(items[0].version).toBe("v2");
     expect(items[1]).not.toHaveProperty("version");
-  });
-});
-
-/** A new holder's page named the welcome in one place and their own step in another: this is the one rule both read. */
-describe("the step a path stands on", () => {
-  const step = (key: string, dueDay: number, yours = true, doneAt: string | null = null) => ({ key, dueDay, yours, doneAt });
-  const at = (items: ReturnType<typeof step>[], day: number) => standingStep(items, day, (i) => i.yours)?.key ?? null;
-
-  it("is the earliest open one, whoever takes it, and their own first where a day holds both", () => {
-    expect(at([step("tools", 3), step("welcome", 1, false)], 1)).toBe("welcome");
-    expect(at([step("tools", 3), step("welcome", 1, false, "2026-12-23")], 1)).toBe("tools");
-    expect(at([step("welcome", 1, false), step("read", 1)], 1)).toBe("read");
-    // One of ours still ahead stands in front of a later one of theirs.
-    expect(at([step("tools", 5), step("keys", 3, false)], 2)).toBe("keys");
-  });
-
-  it("never waits on us once our day is over, and keeps a step of their own until it is done", () => {
-    expect(at([step("tools", 3), step("welcome", 1, false)], 2)).toBe("tools");
-    expect(at([step("tools", 3), step("circle", 7)], 6)).toBe("tools");
-    // Everything of theirs is done: a step we are late with is not theirs to be told about.
-    expect(at([step("welcome", 1, false), step("tools", 3, true, "2026-12-24")], 4)).toBeNull();
-    expect(at([], 1)).toBeNull();
-  });
-
-  it("is with the role and whoever holds it by first name, said once", () => {
-    expect(stepIsWith("Your logins", "Key Keeper", ["Ana Whitfield"])).toBe("Key Keeper (Ana)");
-    expect(stepIsWith("A welcome from the Welcome Steward", "Welcome Steward", ["Wren Alder"])).toBe("Wren");
-    expect(stepIsWith("Your logins", "Key Keeper", [])).toBe("Key Keeper");
-    expect(stepIsWith("A welcome from the Welcome Steward", "Welcome Steward", [])).toBe("");
-    // A step nobody's role is named for says nobody, and an address is never printed as a name.
-    expect(stepIsWith("Meet your circle", "", ["Ana Whitfield"])).toBe("");
-    expect(stepIsWith("Your logins", "Key Keeper", ["ana@example.test"])).toBe("Key Keeper");
   });
 });

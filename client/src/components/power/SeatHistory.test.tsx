@@ -8,7 +8,6 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { renewedOnTermsOf } from "@shared/seatEndings";
 import type { SeatSeating } from "./SeatHistory";
 
 const rows = vi.hoisted(() => ({ value: [] as unknown[] }));
@@ -55,16 +54,6 @@ describe("who has held this role", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText("Name removed at their request")).toHaveLength(2);
     expect(document.body.textContent).not.toMatch(/Nobody|nobody/);
-  });
-
-  it("says a renewal in words, and never the id of the application behind it", async () => {
-    rows.value = [
-      seating({ id: "a", name: "Wren", endedAt: "2026-03-01T00:00:00.000Z", endedReason: renewedOnTermsOf("sa-0f3c9a71b2d4e586") }),
-      seating({ id: "b", name: "Wren", startedAt: "2026-03-01T00:00:00.000Z" }),
-    ];
-    render(<SeatHistory roleId="kitchen-renewed" canSeePeople />);
-    expect(await screen.findByText(/Renewed on new terms\./)).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain("sa-");
   });
 
   it("control: a role with no rows at all is the one that has not been held yet", async () => {

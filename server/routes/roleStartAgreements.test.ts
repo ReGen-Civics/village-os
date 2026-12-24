@@ -47,7 +47,7 @@ import { makeInviteDoor } from "../lib/inviteDoor";
 import { alignSigning, currentLetter } from "../lib/membershipLetter";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { START_STEPS, START_WORDS } from "../lib/roleStartAgreements";
-import { runSeasonTurn, whenSeasonsSaved } from "../lib/seasonTurn";
+import { runSeasonTurn } from "../lib/seasonTurn";
 import { usersRepo } from "../repos/users";
 import { dbCollection } from "../repos/store-db";
 import { inApplicationTransaction } from "../repos/seatApplications";
@@ -63,9 +63,6 @@ const NOW_SEASON = { id: "s-now", name: "Season of Seeds", startsOn: "2000-01-01
 const FOUNDER = { id: "u-founder", name: "Fern Oak", email: "founder@example.test" };
 const ANA = { id: "u-ana", name: "Ana Reed", email: "ana@example.test" };
 const AGREEMENT = { title: "Confidentiality agreement", body: "What you read in the village's private records stays with you.\n\nYou keep it after you leave." };
-/** The sweep an align runs at once. server/routes/seatApplications.ts hands over the real one, and no case here has any until it sets one. */
-let sweepNow: () => Promise<unknown> = async () => undefined;
-whenSeasonsSaved(() => sweepNow());
 const LETTER_SOURCE = letterSourceFrom({ project: { name: "Test Village", commitmentName: "membership agreement" }, currency: { name: "Seeds" } }, null);
 
 /*
@@ -345,29 +342,6 @@ describe.skipIf(!configured)("a role starts only after its agreements, on a real
   };
 
   describe("moon mode: the role starts at adoption, once the agreements exist", () => {
-    it("the last align is answered once the role has started, however long the sweep takes to seat them", async () => {
-      dialsOn(true);
-      await moonMode(async () => {
-        const who = await newAccount("answered");
-        const id = await proposeAndConfirm(who.email);
-        expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).status).toBe(200);
-        await alignLetter(who.id);
-        // CONTROL: one agreement is still open, so nobody holds the role yet.
-        expect(await seatedIn(who.id)).toEqual([]);
-        sweepNow = async () => {
-          await new Promise((done) => setTimeout(done, 250));
-          return turn(soon());
-        };
-        try {
-          await alignAgreement(who.id);
-          // The profile reads itself again on this answer: it said "No role yet" for as long as the sweep was running.
-          expect(await seatedIn(who.id)).toEqual([{ org_role_id: gate }]);
-        } finally {
-          sweepNow = async () => undefined;
-        }
-      });
-    });
-
     it("holds the start until both alignments, says the two steps, and starts at the next turn after", async () => {
       dialsOn(true);
       await moonMode(async () => {

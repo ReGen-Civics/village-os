@@ -90,10 +90,8 @@ export interface ApplicationFacts {
 export interface SeatingFacts {
   roleId: string;
   role: string;
-  /** The civil day they first took this role up, and a renewal does not begin it again. "First days" are counted from it. */
+  /** The civil day this seating began. "First days" are counted from it. */
   startedOn: string | null;
-  /** The civil day they first held any role here. A village's moon asks them for a recap by this day, not by a change of role. */
-  heldFrom?: string | null;
   termEndsOn: string | null;
   /** The term-ending warning window is open. */
   warningOpen: boolean;
@@ -102,17 +100,6 @@ export interface SeatingFacts {
   renewing: boolean;
   /** For a kept agent's seating: the agent's name. */
   agent?: string;
-}
-
-/** One step of a new holder's first days. */
-export interface FirstDaysStep {
-  title: string;
-  /** The civil day it is due. */
-  dueOn: string;
-  /** Which day of the first days that is: 1 is the day they opened. */
-  day: number;
-  /** On a step of ours and on no other: who it is with ("Welcome Steward (Wren)"), or "" while nobody is named. */
-  with?: string;
 }
 
 export interface PathFacts {
@@ -135,13 +122,7 @@ export interface PathFacts {
   applications: ApplicationFacts[];
   seatings: SeatingFacts[];
   agentsKept: SeatingFacts[];
-  /**
-   * `next` is the step the days stand on, whoever walks it (`standingStep`, shared/onboardingPath.ts), and `then` the
-   * holder's own next one, under a step of ours.
-   */
-  onboarding: { title: string; dueOn: string; next: FirstDaysStep | null; then?: FirstDaysStep | null } | null;
-  /** Role terms that wait for this person to align with them, each with the roles it is for. Read in their first days only. */
-  termsWaiting?: ReadonlyArray<{ href: string; roleIds: readonly string[] }>;
+  onboarding: { title: string; dueOn: string; next: { title: string; dueOn: string } | null } | null;
   moon: { today: string; walkthroughDay: string; sendBy: string; recap: "none" | RecapStatus; returnedNote: boolean } | null;
   /** A room OPEN now, never the next meeting. */
   sessionLive: { href: string; circle: string } | null;
@@ -210,7 +191,6 @@ export const PATH_KEYS = [
   "path.agreements.terms",
   "path.agreements.afterDay",
   "path.agreements.afterNow",
-  "path.agreements.afterStarted",
   "path.heldForSeat.step",
   "path.heldForSeat.after",
   "path.startDay.step",
@@ -230,9 +210,6 @@ export const PATH_KEYS = [
   "path.agentTermEnding.step",
   "path.firstDays.step",
   "path.firstDays.after",
-  "path.firstDays.with",
-  "path.firstDays.open",
-  "path.firstDays.then",
   "path.taskDue.step",
   "path.inReview.step",
   "path.inReview.visitorStep",
@@ -265,8 +242,6 @@ export type PathKey = (typeof PATH_KEYS)[number];
 export interface PathLine {
   key: PathKey;
   vars: Record<string, string>;
-  /** A second sentence, said right after this one. */
-  more?: PathLine;
 }
 
 export interface PathAnswer {
@@ -340,8 +315,6 @@ const byDayThenName = <T>(day: (x: T) => string | null, name: (x: T) => string) 
 const first = <T>(list: readonly T[], sort: (a: T, b: T) => number): T | null => (list.length ? [...list].sort(sort)[0] : null);
 
 const bare = (href: string): string => href.split(/[?#]/)[0] || "/";
-/** A title said inside a sentence of ours, so its own full stop does not double. */
-const unstopped = (title: string): string => title.replace(/[\s.]+$/, "");
 
 interface Hit {
   state: PathState;
@@ -364,148 +337,19 @@ export const BEFORE_YOU_START_HREF = "/profile#before-you-start";
 export const applicationPathHref = (id: string): string => `/role-applications/${encodeURIComponent(id)}`;
 export const renewHref = (roleId: string): string => `/season?renew=${encodeURIComponent(roleId)}#plan`;
 
-/** The terms of a role they hold already. A village may let a role start first and ask for them after. */
-const termsLeft = (f: PathFacts): { href: string } | null => f.termsWaiting?.find((t) => liveSeatings(f).some((s) => t.roleIds.includes(s.roleId))) ?? null;
-
-/**
- * The line under a step of the first days: who it is with, when, and which of the days that is. The strip of days says
- * the same line beside the same step (FirstFourteenDays.tsx), so a page never tells it two ways. A step of their own that
- * is still open after its day is said without a word about being late.
- */
-export function firstDaysLine(s: FirstDaysStep, today: string): PathLine {
-  if (s.dueOn < today) return line("path.firstDays.open");
-  // Past the fourteenth day a step is told by its date alone.
-  return line(s.with ? "path.firstDays.with" : "path.firstDays.after", { day: s.dueOn, today, who: s.with ?? "", n: s.day <= FIRST_DAYS ? String(s.day) : "" });
-}
-
 type Rule = (f: PathFacts, today: string) => Hit | null;
-type PathRule = { state: PathState; rule: Rule };
 
 const isAccount = (f: PathFacts): f is PathFacts & { person: { kind: "account" } } => f.person.kind === "account";
 const proposalsOf = (f: PathFacts): ProposalFacts[] => (f.person.kind === "account" ? f.person.proposals : f.person.kind === "token" ? [f.person.proposal] : (f.person.proposals ?? []));
 const liveSeatings = (f: PathFacts): SeatingFacts[] => f.seatings.filter((s) => !s.lapsed);
 const roleOf = (a: ApplicationFacts): string => a.roles[0] ?? "";
-/**
- * Whether a moon asks somebody for a recap, by the day they took up their role. The village tells its moon together on the
- * walkthrough day, so it asks whoever held a role before that day came. Somebody who starts on it or after it is asked by
- * the next moon: a person starting on 4 January 2027 would have read "Send your moon recap, by today" as their first step.
- */
-export const recapAsks = (startedOn: string | null, walkthroughDay: string): boolean => !startedOn || startedOn < walkthroughDay;
-export const moonAsks = (f: PathFacts): boolean => !!f.moon && liveSeatings(f).some((s) => recapAsks(s.heldFrom ?? s.startedOn, f.moon!.walkthroughDay));
 const commitmentOf = (f: PathFacts): string => (f.commitment ?? "").trim();
-
-/**
- * WHAT CAN MATCH SOMEBODY WHO IS NOT SIGNED IN: a visitor, or an applicant on the link in their email. A page works these
- * out by itself, and nothing else: a member's path comes from the server, which reads every rule below. They have names of
- * their own because this file rides under the header of every page, where a first visitor waits for it, and the other
- * rules could never match them.
- */
-const TERMS_TO_ANSWER: PathRule = {
-  state: "terms-to-answer",
-  rule: (f) => {
-    const p = proposalsOf(f).find((x) => x.status === "confirmed" && x.termsToAnswer);
-    return p ? { state: "terms-to-answer", whose: "yours", step: stepOf("path.termsToAnswer.step", p.statusHref), after: line("path.termsToAnswer.after") } : null;
-  },
-};
-const INVITATION: PathRule = {
-  state: "invitation",
-  rule: (f, today) => {
-    if (f.person.kind !== "token") return null;
-    const p = f.person.proposal;
-    return p.status === "adopted" && !p.ownAccountAtAdoption && p.invite && !p.invite.used && p.invite.until >= today
-      ? { state: "invitation", whose: "yours", step: stepOf("path.invitation.step", null), after: line("path.invitation.after", { day: p.invite.until }) }
-      : null;
-  },
-};
-const INVITATION_RAN_OUT: PathRule = {
-  state: "invitation-ran-out",
-  rule: (f, today) => {
-    if (f.person.kind !== "token") return null;
-    const p = f.person.proposal;
-    // The ask door does not exist yet (STATE_MAP 6.7, item 1), so the step carries no href and the page says how to reach us.
-    return p.status === "adopted" && !p.ownAccountAtAdoption && p.invite && !p.invite.used && p.invite.until < today
-      ? { state: "invitation-ran-out", whose: "ours", step: stepOf("path.invitationRanOut.step", null), after: line("path.invitationRanOut.after") }
-      : null;
-  },
-};
-const ADOPTED_SIGN_IN: PathRule = {
-  state: "adopted-sign-in",
-  rule: (f) => {
-    if (f.person.kind !== "token") return null;
-    const p = f.person.proposal;
-    // An adoption the page knows no invitation for is answered the same way: the letter says how to come in.
-    return p.status === "adopted" ? { state: "adopted-sign-in", whose: "yours", step: stepOf("path.adoptedSignIn.step", "/login?next=/profile"), after: null } : null;
-  },
-};
-const IN_REVIEW: PathRule = {
-  state: "in-review",
-  rule: (f) => {
-    const p = first(
-      proposalsOf(f).filter((x) => x.status === "confirmed"),
-      byDayThenName<ProposalFacts>((x) => x.by, (x) => x.ref),
-    );
-    if (!p) return null;
-    const after =
-      p.step === "first_reply" && p.by
-        ? line("path.inReview.firstReply", { day: p.by })
-        : p.step === "interview" && p.withRole
-          ? line("path.inReview.interview", { withRole: p.withRole })
-          : p.step === "consent" && p.by
-            ? line("path.inReview.consent", { day: p.by })
-            : p.step === "consent"
-              ? line("path.inReview.consentNoDay")
-              : null;
-    // A visitor holds no account, so no quest to take: the step is their own list of applications.
-    const step = f.person.kind === "visitor" ? stepOf("path.inReview.visitorStep", VISITOR_APPLICATIONS_PATH) : stepOf("path.inReview.step", "/quests");
-    return { state: "in-review", whose: "ours", step, after };
-  },
-};
-const DECLINED: PathRule = {
-  state: "declined",
-  rule: (f) => {
-    if (f.person.kind !== "token" || f.person.proposal.status !== "declined") return null;
-    const next = f.person.proposal.nextSeason;
-    return { state: "declined", whose: "nobody", step: stepOf("path.declined.step", "/quests"), after: next ? line("path.declined.after", { season: next.name, day: next.opensOn }) : null };
-  },
-};
-const CLOSED: PathRule = {
-  state: "closed",
-  rule: (f) =>
-    f.person.kind === "token" && (f.person.proposal.status === "withdrawn" || f.person.proposal.status === "expired")
-      ? { state: "closed", whose: "nobody", step: stepOf("path.closed.step", "/roles"), after: null }
-      : null,
-};
-const UNCONFIRMED: PathRule = {
-  state: "unconfirmed",
-  rule: (f) => {
-    if (f.person.kind !== "visitor" || !f.person.deviceProposal) return null;
-    const sent = new Date(f.person.deviceProposal.sentAt);
-    if (Number.isNaN(sent.getTime())) return null;
-    const until = new Date(sent.getTime() + UNCONFIRMED_DAYS * 86_400_000);
-    if (until.getTime() < f.now.getTime()) return null;
-    return {
-      state: "unconfirmed",
-      whose: "yours",
-      step: stepOf("path.unconfirmed.step", null, { email: f.person.deviceProposal.email }),
-      after: line("path.unconfirmed.after", { day: civilDay(until, f.timeZone) }),
-    };
-  },
-};
-const VISITOR: PathRule = {
-  state: "visitor",
-  rule: (f) => (f.person.kind === "visitor" ? { state: "visitor", whose: "yours", step: stepOf("path.visitor.step", "/roles"), after: line("path.visitor.after") } : null),
-};
-const EXPLORE: PathRule = {
-  state: "explore",
-  rule: () => ({ state: "explore", whose: "yours", step: stepOf("path.explore.step", "/quests"), after: null }),
-};
-const OUTSIDE_RULES: readonly PathRule[] = [TERMS_TO_ANSWER, INVITATION, INVITATION_RAN_OUT, ADOPTED_SIGN_IN, IN_REVIEW, DECLINED, CLOSED, UNCONFIRMED, VISITOR, EXPLORE];
 
 /**
  * The ordered rules. Exported so the test can prove the order matters: a
  * control moves `training` to the top and watches the agreements case fail.
  */
-export const PATH_RULES: readonly PathRule[] = [
+export const PATH_RULES: ReadonlyArray<{ state: PathState; rule: Rule }> = [
   {
     state: "founder-setup",
     rule: (f) =>
@@ -524,7 +368,13 @@ export const PATH_RULES: readonly PathRule[] = [
         ? { state: "session-live", whose: "yours", step: stepOf("path.sessionLive.step", f.sessionLive.href, { circle: f.sessionLive.circle }), after: line("path.sessionLive.after") }
         : null,
   },
-  TERMS_TO_ANSWER,
+  {
+    state: "terms-to-answer",
+    rule: (f) => {
+      const p = proposalsOf(f).find((x) => x.status === "confirmed" && x.termsToAnswer);
+      return p ? { state: "terms-to-answer", whose: "yours", step: stepOf("path.termsToAnswer.step", p.statusHref), after: line("path.termsToAnswer.after") } : null;
+    },
+  },
   {
     state: "agreements",
     rule: (f, today) => {
@@ -533,9 +383,7 @@ export const PATH_RULES: readonly PathRule[] = [
         f.applications.filter((x) => x.steps.length > 0),
         byDayThenName<ApplicationFacts>((x) => x.firstDay, roleOf),
       );
-      // Terms left to align with come before any step of the first days: the card said "Your move" twice, and meant two things.
-      const left = termsLeft(f);
-      if (!a) return left ? { state: "agreements", whose: "yours", step: stepOf("path.agreements.terms", left.href), after: line("path.agreements.afterStarted") } : null;
+      if (!a) return null;
       const s = a.steps[0];
       const later = a.firstDay !== null && a.firstDay > today;
       return {
@@ -568,9 +416,36 @@ export const PATH_RULES: readonly PathRule[] = [
       return a ? { state: "start-day", whose: "yours", step: stepOf("path.startDay.step", applicationPathHref(a.id), { role: roleOf(a) }), after: line("path.startDay.after", { day: a.firstDay! }) } : null;
     },
   },
-  INVITATION,
-  INVITATION_RAN_OUT,
-  ADOPTED_SIGN_IN,
+  {
+    state: "invitation",
+    rule: (f, today) => {
+      if (f.person.kind !== "token") return null;
+      const p = f.person.proposal;
+      return p.status === "adopted" && !p.ownAccountAtAdoption && p.invite && !p.invite.used && p.invite.until >= today
+        ? { state: "invitation", whose: "yours", step: stepOf("path.invitation.step", null), after: line("path.invitation.after", { day: p.invite.until }) }
+        : null;
+    },
+  },
+  {
+    state: "invitation-ran-out",
+    rule: (f, today) => {
+      if (f.person.kind !== "token") return null;
+      const p = f.person.proposal;
+      // The ask door does not exist yet (STATE_MAP 6.7, item 1), so the step carries no href and the page says how to reach us.
+      return p.status === "adopted" && !p.ownAccountAtAdoption && p.invite && !p.invite.used && p.invite.until < today
+        ? { state: "invitation-ran-out", whose: "ours", step: stepOf("path.invitationRanOut.step", null), after: line("path.invitationRanOut.after") }
+        : null;
+    },
+  },
+  {
+    state: "adopted-sign-in",
+    rule: (f) => {
+      if (f.person.kind !== "token") return null;
+      const p = f.person.proposal;
+      // An adoption the page knows no invitation for is answered the same way: the letter says how to come in.
+      return p.status === "adopted" ? { state: "adopted-sign-in", whose: "yours", step: stepOf("path.adoptedSignIn.step", "/login?next=/profile"), after: null } : null;
+    },
+  },
   {
     state: "recap-returned",
     rule: (f) => (isAccount(f) && f.moon?.recap === "returned" ? { state: "recap-returned", whose: "yours", step: stepOf("path.recapReturned.step", "/profile#my-moon"), after: null } : null),
@@ -580,7 +455,7 @@ export const PATH_RULES: readonly PathRule[] = [
     rule: (f) => {
       if (!isAccount(f) || !f.moon || liveSeatings(f).length === 0) return null;
       const m = f.moon;
-      return m.today >= m.walkthroughDay && m.today <= m.sendBy && (m.recap === "none" || m.recap === "draft") && moonAsks(f)
+      return m.today >= m.walkthroughDay && m.today <= m.sendBy && (m.recap === "none" || m.recap === "draft")
         ? { state: "recap-due", whose: "yours", step: stepOf("path.recapDue.step", "/profile#my-moon"), after: line("path.recapDue.after", { day: m.sendBy }) }
         : null;
     },
@@ -629,28 +504,58 @@ export const PATH_RULES: readonly PathRule[] = [
   },
   {
     state: "first-days",
-    rule: (f, today) => {
-      const next = isAccount(f) ? f.onboarding?.next : null;
-      if (!next) return null;
-      const then = f.onboarding?.then;
-      return {
-        state: "first-days",
-        whose: next.with === undefined ? "yours" : "ours",
-        step: stepOf("path.firstDays.step", "/profile#onboarding", { item: next.title }),
-        after: {
-          ...firstDaysLine(next, today),
-          ...(then ? { more: line("path.firstDays.then", { item: unstopped(then.title), day: then.dueOn, today }) } : {}),
-        },
-      };
-    },
+    rule: (f) =>
+      isAccount(f) && f.onboarding?.next
+        ? {
+            state: "first-days",
+            whose: "yours",
+            step: stepOf("path.firstDays.step", "/profile#onboarding", { title: f.onboarding.title, item: f.onboarding.next.title }),
+            after: line("path.firstDays.after", { day: f.onboarding.next.dueOn }),
+          }
+        : null,
   },
   {
     state: "task-due",
     rule: (f, today) => (isAccount(f) && f.tasksDue ? { state: "task-due", whose: "yours", step: stepOf("path.taskDue.step", "/profile#my-tasks", { day: f.tasksDue.nextDue, today }), after: null } : null),
   },
-  IN_REVIEW,
-  DECLINED,
-  CLOSED,
+  {
+    state: "in-review",
+    rule: (f) => {
+      const p = first(
+        proposalsOf(f).filter((x) => x.status === "confirmed"),
+        byDayThenName<ProposalFacts>((x) => x.by, (x) => x.ref),
+      );
+      if (!p) return null;
+      const after =
+        p.step === "first_reply" && p.by
+          ? line("path.inReview.firstReply", { day: p.by })
+          : p.step === "interview" && p.withRole
+            ? line("path.inReview.interview", { withRole: p.withRole })
+            : p.step === "consent" && p.by
+              ? line("path.inReview.consent", { day: p.by })
+              : p.step === "consent"
+                ? line("path.inReview.consentNoDay")
+                : null;
+      // A visitor holds no account, so no quest to take: the step is their own list of applications.
+      const step = f.person.kind === "visitor" ? stepOf("path.inReview.visitorStep", VISITOR_APPLICATIONS_PATH) : stepOf("path.inReview.step", "/quests");
+      return { state: "in-review", whose: "ours", step, after };
+    },
+  },
+  {
+    state: "declined",
+    rule: (f) => {
+      if (f.person.kind !== "token" || f.person.proposal.status !== "declined") return null;
+      const next = f.person.proposal.nextSeason;
+      return { state: "declined", whose: "nobody", step: stepOf("path.declined.step", "/quests"), after: next ? line("path.declined.after", { season: next.name, day: next.opensOn }) : null };
+    },
+  },
+  {
+    state: "closed",
+    rule: (f) =>
+      f.person.kind === "token" && (f.person.proposal.status === "withdrawn" || f.person.proposal.status === "expired")
+        ? { state: "closed", whose: "nobody", step: stepOf("path.closed.step", "/roles"), after: null }
+        : null,
+  },
   {
     state: "propose-window",
     rule: (f) =>
@@ -683,14 +588,8 @@ export const PATH_RULES: readonly PathRule[] = [
   {
     state: "holder-moon",
     rule: (f) =>
-      isAccount(f) && f.moon && liveSeatings(f).length > 0 && moonAsks(f)
-        ? {
-            state: "holder-moon",
-            whose: "yours",
-            step: stepOf("path.holderMoon.step", "/profile#my-moon"),
-            // Between the walkthrough and the next new moon that day is behind us, and is not promised again.
-            after: f.moon.today <= f.moon.walkthroughDay ? line("path.holderMoon.after", { day: f.moon.walkthroughDay }) : null,
-          }
+      isAccount(f) && f.moon && liveSeatings(f).length > 0
+        ? { state: "holder-moon", whose: "yours", step: stepOf("path.holderMoon.step", "/profile#my-moon"), after: line("path.holderMoon.after", { day: f.moon.walkthroughDay }) }
         : null,
   },
   {
@@ -713,9 +612,30 @@ export const PATH_RULES: readonly PathRule[] = [
     state: "lines",
     rule: (f) => (isAccount(f) && f.member.geneKeysMissing === true ? { state: "lines", whose: "yours", step: stepOf("path.lines.step", "/profile/gene-keys"), after: null } : null),
   },
-  UNCONFIRMED,
-  VISITOR,
-  EXPLORE,
+  {
+    state: "unconfirmed",
+    rule: (f) => {
+      if (f.person.kind !== "visitor" || !f.person.deviceProposal) return null;
+      const sent = new Date(f.person.deviceProposal.sentAt);
+      if (Number.isNaN(sent.getTime())) return null;
+      const until = new Date(sent.getTime() + UNCONFIRMED_DAYS * 86_400_000);
+      if (until.getTime() < f.now.getTime()) return null;
+      return {
+        state: "unconfirmed",
+        whose: "yours",
+        step: stepOf("path.unconfirmed.step", null, { email: f.person.deviceProposal.email }),
+        after: line("path.unconfirmed.after", { day: civilDay(until, f.timeZone) }),
+      };
+    },
+  },
+  {
+    state: "visitor",
+    rule: (f) => (f.person.kind === "visitor" ? { state: "visitor", whose: "yours", step: stepOf("path.visitor.step", "/roles"), after: line("path.visitor.after") } : null),
+  },
+  {
+    state: "explore",
+    rule: () => ({ state: "explore", whose: "yours", step: stepOf("path.explore.step", "/quests"), after: null }),
+  },
 ];
 
 /** Where a visitor follows their applications: the list on their visitor profile. */
@@ -751,8 +671,6 @@ export function walkedOf(f: PathFacts): PathMilestone[] {
     }
     if (f.seatings.length > 0) {
       upTo("seated");
-      // The walk claims only what was walked: a role can start with its terms still to align with.
-      if (termsLeft(f)) has.delete("agreements");
       const started = f.seatings.map((s) => s.startedOn).filter((d): d is string => !!d).sort()[0] ?? null;
       const pathDone = f.onboarding ? f.onboarding.next === null : !inFirstDays(started, today);
       if (pathDone) has.add("first_days");
@@ -765,8 +683,7 @@ export function walkedOf(f: PathFacts): PathMilestone[] {
 /** Whether this person is new to this part of the village. Decided by the role's start day, never by whether a path exists. */
 export function freshOf(f: PathFacts): boolean {
   if (!isAccount(f)) return true;
-  // Adopted for their first role and waiting for it. Somebody who holds one already waits for a renewal, and is not new.
-  if (f.applications.length > 0 && f.seatings.length === 0) return true;
+  if (f.applications.length > 0) return true;
   const today = civilDay(f.now, f.timeZone);
   return f.seatings.some((s) => !s.lapsed && inFirstDays(s.startedOn, today));
 }
@@ -776,7 +693,8 @@ function answer(f: PathFacts, hit: Hit, walked: PathMilestone[], fresh: boolean)
   return { state: hit.state, whose: hit.whose, step: hit.step, after: hit.after, walked, quietOn, fresh };
 }
 
-function matches(f: PathFacts, rules: readonly PathRule[]): PathAnswer[] {
+/** Every rule that matches, in order: the whole-path view. The first is the one next step. */
+export function yourPathAll(f: PathFacts, rules: ReadonlyArray<{ state: PathState; rule: Rule }> = PATH_RULES): PathAnswer[] {
   const today = civilDay(f.now, f.timeZone);
   const walked = walkedOf(f);
   const fresh = freshOf(f);
@@ -788,14 +706,10 @@ function matches(f: PathFacts, rules: readonly PathRule[]): PathAnswer[] {
   return out;
 }
 
-/** Every rule that matches, in order: the whole-path view. The first is the one next step. */
-export const yourPathAll = (f: PathFacts, rules: readonly PathRule[] = PATH_RULES): PathAnswer[] => matches(f, rules);
-
 /** The ONE next step. The last rule always matches, so there is always an answer. */
-export const yourPath = (f: PathFacts, rules: readonly PathRule[] = PATH_RULES): PathAnswer => matches(f, rules)[0];
-
-/** The same whole path for somebody who is not signed in, worked out on the page itself (`visitorFacts`, `tokenFacts`). */
-export const outsidePathAll = (f: PathFacts): PathAnswer[] => matches(f, OUTSIDE_RULES);
+export function yourPath(f: PathFacts, rules: ReadonlyArray<{ state: PathState; rule: Rule }> = PATH_RULES): PathAnswer {
+  return yourPathAll(f, rules)[0];
+}
 
 /** The facts of somebody with no account, for the strip a visitor sees. */
 export function visitorFacts(now: Date, timeZone: string, deviceProposal: DeviceProposal | null = null, proposals: ProposalFacts[] = []): PathFacts {
@@ -873,7 +787,6 @@ const EN: PathTable = {
   "path.agreements.terms": "Align with your role's terms",
   "path.agreements.afterDay": "Your role as {role} starts on {day}.",
   "path.agreements.afterNow": "Your role as {role} starts once the last one is aligned.",
-  "path.agreements.afterStarted": "They are the last thing to agree.",
   "path.heldForSeat.step": "Read the terms you agreed for {role}",
   "path.heldForSeat.after": "Every place in {role} is filled. Your role starts when one opens, and we tell you the day.",
   "path.startDay.step": "Get to know {role} before it starts",
@@ -891,11 +804,8 @@ const EN: PathTable = {
   "path.lapsed.step": "Your term as {role} has ended. Say whether you carry on",
   "path.lapsed.after": "The role can be yours again for another term.",
   "path.agentTermEnding.step": "Say whether {agent} carries on as {role}",
-  "path.firstDays.step": "{item}",
-  "path.firstDays.after": "{When}{ofDays}.",
-  "path.firstDays.with": "With {who} {when}{ofDays}.",
-  "path.firstDays.open": "Take this step when you can.",
-  "path.firstDays.then": "Then, {when}: {item}.",
+  "path.firstDays.step": "Next in {title}: {item}",
+  "path.firstDays.after": "Due on {day}.",
   "path.taskDue.step": "A task of yours is due {dayWords}",
   "path.inReview.step": "While we read it, take a quest",
   "path.inReview.visitorStep": "Follow your proposal",
@@ -937,7 +847,6 @@ const ES: PathTable = {
   "path.agreements.terms": "Alinéese con los términos de su rol",
   "path.agreements.afterDay": "Su rol de {role} empieza el {day}.",
   "path.agreements.afterNow": "Su rol de {role} empieza cuando se alinee con el último.",
-  "path.agreements.afterStarted": "Son lo último por acordar.", // needs-native-review: new words, 23 Dec 2026
   "path.heldForSeat.step": "Lea los términos que acordó para {role}",
   "path.heldForSeat.after": "Todos los lugares de {role} están ocupados. Su rol empieza cuando se abra uno, y le avisamos el día.",
   "path.startDay.step": "Conozca {role} antes de empezar",
@@ -955,11 +864,8 @@ const ES: PathTable = {
   "path.lapsed.step": "Su periodo como {role} terminó. Díganos si sigue",
   "path.lapsed.after": "La aldea puede darle el rol otra vez por otro periodo.",
   "path.agentTermEnding.step": "Díganos si {agent} sigue como {role}",
-  "path.firstDays.step": "{item}",
-  "path.firstDays.after": "{When}{ofDays}.",
-  "path.firstDays.with": "Con {who} {when}{ofDays}.", // needs-native-review: new words, 23 Dec 2026, here to "then"
-  "path.firstDays.open": "Dé este paso cuando pueda.",
-  "path.firstDays.then": "Después, {when}: {item}.",
+  "path.firstDays.step": "Lo siguiente en {title}: {item}",
+  "path.firstDays.after": "Para el {day}.",
   "path.taskDue.step": "Tiene una tarea para {dayWords}",
   "path.inReview.step": "Mientras la leemos, tome una misión",
   "path.inReview.visitorStep": "Siga su propuesta",
@@ -1014,10 +920,6 @@ interface WholePathWords {
   today: string;
   tomorrow: string;
   on: (day: string) => string;
-  /** A day still ahead, for something to be done by: "by Friday". */
-  by: (day: string) => string;
-  /** Which of the first days it is, after the day's own words. */
-  ofDays: (n: string) => string;
   defaultCommitment: string;
 }
 
@@ -1040,8 +942,6 @@ export const WHOLE_PATH_WORDS: Readonly<Record<PathLanguage, WholePathWords>> = 
     today: "today",
     tomorrow: "tomorrow",
     on: (day) => `on ${day}`,
-    by: (day) => `by ${day}`,
-    ofDays: (n) => `, day ${n} of our first 14 days`,
     defaultCommitment: "letter",
   },
   es: {
@@ -1062,8 +962,6 @@ export const WHOLE_PATH_WORDS: Readonly<Record<PathLanguage, WholePathWords>> = 
     today: "hoy",
     tomorrow: "mañana",
     on: (day) => `el ${day}`,
-    by: (day) => `para el ${day}`,
-    ofDays: (n) => `, día ${n} de nuestros primeros 14 días`,
     defaultCommitment: "carta",
   },
 };
@@ -1094,15 +992,10 @@ export function sayPathLine(l: PathLine, locale: unknown): string {
     v.weekday = weekdayInWords(day, lang);
     const gap = v.today ? daysBetween(v.today, day) : Number.NaN;
     v.dayWords = gap <= 0 ? w.today : gap === 1 ? w.tomorrow : w.on(dayInWords(day, lang));
-    // Within the week its weekday says it: "by Friday". Beyond it, its date.
-    v.when = gap === 0 ? w.today : gap === 1 ? w.tomorrow : w.by(gap < 7 ? v.weekday : dayInWords(day, lang));
-    v.When = v.when.charAt(0).toUpperCase() + v.when.slice(1);
-    v.ofDays = v.n ? w.ofDays(v.n) : "";
     v.day = dayInWords(day, lang);
   }
   if (!v.commitment) v.commitment = w.defaultCommitment;
-  const said = PATH_WORDS[lang][l.key].replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "").replace(/\s{2,}/g, " ").trim();
-  return l.more ? `${said} ${sayPathLine(l.more, locale)}` : said;
+  return PATH_WORDS[lang][l.key].replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "").replace(/\s{2,}/g, " ").trim();
 }
 
 export interface SaidPath {

@@ -26,7 +26,6 @@ import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql
 import type { SeatSettings } from "../../shared/seatSettings";
 import { parseApplicationAnswers, type ApplicationAnswers, type ApplicationStatus } from "../../shared/seatApplications";
 import { seatingsChanged } from "../lib/orgChart";
-import { renewedOnTermsOf } from "../../shared/seatEndings";
 
 type Db = Pool | PoolConnection;
 
@@ -568,7 +567,7 @@ export async function seatingsHolding(db: Db, applicationId: string): Promise<Li
 export async function endSeatingForRenewal(db: Db, assignmentId: string, applicationId: string): Promise<boolean> {
   const [r]: any = await db.query(
     "UPDATE org_role_assignments SET ended_at = NOW(), ended_reason = ? WHERE id = ? AND ended_at IS NULL",
-    [renewedOnTermsOf(applicationId).slice(0, 255), assignmentId],
+    [`Renewed on the terms of ${applicationId}.`.slice(0, 255), assignmentId],
   );
   seatingsChanged(); // 0322: ending a seating ends what it grants
   return Number(r?.affectedRows ?? 0) > 0;

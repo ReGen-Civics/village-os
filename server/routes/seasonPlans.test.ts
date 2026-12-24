@@ -470,7 +470,7 @@ describe.skipIf(!configured)("your part, started from your seats (2026-10-21)", 
         status,
       });
     // Ana is seated on Front-End through adopted terms, 3 to 5, and applied for the kitchen on 2 to 7.
-    await app("sa-00000000000000b1", "u-ana", "adopted", [fe], { ...terms(3, 5, "Bugs closed", "every reported bug by the moon's end"), clocks: { commitmentPct: 80 } });
+    await app("sa-00000000000000b1", "u-ana", "adopted", [fe], terms(3, 5, "Bugs closed", "every reported bug by the moon's end"));
     await seatHolder(pool, fe, { userId: "u-ana", seasonId: "s-now", termEndsAt: new Date("2027-03-01T00:00:00Z"), applicationId: "sa-00000000000000b1" });
     await app("sa-00000000000000b2", "u-ana", "voting", [kitchen], terms(2, 7, "Meals served", "dinner every gathering"));
     // The guest and Mo both garden, on the seat's offer alone.
@@ -521,19 +521,6 @@ describe.skipIf(!configured)("your part, started from your seats (2026-10-21)", 
     expect(r.body.suggestions.measures.length).toBeGreaterThan(0);
     expect(moneyIn(r.body)).toEqual([]);
     expect(JSON.stringify(r.body)).not.toContain("readFrom");
-  });
-
-  /** "How much you give" starts here for somebody who has not said a number yet (RolesCommitment), in a season and between seasons. */
-  it("says beside each role held the commitment its own agreement names, and null where none does", async () => {
-    const heldBy = async (id: string) => {
-      h.state.viewer = { id, stage: "member" };
-      return ((await h.call("GET", "/api/season-plans/mine")).body.heldSeats as any[]).map((s) => [s.id, s.agreedPct]);
-    };
-    expect(await heldBy("u-ana")).toEqual([["seat-fe", 80]]);
-    // Mo was seated directly: no agreement, so nothing is said for Mo.
-    expect(await heldBy("u-mo")).toEqual([["seat-garden", null]]);
-    h.state.seasons = [{ id: "s-far", name: "Far Season", startsOn: "2028-01-01", endsOn: "2028-04-01" }];
-    expect(await heldBy("u-ana")).toEqual([["seat-fe", 80]]);
   });
 
   it("reads no terms for a guest: what the seat answers for, and the platform's starting point", async () => {

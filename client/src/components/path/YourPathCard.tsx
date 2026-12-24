@@ -33,15 +33,14 @@ import type { PathView } from "@/lib/usePath";
 import NextAct from "./NextAct";
 import { companionFor, seedOf } from "./pathView";
 
-/** `roleHere`: the page around this card holds the role too. The path hears that a role started before the page has read it, so the card says so only then. */
-export default function YourPathCard({ path, children, className = "", roleHere = true }: { path: PathView; children?: ReactNode; className?: string; roleHere?: boolean }) {
+export default function YourPathCard({ path, children, className = "" }: { path: PathView; children?: ReactNode; className?: string }) {
   const { t, i18n } = useLingui();
   const config = useGameConfig();
   const guide = useGuideName();
   const said = sayPath(path, i18n.locale);
   const seed = seedOf(path);
   const line = companionFor(path, { locale: i18n.locale, visitor: false, here: "/profile", heading: said.step, commitment: config?.project?.commitmentName });
-  const rooted = roleHere && path.fresh && path.walked.includes("seated");
+  const rooted = path.fresh && path.walked.includes("seated");
   const seedLabel = t({ message: `Your path: ${seed.walked} of ${seed.total} steps walked`, context: "your path, the seed drawing" });
   // What else waits, said once each: the same rule twice (two roles) reads as one line here and in full on the whole-path page.
   const also: PathAnswer[] = path.also.filter((a) => a.state !== "explore" && a.state !== path.state).slice(0, 3);
@@ -57,8 +56,7 @@ export default function YourPathCard({ path, children, className = "", roleHere 
       <div className="mt-2 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-10">
         <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-start sm:text-left">
           <SeedOfLife size="md" total={seed.total} walked={seed.walked} label={seedLabel} />
-          {/* Read aloud when it moves on: the Align button that was pressed goes with its card, and the step changes here. */}
-          <div aria-live="polite" className="flex min-w-0 flex-1 flex-col items-center gap-3 sm:items-start">
+          <div className="flex min-w-0 flex-1 flex-col items-center gap-3 sm:items-start">
             <span className={CHIP_SOFT} data-whose={path.whose}>{said.whose}</span>
             <h2 id="your-path-h" className={`${STATEMENT} break-words`}>{said.step}</h2>
             {said.after && <p className={LEDE} data-path-after="">{said.after}</p>}

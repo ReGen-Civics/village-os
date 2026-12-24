@@ -47,8 +47,6 @@ export interface HeldSeat {
   lapsed: boolean;
   /** The application this seating came through, if any. */
   heldThrough?: string | null;
-  /** The commitment that application's agreement names, on the member's own read. Absent on an older server. */
-  agreedPct?: number | null;
 }
 
 export interface MinePayload {

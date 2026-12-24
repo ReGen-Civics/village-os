@@ -367,23 +367,6 @@ export function splitForRoles(split: readonly RoleSplitShare[] | null | undefine
 }
 
 /**
- * WHAT THE AGREEMENTS ALREADY SAY, for a member who has not said a number of their own yet: the commitment each role
- * held was taken up at, one agreement counted once however many roles it covers, and never past the whole person.
- *
- * Null unless every role held names one, because the number stands for all of them together. The page shows it as the
- * agreement's word and nothing stores it as the member's until they save.
- */
-export function agreedCommitment(seats: ReadonlyArray<{ heldThrough?: string | null; agreedPct?: number | null; lapsed?: boolean }>): number | null {
-  const held = seats.filter((s) => !s.lapsed);
-  const named = new Map<string, number>();
-  for (const s of held) {
-    if (!s.heldThrough || typeof s.agreedPct !== "number" || s.agreedPct <= 0) return null;
-    named.set(s.heldThrough, s.agreedPct);
-  }
-  return named.size ? Math.min(100, Array.from(named.values()).reduce((sum, pct) => sum + pct, 0)) : null;
-}
-
-/**
  * HOW A MEMBER'S ROLES ARE PAID, read off the agreements they came through.
  *
  * Pay is recorded once per application in force, never once per role

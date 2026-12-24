@@ -71,10 +71,6 @@ export type MoonOf = (at: string | Date | null | undefined) => VillageMoon | nul
 /** A moon resolver that names no moon, for a caller that shows no dates. */
 export const NO_MOONS: MoonOf = () => null;
 
-/** Turn an instant into the village's own calendar day, YYYY-MM-DD. Injected for the same reason. */
-export type DayOf = (at: string | Date | null | undefined) => string | null;
-const NO_DAYS: DayOf = () => null;
-
 // ── The row shapes this file reads ──────────────────────────────────────────
 //
 // Structural on purpose, and narrower than the repo rows they come from. A
@@ -224,19 +220,12 @@ export function stewardLadder(
   rows: readonly SeatingFacts[],
   ctx: LapseContext,
   moonOf: MoonOf,
-  dayOf: DayOf = NO_DAYS,
 ): PathLadder {
   const defs = PATH_LADDERS.steward.rungs;
   const [seatedDef, mandateDef, speaksDef] = defs;
   const seated = dark(seatedDef!);
   const mandate = dark(mandateDef!);
   const speaks = dark(speaksDef!);
-  /** A rung a role lights says the day itself, beside the moon it fell in. */
-  const dated = (rung: LadderRung, when: Date | string | null) => {
-    rung.moon = moonOf(when);
-    const on = dayOf(when);
-    if (on) rung.on = on;
-  };
 
   // The same filter `mayDeclare` applies, so the top rung and the door it
   // describes can never disagree: a member seating, no example on either side.
@@ -246,14 +235,14 @@ export function stewardLadder(
 
   if (live.length > 0) {
     seated.lit = true;
-    dated(seated, earliest(live, (r) => r.startedAt)?.startedAt ?? null);
+    seated.moon = moonOf(earliest(live, (r) => r.startedAt)?.startedAt ?? null);
   } else if (over.length > 0) {
     // The seating ended. The row stays, carrying its dates and its reason,
     // which is where the history lives now that nothing logs a crossing.
     const last = latest(over, (r) => r.endedAt);
     seated.fell = true;
     seated.note = last?.endedReason ?? null;
-    dated(seated, last?.endedAt ?? null);
+    seated.moon = moonOf(last?.endedAt ?? null);
   }
 
   const current = live.filter(
@@ -266,7 +255,7 @@ export function stewardLadder(
   );
   if (current.length > 0) {
     mandate.lit = true;
-    dated(mandate, earliest(current, (r) => r.startedAt)?.startedAt ?? null);
+    mandate.moon = moonOf(earliest(current, (r) => r.startedAt)?.startedAt ?? null);
   } else if (live.length > 0) {
     // NOT `fell`, however tempting. Proving this rung was once lit needs the
     // season that was running on the day the seating was made, and nothing
@@ -294,12 +283,12 @@ export function stewardLadder(
     // as many words, so dimming this rung with the middle one would claim a
     // power had been taken away when it has not.
     speaks.lit = true;
-    dated(speaks, earliest(liveSpeaking, (r) => r.startedAt)?.startedAt ?? null);
+    speaks.moon = moonOf(earliest(liveSpeaking, (r) => r.startedAt)?.startedAt ?? null);
   } else if (overSpeaking.length > 0) {
     const last = latest(overSpeaking, (r) => r.endedAt);
     speaks.fell = true;
     speaks.note = last?.endedReason ?? null;
-    dated(speaks, last?.endedAt ?? null);
+    speaks.moon = moonOf(last?.endedAt ?? null);
   }
 
   return assemble("steward", [seated, mandate, speaks]);
@@ -460,7 +449,6 @@ export function laddersFor(
   rows: PathRows,
   ctx: LapseContext,
   moonOf: MoonOf,
-  dayOf: DayOf = NO_DAYS,
 ): PathLadder[] {
   const out: PathLadder[] = [];
   const seen = new Set<string>();
@@ -468,7 +456,7 @@ export function laddersFor(
     const id = String(raw);
     if (seen.has(id) || !hasLadder(id)) continue;
     seen.add(id);
-    if (id === "steward") out.push(stewardLadder(rows.seatings ?? [], ctx, moonOf, dayOf));
+    if (id === "steward") out.push(stewardLadder(rows.seatings ?? [], ctx, moonOf));
     else if (id === "resident") out.push(residentLadder(rows.reservations ?? [], moonOf));
     else if (id === "investor") out.push(investorLadder(rows.investorFacts ?? [], moonOf));
     else out.push(prosperityLadder(rows.ventures ?? [], moonOf));
@@ -554,8 +542,6 @@ export function particularsFor(
   paths: readonly string[],
   rows: ParticularRows,
   moonOf: MoonOf,
-  dayOf: DayOf = NO_DAYS,
-  now: Date = new Date(),
 ): PathParticulars {
   const walks = new Set(paths.map(String));
   const out: PathParticulars = {};
@@ -623,10 +609,6 @@ export function particularsFor(
           startedMoon: moonOf(s.startedAt),
           endedMoon: moonOf(s.endedAt),
           endedReason: s.endedReason,
-          startedOn: dayOf(s.startedAt),
-          // A term already past is the mandate's to explain, in the ladder above it: only an end still ahead is said here.
-          endsOn: s.endedAt == null && s.termEndsAt && s.termEndsAt.getTime() > now.getTime() ? dayOf(s.termEndsAt) : null,
-          endedOn: dayOf(s.endedAt),
         })),
     };
   }
