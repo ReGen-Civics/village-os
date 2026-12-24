@@ -17,8 +17,10 @@ export function useFieldName(ref: RefObject<HTMLInputElement | HTMLTextAreaEleme
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const fromLabel = el.labels?.[0]?.textContent ?? "";
-    const text = (fromLabel || el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
+    // A label that wraps its box holds the words in the box too, and its buttons': read from a copy without them.
+    const label = el.labels?.[0]?.cloneNode(true) as HTMLElement | undefined;
+    label?.querySelectorAll("input,textarea,select,button").forEach((x) => x.remove());
+    const text = (label?.textContent || el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
     setName(text.length > MAX ? `${text.slice(0, MAX - 1).trimEnd()}…` : text);
   });
   return name;

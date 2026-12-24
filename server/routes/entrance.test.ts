@@ -320,6 +320,10 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     // nothing the gate would now refuse (lib/entranceStatus.ts pastTheEntrance; QA, 9 Dec 2026).
     expect(await status(cookie)).toMatchObject({ entered: true, look: { needsCode: true, over: true } });
     expect((await post("/api/entrance/code/resend", {}, cookie)).status).toBe(200);
+    // And the right code counts on the very next request, which is the page it opens.
+    expect((await call("/api/roles-like", { headers: { Cookie: cookie } })).status).toBe(401);
+    expect((await post("/api/entrance/code", { code: codeIn(letters.at(-1)!.html) }, cookie)).status).toBe(200);
+    expect((await call("/api/roles-like", { headers: { Cookie: cookie } })).status).toBe(200);
     clock = 0;
   }, 15_000);
 
