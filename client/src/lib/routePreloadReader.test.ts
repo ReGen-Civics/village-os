@@ -43,6 +43,13 @@ describe("the size gate's reader of the route-preload table", () => {
     expect(forMembers).toEqual(["assets/Quests-AbC_1-x.js", "assets/site-9.css", "api/i18n/catalog/en/part/s5MJ_mISq62N"]);
   });
 
+  it("reads the entrance's own files back, and counts them for members", () => {
+    const withDoor: RoutePreloadTable = { ...table, files: [...table.files, "assets/Entrance-d.js"], entrance: [5, 1] };
+    const read = readRoutePreloadTable(routePreloadScript(withDoor, "/"));
+    expect(read).toEqual({ files: withDoor.files, rows: withDoor.routes, entrance: [5, 1] });
+    expect(preloadFilesForMembers(read!, routesFromApp(APP))).toEqual(["assets/Quests-AbC_1-x.js", "assets/site-9.css", "api/i18n/catalog/en/part/s5MJ_mISq62N", "assets/Entrance-d.js"]);
+  });
+
   it("spells every route's pattern as the writer does, on the real router", () => {
     const routes = routesFromApp(APP);
     expect(routes.length).toBeGreaterThan(100);

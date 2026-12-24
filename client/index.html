@@ -81,6 +81,35 @@
       })();
     </script>
 
+    <!--
+      THE ENTRANCE STARTS WITH THE PAGE (shared/entrance.ts; page speed, 18 Dec 2026).
+      While the village keeps an entrance, the server marks <html> for a request that
+      stands outside it, and leaves the links of up to two pictures in this head asleep:
+      the still image behind the entrance, and the page's own picture. For a device with
+      no stored sign-in this asks for the entrance's status and wakes the still image now,
+      beside the stylesheet and the bundle, instead of after the bundle has run: it is the
+      largest thing a first visitor sees. A signed-in member is shown the page, so theirs
+      is the page's own. The server wrote the addresses; this only wakes a link, and it is
+      the same bytes for every village, so its CSP hash holds.
+      client/src/lib/entranceStatus.ts takes the read; entranceStatus.test.ts runs this
+      script and holds it to the names in shared/entrance.ts.
+    -->
+    <script>
+      (function () {
+        if (document.documentElement.getAttribute("data-entrance-hint") !== "outside") return;
+        function wake(link) { if (link) link.rel = "preload"; }
+        var signedIn = false;
+        try { signedIn = !!localStorage.getItem("village-auth-token"); } catch (e) {}
+        if (signedIn) return wake(document.querySelector('link[rel="entrance-held"]'));
+        try {
+          window.__villageEntrance = fetch("/api/entrance", { credentials: "same-origin" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
+        } catch (e) {}
+        wake(document.querySelector('link[rel="entrance-poster"]'));
+      })();
+    </script>
+
     <title>Village</title>
     <meta name="description" content="A coordination platform for a regenerative village: quests, recognition, circles, and shared stewardship." />
 

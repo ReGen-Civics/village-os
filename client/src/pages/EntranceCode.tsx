@@ -15,10 +15,12 @@ import Layout from "@/components/Layout";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { TOKEN_KEY } from "@/lib/gameApi";
 import { writeStored } from "@/lib/safeStorage";
-import EntranceBackdrop, { GLASS, VIDEO_WORLD } from "@/components/EntranceBackdrop";
+import { FILM } from "@/pages/Entrance";
 import type { EntranceBackdrop as EntranceBackdropValue } from "@shared/entrance";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, HINT, LABEL, LEDE, LINK, STATEMENT, WORLD } from "@/components/journey/look";
 import { CODE_LENGTH, RESEND_AFTER_MS, cleanCode } from "@shared/entrance";
+
+const { Backdrop: EntranceBackdrop, GLASS, VIDEO_WORLD } = FILM;
 
 export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = null }: { sentTo: string; next: string; onChangeEmail: () => void; backdrop?: EntranceBackdropValue | null }) {
   const { t } = useLingui();
@@ -88,7 +90,7 @@ export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = n
   };
 
   return (
-    <Layout>
+    <Layout atTheDoor>
       <div className={backdrop ? `${WORLD} ${VIDEO_WORLD}` : WORLD}>
         {backdrop && <EntranceBackdrop backdrop={backdrop} />}
         <section className={backdrop ? `container mt-[8svh] flex max-w-2xl flex-col gap-8 py-12 sm:py-16 ${GLASS}` : "container flex max-w-2xl flex-col gap-8 py-12 sm:py-20"} data-entrance-code="">

@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import BreakGlass from "@/components/BreakGlass";
 import { FindAnythingRoot } from "@/components/search/FindAnything";
 import { FixDeskRoot } from "@/components/feedback/FixDeskRoot";
-import EditWordsRoot from "@/components/words/EditWordsRoot";
+import EditWordsDoor from "@/components/words/EditWordsDoor";
 import { isShellLess } from "@/lib/shellLess";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -18,6 +18,9 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ScrollToTop from "./components/ScrollToTop";
 import EntranceGate from "./components/EntranceGate";
+import { entranceAhead, entranceLikely } from "./lib/entranceStatus";
+import { firstViewDone } from "./lib/afterFirstView";
+import { lateExtra } from "./lib/lateExtra";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ModuleProvider } from "./modules/ModuleProvider";
@@ -136,8 +139,10 @@ function PageTitle() {
     // HTML (server/lib/pageMeta.ts), and every route's first view is at its
     // budget (scripts/route-first-view.json). A failed fetch keeps that title.
     // In the reader's language (client/src/i18n/pageTitleWords.ts; Rye, 10 Dec 2026).
+    // And after the first view (lib/afterFirstView.ts): the table's file shares a chunk with pieces no
+    // first view draws, and the tab already reads right. Once that moment has passed this goes straight on.
     let live = true;
-    import("@/i18n/pageTitleWords").then(
+    firstViewDone().then(() => import("@/i18n/pageTitleWords")).then(
       ({ documentTitle }) => {
         if (live) document.title = documentTitle(storyPageShown(switches, location) ? location : "/", village, { commitment, names });
       },
@@ -179,7 +184,8 @@ function PageTitle() {
  * fetch starts at boot on "/" so it runs in parallel with that config request.
  */
 const loadHome = () => import("./pages/Home");
-if (typeof window !== "undefined" && window.location.pathname === "/") void loadHome();
+// Never for a visitor the entrance stands in front of: their page is the entrance, and Home would only compete with it.
+if (typeof window !== "undefined" && window.location.pathname === "/" && !entranceLikely()) void loadHome();
 const Home = lazy(loadHome);
 import Login from "./pages/Login";
 
@@ -359,7 +365,9 @@ export function PageLoading() {
   // own wait without one, so a shell does not flash up and vanish.
   // The pages that draw without the site's header and bar (Admin, OAuthAuthorize, Reset): lib/shellLess.ts.
   if (isShellLess(location)) return quiet;
-  return <Layout>{quiet}</Layout>;
+  // For a visitor the entrance stands in front of, the wait is the entrance's own: no strip and no breadcrumb of the page
+  // behind it, which would show for a moment, move the page as they left, and be ten files fetched for nobody.
+  return <Layout atTheDoor={entranceAhead(location)}>{quiet}</Layout>;
 }
 
 /**
@@ -377,7 +385,9 @@ function NavVisits() {
   return null;
 }
 
-const ArrivalHighlight = lazy(() => import("@/hooks/useArrivalHighlight"));
+// A page opened at an anchor asks for it at once; every other first view asks after it is drawn (lib/afterFirstView.ts),
+// because the hook's file shares a chunk with the search dialog and all that dialog reaches.
+const ArrivalHighlight = lateExtra(() => import("@/hooks/useArrivalHighlight"), () => window.location.hash.length > 1);
 
 /**
  * The routes, with every page and its shell reading the address through usePageLocation: a role card opened on /roles
@@ -717,8 +727,8 @@ function App() {
               * every page, Admin and the not-found page included. Only listeners until asked; the panel is a lazy chunk.
               */}
             <FixDeskRoot />
-            {/* Edit words' root (components/words/EditWordsRoot.tsx): nothing until the switch is on; every screen is one lazy chunk. */}
-            <EditWordsRoot />
+            {/* Edit words' door (components/words/EditWordsDoor.tsx): its shortcut, and its root for the few who may edit words. */}
+            <EditWordsDoor />
             <Routes />
           </TooltipProvider>
 

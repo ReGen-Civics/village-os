@@ -1,3 +1,4 @@
+import { startTransition } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { fetchConfigCached } from "./lib/gameApi";
@@ -8,6 +9,7 @@ import { installStaleChunkRecovery } from "./lib/staleChunk";
 import { installRouteGrowth } from "./lib/routeGrowth";
 import { installSignedReads } from "./lib/signedReads";
 import { installServerWords } from "./lib/serverWords/install";
+import { afterFirstView, expectFirstPage } from "./lib/afterFirstView";
 import "./index.css";
 // Light mode as an old sea chart, where the village chose it (look.light_paper; lib/paperLook.ts).
 import "./seaChart.css";
@@ -116,11 +118,17 @@ void fetchConfigCached().then((c) => {
 });
 // A Look saved in Admin re-themes open pages without a reload (lib/liveTheme.ts).
 listenForThemeChanges();
-// The village's own sounds, if it loaded any (lib/sound.ts, gap G8). Silent otherwise.
-// Imported lazily so the first page's scripts do not grow by the audio layer.
-void import("./lib/sound").then((m) => m.loadVillageSounds()).catch(() => undefined);
-// The light a press spreads on a card (lib/touchLight.ts). Lazily too: the press works and reads without it.
-void import("./lib/touchLight").then((m) => m.installTouchLight()).catch(() => undefined);
+/*
+ * The village's own sounds, if it loaded any (lib/sound.ts, gap G8), and the light a press spreads on a card
+ * (lib/touchLight.ts). Both are asked for once the first view is drawn (lib/afterFirstView.ts). Each lives in a
+ * shared file, and asked for at boot the two brought some fifty files in front of every first view, on the one
+ * connection and the one thread the page itself was waiting on (page speed, 18 Dec 2026). A press before then
+ * lands with no glow, and a village's first sound waits for the first view, as it must for the first touch anyway.
+ */
+afterFirstView(() => {
+  void import("./lib/sound").then((m) => m.loadVillageSounds()).catch(() => undefined);
+  void import("./lib/touchLight").then((m) => m.installTouchLight()).catch(() => undefined);
+});
 
 // A page that outlived a deploy reloads itself once for the new build (lib/staleChunk.ts).
 installStaleChunkRecovery();
@@ -128,23 +136,32 @@ installStaleChunkRecovery();
 installRouteGrowth();
 installCrashReporting();
 
-createRoot(document.getElementById("root")!).render(<App />);
+// The extras wait for the page a visitor asked for to draw, and the page says when (lib/afterFirstView.ts).
+expectFirstPage();
+// The first draw is a transition, so React works in short slices and hands the thread back between them: on a phone
+// the one long task that drew the whole shell became many short ones, and a tap during it is answered.
+const root = createRoot(document.getElementById("root")!);
+startTransition(() => root.render(<App />));
 
 /*
  * Register the service worker, which exists to cache the Living Map artifact
  * and nothing else (client/public/sw.js explains why it stays that narrow).
  *
- * After `load`, so it never competes with first paint, and wrapped because a
- * registration failure is a missing optimisation and must never be an error a
- * member sees. Served over http in dev, where browsers refuse to register on
- * anything but localhost; the catch covers that too.
+ * After the first view (lib/afterFirstView.ts), so it never competes with first
+ * paint. The worker takes over the page as soon as it stands, and Safari's engine
+ * then asks the network again for whatever the page draws next, so a picture the
+ * page had already fetched came twice (23 Dec 2026).
+ *
+ * Wrapped because a registration failure is a missing optimisation and must never
+ * be an error a member sees. Served over http in dev, where browsers refuse to
+ * register on anything but localhost; the catch covers that too.
  *
  * Not on /reset, whose job is to unregister every worker: registering there
  * after `load` could put one back behind it on a slow phone. The home page it
  * lands on registers the current one again.
  */
 if ("serviceWorker" in navigator && window.location.pathname !== "/reset") {
-  window.addEventListener("load", () => {
+  afterFirstView(() => {
     navigator.serviceWorker.register("/sw.js").catch(() => {
       /* No caching this visit. The site is unaffected. */
     });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguagePicker } from "./LanguagePicker";
 import { LocaleProvider, LOCALE_STORAGE_KEY } from "./LocaleProvider";
@@ -29,7 +29,7 @@ describe("LanguagePicker (spec i18n US2, §8 R37, R38)", () => {
   it("lists each language in its own words, with its own lang attribute, and the browser option first", async () => {
     setup();
     fireEvent.click(await screen.findByRole("button", { name: /Language/ }));
-    const options = screen.getAllByRole("option");
+    const options = await screen.findAllByRole("option");
     expect(options[0].textContent).toMatch(/browser/i);
     const es = options.find((o) => o.textContent?.includes("Español"))!;
     expect(es.getAttribute("lang")).toBe("es");
@@ -40,7 +40,7 @@ describe("LanguagePicker (spec i18n US2, §8 R37, R38)", () => {
   it("filters by the language's own name, its English name, or its code, ignoring accents", async () => {
     setup();
     fireEvent.click(await screen.findByRole("button", { name: /Language/ }));
-    const box = screen.getByRole("combobox");
+    const box = await screen.findByRole("combobox");
     for (const q of ["espanol", "spanish", "es"]) {
       fireEvent.change(box, { target: { value: q } });
       const names = screen.getAllByRole("option").map((o) => o.textContent);
@@ -53,7 +53,7 @@ describe("LanguagePicker (spec i18n US2, §8 R37, R38)", () => {
     const { onChoose } = setup();
     const trigger = await screen.findByRole("button", { name: /Language/ });
     fireEvent.click(trigger);
-    const box = screen.getByRole("combobox");
+    const box = await screen.findByRole("combobox");
     fireEvent.change(box, { target: { value: "esp" } });
     fireEvent.keyDown(box, { key: "ArrowDown" });
     expect(box.getAttribute("aria-activedescendant")).toBeTruthy();
@@ -64,11 +64,22 @@ describe("LanguagePicker (spec i18n US2, §8 R37, R38)", () => {
     expect(screen.getByRole("status").textContent).toMatch(/Español/);
   });
 
+  it("carries the button alone until it is pressed: the list is fetched on opening, and the search box takes the focus", async () => {
+    setup();
+    const trigger = await screen.findByRole("button", { name: /Language/ });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    const box = await screen.findByRole("combobox");
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
   it("Escape closes without choosing and returns focus", async () => {
     const { onChoose } = setup();
     const trigger = await screen.findByRole("button", { name: /Language/ });
     fireEvent.click(trigger);
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+    fireEvent.keyDown(await screen.findByRole("combobox"), { key: "Escape" });
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(document.activeElement).toBe(trigger);
     expect(onChoose).not.toHaveBeenCalled();
@@ -78,7 +89,8 @@ describe("LanguagePicker (spec i18n US2, §8 R37, R38)", () => {
     localStorage.setItem(LOCALE_STORAGE_KEY, "es");
     const { onChoose } = setup();
     fireEvent.click(await screen.findByRole("button", { name: /\(ES\)/ }));
-    await act(async () => { fireEvent.click(screen.getAllByRole("option")[0]); });
+    const first = (await screen.findAllByRole("option"))[0];
+    await act(async () => { fireEvent.click(first); });
     expect(onChoose).toHaveBeenCalledWith(null);
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
   });
@@ -87,7 +99,7 @@ describe("LanguagePicker (spec i18n US2, §8 R37, R38)", () => {
     const { onChoose } = setup();
     const trigger = await screen.findByRole("button", { name: /Language/ });
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(document.activeElement).toBe(trigger);
     expect(onChoose).not.toHaveBeenCalled();

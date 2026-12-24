@@ -15,7 +15,7 @@ const ROLES = [
 ];
 vi.mock("../lib/orgChart", () => ({ listOrgRoles: async () => ROLES }));
 
-const { register, roleShareMeta } = await import("./roleShare");
+const { openedRoleTag, register, roleShareMeta } = await import("./roleShare");
 
 const SHELL = `<!doctype html><html><head><title>Village</title><meta property="og:title" content="Village" /></head><body></body></html>`;
 const CONFIG = { project: { name: "Willow", tagline: "A place to grow" }, images: { hero: "/uploads/hero.webp" } };
@@ -59,6 +59,15 @@ describe("a role's link preview", () => {
     expect(body).toMatch(/og:image" content="https:\/\/willow\.example\/images\/avatars\/guardian-[^"]+\.webp"/);
     expect(body).toContain('<meta property="og:url" content="https://willow.example/roles/lead-finance-steward" />');
     expect(body.match(/property="og:title"/g)).toHaveLength(1);
+  });
+
+  it("names the role once in a tag of its own, with the address it was asked at, for the entrance in front of the page", async () => {
+    const { body } = await get("/roles/lead-finance-steward");
+    expect(body.match(/<meta name="village-role"[^>]*>/g)).toEqual(['<meta name="village-role" content="Lead Finance Steward" data-at="/roles/lead-finance-steward" />']);
+    // Another way to the same role keeps the address the visitor stands on.
+    expect((await get("/roles/garden")).body).toContain('<meta name="village-role" content="Garden Steward" data-at="/roles/garden" />');
+    // A name is a village's own words: it closes no tag.
+    expect(openedRoleTag('The "Hearth" <Keeper> & co', "/roles/x")).toBe('<meta name="village-role" content="The &quot;Hearth&quot; &lt;Keeper&gt; &amp; co" data-at="/roles/x" />');
   });
 
   it("finds a role by its id too, says its goal when it writes no purpose, and takes the village's picture when it has no art", async () => {

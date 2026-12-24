@@ -16,6 +16,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchGameMe, type GameMe } from "@/lib/gameApi";
+import { firstViewDone } from "@/lib/afterFirstView";
 import { onProfileRefresh } from "@/lib/profileRefresh";
 import { civilDay, visitorFacts, yourPathAll, type PathAnswer, type PathMilestone, type ProposalFacts } from "@shared/yourPath";
 
@@ -70,8 +71,12 @@ export function usePathState(): { path: PathView | null; known: boolean } {
       setPath(visitorPath());
       let here = true;
       // The visitor's own read is its own small chunk (lib/visitorPathRead.ts), loaded signed out only: the front door's
-      // first view has no room for it (scripts/route-first-view.json).
-      void import("./visitorPathRead")
+      // first view has no room for it (scripts/route-first-view.json). And after the first view (lib/afterFirstView.ts):
+      // the build pools that chunk with pieces no first view draws, some ninety files, which this import used to
+      // start in front of the page's own words on every signed-out page (measured on /login, 18 Dec 2026). The
+      // clock's answer above is already drawn, and this one only ever refines it.
+      void firstViewDone()
+        .then(() => import("./visitorPathRead"))
         .then((m) => m.readVisitorProposals())
         .then((proposals) => {
           if (here && proposals.length) setPath(visitorPath(new Date(), proposals));
