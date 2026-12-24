@@ -52,7 +52,7 @@ export const HERO =
  * A very low screen (a phone on its side, a page at 200%) is left as it is: a held door would leave no room to read.
  */
 // theme-ok: the shade over the village's own film, HERO's own colour
-export const DOOR_SHEET = `.entrance-words{margin-top:-8rem;padding-top:8rem;background:linear-gradient(rgba(10,22,20,0),rgba(10,22,20,.5) 8rem,rgba(10,22,20,0) 26rem)}@media (max-width:767px) and (min-height:480px){.entrance-hero{--foot:8svh}.entrance-hero a{scroll-margin-bottom:6rem}.entrance-come-in{position:sticky;bottom:calc(0px - var(--foot));margin:-1rem -1rem calc(-1rem - var(--foot) - var(--tabbar-h));padding:1rem 1rem calc(1rem + var(--foot) + var(--tabbar-h));background:linear-gradient(rgba(10,22,20,0),rgb(10,22,20) 1rem)}}@media (max-width:767px) and (min-height:480px) and (max-height:740px){.entrance-hero{--foot:0px;padding-bottom:var(--tabbar-h)}.entrance-ring{display:none}}`;
+export const DOOR_SHEET = `.entrance-words{margin-top:-8rem;padding-top:8rem;background:linear-gradient(rgba(10,22,20,0),rgba(10,22,20,.6) 8rem,rgba(10,22,20,0) 26rem)}@media (max-width:767px) and (min-height:480px){.entrance-hero{--foot:8svh}.entrance-hero a{scroll-margin-bottom:6rem}.entrance-come-in{position:sticky;bottom:calc(0px - var(--foot));margin:-1rem -1rem calc(-1rem - var(--foot) - var(--tabbar-h));padding:1rem 1rem calc(1rem + var(--foot) + var(--tabbar-h));background:linear-gradient(rgba(10,22,20,0),rgb(10,22,20) 1rem)}}@media (max-width:767px) and (min-height:480px) and (max-height:740px){.entrance-hero{--foot:0px;padding-bottom:var(--tabbar-h)}.entrance-ring{display:none}}`;
 
 /** The words on the first screen, white on the shade. */
 export const ON_VIDEO = {
