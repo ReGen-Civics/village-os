@@ -231,6 +231,7 @@ export default function WizardField({
         <div>
           <SeatTermForRole
             roleId={field.roleKey ? String(answers?.[field.roleKey] ?? "") : ""}
+            userId={String(answers?.userId ?? "")}
             value={String(value ?? "")}
             onChange={onChange}
             inputId={id}

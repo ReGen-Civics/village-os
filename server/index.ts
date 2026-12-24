@@ -151,7 +151,7 @@ import { adminOrRouteHolder, routePower } from "./lib/operatorRoutes";
 import { giveOnlyWhatYouHold, makePowerAssignGate, register as registerSeatPowerGroupRoutes, registerSeatGrantFreshness } from "./routes/seatPowerGroups";
 import { SeatGrantCache, bridgedHoldings, effectiveHoldings, readSeatGrantSnapshot } from "./lib/seatGrants";
 import { isMemberReadable } from "./lib/memberReadable";
-import { appointToGroup } from "./lib/appointToGroup";
+import { appointToGroup, lastDayOf, seatByVote } from "./lib/appointToGroup";
 import { accountsWithReach, adminAccessBeyondSeater, adminGroupsOf, ADMIN_ACCESS_NOT_HELD, LAST_ADMIN_REFUSAL } from "./lib/groupAdmin";
 import { register as registerOrgSeatingRoutes } from "./routes/orgSeatings";
 import { register as registerRoleRenewalRoutes } from "./routes/roleRenewal";
@@ -223,7 +223,7 @@ import { landingRow } from "./lib/applyDue";
 import { closeActivityLine, decisionLink, notifyRollRows, tellRollTheOutcome, type RollNotice } from "./lib/ballotNotices";
 import { isPresentMember, presenceTest } from "./lib/memberPresence";
 import { runSeasonReminders } from "./lib/seasonReminders";
-import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermEnded, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
+import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermEnded, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
 import { seatFoundersAtLaunch } from "./lib/launchSeating";
 import { namedTurnOf, seasonTurnAsNamed, seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
 import { freezeLaunchSeason, frozenLaunchSeason, launchHeldOf, recordLaunchHeld } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
@@ -21923,35 +21923,30 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
       const term = await termForCarriedSeat(getPool(), b.id, seatCalendar(), ((role.capabilities ?? []) as string[]).includes(STEWARD_VETO));
       if (!term.ok) { out.held = term.held; await notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`, undefined, undefined, { words: { key: "alert.seatingNotLanded", params: { title: b.title } } }); return out; }
-      let seatedRowId: string | null = null;
-      await withRoleHolderLock(async () => {
-        const holders = loadRoleHolders();
-        if (holders.some((h) => h.roleId === role.id && h.userId === member.id)) return;
-        const row = {
-          id: `rh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          roleId: role.id,
-          userId: member.id,
-          /*
-           * THE BALLOT IS THE GRANTOR, because the village seated them.
-           * Naming the person who closed the vote would say somebody
-           * appointed what a vote decided, which is the sentence this whole
-           * lane exists to stop a village having to read.
-           *
-           * SO `role_holders.granted_by` NOW HOLDS TWO KINDS OF ID: a user id
-           * from the admin and decider path, and a ballot id from here. That
-           * is stated rather than left to be discovered, because nothing
-           * reads this column today and the first reader will be writing a
-           * sentence about who appointed somebody. Ballot ids are prefixed
-           * and user ids are prefixed, so they can be told apart; a reader
-           * that cannot tell them apart must say it cannot rather than guess.
-           */
-          grantedBy: b.id,
-          grantedAt: new Date().toISOString(), termEndsAt: term.endsAt.toISOString(), seasonId: term.seasonId, termFollowsSeason: term.followsSeason,
-        };
-        holders.push(row);
-        seatedRowId = row.id;
-        await roleHoldersRepo.replaceAll(holders);
-      });
+      /*
+       * THE BALLOT IS THE GRANTOR, because the village seated them. Naming the
+       * person who closed the vote would say somebody appointed what a vote
+       * decided, which is the sentence this whole lane exists to stop a
+       * village having to read.
+       *
+       * SO `role_holders.granted_by` NOW HOLDS TWO KINDS OF ID: a user id
+       * from the admin and decider path, and a ballot id from here. That is
+       * stated rather than left to be discovered, because nothing reads this
+       * column today and the first reader will be writing a sentence about who
+       * appointed somebody. Ballot ids are prefixed and user ids are prefixed,
+       * so they can be told apart; a reader that cannot tell them apart must
+       * say it cannot rather than guess.
+       *
+       * A place that has ended is given again and one that still runs gets the
+       * end the village decided (server/lib/appointToGroup.ts). `endsOn` is
+       * the day they really sit until, a later one they had already included.
+       */
+      const seated = await seatByVote(
+        { pool: getPool(), calendar: seatCalendar(), places: loadRoleHolders, write: (rows) => roleHoldersRepo.replaceAll(rows), lock: withRoleHolderLock },
+        { roleId: role.id, userId: member.id, ballotId: b.id, term },
+      );
+      const seatedRowId = seated.wrote?.id ?? null;
+      const endsOn = seated.endsOn ?? term.endsOn;
 
       out.applied = [];
       out.proposerTold = b.openedBy;
@@ -21960,13 +21955,12 @@ Send an empty drafts array when you are still listening. A role payload is {name
         userId: b.openedBy,
         type: "governance",
         title: `The village carried this: ${b.title}`,
-        body: `${firstName(member.name)} sits in ${who} from today until ${term.endsOn}.`,
+        body: `${firstName(member.name)} sits in ${who} from today until ${endsOn}.`,
         link: ballotLink(b),
         actorUserId: actorId,
-        dedupeKey: `bal:${b.id}:seated`, words: { key: "governance.villageCarriedSitsToday", params: { title: b.title, name: firstName(member.name), who, endsOn: term.endsOn } },
+        dedupeKey: `bal:${b.id}:seated`, words: { key: "governance.villageCarriedSitsToday", params: { title: b.title, name: firstName(member.name), who, endsOn } },
       });
       if (seatedRowId) {
-        await recordTermStarted(getPool(), { roleId: role.id, userId: member.id, termEndsAt: term.endsAt, seasonId: term.seasonId });
         await notify({
           userId: member.id,
           type: "role_appointed",
@@ -24898,7 +24892,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
             // terms out. Departures' intake picker shows it (plan 6.2 frame 2).
             liveHolderCount: liveHolderCount(holders, r.id),
             holders: maySeePeople
-              ? seated.map((h) => ({ userId: h.userId, name: nameOf(h.userId) }))
+              ? seated.map((h) => ({ userId: h.userId, name: nameOf(h.userId), endsOn: lastDayOf(h, seatCalendar().timezone) }))
               : [],
           };
         }),

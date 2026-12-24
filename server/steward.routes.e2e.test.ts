@@ -194,15 +194,7 @@ async function land(ballotId: string): Promise<void> {
 
 const ROLE_ID = "game-steward";
 
-beforeAll(async () => {
-  if (!DB_CONFIGURED) return;
-  if (!fs.existsSync(DIST)) {
-    throw new Error(`${DIST} is missing. Run \`pnpm build\` before the steward route test.`);
-  }
-  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "village-steward-"));
-  testDb = await provisionTestDb();
-  pool = testPool(testDb, { connectionLimit: 4 }); // module-review-ok: the suite's own pool onto the scratch schema it provisioned
-
+async function startServer(): Promise<void> {
   // Refuse a port a stranger is already holding, and wait out the previous
   // suite's server if it has not let go yet. The boot poll below breaks on ANY
   // 200 on this port, so without this an orphan answers it and the whole
@@ -222,7 +214,7 @@ beforeAll(async () => {
       // is its subject.
       SCHEDULER_ENABLED: "0",
       DATA_DIR: dataDir,
-      DATABASE_URL: testDb.url,
+      DATABASE_URL: testDb!.url,
       ADMIN_PASSWORD: ADMIN,
       AUTH_TOKEN_SECRET: "steward-token-secret", // module-review-ok: a fixture signing secret for a throwaway server on a scratch schema, same as every e2e suite
       RESEND_API_KEY: "",
@@ -236,6 +228,17 @@ beforeAll(async () => {
   // Reports the last /health answer and when the server logged that it was
   // listening, and stops at once if the child died. See ./db/e2eBoot.ts.
   await waitForHealth({ base: BASE, logs, child });
+}
+
+beforeAll(async () => {
+  if (!DB_CONFIGURED) return;
+  if (!fs.existsSync(DIST)) {
+    throw new Error(`${DIST} is missing. Run \`pnpm build\` before the steward route test.`);
+  }
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "village-steward-"));
+  testDb = await provisionTestDb();
+  pool = testPool(testDb, { connectionLimit: 4 }); // module-review-ok: the suite's own pool onto the scratch schema it provisioned
+  await startServer();
 
   const boot = await call("POST", "/api/admin/bootstrap", {
     token: "",
@@ -520,13 +523,83 @@ describe.skipIf(!DB_CONFIGURED)("the village gives it a power, and seats somebod
     expect(tamTries.status).toBe(401);
   });
 
-  it("refuses to seat the same person twice", async () => {
-    const again = await call("POST", "/api/governance/role-seats", {
-      token: rhodaToken,
-      body: { userId: solId, roleId: ROLE_ID, reason: "The same seating again, which the village has already decided once." },
-    });
-    expect(again.status).toBe(409);
-    expect(String(again.json?.error)).toContain("already sits in");
+});
+
+/*
+ * THE VILLAGE SEATS SOMEBODY AGAIN (the lead, 23 Dec 2026). The notice a holder gets a moon before their place ends says
+ * that the village can vote to seat them again before the date, and after it. Both were refused while the row stood, and
+ * a vote that carried wrote nothing. The rule is an appointment's (server/lib/appointToGroup.ts): a place that still runs
+ * gets the later end the village decided, one that has ended is given again, and there is one row all the while.
+ */
+describe.skipIf(!DB_CONFIGURED)("the village seats somebody again", () => {
+  const dayFromNow = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+  // Past any landing: a seat vote lands at a new moon, so never more than some weeks from now.
+  const FIRST = dayFromNow(200);
+  const SECOND = dayFromNow(300);
+  const reason = "Sol has carried the lending book through two seasons, and nobody has had to ask twice.";
+
+  const askFor = (termEndsOn: string) => call("POST", "/api/governance/role-seats", { token: rhodaToken, body: { userId: solId, roleId: ROLE_ID, reason, termEndsOn } });
+  /** The power itself, used by the one who sits there. */
+  const solActs = async () => (await call("POST", "/api/admin/library/adjust", { token: solToken, body: { userId: tamId, credits: 1 } })).status;
+  const sitsUntil = async (): Promise<string | null | undefined> => {
+    const roles = (await call("GET", "/api/roles")).json as any[];
+    return roles.find((r) => r.id === ROLE_ID)?.holders?.find((h: any) => h.userId === solId)?.endsOn;
+  };
+  const terms = async (): Promise<Array<{ closed: boolean; by: string | null }>> => {
+    const [rows] = await pool.query<any[]>( // module-review-ok: a readback on the scratch schema this suite provisioned
+      "SELECT ended_at, ended_by FROM role_holder_terms WHERE role_id = ? AND user_id = ? ORDER BY term_started_at, id",
+      [ROLE_ID, solId],
+    );
+    return rows.map((r) => ({ closed: r.ended_at !== null, by: r.ended_by === null ? null : String(r.ended_by) }));
+  };
+
+  it("before their place ends: the vote gives them the later day, and no power is missing meanwhile", async () => {
+    const opened = await askFor(FIRST);
+    expect(opened.status, JSON.stringify(opened.json)).toBe(200);
+    expect(String(opened.json.ballot.title)).toBe("Game Steward: the village asks Sol to stay in it");
+    expect(String(opened.json.ballot.docMarkdown)).toMatch(/Sol sits in it now, until \d{4}-\d{2}-\d{2}\. This vote is about the time after that\./);
+    expect(await solActs(), "they keep the power while the vote runs").toBe(200);
+
+    const closed = await carry(String(opened.json.ballot.id), "The book is in good hands.");
+    expect(closed.json?.outcome, JSON.stringify(closed.json)).toBe("passed");
+    expect(await sitsUntil()).toBe(FIRST);
+    expect(await seatedIn(ROLE_ID), "one row, held now by this vote").toEqual([{ userId: solId, grantedBy: String(opened.json.ballot.id) }]);
+    expect(await solActs()).toBe(200);
+    expect(await terms(), "the first term gave way to this vote's, which is open").toEqual([{ closed: true, by: String(opened.json.ballot.id) }, { closed: false, by: null }]);
+  });
+
+  it("a day that is no later leaves the village nothing to decide, and the refusal names the day they have", async () => {
+    for (const day of [FIRST, dayFromNow(150)]) {
+      const no = await askFor(day);
+      expect(no.status, day).toBe(409);
+      expect(no.json).toMatchObject({ code: "power.sitsUntilNameLaterEnd", endsOn: FIRST });
+      expect(String(no.json.error)).toBe(`Sol sits in Game Steward until ${FIRST}. Name an end date later than that, and the village decides on the time after it.`);
+    }
+    expect(await sitsUntil()).toBe(FIRST);
+  });
+
+  it("after their place has ended: the power is gone, and the vote brings it back", async () => {
+    await new Promise((gone) => { child!.once("exit", gone); child!.kill(); });
+    await pool.query( // module-review-ok: the clock passes the end of a place, on the scratch schema this suite provisioned
+      "UPDATE role_holders SET term_ends_at = ? WHERE role_id = ? AND user_id = ?",
+      [new Date(Date.now() - 864e5), ROLE_ID, solId],
+    );
+    await startServer();
+    expect(await solActs(), "control: past its end the place gives nothing").toBe(401);
+    expect(await sitsUntil(), "and nobody is shown in it").toBeUndefined();
+
+    const opened = await askFor(SECOND);
+    expect(opened.status, JSON.stringify(opened.json)).toBe(200);
+    expect(String(opened.json.ballot.title)).toBe("Game Steward: the village asks Sol to sit in it");
+    expect(String(opened.json.ballot.docMarkdown)).not.toContain("sits in it now");
+    const closed = await carry(String(opened.json.ballot.id), "Sol goes on.");
+    expect(closed.json?.outcome, JSON.stringify(closed.json)).toBe("passed");
+
+    expect(await solActs(), "seated again, the power really works").toBe(200);
+    expect(await sitsUntil()).toBe(SECOND);
+    expect(await seatedIn(ROLE_ID)).toEqual([{ userId: solId, grantedBy: String(opened.json.ballot.id) }]);
+    expect((await terms()).map((t) => t.closed), "each term is kept, and only the last is open").toEqual([true, true, false]);
+    expect((await terms())[1].by, "its day ended the second term, and nobody did").toBeNull();
   });
 });
 
