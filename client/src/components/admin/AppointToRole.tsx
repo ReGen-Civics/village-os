@@ -8,8 +8,9 @@
  * the picker says which before the founder presses Appoint.
  *
  * SOMEBODY WHO HOLDS IT ALREADY can be picked too (the lead, 23 Dec 2026). The server then changes nothing and says until
- * when, in the reader's language (lib/serverWords); its sentence stays here, beside the date that would change it, until
- * one press says yes.
+ * when, in the reader's language (lib/serverWords); its sentence stays here, beside the date that would change it, and
+ * whoever may move that end does it with one press more. A sooner day says first what nobody would hold from then on, as
+ * taking somebody out does.
  *
  * Drawn in the semantic tokens, so it follows the admin panel's night look.
  */
@@ -19,10 +20,11 @@ import SeatTermField, { carriesStewardVeto, type SeatTermLook } from "@/componen
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD } from "@/components/journey/look";
 
-/** The answer that somebody has a place that still runs: the server's sentence, and the day it ends (null: none). */
+/** The answer that somebody holds it already: the server's sentence, the day it ends (null: none), and whether the reader may move that day. */
 export interface HeldUntil {
   endsOn: string | null;
   words: string;
+  mayMove: boolean;
 }
 
 const LOOK: SeatTermLook = {
@@ -37,26 +39,29 @@ export function AppointToRole({
   role,
   players,
   onAppoint,
+  leavesEmpty,
 }: {
   role: { id: string; capabilities?: string[] };
   players: Array<{ id: string; name: string; handle?: string | null }>;
   /** Resolves true only when the server said the appointment landed, and to `HeldUntil` when they hold it already. Never throws. */
   onAppoint: (userId: string, termEndsOn: string, insteadOf: HeldUntil | null) => Promise<boolean | HeldUntil>;
+  /** The powers nobody would hold with this person gone, in plain words. */
+  leavesEmpty: (userId: string) => readonly string[];
 }) {
   const { t, i18n } = useLingui();
   const [who, setWho] = useState("");
   const [termEndsOn, setTermEndsOn] = useState("");
   const [held, setHeld] = useState<HeldUntil | null>(null);
   const picker = useRef<HTMLSelectElement>(null);
-  // One press at a time: a second tap would ask again for somebody who was just appointed, and be told they hold it already.
-  const sending = useRef(false);
+  // One press at a time, and it is said while it runs: a second tap would ask again for somebody who was just appointed.
+  const [sending, setSending] = useState(false);
 
   /** `insteadOf` is the yes to moving an end, and names the one that was shown. */
   const appoint = async (insteadOf: HeldUntil | null) => {
-    if (!who || sending.current) return;
-    sending.current = true;
+    if (!who || sending) return;
+    setSending(true);
     const answer = await onAppoint(who, termEndsOn, insteadOf);
-    sending.current = false;
+    setSending(false);
     setHeld(typeof answer === "object" ? answer : null);
     if (answer !== true) return;
     setWho("");
@@ -65,6 +70,8 @@ export function AppointToRole({
     if (insteadOf) picker.current?.focus();
   };
   const day = civilDayWords(termEndsOn, i18n.locale);
+  const mayMove = held?.mayMove && termEndsOn && termEndsOn !== held.endsOn;
+  const nobody = mayMove && !(held.endsOn && termEndsOn > held.endsOn) ? leavesEmpty(who).join(", ") : "";
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
@@ -99,10 +106,13 @@ export function AppointToRole({
       >
         <Trans context="AppointToRole, button">Appoint
       </Trans></button>
-      <p role="status" className="w-full text-sm">{held?.words}</p>
-      {held && termEndsOn && termEndsOn !== held.endsOn ? (
+      <p role="status" className="w-full text-sm">
+        {sending ? t({ message: "Saving…", context: "AppointToRole, while an appointment is on its way" }) : held?.words}
+        {nobody && !sending ? ` ${t({ message: `From that day nobody holds: ${nobody}.`, context: "AppointToRole, the powers a sooner end leaves with nobody" })}` : null}
+      </p>
+      {mayMove ? (
         <button type="button" onClick={() => void appoint(held)} className={BTN_SECONDARY}>
-          {t({ message: `End it on ${day} instead`, context: "AppointToRole, button that moves the end of a place that still runs" })}
+          {t({ message: `Move the end to ${day}`, context: "AppointToRole, button that moves the end of a place that still runs" })}
         </button>
       ) : null}
     </div>

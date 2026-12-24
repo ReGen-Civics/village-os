@@ -15,6 +15,7 @@ export const ROLE_NOTICE_KEYS = {
   "role.agentAdopted": { type: "open_role_proposal_decided", values: { agent: "text", roles: "commaList" } },
   "role.agentDeclined": { type: "open_role_proposal_decided", values: { agent: "text", roles: "commaList" } },
   "role.appointed": { type: "role_appointed", values: { name: "text" } },
+  "role.appointedUntil": { type: "role_appointed", values: { name: "text", endsOn: "day" } },
   "role.proposalAdviceAsk": { type: "role_proposal_advice_ask", values: { roles: "list" } },
   "role.applicationConsentAsk": { type: "open_role_proposal_consent_ask", values: { roles: "list", closesOn: "day" } },
   "role.proposalConsentAsk": { type: "role_proposal_consent_ask", values: { roles: "list", closesOn: "day" } },
@@ -50,6 +51,9 @@ export const ROLE_NOTICE_MESSAGES = {
   },
   "role.appointed": {
     title: { message: "You were appointed to the {name}", context: "notice role, title" },
+  },
+  "role.appointedUntil": {
+    title: { message: "You were appointed to the {name}, until {endsOn}", context: "notice role, title" },
   },
   "role.proposalAdviceAsk": {
     title: { message: "You are asked to advise on a role proposal: {roles}", context: "notice role, title" },

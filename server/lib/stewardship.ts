@@ -2123,6 +2123,23 @@ export async function recordTermEnded(
   return { ended: true };
 }
 
+/**
+ * A place has gone from `role_holders`: close the term it opened here, if it opened one.
+ *
+ * Every way a place goes ends in this call (an admin's removal, the village's vote, somebody leaving), so no term reads as
+ * running for ever and a later appointment never closes an old one in its stead. One that had reached its day closes on
+ * that day, by nobody. The history is the record and never the authority (server/repos/roleHolderTerms.ts), so a failure
+ * is logged and takes nothing back.
+ */
+export async function closeTermOfPlace(pool: Pool, place: { roleId: string; userId: string; termEndsAt?: string | Date | null }, endedBy: string): Promise<void> {
+  const over = holdingHasLapsed(place);
+  try {
+    await recordTermEnded(pool, { roleId: place.roleId, userId: place.userId, ...(over ? { endedAt: new Date(String(place.termEndsAt)), endedBy: null } : { endedBy }) });
+  } catch (err) {
+    console.error(`[terms] the history of ${place.userId} in ${place.roleId} was not closed; the place itself is gone`, err);
+  }
+}
+
 // ── The daily watch ─────────────────────────────────────────────────────────
 
 export interface ExpiringHolding {

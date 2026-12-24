@@ -169,7 +169,7 @@ import type { Pool } from "mysql2/promise";
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { forgetStewardActs } from "./stewardship";
+import { closeTermOfPlace, forgetStewardActs } from "./stewardship";
 import { eraseIntentsForMember } from "./intents";
 import { forgetMemberNeeds } from "./needs";
 import { forgetMemberJournal } from "./journal";
@@ -291,7 +291,7 @@ export type ErasureDeps = {
   roleHoldersRepo: { remove(ids: string[]): Promise<unknown> };
   withRoleHolderLock: <T>(fn: () => Promise<T>) => Promise<T>;
   /** `roleId` is read by a former member's resolve, to name the roles it ends (round 4). */
-  loadRoleHolders: () => Array<{ id: string; userId: string; roleId?: string }>;
+  loadRoleHolders: () => Array<{ id: string; userId: string; roleId?: string; termEndsAt?: string | null }>;
   /**
    * The uploads volume. A portrait's bytes outlive its row, and its address
    * needs no sign-in, so revoking a face means unlinking a file.
@@ -465,16 +465,20 @@ function unlinkAttachment(deps: { uploadsDir: string; submissionFileDir?: string
  * granted since the snapshot was taken. Called even with nothing to take, so
  * a repository that refuses the write still fails loudly; `remove([])` is a
  * no-op. Idempotent: a second call finds no holding to remove.
+ *
+ * Their own leaving ended these terms, and the history says so.
  */
 export async function endPermissionHoldings(
+  pool: Pool,
   userId: string,
   deps: Pick<ErasureDeps, "roleHoldersRepo" | "withRoleHolderLock" | "loadRoleHolders">,
 ): Promise<void> {
-  await deps.withRoleHolderLock(async () => {
-    await deps.roleHoldersRepo.remove(
-      deps.loadRoleHolders().filter((h) => h.userId === userId).map((h) => String(h.id)),
-    );
+  const gone = await deps.withRoleHolderLock(async () => {
+    const theirs = deps.loadRoleHolders().filter((h) => h.userId === userId);
+    await deps.roleHoldersRepo.remove(theirs.map((h) => String(h.id)));
+    return theirs;
   });
+  for (const h of gone) if (h.roleId) await closeTermOfPlace(pool, { ...h, roleId: h.roleId }, userId);
 }
 
 /** A duplicate key on the users table's address, the one collision the tombstone answers. */
@@ -694,7 +698,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
     {
       name: "role-holdings",
       run: async () => {
-        await endPermissionHoldings(target.id, { roleHoldersRepo, withRoleHolderLock, loadRoleHolders });
+        await endPermissionHoldings(pool, target.id, { roleHoldersRepo, withRoleHolderLock, loadRoleHolders });
       },
     },
     {
@@ -1742,7 +1746,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        */
       name: "role-holdings-after-tombstone",
       run: async () => {
-        await endPermissionHoldings(target.id, { roleHoldersRepo, withRoleHolderLock, loadRoleHolders });
+        await endPermissionHoldings(pool, target.id, { roleHoldersRepo, withRoleHolderLock, loadRoleHolders });
       },
     },
     {

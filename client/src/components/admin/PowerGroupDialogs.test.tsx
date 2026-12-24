@@ -204,18 +204,47 @@ describe("appointing, and what the server says it did", () => {
   });
 
   it("never says it was done for somebody who holds it already: it says until when, and moves the end on a yes", async () => {
-    holdersReply = (body) => (body.insteadOf === "2030-01-03" ? { status: 200, body: { did: "moved", endsOn: "2030-03-20" } } : { status: 409, body: { did: "ask", endsOn: "2030-01-03", error: "Ana already holds Steward Circle, until 2030-01-03. Nothing has changed." } });
+    holdersReply = (body) => (body.insteadOf === "2030-01-03" ? { status: 200, body: { did: "moved", endsOn: "2030-03-20" } } : { status: 409, body: { did: "ask", endsOn: "2030-01-03", confirmWith: "insteadOf", error: "Ana already holds Steward Circle, until 2030-01-03. Nothing has changed." } });
     await appoint("u-ana", "2030-03-20");
     // The page draws the server's own sentence; its Spanish and its date in words are the refusals' layer (lib/serverWords).
     await screen.findByText("Ana already holds Steward Circle, until 2030-01-03. Nothing has changed.");
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "End it on 20 March 2030 instead" }));
+    await userEvent.click(screen.getByRole("button", { name: "Move the end to 20 March 2030" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Appointed until 20 March 2030"));
     expect(writes().map((c) => c.body)).toEqual([
       { userId: "u-ana", action: "add", termEndsOn: "2030-03-20" },
       { userId: "u-ana", action: "add", termEndsOn: "2030-03-20", insteadOf: "2030-01-03" },
     ]);
+  });
+
+  it("shows the server's sentence in the form, and no way to move the end, to somebody who may not", async () => {
+    for (const body of [
+      { did: "own", endsOn: "2030-01-03", error: "This is your own place, so somebody else sets when it ends. Nothing has changed." },
+      { did: "holds", throughRole: true, error: "Ana already holds Steward Circle through their role on the org chart. Nothing has changed." },
+    ]) {
+      holdersReply = () => ({ status: body.did === "own" ? 403 : 409, body });
+      await appoint("u-ana", "2030-03-20");
+      await screen.findByText(body.error);
+      expect(screen.queryByRole("button", { name: /^Move the end/ })).toBeNull();
+      expect(toast.error).not.toHaveBeenCalled();
+      cleanup();
+    }
+  });
+
+  it("says when no answer came back, and never that it was done or not done", async () => {
+    await openTab();
+    const answering = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit = {}) => {
+      if (init.method !== "POST") return answering(url, init);
+      expect(init.signal, "the wait has an end").toBeInstanceOf(AbortSignal);
+      throw new DOMException("signal timed out", "TimeoutError");
+    }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Appoint a member" }), "u-ben");
+    await userEvent.click(screen.getByRole("button", { name: "Appoint" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("No answer came back. Look whether it was done before you try again."));
+    expect(toast.success).not.toHaveBeenCalled();
+    expect((screen.getByRole("combobox", { name: "Appoint a member" }) as HTMLSelectElement).value, "the form keeps what was filled in").toBe("u-ben");
   });
 
   it("an answer about one group never waits under another", async () => {
@@ -266,6 +295,23 @@ describe("appointing somebody below the group's stage floor", () => {
       body: { userId: "u-ben", action: "add" },
     });
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ben Cole is at Member now, and appointed until 20 March 2030"));
+  });
+
+  it("a later end asks for the stage too, and is moved after the promotion on the same yes", async () => {
+    let staged = false;
+    holdersReply = (body) =>
+      body.insteadOf !== "2030-01-03"
+        ? { status: 409, body: { did: "ask", endsOn: "2030-01-03", confirmWith: "insteadOf", error: "Ben already holds Steward Circle, until 2030-01-03. Nothing has changed." } }
+        : staged ? { status: 200, body: { did: "moved", endsOn: "2030-03-20" } } : ((staged = true), floorRefusal);
+    await openTab();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Appoint a member" }), "u-ben");
+    fireEvent.change(screen.getByLabelText("Ends on (optional)"), { target: { value: "2030-03-20" } });
+    await userEvent.click(screen.getByRole("button", { name: "Appoint" }));
+    await screen.findByText(/Ben already holds Steward Circle/);
+    await userEvent.click(screen.getByRole("button", { name: "Move the end to 20 March 2030" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Promote to Member and appoint" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ben Cole is at Member now, and appointed until 20 March 2030"));
+    expect(writes().at(-1)?.body).toEqual({ userId: "u-ben", action: "add", termEndsOn: "2030-03-20", insteadOf: "2030-01-03" });
   });
 
   it("appoints nobody when the stage route refuses", async () => {

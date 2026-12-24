@@ -54,9 +54,11 @@ comment says a reader that cannot tell them apart must say it cannot rather than
 render "appointed by X" meets all three.
 
 **Neither writer of `role_holders` ever reaches the unique key.** `POST /api/admin/roles/:id/holders` and
-the `role_seat` executor both check membership in the snapshot before they push, so a repeat appointment
-through the API answers 200 with the existing holder count and changes nothing. The unique key is the
-backstop that would catch a fork's own writer, never a refusal a caller sees.
+the `role_seat` executor both look for the person's row in the snapshot before they write. A repeat appointment
+answers 409 while the place runs, with the day it ends on, and writes nothing; an admin may then move that end by
+sending the day back as `insteadOf`. A place that has ended gives way to a new one in the same write, so there is
+one row for each person and group all the while (`server/lib/appointToGroup.ts`). The unique key is the backstop that would catch a fork's own writer, never a
+refusal a caller sees.
 
 **Four permanent starter roles arrive at first boot.** `ensureDataFiles()` seeds
 `server/seeds/roles-seed.json` into an empty `roles` table: Founders Circle, Steward Circle, Treasury and

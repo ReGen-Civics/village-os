@@ -149,7 +149,7 @@ import { villagePowerRows } from "./lib/villagePowers";
 import { GUIDANCE_WORDS, POWER_FAMILIES } from "../shared/powerBoard";
 import { adminOrRouteHolder, routePower } from "./lib/operatorRoutes";
 import { giveOnlyWhatYouHold, makePowerAssignGate, register as registerSeatPowerGroupRoutes, registerSeatGrantFreshness } from "./routes/seatPowerGroups";
-import { SeatGrantCache, bridgedHoldings, effectiveHoldings, readSeatGrantSnapshot } from "./lib/seatGrants";
+import { SeatGrantCache, bridgedHoldings, effectiveHoldings, isBridged, readSeatGrantSnapshot } from "./lib/seatGrants";
 import { isMemberReadable } from "./lib/memberReadable";
 import { appointToGroup } from "./lib/appointToGroup";
 import { accountsWithReach, adminAccessBeyondSeater, adminGroupsOf, ADMIN_ACCESS_NOT_HELD, LAST_ADMIN_REFUSAL } from "./lib/groupAdmin";
@@ -223,7 +223,7 @@ import { landingRow } from "./lib/applyDue";
 import { closeActivityLine, decisionLink, notifyRollRows, tellRollTheOutcome, type RollNotice } from "./lib/ballotNotices";
 import { isPresentMember, presenceTest } from "./lib/memberPresence";
 import { runSeasonReminders } from "./lib/seasonReminders";
-import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermEnded, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
+import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, closeTermOfPlace, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
 import { seatFoundersAtLaunch } from "./lib/launchSeating";
 import { namedTurnOf, seasonTurnAsNamed, seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
 import { freezeLaunchSeason, frozenLaunchSeason, launchHeldOf, recordLaunchHeld } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
@@ -22058,15 +22058,13 @@ Send an empty drafts array when you are still listening. A role payload is {name
         return out;
       }
 
-      let removed = false;
-      await withRoleHolderLock(async () => {
+      const removed = await withRoleHolderLock(async () => {
         // By id (0123): unseating the village's last holder through a filtered
         // snapshot writes an unstamped empty payload, which the store refuses.
-        const gone = loadRoleHolders()
-          .filter((h) => h.roleId === asked.roleId && h.userId === asked.userId)
-          .map((h) => String(h.id));
-        removed = gone.length > 0 && (await roleHoldersRepo.remove(gone)) > 0;
+        const gone = loadRoleHolders().filter((h) => h.roleId === asked.roleId && h.userId === asked.userId);
+        return gone.length > 0 && (await roleHoldersRepo.remove(gone.map((h) => String(h.id)))) > 0 ? gone[0] : null;
       });
+      if (removed) await closeTermOfPlace(getPool(), removed, b.id);
 
       const role = rolesRepo.all().find((r: any) => r.id === asked.roleId) as any;
       const who = role?.name ?? asked.roleId;
@@ -25693,11 +25691,14 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // role_unseat ballots and through nothing else, the admin path included.
     const seatLock = stewardSeatRefusal(loadRoles().find((r: any) => r.id === req.params.id) as any);
     if (seatLock) return res.status(seatLock.status).json(seatLock.body);
-    if (isExampleUser(await members.byId(String(req.body?.userId ?? "")))) {
+    // Ids are compared after the lookup: from here on the person is the one who was found.
+    const member = await members.byId(String(req.body?.userId ?? ""));
+    if (isExampleUser(member)) {
       return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
+    const themselves = !!member && member.id === actorUser?.id;
     if (!isAdminActor) {
-      if (String(req.body?.userId ?? "") === actorUser!.id) {
+      if (themselves) {
         return refuse(res, 403, "role.recordingDecisionNotAppointingYourself", "Recording a decision is not appointing yourself. Ask an admin, or another decider");
       }
       if (req.body?.action === "remove") {
@@ -25721,51 +25722,46 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const appointer = actorUser?.id ?? adminActor(req)?.id ?? null;
     const role = loadRoles().find((r) => r.id === req.params.id);
     if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
-    const { userId, action } = req.body ?? {};
-    if (!userId || !["add", "remove"].includes(action)) {
+    const { action } = req.body ?? {};
+    if (!req.body?.userId || !["add", "remove"].includes(action)) {
       return refuse(res, 400, "role.useridActionAddRemoveRequired", "userId and action (add|remove) are required");
     }
     // Admin access counts as a power the seater must hold (server/lib/groupAdmin.ts): a decider or a power.assign holder who cannot open the panel seats nobody into a group that does.
     if (adminAccessBeyondSeater(role, userIsAdmin(actorUser))) return res.status(403).json({ error: ADMIN_ACCESS_NOT_HELD, code: "admin_access_not_held" });
-    const member = await members.byId(userId);
-    if (action === "remove" && role.grantsAdmin && !accountsWithReach(await members.all(), loadRoles() as any, loadPowerHoldings().filter((h) => !(h.roleId === role.id && h.userId === userId)), new Date(), holdingHasLapsed, isExampleUser).length) return refuse(res, 409, "common.wouldLeaveNobodyAbleOpen", LAST_ADMIN_REFUSAL); // sheet 19
     if (!member || (action === "add" && !holderStands(member))) return refuse(res, 404, "common.memberNotFound", "Member not found"); // a tombstone is nobody to appoint, and a stray holding of one can still be removed
-
-    // A role can require a minimum stage: appointments respect the ladder too.
-    if (action === "add" && role.minStage) {
-      const needed = stageIndex(role.minStage);
-      if (needed >= 0 && stageIndex(await stageOf(member)) < needed) {
-        return refuse(res,
-          409,
-          "role.notReachedStageRoleAsks",
-          "{firstName} has not reached the {stageName} stage this role asks for.", { firstName: firstName(member.name), stageName: stageName(role.minStage) }, { minStage: role.minStage });
-      }
-    }
+    const theirs = (h: { roleId: string; userId: string }) => h.roleId === role.id && h.userId === member.id;
 
     // Nobody there, a place that has ended, one that still runs: what appointing does in each case is server/lib/appointToGroup.ts.
     if (action === "add") {
+      // A role can require a minimum stage: appointments respect the ladder too.
+      const needed = role.minStage ? stageIndex(role.minStage) : -1;
       const out = await appointToGroup(
         { pool: getPool(), calendar: seatCalendar(), places: loadRoleHolders, write: (rows) => roleHoldersRepo.replaceAll(rows), lock: withRoleHolderLock, addActivity, notify },
-        { role, member: { id: member.id, firstName: firstName(member.name) }, by: appointer, mayEndSooner: isAdminActor, requestedEndsOn: req.body?.termEndsOn, capAtSeasonEnd: (((role as any).capabilities ?? []) as string[]).includes(STEWARD_VETO), insteadOf: req.body?.insteadOf },
+        {
+          role, member: { id: member.id, firstName: firstName(member.name) }, by: appointer,
+          mayMoveEnd: isAdminActor, own: themselves && !adminReaches(actorUser!.role), throughRole: loadPowerHoldings().some((h) => theirs(h) && isBridged(h)),
+          belowStage: needed >= 0 && stageIndex(await stageOf(member)) < needed ? { id: role.minStage!, name: stageName(role.minStage) } : null,
+          requestedEndsOn: req.body?.termEndsOn, capAtSeasonEnd: (((role as any).capabilities ?? []) as string[]).includes(STEWARD_VETO), insteadOf: req.body?.insteadOf,
+        },
       );
       return res.status(out.status).json(out.body);
     }
+    if (role.grantsAdmin && !accountsWithReach(await members.all(), loadRoles() as any, loadPowerHoldings().filter((h) => !theirs(h)), new Date(), holdingHasLapsed, isExampleUser).length) return refuse(res, 409, "common.wouldLeaveNobodyAbleOpen", LAST_ADMIN_REFUSAL); // sheet 19
 
     const { left, removed } = await withRoleHolderLock(async () => {
       const holders = loadRoleHolders();
       // A REMOVAL GOES BY ID (0123). Taking the village's last seat back
       // through a filtered snapshot writes an unstamped empty payload, which
       // reads as a seed and used to DELETE every row the table had gained.
-      const gone = holders.filter((h) => h.roleId === role.id && h.userId === userId);
+      const gone = holders.filter(theirs);
       if (gone.length) await roleHoldersRepo.remove(gone.map((h) => String(h.id)));
-      return { left: holders.filter((h) => !gone.includes(h)), removed: gone.length > 0 };
+      return { left: holders.filter((h) => !gone.includes(h)), removed: gone[0] };
     });
     if (removed) {
-      // The history of terms is closed with it: a place given again after its end opened a term there (server/lib/appointToGroup.ts).
-      await recordTermEnded(getPool(), { roleId: role.id, userId, endedBy: appointer ?? "admin" }).catch((err) => console.error("[appoint] the term history was not closed; the place itself is gone", err));
-      await recordEvent(getPool(), { kind: "audit", text: `group:removed:${role.id}:${userId}`, actorUserId: appointer, entityType: "user", entityRef: userId, audience: "admin" });
+      await closeTermOfPlace(getPool(), removed, appointer ?? "admin");
+      await recordEvent(getPool(), { kind: "audit", text: `group:removed:${role.id}:${member.id}`, actorUserId: appointer, entityType: "user", entityRef: member.id, audience: "admin" });
     }
-    res.json({ roleId: role.id, userId, action, holders: left.filter((h) => h.roleId === role.id).length });
+    res.json({ roleId: role.id, userId: member.id, action, holders: left.filter((h) => h.roleId === role.id).length });
   });
 
   // The village pulse and the admin roster, each registered at exactly the

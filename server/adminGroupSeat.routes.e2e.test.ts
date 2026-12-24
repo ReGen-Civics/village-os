@@ -49,7 +49,7 @@ let testDb: TestDb | undefined;
 let dataDir = "";
 let pool: Pool;
 let founderToken = "";
-const people = { decider: { token: "", id: "" }, eve: { token: "", id: "" }, fay: { token: "", id: "" } };
+const people = { decider: { token: "", id: "" }, eve: { token: "", id: "" }, fay: { token: "", id: "" }, gil: { token: "", id: "" } };
 
 async function call(
   method: string,
@@ -104,6 +104,8 @@ const seat = (group: string, userId: string, action: "add" | "remove", token = f
   call("POST", `/api/admin/roles/${group}/holders`, { userId, action }, token);
 const seatUntil = (group: string, userId: string, day: { termEndsOn: string; insteadOf?: string | null }, token = founderToken) =>
   call("POST", `/api/admin/roles/${group}/holders`, { userId, action: "add", ...day }, token);
+/** Ids are compared after the lookup. */
+const sentAs = (id: string) => [id, id.toUpperCase()];
 const dayFromNow = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
 
 beforeAll(async () => {
@@ -224,12 +226,24 @@ describe.skipIf(!DB_CONFIGURED)("appointing somebody whose place has ended, or s
   beforeAll(async () => {
     const seated = await seat(DECIDERS, people.fay.id, "add");
     expect(seated.status, seated.text).toBe(200);
+    // Gil has a place by hand, and holds the same group through a role on the org chart as well.
+    people.gil = await register("Gil Ash", "ags-gil");
+    for (const [method, route, body] of [
+      ["PUT", `/api/admin/players/${people.gil.id}/stage`, { stageId: "member" }],
+      ["POST", `/api/admin/roles/${DECIDERS}/holders`, { userId: people.gil.id, action: "add" }],
+      ["POST", "/api/admin/org/roles", { id: "ags-convener", name: "Convener", aim: "Call the village together." }],
+      ["POST", "/api/admin/org/roles/ags-convener/holders", { userId: people.gil.id }],
+      ["PUT", "/api/admin/org-roles/ags-convener/power-groups", { roleIds: [DECIDERS] }],
+    ] as const) {
+      const r = await call(method, route, body);
+      expect(r.status, `${route}: ${r.text}`).toBeLessThan(300);
+    }
     const [founder] = await pool.query<any[]>("SELECT id FROM users WHERE name = 'Seat Founder'"); // module-review-ok: a readback on the scratch schema this suite provisioned
     founderId = String(founder[0].id);
     await new Promise((gone) => { child!.once("exit", gone); child!.kill(); });
-    await pool.query( // module-review-ok: the clock passes the end of two places, on the scratch schema this suite provisioned
-      "UPDATE role_holders SET term_ends_at = ? WHERE role_id = ? AND user_id IN (?,?)",
-      [ended, DECIDERS, people.decider.id, people.fay.id],
+    await pool.query( // module-review-ok: the clock passes the end of three places, on the scratch schema this suite provisioned
+      "UPDATE role_holders SET term_ends_at = ? WHERE role_id = ? AND user_id IN (?,?,?)",
+      [ended, DECIDERS, people.decider.id, people.fay.id, people.gil.id],
     );
     await bootServer();
   }, 300_000);
@@ -267,7 +281,10 @@ describe.skipIf(!DB_CONFIGURED)("appointing somebody whose place has ended, or s
     expect(terms[0].ended_by, "its day ended it, and nobody did").toBeNull();
     expect(terms[1].ended_at, "the new term is open").toBeNull();
 
-    expect(await noticesTo(people.decider.id, "role_appointed")).toEqual(["You were appointed to the Deciders", "You were appointed to the Deciders"]);
+    const told = await noticesTo(people.decider.id, "role_appointed");
+    expect(told, "told both times").toHaveLength(2);
+    for (const title of told) expect(title).toMatch(/^You were appointed to the Deciders, until \d{4}-\d{2}-\d{2}$/);
+    expect(told).toContain(`You were appointed to the Deciders, until ${SOON}`);
     const lines = await audited(`group:appointed-again:${DECIDERS}:${people.decider.id}:%`);
     expect(lines).toHaveLength(1);
     expect(lines[0].text).toContain(`:until:${SOON}`);
@@ -327,17 +344,67 @@ describe.skipIf(!DB_CONFIGURED)("appointing somebody whose place has ended, or s
     expect((await seat(DECIDERS, people.fay.id, "add")).json).toMatchObject({ did: "holds", endsOn: won!.json.endsOn });
   });
 
-  it("who may do what is unchanged: a decider who is no admin moves an end later, and never sooner", async () => {
+  it("a place that has ended never hides a role that carries the group, and appointing its holder says so", async () => {
+    expect((await usesThePower(people.gil.token)).json?.did, "the place by hand is over, and the power is still theirs through the role").toBe("holds");
+    expect((await shownIn(DECIDERS)).filter((id) => id === people.gil.id), "listed once").toHaveLength(1);
+    const before = await placesOf(DECIDERS, people.gil.id);
+    const told = await seatUntil(DECIDERS, people.gil.id, { termEndsOn: LATER });
+    expect(told.status, told.text).toBe(409);
+    expect(told.json).toMatchObject({ did: "holds", throughRole: true, code: "role.alreadyHoldsThroughRole", error: "Gil already holds Deciders through their role on the org chart. Nothing has changed." });
+    expect(await placesOf(DECIDERS, people.gil.id)).toEqual(before);
+
+    expect((await call("PUT", "/api/admin/org-roles/ags-convener/power-groups", { roleIds: [] })).status).toBe(200);
+    expect((await usesThePower(people.gil.token)).status, "control: with the role carrying nothing, the ended place gives nothing").toBe(401);
+    expect((await seat(DECIDERS, people.gil.id, "add")).json).toMatchObject({ did: "again" });
+    expect((await usesThePower(people.gil.token)).json?.did).toBe("holds");
+  });
+
+  it("only an admin moves an end, later as well as sooner", async () => {
     const now = (await seat(PLAIN, people.eve.id, "add")).json.endsOn as string;
     expect((await seatUntil(PLAIN, people.eve.id, { termEndsOn: LATER, insteadOf: now })).json).toMatchObject({ did: "moved", endsOn: LATER });
+    const before = await placesOf(PLAIN, people.eve.id);
+    for (const termEndsOn of [SOON, LAST]) {
+      const no = await seatUntil(PLAIN, people.eve.id, { termEndsOn, insteadOf: LATER }, people.decider.token);
+      expect(no.status, no.text).toBe(403);
+      expect(no.json).toMatchObject({ did: "adminOnly", endsOn: LATER, code: "role.movingEndAdminAct" });
+      expect(no.json).not.toHaveProperty("confirmWith");
+    }
+    expect(await placesOf(PLAIN, people.eve.id)).toEqual(before);
+  });
 
-    const sooner = await seatUntil(PLAIN, people.eve.id, { termEndsOn: SOON, insteadOf: LATER }, people.decider.token);
-    expect(sooner.status, sooner.text).toBe(403);
-    expect(sooner.json).toMatchObject({ did: "adminOnly", endsOn: LATER, code: "role.endingPlaceSoonerAdminAct" });
-    const later = await seatUntil(PLAIN, people.eve.id, { termEndsOn: LAST, insteadOf: LATER }, people.decider.token);
-    expect(later.status, later.text).toBe(200);
-    // And nobody but an admin appoints themselves, an end included.
-    expect((await seatUntil(DECIDERS, people.decider.id, { termEndsOn: LAST, insteadOf: LATER }, people.decider.token)).status).toBe(403);
+  it("nobody who is no admin appoints themselves, or moves their own end", async () => {
+    const before = await placesOf(DECIDERS, people.decider.id);
+    for (const id of sentAs(people.decider.id)) {
+      expect((await seat(DECIDERS, id, "add")).json, "control: the person is found").toMatchObject({ did: "holds" });
+      for (const [group, day] of [[DECIDERS, { termEndsOn: LAST, insteadOf: LATER }], [DECIDERS, { termEndsOn: LAST }], [PLAIN, { termEndsOn: SOON }]] as const) {
+        const no = await seatUntil(group, id, day, people.decider.token);
+        expect(no.status, `${group}: ${no.text}`).toBe(403);
+        expect(no.json.code).toBe("role.recordingDecisionNotAppointingYourself");
+      }
+    }
+    expect(await placesOf(DECIDERS, people.decider.id)).toEqual(before);
+    expect(await placesOf(PLAIN, people.decider.id)).toEqual([]);
+  });
+
+  it("an admin through a group moves others' ends and never their own; an account that is itself founder does", async () => {
+    // Eve opens the panel through Panel Keys, and her account is an ordinary one.
+    const [fays] = await placesOf(PLAIN, people.fay.id);
+    const faysEnd = (await seat(PLAIN, people.fay.id, "add")).json.endsOn as string;
+    expect(fays, "Dee gave Fay this place earlier").toBeTruthy();
+    expect((await seatUntil(PLAIN, people.fay.id, { termEndsOn: SOON, insteadOf: faysEnd }, people.eve.token)).json).toMatchObject({ did: "moved", endsOn: SOON });
+
+    const evesEnd = (await seat(PANEL, people.eve.id, "add")).json.endsOn as string;
+    const before = await placesOf(PANEL, people.eve.id);
+    for (const id of sentAs(people.eve.id)) {
+      const own = await seatUntil(PANEL, id, { termEndsOn: LAST, insteadOf: evesEnd }, people.eve.token);
+      expect(own.status, own.text).toBe(403);
+      expect(own.json).toMatchObject({ did: "own", endsOn: evesEnd, code: "role.ownPlaceSomebodyElseSetsEnd" });
+    }
+    expect(await placesOf(PANEL, people.eve.id)).toEqual(before);
+
+    const mine = (await seat(PLAIN, founderId, "add")).json;
+    expect(mine).toMatchObject({ did: "appointed" });
+    expect((await seatUntil(PLAIN, founderId, { termEndsOn: LATER, insteadOf: mine.endsOn })).json).toMatchObject({ did: "moved", endsOn: LATER });
   });
 
   it("taking somebody out closes the term it opened, and names who did it", async () => {
