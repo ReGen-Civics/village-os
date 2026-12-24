@@ -48,6 +48,7 @@ import { GUIDE_SPEAKING as GARDEN_SPEAKING } from "../garden/speaking";
 import { MAX_MESSAGE_CHARS } from "@shared/assistantLimits";
 import GuideDock, { ROOMY_WINDOW, SHORT_TALK, type DockState, type GuideDockProps } from "./GuideDock";
 import { adminTabOf, splitReply } from "./replyLinks";
+import { askForGuide, offerGuideSeat, resetGuideSeatForTests } from "./guideSeat";
 import type { NavGroup } from "../adminNavGroups";
 
 const GROUPS = [
@@ -112,9 +113,9 @@ describe("docked and expanded", () => {
     expect(frame().getAttribute("data-shape")).toBe("docked");
     expect(frame().style.top).toBe("88px");
     expect(screen.getByRole("heading", { name: "Sol" })).toBeTruthy();
-    // What she says she reads stays as the helper always said it.
-    expect(screen.getByText(/don't read proposals, interviews, terms or pay/)).toBeTruthy();
-    expect(screen.getByText(/take no part in choosing people for roles/)).toBeTruthy();
+    // What she reads and may do is there, folded behind its one press (whatICanSee.test.tsx holds its words).
+    expect(screen.getByTestId("guide-sight").hasAttribute("open")).toBe(false);
+    expect(screen.getByTestId("guide-reads").textContent).toContain("Choosing people. I never rank, score or recommend anybody.");
     expect(screen.queryByTestId("guide-say-yes")).toBeNull();
   });
 
@@ -202,6 +203,61 @@ describe("docked and expanded", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close the guide" }));
     expect(screen.queryByTestId("guide-dock")).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+});
+
+/**
+ * IN THE PAGE'S OWN PANEL (23 Dec 2026, every place at 1440). She took the keyboard as soon as she was ready and rolled
+ * her last line into view, and both moved the page behind her: a room opened up to 400 px down, its name and its row of
+ * rooms under the header, and a letter typed for Find went to her box.
+ */
+describe("in the page's own panel she never moves the page", () => {
+  const into = vi.fn();
+  const inSlot = () => render(<GuideDock surface="admin" placement="slot" modes={["helper", "organize"]} password="pw" groups={GROUPS} tab="home" initialStatus={ON} now={EVENING} state="docked" onStateChange={() => {}} />);
+  beforeEach(() => {
+    into.mockReset();
+    Element.prototype.scrollIntoView = into;
+  });
+  afterEach(() => act(() => resetGuideSeatForTests()));
+
+  it("a page that opens with her already there keeps its own keyboard, and her first words are read from their first line", () => {
+    inSlot();
+    expect(document.activeElement).toBe(document.body);
+    expect(into).not.toHaveBeenCalled();
+    const list = screen.getByTestId("guide-talk");
+    expect(list.scrollTop).toBe(0);
+  });
+
+  it("takes the box when a person asks for her, and the page stays where it is", () => {
+    inSlot();
+    const focus = vi.spyOn(box(), "focus");
+    act(() => askForGuide());
+    expect(document.activeElement).toBe(box());
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it("asked for while she was closed, she takes the box as she opens", () => {
+    const move = vi.fn();
+    act(() => { offerGuideSeat("closed", move); askForGuide(); });
+    expect(move).toHaveBeenCalledWith("docked");
+    inSlot();
+    expect(document.activeElement).toBe(box());
+    // The ask is spent: the next page that opens with her keeps its keyboard.
+    cleanup();
+    inSlot();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("a finished turn rolls her own list to its end, never the page", async () => {
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ reply: "The Library." }) }) });
+    inSlot();
+    const list = screen.getByTestId("guide-talk");
+    Object.defineProperty(list, "scrollHeight", { configurable: true, value: 640 });
+    fireEvent.change(box(), { target: { value: "Where are the words?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(talk().getByText("The Library.")).toBeTruthy());
+    expect(list.scrollTop).toBe(640);
+    expect(into).not.toHaveBeenCalled();
   });
 });
 
@@ -796,11 +852,9 @@ describe("night first, a face, and a warm first line", () => {
     // Warm and plain: three sentences at most, no figure of speech from the garden, nothing that scores or ranks anybody.
     expect(line.textContent!.split(/(?<=[.?])\s+/)).toHaveLength(2);
     expect(line.textContent).not.toMatch(/!|\b(tending|lantern|stone|best|top|score|rank|better than)\b/i);
-    // What she reads and never reads follows, true to the code as it stands.
-    expect(screen.getByTestId("guide-reads").textContent).toBe(
-      "I read settings, help text and the shape of the org chart. I don't read proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money.",
-    );
-    expect(line.nextElementSibling).toBe(screen.getByTestId("guide-reads"));
+    // What she can see follows, folded behind one press.
+    expect(line.nextElementSibling).toBe(screen.getByTestId("guide-sight"));
+    expect(screen.getByTestId("guide-sight").hasAttribute("open")).toBe(false);
     signedIn.unmount();
 
     // A host that knows the name better says so, and the greeting follows the clock.
@@ -1003,8 +1057,8 @@ describe("brief and quiet: the one toggle for the speaking dial", () => {
     expect(toggle().getAttribute("aria-pressed")).toBe("true");
     // Brief and quiet: the same facts, the fewest words. No greeting, and no sentence about herself.
     expect(screen.getByTestId("guide-first-line").textContent).toBe("Ask, or name a change.");
-    expect(screen.getByTestId("guide-reads").textContent).toBe("Reads settings, help text and the org chart's shape. Never proposals, interviews, terms or pay. No part in choosing people for roles. Moves no money.");
-    expect(screen.getByTestId("guide-reads").textContent).not.toMatch(/\bI\b/);
+    expect(screen.getByTestId("guide-reads").textContent).toContain("Choosing people. No ranking, scoring or recommending.");
+    expect(screen.getByTestId("guide-reads").textContent).not.toMatch(/\b(?:I|my)\b/);
     expect(screen.getByTestId("guide-who-answers").textContent).toBe("Sol, on a lent key.");
     expect(within(list()).getByRole("heading", { name: "To approve" })).toBeTruthy();
     expect(within(list()).getByText("All clear.")).toBeTruthy();
@@ -1093,8 +1147,8 @@ describe("her first words follow what the host told her", () => {
   it("a first meeting: the welcome and the stance, under the guide's own name, and brief keeps only her name and the question", async () => {
     dock({ personName: "Rye Ashby", firstMeeting: true });
     expect(first()).toBe("Welcome. I'm Sol. You're starting a Game, and you get to design it. Tell me about the village you want to play in, and we'll set the first conditions together.");
-    // What she reads still follows, true to the build.
-    expect(screen.getByTestId("guide-reads").textContent).toMatch(/^I read settings, help text and the shape of the org chart\./);
+    // What she can see still follows, folded.
+    expect(screen.getByTestId("guide-sight").hasAttribute("open")).toBe(false);
     await userEvent.click(toggle());
     expect(first()).toBe("I'm Sol. What Game are you starting?");
   });
@@ -1314,47 +1368,48 @@ describe("her rules and her advice", () => {
   const ADVISING: HelperStatus = { ...ON, rules: { wide: true, moneyDials: false } };
   const ADVICE: HelperAdvice = { key: "ledger.cycle_cap", label: "Issuance cap per cycle", category: "Ledger", now: "10000", suggested: "8000", yours: null, why: "Issuance ran well under the cap for three cycles." };
   const toggle = () => screen.getByRole("button", { name: "Brief and quiet" });
+  /** What she can see (whatICanSee.test.tsx holds the words themselves to the code). Here: that the status picks them. */
   const reads = () => screen.getByTestId("guide-reads").textContent;
-  const money = () => screen.queryByTestId("guide-money")?.textContent ?? null;
+  const MONEY = /money settings among them/;
+  const COMMENTS = /Your team's comments and written notes on them/;
 
-  it("says what she reads as the dock always said it when the status names no rules", () => {
+  it("claims the narrow rules when the status names none: no money setting, and no comment on a proposal", () => {
     dock();
-    expect(reads()).toMatch(/^I read settings, help text and the shape of the org chart\./);
-    expect(money()).toBeNull();
+    expect(reads()).toMatch(/Settings that are not about money or choosing people/);
+    expect(reads()).not.toMatch(MONEY);
+    expect(reads()).not.toMatch(COMMENTS);
   });
 
-  it("under the wide rules says she reads money and selection settings, still no application or pay, and may prepare a money setting", async () => {
+  it("under the wide rules says she reads the proposals and the team's comments, and may prepare a money setting, in both forms", async () => {
     dock({ initialStatus: WIDE });
-    expect(reads()).toBe(
-      "I read settings, the money ones and the ones about choosing people among them, help text and the shape of the org chart. I don't read proposals, interviews, or a role's terms or pay, and I take no part in choosing people for roles.",
-    );
-    expect(money()).toBe(
-      "On money, pay, votes and signatures I can say what I would do and why. I can also prepare a change to a village-wide money setting, and nothing changes until you save it. A person makes every change.",
-    );
+    for (const words of [/The proposals you can open at the Gate/, COMMENTS, MONEY, /I can explain and suggest, and a person acts/]) expect(reads()).toMatch(words);
     // Brief and quiet: the same facts, and no sentence about herself.
     await userEvent.click(toggle());
-    expect(reads()).toBe(
-      "Reads settings, money and selection ones included, help text and the org chart's shape. Never proposals, interviews, or a role's terms or pay. No part in choosing people for roles.",
-    );
-    expect(money()).toBe("Advises on money, pay, votes and signatures. Prepares village-wide money settings, and nothing changes until you save. A person makes every change.");
-    for (const line of [reads(), money()]) expect(line).not.toMatch(/\bI\b/);
+    for (const words of [/The proposals you can open at the Gate/, COMMENTS, MONEY, /Suggestions only, and a person acts/]) expect(reads()).toMatch(words);
+    expect(reads()).not.toMatch(/\b(?:I|my)\b/);
   });
 
-  it("with the village's money dial closed says she advises on money and prepares no money setting, in both forms", async () => {
+  it("with the village's money dial closed says she prepares no money setting", () => {
     dock({ initialStatus: ADVISING });
-    expect(money()).toBe(
-      "On money, pay, votes and signatures I can say what I would do and why. Your village keeps money settings for people to set, so I prepare none of them. A person makes every change.",
-    );
-    expect(reads()).toMatch(/the money ones and the ones about choosing people among them/);
-    await userEvent.click(toggle());
-    expect(money()).toBe("Advises on money, pay, votes and signatures. Prepares no money setting: your village keeps those for people. A person makes every change.");
+    expect(reads()).toMatch(COMMENTS);
+    expect(reads()).toMatch(/A change to a setting\. Not one about money/);
+    expect(reads()).not.toMatch(MONEY);
+  });
+
+  it("with Sera answering says what Sera is handed: no proposal and no comment", async () => {
+    dock({ initialStatus: { ...BOTH, rules: { wide: true, moneyDials: true } } });
+    expect(reads()).toMatch(COMMENTS);
+    await userEvent.click(screen.getByRole("radio", { name: "Sera" }));
+    expect(reads()).toMatch(/Proposals, or your team's comments on them/);
+    expect(reads()).not.toMatch(/The proposals you can open/);
   });
 
   it("reads the rules off the status route, and nothing of them from a village with the dock off", async () => {
     mockFetch({ "GET /api/admin/helper": () => ({ body: { on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, rules: { wide: true, moneyDials: false, extra: "ignored" } } }) });
     const seen: HelperStatus[] = [];
     dock({ initialStatus: undefined, onStatus: (s) => seen.push(s) });
-    await screen.findByText(/I prepare none of them/);
+    await screen.findByText(/A change to a setting\. Not one about money/);
+    expect(reads()).toMatch(COMMENTS);
     expect(seen[0].rules).toEqual({ wide: true, moneyDials: false });
     cleanup();
     mockFetch({ "GET /api/admin/helper": () => ({ body: { on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, rules: { wide: true, moneyDials: true } } }) });
@@ -1362,7 +1417,7 @@ describe("her rules and her advice", () => {
     dock({ initialStatus: undefined, onStatus: (s) => off.push(s) });
     await screen.findByTestId("guide-reads");
     expect("rules" in off[0]).toBe(false);
-    expect(money()).toBeNull();
+    expect(reads()).not.toMatch(COMMENTS);
   });
 
   it("ADVICE: the setting, what it holds now, what she would set and why, and ONE control that takes the person there", async () => {

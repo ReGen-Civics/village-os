@@ -450,19 +450,16 @@ export function adviceYours(def: VariableDef): AdviceYours | null {
 }
 
 /**
- * Whether the guide may see this dial at all. Under the rules as they always
- * were: never money, never selection, never a dial whose value moved into the
- * sealed secrets. Under the wide rules: every dial but a sealed one, which is
- * one whose value moved into the secrets or is withheld because it can carry
- * a key or people's addresses.
+ * Whether the guide may see this dial at all. NEVER, UNDER ANY RULES, A SEALED
+ * ONE: a dial whose value moved into the secrets, or one that is withheld
+ * because it can carry a key or people's private details. She may still say
+ * that it exists and where a person changes it (`proposalRefusal`). Of the
+ * rest: under the wide rules every dial, and under the rules as they always
+ * were no dial about money or about choosing people.
  */
 export function guideMaySee(def: (Named & Pick<VariableDef, "movedToSecret" | "withheld">) | undefined, rules: GuideRules = TODAYS_RULES): boolean {
-  if (!def) return false;
-  if (rules.wide) return !def.movedToSecret && !def.withheld;
-  if (def.movedToSecret) return false;
-  if (aboutMoney(def)) return false;
-  if (aboutChoosing(def)) return false;
-  return true;
+  if (!def || def.movedToSecret || def.withheld) return false;
+  return rules.wide || (!aboutMoney(def) && !aboutChoosing(def));
 }
 
 /**

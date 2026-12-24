@@ -437,7 +437,8 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       expect((await call("GET", "/api/admin/open-proposals")).body.proposals.map((p: any) => p.id)).not.toContain(id);
     });
 
-    it("the link confirms it once, then the desk sees it; a second use, a wrong token and one past 48 hours are refused", async () => {
+    // Pressed again, the link leads back to the proposal and does nothing twice: openProposals.confirmLink.test.ts.
+    it("the link confirms it once, then the desk sees it; a wrong token and one past 48 hours are refused", async () => {
       const { id, token } = await send();
       const ok = await call("POST", "/api/open-proposals/confirm", { token });
       // The applicant also gets the link to their own status page (role journey L5); only its hash is kept.
@@ -446,10 +447,9 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       // The confirmed page draws the one step list the status page uses (shared/applicantWords.ts), in order.
       expect(ok.body.steps.map((s: { key: string }) => s.key)).toEqual(["received", "review", "invitation", "conversations", "decision", "first_cycle"]);
       expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
-      const again = await call("POST", "/api/open-proposals/confirm", { token });
-      expect(again.status).toBe(410);
-      expect(again.body.error).toBe(OPEN_WORDS.confirmGone);
-      expect((await call("POST", "/api/open-proposals/confirm", { token: "nope" })).status).toBe(410);
+      const wrong = await call("POST", "/api/open-proposals/confirm", { token: "nope" });
+      expect(wrong.status).toBe(410);
+      expect(wrong.body.error).toBe(OPEN_WORDS.confirmGone);
       expect((await call("POST", "/api/open-proposals/confirm", {})).status).toBe(410);
 
       state.viewer = ADMIN;
@@ -627,10 +627,10 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       // The address opens the later link: confirmed, the application was already in, and the mark goes.
       const ok = await call("POST", "/api/open-proposals/confirm", { token: tokenOf(mail) });
       expect(ok.status, JSON.stringify(ok.body)).toBe(200);
-      expect(ok.body).toMatchObject({ confirmed: true, message: OPEN_WORDS.addressConfirmed, statusPath: null });
+      // The application was already in, so the link leads to its page, and the letter with that link goes at last.
+      expect(ok.body).toMatchObject({ confirmed: true, already: true, statusPath: expect.stringContaining(`/application-status/${id}?token=`) });
+      expect(state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:status`)).toHaveLength(1);
       expect(await readOpenProposal(pool, id)).toMatchObject({ status: "confirmed", addressUnconfirmed: null });
-      // Once: the same link again is refused.
-      expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(mail) })).status).toBe(410);
     });
 
     it("a kept application's later link runs out after 48 hours, and the application stays kept", async () => {
