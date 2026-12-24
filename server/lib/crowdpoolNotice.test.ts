@@ -255,6 +255,9 @@ describe("K51 point 2 (finding 2): a stop covers the offer as well as the person
     const same = rec({}, partner);
     expect(await allows(SHORTLIST, { rec: same, by: "u-partner" })).toMatchObject({ ok: false, code: "NOTICE_STOPPED" });
     expect(await open({ rec: same, by: "u-partner" })).toMatchObject({ ok: false, code: "NOTICE_STOPPED" });
+    // Once the stopped steward is no longer named on it, the offer itself stays stopped for whoever is.
+    const without = theirs("co-1", [{ ref: "self", userId: "u-partner", emailKey: null }], "u-partner");
+    expect(await allows(SHORTLIST, { rec: without, by: "u-partner" })).toMatchObject({ ok: false, code: "NOTICE_STOPPED" });
   });
 
   it("nobody answers their own offer that names the person stopped, by account or by the address their account holds", async () => {
