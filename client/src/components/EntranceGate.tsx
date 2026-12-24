@@ -22,9 +22,10 @@
  */
 import { lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
+import { lookClosed } from "@shared/entrance";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { useVillageName } from "@/hooks/useVillageName";
-import { EVENT_PASS_PARAM, KEEP_IN_TOUCH_PARAM, lookClosed, lookFree, lookOver, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
+import { EVENT_PASS_PARAM, KEEP_IN_TOUCH_PARAM, lookFree, lookOver, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
 import { forgetEntranceStatusRead, gateHinted, readEntranceStatus } from "@/lib/entranceStatus";
 
 const Entrance = lazy(() => import("@/pages/Entrance"));
