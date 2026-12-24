@@ -19,6 +19,7 @@ import type { PayCeiling } from "@shared/roleCardSections";
 import { moneyWords } from "@shared/roleRewardWords";
 import { perPeriod } from "@/components/roleCard/rewardWords";
 import { gameFetch } from "@/lib/gameApi";
+import { offerName } from "@/components/openProposal/offerNames";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { useWhenWords } from "@/components/openProposal/whenWords";
@@ -199,7 +200,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
         {offer.rows.map((r) => (
           <li key={r.key} className={TILE} data-term-row={r.key}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-semibold text-foreground">{r.label}</h3>
+              <h3 className="font-semibold text-foreground">{offerName(r.label, i18n)}</h3>
               <span className="flex flex-wrap gap-1.5">
                 {r.theirs && <span className={CHIP}>{t({ message: `They said: ${choiceWords(r.theirs.choice)}`, context: "reviewer's terms panel for a proposal" })}</span>}
                 {r.changed && !awaits(r.state) && <span className={CHIP} data-term-state={r.state}>{stateWords(r.state)}</span>}
@@ -345,7 +346,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
                 <ul className="mt-1 grid gap-1">
                   {h.changes.map((c) => (
                     <li key={c.key} className="break-words text-foreground">
-                      <span className="font-semibold">{c.label}: </span>
+                      <span className="font-semibold">{offerName(c.label, i18n)}: </span>
                       <span className="text-muted-foreground">{c.from ?? t({ message: `not set`, context: "reviewer's terms panel for a proposal" })}</span>
                       {` → `}
                       <span>{c.to ?? t({ message: `not set`, context: "reviewer's terms panel for a proposal" })}</span>
@@ -363,11 +364,11 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
 
 /** The warning above the accept button while a setting is still being talked about. */
 export function OpenTalksWarning({ settings, confirmed, onConfirm }: { settings: string[]; confirmed: boolean; onConfirm: (v: boolean) => void }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   if (!settings.length) return null;
   return (
     <div className="rounded-xl border-2 border-notice/60 bg-card p-4" role="alert" data-open-talks="">
-      <p className="font-semibold text-foreground">{t`We have not agreed these yet: ${settings.join(", ")}.`}</p>
+      <p className="font-semibold text-foreground">{t`We have not agreed these yet: ${settings.map((s) => offerName(s, i18n)).join(", ")}.`}</p>
       <p className="mt-1 text-sm text-muted-foreground">{t({ message: "Accepting now records the terms as they stand.", context: "decider, terms still being talked about" })}</p>
       <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-foreground">
         <input type="checkbox" checked={confirmed} onChange={(e) => onConfirm(e.target.checked)} className="size-5" />

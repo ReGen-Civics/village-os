@@ -896,7 +896,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                       ? p.agent
                         ? t({ message: "You keep this agent, so another holder of the power to place people in roles decides it.", context: "open proposal: the keeper reads their own agent's proposal" })
                         : DW.ownProposal
-                      : p.door.words}
+                      : (DW.door[p.door.because] ?? p.door.words)}
                   </p>
                 )}
               </section>
