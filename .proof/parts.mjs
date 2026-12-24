@@ -1,0 +1,7 @@
+// THROWAWAY: the files that grew, module by module, old build against new.
+import fs from "node:fs"; const rd = (r) => JSON.parse(fs.readFileSync(`${r}/parts.json`, "utf8")); const [a, b] = [rd("../before"), rd(".")];
+const base = (f) => f.replace(/^assets\//, "").replace(/-[\w-]{8}\.js$/, ""); const by = (o) => { const r = {}; for (const [f, v] of Object.entries(o)) (r[base(f)] ??= []).push({ f, ...v }); return r; }; const [A, B] = [by(a), by(b)];
+const where = (o) => { const w = {}; for (const [f, v] of Object.entries(o)) for (const m of Object.keys(v.mods)) w[m] = base(f); return w; }; const [wa, wb] = [where(a), where(b)];
+for (const n of process.argv.slice(2)) { const x = A[n]?.[0], y = B[n]?.[0]; console.log(`PROOF == ${n}: ${x?.size ?? 0} > ${y?.size ?? 0} bytes`); if (!y) continue; const ms = new Set([...Object.keys(x?.mods ?? {}), ...Object.keys(y.mods)]); const rows = [...ms].map((m) => [m, x?.mods[m] ?? 0, y.mods[m] ?? 0]).filter(([, p, q]) => p !== q || process.env.ALL).sort((p, q) => q[2] - q[1] - (p[2] - p[1]));
+  for (const [m, p, q] of rows.slice(0, 45)) console.log(`PROOF   ${q - p > 0 ? "+" : ""}${q - p}  ${m.slice(-80)} ${p} > ${q}${p === 0 && wa[m] ? ` (was in ${wa[m]})` : ""}${q === 0 && wb[m] ? ` (now in ${wb[m]})` : ""}`);
+  if (process.env.HEAD_OF?.split(",").includes(n)) { console.log(`PROOF   old head ${x?.head.slice(0, 420)}`); console.log(`PROOF   new head ${y.head.slice(0, 420)}`); } }
