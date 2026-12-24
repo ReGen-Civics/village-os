@@ -15,11 +15,6 @@
 import type { HelperAnswer, HelperFiled, HelperProposal, HelperProvider, HelperStatus, HelperTab } from "@shared/adminHelper";
 import type { GuideSpeaking } from "@shared/guideSpeaking";
 import { t } from "@lingui/core/macro";
-import { i18n } from "@lingui/core";
-import { ADMIN_TABS } from "@shared/adminTabs";
-import { GARDEN_PLACES } from "./garden/places";
-import type { NavGroup } from "./adminNavGroups";
-import { whatIsThis } from "./adminWords";
 import { storedText, writeStored } from "@/lib/safeStorage";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 
@@ -70,17 +65,6 @@ export async function fetchHelperStatus(password: string, signal?: AbortSignal):
       ? { dock: true, ...(d?.lent === true ? { lent: true } : {}), ...(d?.rules?.wide === true ? { rules: { wide: true, moneyDials: d.rules.moneyDials === true } } : {}) }
       : {}),
   };
-}
-
-const PLACE_OF = new Map(ADMIN_TABS.map((row) => [row.key, row.place]));
-
-/** The pages this admin can open, each under the building it is in, for the guide's map of Admin. */
-export function tabsFromGroups(groups: readonly NavGroup[]): HelperTab[] {
-  const building = (key: string) => {
-    const place = PLACE_OF.get(key);
-    return place && place in GARDEN_PLACES ? i18n._(GARDEN_PLACES[place as keyof typeof GARDEN_PLACES].name) : "";
-  };
-  return groups.flatMap((g) => g.items.map((i) => ({ key: i.key, label: i.label, group: building(i.key) || g.title, help: whatIsThis(i.key).help })));
 }
 
 export type AskOutcome = { ok: true; answer: HelperAnswer } | { ok: false; off: "switch" | "key" | null; error: string };

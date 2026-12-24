@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { i18n } from "@lingui/core";
 import { ADMIN_TABS } from "@shared/adminTabs";
-import { tabsFromGroups } from "./adminHelperApi";
+import { tabsFromGroups } from "./adminHelperTabs";
 import { navGroups } from "./adminNavGroups";
 import { GARDEN_PLACES } from "./garden/places";
 
