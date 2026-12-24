@@ -1,0 +1,7 @@
+// THROWAWAY: where the bytes went, old build against new, in 4 KB blocks as the ceiling counts them.
+import fs from "node:fs"; import path from "node:path"; import zlib from "node:zlib";
+const walk = (d, o = {}) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p, o); else o[p] = fs.statSync(p).size; } return o; };
+const blocks = (n) => Math.ceil(n / 4096) * 4; const tree = (root) => { const o = {}; const base = path.join(root, "dist/public"); for (const [p, n] of Object.entries(walk(base))) { const rel = path.relative(base, p).replace(/\\/g, "/"); const key = rel.replace(/-[\w-]{8}(?=\.(js|css|woff2|map)$)/, "").replace(/(part\/)[\w-]{12}(\.json)?$/, "$1*"); (o[key] ??= []).push({ rel, n, p }); } return o; };
+const [a, b] = [tree(process.argv[2]), tree(process.argv[3])]; const sum = (l) => (l ?? []).reduce((s, x) => ({ kb: s.kb + blocks(x.n), n: s.n + x.n, c: s.c + 1 }), { kb: 0, n: 0, c: 0 }); const rows = [];
+for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = sum(a[k]), y = sum(b[k]); if (x.kb !== y.kb || Math.abs(x.n - y.n) > 300) rows.push([y.kb - x.kb, k, x, y]); }
+rows.sort((p, q) => q[0] - p[0]); let net = 0; for (const [d, k, x, y] of rows) { net += d; console.log(`PROOF ${d > 0 ? "+" : ""}${d} KB  ${k}  ${x.c} files ${x.n} B > ${y.c} files ${y.n} B`); } console.log(`PROOF net ${net} KB in files`);

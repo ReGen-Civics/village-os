@@ -35,7 +35,7 @@ import { useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
 import { useVillageName } from "@/hooks/useVillageName";
 import { useVillageLinks } from "@/lib/gameApi";
-import EntranceBackdrop, { GLASS, GLASS_PANEL, HERO, ON_VIDEO, PHONE_DOOR, VIDEO_WORLD, useReducedMotion } from "@/components/EntranceBackdrop";
+import EntranceBackdrop, { DOOR_SHEET, GLASS, GLASS_PANEL, HERO, ON_VIDEO, VIDEO_WORLD, useReducedMotion } from "@/components/EntranceBackdrop";
 import type { EntranceBackdrop as EntranceBackdropValue } from "@shared/entrance";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, STATEMENT, WORLD } from "@/components/journey/look";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
@@ -353,17 +353,19 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   return (
     <Layout headerScrollsOnPhone atTheDoor>
       <div className={backdrop ? `${WORLD} ${VIDEO_WORLD}` : WORLD}>
-        {backdrop && <style>{PHONE_DOOR}</style>}
+        {backdrop && <style>{DOOR_SHEET}</style>}
         {backdrop && <EntranceBackdrop backdrop={backdrop} />}
         {backdrop && (
           <div className={HERO} data-entrance-hero="">
-            <div className="container flex max-w-2xl flex-col gap-4 sm:gap-6">
-              {intro(true)}
-              <div className="entrance-come-in">
-                <a href={`#${fieldId("name")}`} onClick={comeIn} className={`${BTN_PRIMARY} text-base`} data-entrance-come-in="">
-                  {t({ message: "Come in", context: "portal entrance: the first screen's door down to the form, over the village's video" })}
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </a>
+            <div className="entrance-words">
+              <div className="container flex max-w-2xl flex-col gap-4 sm:gap-6">
+                {intro(true)}
+                <div className="entrance-come-in">
+                  <a href={`#${fieldId("name")}`} onClick={comeIn} className={`${BTN_PRIMARY} text-base`} data-entrance-come-in="">
+                    {t({ message: "Come in", context: "portal entrance: the first screen's door down to the form, over the village's video" })}
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
