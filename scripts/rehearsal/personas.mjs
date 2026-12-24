@@ -711,6 +711,16 @@ export async function holder(w, ctx) {
   await w.look("agreement", { next: nextStep, meets: page.getByRole("link", { name: /The roles this village names/i }) });
   await w.step("align with confidentiality", async () => {
     await alignHere();
+    // What her press did stands where the button stood, on her screen and in focus. The card went with its last step and
+    // took the answer along (23 Dec 2026).
+    const answer = page.locator("[data-aligned-here]");
+    await answer.waitFor();
+    if ((await answer.innerText()).trim() !== "Aligned. Your role starts now.") throw new Error(`the answer to her press reads "${(await answer.innerText()).trim()}"`);
+    await page.waitForFunction(() => {
+      const line = document.querySelector("[data-aligned-here]");
+      const at = line?.getBoundingClientRect();
+      return line === document.activeElement && at.top >= 0 && at.bottom <= innerHeight;
+    }, null, { timeout: 6_000 }).catch(() => { throw new Error("the answer to her press is not on her screen, in focus"); });
     // The step she just took is not asked for again: the same page moves on without a reload.
     await page.waitForFunction(() => {
       const step = document.getElementById("your-path-h");
