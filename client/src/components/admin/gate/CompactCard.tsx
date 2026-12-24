@@ -1,20 +1,22 @@
 /**
- * THE KANBAN'S COMPACT CARD (the lead, 11 Dec 2026: "These cards need a better design in kanban"). A column should
- * hold several cards on one screen, so a card there says only what a glance needs:
+ * THE KANBAN'S SHORT CARD (the lead, 11 Dec 2026: "These cards need a better design in kanban"; three rows since 23 Dec 2026,
+ * when a card was a stack of pills 300 pixels tall and a laptop showed two and a half of them):
  *
- *   - their face and name on one row; the name is the card's door (the whole card opens it too, cardDoor.ts);
- *   - the status line (CardBanner.tsx);
- *   - each role once, as a short chip (its circle in the chip's title);
- *   - what the proposal does not say, folded into one "N missing" marker that opens to the full answers;
- *   - votes, comments, writing to them and the timeline folded into "Votes and more", and the Move to menu beside it.
+ *   1. their face and name, and Move to as a small menu; the name is the card's door (the whole card opens it, cardDoor.ts);
+ *   2. the role, and beside it people's votes and comments as small marks. The marks are a button: it opens everything else
+ *      a card can do (votes, comments, writing to them, their story) and what their proposal does not say;
+ *   3. what happens next (CardBanner.tsx).
  *
  * The list view keeps the full card. Nothing here orders or hides a card: the column's order stays people's votes.
  */
 import "./gate.css";
-import type { MouseEvent, ReactNode } from "react";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useId, useState, type ReactNode } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { MessageSquare } from "lucide-react";
 import { KitFace } from "@/components/kit/KitPieces";
 import { useApplicantPhoto } from "@/components/openProposal/ApplicantFaces";
+import type { VotesProps } from "./BoardCard";
+import type { Door } from "./cardDoor";
 import CardFace, { type CardFaceFacts } from "./CardFace";
 import type { Chip } from "./comingInModel";
 
@@ -29,59 +31,59 @@ export function missingOf(face: CardFaceFacts | null): number {
   return asked + faces;
 }
 
-export default function CompactCard({ chip, door, face, draggable, banner, calendarFlagged, actions, moveMenu }: {
+/** Their face, small: the photo they gave, else their initials. Said by the name beside it. */
+export function SmallFace({ name, face }: { name: string; face: CardFaceFacts | null }) {
+  const src = useApplicantPhoto(face?.faces?.photo ?? null, face?.faces?.headers ?? {});
+  return src ? <img src={src} alt="" width={28} height={28} className="gate-face-mark gate-face-photo gate-face-small" data-gate-photo="" /> : <KitFace name={name} size={28} className="gate-face-mark gate-face-small" />;
+}
+
+export default function CompactCard({ chip, door, face, votes, banner, flagged, actions, menu }: {
   chip: Chip;
-  door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void };
+  door: Door;
   face: CardFaceFacts | null;
-  draggable: boolean;
+  votes: VotesProps;
   banner: ReactNode;
-  calendarFlagged: boolean;
+  flagged: ReactNode;
   actions: ReactNode;
-  moveMenu: ReactNode;
+  menu: ReactNode;
 }) {
   const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  const id = useId();
   const first = chip.firstName;
-  const src = useApplicantPhoto(face?.faces?.photo ?? null, face?.faces?.headers ?? {});
   const missing = missingOf(face);
+  const v = votes.served;
+  const mine = v?.mine ?? "none";
+  const comments = v?.comments ?? 0;
+  const up = v?.up ?? 0;
+  const down = v?.down ?? 0;
+  const marks = votes.totals && (up || down) ? [up ? `▲${up}` : "", down ? `▼${down}` : ""].filter(Boolean).join(" ") : mine === "up" ? "▲" : mine === "down" ? "▼" : "△";
   return (
     <>
       <div className="gate-compact-head">
-        {/* The grip says the card can be dragged; only whoever may decide sees it (boardModel.ts `draggableCard`). */}
-        {draggable ? <span className="gate-grip" aria-hidden="true" data-gate-grip="" /> : null}
-        {src ? <img src={src} alt="" width={28} height={28} className="gate-face-mark gate-face-photo gate-face-small" data-gate-photo="" /> : <KitFace name={chip.name} size={28} className="gate-face-mark gate-face-small" />}
-        <a className="gate-card-name gate-compact-name" {...door} data-gate-door="" aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}>
-          {chip.name}
+        <SmallFace name={chip.name} face={face} />
+        <a className="gate-compact-name" {...door} data-gate-door="" aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}>
+          <span className="gate-card-name">{chip.name}</span>
         </a>
+        {menu}
+      </div>
+      {/* The marks follow the role's words, so a narrow column wraps them and never cuts the role short. */}
+      <div className="gate-compact-line">
+        <span title={chip.roles.join(", ")} data-gate-card-roles="">{chip.roles.map(shortRole).join(", ")}</span>{" "}
+        <button type="button" className="gate-marks" data-mine={mine === "none" ? undefined : ""} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} aria-label={t({ message: `Votes, comments (${comments}) and more for ${first}`, context: "admin gate board, the kanban's card: opens everything else the card can do" })} data-gate-more="">
+          <span>{marks}</span>
+          <span><MessageSquare aria-hidden="true" width={12} height={12} /> {comments}</span>
+        </button>
       </div>
       {banner}
-      {/* The roles once, as short chips, and what the proposal does not say folded into one marker beside them. */}
-      <div className="gate-role-chips" data-gate-card-roles="">
-        {chip.roles.map((r) => (
-          <span key={r} className="gate-chip" title={r} data-gate-role-chip="">{shortRole(r)}</span>
-        ))}
-        <details className="gate-fold" data-gate-missing={missing}>
-          <summary className="gate-fold-summary">
-            {missing
-              ? t({ message: `${missing} missing`, context: "admin gate board, the compact card: how many answers or details the proposal does not give, folded" })
-              : t({ message: "Details", context: "admin gate board, the compact card: where they live, years, living here, folded" })}
-          </summary>
+      {flagged}
+      {open ? (
+        <div id={id} className="gate-compact-more" data-gate-more-open="">
+          {actions}
+          {missing ? <p className="gate-card-line" data-gate-missing={missing}>{t({ message: `${missing} missing`, context: "admin gate board, the compact card: how many answers or details the proposal does not give, folded" })}</p> : null}
           <CardFace face={face} />
-        </details>
-      </div>
-      {calendarFlagged ? (
-        <p className="gate-card-line gate-card-flag" role="note" data-gate-calendar-flag="">
-          <Trans context="admin gate board, a card whose booking from the calendar was flagged">A booking from the calendar needs a look. The timeline says why.</Trans>
-        </p>
+        </div>
       ) : null}
-      <div className="gate-compact-row">
-        <details className="gate-fold" data-gate-more="">
-          <summary className="gate-fold-summary">{t({ message: "Votes and more", context: "admin gate board, the compact card: votes, comments, writing to them and the timeline, folded" })}</summary>
-          <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
-            {actions}
-          </div>
-        </details>
-        {moveMenu}
-      </div>
     </>
   );
 }

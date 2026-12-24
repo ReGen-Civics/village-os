@@ -16,12 +16,14 @@
 .gate-note { margin: 0; padding: 0.75rem 1rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); }
 .gate-open { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); color: inherit; font-weight: 500; text-decoration: none; }
 .gate-open:hover { background-color: var(--garden-raised, var(--color-muted)); }
-.gate-open:focus-visible { outline: 2px solid var(--color-ring, var(--garden-gold, var(--color-notice))); outline-offset: 2px; }
 .gate-retry { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.5rem; padding: 0 1rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background: transparent; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
 
 /* One application's path (step 2): the way back, then the page's own body. Its one column is held to the box, as the board's
    is: a wide child drew the whole page 14 px past a phone's right edge (23 Dec 2026). */
 .gate-path { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
+/* A part an address names (what is due from the reader, a bell's link), and a move's question, land under the Admin's own
+   header, never behind it. */
+#gate-move-title, .gate-role-grid, .gate-role-sections, .gate-path :is(#walkthrough, #walk-act, #walk-references, #scorecards, #op-round, #op-decide-panel) { scroll-margin-top: calc(var(--kit-sticky-top, 0px) + 1rem); }
 /* Previous, where this one stands, Next, on one calm row, and the way back to everybody under it (ProposalSteps.tsx). */
 .gate-steps { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
 .gate-steps > .gate-retry { justify-content: center; margin-top: 0; min-width: 0; text-decoration: none; white-space: nowrap; }
@@ -37,22 +39,71 @@
 .gate-next { display: grid; gap: 0.5rem; padding: 1rem; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); }
 .gate-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
 .gate-small { margin: 0; }
-.gate-live { margin: 0; min-height: 1.25rem; font-size: 0.875rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
-.gate-next h4:focus-visible { outline: 2px solid var(--color-ring, var(--garden-gold, var(--color-notice))); outline-offset: 2px; }
+.gate-live { margin: 0; font-size: 0.875rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+/* With nothing to say it stays in the page, so it is read aloud when it speaks, and takes no room (the walk of 30 Nov 2026). */
+.gate-live:empty { position: absolute; }
 
-/* The board (Rye, 29 Nov 2026): one column per step, scrolled sideways on a wide screen; on a phone the columns stand
-   one under another, so each is read whole. A column a card may drop on is edged in gold while it is dragged over. */
+/* THE HEAD OF THE BOARD, AND THE PEOPLE (BoardHead.tsx, FirstUp.tsx; 23 Dec 2026). Title, counts and one row of tools, then
+   the first people, so somebody stands on the first screen of a phone and by the middle of a laptop's. */
+.gate-top { display: grid; gap: 0.5rem; min-width: 0; container-type: inline-size; position: relative; z-index: 2; }
+/* Where title and tools cannot stand side by side, the menu ends the title's line, so the row under the counts has room for two
+   words in any village's font and in Spanish. */
+.gate-head { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 0.5rem; }
+.gate-head > * { grid-column: 1 / -1; }
+.gate-head > .gate-title { grid-column: 1 / 3; font-size: 1.375rem; }
+.gate-tools { display: contents; }
+.gate-tools > .gate-quiet { grid-column: 2 / -1; justify-self: start; }
+.gate-tools > .gate-menu { grid-area: 1 / 3; margin-block: -0.5rem; }
+.gate-quiet { min-height: 2.75rem; padding: 0 0.5rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); text-decoration: underline; text-underline-offset: 0.25em; }
+@container (min-width: 44rem) {
+  .gate-head { grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; }
+  .gate-head > :is(.gate-title, .gate-count-line) { grid-column: 1; }
+  .gate-head > .gate-title { font-size: 1.5rem; }
+  .gate-head > .gate-tools { grid-area: 1 / 2 / span 2; display: flex; align-items: center; gap: 0.5rem; }
+}
+.gate-first { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.5rem; }
+.gate-first-card { height: 100%; align-content: start; }
+.gate-first-card:hover { border-color: var(--garden-gold, var(--color-notice)); }
+.gate-first-who { display: grid; min-width: 0; }
+
+/* A SMALL MENU (SmallMenu.tsx): three dots, or a word, and what it offers laid over whatever stands under it. It hangs from the
+   row it stands in and is never wider than that row, so in no column and on no phone does it run past an edge. */
+.gate-tools, .gate-card-row, .gate-compact-head { position: relative; }
+.gate-menu > summary { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; border-radius: 0.5rem; }
+.gate-menu > summary:hover, .gate-menu[open] > summary, .gate-menu-body > button:hover { background-color: var(--garden-raised, var(--color-muted)); }
+.gate-menu-body { position: absolute; z-index: 5; inset-inline-end: 0; display: grid; gap: 0.25rem; width: max-content; max-width: 100%; margin-top: 0.25rem; padding: 0.5rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25); }
+.gate-menu-body > button { min-height: 2.75rem; padding: 0.25rem 0.75rem; border-radius: 0.5rem; font-size: 0.875rem; text-align: start; }
+
+/* The board (Rye, 29 Nov 2026): one column per step from our review on; on a phone one column at a time, so each is read
+   whole. A column a card may drop on is edged in gold while it is dragged over. */
 .gate-total { font-family: inherit; font-size: 1rem; font-weight: 500; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
-.gate-filter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
-.gate-filter { max-width: 100%; min-width: 0; }
-.gate-filter select { min-height: 2.75rem; max-width: 100%; min-width: 0; text-overflow: ellipsis; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); color: inherit; font: inherit; }
 .gate-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 @media (min-width: 48rem) {
   .gate-board { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(13rem, 1fr); overflow-x: auto; padding-bottom: 0.5rem; }
 }
+/* FIVE COLUMNS IN ONE LOOK (23 Dec 2026), their names held in view while the cards scroll. A column with nobody in it folds
+   to its name and gives its room to the others; one with a card opened takes more, so there is room to write. Where there
+   is no room for five they scroll sideways. */
+.gate-board-wrap { container: kanban / inline-size; }
+@media (min-width: 48rem) {
+  .gate-kanban { display: flex; gap: 0.5rem; }
+  .gate-kanban > .gate-col { flex: 1 0 8.5rem; padding: 0.5rem; container-type: inline-size; }
+  .gate-kanban > [data-empty] { flex: 0.4 0 6rem; border-style: dashed; }
+  .gate-kanban > [data-empty] .gate-col-count { display: none; }
+  .gate-kanban > .gate-col:has(.gate-compact-more) { flex: 2 0 14rem; }
+}
+@container kanban (min-width: 50rem) {
+  .gate-kanban { overflow: visible; }
+  .gate-kanban > .gate-col > .gate-col-head { position: sticky; z-index: 1; top: var(--kit-sticky-top, 0px); margin: -0.5rem -0.5rem 0; padding: 0.5rem; border-radius: 0.75rem 0.75rem 0 0; background-color: var(--garden-surface, var(--color-card)); }
+}
+/* Beside an opened card a column is narrow: the face gives its room to the name, so no name breaks inside a word. */
+@container (max-width: 9rem) {
+  .gate-face-small { display: none; }
+}
 .gate-col { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.75rem; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); }
 .gate-col[data-over] { border-color: var(--garden-gold, var(--color-notice)); }
 .gate-col-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0; font-size: 0.875rem; font-weight: 600; }
+.gate-kanban .gate-col-head > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .gate-col-count { min-width: 1.75rem; padding: 0 0.5rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); text-align: center; font-weight: 500; }
 .gate-cards { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .gate-card { display: grid; gap: 0.25rem; min-width: 0; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-raised, var(--color-muted)); }
@@ -69,24 +120,21 @@
 .gate-my-steps-acts { display: grid; gap: 0.375rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
 .gate-card-acts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.25rem; }
 .gate-move { display: grid; gap: 0.25rem; }
-.gate-move > summary { cursor: pointer; list-style: none; }
-.gate-move > summary::-webkit-details-marker { display: none; }
-.gate-move > button { background: transparent; font: inherit; cursor: pointer; }
+.gate-menu > summary, .gate-move > summary, .gate-comments > summary { cursor: pointer; list-style: none; }
+:is(.gate-menu, .gate-move, .gate-comments) > summary::-webkit-details-marker { display: none; }
 .gate-go { border-color: var(--garden-gold, var(--color-notice)); }
 
 /* People's votes, comments and the step's tag on a card (6C2, Rye 29 Nov 2026). */
 .gate-board-views { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.gate-board-views > button[aria-pressed="true"], .gate-vote[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+.gate-board-views > button[aria-pressed="true"], .gate-board-views > [data-on], .gate-vote[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+/* What is about the roles as a whole, after the people: one row of buttons, and an opened one takes the row. */
+.gate-board-views > .gate-band { flex: 1 1 100%; }
+.gate-board-views > .gate-band:is([data-gate-progress="closed"], [data-gate-links="closed"]) { flex: none; padding: 0; border: 0; background: none; }
 .gate-ranked { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .gate-card-votes { display: grid; gap: 0.375rem; margin-top: 0.25rem; }
-/* A card's own live line stays in the page to be read aloud, and takes no room while it has nothing to say (the walk of
-   30 Nov 2026: an empty row between Comments and Story on every card). */
-.gate-card-votes > .gate-live:empty { min-height: 0; margin-top: -0.375rem; }
 .gate-tag { justify-self: start; margin: 0; padding: 0.125rem 0.5rem; border-radius: 9999px; border: 1px solid var(--garden-line, var(--color-border)); font-size: 0.75rem; font-weight: 600; }
 .gate-vote-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .gate-vote { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.gate-comments > summary { cursor: pointer; list-style: none; }
-.gate-comments > summary::-webkit-details-marker { display: none; }
 .gate-comments-body { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
 .gate-comment-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .gate-comment { display: grid; gap: 0.125rem; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); }
@@ -117,14 +165,8 @@
 .gate-card-row .gate-vote, .gate-card-row .gate-open { padding: 0 0.625rem; font-size: 0.875rem; }
 .gate-card-row [data-gate-vote-totals] { font-size: 0.75rem; }
 .gate-card-row .gate-move:not([open]) { display: block; }
-.gate-card-row details[open] { order: 10; flex-basis: 100%; }
-.gate-card-row .gate-live:empty { display: none; }
+.gate-card-row details[open]:not(.gate-menu) { order: 10; flex-basis: 100%; }
 .gate-card-row .gate-live:not(:empty) { order: 11; flex-basis: 100%; }
-.gate-card-row .gate-move[open] > button { margin-top: 0.25rem; }
-/* The board's explanation, folded after its first read. */
-.gate-explain > summary { cursor: pointer; list-style: none; }
-.gate-explain > summary::-webkit-details-marker { display: none; }
-.gate-explain[open] > .gate-lede { margin-top: 0.5rem; }
 /* On a phone the row wraps to two lines, never three: a little less padding and type, the 44px height kept. */
 @media (max-width: 30rem) {
   .gate-card-row { gap: 0.25rem; }
@@ -135,20 +177,15 @@
 @media (max-width: 39.99rem) {
   .gate-card-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
   .gate-card-row::before { display: none; }
-  .gate-card-row .gate-tag, .gate-card-row [data-gate-vote-totals], .gate-card-row details[open], .gate-card-row .gate-live:not(:empty) { grid-column: 1 / -1; }
+  .gate-card-row .gate-tag, .gate-card-row [data-gate-vote-totals], .gate-card-row details[open]:not(.gate-menu), .gate-card-row .gate-live:not(:empty) { grid-column: 1 / -1; }
   .gate-card-row .gate-tag { justify-self: start; }
-  .gate-card-row .gate-vote, .gate-card-row details:not([open]) > summary.gate-open { display: flex; width: 100%; height: 100%; justify-content: center; text-align: center; }
+  .gate-card-row .gate-vote, .gate-card-row details:is(:not([open]), .gate-menu) > summary.gate-open { display: flex; width: 100%; height: 100%; justify-content: center; text-align: center; }
 }
 
-/* The reviewer's own filters (the lead, 30 Nov 2026), folded under one line: off until chosen, each one only hides. */
+/* The reviewer's own filters, all behind one button beside the two views (BoardFilters.tsx): off until chosen, each only hides. */
 .gate-filter-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-.gate-filters > summary { cursor: pointer; list-style: none; }
-.gate-filters > summary::-webkit-details-marker { display: none; }
-.gate-filters[open] { display: grid; gap: 0.5rem; }
-.gate-filter-grid { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
-/* A tick's whole label is the 44px row a finger presses (the house TICK rule); the box itself stays 20px. */
-.gate-filter-tick { min-height: 2.75rem; padding-inline-end: 0.5rem; cursor: pointer; }
-.gate-filter-tick > input { width: 1.25rem; height: 1.25rem; }
+.gate-filter-block .gate-board-views > button { padding-inline: 0.75rem; }
+.gate-filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); align-items: end; gap: 0.5rem 0.75rem; font-size: 0.875rem; }
 
 /* The card's face (the lead, 30 Nov 2026): where they live, their years, whether they'd live here, as small chips. */
 .gate-face { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; }
@@ -172,16 +209,7 @@
 @media (min-width: 64rem) {
   .gate-ranked-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* The chip row (the lead, 30 Nov 2026): the four most used filters; a chip that is on is gold. */
-.gate-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-/* Held to the chip row: `.gate-chip` is also the card face's small chip above, and these rules once reached it too, which
-   took its right padding away ("not asked)" touched its edge). On one line, the select taking what the label leaves. */
-.gate-chips > .gate-chip { flex-wrap: nowrap; padding: 0 0 0 0.75rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); }
-.gate-chips > .gate-chip select { flex: 1 1 auto; border-color: transparent; border-radius: 999px; }
-.gate-chips > .gate-chip[data-on] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
-.gate-chips > .gate-chip > span { flex: none; white-space: nowrap; }
 /* One kanban column at a time on a phone (the lead, 30 Nov 2026): the step chips choose it; a wider screen shows them all. */
-.gate-step-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .gate-step-chips > button[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
 @media (max-width: 47.99rem) {
   .gate-board > .gate-col:not([data-phone-shown]) { display: none; }
@@ -238,7 +266,8 @@ textarea.gate-input { min-height: 5rem; }
 }
 @media (max-width: 39.99rem) {
   .gate-card-row .gate-vote-row, .gate-card-row .gate-vote-said { grid-column: 1 / -1; }
-  .gate-card-row .gate-vote { width: auto; max-width: none; }
+  /* Their own height: a full one covers the totals' line when it wraps, and pushed it onto the acts below. */
+  .gate-card-row .gate-vote { width: auto; max-width: none; height: auto; }
 }
 
 /* THE NEUTRAL AI NOTE (the lead, 8 Dec 2026; CardNote.tsx): plain lists, then the side-by-side table, which scrolls
@@ -284,12 +313,11 @@ textarea.gate-input { min-height: 5rem; }
 .gate-role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .gate-role-card { min-width: 0; }
 .gate-role-card-door {
-  display: grid; gap: 0.375rem; height: 100%; padding: 1.25rem; border-radius: 1rem; text-decoration: none; color: inherit;
+  display: grid; align-content: start; gap: 0.375rem; height: 100%; padding: 1.25rem; border-radius: 1rem; text-decoration: none; color: inherit;
   border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card));
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 .gate-role-card-door:hover { border-color: var(--garden-gold, var(--color-notice)); }
-.gate-role-card-door:focus-visible { outline: 2px solid var(--garden-gold, var(--color-ring)); outline-offset: 2px; }
 .gate-role-card-name { font-family: var(--font-display, inherit); font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
 .gate-role-card-circle { font-size: 0.875rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
 .gate-role-card-count { margin-top: 0.5rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
@@ -311,7 +339,7 @@ textarea.gate-input { min-height: 5rem; }
    the reader's move and the team's in the warm "your move" gold, the applicant's and a day still to come neutral, the circle's in the garden's
    living green, amber once the card has waited on the village more than a week. Only the edge and a faint wash carry
    the colour; the words stay in the garden's ink, so the contrast never rests on the tone, and the words say who acts. */
-.gate-count-line { margin: 0.25rem 0 0; font-size: 0.9375rem; font-weight: 500; color: var(--garden-ink, var(--color-foreground)); }
+.gate-count-line { margin: 0; font-size: 0.9375rem; font-weight: 500; color: var(--garden-ink, var(--color-foreground)); }
 .gate-banner { --gate-tone: var(--garden-line, var(--color-border)); display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0; padding: 0.25rem 0.5rem; border-radius: 0.5rem; border-left: 3px solid var(--gate-tone); background-color: color-mix(in srgb, var(--gate-tone) 12%, transparent); font-size: 0.8125rem; line-height: 1.4; color: var(--garden-ink, var(--color-foreground)); overflow-wrap: anywhere; }
 .gate-banner[data-gate-banner="yours"] { --gate-tone: var(--garden-gold, var(--color-notice)); font-weight: 600; }
 .gate-banner[data-gate-banner="team"] { --gate-tone: var(--garden-gold, var(--color-notice)); }
@@ -319,23 +347,27 @@ textarea.gate-input { min-height: 5rem; }
 .gate-banner[data-gate-banner="circle"] { --gate-tone: var(--garden-living, var(--color-open, var(--color-border))); }
 .gate-banner[data-gate-banner="late"] { --gate-tone: var(--color-amber, var(--garden-warn)); }
 .gate-banner-late { font-weight: 600; }
+/* What is due from the reader, in the line itself: a door to where it is done. */
+.gate-banner-act { color: inherit; font-weight: 600; text-underline-offset: 0.2em; }
+@media (pointer: coarse) {
+  .gate-banner-act { padding-block: 0.8125rem; }
+}
 
-/* DECIDED, at the foot of the board (DecidedSection.tsx): the stamp lies over the whole card, a rubber stamp's frame in
-   the outcome's colour on a wash of the card's own ground, so its words read on any theme. The card keeps its lower
-   part for it, so it covers neither the name nor the door (the rehearsal walk, 11 Dec 2026), and it catches no press. */
+/* DECIDED, at the foot of the board (DecidedSection.tsx): the stamp lies across the whole card, as a rubber stamp does (the
+   lead, 11 Dec 2026). It is ink with no ground of its own, so what is written under it still reads, and it catches no press. */
 .gate-decided-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .gate-decided-bar > .gate-retry { margin-top: 0; }
 .gate-decided-bar > .gate-retry[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
 .gate-decided-bar > .gate-retry:disabled { opacity: 0.6; cursor: default; }
 .gate-decided-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
-.gate-card-decided { position: relative; padding-bottom: 5rem; }
-.gate-card-decided:not([data-gate-stamped]) { padding-bottom: 0.75rem; }
+.gate-card-decided { position: relative; overflow: hidden; container-type: inline-size; }
+.gate-card-decided[data-gate-stamped] { min-height: 9.5rem; align-content: start; }
 .gate-card-decided[data-gate-archived] { opacity: 0.85; }
-.gate-pick { flex: none; width: 1.375rem; height: 1.375rem; margin: 0.6875rem; accent-color: var(--garden-gold, var(--color-notice)); cursor: pointer; }
-.gate-stamp { --gate-stamp: var(--garden-ink-soft, var(--color-muted-foreground)); position: absolute; inset: auto 0.75rem 0.75rem; height: 4rem; display: grid; place-content: center; justify-items: center; gap: 0.125rem; pointer-events: none; }
-.gate-stamp-word, .gate-stamp-when { transform: rotate(-6deg); background-color: color-mix(in srgb, var(--garden-raised, var(--color-muted)) 88%, transparent); }
-.gate-stamp-word { padding: 0.125rem 0.75rem; border: 3px solid var(--gate-stamp); border-radius: 0.5rem; font-family: var(--font-display, inherit); font-size: 1.375rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--garden-ink, var(--color-foreground)); }
-.gate-stamp-when { padding: 0 0.375rem; border-radius: 0.25rem; font-size: 0.8125rem; color: var(--garden-ink, var(--color-foreground)); }
+.gate-pick { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; cursor: pointer; }
+.gate-pick > input { width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--garden-gold, var(--color-notice)); cursor: inherit; }
+.gate-stamp { --gate-stamp: var(--garden-ink-soft, var(--color-muted-foreground)); position: absolute; inset: 2.5rem 0 1.25rem; display: grid; place-items: center; pointer-events: none; }
+.gate-stamp-word { transform: rotate(-12deg); padding: 0.125rem 1rem; border: 4px solid var(--gate-stamp); border-radius: 0.75rem; font-family: var(--font-display, inherit); font-size: clamp(1.75rem, 14cqi, 2.75rem); font-weight: 700; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gate-stamp); }
+.gate-stamp-when { position: absolute; inset: auto 0.75rem -0.75rem; font-size: 0.8125rem; color: var(--garden-ink, var(--color-foreground)); }
 .gate-stamp[data-gate-stamp="accepted"] { --gate-stamp: var(--garden-living, var(--color-open, var(--color-border))); }
 .gate-stamp[data-gate-stamp="declined"] { --gate-stamp: var(--garden-warn, var(--color-destructive)); }
 .gate-stamp[data-gate-stamp="withdrawn"] { --gate-stamp: var(--garden-ink-soft, var(--color-muted-foreground)); }
@@ -343,31 +375,25 @@ textarea.gate-input { min-height: 5rem; }
   .gate-card-decided { transition: opacity 0.2s ease; }
 }
 
-/* THE KANBAN'S COMPACT CARD (the lead, 11 Dec 2026; CompactCard.tsx): face and name on one row, the status line, the
-   roles once as short chips, and everything else folded, so a column holds several cards on one screen. */
-.gate-card-compact { gap: 0.375rem; padding: 0.5rem 0.625rem; }
-.gate-card-compact[draggable="true"] { cursor: grab; }
+/* THE KANBAN'S CARD (CompactCard.tsx): three short rows. Face, name and Move to; the role, with votes and comments as small
+   marks that open everything else; what happens next. */
+.gate-card-compact { gap: 0.25rem; padding: 0.5rem; }
 .gate-card-compact[draggable="true"]:active { cursor: grabbing; }
-.gate-compact-head { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.gate-compact-head { display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
 .gate-face-small { flex: none; width: 1.75rem; height: 1.75rem; }
-.gate-compact-name { flex: 1 1 auto; min-width: 0; min-height: 2.75rem; display: inline-flex; align-items: center; font-weight: 600; line-height: 1.25; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-.gate-compact-name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
-.gate-compact-name:focus-visible { outline: 2px solid var(--color-ring, var(--garden-gold, var(--color-notice))); outline-offset: 2px; border-radius: 0.25rem; }
-.gate-grip { flex: none; width: 0.625rem; height: 1.25rem; background-image: radial-gradient(currentColor 1.5px, transparent 1.6px); background-size: 0.3125rem 0.3125rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); opacity: 0.8; }
-.gate-role-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0; }
-.gate-role-chips > .gate-fold[open] { flex-basis: 100%; }
-.gate-role-chips > .gate-chip { max-width: 100%; }
-.gate-fold > summary { cursor: pointer; list-style: none; }
-.gate-fold > summary::-webkit-details-marker { display: none; }
-.gate-fold-summary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.5rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); font-size: 0.8125rem; white-space: nowrap; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
-.gate-fold[open] > .gate-fold-summary { color: var(--garden-ink, var(--color-foreground)); border-color: var(--garden-gold, var(--color-notice)); }
-.gate-fold > .gate-face, .gate-fold > .gate-card-row { margin-top: 0.375rem; }
-.gate-compact-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.375rem; }
-.gate-compact-row > .gate-fold[open] { flex-basis: 100%; }
-.gate-compact-row .gate-move > summary { min-height: 2.75rem; padding: 0 0.5rem; font-size: 0.8125rem; white-space: nowrap; }
+.gate-compact-name { flex: 1 1 auto; min-width: 0; line-height: 1.25; }
+.gate-card-compact .gate-menu > summary { min-width: 1.5rem; min-height: 1.75rem; }
+.gate-compact-line { font-size: 0.8125rem; line-height: 1.4; color: var(--garden-ink-soft, var(--color-muted-foreground)); overflow-wrap: anywhere; }
+.gate-marks { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.75rem; margin: -0.3125rem 0 -0.3125rem -0.25rem; padding: 0 0.25rem; vertical-align: middle; border-radius: 0.375rem; font-size: 0.75rem; white-space: nowrap; }
+.gate-marks svg { display: inline; vertical-align: -0.125em; }
+.gate-marks:hover, .gate-marks[aria-expanded="true"] { background-color: var(--garden-surface, var(--color-card)); }
+.gate-marks[data-mine] > span:first-child { color: var(--garden-ink, var(--color-foreground)); font-weight: 700; }
+.gate-compact-more { display: grid; gap: 0.375rem; cursor: auto; }
+/* A finger's targets. */
+@media (pointer: coarse) {
+  .gate-card-compact .gate-menu > summary, .gate-marks { min-width: 2.75rem; min-height: 2.75rem; justify-content: center; }
+  .gate-marks { margin-block: 0; }
+  .gate-compact-name { padding-block: 0.75rem; }
+}
 /* A column under a dragged card: gold when it takes the card, the garden's warning edge when it refuses (said on drop). */
 .gate-col[data-over="no"] { border-color: var(--garden-warn, var(--color-destructive)); border-style: dashed; }
-/* A touch screen does not drag here: no grip, and the card's Move to menu is the way (the lead, 11 Dec 2026). */
-@media (pointer: coarse) {
-  .gate-grip { display: none; }
-}

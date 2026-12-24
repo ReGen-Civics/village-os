@@ -13,7 +13,8 @@
  *                    two terms to talk about, confirms, reads the status page.
  *   3. member        An existing member proposing a role for next season through
  *                    the member's door, step by step, and submitting.
- *   4. steward       The steward who decides: reads persona 2's proposal,
+ *   4. steward       The steward who decides: opens the Gate and sees who waits
+ *                    on them first, reads persona 2's proposal,
  *                    says yes in our review, which sends it straight to the
  *                    circle (this role names no conversations), offers
  *                    different terms, then adopts; then answers persona 1's
@@ -524,6 +525,41 @@ export async function steward(w, ctx) {
       for (let i = 0; i < 20 && (await said()) !== next; i++) await page.waitForTimeout(500);
       if ((await said()) !== next) throw new Error(`the page says "${(await said()).slice(0, 110)}", the server "${next.slice(0, 110)}"`);
     });
+  // THE PEOPLE BEFORE THE TOOLS (23 Dec 2026). A founder with ten minutes opens the Gate to see who needs them, and with four
+  // people in it not one stood on the first screen of a desktop. Measured here, because only a browser knows.
+  const waiting = page.locator("[data-gate-first]").first();
+  await w.step("the Gate opens on who waits on the steward, on the first screen", async () => {
+    await w.goto("/admin?place=gate&view=board");
+    await waiting.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    if ((await page.locator("[data-gate-first-up]").getAttribute("data-gate-first-up")) !== "yours") throw new Error("two proposals wait on the steward, and the board says none does");
+    const at = await waiting.boundingBox();
+    // Whole, above the phone's own foot bar, and right under the board's name with one row of tools between them.
+    const foot = await page.evaluate(() => Math.min(innerHeight, ...Array.from(document.querySelectorAll("[data-kit-foot]"), (e) => e.getBoundingClientRect()).filter((r) => r.height > 1).map((r) => r.top)));
+    if (at.y + at.height > foot) throw new Error(`the first person ends ${Math.round(at.y + at.height)}px down the page, and the screen ends at ${Math.round(foot)}px`);
+    const under = at.y - (await page.locator("#gate-board-title").boundingBox()).y;
+    if (under > 130) throw new Error(`the first person stands ${Math.round(under)}px under the board's name, and 130px is the most`);
+  });
+  await w.look("gate", { next: waiting, journey: false });
+  // Somebody from outside: a member's proposal opens on its own page. An act opens where it is done, the part of the page its
+  // address names; somebody to read opens at the top, on the person. Either way what to press, or the way to it, is on the
+  // screen and nothing covers it: the buttons, "Your next step", or the head of the decision beside the person.
+  const TO_PRESS = "[data-review-invite], [data-gate-your-step-link], #op-decide-panel";
+  await w.step("a press on the first person from outside opens their proposal with what to do in reach", async () => {
+    await page.locator('[data-gate-first^="op-"]').first().click();
+    await page.waitForFunction(() => location.search.includes("view=application"));
+    const parts = (await page.evaluate(() => location.hash)) || TO_PRESS;
+    await page.locator(parts).first().waitFor();
+    // The page lands on the part its address names, and again as it grows.
+    await page.waitForTimeout(2_500);
+    const seen = await page.evaluate((s) => Array.from(document.querySelectorAll(s), (el) => {
+      const r = el.getBoundingClientRect();
+      const over = document.elementFromPoint(r.left + r.width / 2, r.top + 4);
+      return { at: Math.round(r.top), clear: r.height > 1 && !!over && el.contains(over), over: over?.closest("header, nav, section")?.id || over?.tagName || "nothing" };
+    }), parts);
+    if (!seen.some((x) => x.clear)) throw new Error(`nothing to press is on the screen: ${seen.map((x) => `${x.at}px under ${x.over}`).join(", ") || "none of it is on the page"}`);
+  });
+  await w.look("gate-application", { next: page.locator(TO_PRESS).first(), journey: false });
   const applicant = ctx.carry[`professional-${w.vp}`]?.email;
   let id;
   await w.step("find the professional's proposal", async () => {

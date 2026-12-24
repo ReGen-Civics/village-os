@@ -21,6 +21,7 @@ import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { readerLanguage } from "@/lib/readerLanguage";
 import { readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { takeLetterAnswer } from "@/lib/letterAnswers";
+import { actFactsOf } from "./actFacts";
 import { MyStepLine, myRowOf, type MyRow } from "./MoveOn";
 import { anchorOfPrimary, stepSays } from "@shared/myNextStep";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
@@ -82,28 +83,7 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
     const pr = prRead === REFUSED ? null : prRead;
     const track = wt?.walkthrough?.track;
     if (!track) return setServed("failed");
-    const p = pr?.proposal;
-    const names = Array.isArray(p?.roles) ? (p.roles as Array<{ name?: string | null }>).map((r) => r?.name).filter((n): n is string => !!n) : [];
-    const roles = names.length ? new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(names) : wr.current.aRole;
-    const rn = wt.walkthrough.roleNames ?? {};
-    const facts: ActFacts = {
-      village,
-      first: (typeof p?.proposer === "string" && p.proposer.trim()) || wr.current.theApplicant,
-      roles,
-      circle: rn.anchorCircle ?? null,
-      finalCallRole: rn.finalCall ?? null,
-    };
-    const you = wt.walkthrough.you ?? {};
-    const flags: Partial<Record<ActPower, boolean>> = {
-      mayFirstReply: you.mayFirstReply,
-      mayShortlist: you.mayShortlist,
-      mayAskReferences: you.mayAskReferences,
-      mayAddFinal: you.mayAddFinal,
-      maySendToCircle: you.maySendToCircle,
-      mayAdopt: p?.you?.mayAdopt,
-      mayDecline: p?.you?.mayDecline,
-      mayReview: p?.you?.mayReview,
-    };
+    const { facts, flags } = actFactsOf(wt.walkthrough, pr, { village, first: wr.current.theApplicant, roles: wr.current.aRole });
     setServed({ now: track.now, primary: track.primary, who: track.who, next: track.next, facts, flags, mail: readMailReadiness(wt.mail), mine: myRowOf(wt.walkthrough) });
   }, [appId, village, i18n.locale]);
 
