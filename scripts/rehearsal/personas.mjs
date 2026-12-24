@@ -701,22 +701,51 @@ export async function holder(w, ctx) {
   };
   // The profile's one next step says what the role waits for ("Your next step"), and its button leads to it.
   const nextStep = page.locator("[data-next-act]:visible").first();
-  await w.step("align with confidentiality", async () => {
+  await w.step("open the confidentiality agreement", async () => {
     await w.goto("/profile");
     await skipWelcome(page);
     await nextStep.filter({ hasText: /Read and align/i }).click();
     await page.getByRole("heading", { name: /confidentiality/i }).locator("visible=true").first().waitFor();
+  });
+  // The Road before her role starts: the act that opens the agreement, and the door a path with no role yet still offers.
+  await w.look("agreement", { next: nextStep, meets: page.getByRole("link", { name: /The roles this village names/i }) });
+  await w.step("align with confidentiality", async () => {
     await alignHere();
     // The step she just took is not asked for again: the same page moves on without a reload.
-    await page.waitForFunction(() => ![...document.querySelectorAll("[data-next-act]")].some((e) => e.offsetParent && /Read and align/i.test(e.innerText)), null, { timeout: 10_000 });
+    await page.waitForFunction(() => {
+      const step = document.getElementById("your-path-h");
+      return step && step.offsetParent && !/confidentiality/i.test(step.innerText);
+    }, null, { timeout: 10_000 });
   });
-  await w.look("aligned", { meets: page.getByRole("link", { name: /The roles this village names/i }) });
+  // Her role starts with that agreement and lands on the page she is on. Nothing is reloaded here: the headline said the
+  // role had taken root while the rest of the page said "No role yet", and its button led nowhere (23 Dec 2026).
+  await w.step("the role lands on the open page, and its terms are the one thing left to do", async () => {
+    await page.getByText("Your role has taken root.").locator("visible=true").first().waitFor();
+    const roles = page.getByRole("tab", { name: /^Roles/ });
+    for (let n = 0; n < 40 && !/1/.test(await roles.innerText()); n++) await page.waitForTimeout(250);
+    if (!/1/.test(await roles.innerText())) throw new Error(`the Roles tab reads "${(await roles.innerText()).trim()}" with the role started`);
+    const since = page.locator("[data-seat-days]:visible").first();
+    await since.waitFor();
+    if (!/^Held since \d/.test((await since.innerText()).trim())) throw new Error(`the role is dated "${(await since.innerText()).trim()}"`);
+    for (const stale of ["No role yet", "No roles held yet"]) {
+      if (await page.getByText(stale).locator("visible=true").count()) throw new Error(`the page still says "${stale}"`);
+    }
+    // Where she stands is one stage, and nothing is ticked that she has not done.
+    const stands = page.locator("[data-stage-now]:visible").first();
+    if ((await stands.getAttribute("data-stage-now")) !== "role-holder") throw new Error(`the page says she stands at ${await stands.getAttribute("data-stage-now")}`);
+    if (await page.locator("section", { has: stands }).locator("li, svg").count()) throw new Error("the page ticks stages she has not walked");
+    // This village starts a role before its terms are aligned with. They are named once, as her step, and by nothing beside it.
+    const step = (await page.locator("#your-path-h").innerText()).trim();
+    if (step !== "Align with your role's terms") throw new Error(`her step reads "${step}" while her role's terms wait`);
+    if (await page.locator("[data-your-path] [data-your-move]").count()) throw new Error("the card names a second move beside her step");
+  });
+  await w.look("aligned", { meets: page.locator('[data-first-fourteen] button[data-day="1"]') });
   await w.step("align with the terms", async () => {
     // Her role's terms wait on her in the quest log on Today, by name, and the log never says nothing waits.
     await w.goto("/profile");
     const terms = page.getByRole("link", { name: /Align with Terms for Finance Steward/i }).locator("visible=true").first();
     await terms.waitFor();
-    if (await page.getByRole("heading", { name: "Nothing waits on you" }).count()) throw new Error("the quest log says nothing waits while the terms do");
+    if (await page.getByRole("heading", { name: /^Nothing (else )?waits on you$/ }).count()) throw new Error("the quest log says nothing waits while the terms do");
     await terms.click();
     await settle(page);
     await alignHere();
@@ -730,9 +759,19 @@ export async function holder(w, ctx) {
     const left = (body.waiting ?? []).flatMap((a) => a.steps.map((s) => s.step?.kind ?? s.step?.key ?? JSON.stringify(s.step)));
     if (left.length) throw new Error(`still waiting on: ${left.join(", ").slice(0, 200)}`);
   });
-  await w.step("read the profile", async () => {
+  // ONE ANSWER TO "WHAT DO I DO TODAY" (23 Dec 2026). Today, the Road and the strip under every header named three different
+  // steps, and four day counts ran at once: day 61 of 121, 15 of 29, 1 of 16 and 1 of 14.
+  const WELCOME = "A welcome from the Welcome Steward";
+  await w.step("read on Today what the day holds, and nothing that counts another day", async () => {
     await w.goto("/profile");
     await settle(page, 1500);
+    const card = page.locator("[data-next-on-road]:visible").first();
+    const said = (await card.innerText()).replace(/\s+/g, " ");
+    if ((await card.getByRole("heading").innerText()).trim() !== WELCOME) throw new Error(`Today names "${said.slice(0, 160)}"`);
+    if (!/With \w+ today, day 1 of our first 14 days\. Then, by \w+: A conversation about the tools/.test(said)) throw new Error(`Today does not say who, when and what comes after: ${said.slice(0, 240)}`);
+    await page.getByRole("heading", { name: "Nothing else waits on you" }).waitFor();
+    const counted = (await page.locator("main").innerText()).match(/Day \d+ of (?!14\b)\d+|begins in \d+ days/);
+    if (counted) throw new Error(`Today counts other days as well: "${counted[0]}"`);
   });
   await w.look("profile", { meets: page.locator("[data-sheet-search] p").getByRole("button") });
   // The moon garden (Phase C, lane C2): My moon opens on this moon as a golden
@@ -752,8 +791,51 @@ export async function holder(w, ctx) {
     const band = drawn.match(/Task score|Role coverage|\d+%/);
     if (band) throw new Error(`the moon garden shows a score: "${band[0]}"`);
     if (await page.getByText("Task score", { exact: true }).count()) throw new Error("the moon board still draws the task score rings");
+    // In her first days it is the moon, what she looks after and the day her recap opens. The rest waits in one fold.
+    const opens = (await page.locator("[data-testid=first-recap]").innerText()).trim();
+    if (!/^Your first recap opens on \d{1,2} \w+\.$/.test(opens)) throw new Error(`the moon board says "${opens}"`);
+    for (const later of ["Invoice", "Role audit", "Next moon's goals", "Gather"]) {
+      if (await page.getByRole("heading", { name: later, exact: true }).locator("visible=true").count()) throw new Error(`"${later}" is drawn an hour after she joined`);
+    }
+    const page1 = (await page.locator("#roles").innerText()).replace(/\s+/g, " ");
+    const early = page1.match(/\d of 4 ready|parts of your card are not written|Day \d+ of \d+/i);
+    if (early) throw new Error(`the Roles tab still tells her "${early[0]}"`);
+    if (!/Your buddy is /.test(page1)) throw new Error("the Roles tab does not name her buddy");
+    await page.locator("[data-testid=whole-moon] > summary").click();
+    await page.getByRole("heading", { name: "Invoice", exact: true }).waitFor();
+    await page.locator("[data-testid=whole-moon] > summary").click();
   });
-  await w.look("moon-garden", { next: page.locator("[data-testid=moon-act]").first() });
+  // What she reads about her role an hour in: her own words and the role's, no small print, and no heading over nothing.
+  await w.step("her role says what she looks after, and nothing she did not agree", async () => {
+    const duties = (await page.locator("[data-testid=coverage-role] li > p:first-child").allInnerTexts()).map((x) => x.trim());
+    if (!duties.some((x) => /^Publish the first weekly view of our money/.test(x))) throw new Error(`her goal is not among what she looks after: ${duties.join(" | ").slice(0, 240)}`);
+    const print = duties.find((x) => /^(Commitment:|Time zone:|Usual times:|Earliest start:|Wants to talk|Accepts the terms|Serves the season goal|Goal:|I'll move:|Allowance:|Bonus:|Finance Steward$)/.test(x));
+    if (print) throw new Error(`her application's small print is listed as a duty: "${print}"`);
+    const card = page.locator("article.pc-rolecard").first();
+    await card.waitFor();
+    const bare = await card.locator(".pc-box, .pc-why").evaluateAll((boxes) =>
+      boxes
+        .filter((b) => {
+          const copy = b.cloneNode(true);
+          copy.querySelectorAll(".pc-eyebrow").forEach((e) => e.remove());
+          return !copy.textContent.trim();
+        })
+        .map((b) => b.textContent.trim()),
+    );
+    if (bare.length) throw new Error(`parts of her card are a heading over nothing: ${bare.join(", ")}`);
+    if (await page.getByRole("link", { name: "Answer them in Waiting on you" }).count()) throw new Error("her card says tensions wait for her on her first day");
+    // Handing the role over is not what she does today: one quiet line, which opens when she presses it.
+    const over = card.locator("details[data-role-handover]");
+    const line = (await over.locator("summary").innerText()).trim();
+    if (!/^Ready to hand over: \d of 4$/.test(line)) throw new Error(`handing her role over reads "${line}"`);
+    if (await over.locator("li").locator("visible=true").count()) throw new Error("what is missing for handing her role over stands open an hour after she joined");
+    await over.locator("summary").click();
+    await over.getByText("Card complete").waitFor();
+    await over.locator("summary").click();
+    const give = (await page.locator("[data-commitment-field]").innerText()).replace(/\s+/g, " ");
+    if (!/100% .*From your agreement/.test(give)) throw new Error(`how much she gives does not start from what was agreed: ${give.slice(0, 240)}`);
+  });
+  await w.look("moon-garden");
   // The prune (11 Nov 2026): a profile wears no rung and keeps no totals beside a name.
   await w.step("the profile shows no rung, no ladder count and no stat row", async () => {
     const text = (await page.locator("main").innerText()).replace(/\s+/g, " ");
@@ -770,6 +852,13 @@ export async function holder(w, ctx) {
     await strip.scrollIntoViewIfNeeded();
     const next = await strip.locator("[data-next-step]").getAttribute("data-next-step");
     if (next !== "welcome") throw new Error(`the next step reads ${next}, not the welcome`);
+    const head = (await page.locator("#your-path-h").innerText()).trim();
+    if (head !== WELCOME) throw new Error(`the path card names "${head}" and the strip of days the welcome`);
+    await nextStep.filter({ hasText: /Open our first days/i }).click();
+    await page.waitForFunction(() => {
+      const top = document.getElementById("onboarding")?.getBoundingClientRect().top;
+      return top !== undefined && top > -10 && top < window.innerHeight / 2;
+    }, null, { timeout: 12_000 });
     if (await page.locator("[data-week-strip]").count()) throw new Error("the week strip shows beside the first 14 days");
     await strip.locator('button[data-day="3"]').click();
     if ((await strip.locator("[data-chosen-day]").getAttribute("data-chosen-day")) !== "3") throw new Error("day 3 did not open");
@@ -822,6 +911,14 @@ export async function holder(w, ctx) {
   await w.step("open the training chooser", async () => {
     await w.goto("/training");
     await doors.waitFor();
+    // The strip under every header says the same step, and all of it: it used to stop at "Next in Our first 14 days: A con...".
+    const strip = page.locator("[data-root-line]").first();
+    const said = (await strip.innerText()).replace(/\s+/g, " ");
+    if (!said.includes(WELCOME)) throw new Error(`the strip says "${said.slice(0, 160)}"`);
+    const cut = await strip.locator("[data-root-phone]:visible").evaluateAll((els) =>
+      els.some((el) => [...el.querySelectorAll("*")].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).textOverflow === "ellipsis")),
+    );
+    if (cut) throw new Error("the strip cuts her step off");
   });
   await w.look("training-chooser", { next: doors.locator('a[href="/training/steward"]') });
   await w.step("choose the steward training", async () => {

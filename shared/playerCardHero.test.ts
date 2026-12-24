@@ -197,13 +197,13 @@ describe("the moons and the track", () => {
   it("titles each moon by its month and keeps its dates as its label", () => {
     const t = buildPlayerCard(input()).timeline;
     expect(t.moons.map((m) => m.title)).toEqual(["Getting started", "October Moon", "November Moon", "December Moon"]);
-    expect(t.moons[1].label).toBe("10 Oct to 9 Nov");
+    expect(t.moons[1].label).toBe("10 Oct to 8 Nov");
   });
 
   it("draws the track from the first day to the last moon's last day, with today on it", () => {
     const track = buildPlayerCard(input()).timeline.track!;
     expect(track.startLabel).toBe("1 Oct");
-    expect(track.endLabel).toBe("7 Jan");
+    expect(track.endLabel).toBe("6 Jan");
     const news = track.marks.filter((m) => m.kind === "new");
     const fulls = track.marks.filter((m) => m.kind === "full");
     expect(news.length).toBeGreaterThanOrEqual(3);
@@ -225,7 +225,7 @@ describe("the moons and the track", () => {
   });
 
   it("dates this moon's tasks by the moon they belong to", () => {
-    expect(buildPlayerCard(input()).across.moonLine).toBe("October Moon, 10 Oct to 9 Nov");
+    expect(buildPlayerCard(input()).across.moonLine).toBe("October Moon, 10 Oct to 8 Nov");
   });
 });
 

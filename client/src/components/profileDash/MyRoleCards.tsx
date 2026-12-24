@@ -18,7 +18,7 @@
  *
  * Its own file because Profile.tsx sits at the file-lines ratchet.
  */
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link } from "wouter";
 import { CalendarDays, Moon, UserPlus } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
@@ -36,6 +36,7 @@ import { RoleIconSvg } from "@/components/playerCard/roleIcons";
 import RolesCommitment from "@/components/commitment/RolesCommitment";
 import YourRolesSection, { YOUR_ROLES_WORDS, openApplicationsOf } from "@/components/profile/YourRolesSection";
 import { useMyCommitment } from "@/lib/useMyCommitment";
+import { useProfileRead } from "@/lib/useProfileRead";
 import { authToken } from "@/lib/gameApi";
 import { useModuleOn } from "@/modules/ModuleProvider";
 import BreathingLoader from "@/components/natural/BreathingLoader";
@@ -138,8 +139,12 @@ function RolesReadFailed({ onRetry }: { onRetry: () => void }) {
 /**
  * ONE READ OF THE ROLES HELD FOR THE TAB. The cards and the phone's jump line (RoleJumpLine) mount
  * together and both want `/api/season-plans/mine`; they share the read in flight, and a retry asks anew.
+ *
+ * A write announced on the profile asks anew too (lib/useProfileRead.ts). Every reader hears it in one turn,
+ * so the first to ask starts the new read and the others share it.
  */
 let mineInFlight: ReturnType<typeof fetchMine> | null = null;
+let askedThisTurn = false;
 
 /** Whether the role cards are drawn, for the jump line beside them (it renders in another slot). */
 type CardState = "loading" | "shown" | "failed";
@@ -155,9 +160,13 @@ function onCardState(w: () => void) {
   return () => cardWatchers.delete(w);
 }
 function readMine(fresh = false): ReturnType<typeof fetchMine> {
-  if (fresh || !mineInFlight) {
+  if ((fresh && !askedThisTurn) || !mineInFlight) {
     const p = fetchMine();
     mineInFlight = p;
+    askedThisTurn = true;
+    void Promise.resolve().then(() => {
+      askedThisTurn = false;
+    });
     void p.finally(() => {
       if (mineInFlight === p) mineInFlight = null;
     });
@@ -171,16 +180,14 @@ function readMine(fresh = false): ReturnType<typeof fetchMine> {
  */
 export function useHeldSeats(signedIn = true): HeldSeat[] | null {
   const [seats, setSeats] = useState<HeldSeat[] | null>(null);
-  useEffect(() => {
-    if (!signedIn) return;
-    let alive = true;
-    void readMine().then((a) => {
-      if (alive && a.ok && Array.isArray(a.data?.heldSeats)) setSeats(a.data.heldSeats);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [signedIn]);
+  useProfileRead(
+    useCallback((current, again) => {
+      if (!signedIn) return;
+      void readMine(again).then((a) => {
+        if (current() && a.ok && Array.isArray(a.data?.heldSeats)) setSeats(a.data.heldSeats);
+      });
+    }, [signedIn]),
+  );
   return seats;
 }
 
@@ -192,18 +199,9 @@ export function useHeldSeats(signedIn = true): HeldSeat[] | null {
 export function RoleJumpLine() {
   const { t } = useLingui();
   const cards = useSyncExternalStore(onCardState, () => cardState, () => cardState);
-  const [seats, setSeats] = useState<HeldSeat[]>([]);
-  useEffect(() => {
-    let alive = true;
-    void readMine().then((a) => {
-      if (alive && a.ok && Array.isArray(a.data?.heldSeats)) setSeats(a.data.heldSeats);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const seats = useHeldSeats();
   // With the card failed, the plain panel stands in and has no card per role to jump to.
-  if (!seats.length || cards === "failed") return null;
+  if (!seats?.length || cards === "failed") return null;
   return (
     <p className="m-0 text-sm text-muted-foreground sm:hidden" data-role-jumps="">
       {t({ message: "Your roles:", context: "profile My roles: the phone's line that jumps to each role card" })}{" "}
@@ -303,41 +301,40 @@ export default function MyRoleCards({ firstDays = false }: { firstDays?: boolean
   const [mineFailed, setMineFailed] = useState(false);
   const [apps, setApps] = useState<ServedApplication[]>([]);
 
-  const loadCard = useCallback(() => {
-    let alive = true;
-    setCardFailed(false);
-    void fetchCard("me", locale).then((r) => {
-      if (!alive) return;
-      if (r.ok) setCard(r.data);
-      else setCardFailed(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [locale]);
-  useEffect(() => loadCard(), [loadCard]);
+  /** What has already been read stays through a second read that fails; only a first one may fall back to the plain panel. */
+  const inHand = useRef({ card: false, mine: false });
+  const loadCard = useProfileRead(
+    useCallback((current) => {
+      setCardFailed(false);
+      void fetchCard("me", locale).then((r) => {
+        if (!current()) return;
+        if (r.ok) {
+          inHand.current.card = true;
+          setCard(r.data);
+        } else if (!inHand.current.card) setCardFailed(true);
+      });
+    }, [locale]),
+  );
 
-  const loadMine = useCallback((fresh = false) => {
-    let alive = true;
-    setMineFailed(false);
-    void readMine(fresh).then((a) => {
-      if (!alive) return;
-      if (!a.ok || !a.data || typeof a.data !== "object") {
-        setMineFailed(true);
-        return;
-      }
-      setMine(a.data);
-      if (a.data.mayApply !== false) {
-        void fetchApplications().then((l) => {
-          if (alive && l.ok && Array.isArray(l.data?.applications)) setApps(openApplicationsOf(l.data.applications));
-        });
-      }
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-  useEffect(() => loadMine(), [loadMine]);
+  const loadMine = useProfileRead(
+    useCallback((current, again) => {
+      setMineFailed(false);
+      void readMine(again).then((a) => {
+        if (!current()) return;
+        if (!a.ok || !a.data || typeof a.data !== "object") {
+          if (!inHand.current.mine) setMineFailed(true);
+          return;
+        }
+        inHand.current.mine = true;
+        setMine(a.data);
+        if (a.data.mayApply !== false) {
+          void fetchApplications().then((l) => {
+            if (current() && l.ok && Array.isArray(l.data?.applications)) setApps(openApplicationsOf(l.data.applications));
+          });
+        }
+      });
+    }, []),
+  );
 
   // Arriving by a link to one role (`/profile#role-<id>`) is the tabs' to land (ProfileTabs scrollWhenShown
   // follows it as the reads above land); a scroll of its own here read as the reader's and cut that short.
@@ -410,10 +407,11 @@ export default function MyRoleCards({ firstDays = false }: { firstDays?: boolean
               <>
                 {held.length || card.card.roles.length ? <MoonAndSeasonDoors moonHref={moonHref} /> : null}
                 {/* How much you give stays for everybody, a member with no role too (the old panel drew it with none). */}
-                {mineFailed ? <RolesReadFailed onRetry={() => loadMine(true)} /> : mine ? <RolesCommitment seats={held} mine={commitment} /> : null}
+                {mineFailed ? <RolesReadFailed onRetry={loadMine} /> : mine ? <RolesCommitment seats={held} mine={commitment} /> : null}
               </>
             ),
             door: <ProposingDoor mine={mine} apps={apps} />,
+            moonTold: firstDays && moonOn,
           }}
         />
       </section>
