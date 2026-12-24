@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { ITS_YOU, endTrip, setOut, tripFor } from "@/lib/confirmTrip";
+import { endTrip, itsYou, setOut, tripFor } from "@/lib/confirmTrip";
 import { authToken } from "@/lib/gameApi";
 import { GoogleMark } from "./GoogleSignInButton";
 
@@ -164,7 +164,7 @@ export function IdentityConfirmField({
 }) {
   if (state.confirmWith === "google") {
     return state.confirmed ? (
-      <p role="status" className="text-xs text-card-foreground">{i18n._(ITS_YOU)}</p>
+      <p role="status" className="text-xs text-card-foreground">{itsYou()}</p>
     ) : (
       <ConfirmWithGoogleButton action={action} onLeave={state.leave} />
     );

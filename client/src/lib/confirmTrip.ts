@@ -13,7 +13,7 @@
  * and the Back button would do it again. The act stands ready with the focus on its own button, and that press uses the
  * confirmation up, so it is offered once.
  */
-import { msg } from "@lingui/core/macro";
+import { t } from "@lingui/core/macro";
 import { readStoredJson, removeStored, writeStoredJson } from "./safeStorage";
 
 const KEY = "village-confirm-trip";
@@ -32,10 +32,11 @@ interface Trip {
   came?: string;
 }
 
-/** Beside the button that now goes through. */
-export const ITS_YOU = msg({ message: "It's you. One press left.", context: "confirm with Google, back on the page, beside the button they left for" });
-/** The same while something else on the page still holds that button back: Google said yes, and more than one press is left. */
-export const JUST_YOU = msg({ message: "It's you.", context: "confirm with Google, back on the page, while something else there is still missing" });
+/** Google said yes, beside the button they left for. `last` is false while something else on the page still holds that button back. */
+export const itsYou = (last = true): string =>
+  last
+    ? t({ message: "It's you. One press left.", context: "confirm with Google, back on the page, beside the button they left for" })
+    : t({ message: "It's you.", context: "confirm with Google, back on the page, while something else there is still missing" });
 
 /** The page a note names, and only one of this site's. */
 function pageOf(trip: Trip): URL | null {
