@@ -618,7 +618,7 @@ export default function Board({
                   <span>{sec.role ?? t({ message: "No role named", context: "admin gate board, the section of proposals that name no role" })}</span>{" "}
                   <span className="gate-small">
                     <span data-gate-role-count={n}>{t({ message: `${n} proposing`, context: "admin gate board, how many are proposing for this role" })}</span>
-                    {mine ? <> · <span data-gate-role-yours={mine}>{t({ message: `${mine} wait on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}</span></> : null}
+                    {mine ? <> · <span data-gate-role-yours={mine}>{t({ message: `${mine} waiting on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}</span></> : null}
                   </span>
                 </h4>
                 {sec.role && read.noCeiling.has(sec.role) ? <NoCeilingNote roleId={read.noCeiling.get(sec.role) as string} onSaved={reread} /> : null}

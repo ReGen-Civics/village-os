@@ -82,7 +82,7 @@ export function RoleCardGrid({ roles, hrefOf, onOpen }: { roles: readonly RoleCa
               </span>
               {mine ? (
                 <span className="gate-role-card-yours" data-gate-role-yours={mine}>
-                  {t({ message: `${mine} wait on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}
+                  {t({ message: `${mine} waiting on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}
                 </span>
               ) : null}
               <span className="gate-role-card-see" aria-hidden="true">
@@ -127,7 +127,7 @@ export function RoleOpened({ role, facts, backHref, onBack, children }: { role: 
         </span>{" "}
         <span className="gate-small">
           <span data-gate-role-count={n}>{t({ message: `${n} proposing`, context: "admin gate board, how many are proposing for this role" })}</span>
-          {mine ? <> · <span data-gate-role-yours={mine}>{t({ message: `${mine} wait on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}</span></> : null}
+          {mine ? <> · <span data-gate-role-yours={mine}>{t({ message: `${mine} waiting on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}</span></> : null}
         </span>
       </h4>
       {facts ? children : (

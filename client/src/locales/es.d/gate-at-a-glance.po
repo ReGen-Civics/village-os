@@ -24,6 +24,11 @@ msgid "Filter"
 msgstr "Filtrar"
 
 # needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, how many of this role's proposals wait on the reader"
+msgid "{mine} waiting on you"
+msgstr "{mine} para usted"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
 msgctxt "admin gate board, the one button that opens the filters, while some are on"
 msgid "Filter ({on})"
 msgstr "Filtrar ({on})"

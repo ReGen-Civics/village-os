@@ -240,7 +240,7 @@ describe("the one board's tabs and the Roles tab's sections (the lead, 30 Nov 20
     expect(names("")).toEqual(["Tess Talk"]);
     const ops = container.querySelector('[data-gate-role-section="Operations Steward"]') as HTMLElement;
     expect(ops.querySelector("[data-gate-role-count]")?.textContent).toBe("3 proposing");
-    expect(ops.querySelector("[data-gate-role-yours]")?.textContent).toBe("1 wait on you");
+    expect(ops.querySelector("[data-gate-role-yours]")?.textContent).toBe("1 waiting on you");
     expect(container.querySelector('[data-gate-role-section="Community Steward"] [data-gate-role-yours]')).toBeNull();
     expect(container.querySelector('[data-gate-role-section=""] h4')?.textContent).toContain("No role named");
   });
@@ -1144,7 +1144,7 @@ describe("your move, for somebody who may accept every proposal", () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     expect(container.querySelector("[data-gate-count-line]")?.textContent).toBe("4 in review · 1 your move");
-    expect(container.querySelector("[data-gate-role-yours]")?.textContent).toBe("1 wait on you");
+    expect(container.querySelector("[data-gate-role-yours]")?.textContent).toBe("1 waiting on you");
     expect(yours(container)).toEqual(["op-c"]);
     expect(line(container, "op-c")).toContain("Next: you, read the application");
     expect(card(container, "op-c").querySelector("[data-gate-your-step]")?.getAttribute("data-gate-your-step")).toBe("review");
@@ -2001,7 +2001,7 @@ describe("THE ROLES TAB AS ROLE CARDS (the lead, 8 Dec 2026: role cards first, t
     await waitFor(() => expect(container.querySelector("[data-gate-role-grid]")).not.toBeNull());
     expect(Array.from(container.querySelectorAll("[data-gate-role-card]")).map((c) => c.getAttribute("data-gate-role-card"))).toEqual(["Operations Steward", "Community Steward", ""]);
     expect(card(container, "Operations Steward")!.querySelector("[data-gate-role-count]")?.getAttribute("data-gate-role-count")).toBe("3");
-    expect(card(container, "Operations Steward")!.querySelector("[data-gate-role-yours]")?.textContent).toBe("1 wait on you");
+    expect(card(container, "Operations Steward")!.querySelector("[data-gate-role-yours]")?.textContent).toBe("1 waiting on you");
     expect(card(container, "Community Steward")!.querySelector("[data-gate-role-count]")?.getAttribute("data-gate-role-count")).toBe("3");
     expect(container.querySelector("[data-gate-card]")).toBeNull();
   });
