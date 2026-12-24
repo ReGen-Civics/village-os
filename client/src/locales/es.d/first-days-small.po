@@ -192,3 +192,23 @@ msgstr "La aldea puede verlo, así que los miembros encuentran lo que usted hace
 msgctxt "path ladder: nothing on it yet, and what puts something there"
 msgid "No venture on file yet. A venture is recorded when you open one, and the rung above it lights when it is published to the village."
 msgstr "Todavía no hay un emprendimiento registrado. Se registra cuando usted abre uno, y el peldaño siguiente se enciende cuando se publica para la aldea."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "player card, tagline commitment"
+msgid "Commitment: {pct}%"
+msgstr "Compromiso: {pct} %"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "player card, the owner's switch into editing"
+msgid "Edit my card"
+msgstr "Editar mi tarjeta"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "player card, the owner's switch out of editing"
+msgid "Done editing"
+msgstr "Terminar de editar"
+
+# needs-native-review: the role gets smaller here, it is no paper contract, 23 Dec 2026
+msgctxt "moon recap: ROLE_AUDIT_WORDS: contract"
+msgid "Contract"
+msgstr "Reducir"

@@ -36,6 +36,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   moonLine: [["October Moon", "10 Oct", "8 Nov"]],
   heroSpan: [["1 October", "31 December 2026"]],
   tagline: [
+    ["One", 1, "the Orchard Circle", "Commitment: 60%", false],
     ["One", 1, null, null, false],
     ["Three", 3, "the Land circle", "Full-time", false],
     ["two", 2, "the Land circle and the Water circle", null, true],
@@ -99,6 +100,12 @@ describe("the player card's messages", () => {
       expect(server, key).toBeTruthy();
       expect(d.id, key).toBe(generateMessageId(server.message, server.context));
     }
+  });
+
+  it("say a commitment in the reader's language with the rest of the top line, and leave other words of time as written", () => {
+    const es = cardWordsWith(((key: CardMessageKey, values?: Record<string, unknown>) => (key === "taglineCommitment" ? `Compromiso: ${values?.pct} %` : String(values?.time ?? key))) as CardSay, "es");
+    expect(es.tagline("One", 1, null, "Commitment: 60%", false)).toBe("Compromiso: 60 %");
+    expect(es.tagline("One", 1, null, "Two mornings a week", false)).toBe("Two mornings a week");
   });
 
   it("make every entry in shared/playerCardWords.ts, in English, word for word", () => {

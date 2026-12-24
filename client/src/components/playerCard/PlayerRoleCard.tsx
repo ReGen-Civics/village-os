@@ -32,7 +32,6 @@
  */
 import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
-import { EDIT_WORDS } from "@shared/playerCardEdit";
 import type { PlayerCardPayload } from "@shared/playerCardPayload";
 import type { RoleOut, TileOut } from "@shared/playerCard";
 import {
@@ -145,7 +144,7 @@ export function PlayerRoleCardView({
   roles?: RolesLayout;
 }) {
   // The fixed lines the server sent for a reader in another language; this card's components read them too.
-  const { i18n } = useLingui();
+  const { i18n, t } = useLingui();
   const W = useMemo(() => cardWordsFor(data.card.words, i18n), [data.card.words, i18n, i18n.locale]);
   const [editing, setEditing] = useState(false);
   const firstDays = useContext(FirstDaysContext);
@@ -166,7 +165,9 @@ export function PlayerRoleCardView({
             className="pc-tab"
           >
             <Pencil aria-hidden="true" />
-            {editing ? EDIT_WORDS.doneEditing : EDIT_WORDS.editMyCard}
+            {editing
+              ? t({ message: "Done editing", context: "player card, the owner's switch out of editing" })
+              : t({ message: "Edit my card", context: "player card, the owner's switch into editing" })}
           </button>
         ) : null}
         {walletHref ? (

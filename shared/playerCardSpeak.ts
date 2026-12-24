@@ -16,6 +16,7 @@ import type { CardMessageKey } from "./playerCardMessages";
 import { MONTH_NAMES } from "./playerCardHero";
 import { HANDOVER_PREFIX, HEALTH_PREFIX, JOIN_KEY, LIST_KEY, PROPOSAL_PREFIX } from "./playerCardSay";
 import type { SaidArg, SaidDay } from "./saidWords";
+import { commitmentWords } from "./termsWords";
 
 type English = typeof CARD_WORDS;
 /** The table's shape with every fixed line as a plain string, so a translation fits where the English did. */
@@ -85,7 +86,10 @@ export function cardWordsWith(s: CardSay, locale: string): PlayerCardWords {
     tagline: (_count: string, n: number, circles: string | null, time: string | null, applying: boolean) => {
       let roles = applying ? s("taglineProposing", { count: count(n).toLocaleLowerCase(locale || "en"), n }) : s("taglineRoles", { count: count(n), n });
       if (circles) roles = s("taglineIn", { roles, circles });
-      return time ? s("taglineTime", { roles, time }) : roles;
+      // The roles' one commitment reaches here in its English words (shared/termsWords.ts), and is said from its number.
+      const pct = Number(/\d+/.exec(time ?? "")?.[0]);
+      const said = time && time === commitmentWords(pct) ? s("taglineCommitment", { pct }) : time;
+      return said ? s("taglineTime", { roles, time: said }) : roles;
     },
     get fullTime() {
       return s("fullTime");

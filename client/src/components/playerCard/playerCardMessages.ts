@@ -28,6 +28,7 @@ export const PLAYER_CARD_MESSAGES = {
   taglineProposing: msg({ message: "Proposing for {count} {n, plural, one {role} other {roles}}", context: "player card, tagline proposing" }),
   taglineIn: msg({ message: "{roles} in {circles}", context: "player card, tagline in circles" }),
   taglineTime: msg({ message: "{roles} · {time}", context: "player card, tagline time" }),
+  taglineCommitment: msg({ message: "Commitment: {pct}%", context: "player card, tagline commitment" }),
   fullTime: msg({ message: "Full-time", context: "player card, full time" }),
   aboutHours: msg({ message: "About {n} hours a week", context: "player card, about hours a week" }),
   portraitAlt: msg({ message: "{name}'s character portrait", context: "player card, portrait alt" }),
