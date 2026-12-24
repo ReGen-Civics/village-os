@@ -1,0 +1,69 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "unfinished proposals: where they are kept"
+msgid "Saved on this device. We see a proposal only once you send it."
+msgstr "Guardada en este dispositivo. Solo vemos una propuesta cuando usted la envía."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "unfinished proposals: this browser does not keep them"
+msgid "Only on this open page. It goes when you close it."
+msgstr "Solo en esta página abierta. Se pierde al cerrarla."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "founding application: over words that came back"
+msgid "Check that your files and photo are still here."
+msgstr "Revise que sus archivos y su foto sigan aquí."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "founding application: an unsent proposal's words brought to another role"
+msgid "We brought over what you wrote for {other}. Change what is different for this role, and set its terms."
+msgstr "Trajimos lo que escribió para {other}. Cambie lo que sea distinto para este rol y defina sus términos."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "unfinished proposals: the way back to one whose role has no name here"
+msgid "Continue your proposal"
+msgstr "Continuar su propuesta"
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "unfinished proposals: under each one"
+msgid "Not yours, or already sent? Remove it from this browser"
+msgstr "¿No es suya, o ya la envió? Quítela de este navegador"
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "words this browser kept: the second press that removes them"
+msgid "Yes, remove the words, files and photo"
+msgstr "Sí, quitar las palabras, los archivos y la foto"
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "words this browser kept: the way back from removing them"
+msgid "No, keep them"
+msgstr "No, conservarlos"
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "unfinished proposals: one was taken out of this browser"
+msgid "Removed from this browser."
+msgstr "Ya no está en este navegador."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "a form that opened with words kept from last time"
+msgid "Not yours? Clear them."
+msgstr "¿No son suyas? Bórrelas."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "propose a quest: over the form, when words came back"
+msgid "We kept your words from last time."
+msgstr "Guardamos sus palabras de la última vez."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "visitor profile: what delete does, on this device"
+msgid "Unsent proposals kept in this browser go too."
+msgstr "Las propuestas sin enviar que guarda este navegador también se borran."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+msgctxt "unfinished proposals: this browser keeps words for somebody who was signed in"
+msgid "Did you write here while signed in? Sign in again, and your words come back."
+msgstr "¿Escribió aquí con su sesión iniciada? Inicie sesión de nuevo y sus palabras vuelven."
