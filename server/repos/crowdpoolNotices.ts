@@ -152,13 +152,13 @@ export async function stopsInCampaign(db: Db, campaignId: string): Promise<Notic
 }
 
 /**
- * K51 point 1: the notices on this offer, or about this steward in this campaign, that ended while a vote may still count:
- * no vote read yet, not a TEST campaign's (which has none), and not one whose vote never opened (`no-vote`). The library
- * asks the ballot engine about those that never stored their vote.
+ * K51 point 1: the notices on this offer, or about this steward in this campaign, whose vote may still count: running, or
+ * ended while it ran, with no vote read yet; not a TEST campaign's (which has none), and not one whose vote never opened
+ * (`no-vote`). The library asks the ballot engine about those that never stored their vote.
  */
 export async function noticesWhoseVoteMayCount(db: Db, campaignId: string, offerId: string, personKey: string): Promise<NoticeRow[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `${SELECT} WHERE \`campaign_id\` = ? AND (\`offer_id\` = ? OR \`person_key\` = ?) AND \`state\` = 'ended' AND \`test\` = 0 AND \`vote_outcome\` IS NULL AND (\`end_reason\` IS NULL OR \`end_reason\` <> 'no-vote') ORDER BY \`opened_at\` DESC`,
+    `${SELECT} WHERE \`campaign_id\` = ? AND (\`offer_id\` = ? OR \`person_key\` = ?) AND \`state\` IN ('open', 'ended') AND \`test\` = 0 AND \`vote_outcome\` IS NULL AND (\`end_reason\` IS NULL OR \`end_reason\` <> 'no-vote') ORDER BY \`opened_at\` DESC`,
     [campaignId, offerId, personKey.slice(0, 64)],
   );
   return rows.map(rowOf);

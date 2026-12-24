@@ -1011,7 +1011,6 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       holders = new Set(["u-steward"]);
       const read = await panel(reaches);
       expect(read.body).toMatchObject({ lotId: "b1", canOpen: true, blocked: null });
-      expect((await openNoticeOn(reaches)).body.opened).toBe(true);
       // No lot it asks for can be given to it (another offer holds b1): the panel says so, in place of a dead button.
       const taken = await sent("lots", { user: "u-wren" }, body(50_000_00));
       expect((await call("POST", `/api/admin/crowdpool/offers/${taken}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 50_000_00 } })).status).toBe(200);

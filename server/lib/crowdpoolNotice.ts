@@ -228,8 +228,9 @@ export async function stopCovering(db: Db, campaignId: string, rec: OfferRecord,
 }
 
 /**
- * K51 point 1: a notice on this offer, or about this steward in this campaign, that ended while its vote still counts
- * (running, or closed and not yet read). One that never stored its vote is asked of the ballot engine by its reference.
+ * K51 point 1: a notice on this offer, or about this steward in this campaign, whose vote still counts (running, or closed
+ * and not yet read), its own notice still running or ended. One that never stored its vote is asked of the ballot engine
+ * by its reference.
  */
 export async function voteStillCounting(db: Db, campaignId: string, offerId: string, by: string): Promise<NoticeRow | null> {
   for (const n of await noticesWhoseVoteMayCount(db, campaignId, offerId, by)) {

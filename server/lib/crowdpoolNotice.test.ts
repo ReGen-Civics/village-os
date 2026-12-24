@@ -41,7 +41,7 @@ vi.mock("../repos/crowdpoolNotices", async (importOriginal) => {
     stopsInCampaign: async (_db: unknown, campaignId: string) => mem.rows.filter((r: any) => r.campaignId === campaignId && r.state === "stopped").map(copy),
     noticesWhoseVoteMayCount: async (_db: unknown, campaignId: string, offerId: string, personKey: string) =>
       mem.rows
-        .filter((r: any) => r.campaignId === campaignId && (r.offerId === offerId || r.personKey === personKey) && r.state === "ended" && !r.test && r.voteOutcome === null && r.endReason !== "no-vote")
+        .filter((r: any) => r.campaignId === campaignId && (r.offerId === offerId || r.personKey === personKey) && (r.state === "open" || r.state === "ended") && !r.test && r.voteOutcome === null && r.endReason !== "no-vote")
         .map(copy),
     runningNotices: async () => mem.rows.filter((r: any) => r.state === "open").map(copy),
     userEmailKeys: async (_db: unknown, ids: readonly string[]) => new Map(ids.filter((id) => mem.emails.has(id)).map((id) => [id, mem.emails.get(id)!])),
@@ -223,6 +223,14 @@ describe("K51 point 1 (finding 1): the vote and the permission are two things", 
     // Read as not carried, it holds nothing: a fresh notice opens on the offer.
     await close(0, "failed");
     expect(await open()).toMatchObject({ ok: true, opened: true });
+  });
+
+  it("while a steward's vote runs on one offer, no notice opens for them on another in that campaign", async () => {
+    await open();
+    expect(await open({ rec: rec({ id: "co-2" }) })).toMatchObject({ ok: false, code: "NOTICE_RUNNING", notice: { id: mem.rows[0].id } });
+    expect(mem.ballots).toHaveLength(1);
+    // Another campaign is not held by it.
+    expect(await open({ campaign: campaign({ id: "cp-2" }), rec: rec({ id: "co-3", campaignId: "cp-2" }) })).toMatchObject({ ok: true, opened: true });
   });
 
   it("governance switched below members ends every running notice's permission, closes no vote, and tells the roll", async () => {
