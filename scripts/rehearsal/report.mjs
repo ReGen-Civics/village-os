@@ -56,7 +56,7 @@ export function buildSummary({ walks, emails, aiCalls, visual, meta }) {
     const failed = w.steps.filter((s) => !s.ok && !s.skipped);
     const skipped = w.steps.filter((s) => s.skipped).length;
     const axe = w.pages.reduce((n, p) => n + (p.axe ?? []).reduce((m, v) => m + (v.id === "axe-error" ? 0 : v.nodes), 0), 0);
-    const findings = w.pages.flatMap((p) => p.findings.map((f) => ({ page: p.name, ...f })));
+    const findings = [...w.pages.flatMap((p) => p.findings.map((f) => ({ page: p.name, ...f }))), ...(w.unseenAnswers ?? [])];
     return {
       persona: w.persona,
       width: w.width,
