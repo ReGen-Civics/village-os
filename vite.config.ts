@@ -322,6 +322,9 @@ function guardChunkLoops(): Plugin {
   };
 }
 
+/** The line Vite writes at the top of a file that imports lazily: the files each of those imports preloads. */
+const PRELOAD_LIST = /^const __vite__mapDeps=.*\n/m;
+
 /**
  * FAIL THE BUILD WHEN A KEY ROUTE'S FIRST VIEW CARRIES ANOTHER PAGE'S CODE, OR
  * GROWS PAST ITS BUDGET.
@@ -334,7 +337,6 @@ function guardChunkLoops(): Plugin {
  * shrinks, never grows). ROUTE_VIEW_REPORT=1 prints every route's chunks and
  * its foreign modules, passing or not.
  */
-const PRELOAD_LIST = /^const __vite__mapDeps=.*\n/m;
 function guardRouteFirstViews(): Plugin {
   return {
     name: "guard-route-first-views",
@@ -1407,6 +1409,11 @@ function adminOnlySet(getModuleInfo: GetModuleInfo, getModuleIds: () => Iterable
   return adminOnlyIds;
 }
 
+/** The page's entry: index.html as the bundler sees it, and the one script it names (client/src/main.tsx), which stays in the entry chunk. */
+function isEntryModule(id: string, getModuleInfo: GetModuleInfo): boolean {
+  return !!getModuleInfo(id)?.isEntry || !!getModuleInfo(id)?.importers.some((by) => getModuleInfo(by)?.isEntry && /\.html$/.test(by));
+}
+
 /*
  * FIRST_PAGE: EVERY FIRST-PAGE MODULE OF OURS IN ONE NAMED CHUNK (headroom pass
  * 3, 27 Nov 2026). On 0067ce5 the total stood at 7944 KB of 8000 and the 1.3.87
@@ -1448,11 +1455,6 @@ function adminOnlySet(getModuleInfo: GetModuleInfo, getModuleIds: () => Iterable
  * Re-measured on b2304d0 (1.3.87): 7956 KB before, 7840 after; main JS 291 to
  * 22 KB; first-page JS 684 to 666 KB.
  */
-/** The page's entry: index.html as the bundler sees it, and the one script it names (client/src/main.tsx), which stays in the entry chunk. */
-function isEntryModule(id: string, getModuleInfo: GetModuleInfo): boolean {
-  return !!getModuleInfo(id)?.isEntry || !!getModuleInfo(id)?.importers.some((by) => getModuleInfo(by)?.isEntry && /\.html$/.test(by));
-}
-
 function isFirstPageSource(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): boolean {
   return (
     eagerSet(getModuleInfo, getModuleIds).has(id) &&
@@ -1679,16 +1681,16 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   return smallGroupOf(id, getModuleInfo, eager, key) ?? undefined;
 }
 
-/** The two helpers the bundler writes itself: the preload helper and the runtime. Every chunk may import them, so they ride with the first page's libraries. */
-const BUNDLER_HELPER = /^\0(?:vite\/preload-helper|rolldown\/runtime)/;
+/** The preload helper Vite writes itself. Every lazy import calls it, so it rides with the first page's libraries. (Rolldown keeps its own small runtime in a file of its own.) */
+const PRELOAD_HELPER = /^\0vite\/preload-helper/;
 
-/** The chunk of every module: the group rules first, then sharedChunkPlan (client/src/lib/sharedChunks.ts) for what they leave. */
 /** A chunk sharedChunkPlan makes that ships less than this rides in one every loader of it already loads. */
 const SMALL_SHARED_BYTES = 6000;
 let sharedPlan: Map<string, string> | null = null;
+/** The chunk of every module: the group rules first, then sharedChunkPlan (client/src/lib/sharedChunks.ts) for what they leave. */
 function chunkOf(id: string, info: GetModuleInfo): string | null {
-  if (BUNDLER_HELPER.test(id)) return "shell-libs";
-  const named = (m: string) => (BUNDLER_HELPER.test(m) ? "shell-libs" : baseChunkOf(m, info, allModuleIds) ?? keySetPlan(info, allModuleIds).get(m));
+  if (PRELOAD_HELPER.test(id)) return "shell-libs";
+  const named = (m: string) => (PRELOAD_HELPER.test(m) ? "shell-libs" : baseChunkOf(m, info, allModuleIds) ?? keySetPlan(info, allModuleIds).get(m));
   const own = named(id);
   if (own) return own;
   if (!sharedPlan) {
