@@ -12,7 +12,9 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
-  "role.alreadyHoldsPlace": msg({ message: "{firstName} already holds {name}. Nothing has changed.", context: "server message: role" }),
+  "role.alreadyHoldsPlace": msg({ message: "{firstName} already holds {name}, until {endsOn}. Nothing has changed.", context: "server message: role" }),
+  "role.alreadyHoldsPlacePickEnd": msg({ message: "{firstName} already holds {name}, until {endsOn}. Nothing has changed. To change that, pick another end date.", context: "server message: role" }),
+  "role.alreadyHoldsPlaceWithNoEnd": msg({ message: "{firstName} already holds {name}, with no end date. Nothing has changed.", context: "server message: role" }),
   "role.answeredAlready": msg({ message: "You have answered this already.", context: "server message: role proposals" }),
   "role.askAboutWordsStepSeason": msg({ message: "Ask about the words step or the season step.", context: "server message: role guide" }),
   "role.bringFilePasteWordsShare": msg({ message: "Bring in a file, paste the words, or share a Google Doc link.", context: "server message: role card import" }),

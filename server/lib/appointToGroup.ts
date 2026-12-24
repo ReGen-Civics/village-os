@@ -174,8 +174,14 @@ export async function appointToGroup<R extends PlaceRow>(deps: AppointDeps<R>, a
   if (done.did === "adminOnly") {
     return { status: 403, body: { did: done.did, endsOn, ...refusalWords("role.endingPlaceSoonerAdminAct", "{firstName} holds {name} longer than that, and ending a place sooner is an admin act. Nothing has changed.", { firstName: member.firstName, name: role.name }) } };
   }
-  if (done.did === "ask") {
-    return { status: 409, body: { did: done.did, endsOn, confirmWith: "insteadOf", ...refusalWords("role.alreadyHoldsPlace", "{firstName} already holds {name}. Nothing has changed.", { firstName: member.firstName, name: role.name }) } };
+  if (done.did === "holds" || done.did === "ask") {
+    // Refused as the org chart refuses it ("They already hold this role"): a success here would say that something was done.
+    const words = !endsOn
+      ? refusalWords("role.alreadyHoldsPlaceWithNoEnd", "{firstName} already holds {name}, with no end date. Nothing has changed.", { firstName: member.firstName, name: role.name })
+      : done.did === "ask"
+        ? refusalWords("role.alreadyHoldsPlace", "{firstName} already holds {name}, until {endsOn}. Nothing has changed.", { firstName: member.firstName, name: role.name, endsOn })
+        : refusalWords("role.alreadyHoldsPlacePickEnd", "{firstName} already holds {name}, until {endsOn}. Nothing has changed. To change that, pick another end date.", { firstName: member.firstName, name: role.name, endsOn });
+    return { status: 409, body: { did: done.did, endsOn, ...(done.did === "ask" ? { confirmWith: "insteadOf" } : {}), ...words } };
   }
 
   const audit = (text: string) => recordEvent(deps.pool, { kind: "audit", text, actorUserId: ask.by, entityType: "user", entityRef: member.id, audience: "admin" });
@@ -184,27 +190,16 @@ export async function appointToGroup<R extends PlaceRow>(deps: AppointDeps<R>, a
     const wasOn = lastDayOf(done.before, tz);
     await keepTermHistory(deps.pool, done.row, null);
     await audit(`group:end-moved:${who}:from:${wasOn ?? "no-end"}:to:${endsOn}`);
-    if (wasOn && endsOn) {
+    if (endsOn) {
       await deps.notify({
         userId: member.id,
         type: "term_expiring",
         title: `Your term as ${role.name} now ends on ${endsOn}`,
-        body: `Your end date was changed. Your term used to end on ${wasOn}.`,
+        body: "Your end date was changed. When it comes the role ends, and the powers that came with it end too.",
         link: "/roles",
         actorUserId: ask.by,
         dedupeKey: `place-moved:${done.row.id}`,
-        words: { key: "term.movedByHand", params: { roleName: role.name, endsOn, wasOn } },
-      });
-    } else if (endsOn) {
-      await deps.notify({
-        userId: member.id,
-        type: "term_expiring",
-        title: `Your term as ${role.name} now ends on ${endsOn}`,
-        body: "Until now it had no end date. When the date arrives the role ends, and the powers that came with it end too.",
-        link: "/roles",
-        actorUserId: ask.by,
-        dedupeKey: `place-moved:${done.row.id}`,
-        words: { key: "term.endGivenByHand", params: { roleName: role.name, endsOn } },
+        words: { key: "term.byHand", params: { roleName: role.name, endsOn } },
       });
     }
   }

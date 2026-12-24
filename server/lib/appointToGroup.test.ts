@@ -107,16 +107,22 @@ describe("the act, with its store", () => {
     const v = village([endedPlace(), { ...place(null), id: "rh-ben", userId: "u-ben" }]);
     const [first, second] = await Promise.all([appointToGroup(v.deps, ask(inDays(20))), appointToGroup(v.deps, ask(inDays(40)))]);
     expect(first).toMatchObject({ status: 200, body: { did: "again", endsOn: inDays(20), holders: 2 } });
-    expect(second).toMatchObject({ status: 409, body: { did: "ask", endsOn: inDays(20), confirmWith: "insteadOf", error: "Ana already holds Garden Keepers. Nothing has changed." } });
+    expect(second).toMatchObject({ status: 409, body: { did: "ask", endsOn: inDays(20), confirmWith: "insteadOf", error: `Ana already holds Garden Keepers, until ${inDays(20)}. Nothing has changed.` } });
     expect(v.rows().filter((r) => r.userId === "u-ana")).toHaveLength(1);
     expect(v.rows().find((r) => r.userId === "u-ben"), "nobody else's place is touched").toMatchObject({ id: "rh-ben" });
     expect(v.said).toEqual(["Ana joined the Garden Keepers", "You were appointed to the Garden Keepers"]);
   });
 
-  it("says nothing to anybody when nothing was written", async () => {
-    const running = { ...place(null), termEndsAt: at("2099-01-01").toISOString() };
+  it("is never a success when nothing was written, and says nothing to anybody else", async () => {
+    const running = { ...place(null), termEndsAt: new Date("2037-01-01T00:00:00Z").toISOString() };
     const v = village([running]);
-    for (const a of [ask(undefined), ask(inDays(20)), ask(inDays(20), { mayEndSooner: false })]) await appointToGroup(v.deps, a);
+    const said = [];
+    for (const a of [ask(undefined), ask(inDays(20)), ask(inDays(20), { mayEndSooner: false })]) said.push(await appointToGroup(v.deps, a));
+    expect(said.map((s) => [s.status, s.body.error])).toEqual([
+      [409, "Ana already holds Garden Keepers, until 2037-01-01. Nothing has changed. To change that, pick another end date."],
+      [409, "Ana already holds Garden Keepers, until 2037-01-01. Nothing has changed."],
+      [403, "Ana holds Garden Keepers longer than that, and ending a place sooner is an admin act. Nothing has changed."],
+    ]);
     expect(v.said).toEqual([]);
     expect(v.rows()).toEqual([running]);
     expect(v.deps.pool.query, "no line in the audit or the history either").not.toHaveBeenCalled();

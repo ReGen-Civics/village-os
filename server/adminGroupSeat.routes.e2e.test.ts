@@ -217,7 +217,7 @@ describe.skipIf(!DB_CONFIGURED)("appointing somebody whose place has ended, or s
     const roles = (await call("GET", "/api/roles")).json as any[];
     return (roles.find((r) => r.id === group)?.holders ?? []).map((h: any) => String(h.userId));
   };
-  /** The power itself: a holder of Deciders may appoint into a group that carries nothing. Eve is in it already, so it changes nothing. */
+  /** The power itself: a holder of Deciders may appoint into a group that carries nothing. Eve is in it, so a holder is told that, and anybody else is refused (401). */
   const usesThePower = (token: string) => seat(PLAIN, people.eve.id, "add", token);
   let founderId = "";
 
@@ -247,8 +247,10 @@ describe.skipIf(!DB_CONFIGURED)("appointing somebody whose place has ended, or s
     expect(r.status, r.text).toBe(200);
     expect(r.json).toMatchObject({ did: "again", endsOn: SOON });
 
-    const used = await usesThePower(people.decider.token);
+    const used = await seat(PLAIN, people.fay.id, "add", people.decider.token);
     expect(used.status, used.text).toBe(200);
+    expect(used.json?.did).toBe("appointed");
+    expect(await shownIn(PLAIN), "Fay is really in the group that Dee appointed her to").toContain(people.fay.id);
     expect(await shownIn(DECIDERS)).toContain(people.decider.id);
 
     const rows = await placesOf(DECIDERS, people.decider.id);
@@ -275,13 +277,13 @@ describe.skipIf(!DB_CONFIGURED)("appointing somebody whose place has ended, or s
   it("a place that still runs: says until when, and writes nothing without a yes to that very day", async () => {
     const before = await placesOf(DECIDERS, people.decider.id);
     const plain = await seat(DECIDERS, people.decider.id, "add");
-    expect(plain.status, plain.text).toBe(200);
-    expect(plain.json).toMatchObject({ did: "holds", endsOn: SOON });
+    expect(plain.status, plain.text).toBe(409);
+    expect(plain.json).toMatchObject({ did: "holds", endsOn: SOON, code: "role.alreadyHoldsPlacePickEnd" });
 
     const asked = await seatUntil(DECIDERS, people.decider.id, { termEndsOn: LATER });
     expect(asked.status, asked.text).toBe(409);
     expect(asked.json).toMatchObject({ did: "ask", endsOn: SOON, confirmWith: "insteadOf", code: "role.alreadyHoldsPlace" });
-    expect(asked.json.error).toBe("Dee already holds Deciders. Nothing has changed.");
+    expect(asked.json.error).toBe(`Dee already holds Deciders, until ${SOON}. Nothing has changed.`);
 
     // A yes to a day the place does not end on any more is no yes: somebody else moved it meanwhile.
     for (const insteadOf of [LAST, null]) {
@@ -298,7 +300,7 @@ describe.skipIf(!DB_CONFIGURED)("appointing somebody whose place has ended, or s
     const [a, b, c, moved, d, e, f] = await Promise.all([use(), use(), use(), seatUntil(DECIDERS, people.decider.id, { termEndsOn: LATER, insteadOf: SOON }), use(), use(), use()]);
     expect(moved.status, moved.text).toBe(200);
     expect(moved.json).toMatchObject({ did: "moved", endsOn: LATER });
-    expect([a, b, c, d, e, f].map((r) => r.status)).toEqual([200, 200, 200, 200, 200, 200]);
+    expect([a, b, c, d, e, f].map((r) => r.json?.did), "let in each time, and told that Eve is there already").toEqual(Array(6).fill("holds"));
 
     const rows = await placesOf(DECIDERS, people.decider.id);
     expect(rows).toHaveLength(1);

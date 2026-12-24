@@ -59,10 +59,7 @@ type Sent = { ok: boolean; status: number; data: any };
 const unstop = (s: string) => s.replace(/[.\s]+$/, "");
 
 /** An appointment waiting on "promote them, or help them get there". */
-type FloorAsk = { roleId: string; userId: string; termEndsOn: string; insteadOf: HeldUntil | null; stageId: string; done: (answer: boolean | HeldUntil) => void };
-
-/** The answer that they have a place that still runs, when that is what the server said: nothing was written. */
-const heldIn = (d: any): HeldUntil | null => (d?.did === "holds" || d?.did === "ask" ? { endsOn: d.endsOn ?? null } : null);
+type FloorAsk = { roleId: string; userId: string; termEndsOn: string; stageId: string; done: (ok: boolean) => void };
 
 export default function GameRolesTab({ password }: { password: string }) {
   const { t, i18n } = useLingui();
@@ -146,17 +143,20 @@ export default function GameRolesTab({ password }: { password: string }) {
     }
   };
 
+  /** The day a place ends, as the server answered it: every place given or moved has one. */
+  const endOf = (sent: Sent) => civilDayWords(sent.data.endsOn, i18n.locale);
+
   const change = async (roleId: string, userId: string, action: "add" | "remove", termEndsOn = "", insteadOf: HeldUntil | null = null): Promise<boolean | HeldUntil> => {
     try {
       const sent = await send(roleId, userId, action, termEndsOn, insteadOf);
       // The floor refusal is the only one carrying `minStage`. It becomes a question, not a dead end.
       if (action === "add" && sent.status === 409 && sent.data?.minStage) {
-        return await new Promise<boolean | HeldUntil>((done) =>
-          setFloor({ roleId, userId, termEndsOn, insteadOf, stageId: String(sent.data.minStage), done }),
+        return await new Promise<boolean>((done) =>
+          setFloor({ roleId, userId, termEndsOn, stageId: String(sent.data.minStage), done }),
         );
       }
-      const held = heldIn(sent.data);
-      if (held) return held;
+      // They have a place that still runs: nothing was written, and the form keeps the server's sentence.
+      if (sent.status === 409 && sent.data?.did) return { endsOn: sent.data.endsOn, words: sent.data.error };
       if (!sent.ok) throw new Error(refusal(sent.data, t({ message: "failed", context: "GameRolesTab, reason when a refusal came with no sentence" })));
       // D9 (the Gate's overseer, 28 Nov 2026): the × deletes the place given here. A role seat carrying the group keeps
       // the person in it with its powers (0322), so after a removal the toast says what is still true.
@@ -164,13 +164,9 @@ export default function GameRolesTab({ password }: { password: string }) {
         const name = memberName(userId);
         const group = roles.find((r) => r.id === roleId)?.name ?? t({ message: "this group", context: "GameRolesTab, toast after a removal" });
         toast.warning(t({ message: `${name} still holds ${group} through their role on the org chart, so its powers stay with them. To end that, unseat them from the role or take the group off it.`, context: "GameRolesTab, toast after a removal" }));
-      } else if (sent.data?.endsOn) {
-        const name = memberName(userId);
-        const group = roles.find((r) => r.id === roleId)?.name ?? "";
-        const day = civilDayWords(sent.data.endsOn, i18n.locale);
-        toast.success(t({ message: `${name} holds ${group} until ${day}`, context: "GameRolesTab, toast after somebody was given a place, given one again, or had its end moved" }));
       } else {
-        toast.success(action === "add" ? t({ message: "Appointed", context: "GameRolesTab, toast" }) : t({ message: "Removed", context: "GameRolesTab, toast" }));
+        const day = endOf(sent);
+        toast.success(action === "add" ? t({ message: `Appointed until ${day}`, context: "GameRolesTab, toast after somebody was given a place, given one again, or had its end moved" }) : t({ message: "Removed", context: "GameRolesTab, toast" }));
       }
       load();
       return true;
@@ -204,8 +200,8 @@ export default function GameRolesTab({ password }: { password: string }) {
   // `GET /api/roles` serves a holder by first name; the roster has the whole one, which is who the admin means.
   const holderName = (h: { userId: string; name?: string }) => players.find((p) => p.id === h.userId)?.name ?? h.name ?? t({ message: "This member", context: "GameRolesTab, name used when a member's name is unknown" });
 
-  const closeFloor = (answer: boolean | HeldUntil) => {
-    floor?.done(answer);
+  const closeFloor = (ok: boolean) => {
+    floor?.done(ok);
     setFloor(null);
   };
 
@@ -230,18 +226,16 @@ export default function GameRolesTab({ password }: { password: string }) {
         setBusy(false);
         return;
       }
-      const sent = await send(floor.roleId, floor.userId, "add", floor.termEndsOn, floor.insteadOf);
-      const day = sent.data?.endsOn ? civilDayWords(sent.data.endsOn, i18n.locale) : "";
+      const sent = await send(floor.roleId, floor.userId, "add", floor.termEndsOn);
       if (!sent.ok) {
         // Said whole, because the first half did happen and the admin has to know it.
         const refused = refusal(sent.data, t({ message: "it was refused", context: "GameRolesTab, reason an appointment was refused" }));
         toast.error(t({ message: `${name} is at ${target} now, but the appointment did not go through: ${refused}`, context: "GameRolesTab, toast when the stage rose but the appointment failed" }));
         load();
-        closeFloor(heldIn(sent.data) ?? false);
+        closeFloor(false);
       } else {
-        toast.success(day
-          ? t({ message: `${name} is at ${target} now, and appointed until ${day}`, context: "GameRolesTab, toast when the stage rose and the appointment went through, with its end" })
-          : t({ message: `${name} is at ${target} now, and appointed`, context: "GameRolesTab, toast when the stage rose and the appointment went through" }));
+        const day = endOf(sent);
+        toast.success(t({ message: `${name} is at ${target} now, and appointed until ${day}`, context: "GameRolesTab, toast when the stage rose and the appointment went through" }));
         load();
         closeFloor(true);
       }
@@ -339,7 +333,8 @@ export default function GameRolesTab({ password }: { password: string }) {
       if (!groupId) throw new Error(w.ask.didNotSave);
       if (plan.seat) {
         const sent = await send(groupId, plan.seat.userId, "add");
-        if (!sent.ok) throw new Error(refusal(sent.data, w.ask.didNotSave));
+        // Somebody who holds the group already needs no place, only the powers that follow.
+        if (!sent.ok && sent.data?.did !== "holds") throw new Error(refusal(sent.data, w.ask.didNotSave));
       }
       const before: string[] = plan.newGroup ? [] : ((roles.find((r) => r.id === groupId)?.capabilities ?? []) as string[]);
       const after = Array.from(new Set([...before.filter((c) => !plan.remove.includes(c)), ...plan.add]));

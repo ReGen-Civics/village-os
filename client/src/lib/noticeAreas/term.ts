@@ -11,9 +11,9 @@ import { msg } from "@lingui/core/macro";
 import type { TERM_NOTICE_KEYS } from "@shared/noticeAreas/term";
 
 export const TERM_NOTICE_WORDS = {
-  "term.endGivenByHand": {
+  "term.byHand": {
     title: msg({ message: "Your term as {roleName} now ends on {endsOn}", context: "notice term, title" }),
-    body: msg({ message: "Until now it had no end date. When the date arrives the role ends, and the powers that came with it end too.", context: "notice term, body" }),
+    body: msg({ message: "Your end date was changed. When it comes the role ends, and the powers that came with it end too.", context: "notice term, body" }),
   },
   "term.ended": {
     title: msg({ message: "Your term on {roleName} has ended", context: "notice term, title" }),
@@ -26,10 +26,6 @@ export const TERM_NOTICE_WORDS = {
   "term.endsSoonCarryOn": {
     title: msg({ message: "Carry on into the next moon? Your term on {roleName} ends in {daysLeft} day(s)", context: "notice term, title" }),
     body: msg({ message: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again.", context: "notice term, body" }),
-  },
-  "term.movedByHand": {
-    title: msg({ message: "Your term as {roleName} now ends on {endsOn}", context: "notice term, title" }),
-    body: msg({ message: "Your end date was changed. Your term used to end on {wasOn}.", context: "notice term, body" }),
   },
   "term.movedHolding": {
     title: msg({ message: "Your term as {roleName} now ends on {endsOn}", context: "notice term, title" }),
