@@ -107,7 +107,7 @@
 .kit-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
 .kit-dock:empty { display: none; }
 /* No panel and nothing in the dock: no strip at the foot at all. */
-.kit-foot:not(:has(.kit-bar)):has(> .kit-dock:empty) { display: none; }
+.kit-foot:has(> .kit-dock):not(:has(.kit-bar, > .kit-dock > *)) { display: none; }
 .kit-bar {
   display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0 1rem;
   border-radius: 0.75rem; border: 1px solid var(--kit-line); background-color: var(--kit-ground);

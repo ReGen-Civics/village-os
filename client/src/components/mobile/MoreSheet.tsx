@@ -26,7 +26,7 @@
  * Roles is not here: it is a tab. It is a whole scene rather than a box of
  * words, so dark mode keeps it in the night (`data-scene`, index.css's
  * DIALOGUE IS SAND), and it is modal, so the corner button steps aside while it
- * is open (index.css hides [data-mobile-fab] under an md:hidden aria-modal).
+ * is open (index.css hides [data-mobile-fab] while an aria-modal is up).
  */
 import { useContext, useEffect, useRef, useState, type ComponentType, type TouchEvent } from "react";
 import { Link, useLocation } from "wouter";
@@ -51,6 +51,7 @@ import AccountCount from "@/components/nav/AccountCount";
 import { MenuFirefly } from "@/components/nav/menuFolders";
 import SearchSlot from "@/components/search/SearchSlot";
 import SpeedCards from "./SpeedCards";
+import { usePhoneModal } from "./phoneModal";
 import EditWordsRow from "@/components/words/EditWordsMenuRow";
 
 type AccountLink = NavLink;
@@ -101,6 +102,7 @@ export default function MoreSheet(props: MoreSheetProps) {
 
 function Sheet({ entries, itemsOf, account, onClose, villageDefault, lit = null }: MoreSheetProps) {
   const { t, i18n } = useLingui();
+  const modal = usePhoneModal();
   const { user, logout } = useAuth();
   const [location] = useLocation();
   // The group the page belongs to is the one shown, so the reader sees where they are before they choose; else the first.
@@ -180,7 +182,7 @@ function Sheet({ entries, itemsOf, account, onClose, villageDefault, lit = null 
       <div
         ref={panel}
         role="dialog"
-        aria-modal="true"
+        aria-modal={modal}
         aria-label={t({ message: "More", context: "the phone's More sheet, read aloud" })}
         data-scene=""
         className="fixed inset-x-0 z-[70] max-h-[calc(100svh-var(--tabbar-h,4rem)-4rem)] overflow-y-auto rounded-t-2xl border-t border-border bg-card px-4 pb-4 pt-2 text-card-foreground shadow-sm"

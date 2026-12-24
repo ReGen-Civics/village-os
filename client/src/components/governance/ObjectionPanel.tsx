@@ -255,7 +255,7 @@ export default function ObjectionPanel({
                           <legend className="text-sm font-medium text-foreground"><Trans context="ObjectionPanel, legend">How does this land?</Trans></legend>
                           <div className="mt-1.5 space-y-1.5">
                             {(canRule ? RULINGS : RULINGS.filter((r) => r.id === "withdrawn")).map((r) => (
-                              <label key={r.id} className="flex min-h-[44px] items-start gap-2 rounded-lg border border-border p-2 has-[:checked]:border-notice">
+                              <label key={r.id} className={`flex min-h-[44px] items-start gap-2 rounded-lg border p-2 ${ruling === r.id ? "border-notice" : "border-border"}`}>
                                 {/* The ruling names the option; what the ruling
                                     does to the proposal is a description. A
                                     wrapping <label> read both as one name, so
