@@ -18,7 +18,6 @@
  * twenty seconds and are still under reduced motion.
  */
 import type { MoonRef } from "@shared/moonRecap";
-import { dayWords } from "@shared/moonRecap";
 import Fireflies from "@/components/journey/nature/Fireflies";
 import { BTN_GOLD, KICKER } from "./moonUi";
 import {
@@ -26,7 +25,9 @@ import {
   MOON_GARDEN_WORDS as W,
   chapterOf,
   chapterWhen,
+  moonDay,
   moonDays,
+  moonPeriod,
   nextAct,
   spiralDays,
   spiralPath,
@@ -122,7 +123,7 @@ export function SpiralDrawing({
                   : "ahead";
         return (
           <g key={d} data-day={d} data-kind={kind}>
-            <title>{`${dayWords(d)}${isToday ? `, ${W.today.toLowerCase()}` : ""}`}</title>
+            <title>{`${moonDay(d)}${isToday ? `, ${W.today.toLowerCase()}` : ""}`}</title>
             {kind === "harvest" ? (
               <Flower x={p.x} y={p.y} />
             ) : kind === "full" ? (
@@ -252,7 +253,7 @@ export default function MoonSpiral({ moon, today, editable, early = false }: Moo
       </div>
       <div className="flex flex-col gap-3">
         <p className={KICKER}>
-          {moon.periodWords} · {W.chapterKicker(index)}
+          {moonPeriod(moon)} · {W.chapterKicker(index)}
         </p>
         <h3
           className="m-0 font-display text-[26px] leading-tight text-foreground sm:text-[30px]"

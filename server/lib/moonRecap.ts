@@ -702,7 +702,7 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
     if (!b) continue;
     const d = moonDays(b, deps.timeZone);
     const r = recaps.find((x) => x.cycleId === id) ?? null;
-    moons.push({ cycleId: id, periodWords: periodWords(d.firstDay, d.lastDay), status: r?.status ?? null, statusWords: r ? RECAP_STATUS_WORDS[r.status] : RECAP_STATUS_WORDS.draft });
+    moons.push({ cycleId: id, firstDay: d.firstDay, lastDay: d.lastDay, periodWords: periodWords(d.firstDay, d.lastDay), status: r?.status ?? null, statusWords: r ? RECAP_STATUS_WORDS[r.status] : RECAP_STATUS_WORDS.draft });
   }
 
   // The two rings and their readings (decision 20, A4). The member's own view only.

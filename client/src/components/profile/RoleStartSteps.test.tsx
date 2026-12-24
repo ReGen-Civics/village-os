@@ -10,7 +10,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { START_WORDS } from "@shared/roleStartWords";
 
 vi.mock("@/lib/gameApi", () => ({ useSeason: () => ({ timezone: "UTC" }), authToken: () => "member-token" }));
@@ -113,5 +113,92 @@ describe("the steps before a role starts, on the profile", () => {
     render(<RoleStartSteps embedded skipHref="/love-letter" onShown={shown} />);
     await waitFor(() => expect(shown).toHaveBeenCalledWith(true));
     expect(document.querySelector("[data-role-start-steps]")).toBeNull();
+  });
+});
+
+/**
+ * What the press did, where it was pressed. The card is drawn from what still waits, so it went with its last step and took
+ * "You aligned on ..." along: the only new words on the page stood 600 px above the screen (the nightly walk, 23 Dec 2026).
+ */
+describe("the answer to Align, on the profile", () => {
+  type Waits = Array<{ applicationId: string; roles: string[]; steps: Array<{ step: string; href: string }>; waitsForSeat?: boolean }>;
+  const AGREE = { step: "confidentiality", href: "/aligned" };
+  const LETTER = { step: "membership", href: "/love-letter" };
+  /** The server's list before the press and after it. */
+  const village = (before: Waits, after: Waits | "down") => {
+    let holds = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: { method?: string }) => {
+        if (url === "/api/profile/confidentiality" && init?.method === "POST") {
+          holds = true;
+          return json({ success: true, textId: "at-1", already: false, alignedAt: "2026-12-23T18:00:00.000Z" });
+        }
+        if (url === "/api/profile/role-start-steps") {
+          if (holds && after === "down") return new Response("{}", { status: 503 });
+          return json({ waiting: holds ? after : before });
+        }
+        if (url === "/api/confidentiality") return json({ agreement: AGREEMENT, you: { holds } });
+        return json({});
+      }),
+    );
+  };
+  const align = async () => fireEvent.click(await screen.findByRole("button", { name: "Align" }));
+  const answer = () => document.querySelector("[data-aligned-here]");
+
+  it("says the role starts now when it was the last one, has the focus the button had, and stays when the card has gone", async () => {
+    village([{ applicationId: "sa-1", roles: ["Gate Keeper"], steps: [AGREE] }], []);
+    render(<RoleStartSteps embedded />);
+    await align();
+    await waitFor(() => expect(answer()?.textContent).toBe("Aligned. Your role starts now."));
+    expect(document.querySelector("[data-role-start-steps]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Align" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(answer()));
+    // Once: it is heard by the focus, so it is no live region as well.
+    expect(answer()!.closest("[role=status], [aria-live]")).toBeNull();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(answer()?.textContent).toBe("Aligned. Your role starts now.");
+  });
+
+  it("speaks of every role that starts with it", async () => {
+    village([{ applicationId: "sa-1", roles: ["Gate Keeper", "Path Keeper"], steps: [AGREE] }], []);
+    render(<RoleStartSteps embedded />);
+    await align();
+    await waitFor(() => expect(answer()?.textContent).toBe("Aligned. Your roles start now."));
+  });
+
+  it("promises no start while another step waits, and leaves that step under it", async () => {
+    village([{ applicationId: "sa-1", roles: ["Gate Keeper"], steps: [AGREE, LETTER] }], [{ applicationId: "sa-1", roles: ["Gate Keeper"], steps: [LETTER] }]);
+    render(<RoleStartSteps />);
+    await align();
+    await waitFor(() => expect(answer()?.textContent).toBe("Aligned."));
+    expect(screen.getByRole("link", { name: START_WORDS.step.membership })).toBeTruthy();
+  });
+
+  it("says when it starts if all is agreed and the start has not come yet, and nothing of it while the role is full", async () => {
+    village([{ applicationId: "sa-1", roles: ["Gate Keeper"], steps: [AGREE] }], [{ applicationId: "sa-1", roles: ["Gate Keeper"], steps: [] }]);
+    const first = render(<RoleStartSteps embedded />);
+    await align();
+    await waitFor(() => expect(answer()?.textContent).toBe("Aligned. Your role starts within the hour."));
+    first.unmount();
+    village([{ applicationId: "sa-1", roles: ["Gate Keeper"], steps: [AGREE], waitsForSeat: true }], [{ applicationId: "sa-1", roles: ["Gate Keeper"], steps: [], waitsForSeat: true }]);
+    render(<RoleStartSteps embedded />);
+    await align();
+    await waitFor(() => expect(answer()?.textContent).toBe("Aligned."));
+  });
+
+  it("says only what it knows when the page could not be read again, and keeps the card", async () => {
+    village([{ applicationId: "sa-1", roles: ["Gate Keeper"], steps: [AGREE] }], "down");
+    render(<RoleStartSteps />);
+    await align();
+    await waitFor(() => expect(answer()?.textContent).toBe("Aligned."));
+    expect(document.querySelector("[data-role-start-steps]")).not.toBeNull();
+  });
+
+  it("CONTROL: says nothing to somebody who pressed nothing", async () => {
+    village([{ applicationId: "sa-1", roles: ["Gate Keeper"], steps: [AGREE] }], []);
+    render(<RoleStartSteps embedded />);
+    await screen.findByRole("button", { name: "Align" });
+    expect(answer()).toBeNull();
   });
 });

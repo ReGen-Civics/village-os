@@ -21,13 +21,10 @@
  * file counts a person against anyone, and none of it is ever sent to the
  * people approving pay (decision 2).
  */
-import {
-  addDays,
-  dayWords,
-  type MoonRef,
-  type RecapItem,
-} from "@shared/moonRecap";
+import { addDays, type MoonRef, type RecapItem } from "@shared/moonRecap";
+import { dayInWords, pathLanguage } from "@shared/yourPath";
 import { PHI, vogel } from "@/components/journey/nature/geometry";
+import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 
 // ── Words ────────────────────────────────────────────────────────────────────
@@ -171,9 +168,20 @@ export function nextAct(
     : { label: MOON_GARDEN_WORDS.actGather, href: "#moon-gather" };
 }
 
-/** A chapter's line in the list: its first day in words, without the year the header already names. */
-export function chapterWhen(chapter: Chapter, moon: MoonDates): string {
-  return dayWords(chapterStarts(moon)[chapter]).replace(/ \d{4}$/, "");
+/** A day of the moon in the reader's language, without the year the header already names: "24 December", "24 de diciembre". */
+export const moonDay = (day: string): string => dayInWords(day, pathLanguage(i18n.locale));
+
+/** A chapter's line in the list: its first day. */
+export const chapterWhen = (chapter: Chapter, moon: MoonDates): string => moonDay(chapterStarts(moon)[chapter]);
+
+/** "9 December 2026 to 6 January 2027", as the server writes it, and the same in the reader's language. */
+export function moonPeriod(moon: Pick<MoonRef, "firstDay" | "lastDay" | "periodWords">): string {
+  if (pathLanguage(i18n.locale) === "en" || !moon.firstDay || !moon.lastDay) return moon.periodWords;
+  const [firstYear, lastYear] = [moon.firstDay.slice(0, 4), moon.lastDay.slice(0, 4)];
+  const [from, to] = [moonDay(moon.firstDay), moonDay(moon.lastDay)];
+  return firstYear === lastYear
+    ? t({ message: `${from} to ${to}, ${lastYear}`, context: "my moon: its first and last day, in one year" })
+    : t({ message: `${from}, ${firstYear}, to ${to}, ${lastYear}`, context: "my moon: its first and last day, in two years" });
 }
 
 // ── The golden spiral ────────────────────────────────────────────────────────

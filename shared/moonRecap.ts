@@ -3133,7 +3133,7 @@ export interface MyMoonResponse {
    * day of the first moon that asks them (`recapAsks`, shared/yourPath.ts). Null for everybody else, renewed or in a new role.
    */
   firstRecapOn?: string | null;
-  moons: Array<{ cycleId: string; periodWords: string; status: RecapStatus | null; statusWords: string }>;
+  moons: Array<Pick<MoonRef, "cycleId" | "firstDay" | "lastDay" | "periodWords"> & { status: RecapStatus | null; statusWords: string }>;
   recap: RecapView | null;
   items: RecapItem[];
   roles: RoleHeld[];

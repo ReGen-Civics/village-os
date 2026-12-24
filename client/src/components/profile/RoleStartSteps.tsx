@@ -12,13 +12,21 @@
  *
  * Nothing waiting, nothing drawn. The words are the notice's own
  * (shared/roleStartWords.ts), so the bell and the profile say the same thing.
+ *
+ * THE ANSWER STAYS WHERE THE BUTTON STOOD (23 Dec 2026). The card goes with
+ * its last step, and took "You aligned on ..." with it: whoever pressed Align
+ * read nothing near the button. One line says what was done, takes the focus
+ * the button had, and stands until they leave the page.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowRight, Hourglass } from "lucide-react";
+import { plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import { ArrowRight, Check, Hourglass } from "lucide-react";
 import { START_WORDS, type StartStep } from "@shared/roleStartWords";
 import { SEAT_OPENS_WORDS } from "@shared/openProposalDecide";
 import ConfidentialityCard from "@/components/alignment/ConfidentialityCard";
+import { arriveAt } from "@/lib/confirmTrip";
 import { authToken } from "@/lib/gameApi";
 import { call, fetchMyAlignments } from "@/components/alignment/alignmentsApi";
 import { waitingOnYou } from "./YourMoveCard";
@@ -35,10 +43,43 @@ export default function RoleStartSteps({ className = "", onShown, embedded = fal
   /** Role terms that wait on this reader and are not one of the steps above: they are listed here too, so "Your move" has no second card (audit M8). */
   const [extra, setExtra] = useState<Array<{ key: string; title: string; href: string }>>([]);
 
-  const load = useCallback(() => {
-    void call<{ waiting: Waiting[] }>("/api/profile/role-start-steps").then((a) => setWaiting(a.ok ? (a.data.waiting ?? []) : []));
-  }, []);
-  useEffect(load, [load]);
+  const { t } = useLingui();
+  const line = useRef<HTMLParagraphElement>(null);
+  /** What their press here did: every role started, all agreed and the start still to come, or this one agreed. */
+  const [done, setDone] = useState<{ is: "started" | "soon" | "aligned"; roles: number } | null>(null);
+
+  /** What waits now, or null when it could not be read: then what is in hand stays. */
+  const load = useCallback(
+    () =>
+      call<{ waiting: Waiting[] }>("/api/profile/role-start-steps").then((a) => {
+        const now = a.ok ? (a.data.waiting ?? []) : null;
+        setWaiting((was) => now ?? was ?? []);
+        return now;
+      }),
+    [],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const aligned = () => {
+    const roles = (waiting ?? []).reduce((n, w) => n + w.roles.length, 0);
+    void load().then((now) => {
+      const agreed = !!now && now.every((w) => w.steps.length === 0);
+      setDone({ is: agreed && !now.length ? "started" : agreed && !now.some((w) => w.waitsForSeat) ? "soon" : "aligned", roles });
+    });
+  };
+  useEffect(() => (done ? arriveAt(() => line.current) : undefined), [done]);
+  const count = done?.roles ?? 1;
+  const answer = done && (
+    <p ref={line} tabIndex={-1} data-aligned-here={done.is} className="flex scroll-mt-28 items-start gap-2 text-base font-semibold text-foreground focus:outline-none">
+      <Check className="mt-1 size-4 shrink-0 text-notice" aria-hidden="true" />
+      {done.is === "started"
+        ? t({ message: `${plural(count, { one: "Aligned. Your role starts now.", other: "Aligned. Your roles start now." })}`, context: "before you start, right after the last agreement was aligned with" })
+        : done.is === "soon"
+          ? t({ message: `${plural(count, { one: "Aligned. Your role starts within the hour.", other: "Aligned. Your roles start within the hour." })}`, context: "before you start, right after the last agreement was aligned with" })
+          : t({ message: "Aligned.", context: "before you start, right after an agreement was aligned with and others wait" })}
+    </p>
+  );
   // Every step any waiting role still asks, once each, in the order they are met.
   const allSteps = Array.from(new Map((waiting ?? []).flatMap((w) => w.steps).map((s) => [s.step, s])).values());
   // D-09: inside the path card, the step the card's own act already opens is not drawn a second time.
@@ -64,13 +105,13 @@ export default function RoleStartSteps({ className = "", onShown, embedded = fal
     };
   }, [shown, hasTermsStep]);
 
-  if (!shown || !waiting) return null;
+  if (!shown || !waiting) return answer;
   const extraLeft = skipHref ? extra.filter((x) => x.href !== skipHref) : extra;
   const roles = waiting.flatMap((w) => w.roles);
   // Every seat taken (audit B3): the honest line, never "within the hour".
   const full = waiting.filter((w) => w.waitsForSeat).flatMap((w) => w.roles);
   // Nothing left to say once the card's own act is taken out: no second box.
-  if (embedded && steps.length === 0 && extraLeft.length === 0 && full.length === 0) return null;
+  if (embedded && steps.length === 0 && extraLeft.length === 0 && full.length === 0) return answer;
   return (
     <section
       id="before-you-start"
@@ -83,12 +124,13 @@ export default function RoleStartSteps({ className = "", onShown, embedded = fal
         {steps.length === 0 && extraLeft.length === 0 && full.length ? SEAT_OPENS_WORDS.heldTitle : START_WORDS.cardTitle}
       </h2>
       {roles.length > 0 && <p className="mt-1 text-sm text-muted-foreground">{roles.join(", ")}</p>}
+      {answer && <div className="mt-3">{answer}</div>}
       <ol className="mt-4 grid gap-3">
         {steps.map((s) => (
           <li key={s.step} data-step={s.step} className="text-sm text-foreground">
             {s.step === "confidentiality" ? (
               // The card names the step in its own heading, so it reads once, and it sits inside this card without a second frame.
-              <ConfidentialityCard onAligned={load} embedded />
+              <ConfidentialityCard onAligned={aligned} embedded />
             ) : (
               <Link href={s.href} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
                 {START_WORDS.step[s.step]}

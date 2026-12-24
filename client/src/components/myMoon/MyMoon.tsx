@@ -26,8 +26,8 @@
 import { moonFromSearch } from "@shared/myCycle";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { ChevronDown } from "lucide-react";
 import {
-  dayWords,
   recapEditable,
   sendByLine,
   type ItemFields,
@@ -47,7 +47,7 @@ import GatherPanel from "./GatherPanel";
 import InvoicePanel from "./InvoicePanel";
 import { RoleCardsBlock, ScoreBlock } from "./CoverageAndScore";
 import MoonSpiral from "./MoonSpiral";
-import { localToday } from "./moonGarden";
+import { localToday, moonDay, moonPeriod } from "./moonGarden";
 import { GoalsPanel, RoleAuditPanel, ThanksPanel } from "./RecapParts";
 import { ERROR, H2, INPUT, KICKER, LABEL, LINK, MemberOnly, MUTED, PANEL, RoomViewContext, Section, SMALL_BTN, SMALL_BTN_ON } from "./moonUi";
 import VoiceArea from "@/components/voice/VoiceArea";
@@ -172,13 +172,13 @@ export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomVie
             <label className={LABEL}>
               {MW.myMoon.whichMoon}
               <select value={cycleId} onChange={(e) => onCycle(e.target.value)} className={INPUT}>
-                {data.moons.map((m) => <option key={m.cycleId} value={m.cycleId}>{m.periodWords}: {m.statusWords}</option>)}
+                {data.moons.map((m) => <option key={m.cycleId} value={m.cycleId}>{moonPeriod(m)}: {m.statusWords}</option>)}
               </select>
             </label>
           ) : null}
           <dl className="m-0 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-            <div><dt className={LABEL}>{MW.moon.period}</dt><dd className="m-0 text-foreground">{data.moon.periodWords}</dd></div>
-            <div><dt className={LABEL}>{MW.myMoon.walkthrough}</dt><dd className="m-0 text-foreground">{dayWords(data.moon.endOfMoonFriday)}</dd></div>
+            <div><dt className={LABEL}>{MW.moon.period}</dt><dd className="m-0 text-foreground">{moonPeriod(data.moon)}</dd></div>
+            <div><dt className={LABEL}>{MW.myMoon.walkthrough}</dt><dd className="m-0 text-foreground">{moonDay(data.moon.endOfMoonFriday)}</dd></div>
             <div className="sm:col-span-2"><dt className={LABEL}>{MW.moon.sendBy}</dt><dd className="m-0 text-foreground">{sendByLine(data.moon.sendBy)}</dd></div>
             <MemberOnly>
               {data.moonLoad !== null ? (
@@ -267,9 +267,10 @@ export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomVie
               {t({ message: `Your first recap opens on ${opens}.`, context: "my moon, in somebody's first days: when the recap is theirs to write" })}
             </p>
             {/* Open again by itself once they have begun, so nothing they brought in is out of sight. */}
-            <details className="rounded-lg border border-border bg-muted/40 px-3 py-2" open={!!recap || undefined} data-testid="whole-moon">
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-foreground">
+            <details className="group rounded-lg border border-border bg-muted/40 px-3 py-2" open={!!recap || undefined} data-testid="whole-moon">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
                 {t({ message: "See the whole moon", context: "my moon, in somebody's first days: the fold that holds the recap, the pay and the rest" })}
+                <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <div className="mt-3 flex flex-col gap-4">{whole}</div>
             </details>
