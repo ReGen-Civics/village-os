@@ -9,40 +9,25 @@
  *
  * Everything here is pure. Nothing reads a score, and nothing orders a card: the board's order stays people's votes.
  */
-import type { PrimaryAction } from "./applicantOnboarding";
+import type { WaitsOn } from "./applicantOnboarding";
 import { kindOfRef, type StepKind } from "./applicationReview";
-
-/** Who the next act waits on, for the banner's colour: the village's team, the applicant, or the anchor circle. */
-export const WAITS_ON = ["team", "applicant", "circle"] as const;
-export type WaitsOn = (typeof WAITS_ON)[number];
-
-/**
- * Who a stage waits on, read from the track's own act and stage, never from its words (a copy edit must not recolour a
- * card). The applicant acts when the track waits on them (`wait_applicant`) or they send their proposal to the circle
- * (`send_to_circle`); the circle when Agreement waits on its decision; the team otherwise. PURE.
- */
-export function waitsOnOf(t: { now: string; primary: PrimaryAction; jumped?: boolean }): WaitsOn {
-  // Moved to Agreement offline: the deciders' own press, never the circle's.
-  if (t.jumped) return "team";
-  if (t.primary === "wait_applicant" || t.primary === "send_to_circle") return "applicant";
-  if (t.now === "agreement" && t.primary === "decide") return "circle";
-  return "team";
-}
 
 /** The banner turns amber once a card has waited on the village more than this many days. */
 export const LATE_AFTER_DAYS = 7;
 
-/** The banner's colour: the reader's own move, the team's, the applicant's, the circle's, or late. */
-export type BannerTone = "yours" | "team" | "applicant" | "circle" | "late";
+/** The banner's colour: the reader's own move, who else the stage waits on (`Track.waits`), or late. */
+export type BannerTone = "yours" | WaitsOn | "late";
 
 /**
- * The banner's tone. Late (amber) wins once the card has waited on the VILLAGE (anyone but the applicant) for more than
- * `LATE_AFTER_DAYS` whole days since its latest step, or since it arrived when it has taken none. A card with no date
- * is never late. PURE.
+ * The banner's tone. Late (amber) wins once the card has waited on the VILLAGE for more than `LATE_AFTER_DAYS` whole
+ * days since its latest step, or since it arrived when it has taken none: never while it waits on the applicant, and
+ * never while a day that is set, a booked call or its role's review opening, is still to come. A card with no date is
+ * never late. PURE.
  */
 export function bannerToneOf(c: { yours: boolean; waits: WaitsOn; since: string | null }, nowMs: number): BannerTone {
   const since = Date.parse(c.since ?? "");
-  if (c.waits !== "applicant" && !Number.isNaN(since) && nowMs - since > LATE_AFTER_DAYS * 86_400_000) return "late";
+  const onUs = c.yours || c.waits === "team" || c.waits === "circle";
+  if (onUs && !Number.isNaN(since) && nowMs - since > LATE_AFTER_DAYS * 86_400_000) return "late";
   if (c.yours) return "yours";
   return c.waits;
 }
