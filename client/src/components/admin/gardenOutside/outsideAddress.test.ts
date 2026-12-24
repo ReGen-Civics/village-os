@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { gardenGate, GARDEN_GATE_IMPORTS, GARDEN_OUTSIDE_ADDRESS } from "@shared/gardenOutsideGate";
 import { GARDEN_OUTSIDE_PAGES, outsidePaths } from "@shared/gardenOutsidePages";
 import { ADMIN_TABS } from "@shared/adminTabs";
-import { OUTSIDE_TAB, gardenAddressOf, landingOf, outsideOf, withOutsideTab } from "./outsideAddress";
+import { OUTSIDE_TAB, gardenAddressOf, landingOf, outsideOf, sharedPage, withOutsideTab } from "./outsideAddress";
 import { OUTSIDE_PAGE_LOADERS } from "./pageLoaders";
 
 /** The one gate every gardened page names (client/src/lib/gardenGate.ts). */
@@ -56,6 +56,19 @@ describe("an outside page inside the garden", () => {
     const decision = outsideOf(`?tab=outside&page=${encodeURIComponent("/governance/decisions/42")}`);
     expect(landingOf(decision)).toBe(`/admin?place=fire&view=page&page=${encodeURIComponent("/governance/decisions/42")}`);
     expect(landingOf(null)).toBeNull();
+  });
+
+  it("names the page an address copied from Admin carries, in either shape, and nothing that is not on the list", () => {
+    const page = (p: string) => `&page=${encodeURIComponent(p)}`;
+    expect(sharedPage(`?tab=outside${page("/open-proposals/12?commitment=40")}`)).toEqual({ href: "/open-proposals/12?commitment=40", place: null });
+    expect(sharedPage(`?place=fire&view=page${page("/governance/decisions/42")}`)).toEqual({ href: "/governance/decisions/42", place: "fire" });
+    // Every address the garden itself writes for one of its pages names that page back.
+    for (const path of outsidePaths()) {
+      const real = path.replace(/:[A-Za-z]+/g, "x");
+      const to = landingOf(outsideOf(gardenAddressOf(real).slice("/admin".length)));
+      if (to && new URLSearchParams(to.split("?")[1]).get("view") === "page") expect(sharedPage(to.slice("/admin".length))?.href, path).toBe(real);
+    }
+    for (const no of ["", "?tab=home", `?place=fire&view=today${page("/governance/work")}`, "?tab=outside", `?tab=outside${page("https://example.test")}`, `?tab=outside${page("//example.test")}`, `?place=fire&view=page${page("/nowhere")}`]) expect(sharedPage(no), no).toBeNull();
   });
 
   it("places the open page in its place for the shell, and only while one is open", () => {

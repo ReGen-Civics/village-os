@@ -266,3 +266,18 @@ msgstr "Oscuro dibuja cada página de miembros sobre un fondo oscuro, a partir d
 msgctxt "GameMechanics, shown after copying when the village has no Hypha set up"
 msgid "Document copied. This village has no Hypha configured yet. A founder sets it in Admin: the Greenhouse, Dials, under Hypha."
 msgstr "Documento copiado. Esta aldea todavía no tiene Hypha configurado. Una persona fundadora lo define en Admin: el Invernadero, Diales, en Hypha."
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "admin garden, beside a room: who may see its module"
+msgid "preview"
+msgstr "vista previa"
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "admin garden, beside a room: who may see its module"
+msgid "members"
+msgstr "miembros"
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "admin garden, beside a room: who may see its module"
+msgid "everyone"
+msgstr "todo el mundo"

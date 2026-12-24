@@ -351,7 +351,7 @@ export default function AdminSearch({
                 aria-autocomplete="list"
                 aria-label={t({ message: "Search Admin", context: "admin search, input name" })}
                 placeholder={t({ message: "Search settings, pages and buttons", context: "admin search, input placeholder" })}
-                className="min-h-11 w-full bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none"
+                className="min-h-11 w-full rounded-lg bg-transparent px-2 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               <button
                 type="button"

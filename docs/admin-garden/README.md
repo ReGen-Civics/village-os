@@ -358,7 +358,6 @@ Then, from the table: **the journey** (the rooms in the order a person works, fi
 ### 7.1 What is left of the "dial's blockers" (found by QA on 1.4.13; most were cured in train 159)
 
 Re-walk each before building; a later train may have cured it.
-- **P9-4:** with the garden's dial off, `/admin?place=nest&view=did` still downloads 8 garden files before drawing the old Home, and a device whose last answer was "on" draws the garden for about 250 ms after the dial is turned off.
 - **P4-3:** with no mail connected, the panel says "Done. Maya has been told by email"; 0 emails went and the server logged "did not go by email: skipped". A consequence line must say what will really happen.
 - **P4-4 and P4-11** (the shortlist promising a letter it does not send; a founder told "What comes next did not load" when the true answer was "not here for you"): cured in 1.4.19, each with a test and a control (`client/src/components/admin/gate/NextAct.test.tsx`), and on the board in 1.4.20. Not re-walked live.
 - **P4-3 is the next of these to build (about a day).** The letter-sending routes should answer whether the letter was sent, queued or not sent, and the Next act and the board's line after a move should say that answer, never the act's promise. `GateAct.letterAt` in `gateActs.ts` is the start of it.
@@ -387,8 +386,6 @@ Branch `wt/applicant-readers`, head `afba24f9`, OPEN, draft, not merged. Rye ans
 ### 7.5 Smaller items
 
 - The Greenhouse's one Find box: its long placeholder is cut at 390; use a short form at narrow widths (Spanish in `es.d/greenhouse.po`).
-- With the garden's dial off, the old Players tab fetches the kit's files through chunk grouping; decide whether the kit counts as garden for the dial-off rule, then fix the grouping.
-- `gardenOutside/OutsideRow` builds into the lazy Admin chunk with the dial off; `isGardenModule` (`scripts/lib/distSplit.mjs`) and `GARDEN_PIECE` (`vite.config.ts`) miss that folder.
 - An outside page drawn inside its place draws its own hero and tour chips again under the place header (seen on the Store's Treasury).
 - The Library has no Undo after a save, only "Put back the platform's words".
 - `scripts/check-garden-doors.mjs` fails with a second React when `node_modules` is a link to another folder; make it resolve React from its own root.

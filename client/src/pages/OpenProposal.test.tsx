@@ -15,6 +15,7 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Router } from "wouter";
 import { CONSENT_WORDS, type ConsentState } from "@shared/roleProposalConsent";
 import { DECIDE_WORDS, DOOR } from "@shared/openProposalDecide";
 import { OPEN_WORDS } from "@shared/openProposals";
@@ -52,6 +53,7 @@ vi.mock("wouter", async (orig) => ({
 
 import OpenProposal from "./OpenProposal";
 import { cancelUndo, holdUndo, setUndoWaitMs } from "@/lib/undoHold";
+import { resetUnsavedForTests, unsavedCount } from "@/lib/unsavedChanges";
 
 const READER = { holdsThePower: false, own: false, mayAdopt: false, mayDecline: false, mayReissue: false, readsTeamNotes: true };
 const POWER = { holdsThePower: true, own: false, mayAdopt: true, mayDecline: true, mayReissue: false, readsTeamNotes: true };
@@ -768,5 +770,33 @@ describe("accept and decline wait for Undo before anything is sent", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await new Promise((r) => setTimeout(r, 120));
     expect(posted("decline")).toBe(0);
+  });
+});
+
+/** What Compare's "Open their proposal with 40% in the counter-offer" carries: the figure is on the page's own address. */
+describe("opened from Compare, inside the garden", () => {
+  const OFFER = { revision: 1, rows: [{ key: "ending", label: "Ending", suggested: "One moon's notice.", current: "One moon's notice.", theirs: { choice: "talk", note: "Two?" }, state: "talk", changed: false }], theirCommitment: 60, roleCommitment: 100, ourCommitment: 60, history: [], openTalks: ["Ending"], };
+  const open = (own: string) => {
+    // As the garden opens a page beside Admin (gardenOutside/OutsideInGarden.tsx): the bar holds Admin's address, and the
+    // page is handed its own through the router.
+    window.history.replaceState({}, "", `/admin?place=gate&view=page&page=${encodeURIComponent(`/open-proposals/${ID}?${own}`)}`);
+    answer = () => json({ proposal: served({ you: { ...POWER, mayEditTerms: true }, offer: OFFER }) });
+    return render(<Router searchHook={() => own}><OpenProposal /></Router>);
+  };
+  afterEach(() => { cleanup(); resetUnsavedForTests(); window.history.replaceState({}, "", "/"); });
+
+  it("the figure is typed into the counter-offer, with its part open and nothing sent", async () => {
+    const { container } = open("commitment=40");
+    await waitFor(() => expect(document.querySelector("[data-save-bar]")).not.toBeNull());
+    expect(unsavedCount()).toBe(1);
+    expect((container.querySelector("#op-part-terms") as HTMLDetailsElement).open).toBe(true);
+    expect(asked.filter((a) => a.startsWith("POST"))).toEqual([]);
+  });
+
+  it("CONTROL: with no figure on the page's address, nothing is typed", async () => {
+    const { container } = open("");
+    await waitFor(() => expect(container.querySelector("#op-part-terms")).not.toBeNull());
+    expect(document.querySelector("[data-save-bar]")).toBeNull();
+    expect((container.querySelector("#op-part-terms") as HTMLDetailsElement).open).toBe(false);
   });
 });

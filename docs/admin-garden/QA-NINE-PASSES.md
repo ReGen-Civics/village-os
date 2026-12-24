@@ -24,7 +24,7 @@ Passes 1 to 4 find what is wrong. Passes 5 to 8 find what is not yet good. Pass 
 
 ## Shared ground rules (every pass)
 
-**What is under test.** The garden as it is on main after the latest train, on a LOCAL built server with the garden's dial on (and, where a pass says so, off): the grounds, the eleven places (Fire, Hall, Gate, Library, Greenhouse, Store, Tower, Spring, Stage, Ceiba, Macaw Nest), the side panel (Find anything, Scarlet), the road to launch, the old rooms opened inside places, the Desk lens with its stamp, and every address that leads in. Places not yet on main are tested from their draft pull request's branch composed on main, and the report says which head.
+**What is under test.** The garden as it is on main after the latest train, on a LOCAL built server (there is one admin since December 2026, and no switch): the grounds, the eleven places (Fire, Hall, Gate, Library, Greenhouse, Store, Tower, Spring, Stage, Ceiba, Macaw Nest), the side panel (Find anything, Scarlet), the road to launch, the old rooms opened inside places, the Desk lens with its stamp, and every address that leads in. Places not yet on main are tested from their draft pull request's branch composed on main, and the report says which head.
 
 **Never:** production or any remote database; a key's value, a password or a token in any report, log or picture; fixing code during a pass (a pass reports; fixes are separate work the coordinator assigns); stopping a server by name (only your own PID or port); rebuilding in a folder a server runs from; installing into or deleting a `node_modules` junction.
 
@@ -78,7 +78,7 @@ An improvement is never "make it better": it names the element, the new state, a
 **Method.**
 1. Build the inventory first, from the code and not from memory: every entry in `shared/adminTabs.ts` and `adminNavGroups`, every `/api/admin/*` and admin-gated route (from the route list the registry produces), every dial in the variables registry, every outside page in `shared/gardenOutsidePages.ts`. Number them. This list is the pass's first deliverable.
 2. For each item: find its home in the garden (a place's view, a room behind "More rooms", a door). Mark FOUND IN PLACE, FOUND BEHIND MORE ROOMS, FOUND ONLY BY ADDRESS, or NOT FOUND.
-3. Exercise it once in today's admin (dial off) and once in the garden, with the same input, and read the record back both times. Same result, or a finding.
+3. Exercise it once, and read the record back. It does what its act says (`shared/adminActs/`), or it is a finding.
 4. Check every old address still lands: each `?tab=`, each `/admin/...` path, each outside page's own address, with Back returning where it came from.
 5. Check each design's steps (`design\<PLACE>.md` section 5.3) against what exists: built, partly, not built; compare with `NEXT-WEEK.md` and report anything missing from BOTH (not built and not listed as owed).
 
@@ -115,7 +115,7 @@ An improvement is never "make it better": it names the element, the new state, a
 
 **Question:** does each kind of person see and do exactly what they may, and nothing else?
 
-**Scope.** Every place, view, hidden view, old room and server read behind them, as each of the eleven kinds of person above, with the garden on and off.
+**Scope.** Every place, view, hidden view, old room and server read behind them, as each of the eleven kinds of person above.
 
 **Method.**
 1. A grid: person down the side, place and view across. In each cell: does it open, what does it show, what can be pressed. Fill it by walking, not from the code.
@@ -125,7 +125,7 @@ An improvement is never "make it better": it names the element, the new state, a
 5. The plaque and the list per person: does each person's map light exactly the places where something waits on THEM, and does the Fire agree.
 6. Headers that turn a read into an act (`x-capability-override` on a GET must do nothing).
 
-**Look for.** Data in a network answer the page does not show; a count of applicants anywhere; a non-admin power holder locked out of their own work, or let into someone else's; a place that opens and then fails to load for a role (a refused read shown as "did not load"); an agent account able to press what a person alone may, or recorded as "the guide"; an act possible by address that the page does not offer; a member page that downloads admin code; garden code fetched with the dial off; a founder after launch still reading what only a holder should; a role's removal not taking effect until reload.
+**Look for.** Data in a network answer the page does not show; a count of applicants anywhere; a non-admin power holder locked out of their own work, or let into someone else's; a place that opens and then fails to load for a role (a refused read shown as "did not load"); an agent account able to press what a person alone may, or recorded as "the guide"; an act possible by address that the page does not offer; a member page that downloads admin code; a founder after launch still reading what only a holder should; a role's removal not taking effect until reload.
 
 **Hand in.** The filled grid, every tampering attempt and its answer, findings with the network evidence.
 
@@ -223,7 +223,7 @@ An improvement is never "make it better": it names the element, the new state, a
 
 **Question:** is it fast, small, sturdy under failure, and safe to turn on and to turn off?
 
-**Scope.** The build, the bundle, the network, the server reads the garden added, failure behaviour, the gates, the tests, and the two switches (the garden's dial; the old admin's retirement on 12 Dec).
+**Scope.** The build, the bundle, the network, the server reads the garden added, failure behaviour, the gates and the tests.
 
 **Method.**
 - **Size and loading:** `check-dist-budget` on main and on the composed whole; what each place's first open downloads; what a MEMBER's page downloads (no admin or garden code); what `/admin` downloads with the dial OFF (none of the garden); first-view budgets; whether each stack's stated cost matches the measured one.
@@ -232,11 +232,11 @@ An improvement is never "make it better": it names the element, the new state, a
 - **Navigation robustness:** deep links to every view and hidden view, reload on each, Back and Forward across places and old rooms, old addresses, unknown place or view, a link pressed with unsaved edits.
 - **Portability and data:** new SQL against every supported database engine; any migration; time zones; large villages (a thousand members, hundreds of applications, thousands of record rows): do lists page, do pages stay usable.
 - **Gates and tests:** which rules are held by a gate and which only by habit (list them); for the garden's tests, pick twenty at random and break the code they claim to hold: does the test fail (a test that cannot fail is a finding); what CI does not cover (the node typecheck was one); console errors and warnings on every view; secrets or personal data in logs.
-- **The switches:** dial off after being on (everything returns exactly, nothing cached keeps showing the garden); dial on for one person and off for another; the plan to retire the old admin: what still exists only there.
+- **The two looks:** night, and the light look on one device and not on another; switched while a page is open; leaving Admin takes it off.
 
-**Look for.** Member pages carrying admin bytes; garden bytes with the dial off; a place whose arrival makes dozens of requests; a white screen or endless spinner on a failed read; a double send; lost edits; a deep link that lands on the grounds; SQL one engine rejects; a list with no paging; a test that passes with its subject deleted; a gate that can be vacuously green; anything that only works because the seed is small.
+**Look for.** Member pages carrying admin bytes; a place whose arrival makes dozens of requests; a white screen or endless spinner on a failed read; a double send; lost edits; a deep link that lands on the grounds; SQL one engine rejects; a list with no paging; a test that passes with its subject deleted; a gate that can be vacuously green; anything that only works because the seed is small.
 
-**Hand in.** The size and request tables per place; the failure matrix (read by failure kind, with what the page did); the list of rules with and without a gate; the twenty broken-code results; a go or no-go line for turning the dial on, with the S1 and S2 items that decide it; findings.
+**Hand in.** The size and request tables per place; the failure matrix (read by failure kind, with what the page did); the list of rules with and without a gate; the twenty broken-code results; a go or no-go line, with the S1 and S2 items that decide it; findings.
 
 **Improvements to suggest.** One read per place where there are many; what to cache and for how long; which gate to add for each rule held only by habit; what a monitoring line for the garden should watch in its first week (errors per place, failed reads, time to first screen).
 
@@ -250,12 +250,12 @@ Nine passes that each build their own server and village will disagree with each
 
 - **One build of record:** main after the latest train, composed with every place's draft that is not yet on main, with the head of each written down. Built once into one folder nobody rebuilds. If a fix lands during the passes, a new numbered bed is built and findings say which bed they were found on.
 - **Six villages, each on its own schema, seeded through real routes, with a written description of what is in each:** (1) EMPTY (a founder and nothing else: the first hour); (2) FULL before launch; (3) APPLICANTS (outsiders and members at every stage, voice notes with and without written words); (4) MONEY (the Game started by its real vote, pay in every state, a redemption, a departure, a grant waiting); (5) AGENTS (an agent account, a member's connector, a filed batch, a drafted letter, an approved write); (6) LIVE SHAPE: the same counts and shapes as the real village (how many members, roles, modules on, applications, long names, old records), built from numbers Rye or the coordinator supplies, never from production data. Clean small seeds hide what a real village shows.
-- **The baseline, captured once:** today's admin (dial off) pictured at every tab and its press counts for every job in pass 2, so no pass re-walks "today" and every pass compares against the same before.
+- **The baseline:** the old admin's press counts, as each building's design records them (`designs/`), so every pass compares against the same before. The old admin itself went in December 2026.
 - **A sign-in sheet** (which account is which person; kept out of every report), and each pass's own port range.
 
 ### The coverage ledger: how "every aspect" is shown, not assumed
 
-A grid kept in `qa-nine\COVERAGE.md`: the rows are every place and surface (grounds, side panel, each of the eleven places, each place's hidden views, the old rooms, the Desk, dial off, the member pages the garden touches); the columns are the nine passes. Every cell ends as one of: CHECKED (with the finding ids or "clean"), NOT CHECKED (with the reason), or DOES NOT APPLY. A pass is not finished while it has an empty cell. The coordinator's merge starts from this grid: an empty or NOT CHECKED cell on the Gate, the Macaw Nest or the grounds is itself a blocker for calling the garden ready.
+A grid kept in `qa-nine\COVERAGE.md`: the rows are every place and surface (grounds, side panel, each of the eleven places, each place's hidden views, the old rooms, the Desk, the member pages the garden touches); the columns are the nine passes. Every cell ends as one of: CHECKED (with the finding ids or "clean"), NOT CHECKED (with the reason), or DOES NOT APPLY. A pass is not finished while it has an empty cell. The coordinator's merge starts from this grid: an empty or NOT CHECKED cell on the Gate, the Macaw Nest or the grounds is itself a blocker for calling the garden ready.
 
 ### The register of Rye's rulings: every ruling has a test
 

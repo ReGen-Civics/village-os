@@ -943,7 +943,7 @@ each.
 it earns `voice.cash_pct` (default 10, II.18's "investment and dues 1/10") of the village
 model's `voicePerUnit` on its value in the village's Voice currency. Every cash record
 freezes that currency when it is recorded (coordinator ruling K25): the saved model's, else
-the one Make This Yours sets, and with neither, cash is refused; the site's default never
+the one set on Admin's road to launch, and with neither, cash is refused; the site's default never
 stands in. Its value is its own amount, or, for cash in another currency, the value the record
 names (`voiceBasisMinor`, the bank's credit or the day's rate; question X6), which must sit
 within 10% of the reference rate dated on or before the day the cash arrived and no more

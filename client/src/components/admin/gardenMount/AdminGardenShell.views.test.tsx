@@ -60,6 +60,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("who may see a room's module", () => {
+  /** Every room of the menu, wearing the mark filterNavByModules gives a module that members see. */
+  const marked = () => navGroups(true).map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, badge: "members" as const })) }));
+  const marks = (root: Element) => Array.from(root.querySelectorAll("[data-admin-tab]")).map((b) => b.querySelector("[data-stage]")?.textContent ?? null);
+
+  it("stands beside the room in every building: a place with rooms alone, and a place with pages of its own", () => {
+    for (const place of ["hall", "store"] as const) {
+      const tab = ADMIN_TABS.find((t) => t.place === place)!.key;
+      const { container } = show({ groups: marked(), tab });
+      const got = marks(container.querySelector(`:is([data-garden-place="${place}"], [data-garden-place-head="${place}"])`)!);
+      expect(got.length, place).toBeGreaterThan(0);
+      expect(new Set(got), place).toEqual(new Set(["members"]));
+      cleanup();
+    }
+  });
+
+  it("and behind More rooms, while one of the place's own pages is open", () => {
+    const { container } = show({ groups: marked(), view: { place: "store", view: "now", params: {} } });
+    fireEvent.click(container.querySelector("[data-more-rooms]")!);
+    const got = marks(container.querySelector("[data-more-rooms-list]")!);
+    expect(got.length).toBeGreaterThan(0);
+    expect(new Set(got)).toEqual(new Set(["members"]));
+  });
+
+  it("CONTROL: a room of no module wears none", () => {
+    const { container } = show({ tab: ADMIN_TABS.find((t) => t.place === "store")!.key });
+    expect(container.querySelector("[data-stage]")).toBeNull();
+  });
+});
+
 describe("a place's rail", () => {
   afterEach(() => { storeRail.on = false; });
 

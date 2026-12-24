@@ -11,7 +11,7 @@
  *   - everything stays inside the land.
  *
  * A plaque's width is not known without a browser, so it is taken at its widest reasonable size from its words (from
- * 8rem to 12rem, as the stylesheet bounds it). The browser check measures the real boxes; this test holds the table
+ * 8rem to 13rem, as the stylesheet bounds it). The browser check measures the real boxes; this test holds the table
  * and the arithmetic, and fails by name when a spot, a width or a row is moved into a neighbour.
  */
 import fs from "node:fs";

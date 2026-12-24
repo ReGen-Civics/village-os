@@ -51,6 +51,9 @@ describe("every old address lands on its view in the garden (the shell's `serves
     expect(land("?tab=modules")).toBe("/admin?place=greenhouse&view=shelf");
     expect(land("?tab=modules&module=library")).toBe("/admin?place=greenhouse&view=shelf&module=library");
     expect(land("?tab=variables&variable=a.b")).toBe("/admin?place=greenhouse&view=dials&variable=a.b");
+    // A link to one of a module's dials (`&setting=`) keeps it, and the leaf opens on it (dialRange.test.tsx).
+    expect(land("?tab=modules&module=events&setting=events.limit")).toBe("/admin?place=greenhouse&view=shelf&module=events&setting=events.limit");
+    expect(paramOf("?place=greenhouse&view=shelf&module=events&setting=events.limit", "setting")).toBe("events.limit");
   });
 
   it("one module's page is a hidden view, opened by its address only", () => {

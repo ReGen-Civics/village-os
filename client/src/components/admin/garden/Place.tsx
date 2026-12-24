@@ -84,8 +84,8 @@ import { useGardenWords } from "./speaking";
 import "./gardenScope.css";
 import "./garden.css";
 
-/** The letters a plaque on the wide map holds on one line at the full size (garden.css, its 12rem): "The Sun Watchtower". */
-export const ONE_LINE_LETTERS = 18;
+/** The letters a plaque on the wide map holds on one line at the full size (garden.css, its 13rem): "The Sun Watchtower" is 18. */
+export const ONE_LINE_LETTERS = 19;
 
 /** Who holds a place, as the shell knows it. Every word here is the shell's: the frame never invents a name. */
 export interface GardenHolders {

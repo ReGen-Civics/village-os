@@ -5,6 +5,9 @@ import { OUTSIDE_PAGE_WORDS, outsideName } from "./outsideWords";
 
 const PAGES = GARDEN_OUTSIDE_PAGES.flatMap((m) => m.pages);
 
+i18n.load("en", {});
+i18n.activate("en");
+
 describe("the pages beside Admin have a name in the reader's language", () => {
   it("names every page the garden lists, by the same plain name, and no page it does not", () => {
     expect(Object.keys(OUTSIDE_PAGE_WORDS).sort()).toEqual(PAGES.map((p) => p.path).sort());

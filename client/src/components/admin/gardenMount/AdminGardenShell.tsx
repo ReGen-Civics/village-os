@@ -29,9 +29,12 @@
  * every link ever sent still lands on its control, now inside its place.
  */
 import { Suspense, useEffect, useId, useState, type ReactNode } from "react";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BuildingNames, Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, GroundsBack, useGardenPanelWidth, type NeedsItem, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
+import type { TabBadge } from "@/lib/adminNav";
 import { useLanterns } from "./useLanterns";
 import { usePlaceHolders } from "./usePlaceHolders";
 import { useFirstEvening } from "./useFirstEvening";
@@ -471,7 +474,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
                   <button key={key} type="button" data-admin-tab={key} aria-current={key === tab ? "page" : undefined} onClick={() => onOpenTab(key)}
                     className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-sm font-medium ${key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
                     {label}
-                    {stageMark(badge)}
+                    <StageMark badge={badge} />
                   </button>
                 ))}
                 {roomRows.length > 0 && !(!openView && tab !== null) && (
@@ -500,7 +503,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{label}</span>
-                      {stageMark(badge)}
+                      <StageMark badge={badge} />
                     </button>
                   );
                 })}
@@ -520,7 +523,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
                   <button key={key} type="button" data-admin-tab={key} onClick={() => onOpenTab(key)}
                     className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
                     {label}
-                    {stageMark(badge)}
+                    <StageMark badge={badge} />
                   </button>
                 ))}
                 {afterRow?.(ground!) ?? null}
@@ -622,8 +625,17 @@ export const SHORT_WIDE = "(min-width: 64rem) and (max-height: 53.75rem)";
 /** A phone: under 768 wide, where the members' tab bar would stand (index.css `--tabbar-h`). gardenMount.css uses the same width. */
 export const PHONE = "(max-width: 47.99rem)";
 
-/** Beside a room whose module is not simply on: who may see it (preview, members, everyone), as the menu words it. */
-const stageMark = (badge: ReactNode) => (badge ? <span className="rounded-full border border-border px-1.5 text-[11px] uppercase tracking-wide">{badge}</span> : null);
+const STAGE: Record<TabBadge, MessageDescriptor> = {
+  preview: msg({ message: "preview", context: "admin garden, beside a room: who may see its module" }),
+  members: msg({ message: "members", context: "admin garden, beside a room: who may see its module" }),
+  everyone: msg({ message: "everyone", context: "admin garden, beside a room: who may see its module" }),
+};
+
+/** Beside a room of a module: who may see it. The same mark in every building. */
+function StageMark({ badge }: { badge?: TabBadge }) {
+  const { i18n } = useLingui();
+  return badge ? <span className="rounded-full border border-border px-1.5 text-[11px] uppercase tracking-wide" data-stage={badge}>{i18n._(STAGE[badge])}</span> : null;
+}
 
 function useShortWide(): boolean {
   return useMatch(SHORT_WIDE);

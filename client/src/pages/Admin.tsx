@@ -7029,7 +7029,7 @@ export default function Admin() {
   }, [adminSearch]); // eslint-disable-line react-hooks/exhaustive-deps
   // An outside page lands on its place's own view: the review list on the Hall's, any page whose place
   // has a `page` view on that view (its old address, ?tab=outside, keeps working).
-  const movesTo = hasAdminAccess(user) && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  const movesTo = (password || hasAdminAccess(user)) && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   useEffect(() => {
     if (!movesTo) return;
     const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
