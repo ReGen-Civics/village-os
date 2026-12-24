@@ -162,8 +162,8 @@ function AppGroup({ heading, slot, now = false }: { heading: string; slot: Slot<
 /**
  * True while the holder is in their first days (profile, audit M8): the card
  * then draws no next-season group and no "propose my roles for next season"
- * door, says how much is left to write nowhere, keeps the list for handing the
- * role over to themself, and counts no days beside the first fourteen (RT-19,
+ * door, says how much is left to write nowhere, folds the list for handing the
+ * role over into one line, and counts no days beside the first fourteen (RT-19,
  * 23 Dec 2026). Default false, so every other card reads as before.
  */
 export const FirstDaysContext = createContext(false);

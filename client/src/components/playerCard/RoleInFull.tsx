@@ -181,36 +181,47 @@ function PlaysChips({ plays }: { plays: NonNullable<RoleOut["plays"]> }) {
   );
 }
 
-/** How ready the role is to hand over, as four checks. Not put to somebody in their first days with it. */
+/**
+ * How ready the role is to hand over, as four checks. Handing over is not what somebody does on their first day with a
+ * role, so in their first days it is one quiet line that opens on a press.
+ */
 function Handover({ handover }: { handover: RoleOut["handover"] }) {
-  if (useContext(FirstDaysContext)) return null;
+  const { t } = useLingui();
+  const firstDays = useContext(FirstDaysContext);
+  const checks = (
+    <ul className="pc-checks" data-handover-checks>
+      {handover.checks.map((c) => (
+        <li key={c.key} data-check={c.key} data-ready={c.state === "ready" ? "true" : "false"}>
+          <span aria-hidden="true" className={c.state === "ready" ? "pc-tick" : "pc-open"}>
+            {c.state === "ready" ? "✓" : "○"}
+          </span>
+          <span>
+            <b>{c.label}:</b> <span className={c.state === "ready" ? undefined : "pc-dim"}>{c.words}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  if (firstDays) {
+    const { heading } = handover;
+    const ready = handover.ready.n;
+    const of = handover.of.n;
+    return (
+      <details data-role-handover="folded">
+        <summary className="pc-dim pc-f14 cursor-pointer py-3">
+          {t({ message: `${heading}: ${ready} of ${of}`, context: "player card, how ready a role is to hand over, as one folded line in its holder's first days" })}
+        </summary>
+        {checks}
+      </details>
+    );
+  }
   return (
     <div className="pc-box" data-role-handover>
       <div className="pc-handhead">
         <Eyebrow>{handover.heading}</Eyebrow>
         <strong>{handover.summary}</strong>
       </div>
-      <ul className="pc-checks" data-handover-checks>
-        {handover.checks.map((c) => (
-          <li key={c.key} data-check={c.key} data-ready={c.state === "ready" ? "true" : "false"}>
-            <span aria-hidden="true" className={c.state === "ready" ? "pc-tick" : "pc-open"}>
-              {c.state === "ready" ? "✓" : "○"}
-            </span>
-            <span>
-              <b>{c.label}:</b> <span className={c.state === "ready" ? undefined : "pc-dim"}>{c.words}</span>
-              {c.parts ? (
-                <ul data-handover-parts>
-                  {c.parts.map((p) => (
-                    <li key={p.key} data-done={p.done ? "true" : "false"}>
-                      {p.words}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {checks}
     </div>
   );
 }

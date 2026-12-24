@@ -38,6 +38,7 @@ import { civilDayWords } from "@shared/civilDay";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
+import EndedReason from "./EndedReason";
 
 const FACT_WORDS = {
   live: msg({ message: "Live", context: "profile path facts, a fact or role that is still in force" }),
@@ -237,7 +238,7 @@ function Seats({ seats }: { seats: NonNullable<PathParticulars["steward"]>["seat
             <p className="mt-0.5 text-sm text-muted-foreground"><Trans context="PathFacts, p">Speaks for a circle.</Trans></p>
           ) : null}
           <HeldDays seat={s} />
-          {s.endedReason ? <p className="text-xs text-muted-foreground">{s.endedReason}</p> : null}
+          {s.endedReason ? <p className="text-xs text-muted-foreground"><EndedReason reason={s.endedReason} role={s.roleName} /></p> : null}
         </Card>
       ))}
     </ul>
