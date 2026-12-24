@@ -99,6 +99,8 @@ function setup(o: {
   queue?: (payload: any) => { status: number; body: any };
   /** Which of this route's own limits are spent, by bucket. */
   limited?: (bucket: string) => boolean;
+  /** What the village's settings hold. Absent: every one at its default. */
+  held?: () => HelperDial[];
 } = {}) {
   const { app, handlers } = collect();
   const usage: any[] = [];
@@ -116,7 +118,7 @@ function setup(o: {
     },
     villageName: () => "North Wind",
     guideSource: () => "Sol",
-    dials,
+    dials: o.held ?? dials,
     readOrgStructure: async () => ({ roles: [{ role: "Treasurer", circle: null, aim: null, seats: 1, filled: 1, active: true }], circles: [] }),
     switchOn: () => o.switchOn ?? true,
     noteAssistantUsage: async (mode: string, model: string, call: { ok: boolean }) => void usage.push({ mode, model, ok: call.ok }),
@@ -892,13 +894,26 @@ describe("the rules the guide answers under", () => {
       const everything = VARIABLES.map((v) => v.label).join(" ");
       for (const rules of [undefined, OPEN, ADVISING]) {
         const seen = searchAdmin(everything, [], dials(), { tabs: 8, dials: 1000 }, rules).settings.map((s) => s.key);
-        for (const v of VARIABLES.filter(sealed)) {
-          if (rules || v.movedToSecret) expect(seen, v.key).not.toContain(v.key);
-        }
+        for (const v of VARIABLES.filter(sealed)) expect(seen, v.key).not.toContain(v.key);
         const run = helperToolRunner({ query: "anything", tabs: TABS, dials: dials(), readOrgStructure: async () => ({}), rules });
         for (const name of Object.keys(DENIED_READS)) expect((await run(name)).ok, name).toBe(false);
       }
       expect(HELPER_TOOLS.map((t) => t.name)).toEqual(["admin_find", "org_chart", "applications"]);
+    });
+
+    it("never the addresses that hear about crashes: neither the setting nor its value leaves the server, under any rules, on either road", async () => {
+      const held = () => dials().map((d) => (d.key === "ops.crash_alert_recipients" ? { ...d, value: "ana@example.test" } : d));
+      const words = "Which addresses hear about crashes?";
+      for (const rules of [{ dock: false }, { dock: true, moneyDials: false }, { dock: true, moneyDials: true }]) {
+        const w = wire([toolUse("admin_find"), text({ reply: "ok" })]);
+        await setup({ ...rules, held }).call("POST", "/api/admin/helper/ask", ask(words));
+        expect(w.sent, "she looked").toHaveLength(2);
+        expect(JSON.stringify(w.sent)).not.toMatch(/ana@example\.test|crash_alert_recipients/);
+        const asked: string[] = [];
+        await setup({ ...rules, held, owner: "none", sera: async (q) => { asked.push(q); return { ok: true, text: JSON.stringify({ reply: "ok" }) }; } }).call("POST", "/api/admin/helper/ask", ask(words));
+        expect(asked, "the memory was asked").toHaveLength(1);
+        expect(asked[0]).not.toMatch(/ana@example\.test|crash_alert_recipients/);
+      }
     });
   });
 

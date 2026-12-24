@@ -36,6 +36,8 @@ describe("the guide button and the your-turn bar", () => {
     );
     expect(container.querySelectorAll('[data-your-turn="sticky"]')).toHaveLength(1);
     expect(container.querySelectorAll('[data-your-turn="door"]')).toHaveLength(1);
+    // On a phone the corner steps out while the bar is up: the round companions sat on its words (23 Dec 2026).
+    expect(Array.from(container.querySelectorAll("[data-hides-fab-phone]")).map((e) => e.getAttribute("data-your-turn"))).toEqual(["sticky"]);
   });
 
   it("QA round 2: steps aside on a phone while a text field has focus, and the shortcuts button drops with it", () => {
@@ -50,6 +52,7 @@ describe("the guide button and the your-turn bar", () => {
     const bar = container.querySelector("[data-your-turn]")!;
     expect(bar.getAttribute("data-your-turn")).toBe("sticky-aside");
     expect(bar.className).toMatch(/\bhidden lg:block\b/);
+    expect(bar.hasAttribute("data-hides-fab-phone")).toBe(false);
     act(() => field.blur());
     expect(bar.getAttribute("data-your-turn")).toBe("sticky");
     expect(bar.className).not.toMatch(/\bhidden\b/);

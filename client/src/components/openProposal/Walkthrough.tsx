@@ -24,8 +24,9 @@ import { gameFetch } from "@/lib/gameApi";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, TILE } from "@/components/journey/look";
 import { FOLLOWUP_NOTE_MAX, type PrimaryAction, type ShortlistAnswer, type TrackStage, type TrackState } from "@shared/applicantOnboarding";
 import { trackStageWords } from "./trackStageWords";
-import ConversationGuide from "@/components/openProposal/ConversationGuide";
+import ConversationGuide, { GuideClosed } from "@/components/openProposal/ConversationGuide";
 import ConversationNotes from "@/components/openProposal/ConversationNotes";
+import DidNotLoad from "@/components/openProposal/DidNotLoad";
 import ProposalVersions from "@/components/openProposal/ProposalVersions";
 import ProposalEdits, { ChangedSinceRead } from "@/components/openProposal/ProposalEdits";
 import Reflections, { type Reflection } from "@/components/openProposal/Reflections";
@@ -120,6 +121,16 @@ async function call(path: string, method: "GET" | "POST", body?: unknown): Promi
 
 export interface WalkthroughProps {
   applicationRef: string;
+  /**
+   * Raised by the page each time it has read the application again. An act made anywhere on the page is then told here too:
+   * the panel asks again, and never stands on what was true before the press. A page that raises it also reads after this
+   * panel's own acts (`onChanged`), so the panel asks once.
+   */
+  version?: number;
+  /** What was decided, in the page's own words, once it is. */
+  outcome?: string | null;
+  /** The members who may be an accepted person's buddy, each time they are read: the accept card draws them (BuddyPicker). */
+  onMembers?: (members: Array<{ id: string; name: string }>) => void;
   /** The page reloads its own data after an act here (the decision panel reads the same steps). */
   onChanged?: () => void;
   /** Where "Go to the decision" leads on this page: the open proposal's decide panel, or a member application's holder card. */
@@ -137,28 +148,39 @@ export interface WalkthroughProps {
   onRefused?: () => void;
 }
 
-export default function Walkthrough({ applicationRef, onChanged, decideHref = "#op-decide-panel", onStage, decideOnPage = false, only, onRefused }: WalkthroughProps) {
+export default function Walkthrough({ applicationRef, version, outcome = null, onMembers, onChanged, decideHref = "#op-decide-panel", onStage, decideOnPage = false, only, onRefused }: WalkthroughProps) {
   const OW = useOnboardingWords();
   const [w, setW] = useState<ServedWalkthrough | null>(null);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const base = `/api/governance/applications/${encodeURIComponent(applicationRef)}`;
 
+  const asked = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++asked.current;
     const a = await call(`${base}/walkthrough`, "GET");
+    // Two acts close together ask twice and may be answered in either order: only the last question counts.
+    if (mine !== asked.current) return;
     const got = a.ok ? (a.data.walkthrough as ServedWalkthrough) : null;
-    setW(got);
+    // A refusal means this is not the reader's, and nothing is drawn. Any other failure is said: an old line would be untrue.
+    const broke = !a.ok && ![401, 403, 404].includes(a.status);
+    setFailed(broke);
+    // The first read of a visit marks the application read. What had changed until then stays said for the whole visit.
+    setW((was) => (got && was?.changedSinceRead?.length ? { ...got, changedSinceRead: Array.from(new Set([...was.changedSinceRead, ...(got.changedSinceRead ?? [])])) } : got));
     // The references page for somebody who may not read them: the caller draws "Off the trail" (QA round 5).
-    if (only === "references" && (!got || (!got.references.mayClaim && got.references.list.length === 0))) onRefused?.();
+    if (only === "references" && !broke && (!got || (!got.references.mayClaim && got.references.list.length === 0))) onRefused?.();
   }, [base, only, onRefused]);
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, version]);
 
   useEffect(() => {
-    if (w) onStage?.(w.track.now);
-  }, [w, onStage]);
+    if (!w) return;
+    onStage?.(w.track.now);
+    onMembers?.(w.members ?? []);
+  }, [w, onStage, onMembers]);
 
   // A bell's link lands on a part this card draws (#conversation-notes): the browser looked for it before the card
   // had loaded, so once it has, go there once (QA round 2).
@@ -188,6 +210,13 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
     };
   }, [w]);
 
+  /** After any answer, a refusal too: a page that raises `version` reads everything again; for one that does not, this panel does. */
+  const again = async (ok: boolean) => {
+    if (version !== undefined && onChanged) return onChanged();
+    await load();
+    if (ok) onChanged?.();
+  };
+
   const act = async (path: string, body?: unknown) => {
     setBusy(true);
     setSaid(null);
@@ -196,13 +225,21 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
     if (a.ok) noteLetterAnswer(applicationRef, a.data);
     setBusy(false);
     setSaid({ ok: a.ok, text: String(a.data?.message ?? (a.ok ? "" : i18n._(msg({ message: "That did not go through. Try again.", context: "role application walkthrough, a step failed" })))) });
-    await load();
-    if (a.ok) onChanged?.();
+    await again(a.ok);
     return a.ok;
   };
 
+  if (failed) {
+    return (
+      <section className={CARD} data-walkthrough="failed">
+        <DidNotLoad onRetry={() => void load()} />
+      </section>
+    );
+  }
   if (!w) return null;
   const t = w.track;
+  // Decided: the server takes no note, date or answer from here on, so nothing below asks for one. What was written stays to read.
+  const decided = t.primary === "welcome" || t.primary === "none";
 
   /** The one obvious act for the stage: a button where this reader may act here, a link to the panel that holds it otherwise. */
   const primary = (() => {
@@ -230,7 +267,7 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
       case "send_to_circle":
         // Ruling 7: the applicant sends it, or Ops or the Visionary from here; it asks once, the proposal is fixed after.
         return w.you.maySendToCircle ? (
-          <SendToCircle url={`${base}/to-circle`} words={{ button: namedCircle(label, w.roleNames.anchorCircle), ask: namedCircle(OW.sendToCircle.ask, w.roleNames.anchorCircle), yes: OW.sendToCircle.yes, keep: OW.sendToCircle.keep, failed: OW.sendToCircle.failed }} onDone={(answer) => { noteLetterAnswer(applicationRef, answer); void load().then(() => onChanged?.()); }} />
+          <SendToCircle url={`${base}/to-circle`} words={{ button: namedCircle(label, w.roleNames.anchorCircle), ask: namedCircle(OW.sendToCircle.ask, w.roleNames.anchorCircle), yes: OW.sendToCircle.yes, keep: OW.sendToCircle.keep, failed: OW.sendToCircle.failed }} onDone={(answer) => { noteLetterAnswer(applicationRef, answer); void again(true); }} />
         ) : (
           <p className={HINT}>{OW.primary.wait_applicant}</p>
         );
@@ -285,7 +322,7 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
       <section aria-labelledby="walk-references-page" className={CARD} data-walkthrough-references="">
         <p className={EYEBROW}>{OW.referencesKicker}</p>
         <h1 id="walk-references-page" className={H2}>{OW.referencesHeading}</h1>
-        <References w={w} busy={busy} act={act} page />
+        <References w={w} busy={busy} act={act} page closed={decided} />
         {said?.text && <p role={said.ok ? "status" : "alert"} className={`mt-2 text-sm ${said.ok ? "text-foreground" : "text-destructive"}`}>{said.text}</p>}
       </section>
     );
@@ -293,10 +330,10 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
 
   return (
     <section id="walkthrough" aria-labelledby="walk-heading" className={`scroll-mt-24 ${CARD}`} data-walkthrough={t.now}>
-      <p className={EYEBROW}>{trackStageWords()[t.now]}</p>
+      <p className={EYEBROW}>{decided ? i18n._(msg({ message: "Decided", context: "role application walkthrough, the word above the heading once the proposal is accepted or declined" })) : trackStageWords()[t.now]}</p>
       <h2 id="walk-heading" className={H2}>{OW.heading}</h2>
       {/* Below sm the intro waits: the act comes first on a phone's first screen (QA round 3). */}
-      <p className={`mt-1 hidden sm:block ${HINT}`}>{OW.intro}</p>
+      {!decided && <p className={`mt-1 hidden sm:block ${HINT}`}>{OW.intro}</p>}
       <ChangedSinceRead keys={w.changedSinceRead ?? []} />
       {/* What waits on this reader, first (14 Dec 2026). The shortlist's own buttons ride here while the stage's act is another. */}
       <YourNextSteps
@@ -311,17 +348,23 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
       />
 
       {/* Who acts next, then the act, then what happens next (QA round 3): the act on a phone's first screen. */}
-      <div className={`mt-4 ${TILE}`} data-walk-next="">
-        <p className={LABEL}>{OW.whoActs}</p>
-        <p className="text-foreground" data-walk-who="">{t.who}</p>
-        {primary && <div id="walk-act" className="mt-3 scroll-mt-24" data-walk-act="">{primary}</div>}
+      {/* Decided: what happened, then what is next, and no act (23 Dec 2026). Somebody welcomes a person who was accepted. */}
+      <div className={`mt-4 ${TILE}`} data-walk-next="" data-walk-decided={decided ? t.primary : undefined}>
+        {decided && outcome && <p className="font-semibold text-foreground" data-walk-outcome="">{outcome}</p>}
+        {t.primary !== "none" && (
+          <>
+            <p className={decided && outcome ? `mt-3 ${LABEL}` : LABEL}>{OW.whoActs}</p>
+            <p className="text-foreground" data-walk-who="">{t.who}</p>
+          </>
+        )}
+        {!decided && primary && <div id="walk-act" className="mt-3 scroll-mt-24" data-walk-act="">{primary}</div>}
         {said?.text && <p role={said.ok ? "status" : "alert"} className={`mt-2 text-sm ${said.ok ? "text-foreground" : "text-destructive"}`}>{said.text}</p>}
-        <p className={`mt-3 ${LABEL}`}>{OW.whatNext}</p>
+        {t.primary !== "none" && <p className={`mt-3 ${LABEL}`}>{OW.whatNext}</p>}
         <p className="text-foreground" data-walk-what="">{t.next}</p>
         {/* Ruling 8: Ops's own "start now", with a confirm; once chosen, it is said. */}
         {w.you.mayStartNow && (
           <div className="mt-3" data-walk-start-now="">
-            <SendToCircle url={`${base}/start-now`} words={{ button: OW.startNow.button, ask: OW.startNow.ask, yes: OW.startNow.yes, keep: OW.startNow.keep, failed: OW.sendToCircle.failed }} onDone={() => void load()} />
+            <SendToCircle url={`${base}/start-now`} words={{ button: OW.startNow.button, ask: OW.startNow.ask, yes: OW.startNow.yes, keep: OW.startNow.keep, failed: OW.sendToCircle.failed }} onDone={() => void again(true)} />
           </div>
         )}
         {w.you.startNow && <p className={`mt-2 ${HINT}`} data-walk-start-now-chosen="">{OW.startNow.chosen}</p>}
@@ -343,25 +386,27 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
       </ol>
 
       {/* QA pass 2: past stages fold to one line each, the current one opens. */}
-      {(w.references.asked || w.references.list.length > 0) && (
-        <References w={w} busy={busy} act={act} open={t.now === "references"} />
+      {(w.references.list.length > 0 || (w.references.asked && !decided)) && (
+        <References w={w} busy={busy} act={act} open={!decided && t.now === "references"} closed={decided} />
       )}
 
       {w.reflections && w.reflections.length > 0 && <Reflections items={w.reflections} />}
       {/* One place for notes (QA round 1): the guide's questions fold into each conversation; alone only when there is none. */}
+      <GuideClosed.Provider value={decided}>
       {w.conversations && w.conversations.length > 0 ? (
         <ConversationNotes base={base} conversations={w.conversations} guide={w.guide ?? null} onSaved={() => void load()} />
       ) : (
         w.guide && <ConversationGuide base={base} guide={w.guide} onSaved={() => void load()} />
       )}
+      </GuideClosed.Provider>
       {w.proposalVersions && w.proposalVersions.length > 0 && <ProposalVersions versions={w.proposalVersions} current={w.proposalNow ?? null} />}
       {w.proposalEdits && w.proposalEdits.length > 0 && <ProposalEdits edits={w.proposalEdits} />}
-      {gathered && <Gathered w={w} open={t.now === "final_interview" || t.now === "agreement"} />}
+      {gathered && <Gathered w={w} open={!decided && (t.now === "final_interview" || t.now === "agreement")} />}
     </section>
   );
 }
 
-function References({ w, busy, act, page = false, open = true }: { w: ServedWalkthrough; busy: boolean; act: (path: string, body?: unknown) => Promise<boolean>; page?: boolean; open?: boolean }) {
+function References({ w, busy, act, page = false, open = true, closed = false }: { w: ServedWalkthrough; busy: boolean; act: (path: string, body?: unknown) => Promise<boolean>; page?: boolean; open?: boolean; closed?: boolean }) {
   const OW = useOnboardingWords();
   // Folded to its heading when its stage is past (QA pass 2); its own page always open.
   const Box = page ? "div" : "details";
@@ -380,7 +425,7 @@ function References({ w, busy, act, page = false, open = true }: { w: ServedWalk
       {w.references.given && w.references.list.length === 0 && <p className="mt-2 text-foreground">{OW.referencesNone}</p>}
       <ul className="mt-3 grid gap-3">
         {w.references.list.map((r) => (
-          <ReferenceTile key={r.id} r={r} w={w} busy={busy} act={act} />
+          <ReferenceTile key={r.id} r={r} w={w} busy={busy} act={act} closed={closed} />
         ))}
       </ul>
     </Box>
@@ -399,7 +444,8 @@ function ownerWords(r: ServedReference): string {
   return onboardingWords().ownerNobody;
 }
 
-function ReferenceTile({ r, w, busy, act }: { r: ServedReference; w: ServedWalkthrough; busy: boolean; act: (path: string, body?: unknown) => Promise<boolean> }) {
+/** `closed`: decided, so what was written is read and nothing more is asked. */
+function ReferenceTile({ r, w, busy, act, closed = false }: { r: ServedReference; w: ServedWalkthrough; busy: boolean; act: (path: string, body?: unknown) => Promise<boolean>; closed?: boolean }) {
   const OW = useOnboardingWords();
   const day = useDayWords();
   // The village's standard questions open in an empty notes box (the lead, 27 Nov 2026).
@@ -410,7 +456,7 @@ function ReferenceTile({ r, w, busy, act }: { r: ServedReference; w: ServedWalkt
   return (
     <li className={TILE} data-walk-reference={r.position}>
       {/* Folded to its one line (QA round 5); open while it is this reader's to follow up. */}
-      <details open={r.mine && !r.followedUp} data-walk-reference-fold="">
+      <details open={r.mine && !r.followedUp && !closed} data-walk-reference-fold="">
       <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2">
         <span className="font-semibold text-foreground">{r.name}</span>
         <span className={CHIP_SOFT}>{r.followedUp ? OW.followedUp : OW.notFollowedUp}</span>
@@ -427,7 +473,7 @@ function ReferenceTile({ r, w, busy, act }: { r: ServedReference; w: ServedWalkt
           {OW.claim}
         </button>
       )}
-      {r.mine ? (
+      {r.mine && !closed ? (
         <div className="mt-3">
           <label className="block">
             <span className={LABEL}>{OW.notes}</span>
