@@ -225,6 +225,7 @@ import { runSeasonReminders } from "./lib/seasonReminders";
 import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
 import { seatFoundersAtLaunch } from "./lib/launchSeating";
 import { namedTurnOf, seasonTurnAsNamed, seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
+import { rolesReChosenAtLaunch } from "./lib/launchRechoose";
 import { freezeLaunchSeason, frozenLaunchSeason, launchHeldOf, recordLaunchHeld } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
 import { carryFacts, register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
 import { register as registerLaunchPreflight } from "./routes/launchPreflight";
@@ -14057,7 +14058,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // A ratifying vote says so in the frozen document, with the day issuance began.
       ratifying: ratifying ? { issuingSince: ratify.issuingSince } : undefined,
       // Which season the carry begins, from the calendar as it stands now (server/lib/launchSeasonTurn.ts).
-      season: seasonTurnLines(seasonsNow, seasonToday),
+      season: seasonTurnLines(seasonsNow, seasonToday, await rolesReChosenAtLaunch(getPool(), stringVar("org.reassignment_cadence"), seasonsNow, seasonToday)),
     });
 
     const result = await openBallot(getPool(), {

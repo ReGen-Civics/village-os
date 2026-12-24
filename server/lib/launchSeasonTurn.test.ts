@@ -398,3 +398,23 @@ describe("THE CARRY DOES WHAT THE DOCUMENT SAID (the composed review of train 14
     expect(audit).toHaveBeenCalledWith("launch:season-turn-refused:rooting");
   });
 });
+
+describe("a dated season running with none queued after it", () => {
+  const ALONE = [{ id: "rooting", name: "Season of Rooting", startsOn: "2027-01-04", endsOn: "2027-04-15" }];
+
+  it("asks for no next season, and says the launch turns none", () => {
+    const lines = seasonTurnLines(ALONE, "2027-01-07");
+    expect(lines[0]).toBe("This vote turns no season. Season of Rooting is running until 2027-04-15, and the next season can wait until after the vote.");
+    expect(lines.join(" ")).not.toContain("Add the next season");
+  });
+
+  it("still asks for one when the running season has no end date", () => {
+    expect(seasonTurnLines([{ ...ALONE[0], endsOn: "" }], "2027-01-07")[0]).toContain("Add the next season");
+  });
+
+  it("counts the roles to re-choose only in a launch that turns the season", () => {
+    const turning = seasonTurnLines(FIRST_VILLAGE, "2026-12-20", 2);
+    expect(turning.join(" ")).toContain("2 roles on the org chart read ready to be re-chosen");
+    expect(seasonTurnLines(ALONE, "2027-01-07", 2).join(" ")).not.toContain("re-chosen");
+  });
+});
