@@ -8,10 +8,25 @@
  * Every name is made up, and the role ids match the card fixture's (r1, r2,
  * r3), so a preview drawn from `fixturePayload` lines up with the proposal.
  */
-import { wordFields, type RoleWords, type WordFieldsContext } from "@shared/roleProposals";
+import { emptyBody, PROPOSAL_WORDS, submitRefusalKey, wordFields, type RoleWords, type SubmitRefusalKey, type WordFieldsContext } from "@shared/roleProposals";
 import type { ConsentState } from "@shared/roleProposalConsent";
 import type { SeatSettings } from "@shared/seatSettings";
 import type { ConsentOut, ProposalOut, ProposalUpdate, ShareOut } from "@/components/roleProposal/proposalApi";
+
+/** The front door's English (client/src/components/roleProposal/QuickPath.tsx), as a member reads it. */
+export const FRONT = {
+  welcomeTitle: "Let's draft your roles",
+  welcomeLede: "Answer three short questions first, or go straight to the seven steps. It saves as you go, so you can stop and come back.",
+  onProposal: (roles: string) => `Already on this proposal: ${roles}.`,
+  keepRole: (n: number) => (n === 1 ? "Keep my role as it is" : "Keep my roles as they are"),
+  startQuestions: "Start with three questions",
+  straightToSteps: "Go straight to the steps",
+  yourWordsKept: "Your words, kept as you wrote them",
+  love: "What do you love doing?",
+  offer: "What would you offer the village?",
+  whyHere: "Why here, why now?",
+  onToRoles: "Pick the roles",
+};
 
 export const WORDS_CTX: WordFieldsContext = {
   fields: ["name", "aim", "domain", "accountabilities", "whyItMatters", "bringMe", "notMine", "runbook", "existsWhile", "authorities", "responsibilities", "signsStretched", "flowsBack", "stepBack", "timeCommitment"],
@@ -34,6 +49,7 @@ export const POSTED: Record<string, Record<string, unknown>> = {
   r4: { name: "Water keeper", aim: "Keep the water clean.", accountabilities: [] },
   r5: { name: "Tool keeper", aim: "Keep the tools sharp.", accountabilities: [] },
   r6: { name: "Seed keeper", aim: "Keep our seeds.", accountabilities: [] },
+  r7: { name: "Hearth keeper", aim: "Keep the hearth warm.", accountabilities: [] },
 };
 
 export const CIRCLES: Record<string, { id: string; name: string }> = {
@@ -79,10 +95,26 @@ export function consentOf(state: ConsentState, extra: Partial<ConsentOut> = {}):
   };
 }
 
+/** The server's own reason this body cannot be submitted yet, worked out by the function the route calls. */
+function reasonOf(body: DraftBody): SubmitRefusalKey | null {
+  const e = emptyBody();
+  const named = (r: { reviewOn?: string | null }) => ({ words: {}, reviewOn: r.reviewOn ?? null });
+  return submitRefusalKey(
+    {
+      ...e,
+      roles: body.roles.map((r) => ({ roleId: r.roleId, ...named(r) })),
+      newRoles: (body.newRoles ?? []).map((r) => ({ id: r.id, circleId: r.circleId, seats: r.seats ?? 1, ...named(r) })),
+      season: { ...e.season, aim: body.season?.aim ?? null, seasonalGoals: body.season?.seasonalGoals ?? [] },
+    },
+    true,
+  );
+}
+
 export function proposalWith(
   body: DraftBody,
   extra: Partial<ProposalOut> = {},
 ): ProposalOut {
+  const reason = extra.submitBlocked === null ? null : reasonOf(body);
   return {
     id: "rp-00000000000000a1",
     status: "draft",
@@ -116,8 +148,9 @@ export function proposalWith(
     season: body.season ?? { aim: null, seasonalGoals: [], servesGoals: [] },
     share: OFF_SHARE,
     mayEdit: true,
-    readyToSubmit: false,
-    submitBlocked: "Write your aim for the season, then submit.",
+    readyToSubmit: reason === null,
+    submitBlocked: reason ? PROPOSAL_WORDS[reason] : null,
+    submitBlockedBy: reason,
     changesRoles: false,
     application: null,
     consent: null,
@@ -125,6 +158,9 @@ export function proposalWith(
     createdAt: "2026-10-22T18:00:00.000Z",
     updatedAt: "2026-10-22T18:00:00.000Z",
     submittedAt: null,
+    submittedOn: null,
+    // The roles on it that the member holds, as one agreement whose terms these are, unless a test says otherwise.
+    held: [{ roleIds: ORG.roles.filter((r) => r.holders.some((x) => x.userId === "u-me") && body.roles.some((b) => b.roleId === r.id)).map((r) => r.id), sameTerms: true }].filter((h) => h.roleIds.length > 0),
     ...extra,
   };
 }
@@ -152,6 +188,7 @@ export const ORG = {
     { id: "r4", name: "Water keeper", circleId: "c-land", seats: 1, holderCount: 0, holders: [] },
     { id: "r5", name: "Tool keeper", circleId: "c-land", seats: 1, holderCount: 0, holders: [] },
     { id: "r6", name: "Seed keeper", circleId: "c-land", seats: 1, holderCount: 0, holders: [] },
+    { id: "r7", name: "Hearth keeper", circleId: "c-food", seats: 2, holderCount: 1, holders: [{ userId: "u-me" }] },
   ],
   circles: [
     { id: "c-food", name: "Food circle", purpose: "Everyone eats well." },
@@ -177,9 +214,32 @@ export interface Asked {
 
 /**
  * The routes the steps call, answering as the server would. `extra` is laid
- * over every proposal it answers with; `card` is the preview's payload.
+ * over every proposal it answers with; `card` is the preview's payload, and
+ * without one the card is refused, never answered with something else.
  */
-export function fakeServer(start: DraftBody, opts: { extra?: Partial<ProposalOut>; card?: unknown; comments?: unknown[]; whoApproves?: string; failPut?: boolean } = {}) {
+export function fakeServer(
+  start: DraftBody,
+  opts: {
+    extra?: Partial<ProposalOut>;
+    card?: unknown;
+    comments?: unknown[];
+    whoApproves?: string;
+    failPut?: boolean;
+    /** What a submit is refused with, in turn, before it is taken. */
+    refuseSubmit?: Array<{ status: number; body: Record<string, unknown> }>;
+    /** The line while a submit is on its way: a promise it waits for, and what is lost: the request, its answer, or the second half of its answer. */
+    submitWaits?: Promise<unknown>;
+    submitLoses?: "request" | "answer" | "half";
+    /** How many reads after a submit still find the draft, as the server's checks take their time. */
+    sentShowsAfter?: number;
+    /** Nothing is reached any more once a submit was lost. */
+    thenOffline?: boolean;
+  } = {},
+) {
+  const refusals = [...(opts.refuseSubmit ?? [])];
+  let sent: ProposalOut | null = null;
+  let offline = false;
+  let lag = opts.sentShowsAfter ?? 0;
   let stored = start;
   let share: ShareOut = opts.extra?.share ?? OFF_SHARE;
   const asked: Asked[] = [];
@@ -189,14 +249,16 @@ export function fakeServer(start: DraftBody, opts: { extra?: Partial<ProposalOut
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(init.body) : undefined;
     asked.push({ method, url, body });
+    if (offline) throw new TypeError("Failed to fetch");
     if (url === "/api/governance/role-applications") return json({ applications: APPLICATIONS });
     if (url === BASE && method === "PUT") {
       if (opts.failPut) return json({ message: "The save did not land." }, 500);
       stored = answerPut(stored, body);
       return json({ proposal: now() });
     }
-    if (url === BASE) return json({ proposal: now() });
-    if (url === `${BASE}/card`) return json(opts.card ?? {});
+    if (url === BASE && method === "DELETE") return json({ success: true });
+    if (url === BASE) return json({ proposal: sent && lag-- <= 0 ? sent : now() });
+    if (url === `${BASE}/card`) return opts.card ? json(opts.card) : json({ error: "This test gave the server no card." }, 503);
     if (url === `${BASE}/comments`) return json({ comments: opts.comments ?? [] });
     if (url === `${BASE}/words`) {
       return json({ title: "Terms", body: "I hold Kitchen keeper on these terms.", money: false, intent: "x", ...(opts.whoApproves ? { whoApproves: opts.whoApproves } : {}) });
@@ -214,21 +276,26 @@ export function fakeServer(start: DraftBody, opts: { extra?: Partial<ProposalOut
       return json({ share });
     }
     if (url === `${BASE}/submit`) {
-      return json(
-        {
-          status: "awaiting-holder",
-          proposal: proposalWith(stored, {
-            ...opts.extra,
-            status: "submitted",
-            mayEdit: false,
-            consent: consentOf("open"),
-            application: { id: "sa-00000000000000b1", href: "/role-applications/sa-00000000000000b1" },
-            submittedAt: "2026-11-04T15:00:00.000Z",
-          }),
-          seasonPlanSaved: true,
-        },
-        201,
-      );
+      await opts.submitWaits;
+      const no = refusals.shift();
+      if (no) return json(no.body, no.status);
+      if (opts.submitLoses !== "request") {
+        sent = proposalWith(stored, {
+          ...opts.extra,
+          status: "submitted",
+          mayEdit: false,
+          consent: consentOf("open"),
+          application: { id: "sa-00000000000000b1", href: "/role-applications/sa-00000000000000b1" },
+          submittedAt: "2026-11-04T15:00:00.000Z",
+          submittedOn: "2026-11-04",
+        });
+      }
+      if (opts.submitLoses === "half") return new Response('{"status":"awaiting-ho', { status: 201, headers: { "Content-Type": "application/json" } });
+      if (opts.submitLoses) {
+        offline = !!opts.thenOffline;
+        throw new TypeError("Failed to fetch");
+      }
+      return json({ status: "awaiting-holder", proposal: sent, seasonPlanSaved: true }, 201);
     }
     return json({});
   };

@@ -38,7 +38,7 @@
  */
 import { addBusinessDays, isWithinBusinessDays } from "./businessDays";
 import { civilDateKey } from "./lunar";
-import { NEW_PROPOSAL_HREF } from "./roleProposals";
+import { NEXT_SEASON_HREF } from "./roleProposals";
 import { looksLikePaymentDetails } from "./seatSettings";
 import { adoptsClause, seatList, voteWords, type AdopterFacts } from "./seatApplications";
 import { civilDayWords } from "./seasonPlans";
@@ -249,7 +249,7 @@ export function consentStateWords(state: ConsentState, closesOnDay: string | nul
  * C), which start a draft from the member's current card, or open the draft
  * they already have.
  */
-export const PROPOSE_ENTRY_HREF = NEW_PROPOSAL_HREF;
+export const PROPOSE_ENTRY_HREF = NEXT_SEASON_HREF;
 
 /** Why a member is nudged to propose their roles, most pressing first. */
 export const NUDGE_REASONS = ["window-closing", "review-due", "window-open"] as const;

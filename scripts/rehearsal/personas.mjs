@@ -418,7 +418,7 @@ export async function professional(w, ctx) {
 
 // ── 3. The member ─────────────────────────────────────────────────────────
 
-export async function member(w) {
+export async function member(w, ctx) {
   const page = await w.open();
   // Phase D: the season's goals are the commons, circles with moss for each goal reached. The seed reaches one.
   // The landing page let the drawing go on 24 Nov 2026 (Home.frontDoor.test.tsx), and the season's own page shows the
@@ -435,26 +435,36 @@ export async function member(w) {
     await w.goto("/role-proposals/new");
     // B7 (wave 2): with this moon's roles open, the door asks which first; this member plans next season.
     const season = page.locator('[data-door="season"]');
-    await Promise.race([season.waitFor().catch(() => {}), page.getByRole("button", { name: /Start the three questions/i }).waitFor().catch(() => {})]);
+    const questions = page.getByRole("button", { name: /^Start with three questions/i });
+    await Promise.race([season.waitFor().catch(() => {}), questions.waitFor().catch(() => {})]);
     if (await season.count()) await season.click();
-    await page.getByRole("button", { name: /Start the three questions/i }).waitFor();
+    await questions.waitFor();
+    // Nothing to save and nowhere to go yet: the pinned bar is not drawn until it holds something.
+    if (await page.locator("[data-step-bar]").count()) throw new Error("an empty bar hangs under the front door");
   });
-  await w.look("door", { next: page.getByRole("button", { name: /Start the three questions/i }) });
+  await w.look("door", { next: page.getByRole("button", { name: /^Start with three questions/i }) });
   await w.step("start the questions", async () => {
-    await page.getByRole("button", { name: /Start the three questions/i }).click();
+    await page.getByRole("button", { name: /^Start with three questions/i }).click();
     await settle(page);
   });
+  // The bar pinned to the foot of the screen, where a person presses. Every way on from here is a button in it.
+  const bar = page.locator("[data-step-bar]");
   let reachedShare = false;
   for (let i = 0; i < 16 && !w.stopped; i++) {
     const done = await w.step(`answer step ${i + 1}`, async () => {
       if (/step=share/.test(page.url())) return true;
-      for (const ta of await page.locator("main textarea:visible").all()) if (!(await ta.inputValue())) await ta.fill("We would bring care to the kitchen and the shared table.").catch(() => {});
+      // A person passes over the seasonal goal the first time, as people did: the last step has to say so and lead back.
+      const boxes = page.locator("main textarea:visible");
+      for (const ta of await boxes.all()) {
+        if ((await ta.inputValue()) || (await ta.evaluate((el) => !!el.closest("[data-testid=seasonal-goals]")))) continue;
+        await ta.fill("We would bring care to the kitchen and the shared table.").catch(() => {});
+      }
       for (const inp of await page.locator("main input[type=text]:visible").all()) if (!(await inp.inputValue())) await inp.fill("Shared meals").catch(() => {});
       const pick = page.locator("main input[type=checkbox]:visible, main input[type=radio]:visible").first();
       if ((await pick.count()) && !(await pick.isChecked())) await pick.check().catch(() => {});
       const sel = page.locator("main select:visible").first();
       if (await sel.count()) await sel.selectOption({ index: 1 }).catch(() => {});
-      const next = page.locator("main button:visible").filter({ hasNotText: /^(Back|Quick path|All the steps|Speak instead of typing|Save and come back|Remove|Ask)/ }).last();
+      const next = bar.locator("button:visible").last();
       if (!(await next.count())) throw new Error("no next act on this step");
       if (await next.isDisabled()) throw new Error(`the next act is disabled: ${(await next.innerText()).trim()}`);
       await next.click();
@@ -468,38 +478,73 @@ export async function member(w) {
     }
   }
   if (!reachedShare && !w.stopped) await w.step("reach the share step", async () => { throw new Error("did not reach the share step in 16 steps"); });
-  const submit = page.getByRole("button", { name: /^Submit for next season/i }).last();
-  await w.look("share", { next: submit });
-  await w.step("add a goal for the season when asked", async () => {
-    if (!(await submit.isDisabled())) return;
-    // The share step asks for a seasonal goal the quick questions do not cover.
-    const here = new URL(page.url());
-    here.searchParams.set("step", "season");
-    await w.goto(here.pathname + here.search);
-    await page.getByRole("button", { name: /Add a seasonal goal/i }).click();
-    await page.waitForTimeout(400);
-    for (const f of await page.locator("main textarea:visible, main input[type=text]:visible").all()) if (!(await f.inputValue())) await f.fill("A shared meal every week").catch(() => {});
-    await page.waitForTimeout(1200);
-    here.searchParams.set("step", "share");
-    await w.goto(here.pathname + here.search);
-  });
-  await w.step("submit for next season", async () => {
-    const submit = page.getByRole("button", { name: /^Submit for next season/i }).last();
-    if (await submit.isDisabled()) {
-      const why = await page.evaluate(() => document.body.innerText.match(/Write at least[^\n]*/)?.[0] ?? "");
-      throw new Error(`submit is disabled${why ? `: ${why}` : ""}`);
-    }
-    await submit.click();
+  const goalButton = bar.getByRole("button", { name: /^Add a seasonal goal/i });
+  await w.look("share", { next: goalButton });
+  /*
+   * NOBODY IS STOPPED BY A GREY BUTTON (23 Dec 2026). This walk used to write the goal by opening the season's address
+   * itself, which no person does, so the night stayed green while a member met two grey buttons and no way on. Now it
+   * has what a person has: what the bar says, the button beside it, the box the button leads to, and the keyboard.
+   */
+  await w.step("read what is missing, and write the goal where the button leads", async () => {
+    await bar.getByText(/Write at least one seasonal goal/i).waitFor();
+    for (const b of await page.locator("main button:visible").all()) if (await b.isDisabled()) throw new Error(`a grey button on the last step: ${(await b.innerText()).trim()}`);
+    await goalButton.click();
+    await page.locator("[data-step=season]").waitFor();
     await settle(page);
-    const yes = page.getByRole("button", { name: /^Yes, submit it/i }).last();
-    if (!(await yes.count())) throw new Error("no confirmation was asked after Submit");
-    await yes.click();
-    await settle(page, 1500);
-    const said = await alerts(page);
-    if (said.length) throw new Error(`the submit was refused: ${said.join(" | ").slice(0, 200)}`);
-    if (await page.getByRole("button", { name: /^Yes, submit it/i }).count()) throw new Error("the confirmation is still on screen after Yes");
+    const at = await page.evaluate(() => document.activeElement?.closest("[data-testid=seasonal-goals]") !== null && document.activeElement?.tagName);
+    if (at !== "TEXTAREA") throw new Error("the button did not lead to the box where a goal is written");
+    await page.keyboard.type("A shared meal every week");
+  });
+  await w.look("goal", { next: bar.getByRole("button", { name: /^Share and submit/i }) });
+  await w.step("submit for next season", async () => {
+    await bar.getByRole("button", { name: /^Share and submit/i }).click();
+    const submit = bar.getByRole("button", { name: /^Submit for next season/i });
+    await submit.waitFor();
+    await settle(page);
+    await sendIt(submit);
   });
   await w.look("submitted");
+
+  /**
+   * SENT, as a person sees it (24 Dec 2026): the heading that says so. No alert and no "Yes, submit it" left on the screen
+   * passed as sent before, and both were just as true of a button that stood on "Sending..." for good.
+   */
+  async function sendIt(submit) {
+    await submit.click();
+    const yes = page.getByRole("button", { name: /^Yes, submit it/i }).last();
+    await yes.waitFor();
+    await yes.click();
+    const sent = page.locator("[data-just-sent] h1");
+    await sent.waitFor().catch(async () => {
+      const said = await alerts(page);
+      throw new Error(said.length ? `the submit was refused: ${said.join(" | ").slice(0, 200)}` : "nothing says that it was sent");
+    });
+    if (!(await sent.evaluate((el) => document.activeElement === el))) throw new Error("the focus is not on the words that say it was sent");
+  }
+
+  /*
+   * SOMEBODY WHO HOLDS A ROLE KEEPS IT AS IT IS (24 Dec 2026): the shortest way through, and nobody walked it at night. The
+   * founder gives this member a role by hand, and they carry it on with the season's words the first proposal saved.
+   */
+  await w.step("hold a role, and keep it as it is for next season", async () => {
+    const say = async (method, route, body, token = ctx.seed.founder) => {
+      const res = await fetch(ctx.base + route, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(`${method} ${route} answered ${res.status} ${JSON.stringify(json)?.slice(0, 160)}`);
+      return json;
+    };
+    const me = await say("GET", "/api/profile", undefined, w.token);
+    const role = await say("POST", "/api/admin/org/roles", { name: `Bell Keeper, ${w.vp}`, circleId: "hearth", seats: 1 });
+    await say("POST", `/api/admin/org/roles/${role.id}/holders`, { userId: (me.user ?? me).id });
+    await w.goto("/role-proposals/new?season=1");
+    await page.getByRole("button", { name: /^Keep my role as it is/i }).click();
+    await page.locator("[data-step=season]").waitFor();
+    await bar.locator("button:visible").last().click();
+    const submit = bar.getByRole("button", { name: /^Submit for next season/i });
+    await submit.waitFor();
+    await sendIt(submit);
+  });
+  await w.look("kept");
 }
 
 // ── 4. The steward ────────────────────────────────────────────────────────
