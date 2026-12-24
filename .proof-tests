@@ -9,6 +9,7 @@ client/src/components/myMoon
 client/src/components/path
 client/src/components/path/YourPathCard.test.tsx
 client/src/components/playerCard
+client/src/components/playerCard/playerCardHealthMessages.test.ts
 client/src/components/power/SeatHistory.test.tsx
 client/src/components/profile/CharacterSheet.test.tsx
 client/src/components/profile/OnboardingPath
@@ -62,6 +63,7 @@ shared/moonRecap.test.ts
 shared/onboardingPath.test.ts
 shared/openProposalCard.test.ts
 shared/playerCard.test.ts
+shared/playerCardHealth.test.ts
 shared/playerCardHero.test.ts
 shared/roleDuties.test.ts
 shared/yourPath.test.ts

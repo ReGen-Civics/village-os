@@ -761,9 +761,9 @@ export async function holder(w, ctx) {
     const early = page1.match(/\d of 4 ready|parts of your card are not written|Day \d+ of \d+/i);
     if (early) throw new Error(`the Roles tab still tells her "${early[0]}"`);
     if (!/Your buddy is /.test(page1)) throw new Error("the Roles tab does not name her buddy");
-    await page.locator("[data-testid=whole-moon] summary").click();
+    await page.locator("[data-testid=whole-moon] > summary").click();
     await page.getByRole("heading", { name: "Invoice", exact: true }).waitFor();
-    await page.locator("[data-testid=whole-moon] summary").click();
+    await page.locator("[data-testid=whole-moon] > summary").click();
   });
   // What she reads about her role an hour in: her own words and the role's, no small print, and no heading over nothing.
   await w.step("her role says what she looks after, and nothing she did not agree", async () => {
