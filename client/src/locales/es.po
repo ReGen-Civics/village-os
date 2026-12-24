@@ -27098,6 +27098,12 @@ msgctxt "funding rounds"
 msgid "Not funded this round"
 msgstr "Sin financiamiento en esta ronda"
 
+# needs-native-review: a list on the old admin Home that did not load says so, 23 Dec 2026
+#: client/src/components/admin/RoleApplicationsList.tsx
+msgctxt "admin role applications waiting, one of the two lists did not load"
+msgid "Some role proposals did not load, so more may be waiting."
+msgstr "Algunas propuestas de roles no se cargaron, así que puede haber más en espera."
+
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a blank setting"
@@ -38025,6 +38031,12 @@ msgstr "Este lo escribe usted."
 msgctxt "introductions, my intents, fulfilled button accessible name"
 msgid "Mark fulfilled: {0}"
 msgstr "Marcar como cumplido: {0}"
+
+# needs-native-review: a list on the old admin Home that did not load says so, 23 Dec 2026
+#: client/src/components/admin/UnifiedInbox.tsx
+msgctxt "admin inbox: read the lists again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/RoleProposal.tsx
@@ -94210,6 +94222,12 @@ msgctxt "role words editor, note under the heading"
 msgid "These words belong to the role, so they stay when whoever holds it changes. A change goes through a draft, like the aim and domain. A role with none of them written shows nothing extra on its card."
 msgstr "Estas palabras pertenecen al rol, así que se quedan cuando cambia quien lo ocupa. Un cambio pasa por un borrador, igual que el propósito y el dominio. Un rol sin ninguna de ellas escritas no muestra nada extra en su tarjeta."
 
+# needs-native-review: a list on the old admin Home that did not load says so, 23 Dec 2026
+#: client/src/components/admin/RoleApplicationsList.tsx
+msgctxt "admin role applications waiting, read the lists again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
 # needs-native-review: the village's speech server, usted, 2026-11-30
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx
 msgctxt "voice transcription, self-hosted"
@@ -107195,10 +107213,11 @@ msgstr ""
 msgid "That sound did not save."
 msgstr "Ese sonido no se guardó."
 
+# needs-native-review: the short hint of the dial finder, for narrow screens and the brief voice, 30 Nov 2026
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse, the dial finder's hint, brief"
 msgid "Word or question"
-msgstr ""
+msgstr "Una palabra o una pregunta"
 
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/yourList/ErasePrepPanel.tsx
@@ -113303,6 +113322,12 @@ msgstr "Votación iniciada"
 #~ msgctxt "applicant onboarding: finalAdded"
 #~ msgid "The final conversation is added. It opens once the conversations before it are written up."
 #~ msgstr "Se agregó la conversación final. Se abre cuando las conversaciones anteriores estén escritas."
+
+# needs-native-review: the agents' list is one list for every agent (P4-12), 30 Nov 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the agents' list is one list for every agent"
+msgid "One list, shared by every agent in this village. A change to it applies to all of them."
+msgstr "Una sola lista, compartida por todos los agentes de esta aldea. Un cambio en ella se aplica a todos."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -122428,9 +122453,9 @@ msgstr "Solicitudes de cambio"
 
 # needs-native-review: hard-coded English made translatable (a04), 7 Dec 2026
 #: client/src/components/admin/UnifiedInbox.tsx
-msgctxt "admin inbox: the lists did not load"
-msgid "The inbox did not load. Try again in a moment."
-msgstr "La bandeja de entrada no cargó. Intente de nuevo en un momento."
+#~ msgctxt "admin inbox: the lists did not load"
+#~ msgid "The inbox did not load. Try again in a moment."
+#~ msgstr "La bandeja de entrada no cargó. Intente de nuevo en un momento."
 
 #: client/src/components/admin/GlossaryPanel.tsx
 msgctxt "admin identity: the words the village explains"
@@ -128816,6 +128841,12 @@ msgstr "Una grabación es demasiado grande. Graba una más corta."
 msgctxt "moon recap: MY_MOON_WORDS: roleCoverage"
 msgid "Role coverage"
 msgstr "Cobertura de roles"
+
+# needs-native-review: a list on the old admin Home that did not load says so, 23 Dec 2026
+#: client/src/components/admin/RoleApplicationsList.tsx
+msgctxt "admin role applications waiting, neither list loaded"
+msgid "Role proposals did not load."
+msgstr "Las propuestas de roles no se cargaron."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -195989,6 +196020,12 @@ msgstr "Desvincular"
 msgctxt "resources panel, request form, a rule and the most it allows"
 msgid "{0}: up to {1}"
 msgstr "{0}: hasta {1}"
+
+# needs-native-review: a list on the old admin Home that did not load says so, 23 Dec 2026
+#: client/src/components/admin/UnifiedInbox.tsx
+msgctxt "admin inbox: the lists that did not load, named"
+msgid "Did not load: {missingNames}. More may be waiting there."
+msgstr "No se cargó: {missingNames}. Puede haber más en espera ahí."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/profile/TheVessel.tsx

@@ -22868,6 +22868,11 @@ msgctxt "funding rounds"
 msgid "Not funded this round"
 msgstr "Not funded this round"
 
+#: client/src/components/admin/RoleApplicationsList.tsx
+msgctxt "admin role applications waiting, one of the two lists did not load"
+msgid "Some role proposals did not load, so more may be waiting."
+msgstr "Some role proposals did not load, so more may be waiting."
+
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a blank setting"
 msgid "The value each place brings is blank."
@@ -32071,6 +32076,11 @@ msgstr "This one is yours to type."
 msgctxt "introductions, my intents, fulfilled button accessible name"
 msgid "Mark fulfilled: {0}"
 msgstr "Mark fulfilled: {0}"
+
+#: client/src/components/admin/UnifiedInbox.tsx
+msgctxt "admin inbox: read the lists again"
+msgid "Try again"
+msgstr "Try again"
 
 #: client/src/pages/RoleProposal.tsx
 msgctxt "member door choice"
@@ -79443,6 +79453,11 @@ msgctxt "role words editor, note under the heading"
 msgid "These words belong to the role, so they stay when whoever holds it changes. A change goes through a draft, like the aim and domain. A role with none of them written shows nothing extra on its card."
 msgstr "These words belong to the role, so they stay when whoever holds it changes. A change goes through a draft, like the aim and domain. A role with none of them written shows nothing extra on its card."
 
+#: client/src/components/admin/RoleApplicationsList.tsx
+msgctxt "admin role applications waiting, read the lists again"
+msgid "Try again"
+msgstr "Try again"
+
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx
 msgctxt "voice transcription, self-hosted"
 msgid "Nothing else is set to write recordings down meanwhile."
@@ -95556,6 +95571,11 @@ msgstr "Vote started"
 #~ msgid "The final conversation is added. It opens once the conversations before it are written up."
 #~ msgstr "The final conversation is added. It opens once the conversations before it are written up."
 
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the agents' list is one list for every agent"
+msgid "One list, shared by every agent in this village. A change to it applies to all of them."
+msgstr "One list, shared by every agent in this village. A change to it applies to all of them."
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, a door to the settings page where a member says yes"
 msgid "See what members see"
@@ -103236,9 +103256,9 @@ msgstr "Change requests"
 #~ msgstr "If we don't seat you, we cover it."
 
 #: client/src/components/admin/UnifiedInbox.tsx
-msgctxt "admin inbox: the lists did not load"
-msgid "The inbox did not load. Try again in a moment."
-msgstr "The inbox did not load. Try again in a moment."
+#~ msgctxt "admin inbox: the lists did not load"
+#~ msgid "The inbox did not load. Try again in a moment."
+#~ msgstr "The inbox did not load. Try again in a moment."
 
 #: client/src/components/admin/GlossaryPanel.tsx
 msgctxt "admin identity: the words the village explains"
@@ -108606,6 +108626,11 @@ msgstr "One recording is too large. Record a shorter one."
 msgctxt "moon recap: MY_MOON_WORDS: roleCoverage"
 msgid "Role coverage"
 msgstr "Role coverage"
+
+#: client/src/components/admin/RoleApplicationsList.tsx
+msgctxt "admin role applications waiting, neither list loaded"
+msgid "Role proposals did not load."
+msgstr "Role proposals did not load."
 
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: a person with no acknowledgement of the words in force (R32, W18)"
@@ -165271,6 +165296,11 @@ msgstr "Detach"
 msgctxt "resources panel, request form, a rule and the most it allows"
 msgid "{0}: up to {1}"
 msgstr "{0}: up to {1}"
+
+#: client/src/components/admin/UnifiedInbox.tsx
+msgctxt "admin inbox: the lists that did not load, named"
+msgid "Did not load: {missingNames}. More may be waiting there."
+msgstr "Did not load: {missingNames}. More may be waiting there."
 
 #: client/src/components/profile/TheVessel.tsx
 msgctxt "the vessel, give button when the allowance is spent"
