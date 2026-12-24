@@ -378,6 +378,10 @@ describe("the walkthrough", () => {
     expect(heading("[data-walk-gathered]").textContent).toBe(`${ONBOARDING_WORDS.gatheredHeading} · 2 notes`);
     // Laid out as a row, a summary loses the browser's triangle, and reads as a heading over nothing.
     for (const part of ["[data-walk-references]", "[data-walk-gathered]", "[data-walk-reference-fold]"]) expect(heading(part).className, part).not.toMatch(/(^| )(flex|grid|block|inline|list-none)( |$)/);
+    // What is inside never breaks in the middle: it goes to the next line whole, from the space before it.
+    for (const [part, inside] of [["[data-walk-references]", "· 1 of 2 followed up"], ["[data-walk-gathered]", "· 2 notes"]]) {
+      expect([...heading(part).querySelectorAll("span")].find((s) => s.className.includes("whitespace-nowrap"))?.textContent, part).toBe(inside);
+    }
   });
 
   it("gathers the notes and the scorecards, as written, for the final call", async () => {

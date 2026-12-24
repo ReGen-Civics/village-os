@@ -18,7 +18,9 @@ export default function FoldHeading({ children, inside, end, className = "font-d
   return (
     <summary className={`min-h-11 cursor-pointer py-2 text-foreground ${className}`} data-fold-heading="">
       {children}
-      {inside ? <span className="text-sm font-normal text-muted-foreground"> · {inside}</span> : null}
+      {/* Whole, on the name's line or on the next: "· 1" and "of 2 followed up" on two lines read as two things. The space
+          before it stands outside it, so that is where the line breaks. */}
+      {inside ? <> <span className="whitespace-nowrap text-sm font-normal text-muted-foreground">· {inside}</span></> : null}
       {end ? <> {end}</> : null}
     </summary>
   );
