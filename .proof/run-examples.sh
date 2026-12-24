@@ -1,0 +1,6 @@
+export TEST_DATABASE_URL="mysql://root:ci-test@127.0.0.1:3306/mysql"
+bash .proof/setup.sh || exit 1
+for x in ../before .; do ( cd $x; node scripts/check-dist-budget.mjs 2>&1 | grep -aE "Total dist|Members' side|First-page" | sed "s#^ *#PROOF $x: #" | cut -c1-100 ); done; node .proof/size.mjs ../before . | head -20
+npx vitest run client/src/lib/readerChange.test.tsx client/src/components/ExamplesBanner client/src/components/openWork client/src/components/power client/src/pages/GratitudeWall.threads.test.tsx client/src/pages/Wallet.buyRung.test.tsx client/src/pages/tokenRenames.test.tsx client/src/pages/valueTokenConversion.test.tsx client/src/pages/Quests client/src/components/MapEditorsNoProvider.test.tsx client/src/components/modules client/src/lib/sessionKeyMove.test.tsx client/src/lib/storageResilience.test.tsx client/src/pages/Login client/src/lib/bootSet.test.ts 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "Test Files|^ *Tests|FAIL|AssertionError|Error:" | sed 's/^/PROOF /' | head -24
+npx tsc --noEmit 2>&1 | sed 's/^/PROOF tsc /' | head -12; echo "PROOF tsc done"
+for g in check-voice check-hyphen-dash check-file-lines check-brand-refs; do node scripts/$g.mjs > /tmp/g.log 2>&1; echo "PROOF gate $g exit $?"; done
