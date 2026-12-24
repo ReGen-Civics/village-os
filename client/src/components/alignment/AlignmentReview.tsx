@@ -19,8 +19,9 @@ import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { BreathingLoader } from "@/components/natural";
 import { ALIGN_WORDS } from "@shared/alignments";
-import { ReconfirmPanel, useTrip } from "./AlignButton";
+import { ReconfirmPanel } from "./AlignButton";
 import { fetchApplicationWords, fetchConfirmState, type Answer } from "./alignmentsApi";
+import { useTrip } from "./useTrip";
 
 /** This step among a page's other acts, for the way back from Google. */
 const REVIEW = "review";
@@ -64,7 +65,8 @@ export default function AlignmentReview({ body, onState }: { body: Record<string
 
   useEffect(() => {
     if (!words?.money) {
-      setFresh(true);
+      // Not known until the words are read, or the button lights up for a moment before it is held back.
+      setFresh(words ? true : null);
       return;
     }
     let alive = true;
@@ -74,7 +76,7 @@ export default function AlignmentReview({ body, onState }: { body: Record<string
     return () => {
       alive = false;
     };
-  }, [words?.money]);
+  }, [!!words, words?.money]);
 
   useEffect(() => {
     const use = async () => {

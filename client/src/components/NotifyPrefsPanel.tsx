@@ -446,8 +446,9 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
         </Trans></a>
         {/* Rendered OUTSIDE the delete-confirmation branch: `error` is shared
             with that flow, and its only renderer used to live in there, so an
-            export failure was written to state nothing displayed. */}
-        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+            export failure was written to state nothing displayed. While that
+            confirmation is open it says it, once. */}
+        {error && !confirming && <p role="alert" className="text-xs text-destructive">{error}</p>}
 
         {farewell ? (
           <div role="status" className="rounded-xl border border-notice/60 bg-muted p-4">

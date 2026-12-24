@@ -25,9 +25,14 @@
  * once; when it takes long, the page says so. No answer is not the same as not
  * sent, so the page then asks the server where the proposal stands before it
  * says anything about it.
+ *
+ * SOMEBODY WITH NO PASSWORD confirms with Google, which leaves the page. They
+ * come back to this step with the confirm open and its words read again, and
+ * their own press sends it (lib/confirmTrip.ts).
  */
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
+import { useLingui } from "@lingui/react/macro";
 import { ArrowRight, Copy, Link2, RefreshCw, Send } from "lucide-react";
 import type { ShareAudience } from "@shared/roleProposals";
 import {
@@ -44,6 +49,8 @@ import {
   type ShareOut,
 } from "./proposalApi";
 
+import { useTrip } from "@/components/alignment/useTrip";
+import { ITS_YOU, arriveAt } from "@/lib/confirmTrip";
 import { FOCUS, INPUT, LEDE, PANEL, PressButton, PRIMARY, QUIET, SECONDARY } from "./parts";
 import DownloadCardText from "./DownloadCardText";
 import { cardTextUrl } from "./roleCardApi";
@@ -54,6 +61,9 @@ import { stepTitle, type StepKey } from "./proposalWords";
 /** The village's own "confirm it is you", fetched only when the server asks for it. */
 const ReconfirmPanel = lazy(() => import("@/components/alignment/AlignButton").then((m) => ({ default: m.ReconfirmPanel })));
 
+/** Names this press for the way back from Google. */
+const SUBMIT = "submit";
+
 /** It opens where the button they pressed was, so the focus goes into it: the password, or the way to Google. */
 function AskWho({ onConfirmed }: { onConfirmed: () => void }) {
   const RW = useProposalWords();
@@ -61,7 +71,7 @@ function AskWho({ onConfirmed }: { onConfirmed: () => void }) {
   useEffect(() => box.current?.querySelector<HTMLElement>("input, a")?.focus(), []);
   return (
     <div ref={box}>
-      <ReconfirmPanel reason={RW.confirmYou} onConfirmed={onConfirmed} />
+      <ReconfirmPanel act={SUBMIT} reason={RW.confirmYou} onConfirmed={onConfirmed} />
     </div>
   );
 }
@@ -255,9 +265,11 @@ function SubmitPanel({
   onStep: (step: StepKey) => void;
 }) {
   const RW = useProposalWords();
+  const { i18n } = useLingui();
+  const trip = useTrip(SUBMIT);
   const [asking, setAsking] = useState(false);
-  /** The server asked who is sending terms that carry money. */
-  const [askWho, setAskWho] = useState(false);
+  /** The server asked who is sending terms that carry money, or Google did not say. */
+  const [askWho, setAskWho] = useState(trip.refused);
   const confirmBox = useRef<HTMLDivElement>(null);
   const [words, setWords] = useState<string | null>(null);
   // Who adopts it in this village, as the server read it from who holds the power (E8).
@@ -299,10 +311,18 @@ function SubmitPanel({
     setAsking(true);
   };
 
+  // Back from Google: the confirm they left opens again. Opening it reads its words and sends nothing.
+  useEffect(() => {
+    if ((trip.ready || trip.refused) && !blocked) void open();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const confirm = async () => {
     setDoing("sending");
     setSaid(null);
     setFix(null);
+    // This press uses the confirmation. When it no longer holds, the server asks who they are again.
+    if (trip.ready) await limited((signal) => trip.use(signal));
     const r = await limited((signal) => submitProposal(proposal.id, words ?? undefined, signal));
     // No answer, or "it is no longer a draft": the press before this one may have landed with its answer lost on the way.
     const unsure = r.ok ? !r.data.proposal : r.status === 0 || (r.status >= 500 && !r.body) || r.body?.error === "submitted";
@@ -345,7 +365,10 @@ function SubmitPanel({
     if (!asking) return;
     confirmBox.current?.focus({ preventScroll: true });
     confirmBox.current?.scrollIntoView?.({ block: "start" });
+    return trip.ready ? arriveAt(() => confirmBox.current?.querySelector<HTMLElement>("[data-send]")) : undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asking]);
+  const onePressLeft = asking && trip.ready;
 
   return (
     <section aria-labelledby="rp-submit" className={`${PANEL} grid gap-3`} data-submit="">
@@ -398,7 +421,7 @@ function SubmitPanel({
           )}
           <div className="flex flex-wrap gap-2">
             {!askWho && (
-              <PressButton busy={busy} underWay={RW.sending} onPress={() => void confirm()}>
+              <PressButton data-send="" busy={busy} underWay={RW.sending} onPress={() => void confirm()}>
                 {RW.confirm}
               </PressButton>
             )}
@@ -417,8 +440,8 @@ function SubmitPanel({
         </div>
       )}
       {/* On the page before there is anything to say, so a screen reader hears the change: once when it goes, once when it is slow. */}
-      <p role="status" className={slow && doing === "sending" ? "text-sm text-foreground" : "sr-only"} data-send-status="">
-        {doing === "sending" ? (slow ? RW.stillSending : RW.sending) : doing === "opening" ? RW.gettingReady : ""}
+      <p role="status" className={(doing === "sending" ? slow : onePressLeft) ? "text-sm text-foreground" : "sr-only"} data-send-status="">
+        {doing === "sending" ? (slow ? RW.stillSending : RW.sending) : doing === "opening" ? RW.gettingReady : onePressLeft ? i18n._(ITS_YOU) : ""}
       </p>
       {said && (
         <p role="alert" className="text-sm text-coral">

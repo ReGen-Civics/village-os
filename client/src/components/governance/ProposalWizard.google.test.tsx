@@ -145,7 +145,7 @@ describe("a paid renewal, confirmed with Google", () => {
     backFromGoogle("cancelled");
     render(<ProposalWizard />);
     expect((await screen.findByRole("alert")).textContent).toBe("The Google confirmation was cancelled. Nothing has changed.");
-    expect((screen.getByRole("button", { name: "Propose and align" }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Propose and align" }) as HTMLButtonElement).disabled).toBe(true));
     expect(sent()).toEqual([]);
   });
 

@@ -24,9 +24,10 @@ import { Canopy } from "@/components/sacred/living";
 import { ALIGN_WORDS, alignedOnWords } from "@shared/alignments";
 import { useSeason } from "@/lib/gameApi";
 import { IdentityConfirmField, identityBody, identityReady, useIdentityConfirm } from "@/components/auth/ConfirmWithGoogle";
-import { ITS_YOU, arriveAt, endTrip, noteTrip, tripFor } from "@/lib/confirmTrip";
+import { ITS_YOU, arriveAt, endTrip } from "@/lib/confirmTrip";
 import { announceProfileChange } from "@/lib/profileRefresh";
 import { asksReconfirm, confirmIdentity, type Answer } from "./alignmentsApi";
+import { useTrip } from "./useTrip";
 import { useLingui } from "@lingui/react/macro";
 
 /**
@@ -50,24 +51,6 @@ export const ALIGN_LOOK = {
   TILE: "rounded-xl border border-border bg-muted p-4",
 } as const;
 const { BTN_PRIMARY, BTN_SECONDARY, FIELD, TILE } = ALIGN_LOOK;
-
-/**
- * An act's side of the trip to Google (lib/confirmTrip.ts). `ready`: Google confirmed them, and the act's own button is
- * the one press left. That press calls `use`, which spends the confirmation. Loading the page never does.
- */
-export function useTrip(act: string) {
-  const [back, setBack] = useState(() => tripFor(act));
-  const use = async () => {
-    const answer = await confirmIdentity();
-    // Nothing answered: the confirmation is as good as it was, for the next press.
-    if (answer.status === 0) return answer;
-    if (answer.ok) endTrip();
-    else noteTrip(answer.status === 429 ? "rate_limited" : "bad_state");
-    setBack(null);
-    return answer;
-  };
-  return { ready: !!back?.ready, refused: !!back?.why, use };
-}
 
 /**
  * The confirmation, in place. Shown when the server asks for it, or ahead of
