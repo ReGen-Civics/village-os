@@ -102,6 +102,8 @@ const MAKE: Record<string, { params: Record<string, Sample>; title: string; body
   "application.rolesAddedAnon": { params: { roles: ROLES }, title: REVIEW_WORDS.rolesAdded(null, ROLES), body: REVIEW_WORDS.rolesAddedBody },
   "application.rolesRemoved": { params: { applicant: "Ana", roles: ROLES }, title: REVIEW_WORDS.rolesRemoved("Ana", ROLES), body: REVIEW_WORDS.rolesRemovedBody },
   "application.rolesRemovedAnon": { params: { roles: ROLES }, title: REVIEW_WORDS.rolesRemoved(null, ROLES), body: REVIEW_WORDS.rolesRemovedBody },
+  "application.timesWaiting": { params: { applicant: "Maya's friend", minutes: 45 }, title: REVIEW_WORDS.timesTitle("Maya's friend", 45), body: REVIEW_WORDS.timesBody },
+  "application.timesWaitingAnon": { params: { minutes: 45 }, title: REVIEW_WORDS.timesTitle(null, 45), body: REVIEW_WORDS.timesBody },
   "application.turnWaiting": { params: { applicant: "Maya's friend", minutes: 45 }, title: REVIEW_WORDS.turnTitle("Maya's friend", 45), body: REVIEW_WORDS.turnBody },
   "application.turnWaitingAnon": { params: { minutes: 45 }, title: REVIEW_WORDS.turnTitle(null, 45), body: REVIEW_WORDS.turnBody },
   "application.newInvitationAsked": { params: { roles: ROLES }, title: DECIDE_WORDS.newInvitationAskedNotice(LIST) },

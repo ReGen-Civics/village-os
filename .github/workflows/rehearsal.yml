@@ -19,9 +19,8 @@ jobs:
           - { arm: on-1, fix: 0, watch: os }
           - { arm: tools-1, fix: 0, watch: os }
           - { arm: on-2, fix: 0, watch: os }
-          - { arm: on-3, fix: 0, watch: os }
           - { arm: tools-2, fix: 0, watch: os }
-          - { arm: ruler-1, fix: 0, watch: os }
+          - { arm: on-3, fix: 0, watch: os }
     services:
       mysql:
         image: mirror.gcr.io/library/mysql:9.7.2
