@@ -72,7 +72,7 @@ describe("arriving at the one thing left to press", () => {
     const stop = arriveAt(() => button);
     vi.advanceTimersByTime(200);
     expect(top).toBeGreaterThan(140);
-    expect(top).toBeLessThan(window.innerHeight - 90);
+    expect(top).toBeLessThan(window.innerHeight * 0.75);
     expect(by.mock.calls.length).toBeGreaterThan(3);
     stop();
   });
@@ -101,6 +101,14 @@ describe("arriving at the one thing left to press", () => {
     grow();
     vi.advanceTimersByTime(2000);
     expect(top).toBe(1800);
+  });
+
+  it("does not leave it at the foot of the screen, where a phone's bar and the companions stand over it", () => {
+    top = window.innerHeight - 140;
+    const stop = arriveAt(() => button);
+    vi.advanceTimersByTime(200);
+    expect(top).toBe(400);
+    stop();
   });
 
   it("moves nothing that is already in view", () => {
