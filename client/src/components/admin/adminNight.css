@@ -110,8 +110,9 @@
 
 .admin-root.sheet-night .bg-teal-deep,
 .admin-root.sheet-night .hover\:bg-teal-deep-dark:hover,
-/* The words editor's main button: a near-black slab on the night's panel. */
-.admin-root.sheet-night .bg-gray-900,
+/* The words editor's main button: a near-black slab on the night's panel. A code sample, green on near-black, reads in
+   both looks and keeps its block: gold from edge to edge, it was the loudest thing on the page. */
+.admin-root.sheet-night .bg-gray-900:not(.text-green-300),
 .admin-root.sheet-night .hover\:bg-gray-800:hover {
   background-color: var(--ring);
   color: var(--background);

@@ -92,6 +92,31 @@ describe("Admin's look", () => {
     expect(worn()).toEqual(["light", "day"]);
   });
 
+  it("tints the phone's own bar with the page's ground, and gives it the site's own on leaving", () => {
+    const bar = document.head.appendChild(Object.assign(document.createElement("meta"), { name: "theme-color", content: "#0d1411" }));
+    const css = document.head.appendChild(document.createElement("style"));
+    css.textContent = `:root { --pal-night-ground: rgb(12, 36, 28); --pal-day-ground: rgb(245, 239, 224); } body { background-color: rgb(255, 255, 255); }`;
+    const { unmount } = render(<Page />);
+    expect(root.style.backgroundColor).toContain("--night-ground");
+    act(() => setAdminLook("day"));
+    // The village's own ground first, the platform's where it set none.
+    expect(root.style.backgroundColor).toBe("var(--day-ground, var(--pal-day-ground))");
+    unmount();
+    expect(bar.content).toBe("rgb(255, 255, 255)");
+    bar.remove();
+    css.remove();
+  });
+
+  it("prints in the light look, and goes back to the person's own after", () => {
+    render(<Page />);
+    act(() => { window.dispatchEvent(new Event("beforeprint")); });
+    expect(worn()).toEqual(["light", "day"]);
+    act(() => { window.dispatchEvent(new Event("afterprint")); });
+    expect(worn()).toEqual(["dark", undefined]);
+    // Printing is not a choice.
+    expect(localStorage.getItem(ADMIN_LOOK_KEY)).toBeNull();
+  });
+
   it("follows the choice made in another tab", () => {
     render(<Page />);
     localStorage.setItem(ADMIN_LOOK_KEY, "day");

@@ -197,6 +197,19 @@ describe("the garden's tokens", () => {
     expect(dayToken("gold")).toBe(P["--pal-day-accent"]);
   });
 
+  it("by day the names on the map and every focus ring are deepened from the accent, so a village that sets its own has them too", () => {
+    expect(DAY_TOKENS["--garden-gold-lit"]).toBe("color-mix(in srgb, var(--garden-gold) 65%, black)");
+    // A brown accent gives brown names, and they read on every ground a name stands on.
+    const own = { ...DAY_SCOPE, "--day-accent": "#7a4a1e" };
+    const names = resolve(DAY_TOKENS["--garden-gold-lit"], own);
+    expect(names).not.toBe(dayToken("gold-lit"));
+    for (const s of ["ground", "surface", "raised"]) expect(contrastRatio(names, dayToken(s)), s).toBeGreaterThanOrEqual(TEXT);
+  });
+
+  it("by day no lights drift: brown specks on cream, where the lit lantern says the same", () => {
+    expect(gardenCss).toMatch(/:root\[data-admin-look="day"\] \.garden \.nk-ff-layer \{\s*display: none;/);
+  });
+
   it("hands the page's own tokens the garden's, so semantic classes draw in its night", () => {
     expect(TOKENS["--background"]).toBe("var(--garden-ground)");
     expect(TOKENS["--foreground"]).toBe("var(--garden-ink)");

@@ -101,6 +101,15 @@ describe("the old rooms' classes follow the look", () => {
     expect(movedBy(".x .hover\\:bg-red-50 {", "hover:bg-red-50")).toBe(false);
   });
 
+  it("leaves a code sample its dark block, green on near-black: only a near-black button takes the look's gold", () => {
+    expect(css).toContain(".admin-root.sheet-night .bg-gray-900:not(.text-green-300)");
+    expect(css).not.toMatch(/\.sheet-night \.bg-gray-900\s*[,{]/);
+    // CONTROL: the rooms draw both, a sample and a button.
+    const slabs = rooms.flatMap((f) => Array.from(file(f).text.matchAll(/["'`][^"'`]*(?<![\w-])bg-gray-900(?![\w/-])[^"'`]*["'`]/g), (m) => m[0]));
+    expect(slabs.some((c) => c.includes("text-green-300"))).toBe(true);
+    expect(slabs.some((c) => !c.includes("text-green-300"))).toBe(true);
+  });
+
   it("colours a link with the look's own accent, which no village's colour turns pale on cream", () => {
     const rule = /\.admin-root\.sheet-night \.text-teal-deep,[^{]*\{([^}]*)\}/.exec(css)![1];
     expect(rule.trim()).toBe("color: var(--ring);");

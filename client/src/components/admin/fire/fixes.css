@@ -63,7 +63,7 @@
 /* The lane: a word beside a mark whose shape differs (circle, diamond, square), so colour is never the only sign. */
 .fx-lane { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; }
 .fx-lane-mark { display: inline-block; flex: none; width: 0.6rem; height: 0.6rem; border: 2px solid var(--garden-ink-soft, var(--color-muted-foreground)); border-radius: 2px; background: transparent; }
-[data-lane="green"] > .fx-lane-mark { border-color: var(--color-green-light, var(--garden-living)); background: var(--color-green-light, var(--garden-living)); border-radius: 50%; }
+[data-lane="green"] > .fx-lane-mark { border-color: var(--garden-living, var(--color-green-light)); background: var(--garden-living, var(--color-green-light)); border-radius: 50%; }
 [data-lane="yellow"] > .fx-lane-mark { border-color: var(--garden-gold, var(--color-notice)); background: var(--garden-gold, var(--color-notice)); transform: rotate(45deg); }
 [data-lane="red"] > .fx-lane-mark { border-color: var(--color-destructive, var(--garden-gold)); background: var(--color-destructive, var(--garden-gold)); border-radius: 0; }
 .fx-lane-choice[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 700; }

@@ -126,7 +126,8 @@
   --garden-line: var(--day-edge, var(--pal-day-edge));
 
   --garden-gold: var(--day-accent, var(--pal-day-accent));
-  --garden-gold-lit: var(--day-accent-shadow, var(--pal-day-accent-shadow));
+  /* Deepened from the accent itself: a village sets that one, and the names on the map and every focus ring follow it. */
+  --garden-gold-lit: color-mix(in srgb, var(--garden-gold) 65%, black);
   --garden-gold-deep: var(--day-rule, var(--pal-day-rule));
   --garden-living: var(--day-living, var(--pal-day-living));
   --garden-warn: var(--day-warn, var(--pal-day-warn));
@@ -139,6 +140,10 @@
   --garden-firefly: var(--garden-lantern-lit);
 
   color-scheme: light;
+}
+/* Fireflies are a thing of the dark: by day the lit lantern alone marks the next step. */
+:root[data-admin-look="day"] .garden .nk-ff-layer {
+  display: none;
 }
 :root[data-admin-look="day"] .garden {
   --gd-shade: color-mix(in srgb, var(--garden-gold-deep) 45%, transparent);
