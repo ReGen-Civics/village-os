@@ -259,17 +259,20 @@ function SheetReader({ onSaved }: { onSaved: () => void }) {
       <p className={HINT}>
         <Trans context="launch contributions panel">A CSV file with these column names in the first row: member, token, amount, given, kind, reason. Nothing is saved until you have read what it would do.</Trans>
       </p>
-      <input
-        type="file"
-        accept=".csv,.tsv,.txt,text/csv"
-        className="block min-h-11 w-full text-sm text-foreground"
-        aria-label={t({ message: "Choose a sheet", context: "launch contributions panel" })}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void read(file);
-          e.target.value = "";
-        }}
-      />
+      {/* The browser's own file button speaks the browser's language, so it is hidden behind ours. */}
+      <label className={`${BTN_SECONDARY} cursor-pointer focus-within:ring-2 focus-within:ring-ring`}>
+        <Trans context="launch contributions panel">Choose a sheet</Trans>
+        <input
+          type="file"
+          accept=".csv,.tsv,.txt,text/csv"
+          className="sr-only"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void read(file);
+            e.target.value = "";
+          }}
+        />
+      </label>
       {refused ? <p role="alert" className="text-sm text-destructive">{refused}</p> : null}
       {preview ? (
         <div className="flex flex-col gap-2" data-contributions-preview="">
@@ -393,7 +396,7 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
                 </span>
                 <span className="text-sm text-foreground">{l.reason}</span>
                 <span className={HINT}>
-                  {l.given ? `${t({ message: `${total} given in all, ${given} of it already sent.`, context: "launch contributions panel" })} ` : ""}
+                  {l.given ? `${t({ message: `${total} given in all, ${given} of it already given to them.`, context: "launch contributions panel" })} ` : ""}
                   {l.kind === "cash" ? `${t({ message: "Given in cash.", context: "launch contributions panel" })} ` : ""}
                   {t({ message: `Their wallet holds ${held} now.`, context: "launch contributions panel" })}
                   {l.waitingMoon ? ` ${t({ message: `${waitingMoon} from a moon is also waiting for them.`, context: "launch contributions panel" })}` : ""}

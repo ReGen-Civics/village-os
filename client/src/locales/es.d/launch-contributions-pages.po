@@ -210,8 +210,8 @@ msgstr "Ese motivo es demasiado largo."
 
 # needs-native-review: the founders list on the honour stone, 2026-12-23
 msgctxt "launch contributions panel"
-msgid "{total} given in all, {given} of it already sent."
-msgstr "{total} aportados en total, de los cuales {given} ya se enviaron."
+msgid "{total} given in all, {given} of it already given to them."
+msgstr "{total} aportados en total, de los cuales {given} ya se le entregaron."
 
 # needs-native-review: the founders list on the honour stone, 2026-12-23
 msgctxt "launch contributions panel"
