@@ -384,6 +384,19 @@ describe("the walkthrough", () => {
     }
   });
 
+  it("the choice of the day they start is named for where the proposal stands (23 Dec 2026)", async () => {
+    const offered = async (primary: string) => {
+      served = { status: 200, body: walk({ track: { stages: stages(primary === "welcome" ? "start" : "agreement"), now: primary === "welcome" ? "start" : "agreement", who: "Operations", next: "x", primary }, you: { ...you, mayStartNow: true } }) };
+      const { unmount } = render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);
+      const text = (await waitFor(() => document.querySelector("[data-walk-start-now] button") ?? Promise.reject(new Error("no choice yet")))).textContent;
+      unmount();
+      return text;
+    };
+    expect(await offered("decide")).toBe(ONBOARDING_WORDS.startNow.button);
+    // Accepted already: "the day they are accepted" would speak of a day that is over.
+    expect(await offered("welcome")).toBe(ONBOARDING_WORDS.startNow.yes);
+  });
+
   it("gathers the notes and the scorecards, as written, for the final call", async () => {
     served = {
       status: 200,

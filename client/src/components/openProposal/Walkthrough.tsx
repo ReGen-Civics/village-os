@@ -426,13 +426,13 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
       {w.proposalEdits && w.proposalEdits.length > 0 && <ProposalEdits edits={w.proposalEdits} />}
       {gathered > 0 && <Gathered w={w} notes={gathered} open={!decided && (t.now === "final_interview" || t.now === "agreement")} />}
       {/* Ruling 8: Ops's own choice of the day they start, with a confirm; once chosen, it is said. At the foot and edged: it
-          records something for later, and is never the step this proposal waits for. */}
+          records something for later, and is never the step this proposal waits for. Once they are accepted it says "Start now". */}
       {(w.you.mayStartNow || w.you.startNow) && (
         <div className="mt-6 border-t border-border pt-4" data-walk-start-now="">
           {w.you.startNow ? (
             <p className={HINT} data-walk-start-now-chosen="">{OW.startNow.chosen}</p>
           ) : (
-            <SendToCircle quiet url={`${base}/start-now`} words={{ button: OW.startNow.button, ask: OW.startNow.ask, yes: OW.startNow.yes, keep: OW.startNow.keep, failed: OW.sendToCircle.failed }} onDone={() => void again(true)} />
+            <SendToCircle quiet url={`${base}/start-now`} words={{ button: decided ? OW.startNow.yes : OW.startNow.button, ask: OW.startNow.ask, yes: OW.startNow.yes, keep: OW.startNow.keep, failed: OW.sendToCircle.failed }} onDone={() => void again(true)} />
           )}
         </div>
       )}
