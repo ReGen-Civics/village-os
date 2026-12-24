@@ -16,6 +16,7 @@ import { GUT_ANSWERS, GUT_NOTE_MAX, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, 
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
 import MicInput from "@/components/form/MicInput";
 import { usePanelWords } from "./panelWords";
+import { useScoreWords } from "./scoreWords";
 import DidNotLoad from "@/components/openProposal/DidNotLoad";
 import { useKept } from "@/components/form/useKept";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
@@ -65,6 +66,7 @@ export interface ReviewPanelProps {
 export default function ReviewPanel({ applicationRef, version, onChanged, moonEnded, mayAdopt, nobodyAtTheDoor }: ReviewPanelProps) {
   const { t } = useLingui();
   const PW = usePanelWords();
+  const SW = useScoreWords();
   const [card, setCard] = useState<Card | null>(null);
   const [hidden, setHidden] = useState<string | null>(null);
   const [broke, setBroke] = useState(false);
@@ -127,7 +129,7 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
     };
     const a = await call(`${base}/interviews/${card.mayScore.interviewId}/score`, "POST", body);
     setBusy(false);
-    setSaid({ ok: a.ok, text: a.ok ? PW.panel.submitted : String(a.data?.error ?? t({ message: "That did not save.", context: "review, application scorecard: the score did not save" })) });
+    setSaid({ ok: a.ok, text: a.ok ? PW.submitted : String(a.data?.error ?? t({ message: "That did not save.", context: "review, application scorecard: the score did not save" })) });
     if (a.ok) {
       setEntries({});
       setGut({ answer: "", note: "" });
@@ -156,9 +158,9 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
   return (
     <section id="scorecards" aria-labelledby="rv-heading" className="scroll-mt-24 rounded-xl border border-border bg-card p-5" data-review-panel="">
       <h2 id="rv-heading" className="text-lg font-bold text-foreground">
-        {PW.panel.heading}
+        {PW.heading}
       </h2>
-      <p className="mt-1 text-sm text-foreground">{PW.panel.intro}</p>
+      <p className="mt-1 text-sm text-foreground">{PW.intro}</p>
       {broke && <div className="mt-3"><DidNotLoad onRetry={() => void load()} old /></div>}
       {/* The order, said to whoever reads this: the sentence served with the card is the applicant's own ("you book each conversation"). */}
       <p className="mt-1 text-sm text-foreground" data-talk-order="">{talksWith}</p>
@@ -167,17 +169,17 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
         {card.interviews.map((iv) => (
           <li key={iv.position} className="rounded-lg border border-border p-3" data-interview-state={iv.state}>
             <p className="font-semibold text-foreground">
-              {iv.position}. {iv.roleName} <span className="font-normal text-muted-foreground">· {PW.panel.minutes(iv.minutes)}</span>
-              {iv.final && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">{PW.panel.final}</span>}
+              {iv.position}. {iv.roleName} <span className="font-normal text-muted-foreground">· {PW.minutes(iv.minutes)}</span>
+              {iv.final && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">{PW.final}</span>}
             </p>
-            <p className="text-sm text-muted-foreground">{iv.state === "open" ? PW.panel.open : iv.state === "scored" ? PW.panel.scored : iv.state === "skipped" ? PW.panel.skipped : PW.panel.waiting}</p>
+            <p className="text-sm text-muted-foreground">{iv.state === "open" ? SW.state.open : iv.state === "scored" ? SW.state.scored : iv.state === "skipped" ? SW.state.skipped : SW.state.waiting}</p>
             {iv.entries && (
               <dl className="mt-2 space-y-1">
                 {iv.entries.map((e) => (
                   <div key={e.criterionId}>
                     <dt className="text-sm font-semibold text-foreground">{criterionText(e.criterionId)}</dt>
                     <dd className="text-foreground">
-                      <span className="font-semibold">{PW.level[e.level as ScoreLevel] ?? e.level}</span>
+                      <span className="font-semibold">{SW.level[e.level as ScoreLevel] ?? e.level}</span>
                       {": "}
                       {e.evidence}
                     </dd>
@@ -187,9 +189,9 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
             )}
             {iv.gut && (
               <p className="mt-2 text-foreground" data-gut-check="">
-                <span className="text-sm font-semibold">{PW.panel.gutRead}</span>
+                <span className="text-sm font-semibold">{SW.gutRead}</span>
                 {": "}
-                <span className="font-semibold">{PW.gut[iv.gut.answer] ?? iv.gut.answer}</span>
+                <span className="font-semibold">{SW.gut[iv.gut.answer] ?? iv.gut.answer}</span>
                 {iv.gut.note ? `. ${iv.gut.note}` : ""}
               </p>
             )}
@@ -201,17 +203,17 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
       {card.mayScore && (
         <form
           className="mt-5 space-y-4"
-          aria-label={PW.panel.submit}
+          aria-label={PW.submit}
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
           }}
         >
-          <p className="font-semibold text-foreground">{PW.panel.yourTurn(card.mayScore.minutes)}</p>
+          <p className="font-semibold text-foreground">{PW.yourTurn(card.mayScore.minutes)}</p>
           {card.criteria.map((c) => (
             <fieldset key={c.id} className="space-y-2">
               <legend className="font-medium text-foreground">{c.text}</legend>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`${PW.panel.levelLabel}: ${c.text}`}>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`${PW.levelLabel}: ${c.text}`}>
                 {SCORE_LEVELS.map((l) => (
                   <label key={l} className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm">
                     <input
@@ -221,12 +223,12 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
                       checked={entries[c.id]?.level === l}
                       onChange={() => setEntries((m) => ({ ...m, [c.id]: { level: l, evidence: m[c.id]?.evidence ?? "" } }))}
                     />
-                    {PW.level[l]}
+                    {SW.level[l]}
                   </label>
                 ))}
               </div>
               <label className="block text-sm text-foreground">
-                {PW.panel.evidenceLabel}
+                {PW.evidenceLabel}
                 <MicInput
                   type="text"
                   maxLength={EVIDENCE_MAX}
@@ -238,17 +240,17 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
             </fieldset>
           ))}
           <fieldset className="space-y-2" data-gut-form="">
-            <legend className="font-medium text-foreground">{PW.panel.gutLabel}</legend>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={PW.panel.gutLabel}>
+            <legend className="font-medium text-foreground">{PW.gutLabel}</legend>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={PW.gutLabel}>
               {GUT_ANSWERS.map((g) => (
                 <label key={g} className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm">
                   <input type="radio" name="gut" required value={g} checked={gut.answer === g} onChange={() => setGut((v) => ({ ...v, answer: g }))} />
-                  {PW.gut[g]}
+                  {SW.gut[g]}
                 </label>
               ))}
             </div>
             <label className="block text-sm text-foreground">
-              {PW.panel.gutNoteLabel}
+              {PW.gutNoteLabel}
               <MicInput
                 type="text"
                 maxLength={GUT_NOTE_MAX}
@@ -259,7 +261,7 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
             </label>
           </fieldset>
           <button type="submit" disabled={busy || !gut.answer} className={PRIMARY}>
-            {PW.panel.submit}
+            {PW.submit}
           </button>
         </form>
       )}
@@ -267,21 +269,21 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
       <div className="mt-5 flex flex-wrap gap-2">
         {!stepping ? (
           <button type="button" className={SECONDARY} onClick={() => setStepping(true)}>
-            {PW.panel.recuse}
+            {PW.recuse}
           </button>
         ) : (
-          <div role="group" aria-label={PW.panel.recuse} className="w-full rounded-lg border border-border p-3">
-            <p className="text-foreground">{PW.panel.recuseAsk}</p>
+          <div role="group" aria-label={PW.recuse} className="w-full rounded-lg border border-border p-3">
+            <p className="text-foreground">{PW.recuseAsk}</p>
             <label className="mt-2 block text-sm text-foreground">
-              {PW.panel.reasonLabel}
+              {PW.reasonLabel}
               <MicInput type="text" maxLength={300} className="mt-1 block min-h-[44px] w-full rounded-lg border border-border px-3" value={reason} onChange={(e) => setReason(e.target.value)} />
             </label>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" disabled={busy} className={PRIMARY} onClick={() => void stepOut()}>
-                {PW.panel.recuseYes}
+                {PW.recuseYes}
               </button>
               <button type="button" className={SECONDARY} onClick={() => setStepping(false)}>
-                {PW.panel.recuseNo}
+                {PW.recuseNo}
               </button>
             </div>
           </div>
@@ -318,7 +320,7 @@ function MoonDoor({ applicationRef, onChanged }: { applicationRef: string; onCha
           if (a.ok) onChanged?.();
         }}
       >
-        {PW.panel.adoptThisMoon}
+        {PW.adoptThisMoon}
       </button>
       {text && <p className="mt-2 text-sm text-foreground">{text}</p>}
     </div>
@@ -331,7 +333,7 @@ function VillageDoor({ applicationRef, onChanged }: { applicationRef: string; on
   const [text, setText] = useState<string | null>(null);
   return (
     <div>
-      <p className="mb-2 text-sm text-foreground">{PW.panel.toTheVillageLine}</p>
+      <p className="mb-2 text-sm text-foreground">{PW.toTheVillageLine}</p>
       <button
         type="button"
         disabled={busy}
@@ -344,7 +346,7 @@ function VillageDoor({ applicationRef, onChanged }: { applicationRef: string; on
           if (a.ok) onChanged?.();
         }}
       >
-        {PW.panel.toTheVillage}
+        {PW.toTheVillage}
       </button>
       {text && <p className="mt-2 text-sm text-foreground">{text}</p>}
     </div>

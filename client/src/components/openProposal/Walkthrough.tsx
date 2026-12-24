@@ -28,7 +28,7 @@ import { FOLLOWUP_NOTE_MAX, type PrimaryAction, type ShortlistAnswer, type Track
 import { trackStageWords } from "./trackStageWords";
 import ConversationGuide, { GuideClosed } from "@/components/openProposal/ConversationGuide";
 import ConversationNotes from "@/components/openProposal/ConversationNotes";
-import { usePanelWords } from "@/components/review/panelWords";
+import { useScoreWords } from "@/components/review/scoreWords";
 import DidNotLoad from "@/components/openProposal/DidNotLoad";
 import FoldHeading from "@/components/openProposal/FoldHeading";
 import ProposalVersions from "@/components/openProposal/ProposalVersions";
@@ -540,7 +540,7 @@ function ReferenceTile({ r, w, busy, act, closed = false }: { r: ServedReference
 function Gathered({ w, notes, open = true }: { w: ServedWalkthrough; notes: number; open?: boolean }) {
   const OW = useOnboardingWords();
   const { t } = useLingui();
-  const PW = usePanelWords();
+  const SW = useScoreWords();
   const role = w.roleNames.finalCall ?? t({ message: "the role that makes the final call", context: "role application walkthrough, that role when it has no name here" });
   const cards = w.scorecards;
   const criterion = (id: string) => cards?.criteria.find((c) => c.id === id)?.text ?? id;
@@ -567,14 +567,14 @@ function Gathered({ w, notes, open = true }: { w: ServedWalkthrough; notes: numb
               <p className="font-semibold text-foreground">
                 {iv.roleName}
                 {iv.final ? ` · ${trackStageWords().final_interview}` : ""}
-                <span className="font-normal text-muted-foreground"> · {PW.panel[iv.state] ?? iv.state}</span>
+                <span className="font-normal text-muted-foreground"> · {SW.state[iv.state] ?? iv.state}</span>
               </p>
-              {iv.gut && <p className="mt-1 text-foreground">{PW.panel.gutRead}: {PW.gut[iv.gut.answer]}{iv.gut.note ? `, ${iv.gut.note}` : ""}</p>}
+              {iv.gut && <p className="mt-1 text-foreground">{SW.gutRead}: {SW.gut[iv.gut.answer]}{iv.gut.note ? `, ${iv.gut.note}` : ""}</p>}
               {iv.entries && (
                 <ul className="mt-1 grid gap-1 text-sm">
                   {iv.entries.map((e) => (
                     <li key={e.criterionId} className="text-foreground">
-                      <span className="font-semibold">{criterion(e.criterionId)}</span>: {PW.level[e.level as ScoreLevel] ?? e.level}. {e.evidence}
+                      <span className="font-semibold">{criterion(e.criterionId)}</span>: {SW.level[e.level as ScoreLevel] ?? e.level}. {e.evidence}
                     </li>
                   ))}
                 </ul>
