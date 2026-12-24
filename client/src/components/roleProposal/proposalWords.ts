@@ -61,7 +61,7 @@ export const RP_WORDS = {
   next: "Next", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   saving: "Saving", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   savedReturn: "Saved. Come back any time from your profile.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
-  // A role asked for already, on the front door (whose own words are in FrontDoor.tsx), among the roles, and at the end.
+  // A role asked for already, on the front door (whose own words are in QuickPath.tsx), among the roles, and at the end.
   askedFor: (role: string) => `You already asked for ${role}.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   askedTakeOff: (role: string) => `You already asked for ${role}, so this proposal cannot ask again. Take it off to send the rest.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   termsLoading: "Loading your terms…", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)

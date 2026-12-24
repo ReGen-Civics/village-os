@@ -32,7 +32,8 @@ import ProposalEditor from "./ProposalEditor";
 let server: ReturnType<typeof fakeServer>;
 
 function draw(body: DraftBody, search: string, extra: Parameters<typeof proposalWith>[1] = {}) {
-  server = fakeServer(body, { extra });
+  // Once it is sent the page draws the card, so there is one to read.
+  server = fakeServer(body, { extra, card: fixturePayload(1, "self", { mode: "proposal" }) });
   vi.stubGlobal("fetch", vi.fn(server.fetch));
   window.history.replaceState(null, "", `/role-proposals/${PROPOSAL_ID}${search}`);
   return render(

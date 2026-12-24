@@ -13,7 +13,7 @@ import type { ConsentState } from "@shared/roleProposalConsent";
 import type { SeatSettings } from "@shared/seatSettings";
 import type { ConsentOut, ProposalOut, ProposalUpdate, ShareOut } from "@/components/roleProposal/proposalApi";
 
-/** The front door's English (client/src/components/roleProposal/FrontDoor.tsx), as a member reads it. */
+/** The front door's English (client/src/components/roleProposal/QuickPath.tsx), as a member reads it. */
 export const FRONT = {
   welcomeTitle: "Let's draft your roles",
   welcomeLede: "Answer three short questions first, or go straight to the seven steps. It saves as you go, so you can stop and come back.",
@@ -211,7 +211,8 @@ export interface Asked {
 
 /**
  * The routes the steps call, answering as the server would. `extra` is laid
- * over every proposal it answers with; `card` is the preview's payload.
+ * over every proposal it answers with; `card` is the preview's payload, and
+ * without one the card is refused, never answered with something else.
  */
 export function fakeServer(
   start: DraftBody,
@@ -250,7 +251,7 @@ export function fakeServer(
       return json({ proposal: now() });
     }
     if (url === BASE) return json({ proposal: sent ?? now() });
-    if (url === `${BASE}/card`) return json(opts.card ?? {});
+    if (url === `${BASE}/card`) return opts.card ? json(opts.card) : json({ error: "This test gave the server no card." }, 503);
     if (url === `${BASE}/comments`) return json({ comments: opts.comments ?? [] });
     if (url === `${BASE}/words`) {
       return json({ title: "Terms", body: "I hold Kitchen keeper on these terms.", money: false, intent: "x", ...(opts.whoApproves ? { whoApproves: opts.whoApproves } : {}) });

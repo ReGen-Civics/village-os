@@ -66,8 +66,7 @@ import StepSeason, { SEASON_BOX, type SeasonState } from "./StepSeason";
 import StepTerms from "./StepTerms";
 import StepShare, { type Blocked, type SubmitGate } from "./StepShare";
 import { BLOCKED_AT, blockedWords, useStepWords, type SeasonPart } from "./progressWords";
-import { WelcomeScreen, YourWordsActions, YourWordsScreen } from "./FrontDoor";
-import { pathFromUrl, readPlace, rememberPlace, roleFromUrl, urlNamesPlace, writePlace, type FrontScreen, type ProposalPath } from "./QuickPath";
+import { WelcomeScreen, YourWordsActions, YourWordsScreen, pathFromUrl, readPlace, rememberPlace, roleFromUrl, urlNamesPlace, writePlace, type FrontScreen, type ProposalPath } from "./QuickPath";
 import StepDoneCard from "./StepDoneCard";
 import BringInRole from "./BringInRole";
 import OwnAiPrompt from "./OwnAiPrompt";
@@ -375,11 +374,14 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
     save.touch(isNewId(roleId) ? "newRoles" : "roles");
   };
 
+  /** The Ops role from the village chart, as the terms and the card name it; null while the chart loads. */
+  const partner = org === null ? null : opsPartner(operationsRoleName(org !== "failed" ? org.roles : []));
+
   if (proposal.status === "submitted") {
     return (
       <div className="grid min-w-0 gap-6">
         <ProposalState proposal={proposal} justSent={justSent} />
-        <ProposalPreview proposal={proposal} partner={org === null ? null : opsPartner(operationsRoleName(org !== "failed" ? org.roles : []))} />
+        <ProposalPreview proposal={proposal} partner={partner} />
       </div>
     );
   }
@@ -614,14 +616,14 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
               setSettings(next);
               save.touch("settings");
             }}
-            partner={org === null ? null : opsPartner(operationsRoleName(org !== "failed" ? org.roles : []))}
+            partner={partner}
             onCommitment={(roleId, text) => type(roleId, "timeCommitment", text)}
           />
         )}
         {step === "preview" && (
           <div className="grid gap-3">
             <p className={LEDE}>{RW.previewLede}</p>
-            <ProposalPreview proposal={proposal} partner={org === null ? null : opsPartner(operationsRoleName(org !== "failed" ? org.roles : []))} />
+            <ProposalPreview proposal={proposal} partner={partner} />
           </div>
         )}
         {step === "share" && (
@@ -636,7 +638,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
               setProposal(p);
             }}
             termsOpen={settingsWords(settings).every((row) => !row.set)}
-            partner={opsPartner(operationsRoleName(org && org !== "failed" ? org.roles : []))}
+            partner={partner ?? opsPartner(operationsRoleName([]))}
             onSubmitGate={onSubmitGate}
           />
         )}
