@@ -12,6 +12,7 @@ import { forgetSharedReads, SECTION_READS } from "./agentReads";
 import { Rail } from "./panel";
 import { PLACE } from "./place";
 import { DEFAULT_AGENT_ADMIN_PATHS } from "@shared/agentAdmin";
+import { AWAITING_INSTRUCTION_CHECK } from "@shared/valueRoutes";
 
 const ACTIONS = [
   { id: "a1", tokenId: "tok-1", actorUserId: "ops", scope: "admin", tool: "admin_request", method: "PUT", path: "/api/admin/member-tasks/access/jess", subjectUserId: "jess", subjectName: "Jess", state: "done", createdAt: "2026-11-20T14:02:00Z", undoneAt: null, undoneByUserId: null },
@@ -223,9 +224,11 @@ describe("What agents may do", () => {
     const calls = server();
     draw("may");
     expect(await screen.findByRole("heading", { name: "A person's alone" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "62 routes that can move value, left as they are" })).toBeTruthy();
+    // The count is the list's own length, so a route added to or taken off that list cannot leave this number stale.
+    const n = AWAITING_INSTRUCTION_CHECK.length;
+    expect(screen.getByRole("heading", { name: `${n} routes that can move value, left as they are` })).toBeTruthy();
     // Every number in the first line is computed: refused to a listed agent on the shipped list, reached under full access.
-    expect(screen.getByText("The founder left these 62 routes as they are. Today the connector refuses an agent on the agents' list 62 of the 62, and the full-access role's agent reaches 0.")).toBeTruthy();
+    expect(screen.getByText(`The founder left these ${n} routes as they are. Today the connector refuses an agent on the agents' list ${n} of the ${n}, and the full-access role's agent reaches 0.`)).toBeTruthy();
     // The route lists fold to one line each; the first shelf's rules stay open.
     const folds = Array.from(document.querySelectorAll("details.agents-fold")) as HTMLDetailsElement[];
     expect(folds.length).toBeGreaterThan(10);

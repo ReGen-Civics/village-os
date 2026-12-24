@@ -7,16 +7,22 @@
  * on the village more than seven days. The colour is never the only sign: the words say who acts, and a late card says
  * "waiting 9 days".
  *
+ * WHO ACTS IS NEVER GUESSED (23 Dec 2026). "You" stands only where something is due from the reader now (`mine`,
+ * shared/myNextStep.ts `waitingOf`), and it names that very act. A card that waits on the applicant names the applicant,
+ * and one that waits on both names both. It read "Next: you, references and a time to talk" on a card nobody but the
+ * applicant could move, because it took everything a person may do for something they had to.
+ *
  * It reads what the board already has: the gate-cards read's latest step (`latest`), the desk's stage (`who`,
- * `primary`, `waits`) and "waits on me" (`yours`). It orders nothing and hides nothing.
+ * `primary`, `waits`, `turn`) and the reader's own next steps. It orders nothing and hides nothing.
  */
 import "./gate.css";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
-import type { PrimaryAction } from "@shared/applicantOnboarding";
-import { bannerToneOf, LATE_AFTER_DAYS, type LatestStep, type WaitsOn } from "@shared/gateBoard";
+import type { PrimaryAction, TalkTurn, TrackStage, WaitsOn } from "@shared/applicantOnboarding";
+import { bannerToneOf, LATE_AFTER_DAYS, type LatestStep } from "@shared/gateBoard";
+import type { WaitingAct } from "@shared/myNextStep";
 import { whoOnCard } from "./comingInModel";
 
 /** Each step as the status line says it happened. Keyed by the union, so a new step kind cannot draw an empty line. */
@@ -68,6 +74,39 @@ const NEXT_ACT: Record<PrimaryAction, MessageDescriptor | null> = {
   none: null,
 };
 
+/** The turns nobody acts on until a day that is set, which the line says in place of an act. */
+type SetDay = "ahead" | "opens";
+const isSetDay = (turn: TalkTurn): turn is SetDay => turn === "ahead" || turn === "opens";
+/** What the open conversation needs, by whose turn it is, after the name of whoever does it. */
+const TALK_ACT: Record<Exclude<TalkTurn, SetDay>, MessageDescriptor> = {
+  unheld: msg({ message: "seat somebody to talk with them", context: "admin gate card status line, the next act after who does it: nobody holds the conversation's role" }),
+  books: msg({ message: "book a time to talk", context: "admin gate card status line, the next act after who does it: the applicant's part" }),
+  writes: msg({ message: "send them times to talk", context: "admin gate card status line, the next act after who does it: nobody can book, so the interviewer writes with times" }),
+  held: msg({ message: "write up the conversation", context: "admin gate card status line, the next act after who does it: the call has been held" }),
+};
+
+/** What is due from the reader, after "Next: you,". Keyed by the union, so a new act cannot draw an empty line. */
+const YOUR_ACT: Record<WaitingAct, MessageDescriptor> = {
+  review: NEXT_ACT.review!,
+  first_reply: NEXT_ACT.first_reply!,
+  write_times: TALK_ACT.writes,
+  fill_role: TALK_ACT.unheld,
+  score: TALK_ACT.held,
+  shortlist: NEXT_ACT.shortlist!,
+  ask_references: NEXT_ACT.ask_references!,
+  claim: msg({ message: "take on a reference", context: "admin gate card status line, what is due from the reader: a reference nobody has taken on" }),
+  follow_up: msg({ message: "follow up your reference", context: "admin gate card status line, what is due from the reader: the reference they took on" }),
+  add_final: NEXT_ACT.add_final!,
+  consent: msg({ message: "say whether you consent", context: "admin gate card status line, what is due from the reader: their circle asks them" }),
+  decide: NEXT_ACT.decide!,
+};
+/** The acts that are the open conversation's, not the stage's own. */
+const ABOUT_THE_TALK: ReadonlySet<WaitingAct> = new Set<WaitingAct>(["write_times", "fill_role", "score"]);
+
+/** The applicant's part, where it depends on what else is open. */
+const THEIR_REFERENCES = msg({ message: "their references", context: "admin gate card status line, the next act after who does it: the applicant adds their references, and has no time to book" });
+const THEIR_ANSWER = msg({ message: "answer our counter-offer", context: "admin gate card status line, the next act after who does it: the applicant's part at Agreement" });
+
 /** "today", "yesterday", "2 days ago", in the reader's language. "" with no date. */
 export function agoOf(iso: string | null | undefined, nowMs: number, locale?: string): string {
   const at = Date.parse(iso ?? "");
@@ -82,38 +121,103 @@ const daysSince = (iso: string | null, nowMs: number): number | null => {
   return Number.isNaN(at) ? null : Math.max(0, Math.floor((nowMs - at) / 86_400_000));
 };
 
+/** "Thu 14 Jan, 10:00": the day and time a call was booked for, in the reader's own zone. */
+export function callOn(iso: string | null | undefined, locale?: string): string {
+  const at = Date.parse(iso ?? "");
+  if (Number.isNaN(at)) return "";
+  return new Intl.DateTimeFormat(locale ?? i18n.locale ?? undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(at);
+}
+
+/** "27 December": the day a role's review opens, a civil day the server sends as its first moment. */
+export function opensOn(iso: string | null | undefined, locale?: string): string {
+  const at = Date.parse(iso ?? "");
+  return Number.isNaN(at) ? "" : new Intl.DateTimeFormat(locale ?? i18n.locale ?? undefined, { day: "numeric", month: "long", timeZone: "UTC" }).format(at);
+}
+
 export interface BannerFacts {
   firstName: string;
   /** Whose move it is, in the walkthrough's words. */
   who: string;
-  yours: boolean;
+  /** What is due from this reader now, or null: the first of their waiting acts (shared/myNextStep.ts `waitingOf`). */
+  mine: WaitingAct | null;
   primary: PrimaryAction | null;
   waits: WaitsOn;
+  stage?: TrackStage;
+  /** Whose turn the conversation in play is, who on our side acts on it, and the time said for its call (`Track`). */
+  turn?: TalkTurn | null;
+  talk?: string | null;
+  callAt?: string | null;
+  /** When its role's review opens, while that is still to come. */
+  opensAt?: string | null;
+  /** The reader holds the conversation in play. */
+  withYou?: boolean;
   /** The latest step, when the review has taken one. */
   latest: LatestStep | null;
   /** The day it arrived, for a card with no step yet. */
   arrived: string | null;
 }
 
+/** Whoever moves the card next, and what they do: the stage's own act, and the conversation open beside it. */
+interface Mover {
+  about: "stage" | "talk";
+  who: string;
+  act: MessageDescriptor | null;
+}
+
+/** Everybody the card waits on, the stage's act first. The reader's own part is named by its own act, in place of theirs. */
+function moversOf(f: BannerFacts): Mover[] {
+  const turn = f.turn ?? null;
+  const talking = f.primary === "conversation" || f.primary === "final_conversation";
+  const out: Mover[] = [];
+  if (f.primary === "wait_applicant") out.push({ about: "stage", who: f.firstName, act: f.stage === "agreement" ? THEIR_ANSWER : turn === null || turn === "books" ? NEXT_ACT.wait_applicant : THEIR_REFERENCES });
+  else if (f.primary === "send_to_circle") out.push({ about: "stage", who: f.firstName, act: NEXT_ACT.send_to_circle });
+  else if (!talking || turn === null) out.push({ about: "stage", who: whoOnCard(f.who), act: f.primary ? NEXT_ACT[f.primary] : null });
+  // The conversation: the stage's own act while it is in our review or the final one, and beside the references.
+  if (turn && !isSetDay(turn) && !(turn === "books" && f.primary === "wait_applicant")) out.push({ about: "talk", who: turn === "books" ? f.firstName : whoOnCard(f.talk ?? f.who), act: TALK_ACT[turn] });
+  if (f.mine) {
+    const me: Mover = { about: ABOUT_THE_TALK.has(f.mine) ? "talk" : "stage", who: i18n._(msg({ message: "you", context: "admin gate card status line, the reader acts next" })), act: YOUR_ACT[f.mine] };
+    // Theirs stands in place of the team's own line for it. The applicant's part is never dropped, and neither is the
+    // stage's act where the circle asks the reader something beside it.
+    const beside = f.mine === "consent" && f.waits !== "circle";
+    const at = beside ? -1 : out.findIndex((m) => m.about === me.about && m.who !== f.firstName);
+    if (at >= 0) out.splice(at, 1);
+    out.unshift(me);
+  }
+  return out;
+}
+
 /** The line's parts and its tone, for the card and its test. PURE but for the reader's language. */
 export function bannerOf(f: BannerFacts, nowMs: number): { tone: ReturnType<typeof bannerToneOf>; said: string; ago: string; next: string; late: number | null } {
-  const since = f.latest?.at ?? f.arrived;
-  const tone = bannerToneOf({ yours: f.yours, waits: f.waits, since }, nowMs);
+  const stepAt = f.latest?.at ?? f.arrived;
+  // A call that has been held waits from its own time, never from the day somebody booked it.
+  const since = f.turn === "held" && f.callAt && (!stepAt || Date.parse(f.callAt) > Date.parse(stepAt)) ? f.callAt : stepAt;
+  const tone = bannerToneOf({ yours: f.mine !== null, waits: f.waits, since }, nowMs);
   const said = i18n._(f.latest ? STEP_DONE[f.latest.kind] : STEP_DONE.confirmed);
-  const ago = agoOf(since, nowMs);
-  const act = f.primary ? NEXT_ACT[f.primary] : null;
-  const actor = f.yours
-    ? i18n._(msg({ message: "you", context: "admin gate card status line, the reader acts next" }))
-    : f.waits === "applicant"
-      ? f.firstName
-      : whoOnCard(f.who);
-  const what = act ? i18n._(act) : "";
-  const next = !actor && !what
-    ? ""
-    : what
+  const ago = agoOf(stepAt, nowMs);
+  const line = (m: Mover, first: boolean): string => {
+    const actor = m.who;
+    const what = m.act ? i18n._(m.act) : "";
+    if (!actor) return "";
+    if (!first) return what ? i18n._(msg({ message: `${actor}, ${what}`, context: "admin gate card status line: somebody else who acts at the same time, then what they do" })) : actor;
+    return what
       ? i18n._(msg({ message: `Next: ${actor}, ${what}`, context: "admin gate card status line: who acts next, then what they do" }))
       : i18n._(msg({ message: `Next: ${actor}`, context: "admin gate card status line: who acts next" }));
-  return { tone, said, ago, next, late: tone === "late" ? daysSince(since, nowMs) : null };
+  };
+  // Before its role's review opens the day stands in place of the team's own act: nobody owes one yet.
+  const day = f.waits === "day" && f.turn !== "ahead" ? opensOn(f.opensAt) : "";
+  const next = day ? [i18n._(msg({ message: `Review opens ${day}`, context: "admin gate card status line: nothing is due or booked before the role's review opens, on this day" }))] : moversOf(f).map((m, n) => line(m, n === 0)).filter(Boolean);
+  if (f.turn === "ahead") {
+    const day = callOn(f.callAt);
+    const role = f.talk ? whoOnCard(f.talk) : "";
+    next.push(
+      f.withYou
+        ? i18n._(msg({ message: `Talks with you on ${day}`, context: "admin gate card status line: a call is booked with the reader, on this day" }))
+        : role
+          ? i18n._(msg({ message: `Talks with ${role} on ${day}`, context: "admin gate card status line: a call is booked with the holder of this role, on this day" }))
+          : i18n._(msg({ message: `A call is booked for ${day}`, context: "admin gate card status line: a call is booked on this day" })),
+    );
+  }
+  return { tone, said, ago, next: next.join(" · "), late: tone === "late" ? daysSince(since, nowMs) : null };
 }
 
 export default function CardBanner({ facts, nowMs }: { facts: BannerFacts; nowMs: number }) {
