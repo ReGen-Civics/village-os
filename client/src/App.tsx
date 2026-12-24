@@ -183,8 +183,10 @@ if (typeof window !== "undefined" && window.location.pathname === "/") void load
 const Home = lazy(loadHome);
 import Login from "./pages/Login";
 
-// The animation engine, after the first page: see lib/motionFeatures.ts.
+// The animation engine, after the first page: see lib/motionFeatures.ts. Asked for as soon as this file runs, ahead of the
+// thirty-odd lazy pieces a page then fetches: a reveal holds its words at opacity 0 until the engine is here.
 const loadMotionFeatures = () => import("./lib/motionFeatures").then((mod) => mod.default);
+if (typeof window !== "undefined") void loadMotionFeatures();
 
 const lazyPage = (loader: () => Promise<{ default: React.ComponentType<any> }>) => lazy(loader);
 const VillageWelcome = lazyPage(() => import("./pages/VillageWelcome"));
