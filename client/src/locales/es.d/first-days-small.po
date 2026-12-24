@@ -17,3 +17,28 @@ msgstr "Las tareas entregadas a su rol, las respuestas a las que usted envió, l
 msgctxt "task board: pref.options.immediate"
 msgid "As they happen"
 msgstr "Al momento"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "my moon: its first and last day, in one year"
+msgid "{from} to {to}, {lastYear}"
+msgstr "Del {from} al {to} de {lastYear}"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "my moon: its first and last day, in two years"
+msgid "{from}, {firstYear}, to {to}, {lastYear}"
+msgstr "Del {from} de {firstYear} al {to} de {lastYear}"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "before you start, right after the last agreement was aligned with"
+msgid "{count, plural, one {Aligned. Your role starts now.} other {Aligned. Your roles start now.}}"
+msgstr "{count, plural, one {Listo. Su rol empieza ahora.} other {Listo. Sus roles empiezan ahora.}}"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "before you start, right after the last agreement was aligned with"
+msgid "{count, plural, one {Aligned. Your role starts within the hour.} other {Aligned. Your roles start within the hour.}}"
+msgstr "{count, plural, one {Listo. Su rol empieza en menos de una hora.} other {Listo. Sus roles empiezan en menos de una hora.}}"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "before you start, right after an agreement was aligned with and others wait"
+msgid "Aligned."
+msgstr "Listo."

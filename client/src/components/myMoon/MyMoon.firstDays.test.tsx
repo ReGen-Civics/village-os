@@ -67,7 +67,9 @@ describe("My moon in the first days", () => {
       expect(headings, name).toHaveLength(1);
       expect(inside.getByRole("heading", { name, hidden: true })).toBe(headings[0]);
     }
-    expect(inside.getByText("See the whole moon")).toBeTruthy();
+    const opens = inside.getByText("See the whole moon");
+    // It looks like something that opens: the mark the page's other folds have.
+    expect(opens.closest("summary")!.querySelector("svg.lucide-chevron-down")).not.toBeNull();
     // One spiral and one set of beds, whether the fold is open or not.
     expect(screen.getAllByTestId("moon-spiral")).toHaveLength(1);
     expect(screen.getAllByTestId("coverage-role")).toHaveLength(1);

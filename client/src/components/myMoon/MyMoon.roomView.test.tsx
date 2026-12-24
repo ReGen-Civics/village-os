@@ -77,7 +77,7 @@ describe("My moon, Room view", () => {
 
   it("names the walkthrough day, the send-by day and the guide only when the village set one", () => {
     renderMoon();
-    expect(text()).toContain("5 November 2026");
+    expect(text()).toContain("5 November");
     expect(text()).toContain("Send by Monday 9 November 2026");
     expect(screen.queryByText("Open the End of Moon guide")).toBeNull();
     cleanup();

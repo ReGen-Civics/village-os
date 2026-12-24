@@ -88,7 +88,7 @@ describe("the moon on a golden spiral", () => {
     // Hover names the day.
     expect(
       spiral.querySelector('[data-day="2026-10-12"] title')?.textContent
-    ).toBe("12 October 2026, today");
+    ).toBe("12 October, today");
   });
 
   it("names the chapter we are in and lists all four, marking the one we are in", () => {

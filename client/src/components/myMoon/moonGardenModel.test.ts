@@ -12,7 +12,9 @@ import {
   bedWords,
   chapterOf,
   chapterStarts,
+  chapterWhen,
   moonDays,
+  moonPeriod,
   nextAct,
   plantOf,
   radiusAt,
@@ -33,6 +35,30 @@ const MOON = {
 };
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
+
+/** The Spanish page read "9 DECEMBER 2026 TO 6 JANUARY 2027" over chapters that began on "24 December". */
+describe("the moon's days, in the reader's language", () => {
+  const TWO_YEARS = { ...MOON, firstDay: "2026-12-09", lastDay: "2027-01-06", periodWords: "9 December 2026 to 6 January 2027" };
+  const ONE_YEAR = { ...MOON, periodWords: "10 October to 8 November 2026" };
+
+  it("reads as the server writes it in English, and a chapter's first day without the year the header names", () => {
+    expect(moonPeriod(TWO_YEARS)).toBe("9 December 2026 to 6 January 2027");
+    expect(moonPeriod(ONE_YEAR)).toBe("10 October to 8 November 2026");
+    expect(chapterWhen("sow", TWO_YEARS)).toBe("9 December");
+  });
+
+  it("names its days and months in Spanish on the Spanish page", () => {
+    i18n.loadAndActivate({ locale: "es", messages: {} });
+    try {
+      expect(chapterWhen("sow", TWO_YEARS)).toBe("9 de diciembre");
+      expect(moonPeriod(TWO_YEARS)).toMatch(/9 de diciembre.*2026.*6 de enero.*2027/);
+      expect(moonPeriod(ONE_YEAR)).toMatch(/^10 de octubre.*8 de noviembre.*2026$/);
+      expect(moonPeriod(ONE_YEAR)).not.toMatch(/2026.*2026/);
+    } finally {
+      i18n.loadAndActivate({ locale: "en", messages: {} });
+    }
+  });
+});
 
 describe("the golden spiral of days", () => {
   const pts = spiralDays(30, 100);
