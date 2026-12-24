@@ -14,7 +14,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => ({ user: null }) }));
+const auth = vi.hoisted(() => ({ now: { user: null } as { user: { name: string; email: string } | null } }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth.now, useOptionalAuth: () => auth.now }));
 vi.mock("@/lib/gameApi", () => ({
   authToken: () => null,
   fetchConfigCached: async () => ({ project: { name: "Sample Village" } }),
@@ -53,6 +54,7 @@ async function send() {
 
 beforeEach(() => {
   window.localStorage.clear();
+  auth.now = { user: null };
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -200,9 +202,91 @@ describe("their words and their file", () => {
 
   it("asks for a file again when the draft is older than the server keeps one", () => {
     serve({ success: true });
-    window.localStorage.setItem(DRAFT, JSON.stringify({ whatYouWantToDo: "A seed library.", attachment: `proposal-${Date.now() - 3 * 86_400_000}-ab12c.pdf`, attachmentName: "my plan.pdf" }));
+    window.localStorage.setItem(DRAFT, JSON.stringify({ savedAt: new Date().toISOString(), whatYouWantToDo: "A seed library.", attachment: `proposal-${Date.now() - 3 * 86_400_000}-ab12c.pdf`, attachmentName: "my plan.pdf" }));
     render(<ProposeQuest />);
     expect(what().value).toBe("A seed library.");
     expect(screen.getByText(/We no longer have my plan.pdf/)).toBeTruthy();
+  });
+});
+
+describe("whose words come back, and for how long", () => {
+  const DRAFT = "propose-quest-draft";
+  const ANA = { name: "Ana Wren", email: "ana@example.test" };
+  const BEN = { name: "Ben Field", email: "ben@example.test" };
+  const box = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
+  const said = () => [box(/Your name/).value, box(/^Email/).value, box(/What do you want to do/).value];
+  const KEPT = "We kept your words from last time.";
+  const SAVES = "Your words save on this device as you go.";
+  const keep = (over: Record<string, string> = {}, key = DRAFT) =>
+    window.localStorage.setItem(key, JSON.stringify({ savedAt: new Date().toISOString(), name: ANA.name, email: ANA.email, whatYouWantToDo: "A seed library.", ...over }));
+  beforeEach(() => serve({ success: true }));
+
+  it("another person signed in on the same browser finds their own name on a blank form, and the first finds theirs again", () => {
+    auth.now = { user: ANA };
+    const first = render(<ProposeQuest />);
+    fireEvent.change(box(/What do you want to do/), { target: { value: "A seed library." } });
+    first.unmount();
+    auth.now = { user: BEN };
+    const second = render(<ProposeQuest />);
+    expect(said()).toEqual([BEN.name, BEN.email, ""]);
+    expect(screen.queryByText(KEPT)).toBeNull();
+    second.unmount();
+    auth.now = { user: null };
+    const third = render(<ProposeQuest />);
+    expect(said()).toEqual(["", "", ""]);
+    third.unmount();
+    auth.now = { user: ANA };
+    render(<ProposeQuest />);
+    expect(said()).toEqual([ANA.name, ANA.email, "A seed library."]);
+    expect(screen.getByText(KEPT)).toBeTruthy();
+  });
+
+  it("words written before signing in come back to the person whose address is on them, and to nobody else signed in", () => {
+    keep();
+    auth.now = { user: BEN };
+    const ben = render(<ProposeQuest />);
+    expect(said()).toEqual([BEN.name, BEN.email, ""]);
+    ben.unmount();
+    auth.now = { user: ANA };
+    render(<ProposeQuest />);
+    expect(said()[2]).toBe("A seed library.");
+  });
+
+  it("the line at the top clears another person's words, their name and address with them, on the second press", async () => {
+    keep();
+    render(<ProposeQuest />);
+    expect(screen.getByText(KEPT)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Not yours? Clear them." }));
+    expect(said()[2]).toBe("A seed library.");
+    fireEvent.click(screen.getByRole("button", { name: "Yes, clear every answer" }));
+    expect(said()).toEqual(["", "", ""]);
+    expect(window.localStorage.getItem(DRAFT)).toBeNull();
+    expect(screen.queryByText(KEPT)).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(box(/Your name/)));
+  });
+
+  it("goes after thirty days, and opening it is no change to its date", () => {
+    const old = new Date(Date.now() - 20 * 86_400_000).toISOString();
+    keep({ savedAt: old });
+    const page = render(<ProposeQuest />);
+    expect(said()[2]).toBe("A seed library.");
+    expect(JSON.parse(window.localStorage.getItem(DRAFT)!).savedAt).toBe(old);
+    page.unmount();
+    keep({ savedAt: new Date(Date.now() - 31 * 86_400_000).toISOString() });
+    render(<ProposeQuest />);
+    expect(said()).toEqual(["", "", ""]);
+    expect(window.localStorage.getItem(DRAFT)).toBeNull();
+  });
+
+  it("says the words are saved only when this browser took them", () => {
+    render(<ProposeQuest />);
+    fireEvent.change(box(/What do you want to do/), { target: { value: "A seed library." } });
+    expect(screen.getByText(SAVES)).toBeTruthy();
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    fireEvent.change(box(/What do you want to do/), { target: { value: "A seed library, and a table." } });
+    expect(screen.queryByText(SAVES)).toBeNull();
+    full.mockRestore();
   });
 });

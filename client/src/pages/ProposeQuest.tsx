@@ -4,10 +4,9 @@ import Layout from "@/components/Layout";
 import { useShareNames } from "@/components/ContributionWord";
 import { Link } from "wouter";
 import { m } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, MessageCircle, ClipboardList } from "lucide-react";
 import { Seed, SeedGlint } from "@/components/sacred/living";
-import { useAuth } from "@/contexts/AuthContext";
 import { fetchConfigCached } from "@/lib/gameApi";
 import { useTokenInUse, useTokenNameFor } from "@/hooks/useTokenNameFor";
 import GuideChat from "@/components/GuideChat";
@@ -15,6 +14,8 @@ import { useGuideName } from "@/hooks/useGuideName";
 import { sendProposal, assistantAvailable } from "@/lib/proposals";
 import type { IdeaHold, IdeaReceipt } from "@shared/questIdeas";
 import FormFileField from "@/components/form/FormFileField";
+import { byReader, DRAFT_DAYS, whose } from "@/components/fireflyPath/draftKeyStart";
+import { useFreshPageFor, useReader } from "@/components/fireflyPath/useReader";
 import { NO_FILE, stillKept } from "@/lib/formFile";
 import { readStoredJson, removeStored, writeStoredJson } from "@/lib/safeStorage";
 import GrowingField from "@/components/form/GrowingField";
@@ -52,20 +53,36 @@ const EMPTY: QuestProposal = {
 
 const QUIET = "min-h-11 underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
-/** The words on this device, saved as they are typed and removed once the idea is in. */
+/** The words on this device, saved as they are typed and removed once the idea is in: one draft for each reader we know, one for anybody else. */
 const DRAFT_KEY = "propose-quest-draft";
+const draftKeyFor = (reader: string) => (reader ? `${DRAFT_KEY}:${byReader(reader)}` : DRAFT_KEY);
 
-/** The kept draft, whole strings only, with a file the server no longer keeps taken off it and named. */
-function keptDraft(): { form: QuestProposal; gone: string | null } | null {
-  const read = readStoredJson("local", DRAFT_KEY);
-  if (read.status !== "value" || !read.value || typeof read.value !== "object") return null;
-  const form = { ...EMPTY };
-  for (const k of Object.keys(EMPTY) as (keyof QuestProposal)[]) {
-    const v = (read.value as Record<string, unknown>)[k];
-    if (typeof v === "string") form[k] = v;
+interface KeptQuest {
+  key: string;
+  form: QuestProposal;
+  gone: string | null;
+}
+
+/** This reader's own draft, or one with their address on it: for DRAFT_DAYS, whole strings only, with a file the server no longer keeps taken off it and named. */
+function keptDraft(reader: string): KeptQuest | null {
+  for (const key of reader ? [draftKeyFor(reader), DRAFT_KEY] : [DRAFT_KEY]) {
+    const read = readStoredJson("local", key);
+    if (read.status !== "value" || !read.value || typeof read.value !== "object") continue;
+    const raw = read.value as Record<string, unknown>;
+    if (!(Date.now() - Date.parse(String(raw.savedAt)) < DRAFT_DAYS * 86_400_000)) {
+      removeStored("local", key);
+      continue;
+    }
+    const form = { ...EMPTY };
+    for (const k of Object.keys(EMPTY) as (keyof QuestProposal)[]) {
+      const v = raw[k];
+      if (typeof v === "string") form[k] = v;
+    }
+    if (key !== draftKeyFor(reader) && whose(form.email) !== reader) continue;
+    const dead = !!form.attachment && !stillKept(form.attachment, Date.now());
+    return { key, form: dead ? { ...form, ...NO_FILE } : form, gone: dead ? form.attachmentName || null : null };
   }
-  const dead = !!form.attachment && !stillKept(form.attachment, Date.now());
-  return { form: dead ? { ...form, ...NO_FILE } : form, gone: dead ? form.attachmentName || null : null };
+  return null;
 }
 
 /** A receipt that says the idea was held in the inbox. */
@@ -105,7 +122,9 @@ export default function ProposeQuest() {
   const { t } = useLingui();
   // When they will hear back, said once they have sent (the lead, 24 Nov 2026).
   const replyPromise = useReplyPromise();
-  const { user } = useAuth();
+  const who = useReader();
+  const reader = whose(who?.email);
+  useFreshPageFor(reader);
   // The example compensation names the village's pay tokens, never the
   // recognition token: Gratitude never pays work (Rye, 2026-11-01: "Gratitude
   // ONLY for the recognition token and NOT for the credit or earned equity
@@ -139,14 +158,14 @@ export default function ProposeQuest() {
   const assistantName = guide.name;
   const [aiAvailable, setAiAvailable] = useState(false);
   const [mode, setMode] = useState<"ai" | "form">("form");
-  const [kept] = useState(keptDraft);
-  const [form, setForm] = useState<QuestProposal>(() => ({
-    ...(kept?.form ?? EMPTY),
-    name: kept?.form.name || user?.name || "",
-    email: kept?.form.email || user?.email || "",
-  }));
+  /** The words that came back from last time, and the ones this browser holds now. `looked`: they have been read back, so saving may begin. */
+  const [kept, setKept] = useState<KeptQuest | null>(null);
+  const [looked, setLooked] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const here = useRef<string | null>(null);
+  const [form, setForm] = useState<QuestProposal>(EMPTY);
   const [attaching, setAttaching] = useState(false);
-  const [clearing, setClearing] = useState(false); // the first press asks, the second clears
+  const [clearing, setClearing] = useState<"top" | "foot" | null>(null); // the first press asks, the second clears
   const [hp, setHp] = useState(""); // honeypot: real people never fill this
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -158,24 +177,66 @@ export default function ProposeQuest() {
 
   useEffect(() => {
     fetchConfigCached().then((c) => { if (c?.project?.name) setProjectName(c.project.name); });
-    assistantAvailable().then((ok) => { setAiAvailable(ok); if (ok && !kept) setMode("ai"); }); // words already begun here open on the form that holds them
+    assistantAvailable().then((ok) => { setAiAvailable(ok); if (ok && here.current === null) setMode("ai"); }); // words already begun here open on the form that holds them
   }, []);
 
-  // Prefill for a signed-in member, without clobbering anything they've typed.
+  // Their words from last time, once we know who is reading, then who they are. Neither takes the place of anything typed meanwhile.
   useEffect(() => {
-    if (user) setForm((f) => ({ ...f, name: f.name || user.name || "", email: f.email || user.email || "" }));
-  }, [user]);
+    if (!who) return;
+    const back = keptDraft(reader);
+    setForm((f) => {
+      const next = { ...f };
+      for (const k of Object.keys(EMPTY) as (keyof QuestProposal)[]) next[k] = f[k] || back?.form[k] || "";
+      return { ...next, name: next.name || who.name, email: next.email || who.email };
+    });
+    setKept(back);
+    if (back) setMode("form");
+    here.current = back ? "" : null;
+    setLooked(true);
+  }, [!who, reader]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (k: keyof QuestProposal, v: string) =>
     setForm((p) => ({ ...p, [k]: v }));
 
-  // Saved as they go, once there is something of theirs to keep: a prefilled name and email alone are not.
+  // Saved as they go, once there is something of theirs to keep: a prefilled name and email alone are not. Dated by the last change: words that come back are none.
   const begun = [form.title, form.whatYouWantToDo, form.resourcesBringing, form.resourcesNeeded, form.compensation, form.timelineMilestones, form.attachment].some((v) => v.trim());
   const landed = submitted && (!idea || idea.queued);
   useEffect(() => {
-    if (landed || !begun) removeStored("local", DRAFT_KEY);
-    else writeStoredJson("local", DRAFT_KEY, form);
-  }, [form, begun, landed]);
+    if (!looked) return;
+    const words = JSON.stringify(form);
+    if (landed || !begun) {
+      for (const key of [draftKeyFor(reader), ...(kept ? [kept.key] : [])]) removeStored("local", key);
+      setKept(null);
+      here.current = null;
+    } else if (here.current === "") {
+      here.current = words;
+      setSaved(true);
+    } else if (here.current !== words) {
+      here.current = words;
+      setSaved(writeStoredJson("local", draftKeyFor(reader), { ...form, savedAt: new Date().toISOString() }).status === "saved");
+    }
+  }, [looked, form, begun, landed, reader, kept]);
+
+  /** Every answer goes, from the form and from this browser. `own`: the name and address on it are theirs, and stay. */
+  const clear = (own: boolean) => {
+    setForm((p) => ({ ...EMPTY, name: own ? p.name : who?.name ?? "", email: own ? p.email : who?.email ?? "" }));
+    setClearing(null);
+    document.getElementById(own ? "quest-what" : "quest-name")?.focus();
+  };
+  /** The way to clear them, asked twice in its own place. The cursor goes to the answer that keeps them. */
+  const clearPress = (at: "top" | "foot", ask: string) =>
+    clearing !== at ? (
+      <button type="button" onClick={() => setClearing(at)} className={QUIET}>{ask}</button>
+    ) : (
+      <>
+        <button type="button" autoFocus onClick={() => setClearing(null)} className={`${QUIET} mr-4`}>
+          {t({ message: "Keep them", context: "propose a quest: the way back from emptying the form" })}
+        </button>
+        <button type="button" onClick={() => clear(at === "foot")} className={`${QUIET} font-semibold text-destructive`}>
+          {t({ message: "Yes, clear every answer", context: "propose a quest: the second press that empties the form" })}
+        </button>
+      </>
+    );
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -386,6 +447,13 @@ export default function ProposeQuest() {
               aria-hidden="true"
             />
 
+            {kept && (
+              <div className="text-sm text-foreground" data-quest-back="">
+                {t({ message: "We kept your words from last time.", context: "propose a quest: over the form, when words came back" })}{" "}
+                {clearPress("top", t({ message: "Not yours? Clear them.", context: "a form that opened with words kept from last time" }))}
+              </div>
+            )}
+
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="quest-name" className="block text-sm font-medium text-foreground mb-2">
@@ -544,23 +612,10 @@ export default function ProposeQuest() {
               {submitting ? t({ message: "Sending…", context: "propose a quest, submit button while sending" }) : t({ message: "Send your Quest proposal", context: "propose a quest, submit button" })}
             </button>
             {begun && (
-              <p className="flex flex-wrap items-center justify-center gap-x-3 text-sm text-muted-foreground" data-quest-kept="">
-                {t({ message: "Your words save on this device as you go.", context: "propose a quest, under the send button" })}
-                {!clearing ? (
-                  <button type="button" onClick={() => setClearing(true)} className={QUIET}>
-                    {t({ message: "Clear them", context: "propose a quest: empties the form and what this device keeps" })}
-                  </button>
-                ) : (
-                  <>
-                    <button type="button" onClick={() => { setForm((p) => ({ ...EMPTY, name: p.name, email: p.email })); setClearing(false); }} className={`${QUIET} font-semibold text-destructive`}>
-                      {t({ message: "Yes, clear every answer", context: "propose a quest: the second press that empties the form" })}
-                    </button>
-                    <button type="button" onClick={() => setClearing(false)} className={QUIET}>
-                      {t({ message: "Keep them", context: "propose a quest: the way back from emptying the form" })}
-                    </button>
-                  </>
-                )}
-              </p>
+              <div className="flex flex-wrap items-center justify-center gap-x-3 text-sm text-muted-foreground" data-quest-kept={saved ? "yes" : "no"}>
+                {saved && t({ message: "Your words save on this device as you go.", context: "propose a quest, under the send button" })}
+                {clearPress("foot", t({ message: "Clear them", context: "propose a quest: empties the form and what this device keeps" }))}
+              </div>
             )}
             <p className="text-xs text-muted-foreground text-center">
               <Trans context="ProposeQuest, p">Your proposal goes straight to the {projectName} team. No idea is too small. The
