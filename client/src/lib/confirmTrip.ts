@@ -110,8 +110,8 @@ export function arriveAt(find: () => HTMLElement | null | undefined): () => void
   let timer: ReturnType<typeof setTimeout>;
   const seen = (it: HTMLElement) => {
     const at = it.getBoundingClientRect();
-    // Clear of the header and of the bar at a phone's foot.
-    return at.top > 140 && at.bottom < window.innerHeight - 90;
+    // Clear of the header, and of what stands at the foot of a phone: the bar, and the companions over it.
+    return at.top > 140 && at.bottom < window.innerHeight * 0.75;
   };
   const stop = () => {
     clearTimeout(timer);
