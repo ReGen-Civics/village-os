@@ -249,7 +249,8 @@ describe.skipIf(!DB_CONFIGURED)("a village in the first village's shape, before 
     // And a seat on the org chart, given for the same season: the plane the launch document counts.
     const chart = await call("POST", "/api/admin/org/roles", { body: { name: "Seed keeper", seats: 1 } });
     expect(chart.status, JSON.stringify(chart.json)).toBe(200);
-    const onChart = await call("POST", `/api/admin/org/roles/${String(chart.json?.id)}/holders`, { body: { userId: tamId } });
+    // Given a date of its own, well past a moon: a term of a moon or so is left running by a season turn (D34).
+    const onChart = await call("POST", `/api/admin/org/roles/${String(chart.json?.id)}/holders`, { body: { userId: tamId, termEndsOn: bloomEnd } });
     expect(onChart.status, JSON.stringify(onChart.json)).toBe(200);
 
     // Then the founding season becomes open-ended, the shape the first village is in.

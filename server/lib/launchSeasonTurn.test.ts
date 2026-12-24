@@ -408,6 +408,13 @@ describe("a dated season running with none queued after it", () => {
     expect(lines.join(" ")).not.toContain("Add the next season");
   });
 
+  it("speaks of the newer of two seasons that both hold the day, turns none and asks for nothing", () => {
+    const older = { id: "foundations", name: "Season of Foundations", startsOn: "2026-10-01", endsOn: "2027-02-01" };
+    const lines = seasonTurnLines([older, ALONE[0]], "2027-01-07");
+    expect(lines[0]).toContain("This vote turns no season. Season of Rooting is running until 2027-04-15");
+    expect(lines.join(" ")).not.toContain("Add the next season");
+  });
+
   it("still asks for one when the running season has no end date", () => {
     expect(seasonTurnLines([{ ...ALONE[0], endsOn: "" }], "2027-01-07")[0]).toContain("Add the next season");
   });
