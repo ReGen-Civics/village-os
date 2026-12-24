@@ -4,9 +4,10 @@
  * behind it, only for a visitor who is not signed in and has not entered, and only while the
  * village keeps an entrance. The screen itself is stubbed; this is about the decision.
  */
+import { Fragment } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { Router } from "wouter";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { Router, useLocation } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 
 const auth = vi.hoisted(() => ({ user: null as unknown, loading: false }));
@@ -38,6 +39,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 function at(path: string) {
@@ -205,15 +207,75 @@ describe("the entrance gate", () => {
     expect(await screen.findByTestId("code")).toHaveTextContent("code:ana@example.org:/circles");
   });
 
+  /** The look as a visitor lives it: the router's boundary is keyed on the address (App.tsx), so each page gets a new gate. */
+  async function visit(path: string, look: Record<string, unknown>) {
+    const start = Date.now();
+    let later = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => start + later);
+    status = { required: true, entered: true, siteKey: null, visitor: true, look: { needsCode: true, startedAt: start, pages: 0, lookMs: 3 * 60 * 1000, lookPages: 3, sentTo: "ana@example.org", over: false, ...look } };
+    const { hook, navigate } = memoryLocation({ path, record: true });
+    function Pages() {
+      const [here] = useLocation();
+      return (
+        <Fragment key={here}>
+          <EntranceGate waiting={<p data-testid="waiting">waiting</p>}>
+            <p data-testid="page">page</p>
+          </EntranceGate>
+        </Fragment>
+      );
+    }
+    render(
+      <Router hook={hook}>
+        <Pages />
+      </Router>,
+    );
+    const seen = async () => (await waitFor(() => screen.queryByTestId("page") ?? screen.getByTestId("code"))).dataset.testid;
+    return {
+      seen,
+      go: async (to: string, minutes = 0) => {
+        later += minutes * 60 * 1000;
+        await act(async () => navigate(to));
+        return seen();
+      },
+    };
+  }
+
+  it("counts the pages of the whole visit, though every address gets a gate of its own", async () => {
+    const v = await visit("/about", {});
+    expect(await v.seen()).toBe("page");
+    expect(await v.go("/quests")).toBe("page");
+    expect(await v.go("/events")).toBe("page");
+    // The fourth page that counts: the server refuses its reads, so the code stands in its place.
+    expect(await v.go("/circles")).toBe("code");
+  });
+
+  it("asks on a role page too once the time has closed the look in the middle of the visit", async () => {
+    const v = await visit("/about", {});
+    expect(await v.seen()).toBe("page");
+    expect(await v.go("/roles", 2)).toBe("page");
+    // Past the three minutes, inside the server's minute of grace: still read free.
+    expect(await v.go("/roles/garden-steward", 1.5)).toBe("page");
+    expect(await v.go("/roles/finance-steward", 1)).toBe("code");
+  });
+
+  it("starts the clock at the first page that counts, never at a role page", async () => {
+    const v = await visit("/roles", {});
+    expect(await v.go("/roles/garden-steward", 20)).toBe("page");
+    expect(await v.go("/propose-a-role", 20)).toBe("page");
+    expect(await v.go("/circles")).toBe("page");
+    expect(await v.go("/quests", 2)).toBe("page");
+    expect(await v.go("/events", 1)).toBe("code");
+  });
+
   it("asks for the code at once when the minutes ran out before this page", async () => {
-    const look = { needsCode: true, startedAt: Date.now() - 4 * 60 * 1000, pages: 0, lookMs: 3 * 60 * 1000, lookPages: 3, sentTo: "ana@example.org" };
+    const look = { needsCode: true, startedAt: Date.now() - 4 * 60 * 1000, pages: 1, lookMs: 3 * 60 * 1000, lookPages: 3, sentTo: "ana@example.org" };
     status = { required: true, entered: true, siteKey: null, visitor: true, look };
     at("/about");
     expect(await screen.findByTestId("code")).toBeInTheDocument();
   });
 
   it("REHEARSAL FINDING 2: a role page is read free until the server has closed the look, then asks too", async () => {
-    const look = { needsCode: true, startedAt: Date.now() - 4 * 60 * 1000, pages: 3, lookMs: 3 * 60 * 1000, lookPages: 3, sentTo: "ana@example.org", over: false };
+    const look = { needsCode: true, startedAt: Date.now() - 3.5 * 60 * 1000, pages: 3, lookMs: 3 * 60 * 1000, lookPages: 3, sentTo: "ana@example.org", over: false };
     status = { required: true, entered: true, siteKey: null, visitor: true, look };
     at("/roles/garden-steward");
     expect(await screen.findByTestId("page")).toBeInTheDocument();

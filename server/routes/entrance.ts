@@ -40,7 +40,7 @@ import { sameAddress, endUnprovenPassword, proveAddress } from "../lib/emailVeri
 import { holdsUnprovenPassword, isUnclaimable } from "../lib/oauthAccounts";
 import { codeMatches, domainTakesMail, hashCode, makeCode, sendCodeLetter, type CodeLetterDeps, type MailLookup } from "../lib/entranceCode";
 import { codesSentTo, countWrongTry, deletePortalCodesFor, insertPortalCode, latestPortalCode, takePortalCode } from "../repos/portalCodes";
-import { CODE_TRIES, CODE_TTL_MS, KEEP_IN_TOUCH_PARAM, LOOK_GRACE_MS, RESEND_AFTER_MS, backdropOf, cleanCode, type LookStatus } from "../../shared/entrance";
+import { CODE_TRIES, CODE_TTL_MS, KEEP_IN_TOUCH_PARAM, RESEND_AFTER_MS, backdropOf, cleanCode, lookClosed, type LookStatus } from "../../shared/entrance";
 import { EVENT_PASS_COOKIE, ENTRIES_PER_HOUR, isInterest, isUpdatesAnswer, LINK_MAX, MIN_FILL_MS, parseEntrance, roleSlugOf, safeNext, type EntranceStatus, type PortalEntry } from "../../shared/entrance";
 import { ipBucket } from "../../shared/openProposals";
 import { ensureContact } from "../lib/comms/contacts";
@@ -155,8 +155,8 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   const stateOf = (e: EntryLook): "in" | "look" | "code" => {
     if (!e.codeRequired || e.verified) return "in";
     // The clock starts at the first counted page, never at the role and apply pages (rehearsal finding 2).
-    const over = (e.lookStartedAt !== null && now() - e.lookStartedAt > lookMs() + LOOK_GRACE_MS) || e.views > lookPages();
-    return over ? "code" : "look";
+    const look = { startedAt: e.lookStartedAt ?? now(), lookMs: lookMs(), lookPages: lookPages() };
+    return lookClosed(look, e.views, now()) ? "code" : "look";
   };
   /** This device's own entry id, from its signed cookie, or null. */
   const ownEntry = (req: Request): string | null => readEntry(deps.secret, cookieValue(req), now());
@@ -351,6 +351,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
       }
     }
     await markEntryVerified(pool, id, new Date(now()), userId);
+    entered.forget(id);
     await listIfYes(id);
     return { ok: true, signedIn };
   }

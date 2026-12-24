@@ -396,6 +396,18 @@ function hostOf(url: string): string {
 }
 
 /**
+ * Go on to a page with a full load, so every read on it starts again with the entry in hand. The page is usually the one
+ * already open, and when its address has a #part (`/roles#four-ways`, a saved application's `#resume=` link) a browser
+ * takes that for a move within the page and loads nothing. So then the page is asked to load again.
+ */
+export function openAfresh(to: string): void {
+  const here = window.location.href.split("#")[0];
+  const next = new URL(to, here);
+  window.location.assign(to);
+  if (next.hash && next.href.split("#")[0] === here) window.location.reload();
+}
+
+/**
  * The keep-in-touch step: one question, two buttons, after the entry is kept. Either answer is
  * stored with the words shown, and either one opens the way on to the page first asked for.
  */
@@ -426,8 +438,7 @@ export function KeepInTouch({ village, goTo, sentTo = null }: { village: string;
         setFailed(true);
         return;
       }
-      // A full load, so every read on the next page starts again with the entry in hand.
-      window.location.assign(goTo);
+      openAfresh(goTo);
     } catch {
       setFailed(true);
     } finally {
