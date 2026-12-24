@@ -91,7 +91,7 @@ describe("the act, with its store", () => {
     let queue: Promise<unknown> = Promise.resolve();
     const deps: AppointDeps<PlaceRow> = {
       pool: { query: vi.fn(async () => [[], []]) } as unknown as Pool,
-      calendar: { seasons: [{ id: "s-now", name: "Now", startsOn: inDays(-30), endsOn: inDays(60) }], currentSeasonId: "s-now", timezone: "UTC" } as AppointDeps<PlaceRow>["calendar"],
+      calendar: { seasons: [{ id: "s-now", startsOn: inDays(-30), endsOn: inDays(60) }], currentSeasonId: "s-now", timezone: "UTC" },
       places: () => table.map((r) => ({ ...r })),
       write: write ?? (async (next) => { await new Promise((r) => setTimeout(r, 5)); table = next; }),
       lock: <T,>(fn: () => Promise<T>) => { const run = queue.then(fn); queue = run.catch(() => undefined); return run; },

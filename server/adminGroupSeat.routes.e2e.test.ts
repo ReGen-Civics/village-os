@@ -311,7 +311,8 @@ describe.skipIf(!DB_CONFIGURED)("appointing somebody whose place has ended, or s
   });
 
   it("two people who press at once leave one row, and the second is told the first one's day", async () => {
-    // Eve opens the panel through her group, so she is an admin as well.
+    // Eve is given the power to appoint as well: opening the panel, which her other group does, gives none.
+    expect((await seat(DECIDERS, people.eve.id, "add")).status).toBe(200);
     const both = await Promise.all([
       seatUntil(DECIDERS, people.fay.id, { termEndsOn: SOON }),
       seatUntil(DECIDERS, people.fay.id, { termEndsOn: LATER }, people.eve.token),
@@ -319,7 +320,7 @@ describe.skipIf(!DB_CONFIGURED)("appointing somebody whose place has ended, or s
     const won = both.find((r) => r.status === 200);
     const told = both.find((r) => r.status === 409);
     expect(won?.json?.did, both.map((r) => r.text).join(" ")).toBe("again");
-    expect(told?.json).toMatchObject({ did: "ask", endsOn: won!.json.endsOn });
+    expect(told?.json, both.map((r) => r.text).join(" ")).toMatchObject({ did: "ask", endsOn: won!.json.endsOn });
     expect(await placesOf(DECIDERS, people.fay.id)).toHaveLength(1);
     expect((await seat(DECIDERS, people.fay.id, "add")).json).toMatchObject({ did: "holds", endsOn: won!.json.endsOn });
   });

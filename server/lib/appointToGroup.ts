@@ -171,12 +171,11 @@ export async function appointToGroup<R extends PlaceRow>(deps: AppointDeps<R>, a
   if (done.did === "noTerm") return { status: 409, body: { error: done.error, code: done.code } };
 
   const endsOn = lastDayOf(done.row, tz);
-  const values = { firstName: member.firstName, name: role.name };
   if (done.did === "adminOnly") {
-    return { status: 403, body: { did: done.did, endsOn, ...refusalWords("role.endingPlaceSoonerAdminAct", "{firstName} holds {name} longer than that, and ending a place sooner is an admin act. Nothing has changed.", values) } };
+    return { status: 403, body: { did: done.did, endsOn, ...refusalWords("role.endingPlaceSoonerAdminAct", "{firstName} holds {name} longer than that, and ending a place sooner is an admin act. Nothing has changed.", { firstName: member.firstName, name: role.name }) } };
   }
   if (done.did === "ask") {
-    return { status: 409, body: { did: done.did, endsOn, confirmWith: "insteadOf", ...refusalWords("role.alreadyHoldsPlace", "{firstName} already holds {name}. Nothing has changed.", values) } };
+    return { status: 409, body: { did: done.did, endsOn, confirmWith: "insteadOf", ...refusalWords("role.alreadyHoldsPlace", "{firstName} already holds {name}. Nothing has changed.", { firstName: member.firstName, name: role.name }) } };
   }
 
   const audit = (text: string) => recordEvent(deps.pool, { kind: "audit", text, actorUserId: ask.by, entityType: "user", entityRef: member.id, audience: "admin" });
