@@ -92,6 +92,7 @@ import FeedbackShot from "@/components/admin/FeedbackShot";
 import FeedbackCut from "@/components/admin/FeedbackCut";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
+import { savedFileName } from "@/components/admin/savedFileName";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import AdminWait from "@/components/admin/AdminWait";
@@ -840,11 +841,11 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
                                     toast.error(t({ message: "That file could not be opened. It may have been removed.", context: "Admin, toast" }));
                                     return;
                                   }
-                                  saveBlob(String(s.data.attachmentName || v), await r.blob());
+                                  saveBlob(savedFileName(String(v), s.data.attachmentName), await r.blob());
                                 }}
                                 className="text-teal-deep underline"
                               >
-                                {s.data.attachmentName || String(v)}
+                                {savedFileName(String(v), s.data.attachmentName)}
                               </button>
                             ) : Array.isArray(v) ? (
                               v.join(", ")

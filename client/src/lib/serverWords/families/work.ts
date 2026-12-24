@@ -13,6 +13,6 @@ export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "work.fileCouldNotRead": msg({ message: "That file could not be read.", context: "server message: work" }),
-  "work.onlyImagesPdfAllowed": msg({ message: "Only images or PDF are allowed", context: "server message: work" }),
+  "work.fileKindNotTaken": msg({ message: "We can't take that kind of file. Save it as a PDF and attach that.", context: "server message: work" }),
   "work.tooManyUploadsTryAgain": msg({ message: "Too many uploads. Try again shortly.", context: "server message: work" }),
 };
