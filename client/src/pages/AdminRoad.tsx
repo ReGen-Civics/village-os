@@ -36,6 +36,7 @@ export default function AdminRoad() {
   const { user, loading } = useAuth();
   const [, params] = useRoute(`${ROAD_PATH}/:stone`);
   if (loading) return <Layout><div className="min-h-screen" aria-busy="true" /></Layout>;
-  if (!hasAdminAccess(user)) return <Redirect to={oldPageHref(OLD_LAUNCH_PATH)} replace />;
+  // Signed out: on to the stone, where the sign-in keeps its address. Signed in without Admin: the page made for everybody.
+  if (user && !hasAdminAccess(user)) return <Redirect to={oldPageHref(OLD_LAUNCH_PATH)} replace />;
   return <Redirect to={ceibaFor(params?.stone, typeof window === "undefined" ? "" : window.location.search)} replace />;
 }

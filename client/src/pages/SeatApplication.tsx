@@ -43,7 +43,7 @@ import TermsWeOffer, { HeldByThem, OpenTalksWarning, OverLimitWarning, prefillFr
 import { ABOUT_WORDS } from "@shared/proposalAbout";
 import WorkPayBlock from "@/components/WorkPayBlock";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "wouter";
+import { Link, useParams, useSearch } from "wouter";
 import { ArrowLeft, Send, Undo2 } from "lucide-react";
 import Layout from "@/components/Layout";
 import ModuleGate, { SignInDoors } from "@/components/modules/ModuleGate";
@@ -258,6 +258,7 @@ function SeatCards({ app }: { app: ServedApplication }) {
 function SeatApplication() {
   const { t } = useLingui();
   const when = useWhenWords();
+  const prefill = prefillFromSearch(useSearch()); // the page's own search: inside the garden the bar holds Admin's address
   const params = useParams<{ id: string }>();
   const id = String(params.id ?? "");
   const { user } = useAuth();
@@ -460,7 +461,7 @@ function SeatApplication() {
             </section>
 
             {app.you && !app.you.isCandidate && app.readsSavedSplit && <HeldByThem applicationRef={app.id} />}
-            {app.offer && <TermsWeOffer offer={app.offer} mayEdit={!!app.you?.mayEditTerms} savePath={`/api/governance/role-applications/${encodeURIComponent(app.id)}/terms`} onSaved={() => void load()} decided={waitsOnHolder || app.status === "voting" || !app.decidedOn ? null : { day: when.day(app.decidedOn), accepted: app.status === "adopted" }} prefill={prefillFromSearch(window.location.search)} />}
+            {app.offer && <TermsWeOffer offer={app.offer} mayEdit={!!app.you?.mayEditTerms} savePath={`/api/governance/role-applications/${encodeURIComponent(app.id)}/terms`} onSaved={() => void load()} decided={waitsOnHolder || app.status === "voting" || !app.decidedOn ? null : { day: when.day(app.decidedOn), accepted: app.status === "adopted" }} prefill={prefill} />}
             <AboutYouView about={app.aboutYou} />
             {/* Beyond the role: the candidate's own words back, read-only (the lead, 1 Dec 2026). Nothing when empty. */}
             {app.you?.isCandidate && <BeyondTheRoleRead answers={app.beyond} mode="own" />}

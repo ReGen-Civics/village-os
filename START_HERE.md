@@ -92,9 +92,10 @@ shared password stops working for everybody but you.
 
 ### 6. Make it yours
 
-Sign in and open **Admin, Make This Yours**: the name, the line under it,
-where you are, your pictures, your colours. Modules are switched on in
-**Admin, Module Library**. Then open the
+Sign in, open **Admin**, and press **See the road to launch**. Its stone
+**Name it** holds the name, the line under it, where you are and your
+pictures. Your colours are in the **Library**, under Look and names. Modules
+are switched on in the **Greenhouse**. Then open the
 **Launch Plan** (`/journey-to-launch`). It lists what is still missing,
 including the currency your prices are in, which ships blank on purpose, and
 the timezone your days start in, which starts on UTC until you choose yours or

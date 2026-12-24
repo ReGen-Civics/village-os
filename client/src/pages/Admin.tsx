@@ -52,7 +52,7 @@ import AdminHelp from "@/components/admin/AdminHelp";
 import UndoBar from "@/components/admin/UndoBar";
 import ReadFailed from "@/components/admin/ReadFailed";
 import { isSnoozed } from "@/components/admin/adminSnooze";
-import { limitNav, simpleNav } from "@/components/admin/adminFeelState";
+import { firstSearch } from "@/components/admin/adminFeelState";
 import { TourCard } from "@/components/admin/AdminFeel";
 const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 // The garden on /admin (gardenMount/AdminGardenShell.tsx), the frame every admin page is drawn in.
@@ -89,7 +89,7 @@ import { useRoomStates } from "@/components/admin/useRoomStates";
 import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken } from "@/lib/gameApi";
-import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
+import { OUTSIDE_TAB, landingOf, outsideOf, sharedPage, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { askedView, hallFromReview, hasView, movedAddress, viewAddress, viewForTab, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
@@ -6923,11 +6923,10 @@ export default function Admin() {
   // Whether the address names a tab. The garden reads it: with none named, the grounds are home.
   const [tabNamed, setTabNamed] = useState<boolean>(() => !!new URLSearchParams(window.location.search).get("tab"));
   // A place's own view (`?place=<place>&view=<view>`, gardenMount/placeKit.ts): the garden draws it; it names no tab.
-  const [viewNamed, setViewNamed] = useState(() => viewFromSearch(window.location.search));
-  useEffect(() => { settleTabAddress(); }, []);
+  const [viewNamed, setViewNamed] = useState(() => viewFromSearch(firstSearch()));
+  useEffect(() => { if (firstSearch() !== window.location.search) window.history.replaceState(window.history.state, "", `/admin${firstSearch()}`); settleTabAddress(); }, []);
   const tabNow = useRef(activeTab);
-  const tabHref = useRef(window.location.href);
-  useEffect(() => { tabNow.current = activeTab; tabHref.current = window.location.href; }, [activeTab]);
+  useEffect(() => { tabNow.current = activeTab; }, [activeTab]);
   const setActiveTab = useCallback((asked: string) => {
     // A folded tab's key still works from any button that names it: it opens where its control lives now.
     const { tab, params } = tabLanding(asked);
@@ -6955,12 +6954,13 @@ export default function Admin() {
   }, []);
   useEffect(() => {
     const onPop = () => {
-      const next = tabFromSearch(settleTabAddress());
-      // Back to another tab with edits waiting: ask, and stay put on a no.
-      if (next !== tabNow.current && !confirmLeave()) { window.history.pushState({}, "", tabHref.current); return; }
+      const search = settleTabAddress();
+      const [next, named, view] = [tabFromSearch(search), !!new URLSearchParams(search).get("tab"), viewFromSearch(search)];
+      // To anything but what is drawn (another tab, a place's own page, the map) with edits waiting: ask, and stay put on a no.
+      if (drawnKey(next, named, view) !== drawn.current && !confirmLeave()) { window.history.pushState({}, "", drawnHref.current); return; }
       setActiveTabState(next);
-      setTabNamed(!!new URLSearchParams(window.location.search).get("tab"));
-      setViewNamed(viewFromSearch(window.location.search));
+      setTabNamed(named);
+      setViewNamed(view);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -7029,7 +7029,7 @@ export default function Admin() {
   }, [adminSearch]); // eslint-disable-line react-hooks/exhaustive-deps
   // An outside page lands on its place's own view: the review list on the Hall's, any page whose place
   // has a `page` view on that view (its old address, ?tab=outside, keeps working).
-  const movesTo = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  const movesTo = hasAdminAccess(user) && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   useEffect(() => {
     if (!movesTo) return;
     const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
@@ -7083,12 +7083,15 @@ export default function Admin() {
       .catch(() => { /* leave as incomplete; the wizard just stays pinned */ });
   }, [password, activeTab, needsSetup.observations]);
 
-  const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete), roomStates), simpleNav(user?.role));
+  const shownGroups = filterNavByModules(navGroups(setupComplete), roomStates);
   // The retired Module Library tab. An admin gets it in the Greenhouse, which draws it in place. The library is public,
   // so everybody else following an old link lands on the library itself, before the gate and with no sign-in asked.
   if (activeTab === "modules" && !password && !loading && !hasAdminAccess(user) && new URLSearchParams(window.location.search).get("module") !== "saberra") {
     return <Redirect to={legacyModulesTabTarget(window.location.search) ?? "/modules"} replace />;
   }
+  // An address copied from Admin opens the page itself for anybody without Admin; a place open to them draws it in their garden.
+  const shared = password || loading || hasAdminAccess(user) || adminSignIn ? null : sharedPage(adminSearch);
+  if (shared && !(memberGarden.phase === "ready" && memberGarden.answer.places.includes(shared.place as GardenPlaceKey))) return user && memberGarden.phase !== "ready" ? null : <Redirect to={`${shared.href}${window.location.hash}`} replace />;
   // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
   // A page beside Admin, inside its place (gardenOutside/outsideAddress.ts); the review list is the Hall's own page.
   const outside = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
@@ -7143,10 +7146,8 @@ export default function Admin() {
       onOpenTab={setActiveTab}
     />
   );
-  // min-w-0 lets a flex child actually shrink — without it a wide
-  // table inside sets the floor and the page scrolls sideways. The
-  // padding steps down on small screens, where 32px a side was a
-  // tenth of the width.
+  // min-w-0 lets a flex child shrink: without it a wide table sets the floor and the page scrolls sideways. The padding
+  // steps down on small screens, where 32px a side was a tenth of the width.
   const above = aboveRoom(activeTab, !!outside);
   const pages = (
     <main className="admin-fit min-w-0 w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
@@ -7154,15 +7155,13 @@ export default function Admin() {
       {(activeTab === "home" || activeTab === "setup") && (
         <AiSetupBanner password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />
       )}
-      {/* The Go-live card (L1): mounts once, above whichever panel is
-          open, keyed by the open tab's module. It also feeds the nav
-          filter, so the rail and the card ride one fetch. */}
+      {/* The Go-live card (L1): once, above whichever panel is open, keyed by its module. It feeds the nav filter too, on one fetch. */}
       {/* The tour speaks only at the Fire (Home): its steps name Today, so on any other page it talks about the wrong place. */}
       {activeTab === "home" && <TourCard wait />}
       <ProposedChangesLink password={password} always={activeTab === "home"} />
-      {above.health && <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />}
+      {above.health && <HealthStrip password={password} onOpen={setActiveTab} />}
       {above.help && <AdminHelp tab={activeTab} />}
-      {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
+      {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} /></Suspense>}
       {activeTab === "modules" && <SeraAdminHome />}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
         onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
@@ -7238,6 +7237,7 @@ export default function Admin() {
         tabs={withOutsideTab(TAB_TABLE, outside)}
         afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} onOpenTab={setActiveTab} canOpen={(k) => shownGroups.some((g) => g.items.some((i) => i.key === k))} /></Suspense>}
         launch={launch}
+        aboveRoom={tabNamed && above.health ? null : <HealthStrip password={password} full={false} onOpen={setActiveTab} />}
         groups={shownGroups}
         tab={tabNamed ? activeTab : null}
         // An old tab a place now draws as one of its views opens that view, the rest of its address handed over.

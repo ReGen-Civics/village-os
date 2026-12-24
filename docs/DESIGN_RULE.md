@@ -62,7 +62,11 @@ What else follows the mode:
   palette in dark mode too.
 - **The header band and the tab bar** take the mode's band; in light mode the logo is repainted in
   the band's ink from its own shape (`/api/brand/logo-mark.png`), whatever logo the village set.
-- **Admin stays light** (the 4 Sep 2026 ruling) whichever mode the visitor picked.
+- **Admin has its own look** (27 Nov and 23 Dec 2026, in place of the 4 Sep ruling that it stays light):
+  night for everybody, and a light look each person can turn on for their device
+  (`client/src/components/admin/adminLook.ts`). It is worn only while Admin is open. The rooms' fixed
+  light classes follow it through `client/src/components/admin/adminNight.css`, which
+  `adminNightCss.test.ts` holds to what the rooms really draw. New work there uses the tokens.
 - **Icons are sacred geometry** where a stock icon was arbitrary: `client/src/components/sacred/glyphs.tsx`
   (Seed of Life, vesica, three circles, lotus, labyrinth, golden spiral, day and night).
 

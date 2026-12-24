@@ -1,7 +1,7 @@
 # needs-native-review: one admin, and its light look, 23 Dec 2026
-msgctxt "admin garden, one line, once, for a person who used the old admin dashboard"
-msgid "The old admin dashboard has gone. Every page it had is here, inside its place. For light colours, open your settings, top right."
-msgstr "El antiguo panel de administración ya no existe. Todas sus páginas están aquí, cada una en su lugar. Para ver colores claros, abre tus ajustes, arriba a la derecha."
+msgctxt "admin garden, one line, for a person who used the old admin dashboard"
+msgid "The old admin dashboard has gone. Every page it had is here, inside its place, and Search Admin lists them all. For light colours, open your settings, top right."
+msgstr "El antiguo panel de administración ya no existe. Todas sus páginas están aquí, cada una en su lugar, y Buscar en Admin las muestra todas. Para ver colores claros, abra sus ajustes, arriba a la derecha."
 
 # needs-native-review: one admin, and its light look, 23 Dec 2026
 msgctxt "admin garden, puts away the line about the old admin dashboard"

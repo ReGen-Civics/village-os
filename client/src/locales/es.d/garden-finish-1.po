@@ -120,8 +120,8 @@ msgstr "Fondos para repartir"
 
 # needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
 msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /modules"
-msgid "Module Library"
-msgstr "Biblioteca de módulos"
+msgid "Starter sets and your plan"
+msgstr "Conjuntos para empezar y su plan"
 
 # needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
 msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /modules/:id"
@@ -222,3 +222,47 @@ msgstr "A cargo de {named}. El resto lo lleva {rest} hasta que se entregue."
 msgctxt "garden place holders, some of its powers held by name and the rest by the founding roles, brief"
 msgid "Holders: {named}. The rest: {rest}."
 msgstr "A cargo: {named}. El resto: {rest}."
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "AdminFeel, switch for where Admin opens on this device"
+msgid "Open on the Fire instead of the grounds"
+msgstr "Abrir en el Fuego en lugar de los terrenos"
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "AdminFeel, button that shows the tour again from its first step"
+msgid "Replay the short tour"
+msgstr "Ver otra vez el recorrido corto"
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "admin tour, step 4"
+msgid "What is this room? explains the page you have open."
+msgstr "¿Qué es esta sala? explica la página que tiene abierta."
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "greenhouse dial card, the lowest and the highest number it takes"
+msgid "From {min} to {max}"
+msgstr "De {min} a {max}"
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "go live plan, step 9 (brand), point 1"
+msgid "Admin, the road to launch. The stone Name it holds the name, the place and the pictures."
+msgstr "Admin, el camino al lanzamiento. La piedra Pónganle nombre tiene el nombre, el lugar y las imágenes."
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "game variable redemption.currencies, description"
+msgid "Leave this empty and redemptions are counted in the currency this project counts in, which you set on the road to launch, at Set the money. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic."
+msgstr "Déjelo vacío y los canjes se cuentan en la moneda en que cuenta esta aldea, que usted configura en el camino al lanzamiento, en Definan el dinero. Escriba una lista separada por comas de códigos de tres letras para ofrecer más de una, y el miembro elige cuál cuando hace la solicitud. Una moneda a la que esta aldea no puede convertir igual funciona: lo que no puede hacer es seguir el precio publicado del Intercambio, y entonces la solicitud lleva lo que el miembro pidió, sin cálculos."
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "admin search, no results"
+msgid "Nothing in Admin matches “{query}”. Try another word, or clear the words to see every page."
+msgstr "Nada en Admin coincide con “{query}”. Pruebe otra palabra, o borre las palabras para ver todas las páginas."
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgid "Dark draws every member page on a dark ground, from your seed. Admin has its own look, night or light, in each person's settings there. Needs a seed colour."
+msgstr "Oscuro dibuja cada página de miembros sobre un fondo oscuro, a partir de su color base. Admin tiene su propio aspecto, de noche o claro, en los ajustes de cada persona. Necesita un color base."
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+msgctxt "GameMechanics, shown after copying when the village has no Hypha set up"
+msgid "Document copied. This village has no Hypha configured yet. A founder sets it in Admin: the Greenhouse, Dials, under Hypha."
+msgstr "Documento copiado. Esta aldea todavía no tiene Hypha configurado. Una persona fundadora lo define en Admin: el Invernadero, Diales, en Hypha."

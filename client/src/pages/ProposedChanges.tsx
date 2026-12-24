@@ -36,7 +36,7 @@
 import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { scrollBehavior } from "@/components/natural/scrollBehavior";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { foldedProposalsAddress } from "@/lib/proposalsFold";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
@@ -612,9 +612,10 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
  */
 function ProposedChanges() {
   const [, navigate] = useLocation();
+  const search = useSearch();
   useEffect(() => {
-    navigate(foldedProposalsAddress(window.location.search, window.location.hash), { replace: true });
-  }, [navigate]);
+    navigate(foldedProposalsAddress(search, window.location.hash), { replace: true });
+  }, [navigate, search]);
   return null;
 }
 

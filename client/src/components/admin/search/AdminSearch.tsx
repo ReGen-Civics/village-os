@@ -423,7 +423,7 @@ export default function AdminSearch({
 
               {query.trim() && ranked.length === 0 && (
                 <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
-                  <Trans context="admin search, no results">Nothing in Admin matches “{query}”. Try another word, or open the menu for every area.</Trans>
+                  <Trans context="admin search, no results">Nothing in Admin matches “{query}”. Try another word, or clear the words to see every page.</Trans>
                 </p>
               )}
             </div>

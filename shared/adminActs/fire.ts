@@ -224,8 +224,8 @@ export const FIRE_ACTS = inPlace("fire", [
   },
   {
     id: "fire.today.start-page", parity: ["G11"], tab: "home", power: "admin",
-    title: "Start page on this device",
-    help: "Whether Admin opens on Home or on the form list. Kept on this device only.",
+    title: "Open on the Fire instead of the grounds",
+    help: "Where Admin opens on this device: the map of the village, or the Fire's Today. The box is under On this device, at the foot of the Fire's home.",
     synonyms: ["start page", "home page", "open on", "landing page"],
   },
   {

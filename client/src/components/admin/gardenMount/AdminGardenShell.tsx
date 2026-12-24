@@ -122,6 +122,8 @@ export interface AdminGardenShellProps {
    * or a page's own off-state line in place of a link that would 404. Admin passes it; the shell draws it as given.
    */
   afterRow?: (place: GardenPlaceKey) => ReactNode | null;
+  /** What stands above every room's page, a place's own and an old one alike: a connection that broke. Not in the Spring, which lists them. */
+  aboveRoom?: ReactNode;
   /** The guide's dock. Left out, what you see takes the whole width. */
   dock?: ReactNode;
   /**
@@ -143,7 +145,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, header, about, pagesClass, switches, rowsFor, afterRow, dock, find, children }: AdminGardenShellProps) {
+function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, header, about, pagesClass, switches, rowsFor, afterRow, aboveRoom, dock, find, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
   // Whether the village's guide is on (its own dial). Off, the panel shows Find alone and one quiet line, never an empty box.
@@ -465,10 +467,11 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
                 })}
                 {/* One of the place's old rooms is open (the Fire at ?tab=home): its rooms stand in this row, as every other
                     place's rooms do, so the row wraps like theirs. "More rooms" folds them only while a view is open. */}
-                {roomRows.length > 0 && !openView && tab !== null && roomRows.map(({ key, label }) => (
+                {roomRows.length > 0 && !openView && tab !== null && roomRows.map(({ key, label, badge }) => (
                   <button key={key} type="button" data-admin-tab={key} aria-current={key === tab ? "page" : undefined} onClick={() => onOpenTab(key)}
-                    className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-sm font-medium ${key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
                     {label}
+                    {stageMark(badge)}
                   </button>
                 ))}
                 {roomRows.length > 0 && !(!openView && tab !== null) && (
@@ -497,7 +500,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{label}</span>
-                      {badge && <span className="rounded-full border border-border px-1.5 text-[11px] uppercase tracking-wide">{badge}</span>}
+                      {stageMark(badge)}
                     </button>
                   );
                 })}
@@ -513,10 +516,11 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
             {/* The rooms behind "More rooms", and the pages beside Admin that open from this place, so the place keeps one row. */}
             {!ownRow && views.length > 0 && moreOpen && roomRows.length > 0 && !(!openView && tab !== null) ? (
               <div id={moreId} className="flex flex-wrap gap-2" data-more-rooms-list="">
-                {roomRows.map(({ key, label }) => (
+                {roomRows.map(({ key, label, badge }) => (
                   <button key={key} type="button" data-admin-tab={key} onClick={() => onOpenTab(key)}
-                    className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
                     {label}
+                    {stageMark(badge)}
                   </button>
                 ))}
                 {afterRow?.(ground!) ?? null}
@@ -548,6 +552,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
         ) : (
           <section aria-labelledby={`${rowLabel}-name`} className={`flex flex-col gap-4 ${find ? "px-4 pb-4 sm:px-6 sm:pb-6" : "p-4 sm:p-6"}`} data-garden-place={ground}>
             {find ? null : placeHead}
+            {ground === "spring" ? null : aboveRoom}
             {openView && View ? (
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
@@ -616,6 +621,9 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
 export const SHORT_WIDE = "(min-width: 64rem) and (max-height: 53.75rem)";
 /** A phone: under 768 wide, where the members' tab bar would stand (index.css `--tabbar-h`). gardenMount.css uses the same width. */
 export const PHONE = "(max-width: 47.99rem)";
+
+/** Beside a room whose module is not simply on: who may see it (preview, members, everyone), as the menu words it. */
+const stageMark = (badge: ReactNode) => (badge ? <span className="rounded-full border border-border px-1.5 text-[11px] uppercase tracking-wide">{badge}</span> : null);
 
 function useShortWide(): boolean {
   return useMatch(SHORT_WIDE);

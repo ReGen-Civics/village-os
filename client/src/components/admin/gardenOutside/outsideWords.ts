@@ -33,7 +33,7 @@ export const OUTSIDE_PAGE_WORDS: Readonly<Record<string, MessageDescriptor>> = {
   "/wallet": msg({ message: "Redemptions", context: "admin garden, a page beside Admin, named in its place's row and in Find: /wallet" }),
   "/profile": msg({ message: "Moon review", context: "admin garden, a page beside Admin, named in its place's row and in Find: /profile" }),
   "/funding-rounds": msg({ message: "Funding pots", context: "admin garden, a page beside Admin, named in its place's row and in Find: /funding-rounds" }),
-  "/modules": msg({ message: "Module Library", context: "admin garden, a page beside Admin, named in its place's row and in Find: /modules" }),
+  "/modules": msg({ message: "Starter sets and your plan", context: "admin garden, a page beside Admin, named in its place's row and in Find: /modules" }),
   "/modules/:id": msg({ message: "A module", context: "admin garden, a page beside Admin, named in its place's row and in Find: /modules/:id" }),
   "/network": msg({ message: "Network", context: "admin garden, a page beside Admin, named in its place's row and in Find: /network" }),
   "/map": msg({ message: "Map editor", context: "admin garden, a page beside Admin, named in its place's row and in Find: /map" }),

@@ -91,11 +91,11 @@ export function dialsByModule(answer: VariablesAnswer | null | undefined): { id:
   return (answer?.moduleSettings ?? []).filter((m) => m.keys.length > 0).map((m) => ({ id: m.id, name: m.name, count: m.keys.length }));
 }
 
-/** The words a dial is found by: its label, key, category and description, and the names of the modules that own it. */
+/** The words a dial is found by: its label, key, category and description, the names of the modules that own it, and what it can be set to. */
 export function dialSearchEntry(d: DialRow, moduleNames: ReadonlyMap<string, string>) {
   const e = dialEntry(d);
   const owners = (d.modules ?? []).map((id) => moduleNames.get(id) ?? id);
-  return { ...e, synonyms: [...e.synonyms, ...owners] };
+  return { ...e, synonyms: [...e.synonyms, ...owners, ...(d.choices ?? []).map((c) => c.label)] };
 }
 
 /**

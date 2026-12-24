@@ -60,8 +60,6 @@ import HealthStrip from "@/components/admin/HealthStrip";
 import AdminHelp from "@/components/admin/AdminHelp";
 import UndoBar from "@/components/admin/UndoBar";
 import { isSnoozed } from "@/components/admin/adminSnooze";
-import { limitNav, simpleNav } from "@/components/admin/adminFeelState";
-import { TourCard } from "@/components/admin/AdminFeel";
 import { TIER_PILL } from "@shared/moduleCatalog";
 import { filterNavByModules, moduleIsOn, tabModules, type TabBadge } from "@/lib/adminNav";
 import { AdminGoLive } from "@/components/modules/GoLiveCard";

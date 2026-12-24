@@ -62,12 +62,11 @@ function Mark({ shape }: { shape: Needs["shape"] }) {
 }
 
 export default function HomeBase({
-  password, onOpenTab, groups, role,
+  password, onOpenTab, groups,
 }: {
   password: string;
   onOpenTab: (tab: string) => void;
   groups: NavGroup[];
-  role?: string;
 }) {
   const { t } = useLingui();
   const auth = useOptionalAuth();
@@ -203,7 +202,7 @@ export default function HomeBase({
         </ul>
       </div>
         <GentleQuests />
-        <FeelSettings role={role} onChanged={() => onOpenTab("home")} />
+        <FeelSettings />
     </div>
   );
 }

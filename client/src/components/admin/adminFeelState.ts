@@ -1,11 +1,10 @@
 /**
- * Switches that live on this device: a simpler nav, a tour, gentle quests,
+ * Switches that live on this device: where Admin opens, a tour, gentle quests,
  * the all-clear line, and the weekly recap. There is no quiet-hours switch.
  */
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { storedText, writeStored } from "@/lib/safeStorage";
-import type { NavGroup } from "./adminNavGroups";
+import { removeStored, storedText, writeStored } from "@/lib/safeStorage";
 
 export type FeelKey = "tour" | "quests" | "clear" | "recap";
 
@@ -24,30 +23,24 @@ export function setFeel(key: FeelKey, on: boolean): void {
   writeStored("local", KEY[key], on ? "1" : "0");
 }
 
-/** Admins see every tab. A steward starts on Today and Inbox until they ask for the rest. */
-export function simpleNav(role: string | undefined): boolean {
-  if (role === "admin" || role === "founder") return false;
-  return storedText("local", "admin.feel.everything") !== "1";
+const ON_THE_FIRE = "admin.opensOnTheFire";
+
+/** "Open on the Fire instead of the grounds" (the founder's yes, 28 Nov 2026, question 37): on this device, off until ticked. */
+export const opensOnTheFire = (): boolean => storedText("local", ON_THE_FIRE) === "1";
+export function setOpensOnTheFire(on: boolean): void {
+  if (on) writeStored("local", ON_THE_FIRE, "1");
+  else removeStored("local", ON_THE_FIRE);
 }
 
-export function showEverything(): void {
-  writeStored("local", "admin.feel.everything", "1");
-}
-
-export function limitNav(groups: NavGroup[], simple: boolean): NavGroup[] {
-  if (!simple) return groups;
-  const keep = new Set(["home", "submissions", "feedback"]);
-  return groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => keep.has(item.key)) }))
-    .filter((group) => group.items.length > 0);
-}
+/** The address Admin starts from: the one that was asked for, and the Fire's Today where a bare /admin was and this device opens there. */
+export const firstSearch = (): string => window.location.search || (opensOnTheFire() ? "?place=fire&view=today" : "");
 
 /** Said where the tour draws it: `tourStepWords`, called while the card renders. */
 export const TOUR_STEPS: readonly MessageDescriptor[] = [
   msg({ message: "This is Today. Start here each visit.", context: "admin tour, step 1" }),
   msg({ message: "The inbox holds requests, notes, and Sera tasks.", context: "admin tour, step 2" }),
   msg({ message: "Connections shows what is working.", context: "admin tour, step 3" }),
-  msg({ message: "What is this? explains the page you have open.", context: "admin tour, step 4" }),
+  msg({ message: "What is this room? explains the page you have open.", context: "admin tour, step 4" }),
   msg({ message: "You are set. Nothing you saw here changed anything.", context: "admin tour, the last step" }),
 ];
 

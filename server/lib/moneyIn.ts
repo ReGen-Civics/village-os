@@ -583,7 +583,7 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   if (input.form === "cash") {
     const scale = await villageVoiceScale(pool);
     if (!scale) {
-      return refuse("currency_unset", "the village has not said what currency it counts in (Make This Yours, or a saved valuation model), so no cash is recorded until it does");
+      return refuse("currency_unset", "the village has not said what currency it counts in (the road to launch, Set the money, or a saved valuation model), so no cash is recorded until it does");
     }
     voiceCurrency = scale.currency;
     if (scale.currency === currency) {
