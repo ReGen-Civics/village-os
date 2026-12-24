@@ -334,18 +334,29 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
       expect(await send(second.id)).toMatchObject({ seatIds: [kitchen], settings: PAID });
       expect((await h.call("GET", `${P}/mine`)).body.notProposed).toEqual([]);
 
+      // With both sent there is no draft, and the card they download is still their card: what is asked for is only left off a new draft.
+      const card = (await h.call("GET", `${P}/mine/text`)).text;
+      for (const theirs of ["Kitchen of two", "Gate of two", "The work goes on.", "A harvest supper"]) expect(card).toContain(theirs);
+
       // Both adopted, neither has touched the other's pay.
       const rows = await pool.query<any[]>("SELECT seat_ids, settings_json FROM seat_applications WHERE candidate_user_id = ? AND status = 'awaiting-holder'", [TWICE]); // module-review-ok: reading back what this suite's requests wrote
       expect(rows[0]).toHaveLength(2);
       await pool.query("DELETE FROM seat_applications WHERE candidate_user_id = ? AND status = 'awaiting-holder'", [TWICE]); // module-review-ok: clears this suite's own requests
     });
 
-    it("the card they download names every role, and no pay that is not agreed for all of them", async () => {
+    it("the card they download carries the terms of one agreement, and no pay that is not agreed for all its roles", async () => {
       h.as(TWICE);
-      const text = (await h.call("GET", `${P}/mine/text`)).text;
-      expect(text).toContain("Kitchen of two");
-      expect(text).toContain("Gate of two");
-      expect(text).not.toMatch(/800/);
+      expect((await h.call("GET", `${P}/mine/text`)).text).not.toMatch(/800/);
+      // CONTROL: with one agreement its terms are on the card, whatever has been asked for since.
+      const one = "u-one-agreement";
+      PEOPLE[one] = { id: one, name: "Member Seven" };
+      const loom = await role("Loom of one");
+      h.as(one);
+      const a = await h.call("POST", "/api/governance/role-applications", { seatIds: [loom], deliverables: "Cloth for everybody.", seatSettings: PAID });
+      h.as(HOLDER);
+      expect((await h.call("POST", `/api/governance/role-applications/${a.body.id}/adopt`)).body.status).toBe("adopted");
+      h.as(one);
+      expect((await h.call("GET", `${P}/mine/text`)).text).toMatch(/Loom of one[\s\S]*800/);
     });
 
     it("puts a draft from before right when it is opened: one agreement, its own terms, and every word typed", async () => {
