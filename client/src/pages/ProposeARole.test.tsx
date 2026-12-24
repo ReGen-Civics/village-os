@@ -1414,6 +1414,7 @@ describe("a visitor who came in through the portal (7 Dec 2026)", () => {
   it("finds the name and the address they confirmed there already filled in, and can change them", async () => {
     const { forgetEntranceStatusRead } = await import("@/lib/entranceStatus");
     forgetEntranceStatusRead();
+    document.cookie = "vos_gate=1; path=/"; // the server's hint on every page while an entrance is kept
     window.history.pushState({}, "", "/propose-a-role?role=r-gate");
     serve(FORM);
     const base = (globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>);
@@ -1429,6 +1430,7 @@ describe("a visitor who came in through the portal (7 Dec 2026)", () => {
     expect((screen.getByLabelText(OPEN_WORDS.emailLabel) as HTMLInputElement).value).toBe("rowan@gmail.com");
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example.test" } });
     expect((screen.getByLabelText(OPEN_WORDS.emailLabel) as HTMLInputElement).value).toBe("rowan@example.test");
+    document.cookie = "vos_gate=; path=/; max-age=0";
     forgetEntranceStatusRead();
   });
 });

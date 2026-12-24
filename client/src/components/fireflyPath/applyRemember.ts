@@ -18,7 +18,8 @@
  * Every read and write is wrapped: a private window, blocked storage or a
  * quota error leaves the form working and simply remembers nothing.
  */
-import { forgetKeptFiles } from "./useKeptFiles";
+import { removeStored } from "@/lib/safeStorage";
+import { FILES_DB } from "./draftKeyStart";
 
 /**
  * This browser's own answer to the box, kept apart from the drafts: "off" once they untick or forget, removed when
@@ -49,18 +50,10 @@ export function keepRememberChoice(on: boolean): void {
 /** The prefixes of every key the application form keeps on a device: the drafts and the carried words. */
 export const APPLY_KEY_PREFIXES = ["apply-draft:", "apply-carried-draft:"] as const;
 
-const isApplyKey = (k: string | null): k is string => !!k && APPLY_KEY_PREFIXES.some((p) => k.startsWith(p));
-
-function keysOnDevice(): string[] {
+/** The name of everything here that starts with one of these. Never throws: blocked storage keeps nothing. */
+function keysOnDevice(starts: readonly string[]): string[] {
   try {
-    const store = typeof window === "undefined" ? null : window.localStorage;
-    if (!store) return [];
-    const out: string[] = [];
-    for (let i = 0; i < store.length; i += 1) {
-      const k = store.key(i);
-      if (isApplyKey(k)) out.push(k);
-    }
-    return out;
+    return Object.keys(window.localStorage).filter((k) => starts.some((p) => k.startsWith(p)));
   } catch {
     return [];
   }
@@ -68,20 +61,21 @@ function keysOnDevice(): string[] {
 
 /** Whether this device keeps any application draft or carried answers. */
 export function remembersAnything(): boolean {
-  return keysOnDevice().length > 0;
+  return keysOnDevice(APPLY_KEY_PREFIXES).length > 0;
 }
 
-/** Forget every application draft and carried answer on this device. How many were removed. Never throws. */
-export function forgetApplyAnswers(): number {
-  let removed = 0;
-  for (const k of keysOnDevice()) {
+/**
+ * Forget every application draft and carried answer on this device, and whatever `also` starts the name of. The words go at
+ * once; it is done when the files and photo beside them are gone too (applyFiles.ts). Never throws.
+ */
+export async function forgetApplyAnswers(...also: string[]): Promise<void> {
+  for (const k of keysOnDevice([...APPLY_KEY_PREFIXES, ...also])) removeStored("local", k);
+  await new Promise<void>((done) => {
     try {
-      window.localStorage.removeItem(k);
-      removed += 1;
+      const r = indexedDB.deleteDatabase(FILES_DB);
+      r.onsuccess = r.onerror = r.onblocked = () => done();
     } catch {
-      // Blocked storage: nothing more this device can do, and nothing was sent anywhere.
+      done(); // no database here, or none allowed: nothing was kept in one
     }
-  }
-  forgetKeptFiles(); // the files and photo beside them (applyFiles.ts)
-  return removed;
+  });
 }

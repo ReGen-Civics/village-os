@@ -6,8 +6,8 @@
  * keeps in this tab only and in the address bar's fragment, never in storage. Opening a resume link reads the
  * answers back and fetches each kept file as a real File, so a send after resuming uploads them like any other.
  *
- * Which File the server already holds is remembered per File object (`KEPT`), so saving again sends only what
- * is new, and a file removed on the page is dropped from the draft.
+ * Which File the server already holds is remembered per File object and per draft (`KEPT`), so saving again sends only
+ * what is new, a new link is sent every file, and a file removed on the page is dropped from the draft.
  */
 import { aboutYouOf, type AboutYouValue } from "@/components/openProposal/AboutYou";
 import { DRAFT_ERRORS, DRAFT_LIMITS, resumePath, type DraftError, type DraftFileRef, type DraftOpened, type DraftSaved } from "@shared/applicationDrafts";
@@ -56,8 +56,9 @@ export function serverExtrasOf(draft: Record<string, unknown> | undefined): Serv
 }
 
 
-/** The server's id for each File it keeps in the draft. */
-const KEPT = new WeakMap<File, string>();
+/** The server's id for each File it keeps, in each draft by its token: one draft's id means nothing to another. */
+const KEPT = new WeakMap<File, Map<string, string>>();
+const keep = (f: File, token: string, id: string) => void KEPT.set(f, new Map(KEPT.get(f)).set(token, id));
 
 export type SaveResult = { ok: true; saved: DraftSaved; /** They chose a photo and it did not fit in the draft. */ photoLeftOut?: boolean } | { ok: false; error: DraftError | "network"; message?: string };
 
@@ -89,13 +90,13 @@ export interface DraftToSave {
 /** Save the whole application as a draft. Never throws: a dropped line is `network`. */
 export async function saveDraft(d: DraftToSave, fetchImpl: Fetch = defaultFetch): Promise<SaveResult> {
   try {
-    const keep: string[] = [];
+    const held: string[] = [];
     const parts: string[] = [];
     const sentNow: Array<[File, number]> = [];
     for (const f of d.files) {
-      const id = KEPT.get(f);
+      const id = KEPT.get(f)?.get(d.token ?? "");
       if (id) {
-        keep.push(id);
+        held.push(id);
         continue;
       }
       const fd = new FormData();
@@ -110,13 +111,13 @@ export async function saveDraft(d: DraftToSave, fetchImpl: Fetch = defaultFetch)
     }
     const photo = await photoOut(d.photo, new TextEncoder().encode(JSON.stringify(d.draft)).length);
     const draft = photo ? { ...d.draft, server: { ...(d.draft.server as object | undefined), photo } } : d.draft;
-    const r = await fetchImpl(SAVE_PATH, json({ token: d.token ?? undefined, roleId: d.roleId, link: d.link || undefined, step: d.step, draft, email: d.email, name: d.name, locale: d.locale, files: { keep, parts } }));
+    const r = await fetchImpl(SAVE_PATH, json({ token: d.token ?? undefined, roleId: d.roleId, link: d.link || undefined, step: d.step, draft, email: d.email, name: d.name, locale: d.locale, files: { keep: held, parts } }));
     const data = await r.json().catch(() => ({}));
     if (!r.ok) return { ok: false, error: errorOf(r.status, data), message: typeof data?.message === "string" ? data.message : undefined };
     const saved = data as DraftSaved;
     // The new files are the last ones in the answer, in the order they were sent.
-    const fresh = saved.files.slice(keep.length);
-    for (const [f, i] of sentNow) if (fresh[i]) KEPT.set(f, fresh[i].id);
+    const fresh = saved.files.slice(held.length);
+    for (const [f, i] of sentNow) if (fresh[i]) keep(f, saved.token, fresh[i].id);
     return { ok: true, saved, ...(d.photo && !photo ? { photoLeftOut: true } : {}) };
   } catch {
     return { ok: false, error: "network" };
@@ -148,7 +149,7 @@ async function fileOf(token: string, ref: DraftFileRef, fetchImpl: Fetch): Promi
   if (!r.ok) return null;
   const bytes = await r.arrayBuffer();
   const file = new File([bytes], ref.name, { type: r.headers.get("content-type") ?? "" });
-  KEPT.set(file, ref.id);
+  keep(file, token, ref.id);
   return file;
 }
 

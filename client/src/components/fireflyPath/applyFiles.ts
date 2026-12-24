@@ -1,15 +1,17 @@
 /**
- * THE FILES AND PHOTO OF AN UNSENT PROPOSAL, KEPT ON THIS DEVICE (the ops report of 23 Dec 2026: "my picture… didn't
- * save"). Words fit in localStorage and files do not, so these live in the browser's own database, under the same key
- * as the words, the same "Remember my answers on this device" box, the same days, and the same "forget". Nothing here
- * goes to the server.
+ * THE FILES AND PHOTO OF AN UNSENT PROPOSAL, KEPT ON THIS DEVICE. Words fit in localStorage and files do not, so these
+ * live in the browser's own database, under the same key as the words, the same "Remember my answers on this device" box,
+ * the same days, and the same "forget" (applyRemember.ts forgets all of them at once). They never outlive the words: a
+ * record with none beside it goes. Nothing here goes to the server.
+ *
+ * Fetched once there is a file to keep or words to give back (keptPieces.ts).
  *
  * Every call answers quietly when the browser has no database or refuses one: the words name what was attached
  * (applyDraft.ts `attached`), so the form can say which files to add again.
  */
-import { DRAFT_DAYS } from "./applyDraft";
+import { readStored } from "@/lib/safeStorage";
+import { DRAFT_DAYS, FILES_DB } from "./draftKeyStart";
 
-const DB = "village-apply-draft-files";
 const STORE = "files";
 
 export interface KeptFiles {
@@ -25,7 +27,7 @@ const done = <T>(r: IDBRequest<T>): Promise<T> =>
   });
 
 function open(): Promise<IDBDatabase> {
-  const r = indexedDB.open(DB, 1);
+  const r = indexedDB.open(FILES_DB, 1);
   r.onupgradeneeded = () => r.result.createObjectStore(STORE);
   return done(r);
 }
@@ -62,23 +64,24 @@ export async function keepFiles(key: string, files: readonly File[], photo: File
   return kept === true;
 }
 
-/** What is kept for one proposal, or null. Anything older than the words are kept goes on the way. */
+/** What is kept for one proposal, or null. Anything past its days, or with no words kept beside it, goes on the way. */
 export async function readFiles(key: string, now = Date.now()): Promise<KeptFiles | null> {
   return using("readwrite", async (s) => {
     const keys = await done(s.getAllKeys());
     let mine: KeptFiles | null = null;
     for (const k of keys) {
       const v = (await done(s.get(k))) as KeptFiles | undefined;
-      if (!v || now - v.savedAt > DRAFT_DAYS * 24 * 60 * 60_000) await done(s.delete(k));
+      if (!v || now - v.savedAt > DRAFT_DAYS * 24 * 60 * 60_000 || readStored("local", String(k)).status !== "value") await done(s.delete(k));
       else if (k === key) mine = v;
     }
     return mine;
   });
 }
 
-/** Forget one proposal's files, or every one with no key. */
-export async function forgetFiles(key?: string): Promise<void> {
+/** Forget these proposals' files, and any others whose words are gone. */
+export async function forgetFiles(keys: readonly string[]): Promise<void> {
   await using("readwrite", async (s) => {
-    await done(key === undefined ? s.clear() : s.delete(key));
+    for (const k of keys) await done(s.delete(k));
   });
+  await readFiles("");
 }

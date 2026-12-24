@@ -112,6 +112,7 @@ export function ResumedNote() {
   return (
     <p role="status" className={`mt-3 ${TILE} text-sm text-foreground`} data-draft-resumed="">
       {t({ message: "Your proposal is saved. Pick up where you left off.", context: "founding application, opened from a save and finish later link" })}
+      <span className="mt-1 block">{t({ message: "Check that your files and photo are still here.", context: "founding application: over words that came back" })}</span>
     </p>
   );
 }

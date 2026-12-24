@@ -18,7 +18,7 @@ export function RememberOnDevice({ on, onChange, onForgotten, brief = false, ref
     // the draft straight back (RememberOnDevice.test.tsx).
     flushSync(() => onChange(false));
     keepRememberChoice(false);
-    forgetApplyAnswers();
+    void forgetApplyAnswers();
     onForgotten();
   };
   const tick = () => {

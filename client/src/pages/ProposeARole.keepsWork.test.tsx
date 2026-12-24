@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 /**
- * NOTHING SOMEBODY WROTE IS LOST ON THE WAY TO SENDING (the ops report of 23 Dec 2026: looking at another role emptied
- * a proposal hours in the making). The rules are in components/fireflyPath/applyStart.ts:
+ * NOTHING SOMEBODY WROTE IS LOST ON THE WAY TO SENDING. The rules are in components/fireflyPath/applyStart.ts and
+ * useKeptWords.ts (whose words they are: ProposeARole.whose.test.tsx):
  *   - another role starts from the unsent words, and the first role's proposal stays as it was;
  *   - a role that was only looked at never empties the page;
  *   - the newest words win over an older save, whichever way they were kept;
  *   - the open roles name every unfinished proposal, with a way back to it;
- *   - a browser that refuses to keep answers says so.
+ *   - a browser that refuses to keep answers says so, and nothing is called saved that is not.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -25,7 +25,7 @@ const FORM = {
   season: { id: "s-next", name: "Season of Roots", startsOn: "2099-01-01" },
   goals: [{ id: "g-team", text: "Build the team that can build the village" }],
   roles: [
-    { id: "r-gate", name: "Gate Keeper", circle: "Anchor Circle", aim: "Open the gate at dawn." },
+    { id: "r-gate", name: "Gate Keeper", circle: "Anchor Circle", aim: "Open the gate at dawn.", commitmentMin: 30 },
     { id: "r-host", name: "Welcome Host", circle: "Anchor Circle", aim: "Meet every newcomer." },
   ],
   founding: SETUP,
@@ -113,7 +113,7 @@ describe("looking at another role", () => {
     await applyFor("r-host");
     expectTheirWords();
     expect(value("Your commitment")).toBe("");
-    expect(document.querySelector("[data-unsent-brought]")?.textContent).toContain("Gate Keeper");
+    await waitFor(() => expect(document.querySelector("[data-unsent-brought]")?.textContent).toContain("Gate Keeper"));
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).toBe(first);
   });
 
@@ -143,7 +143,26 @@ describe("looking at another role", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Continue: Gate Keeper/ }));
     await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Gate Keeper") });
     expectTheirWords();
+    // And the second role is as it was left too, though all it changed was one answer.
+    await otherRole();
+    fireEvent.click(await screen.findByRole("button", { name: /Continue: Welcome Host/ }));
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") });
+    expect(value(OPEN_WORDS.whyLabel)).toBe("I greet people well.");
+    expect(value(OPEN_WORDS.nameLabel)).toBe("Rowan");
     expect(Object.keys(window.localStorage).filter((k) => k.startsWith("apply-"))).toEqual([]);
+  });
+
+  it("a role looked at with words brought over is no proposal: it is not listed, and nothing is kept for it", async () => {
+    await applyFor("r-gate");
+    write();
+    await otherRole();
+    fireEvent.click(screen.getByRole("button", { name: /Make a proposal: Welcome Host/ }));
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") });
+    pressNext();
+    await otherRole();
+    await screen.findByRole("button", { name: /Continue: Gate Keeper/ });
+    expect(screen.queryByRole("button", { name: /Continue: Welcome Host/ })).toBeNull();
+    expect(window.localStorage.getItem(draftKey("r-host", ""))).toBeNull();
   });
 
   it("a role looked at and left blank is not listed as unfinished", async () => {
@@ -151,6 +170,72 @@ describe("looking at another role", () => {
     cleanup();
     await open("/propose-a-role");
     expect(screen.queryByRole("button", { name: /^Continue: / })).toBeNull();
+  });
+});
+
+/** Whether closing the page now would ask first. */
+const asksBeforeLeaving = () => {
+  const leaving = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(leaving);
+  return leaving.defaultPrevented;
+};
+const whereKept = () => document.querySelector("[data-kept-where]")?.textContent;
+
+describe("what the page says of keeping", () => {
+  it("kept in this browser: the list says so, coming back says to check the files, and leaving asks nothing", async () => {
+    await applyFor("r-gate");
+    write();
+    expect(asksBeforeLeaving()).toBe(false);
+    await otherRole();
+    await screen.findByRole("button", { name: /Continue: Gate Keeper/ });
+    expect(whereKept()).toBe("Saved on this device. We see a proposal only once you send it.");
+    expect(asksBeforeLeaving()).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /Make a proposal: Welcome Host/ }));
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") });
+    const note = await waitFor(() => (document.querySelector("[data-unsent-brought]") as HTMLElement).textContent);
+    expect(note).toContain("That proposal is still saved as you left it.");
+    expect(note).toContain("Check that your files and photo are still here.");
+  });
+
+  it("only on the open page: the list and the note say it goes, nothing is called saved, and leaving asks, on the list too", async () => {
+    await applyFor("r-gate");
+    expect(asksBeforeLeaving()).toBe(false);
+    fireEvent.click(screen.getByLabelText("Remember my answers on this device"));
+    write();
+    expect(asksBeforeLeaving()).toBe(true);
+    await otherRole();
+    await screen.findByRole("button", { name: /Continue: Gate Keeper/ });
+    expect(whereKept()).toBe("Only on this open page. It goes when you close it.");
+    expect(asksBeforeLeaving()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /Make a proposal: Welcome Host/ }));
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") });
+    const note = await waitFor(() => (document.querySelector("[data-unsent-brought]") as HTMLElement).textContent);
+    expect(note).toContain("Only on this open page. It goes when you close it.");
+    expect(note).not.toMatch(/saved/);
+  });
+});
+
+describe("what a role's card handed over", () => {
+  const commitment = (v: string) => fireEvent.change(screen.getByLabelText("Your commitment"), { target: { value: v } });
+  it("opens the form on it, stands through a reload, and gives way to what they choose since", async () => {
+    await applyFor("r-gate&commitment=50");
+    expect(value("Your commitment")).toBe("50");
+    expect(window.location.search).toContain("commitment=50"); // nothing chosen since, so a reload finds it again
+    write();
+    commitment("80");
+    await waitFor(() => expect(window.location.search).toBe("?role=r-gate"));
+    await otherRole();
+    fireEvent.click(await screen.findByRole("button", { name: /Continue: Gate Keeper/ }));
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Gate Keeper") });
+    expect(value("Your commitment")).toBe("80");
+  });
+  it("is for that role alone", async () => {
+    await applyFor("r-gate&commitment=50");
+    await otherRole();
+    fireEvent.click(screen.getByRole("button", { name: /Make a proposal: Welcome Host/ }));
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") });
+    expect(value("Your commitment")).toBe("");
+    expect(window.location.search).toBe("?role=r-host");
   });
 });
 
@@ -171,6 +256,34 @@ describe("a resume link", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.getByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") })).toBeTruthy();
     expect(value(OPEN_WORDS.whyLabel)).toBe("The first draft.");
+  });
+  it("puts its references in once: what they typed since is there when they come back from another role", async () => {
+    await open(`/propose-a-role#resume=${TOKEN}`, server("The first draft.", new Date()));
+    await waitFor(() => expect(value("Reference 1: name")).toBe("Sol Rivers"));
+    type("Reference 1: name", "Luz Rivers");
+    await otherRole();
+    fireEvent.click(await screen.findByRole("button", { name: /Continue: Gate Keeper/ }));
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Gate Keeper") });
+    expect(value("Reference 1: name")).toBe("Luz Rivers");
+  });
+  it("opened in another browser: the shared-device line and the way to forget show on any step, and forgetting takes the link out of the address", async () => {
+    await open(`/propose-a-role#resume=${TOKEN}`, server("The first draft.", new Date()));
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("The first draft."));
+    expect(stoneNow()).toBe("about");
+    expect(document.querySelector("[data-remember-shared]")?.hasAttribute("hidden")).toBe(false);
+    // Only read so far, so this browser holds nothing yet. A change is kept.
+    expect(window.localStorage.getItem(draftKey("r-gate", ""))).toBeNull();
+    type(OPEN_WORDS.whyLabel, "The second draft.");
+    expect(window.localStorage.getItem(draftKey("r-gate", ""))).toContain("The second draft.");
+    expect(window.location.hash).toBe(`#resume=${TOKEN}`);
+    fireEvent.click(screen.getByRole("button", { name: "Forget my answers on this device" }));
+    expect(window.location.hash).toBe("");
+    expect(Object.keys(window.localStorage).filter((k) => k.startsWith("apply-"))).toEqual([]);
+  });
+  it("says it is the saved one, however little was written", async () => {
+    await open(`/propose-a-role#resume=${TOKEN}`, server("", new Date()));
+    expect(await screen.findByText("Your proposal is saved. Pick up where you left off.")).toBeTruthy();
+    expect(screen.getByText("Check that your files and photo are still here.")).toBeTruthy();
   });
   it("wins when it is the newer one", async () => {
     window.localStorage.setItem(draftKey("r-gate", ""), JSON.stringify(draftWith({ why: "An old draft." }, new Date(Date.now() - 2 * 60 * 60_000))));
@@ -202,5 +315,8 @@ describe("the short way in", () => {
     pressNext();
     expect(value(OPEN_WORDS.nameLabel)).toBe("Rowan");
     expect(value(OPEN_WORDS.whyLabel)).toBe("The gate is always shut.");
+    // They wrote it here, so it is kept, and a reload opens the form that holds it.
+    expect(window.localStorage.getItem(draftKey("r-gate", ""))).toContain("The gate is always shut.");
+    expect(window.location.search).not.toContain("way");
   });
 });

@@ -2,9 +2,9 @@
  * THE PROPOSALS THIS DEVICE KEEPS AND NOBODY HAS SENT, read from the drafts alone, so the pages around the form can offer
  * them (UnfinishedProposals.tsx) without loading how a proposal starts (applyStart.ts).
  */
-import { readStoredJson } from "@/lib/safeStorage";
+import { readStoredJson, removeStored } from "@/lib/safeStorage";
 import { fromDraft, type ApplyDraft } from "./applyDraft";
-import { DRAFT_KEY_START } from "./draftKeyStart";
+import { byReader, DRAFT_KEY_START, keptNames, whose } from "./draftKeyStart";
 
 /** Whether somebody wrote anything here. A name, an email and a commitment can arrive without them, so none of those count. */
 export function hasWords(d: ApplyDraft): boolean {
@@ -27,39 +27,50 @@ export const at = (d: { savedAt: string } | null | undefined): number => (d ? Da
 
 /** One proposal somebody began and has not sent. */
 export interface Unfinished {
+  /** Where this browser keeps it. */
+  key: string;
+  /** This browser holds it as it stands. Not set: only the open page does. */
+  kept?: boolean;
   roleId: string;
   link: string;
   draft: ApplyDraft;
 }
 
-const LINK_PREFIX = "link:";
+/**
+ * WHOSE WORDS THESE ARE. A reader we know is offered what was written as them, or with their address on it. Anybody else is
+ * offered only what was written by nobody we knew, so signing out takes a person's words out of the next one's sight.
+ */
+export const isTheirs = (by: string, email: string, reader: string): boolean => (reader ? by === byReader(reader) || whose(email) === reader : !by);
 
-/** The role and the personal link a draft's key names, or null for a key that is no draft's. */
-function readKey(key: string): { roleId: string; link: string } | null {
-  if (!key.startsWith(DRAFT_KEY_START)) return null;
-  const rest = key.slice(DRAFT_KEY_START.length);
-  if (rest.startsWith("public:")) return { roleId: rest.slice("public:".length), link: "" };
-  if (!rest.startsWith(LINK_PREFIX)) return null;
-  const end = rest.indexOf(":", LINK_PREFIX.length);
-  return end < 0 ? null : { link: rest.slice(LINK_PREFIX.length, end), roleId: rest.slice(end + 1) };
+/** The draft kept under one key, or null. */
+export function draftAt(key: string, now: Date, lastStep: number): ApplyDraft | null {
+  const read = readStoredJson("local", key);
+  return fromDraft(read.status === "value" ? read.value : null, now, lastStep);
 }
 
-/** Every unfinished proposal this device keeps, newest first. Never throws. */
-export function unfinishedOnDevice(lastStep: number, now = new Date()): Unfinished[] {
-  const keys: string[] = [];
-  try {
-    const store = typeof window === "undefined" ? null : window.localStorage;
-    for (let i = 0; store && i < store.length; i += 1) keys.push(store.key(i) ?? "");
-  } catch {
-    return [];
-  }
+/** Every draft this browser keeps that this reader may see, newest first, blank ones too. */
+function keptFor(reader: string, now: Date, lastStep: number): Unfinished[] {
   const out: Unfinished[] = [];
-  for (const key of keys) {
-    const named = readKey(key);
-    if (!named?.roleId) continue;
-    const read = readStoredJson("local", key);
-    const draft = fromDraft(read.status === "value" ? read.value : null, now, lastStep);
-    if (draft && hasWords(draft)) out.push({ ...named, draft });
+  for (const k of keptNames()) {
+    const [, by = "", link = "", roleId] = /^(by:[^:]*:)?(?:public|link:([^:]*)):(.+)$/.exec(k) ?? [];
+    if (!roleId) continue;
+    const key = DRAFT_KEY_START + k;
+    const draft = draftAt(key, now, lastStep);
+    if (draft && isTheirs(by, draft.email, reader)) out.push({ key, kept: true, link, roleId, draft });
   }
   return out.sort((a, b) => at(b.draft) - at(a.draft));
+}
+
+/** Every unfinished proposal this browser keeps for this reader, the newest of each role, newest first. */
+export function unfinishedOnDevice(lastStep: number, reader = "", now = new Date()): Unfinished[] {
+  return keptFor(reader, now, lastStep)
+    .filter((u) => hasWords(u.draft))
+    .filter((u, i, all) => all.findIndex((x) => x.roleId === u.roleId && x.link === u.link) === i);
+}
+
+/** Forget one proposal in this browser, every copy this reader may see. Answers where its files and photo wait, to forget too (applyFiles.ts). */
+export function forgetDraft(roleId: string, link: string, reader: string): string[] {
+  const keys = keptFor(reader, new Date(), 0).filter((u) => u.roleId === roleId && u.link === link.slice(0, 100)).map((u) => u.key);
+  for (const key of keys) removeStored("local", key);
+  return keys;
 }

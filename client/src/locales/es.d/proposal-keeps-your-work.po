@@ -109,11 +109,6 @@ msgid "Continue: {name}"
 msgstr "Continuar: {name}"
 
 # needs-native-review: proposals keep their words and take every file, 23 Dec 2026
-msgctxt "unfinished proposals: where they are kept"
-msgid "Kept in this browser only. We see a proposal once you send it."
-msgstr "Se guarda solo en este navegador. Vemos una propuesta cuando usted la envía."
-
-# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
 msgctxt "founding application draft: files this browser did not keep"
 msgid "Please add these files again: {names}."
 msgstr "Agregue de nuevo estos archivos: {names}."

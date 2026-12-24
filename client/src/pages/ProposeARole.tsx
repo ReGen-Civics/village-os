@@ -69,12 +69,13 @@ import { doorBackOf } from "@shared/seatApplyLinks";
 import { EYEBROW, FIELD as LOOK_FIELD, HINT, LABEL, TILE, WORLD } from "@/components/journey/look";
 import Layout from "@/components/Layout";
 import type { FormRole, FormState } from "@/components/fireflyPath/proposeFormTypes";
-import { Beside, goToProblem, readForm, roleFromLink, showRoleInAddress, targetFor, type FormProblem } from "@/components/fireflyPath/applyPage";
+import { Beside, goToProblem, readForm, roleFromLink, targetFor, type FormProblem } from "@/components/fireflyPath/applyPage";
+import { takeFromAddress } from "@/components/fireflyPath/applyAddress";
 import type { ExtraRole } from "@/components/fireflyPath/MoreRoles";
 import { LazyStateNote } from "@/components/ComingSoonLazy";
 import { useOptionalAuth } from "@/contexts/AuthContext";
-import { useIdentityPrefill } from "@/components/fireflyPath/useIdentityPrefill";
-import { readStoredJson, removeStored, writeStoredJson } from "@/lib/safeStorage";
+import { useReader } from "@/components/fireflyPath/useReader";
+import { readStoredJson } from "@/lib/safeStorage";
 import { useFocusedFieldInView, useKeyboardInset } from "@/lib/keyboardInset";
 import { IKIGAI_KEY, ikigaiFromStored, whyFromIkigai } from "@shared/roleDiscover";
 import { OPEN_AIM_MAX, OPEN_ANONYMISE_DAYS, OPEN_APPLY_ROLES, OPEN_CONFIRM_HOURS, OPEN_WHY_MAX, OPEN_WORDS, SELF_KNOWLEDGE_MAX } from "@shared/openProposals";
@@ -94,18 +95,17 @@ import { recordingsReview, reviewExtras } from "@/components/fireflyPath/reviewE
 import { applyWordT, notSentWords } from "@/components/fireflyPath/applyWordsT";
 import { ABOUT_PANES, AboutPanes, CompensationShape, NotOpenYet, ProblemsList, ReviewLines, RoleBeside, FirstDayFacts, GOLD_RULE, KnowUsStep, OpensLaterNote, OtherRole, RewardsBeside, RoleChoice, StepMark, StepTrail, ValueItems, aboutPaneOf } from "@/components/fireflyPath/ApplySteps";
 import { draftKey, fromDraft, toDraft, type ApplyDraft } from "@/components/fireflyPath/applyDraft";
+import { keepsAny, keptForSomebody, whose } from "@/components/fireflyPath/draftKeyStart";
 import { useApplyWords } from "@/components/fireflyPath/applyWords";
 import { EarlyWords } from "@/components/fireflyPath/EarlyWords";
-import { startFor, unfinishedHere, wordsOf, type Start } from "@/components/fireflyPath/applyStart";
+import { startFor, unfinishedHere, type Start } from "@/components/fireflyPath/applyStart";
+import { useKeptWords } from "@/components/fireflyPath/useKeptWords";
 import { hasWords } from "@/components/fireflyPath/unfinished";
-import { UnfinishedList } from "@/components/fireflyPath/UnfinishedDoor";
-import { RestoredNote } from "@/components/fireflyPath/RestoredNote";
-import { forgetKeptFiles, useKeptFiles } from "@/components/fireflyPath/useKeptFiles";
+import { keptPiece, keptPieces } from "@/components/fireflyPath/keptPieces";
 import { toCarry, writeCarry, type ApplyCarry } from "@/components/fireflyPath/applyCarry";
 import { useSaveLater } from "@/components/fireflyPath/useSaveLater";
 import { ReviewPromises } from "@/components/fireflyPath/ReviewPromises";
 import { RememberOnDevice } from "@/components/fireflyPath/RememberOnDevice";
-import { remembersByDefault } from "@/components/fireflyPath/applyRemember";
 import { needsSafetyNet, type SendFailure } from "@/components/fireflyPath/applySendFailure";
 import MicInput from "@/components/form/MicInput";
 import { EditGate, type Edit } from "@/components/fireflyPath/useEditSent";
@@ -120,6 +120,7 @@ const SafetyNet = lazy(() => import("@/components/fireflyPath/SafetyNet")); // T
 const StartConversation = lazy(() => import("@/components/fireflyPath/StartConversation")); // "Start a conversation", the two-minute way in (the lead, 20 Nov 2026): loaded only when asked for.
 const SaveLater = lazy(() => import("@/components/fireflyPath/SaveLater")); // Save and finish later (the lead, 24 Nov 2026): loaded after the first view, with its resumed line.
 const ResumedNote = lazy(() => import("@/components/fireflyPath/SaveLater").then((m) => ({ default: m.ResumedNote })));
+const [UnfinishedList, RestoredNote, KeptFiles] = [keptPiece("UnfinishedList"), keptPiece("RestoredNote"), keptPiece("KeptFiles")]; // What this browser keeps: off the first view, asked for at once where something is kept.
 
 // The sheet's field and main button (docs/DESIGN_RULE.md, components/journey/look.ts).
 const FIELD = `${LOOK_FIELD} py-3`;
@@ -195,16 +196,13 @@ function ProposeForm({ edit }: { edit: Edit }) {
   /** The draft for this role has been read back (or there was none), so saving may begin. */
   const [draftFor, setDraftFor] = useState<string | null>(null);
   const [restored, setRestored] = useState<Start | null>(null);
-  /** What this page held for each role before they looked at another, so nothing depends on the device keeping it (fireflyPath/applyStart.ts). */
-  const held = useRef(new Map<string, ApplyDraft>());
-  /** The words brought from another role, until one changes: a role only looked at is never saved as a proposal of its own. */
-  const untouched = useRef<string | null>(null);
   const resumedOnce = useRef(false);
-  const [refused, setRefused] = useState(false); // this browser refused the last save
-  /** Their own choice to keep the answers on this device (fireflyPath/applyRemember.ts). Ticked to start (the lead, 19 Nov 2026), unless this browser unticked it before. */
-  const [remember, setRemember] = useState(remembersByDefault);
-  /** Save and finish later (the lead, 24 Nov 2026): the draft a resume link opened, and the last save (fireflyPath/useSaveLater.ts). */
-  const later = useSaveLater(link);
+  /** What a private link brings is put in once, whichever role they go to and come back from. */
+  const linkUsed = useRef(false);
+  /** Save and finish later (the lead, 24 Nov 2026): the draft a resume link opened, and each role's own link (fireflyPath/useSaveLater.ts). */
+  const later = useSaveLater(link, roleId);
+  const [signedInWrote] = useState(keptForSomebody);
+  useEffect(() => { if (keepsAny()) void keptPieces().catch(() => undefined); }, []);
   /** The words of the application just sent, held in this page only, so "Apply for another role too" works with nothing kept on the device. */
   const carriedHere = useRef<ApplyCarry | null>(null);
   /** What to put the cursor on after the next draw: the step's heading, or a field with a problem. */
@@ -214,15 +212,17 @@ function ProposeForm({ edit }: { edit: Edit }) {
   const keyboard = useKeyboardInset();
   useFocusedFieldInView(formRef);
   const me = useOptionalAuth()?.user ?? null;
+  const who = useReader();
+  const reader = whose(who?.email); // whose words this browser may offer here (fireflyPath/unfinished.ts)
   const editing = edit.editing;
   /** The draft the form opens on: the sent application being changed, else the one a resume link opened. */
   const resumed = edit.resumed ?? later.opened;
   const { t, i18n } = useLingui();
 
-  // Recordings live only on this page until Send (never in the draft), so leaving or reloading asks first.
-  // So do words this browser is not keeping: the box unticked, or the save refused.
-  const unkept = !sent && !editing && !!roleId && draftFor === roleId && !later.state.saved && (!remember || refused);
-  useAskBeforeLeaving((!sent && (voice.takes.length > 0 || voice.clips.length > 0)) || (unkept && hasWords(draftNow())));
+  /** The words of every role on this page, in this browser while the box is ticked (fireflyPath/useKeptWords.ts). */
+  const kept = useKeptWords({ link, reader, role: draftFor === roleId ? roleId : null, draft: draftNow(), files, photo: faces.photo, off: !!(sent || editing) });
+  // Recordings live only on this page until Send (never in the draft), so leaving or reloading asks first. So do words only this page holds.
+  useAskBeforeLeaving(() => !sent && (voice.takes.length > 0 || voice.clips.length > 0 || (!editing && kept.onlyHere())));
   const answers = useRef(0); // the roles come again in a new language; only the first answer picks the link's role and extras
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).getAll("role").map((r) => r.trim()).filter(Boolean); // the roles a card's Apply link (or the draft board) named; the first the village still offers wins
@@ -262,39 +262,39 @@ function ProposeForm({ edit }: { edit: Edit }) {
     if (words) setWhy((w) => w || words);
   }, []);
 
-  // Who is applying, filled in once and theirs to change: a signed-in guest, or a visitor from the portal (7 Dec 2026).
-  useIdentityPrefill(me, setName, setEmail);
+  // Who is proposing, once and theirs to change: a signed-in guest, or a visitor from the portal (7 Dec 2026). A draft's own name wins.
+  useEffect(() => {
+    if (who) { setName((n) => n || who.name); setEmail((e) => e || who.email); }
+  }, [who?.email]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // THE SAVED DRAFT, read back once the role is known: the words, the step they were on. Never references or files.
   useEffect(() => {
-    if (form.kind !== "open" || !roleId || draftFor === roleId || later.opening) return;
+    if (form.kind !== "open" || !roleId || draftFor === roleId || later.opening || !(who || editing)) return;
     if (editing && !edit.own) return; // a sent application being changed opens only on its own answers
     const server = resumed && resumed.opened.roleId === roleId ? resumed : null; // a resume link's draft, or the sent one
     if (!early && !server && form.roles.some((r) => r.id === roleId && r.comingSoon === true)) return; // a coming-soon role's draft is untouched until they apply early
     // Which words this role opens with, every place they may be kept weighed at once (fireflyPath/applyStart.ts).
     const sentOne = editing ? fromDraft(server?.opened.draft ?? null, new Date(), LAST_STONE) : null;
-    const start: Start | null = editing ? sentOne && { kind: "server", draft: sentOne } : startFor(roleId, { link, lastStep: LAST_STONE, server: server?.opened ?? null, held: held.current, justSent: carriedHere.current });
-    // Something this device already keeps reads as ticked, so they see what is kept and can forget it.
-    if (start && start.kind !== "server" && readStoredJson("local", draftKey(start.from?.roleId ?? roleId, link)).status === "value") setRemember(true);
-    if (start?.kind === "carry" && !carriedHere.current) setRemember(true);
+    const start: Start | null = editing ? sentOne && { kind: "server", draft: sentOne } : startFor(roleId, { link, reader, lastStep: LAST_STONE, server: server?.opened ?? null, held: kept.held, justSent: carriedHere.current });
+    const moved = editing ? null : kept.openOn(roleId, start); // coming from another role, a blank here is this role's own blank
+    if (moved) { setFiles(moved.files); faces.setPhoto(moved.photo); }
     const d = start?.draft ?? null;
     if (start?.kind === "carry") {
       // Straight on from a sent one, the page still holds the last role's answers: those, files, consents and agreements start fresh.
       setAbout((a) => ({ ...a, references: [], consent: false })); setVoice({ ...EMPTY_VOICE, transcript: start.transcript ?? "" });
-      setWhy(""); setItems([{ ...BLANK_GOAL }]); setFiles([]); setAgreed({ nda: false }); setMembership({ kind: "none" });
+      setWhy(""); setItems([{ ...BLANK_GOAL }]); setAgreed({ nda: false }); setMembership({ kind: "none" });
     }
     if (d) {
       setKnowUs(d.knowUs.filter((w) => form.setup.knowUs.includes(w)));
-      const moved = held.current.size > 0; // coming from another role, a blank here is this role's own blank
       setWhy((w) => d.why || (moved ? "" : w));
-      if (d.name) setName(d.name);
-      if (d.email) setEmail(d.email);
-      setAbout((a) => aboutYouOf({ ...a, ...d.about }));
+      setName((n) => d.name || (moved ? who?.name ?? "" : n));
+      setEmail((e) => d.email || (moved ? who?.email ?? "" : e));
+      setAbout((a) => aboutYouOf({ ...EMPTY_ABOUT_YOU, ...d.about, references: a.references, consent: a.consent }));
       setSelfKnowledge(d.selfKnowledge);
       setLinks(d.links);
       setAim(d.aim);
       if (d.items.length || moved) setItems(d.items.length ? d.items : [{ ...BLANK_GOAL }]);
-      if (!editing && d.socials?.length) faces.openSocials(d.socials);
+      if (!editing) faces.openSocials(d.socials ?? []);
       setMarks(d.marks);
       setTermsStep({ answers: d.terms.answers, commitmentPct: d.terms.commitmentPct, payAsk: d.terms.payAsk, paySplit: splitOfDraft(d.terms.paySplit) });
       // The roles added before the reload, each on its own terms, then any more the link names (the lead, 17 Nov 2026).
@@ -304,43 +304,25 @@ function ProposeForm({ edit }: { edit: Edit }) {
       setPractical((p) => ({ timeZone: editing ? d.practical.timeZone : d.practical.timeZone || p.timeZone, windows: d.practical.windows, earliestStart: d.practical.earliestStart })); // an edit keeps its own zone, blank when it had none (14 Dec 2026)
       setStone(d.step);
       setReached(d.reached);
-      setRestored(start);
-      untouched.current = start?.kind === "unsent" ? "" : null;
-      // What only the server keeps comes with a resume link either way; its step too, when its words won.
-      if (server) { const x = server.extras; setFiles(server.files); setAbout((a) => ({ ...a, references: x.references, consent: x.consent })); setAgreed(x.agreed); if (x.photo && !editing) faces.setPhoto(x.photo); if (start?.kind === "server") setStone(Math.min(LAST_STONE, server.opened.step)); }
+      setRestored(hasWords(d) || start?.kind === "server" ? start : null);
+      // What only the server keeps comes with a resume link either way, once; its step too, when its words won.
+      if (server && !linkUsed.current) { linkUsed.current = true; const x = server.extras; setFiles(server.files); setAbout((a) => ({ ...a, references: x.references, consent: x.consent })); setAgreed(x.agreed); if (x.photo && !editing) faces.setPhoto(x.photo); if (start?.kind === "server") setStone(Math.min(LAST_STONE, server.opened.step)); }
     }
-    if (!d) setRampUp(false); setTermsStep((s) => withCardChoice(s, window.location.search, form.roles.find((r) => r.id === roleId))); setDraftFor(roleId); // the box starts as remembersByDefault set it (19 Nov 2026); the card's slider and split (17 Nov 2026)
-  }, [form, roleId, link, draftFor, early, later.opening, resumed, editing, edit.own]);
+    if (!d) setRampUp(false);
+    setTermsStep((s) => withCardChoice(d ? s : EMPTY_TERMS_STEP, window.location.search, form.roles.find((r) => r.id === roleId))); setDraftFor(roleId); // the card's slider and split (17 Nov 2026)
+  }, [form, roleId, link, draftFor, early, later.opening, resumed, editing, edit.own, !who, reader]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Once they change something their proposal keeps its own terms, so what the card chose leaves the address (its split once the terms step has read it).
+  useEffect(() => { if (kept.changed && !termsStep.splitQuery) takeFromAddress("commitment", "split"); }, [kept.changed, termsStep.splitQuery]);
 
   /** The draft as toDraft writes it, from what the page holds now. */
   function draftNow(): ApplyDraft { return toDraft({ step: stone, reached, knowUs, why, name, email, about: { based: about.based, languages: about.languages, story: about.story, location: about.location, experienceYears: about.experienceYears, wouldLive: about.wouldLive }, selfKnowledge, links, aim, items, marks, terms: draftTerms(termsStep), rampUp, practical, pieceSuggestions, extras: extras.map((x) => ({ roleId: x.roleId, terms: draftTerms(x.terms) })), roleName: form.kind === "open" ? form.roles.find((r) => r.id === roleId)?.name : undefined, socials: faces.socials, attached: files.map((f) => f.name) }, new Date()); }
-  /** What "Save and finish later" sends: the draft, and what only the server keeps of it. */
-  const toKeep = () => ({ roleId: roleId as string, step: stone, draft: { ...draftNow(), server: { references: about.references, consent: about.consent, agreed, early } }, email, name, locale: i18n.locale, files, photo: faces.photo });
-  /** What the safety net downloads: the draft this browser saved, or, with nothing kept on the device, the same fields from the page. */
-  const draftForBackup = () => {
-    if (roleId) {
-      const read = readStoredJson("local", draftKey(roleId, link));
-      const kept = fromDraft(read.status === "value" ? read.value : null, new Date(), LAST_STONE);
-      if (kept) return kept;
-    }
-    return draftNow();
-  };
-
-  // THE DRAFT, saved as they go. Only the fields toDraft names: references, consent, files and agreements cannot reach it.
-  useEffect(() => {
-    if (!roleId || draftFor !== roleId || sent || !remember || editing) return;
-    const now = draftNow();
-    // Words brought from another role and not changed yet are still that role's: saved here from the first change on.
-    if (untouched.current !== null) {
-      const same = untouched.current === "" || untouched.current === wordsOf(now);
-      if (same) { untouched.current = wordsOf(now); return; }
-      untouched.current = null;
-    }
-    setRefused(writeStoredJson("local", draftKey(roleId, link), now).status !== "saved");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roleId, draftFor, link, sent, remember, stone, reached, knowUs, why, name, email, about.based, about.languages, about.story, about.location, about.experienceYears, about.wouldLive, selfKnowledge, links, aim, items, marks, termsStep, rampUp, practical, pieceSuggestions, extras, faces.socials, files]);
-  // The files and photo beside the words, in the browser's own database (fireflyPath/applyFiles.ts).
-  const missingFiles = useKeptFiles({ key: roleId && draftFor === roleId && !sent && remember && !editing ? draftKey(roleId, link) : null, from: restored?.from ? draftKey(restored.from.roleId, link) : null, deviceWins: restored?.kind === "draft", attached: restored?.draft.attached ?? [], files, photo: faces.photo, onFiles: setFiles, onPhoto: faces.setPhoto });
+  /** What "Save and finish later" sends: the draft, dated by its last change, and what only the server keeps of it. */
+  const toKeep = () => ({ roleId: roleId as string, step: stone, draft: { ...kept.dated(), server: { references: about.references, consent: about.consent, agreed, early } }, email, name, locale: i18n.locale, files, photo: faces.photo });
+  // The files and photo beside the words, in the browser's own database (fireflyPath/KeptFiles.ts), once there is one to keep or to give back.
+  const filesId = roleId && draftFor === roleId && !sent && kept.remember && !editing ? draftKey(roleId, link, reader) : null;
+  const holdsFiles = useRef(false);
+  holdsFiles.current ||= !!filesId && !!(restored?.kept || (kept.changed && (files.length || faces.photo)));
+  const [missingFiles, setMissingFiles] = useState<string[]>([]);
 
   // After a step: the cursor on the new step's heading, or on the field that needs a look.
   useEffect(() => {
@@ -539,14 +521,14 @@ function ProposeForm({ edit }: { edit: Edit }) {
         return;
       }
       // Sent, and only now: the draft has done its work, and their own words wait for a next role (fireflyPath/applyCarry.ts).
-      removeStored("local", draftKey(roleId, link)); forgetKeptFiles(draftKey(roleId, link)); held.current.delete(roleId); later.discard();
+      kept.forget(roleId); later.discard(roleId);
       const carryFields = { name, email, about, selfKnowledge, links, knowUs, items, marks, transcript: voice.transcript };
       carriedHere.current = toCarry(carryFields, new Date());
-      if (remember) writeCarry(link, carryFields);
+      if (kept.remember) writeCarry(link, carryFields, new Date(), reader);
       const sentTo = email.trim();
-      const kept = data?.kept === true; // Kept though our confirmation email failed (server/lib/openProposalKept.ts): said honestly.
+      const unmailed = data?.kept === true; // Kept though our confirmation email failed (server/lib/openProposalKept.ts): said honestly.
       setSent({
-        message: kept ? t({ message: `We have your proposal. Our confirmation email didn't go out, so we'll write to you at ${sentTo} soon.`, context: "founding application kept" }) : t({ message: `Check ${sentTo}. We sent a link to confirm it's you. Your proposal reaches us once you open it.`, context: "founding application sent" }),
+        message: unmailed ? t({ message: `We have your proposal. Our confirmation email didn't go out, so we'll write to you at ${sentTo} soon.`, context: "founding application kept" }) : t({ message: `Check ${sentTo}. We sent a link to confirm it's you. Your proposal reaches us once you open it.`, context: "founding application sent" }),
         to: sentTo,
         at: new Date(),
         replyMoons: typeof data?.replyMoons === "number" ? data.replyMoons : null, afterFounding: data?.afterFounding === true,
@@ -554,7 +536,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
         comingSoon: role?.comingSoon === true,
         futureVenture: role?.futureVenture === true,
         ...confirmedFrom(data),
-        ...(kept ? { kept, statusPath: typeof data?.statusPath === "string" && data.statusPath.startsWith("/application-status/") ? data.statusPath : null } : {}),
+        ...(unmailed ? { kept: true, statusPath: typeof data?.statusPath === "string" && data.statusPath.startsWith("/application-status/") ? data.statusPath : null } : {}),
       });
       window.scrollTo?.({ top: 0 });
     } catch (e) {
@@ -573,17 +555,17 @@ function ProposeForm({ edit }: { edit: Edit }) {
 
   const gestures = useStepGestures({ stone, last: LAST_STONE, next, back, send: () => void send() });
 
-  if (form.kind === "loading" || later.opening || edit.loading) {
+  if (form.kind === "loading" || later.opening || edit.loading || (who === undefined && !editing)) {
     return (
       <Shell>
         <BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />
       </Shell>
     );
   }
-  if (form.kind === "failed" || edit.failed) {
+  if (form.kind === "failed" || edit.failed || (!who && !editing)) {
     return (
       <Shell>
-        <LoadFailed onRetry={() => { if (edit.failed) return window.location.reload(); setForm({ kind: "loading" }); setFormTries((n) => n + 1); }} />
+        <LoadFailed onRetry={() => { if (edit.failed || !who) return window.location.reload(); setForm({ kind: "loading" }); setFormTries((n) => n + 1); }} />
       </Shell>
     );
   }
@@ -599,8 +581,8 @@ function ProposeForm({ edit }: { edit: Edit }) {
   if (edit.screen) return <Shell>{edit.screen}</Shell>;
   if (sent) {
     // Another role: back to the open roles; the next one starts from what they wrote here (fireflyPath/applyCarry.ts).
-    const another = form.roles.length > 1 ? () => { setSent(null); setRoleId(null); setStone(0); setReached(0); setRestored(null); setDraftFor(null); showRoleInAddress(null); window.scrollTo?.({ top: 0 }); } : undefined;
-    return <Suspense fallback={<Shell><BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel /></Shell>}><SentThreshold sent={sent} roles={role ? [role, ...extraRoles.filter((r): r is FormRole => !!r)] : []} onFixAddress={() => { setSent(null); goTo(stoneOfField("email"), { target: "#propose-email" }); }} onAnother={another} /></Suspense>;
+    const another = form.roles.length > 1 ? () => { setSent(null); setRoleId(null); setStone(0); setReached(0); setRestored(null); setDraftFor(null); later.show(null); window.scrollTo?.({ top: 0 }); } : undefined;
+    return <Suspense fallback={<Shell><BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel /></Shell>}><SentThreshold sent={sent} roles={role ? [role, ...extraRoles.filter((r): r is FormRole => !!r)] : []} onFixAddress={() => { setSent(null); kept.keepAgain(); goTo(stoneOfField("email"), { target: "#propose-email" }); }} onAnother={another} /></Suspense>;
   }
 
   // Only when a door sent the visitor here with `from`; a shared link stands on its own.
@@ -616,9 +598,13 @@ function ProposeForm({ edit }: { edit: Edit }) {
     </Link>
   );
   const setup = form.setup;
+  const saveCopy = () => {
+    const d = toKeep();
+    void later.save(d).then((ok) => { if (ok) kept.savedAs(d.roleId, kept.words); });
+  };
   /** Open a role, or the list of them (null). What is written for this one is held first, and the next is read afresh. */
   const choose = (id: string | null, again = false) => {
-    if (roleId && draftFor === roleId && untouched.current === null) held.current.set(roleId, draftNow());
+    kept.putAside();
     setDraftFor(null);
     setRoleId(id);
     setEarly(again);
@@ -628,20 +614,21 @@ function ProposeForm({ edit }: { edit: Edit }) {
     setStone(0);
     setReached(0);
     setRestored(null);
-    showRoleInAddress(id);
+    later.show(id);
   };
 
   // "START A CONVERSATION" (the lead, 20 Nov 2026): the short way in, through the same door; the sent page follows as for any application.
-  if (talk && form.season) return <Shell>{backDoor}<Suspense fallback={<BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}><StartConversation village={form.village} roles={form.roles} first={roleId} link={link} lettersTick={form.lettersTick} me={me ? { name: String(me.name ?? ""), email: String(me.email ?? "") } : null} onSent={(s, ids) => { setRoleId(ids[0] ?? null); setExtras(ids.slice(1).map((id) => ({ roleId: id, terms: EMPTY_TERMS_STEP }))); setSent(s); }} onFull={(w) => { setTalk(false); setName((v) => v || w.name); setEmail((v) => v || w.email); setWhy((v) => v || w.why); setLinks((v) => (v.length ? v : w.links)); if (!roleId && w.roleId) setRoleId(w.roleId); }} /></Suspense></Shell>;
+  if (talk && form.season) return <Shell>{backDoor}<Suspense fallback={<BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}><StartConversation village={form.village} roles={form.roles} first={roleId} link={link} lettersTick={form.lettersTick} me={me ? { name: String(me.name ?? ""), email: String(me.email ?? "") } : null} onSent={(s, ids) => { setRoleId(ids[0] ?? null); setExtras(ids.slice(1).map((id) => ({ roleId: id, terms: EMPTY_TERMS_STEP }))); setSent(s); }} onFull={(w) => { kept.byHand(); takeFromAddress("way"); setTalk(false); setName((v) => v || w.name); setEmail((v) => v || w.email); setWhy((v) => v || w.why); setLinks((v) => (v.length ? v : w.links)); if (!roleId && w.roleId) setRoleId(w.roleId); }} /></Suspense></Shell>;
 
   // Changing a sent application: its own role, or the plain reason it cannot open here (the role is no longer offered).
   if (editing && !role) {
     const gone = !!edit.resumed && !form.roles.some((r) => r.id === edit.resumed!.opened.roleId);
     return <Shell>{gone && edit.bits ? <edit.bits.RoleGone /> : <BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}</Shell>;
   }
+  const signInForWords = signedInWrote && !reader && <Suspense fallback={null}><RestoredNote /></Suspense>;
   // NO ROLE NAMED: the open roles, one door each. One application is for one role.
   if (!role) {
-    const unfinished = unfinishedHere(link, held.current, LAST_STONE).filter((u) => form.roles.some((r) => r.id === u.roleId));
+    const unfinished = unfinishedHere(link, kept.held, LAST_STONE, reader).filter((u) => form.roles.some((r) => r.id === u.roleId));
     return (
       <Shell>
         {backDoor}
@@ -657,7 +644,8 @@ function ProposeForm({ edit }: { edit: Edit }) {
             {t({ message: "The role in your link is not open any more. These are open now.", context: "founding application choose" })}
           </p>
         )}
-        {unfinished.length > 0 && <Suspense fallback={null}><UnfinishedList list={unfinished} names={new Map(form.roles.map((r) => [r.id, r.name]))} onPick={(id) => choose(id, true)} className="mt-8" /></Suspense>}
+        {unfinished.length > 0 && <Suspense fallback={null}><UnfinishedList list={unfinished} roles={form.roles} reader={reader} onPick={(id) => choose(id, true)} opened={kept.opened} className="mt-8" /></Suspense>}
+        {unfinished.length === 0 && signInForWords}
         {form.season && (
           <div className={`mt-8 ${GOLD_RULE} pt-8`}>
             <RoleChoice roles={form.roles} onPick={(id) => choose(id)} />
@@ -754,9 +742,9 @@ function ProposeForm({ edit }: { edit: Edit }) {
             {setup.updatedNote}
           </p>
         )}
-        {!editing && <RememberOnDevice on={remember} onChange={setRemember} onForgotten={() => setRestored(null)} brief={stone > 0} refused={refused} />}
+        {!editing && <RememberOnDevice on={kept.remember} onChange={kept.setRemember} onForgotten={() => { setRestored(null); later.leaveAddress(); }} brief={stone > 0 && !later.opened} refused={kept.refused} />}
         {stone === 0 && <LimitsAtTop className="mt-3" />}
-        {editing ? null : restored?.kind === "server" ? <Suspense fallback={null}><ResumedNote /></Suspense> : restored && <RestoredNote kind={restored.kind} from={form.roles.find((r) => r.id === restored.from?.roleId)?.name ?? restored.from?.name} missing={missingFiles} />}
+        {editing ? null : restored?.kind === "server" ? <Suspense fallback={null}><ResumedNote /></Suspense> : restored ? <Suspense fallback={null}><RestoredNote start={restored} roles={form.roles} missing={missingFiles} files={files} role={role.id} link={link} reader={reader} /></Suspense> : stone === 0 && signInForWords}
         {stone === 0 && !editing && form.roles.length > 1 && <OtherRole onChoose={() => choose(null)} />}
         {stone === 0 && !editing && <button type="button" onClick={() => setTalk(true)} className="ml-4 min-h-11 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" data-start-conversation-door="">{t({ message: "Short on time? Start a conversation", context: "founding application: the short way in" })}</button>}
       </header>
@@ -773,6 +761,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
           <form
             ref={formRef}
             onSubmit={submit}
+            onChangeCapture={kept.byHand}
             {...gestures}
             noValidate
             className="relative min-w-0 scroll-mt-28 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-10"
@@ -793,8 +782,8 @@ function ProposeForm({ edit }: { edit: Edit }) {
                   village={form.village}
                   roles={[{ id: role.id, name: role.name }, ...extras.map((x, i) => ({ id: x.roleId, name: extraRoles[i]?.name ?? x.roleId }))]}
                   goals={form.goals}
-                  draft={draftForBackup}
-                  kept={remember && !!roleId && readStoredJson("local", draftKey(roleId, link)).status === "value"}
+                  draft={kept.dated}
+                  kept={kept.keeps}
                   onRetry={() => void send()}
                   sending={sending}
                 />
@@ -927,7 +916,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
                   roles={[role, ...extraRoles.filter((r): r is FormRole => !!r)].map(asTerms)}
                   priced={role.id}
                   value={termsStep}
-                  onChange={setTermsStep}
+                  onChange={(v) => { if (termsStep.splitQuery !== undefined) kept.fills(); setTermsStep(v); }}
                   problem={problemOn("terms")}
                   idPrefix="propose-terms"
                 />
@@ -976,7 +965,12 @@ function ProposeForm({ edit }: { edit: Edit }) {
               <input type="text" name="hp" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />
             </div>
 
-            {!editing && <Suspense fallback={null}><SaveLater state={later.state} email={email} onSave={() => void later.save(toKeep())} /></Suspense>}
+            {holdsFiles.current && (
+              <Suspense fallback={null}>
+                <KeptFiles id={filesId} start={restored} changed={kept.changed} files={files} photo={faces.photo} onFill={kept.fills} onFiles={setFiles} onPhoto={faces.setPhoto} onMissing={setMissingFiles} />
+              </Suspense>
+            )}
+            {!editing && <Suspense fallback={null}><SaveLater state={later.stateOf(roleId)} email={email} onSave={saveCopy} /></Suspense>}
             {stone < LAST_STONE && <ProblemsList atButton problems={problems} labels={labels} stone={stone} onShow={show} />}
             <StoneBar close={stone < LAST_STONE && problems.length > 0} keyboard={keyboard} stone={stone} last={LAST_STONE} nextName={nextName} sending={sending} onBack={back} onNext={next} saveWords={edit.bits ? [<edit.bits.SaveWord key="s" />, <edit.bits.SaveWord key="b" busy />] : undefined} />
           </form>
