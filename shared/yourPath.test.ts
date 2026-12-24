@@ -336,7 +336,7 @@ describe("yourPath: words", () => {
   });
 
   it("a moon asks for a recap from whoever held a role before its walkthrough day, and from nobody who came after", () => {
-    // Monday 4 January 2027, the day a group of new people start: the walkthrough was on Friday, and recaps are due today.
+    // A Monday on which recaps are due, with the walkthrough on the Friday before it.
     const january = { today: "2027-01-04", walkthroughDay: "2027-01-01", sendBy: "2027-01-04", recap: "none" as const, returnedNote: false };
     const holder = (startedOn: string) =>
       yourPathAll(account({ now: new Date("2027-01-04T18:00:00Z"), seatings: [seating({ startedOn, termEndsOn: null })], moon: january, onboarding: { title: "x", dueOn: "2027-01-17", next: { title: "A welcome", dueOn: "2027-01-04", day: 1, with: "Wren" } } }));

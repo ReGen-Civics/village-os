@@ -148,7 +148,7 @@ describe.skipIf(!configured)("onboarding against a real schema", () => {
     }
   });
 
-  /** A renewal ends one seating and opens the next. On 4 January a whole team could be renewed at once, and nobody in it is new. */
+  /** A renewal ends one seating and opens the next. A whole team can be renewed at once, and nobody in it is new. */
   it("counts first days from the day somebody first took the role up, through renewals", async () => {
     const facts = () =>
       pathFactsFor(

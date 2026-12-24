@@ -2,16 +2,19 @@
  * A RENEWAL, WALKED THROUGH THE SEASON'S TURN (23 Dec 2026).
  *
  * A renewal ends one seating and opens the next, so every page that asked when somebody's seating began read the morning
- * of the turn. On 7 January 2027 a whole team is renewed at once, and each of them would have been greeted as brand new
- * for fourteen days: "Your role has taken root", the plan for the season put away, their moon folded behind a first recap.
+ * of the turn. When a season turns, a whole team can be renewed at once, and each of them would have been greeted as brand
+ * new for fourteen days: "Your role has taken root", the plan for the season put away, their moon folded behind a first
+ * recap.
  *
  * Three people go through the same turn, on a real schema and through the sweep that seats people on the day:
  *
- *   Wren     has held the water since October, and is renewed in it
- *   Rowan    has held the gate since October, and takes up another role
+ *   Wren     has held the water for a season, and is renewed in it
+ *   Rowan    has held the gate for a season, and takes up another role
  *   Juniper  holds nothing, and takes up a first role: the CONTROL, new in every way
  *
- * The turn is run with the database's own clock standing at that morning, because a seating is dated by the database.
+ * The turn is run with the database's own clock standing at that morning, because a seating is dated by the database. The
+ * year, the season and the zone are made up; the next moon opens on the day of the turn, as it does where seasons follow
+ * the moon.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type mysql from "mysql2/promise";
@@ -27,19 +30,19 @@ import { clearPathFactReaders, pathFactsFor, pathFor, providePathFacts, type Pat
 import { runSeasonTurn } from "./lib/seasonTurn";
 import { insertApplication, seatingsEverHolding } from "./repos/seatApplications";
 
-const TZ = "America/Costa_Rica";
+const TZ = "America/Phoenix";
 /** Five minutes into the first day of the new season, where the village lives. */
-const TURN = new Date("2027-01-07T06:05:00Z");
+const TURN = new Date("2031-02-21T07:05:00Z");
 const calendar = (currentSeasonId: string): SeatCalendar => ({
   seasons: [
-    { id: "s-roots", startsOn: "2026-10-25", endsOn: "2027-01-07" },
-    { id: "s-bloom", startsOn: "2027-01-07", endsOn: "2027-04-06" },
+    { id: "s-roots", startsOn: "2030-11-25", endsOn: "2031-02-21" },
+    { id: "s-bloom", startsOn: "2031-02-21", endsOn: "2031-05-21" },
   ],
   currentSeasonId,
   timezone: TZ,
 });
 const DAYS = { enabled: true, title: "Our first 14 days", phases: [{ name: "Arrive", fromDay: 1, toDay: 14, items: [{ key: "welcome", title: "A welcome" }] }], circles: {}, owners: {}, checkins: [] };
-/** Who takes up which role at the turn, and the application the village adopted for it in December. */
+/** Who takes up which role at the turn, and the application the village adopted for it in the weeks before. */
 const ADOPTED = { "u-wren": ["r-water", "sa-000000000000wren"], "u-rowan": ["r-path", "sa-00000000000rowan"], "u-juniper": ["r-seed", "sa-0000000000juniper"] } as const;
 
 const configured = testDbConfigured();
@@ -67,19 +70,19 @@ describe.skipIf(!configured)("a renewal through the season's turn", () => {
     await q("INSERT INTO org_roles (id, name, seats, active) VALUES ('r-water','Water keeper',1,1),('r-gate','Gate keeper',1,1),('r-path','Path keeper',1,1),('r-seed','Seed keeper',1,1)"); // module-review-ok: fixture SQL against the S5 scratch schema
     await q("INSERT INTO app_config (config_key, value) VALUES ('onboarding-path', ?)", [JSON.stringify(DAYS)]); // module-review-ok: the village's own document on the scratch schema
     for (const [id, role, who] of [["a-wren", "r-water", "u-wren"], ["a-rowan", "r-gate", "u-rowan"]]) {
-      await q("INSERT INTO org_role_assignments (id, org_role_id, holder_kind, user_id, holder_key, season_id, started_at, term_ends_at) VALUES (?,?,'member',?,?,'s-roots','2026-10-25 15:00:00','2027-01-07 06:00:00')", [id, role, who, who]); // module-review-ok: fixture SQL against the S5 scratch schema
+      await q("INSERT INTO org_role_assignments (id, org_role_id, holder_kind, user_id, holder_key, season_id, started_at, term_ends_at) VALUES (?,?,'member',?,?,'s-roots','2030-11-25 15:00:00','2031-02-21 07:00:00')", [id, role, who, who]); // module-review-ok: fixture SQL against the S5 scratch schema
     }
     for (const [who, [role, id]] of Object.entries(ADOPTED)) {
       await insertApplication(pool, {
         id, candidateUserId: who, proposedBy: who, seatIds: [role], note: null, deliverables: null, settings: { v: 1 } as never, settingsHash: "0".repeat(64),
-        termEndsAt: new Date("2027-04-06T06:00:00Z"), termSeasonId: "s-bloom", termFollowsSeason: true, startsAt: null, status: "adopted",
+        termEndsAt: new Date("2031-05-21T07:00:00Z"), termSeasonId: "s-bloom", termFollowsSeason: true, startsAt: null, status: "adopted",
       });
     }
     // What the profile and the strip are told of a role adopted and not started (the reader in server/routes/confidentiality.ts).
     providePathFacts("applications", async (userId) => {
       const mine = ADOPTED[userId as keyof typeof ADOPTED];
       const waits = !!mine && (await seatingsEverHolding(pool, mine[1])) === 0;
-      return { applications: waits ? [{ id: mine[1], roles: [mine[0]], status: "adopted", steps: [], firstDay: "2027-01-07" }] : [] };
+      return { applications: waits ? [{ id: mine[1], roles: [mine[0]], status: "adopted", steps: [], firstDay: "2031-02-21" }] : [] };
     });
   }, 180_000);
 
@@ -89,11 +92,11 @@ describe.skipIf(!configured)("a renewal through the season's turn", () => {
     await db?.drop();
   });
 
-  it("in December, adopted for the season to come: whoever holds a role waits for it like anybody, and is not new", async () => {
-    const december = env(new Date("2026-12-20T18:00:00Z"));
-    expect((await pathFor(december, "u-wren")).fresh).toBe(false);
-    expect((await pathFor(december, "u-rowan")).fresh).toBe(false);
-    expect((await pathFor(december, "u-juniper")).fresh).toBe(true);
+  it("in the weeks before, adopted for the season to come: whoever holds a role waits for it like anybody, and is not new", async () => {
+    const before = env(new Date("2031-02-03T18:00:00Z"));
+    expect((await pathFor(before, "u-wren")).fresh).toBe(false);
+    expect((await pathFor(before, "u-rowan")).fresh).toBe(false);
+    expect((await pathFor(before, "u-juniper")).fresh).toBe(true);
   });
 
   it("the turn seats all three, and ends the term it renews", async () => {
@@ -117,7 +120,7 @@ describe.skipIf(!configured)("a renewal through the season's turn", () => {
     }
     const terms = await q("SELECT started_at, ended_at, ended_reason, application_id FROM org_role_assignments WHERE user_id = 'u-wren' ORDER BY started_at"); // module-review-ok: fixture read of the scratch schema
     expect(terms.map((t: any) => [t.started_at.toISOString(), t.ended_at?.toISOString() ?? null, t.application_id])).toEqual([
-      ["2026-10-25T15:00:00.000Z", TURN.toISOString(), null],
+      ["2030-11-25T15:00:00.000Z", TURN.toISOString(), null],
       [TURN.toISOString(), null, ADOPTED["u-wren"][1]],
     ]);
     // The record keeps the application's id. A page knows the sentence, and says it with the role's name (PathFacts.tsx).
@@ -125,9 +128,9 @@ describe.skipIf(!configured)("a renewal through the season's turn", () => {
   });
 
   it("that same morning, whoever was renewed goes on as before: no first days, no first recap, nothing put away", async () => {
-    const morning = new Date("2027-01-07T14:00:00Z");
+    const morning = new Date("2031-02-21T15:00:00Z");
     const facts = await pathFactsFor(env(morning), "u-wren");
-    expect(facts.seatings).toEqual([expect.objectContaining({ roleId: "r-water", startedOn: "2026-10-25", heldFrom: "2026-10-25", termEndsOn: "2027-04-06", lapsed: false })]);
+    expect(facts.seatings).toEqual([expect.objectContaining({ roleId: "r-water", startedOn: "2030-11-25", heldFrom: "2030-11-25", termEndsOn: "2031-05-21", lapsed: false })]);
     expect(freshOf(facts)).toBe(false);
     const path = await pathFor(env(morning), "u-wren");
     expect([path, ...path.also].map((a) => a.state)).not.toContain("first-days");
@@ -136,21 +139,21 @@ describe.skipIf(!configured)("a renewal through the season's turn", () => {
   });
 
   it("a second role is new to its holder, and their moons go on as before", async () => {
-    const morning = new Date("2027-01-07T14:00:00Z");
+    const morning = new Date("2031-02-21T15:00:00Z");
     // The old seat is still theirs: the turn ends a term only where the same person takes the same role on.
     const facts = await pathFactsFor(env(morning), "u-rowan");
-    expect(facts.seatings.map((s) => [s.roleId, s.startedOn, s.heldFrom]).sort()).toEqual([["r-gate", "2026-10-25", "2026-10-25"], ["r-path", "2027-01-07", "2026-10-25"]]);
+    expect(facts.seatings.map((s) => [s.roleId, s.startedOn, s.heldFrom]).sort()).toEqual([["r-gate", "2030-11-25", "2030-11-25"], ["r-path", "2031-02-21", "2030-11-25"]]);
     expect(freshOf(facts)).toBe(true);
     expect((await firstDaysOf("u-rowan", morning)).map((p) => [p.roleName, p.day])).toEqual([["Path keeper", 1]]);
     expect(await firstRecap("u-rowan", morning)).toBeNull();
   });
 
   it("CONTROL: whoever holds a first role from that morning is new in every way", async () => {
-    const morning = new Date("2027-01-07T14:00:00Z");
+    const morning = new Date("2031-02-21T15:00:00Z");
     const facts = await pathFactsFor(env(morning), "u-juniper");
-    expect(facts.seatings).toEqual([expect.objectContaining({ roleId: "r-seed", startedOn: "2027-01-07", heldFrom: "2027-01-07" })]);
+    expect(facts.seatings).toEqual([expect.objectContaining({ roleId: "r-seed", startedOn: "2031-02-21", heldFrom: "2031-02-21" })]);
     expect(freshOf(facts)).toBe(true);
     expect((await firstDaysOf("u-juniper", morning)).map((p) => [p.roleName, p.day])).toEqual([["Seed keeper", 1]]);
-    expect(await firstRecap("u-juniper", morning)).toBe("2027-02-05");
+    expect(await firstRecap("u-juniper", morning)).toBe("2031-03-21");
   });
 });
