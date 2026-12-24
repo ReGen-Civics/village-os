@@ -108,7 +108,7 @@ describe("a holder's own card in their first days", () => {
       </FirstDaysContext.Provider>,
     );
   // The last: "My proposals" stood over nothing for somebody the village seated itself, with no application behind the role.
-  const held = { unwritten: "[data-card-unwritten]", handover: "[data-role-handover]", moons: "#pc-moons-h", proposals: "#pc-apps-h" };
+  const held = { unwritten: "[data-card-unwritten]", handover: "div[data-role-handover]", moons: "#pc-moons-h", proposals: "#pc-apps-h" };
 
   it("lists nothing still to write or to hand over, and counts no day of its own", () => {
     card(true, true);
@@ -117,6 +117,19 @@ describe("a holder's own card in their first days", () => {
     // The role itself is all there, and their card can still be written.
     expect(document.querySelector('[data-role-section="countOnMe"]')).not.toBeNull();
     expect(screen.getByRole("button", { name: "Edit my card" })).toBeTruthy();
+  });
+
+  /** An hour into a role they read a wall of what was missing for handing it over. It is one quiet line until they press it. */
+  it("says how ready the role is to hand over in one folded line, which opens on a press", () => {
+    card(true);
+    const line = document.querySelector("details[data-role-handover]") as HTMLDetailsElement;
+    expect(line.open).toBe(false);
+    expect(line.querySelector("summary")!.textContent).toBe("Ready to hand over: 1 of 4");
+    expect(line.querySelectorAll("[data-handover-checks] > li")).toHaveLength(4);
+    cleanup();
+    card(false);
+    expect(document.querySelector("details[data-role-handover]")).toBeNull();
+    expect(screen.getByText("1 of 4 ready")).toBeTruthy();
   });
 
   it("keeps the season of moons where no other moon is on the page", () => {

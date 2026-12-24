@@ -9,6 +9,7 @@ client/src/components/myMoon
 client/src/components/path
 client/src/components/path/YourPathCard.test.tsx
 client/src/components/playerCard
+client/src/components/power/SeatHistory.test.tsx
 client/src/components/profile/CharacterSheet.test.tsx
 client/src/components/profile/OnboardingPath
 client/src/components/profile/PathFacts.test.tsx
@@ -45,6 +46,7 @@ server/lib/seasonSweep.test.ts
 server/lib/seasonTurn
 server/onboarding.db.test.ts
 server/onboardingPathSeeds.test.ts
+server/renewalAtTheTurn.db.test.ts
 server/repos/pathLadders.test.ts
 server/routes/alignments.test.ts
 server/routes/confidentiality
@@ -53,6 +55,8 @@ server/routes/pathLadders.test.ts
 server/routes/roleStartAgreements.test.ts
 server/routes/seasonPlans.test.ts
 server/routes/seasons.test.ts
+server/routes/seatApplications.findings.test.ts
+server/routes/seatApplications.test.ts
 shared/commitment.test.ts
 shared/moonRecap.test.ts
 shared/onboardingPath.test.ts

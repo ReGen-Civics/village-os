@@ -17,6 +17,7 @@ import { render, screen } from "@testing-library/react";
 
 import PathFacts from "./PathFacts";
 import type { PathParticulars } from "@shared/pathLadders";
+import { renewedOnTermsOf } from "@shared/seatEndings";
 import type { VillageMoon } from "@shared/villageMoon";
 
 const MOON: VillageMoon = {
@@ -230,6 +231,22 @@ describe("PathFacts", () => {
     const days = Array.from(container.querySelectorAll("[data-seat-days]")).map((e) => e.textContent);
     expect(days).toEqual(["Held since 23 December 2026, until 7 January 2027", "Held since 23 December 2026", "Held from 1 September 2026 to 30 October 2026"]);
     expect(container.textContent).not.toMatch(/9 Dec|Seated|Moon/);
+  });
+
+  /** The record of a renewal names the application whose terms came next. On the page that was a raw id (23 Dec 2026). */
+  it("says a renewal in words, with the role's name where the record keeps an application's id", () => {
+    const seat = { id: "s1", roleName: "Water Steward", live: false, representsCircle: false, startedMoon: null, endedMoon: null, startedOn: "2026-10-25", endsOn: null, endedOn: "2027-01-07" };
+    const { container } = render(
+      <PathFacts
+        pathId="steward"
+        title="Village Steward"
+        particulars={{ steward: { seats: [{ ...seat, endedReason: renewedOnTermsOf("sa-0f3c9a71b2d4e586") }, { ...seat, id: "s2", endedReason: "The season ended." }] } }}
+      />,
+    );
+    expect(screen.getByText("Renewed on new terms for Water Steward.")).toBeTruthy();
+    // A reason somebody wrote is theirs, word for word.
+    expect(screen.getByText("The season ended.")).toBeTruthy();
+    expect(container.textContent).not.toContain("sa-");
   });
 
   it("shows a reservation's home and status and no contact detail", () => {

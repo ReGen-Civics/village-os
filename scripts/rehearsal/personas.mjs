@@ -784,6 +784,14 @@ export async function holder(w, ctx) {
     );
     if (bare.length) throw new Error(`parts of her card are a heading over nothing: ${bare.join(", ")}`);
     if (await page.getByRole("link", { name: "Answer them in Waiting on you" }).count()) throw new Error("her card says tensions wait for her on her first day");
+    // Handing the role over is not what she does today: one quiet line, which opens when she presses it.
+    const over = card.locator("details[data-role-handover]");
+    const line = (await over.locator("summary").innerText()).trim();
+    if (!/^Ready to hand over: \d of 4$/.test(line)) throw new Error(`handing her role over reads "${line}"`);
+    if (await over.locator("li").locator("visible=true").count()) throw new Error("what is missing for handing her role over stands open an hour after she joined");
+    await over.locator("summary").click();
+    await over.getByText("Card complete").waitFor();
+    await over.locator("summary").click();
     const give = (await page.locator("[data-commitment-field]").innerText()).replace(/\s+/g, " ");
     if (!/100% .*From your agreement/.test(give)) throw new Error(`how much she gives does not start from what was agreed: ${give.slice(0, 240)}`);
   });

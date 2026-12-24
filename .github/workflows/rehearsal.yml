@@ -54,11 +54,12 @@ jobs:
           # In turn, as ci.yml runs them: side by side they ran out of memory.
           pnpm check > control/types.txt 2>&1; say "types" $?
           npx tsc -p tsconfig.tests.json --noEmit > control/types-tests.txt 2>&1; say "types of the tests" $?
-          npx vitest run $(cat .proof-tests) --reporter=default --reporter=json --outputFile.json=control/tests.json > control/tests.txt 2>&1; say "tests" $?
+          npx vitest run $(cat .proof-tests) --reporter=default --reporter=json --outputFile.json=$RUNNER_TEMP/tests.json > control/tests.txt 2>&1; say "tests" $?
           for g in check-voice check-i18n-ratchet check-i18n-catalogs check-brand-refs check-file-lines check-design-rule check-hook-order check-text-boxes check-theme-literals check-tailwind-gray check-tailwind-palette check-mirror-annotations check-server-index-size check-route-limits check-save-honesty check-public-tree check-hyphen-dash check-auth-fetch check-server-dates check-village-facts check-doc-links check-generated-docs-untouched check-test-pool-timezone check-identity-keys check-boot-imports; do
             node scripts/$g.mjs > control/$g.txt 2>&1; say "$g" $?
           done
           ./node_modules/.bin/tsx scripts/registry/build.ts --check > control/registry.txt 2>&1; say "registry" $?
+          cp $RUNNER_TEMP/tests.json control/
           cat control/codes.txt
           tail -70 control/tests.txt
           tail -30 control/types.txt control/types-tests.txt
@@ -102,11 +103,19 @@ jobs:
           await c.query(\"SET GLOBAL sql_mode='IGNORE_SPACE,ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'\");
           await c.end()})().catch(e=>{console.error(e);process.exit(1)})"
       - name: Build
-        run: pnpm build
+        env:
+          ROUTE_VIEW_REPORT: "1"
+        run: |
+          set -o pipefail
+          mkdir -p .rehearsal/runs
+          pnpm build 2>&1 | tee .rehearsal/runs/build.txt
       - name: Budget
         run: |
-          mkdir -p .rehearsal/runs
+          set +e
           node scripts/check-dist-budget.mjs > .rehearsal/runs/budget.txt 2>&1; echo "budget: $?" >> .rehearsal/runs/budget.txt; head -40 .rehearsal/runs/budget.txt; tail -3 .rehearsal/runs/budget.txt
+          cp dist/chunk-graph.json .rehearsal/runs/ 2>/dev/null
+          find dist/public -type f -printf '%s %P\n' | sort -k2 > .rehearsal/runs/files.txt
+          exit 0
       - name: Install the browser and axe
         run: |
           mkdir -p "$REHEARSAL_DEPS"

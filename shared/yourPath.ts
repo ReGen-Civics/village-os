@@ -340,6 +340,8 @@ const byDayThenName = <T>(day: (x: T) => string | null, name: (x: T) => string) 
 const first = <T>(list: readonly T[], sort: (a: T, b: T) => number): T | null => (list.length ? [...list].sort(sort)[0] : null);
 
 const bare = (href: string): string => href.split(/[?#]/)[0] || "/";
+/** A title said inside a sentence of ours, so its own full stop does not double. */
+const unstopped = (title: string): string => title.replace(/[\s.]+$/, "");
 
 interface Hit {
   state: PathState;
@@ -637,7 +639,7 @@ export const PATH_RULES: readonly PathRule[] = [
         step: stepOf("path.firstDays.step", "/profile#onboarding", { item: next.title }),
         after: {
           ...firstDaysLine(next, today),
-          ...(then ? { more: line("path.firstDays.then", { item: then.title.replace(/[\s.]+$/, ""), day: then.dueOn, today }) } : {}),
+          ...(then ? { more: line("path.firstDays.then", { item: unstopped(then.title), day: then.dueOn, today }) } : {}),
         },
       };
     },
