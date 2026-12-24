@@ -43,7 +43,7 @@ export default function ShowAsk({ title, lead, lines, after, told, yes, no, busy
   // Above the frame's foot (z-40 to 50), so nothing of the frame stands over the ask.
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-background/80 p-4 sm:items-center" data-stage-ask="">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="garden flex max-h-screen w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-2xl border-2 border-notice/60 bg-card p-5 text-foreground shadow-sm sm:p-6">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} data-scene="" className="garden flex max-h-screen w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-2xl border-2 border-notice/60 bg-card p-5 text-foreground shadow-sm sm:p-6">
         <h3 id={titleId} className="font-display text-2xl leading-tight text-foreground">{title}</h3>
         <KitAct
           kind="lets-in"

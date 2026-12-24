@@ -42,7 +42,7 @@ export const MAP_TERM_LOOK: SeatTermLook = {
   label: "block text-xs text-muted-foreground",
   input: "mt-1 w-full text-sm border border-border rounded-lg px-3 py-2 bg-background",
   line: "text-xs text-muted-foreground",
-  caution: "text-xs text-amber-700",
+  caution: "text-xs text-foreground",
   refusal: "text-xs text-red-600",
 };
 
