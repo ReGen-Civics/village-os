@@ -12,11 +12,10 @@ import "./gate.css";
 import { useCallback, useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
-import { MY_ACT_ANCHOR, WAITING_ACT_ANCHOR } from "@shared/myNextStep";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch } from "@/lib/gameApi";
 import { myStepWords } from "@/components/openProposal/myStepWords";
-import { doorTo } from "./cardDoor";
+import { doorTo, landsAt } from "./cardDoor";
 import { shortRole } from "./CompactCard";
 import { myRowOf, type MyRow } from "./MoveOn";
 import { waitingWords } from "./waitingWords";
@@ -85,12 +84,12 @@ export default function MyNextSteps({ onOpenView }: { onOpenView?: (view: string
             {due
               ? r.waiting.map((a) => (
                   <li key={a} className="gate-card-line gate-your-step" data-gate-my-step={a}>
-                    <a className="gate-open" {...doorTo(r.ref, WAITING_ACT_ANCHOR[a], onOpenView)}>{waitingWords(a, r.scoreRole)}</a>
+                    <a className="gate-open" {...doorTo(r.ref, landsAt(a), onOpenView)}>{waitingWords(a, r.scoreRole)}</a>
                   </li>
                 ))
               : r.acts.map((a) => (
                   <li key={a} className="gate-card-line" data-gate-my-step={a}>
-                    <a className="gate-open" {...doorTo(r.ref, MY_ACT_ANCHOR[a], onOpenView)}>{myStepWords(a, r.scoreRole)}</a>
+                    <a className="gate-open" {...doorTo(r.ref, landsAt(a), onOpenView)}>{myStepWords(a, r.scoreRole)}</a>
                   </li>
                 ))}
           </ul>

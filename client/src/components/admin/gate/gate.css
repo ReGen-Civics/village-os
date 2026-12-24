@@ -94,7 +94,7 @@
 }
 @container kanban (min-width: 50rem) {
   .gate-kanban { overflow: visible; }
-  .gate-kanban > .gate-col > .gate-col-head { position: sticky; z-index: 1; top: var(--kit-sticky-top, 0px); margin: -0.5rem -0.5rem 0; padding: 0.5rem; border-radius: 1rem 1rem 0 0; background-color: var(--garden-surface, var(--color-card)); }
+  .gate-kanban > .gate-col > .gate-col-head { position: sticky; z-index: 1; top: var(--kit-sticky-top, 0px); margin: -0.5rem -0.5rem 0; padding: 0.5rem; border-radius: 0.75rem 0.75rem 0 0; background-color: var(--garden-surface, var(--color-card)); }
 }
 /* Beside an opened card a column is narrow: the face gives its room to the name, so no name breaks inside a word. */
 @container (max-width: 9rem) {

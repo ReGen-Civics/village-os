@@ -1163,7 +1163,9 @@ describe("your move, for somebody who may accept every proposal", () => {
     const step = card(container, "op-c").querySelector("[data-gate-your-step]") as HTMLAnchorElement;
     expect(step.tagName).toBe("A");
     expect(step.textContent).toBe("Next: you, read the application");
-    expect(step.getAttribute("href")).toMatch(/id=op-c#walk-act$/);
+    // Somebody to read opens on the person, at the top of their page; any other act opens where it is done.
+    expect(step.getAttribute("href")).toMatch(/id=op-c$/);
+    expect(card(container, "op-b").querySelector("[data-gate-your-step]")?.getAttribute("href")).toMatch(/id=op-b#scorecards$/);
     fireEvent.click(step);
     // Once: the card's own blank-space door does not open it a second time.
     expect(asked).toEqual([["application", { id: "op-c" }]]);

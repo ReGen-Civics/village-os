@@ -6,7 +6,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MouseEvent } from "react";
-import { doorTo, viewDoor } from "./cardDoor";
+import { MY_ACTS, WAITING_ACTS } from "@shared/myNextStep";
+import { doorTo, landsAt, viewDoor } from "./cardDoor";
 
 const press = (over: Partial<MouseEvent<HTMLAnchorElement>> = {}) => {
   const e = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, preventDefault: vi.fn(), ...over };
@@ -29,6 +30,12 @@ describe("a door to one of the Gate's views", () => {
     expect(viewDoor("next-steps", {}).href).toBe("/admin?place=gate&view=next-steps");
     expect(doorTo("op-1", null).href).toBe("/admin?place=gate&view=application&id=op-1");
     expect(doorTo("op-1", "walk-act").href).toBe("/admin?place=gate&view=application&id=op-1#walk-act");
+  });
+
+  it("lands every act where it is done, and somebody to read on the person, at the top of their page", () => {
+    const acts = Array.from(new Set([...MY_ACTS, ...WAITING_ACTS]));
+    expect(acts.filter((a) => landsAt(a) === null)).toEqual(["review"]);
+    for (const a of acts.filter((x) => x !== "review")) expect(landsAt(a), a).toMatch(/^(walk-act|scorecards|walk-references|op-round|op-decide-panel)$/);
   });
 
   it("opens a member's proposal on its own page, which the Gate does not draw yet", () => {

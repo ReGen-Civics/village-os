@@ -11,6 +11,7 @@
  * card itself takes no focus and nothing is announced twice. The card's click is a mouse convenience on top of it.
  */
 import type { MouseEvent } from "react";
+import { WAITING_ACT_ANCHOR, type MyAct, type WaitingAct } from "@shared/myNextStep";
 import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 
 type OpenView = (view: string, params?: Readonly<Record<string, string>>) => void;
@@ -55,6 +56,12 @@ export function viewDoor(view: string, params: Readonly<Record<string, string>>,
       : () => undefined,
   };
 }
+
+/**
+ * Where on its page an act's door lands. Somebody to read opens at the top, on the person, with the decision beside them or at
+ * the thumb; every other act opens where it is done (shared/myNextStep.ts).
+ */
+export const landsAt = (act: MyAct | WaitingAct): string | null => (act === "review" ? null : (WAITING_ACT_ANCHOR as Record<MyAct | WaitingAct, string>)[act]);
 
 /**
  * A door to one application, at the act on its page when one is named. A member's opens its own page: the Gate does not draw it

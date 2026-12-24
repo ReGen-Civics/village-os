@@ -10,7 +10,6 @@ import type { TrackStage } from "@shared/applicantOnboarding";
 import type { LatestStep } from "@shared/gateBoard";
 import type { GateCardsRead } from "@shared/gateCards";
 import type { MoveOnTarget } from "@shared/moveOn";
-import { WAITING_ACT_ANCHOR } from "@shared/myNextStep";
 import { KitFace } from "@/components/kit/KitPieces";
 import { useApplicantPhoto } from "@/components/openProposal/ApplicantFaces";
 import { useOnboardingWords } from "@/components/openProposal/onboardingWords";
@@ -58,9 +57,6 @@ export const bannerFactsOf = (chip: Chip, latest: LatestStep | null, mine: MyRow
   firstName: chip.firstName, who: chip.who, mine: mine?.waiting[0] ?? null, primary: chip.primary, waits: chip.waits, stage: chip.stage, turn: chip.turn, talk: chip.talk,
   callAt: chip.callAt, opens: chip.opens, withYou: !!mine?.acts.includes("score"), latest, arrived: chip.arrived,
 });
-
-/** Where the reader's own act on a card is done, on the application's page; null when nothing is due from them. */
-export const actAnchor = (mine: MyRow | undefined): string | null => (mine?.waiting.length ? WAITING_ACT_ANCHOR[mine.waiting[0]] : null);
 
 /** A card's roles line: every role it names, less the one whose section it stands in (that heading already says it). */
 function RolesLine({ roles, inRole }: { roles: readonly string[]; inRole?: string | null }) {
@@ -121,7 +117,7 @@ export interface CardProps {
   chip: Chip;
   stageWords: Record<TrackStage, string>;
   door: Door;
-  /** The door to the act due from this reader here, or null (`actAnchor`). */
+  /** The door to the act due from this reader here, or null. */
   act: Door | null;
   votes: VotesProps;
   face: CardFaceFacts | null;

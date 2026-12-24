@@ -62,7 +62,7 @@ import { rankedByVotes, waitsOnMeLonger, type GateCardsRead } from "@shared/gate
 import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
 import ComingInPage from "./ComingIn";
 import BoardFilters from "./BoardFilters";
-import { actAnchor, bannerFactsOf, Card, listed, MemberCard } from "./BoardCard";
+import { bannerFactsOf, Card, listed, MemberCard } from "./BoardCard";
 import BoardHead from "./BoardHead";
 import CardBanner from "./CardBanner";
 import type { CardFaceFacts } from "./CardFace";
@@ -70,7 +70,7 @@ import FirstUp, { FIRST_UP, type FirstPerson } from "./FirstUp";
 import MovePanel, { type InviteSays, type Move } from "./MovePanel";
 import CardNote from "./CardNote";
 import type { ServedFaces } from "@/components/openProposal/ApplicantFaces";
-import { doorTo, inPlace, viewDoor } from "./cardDoor";
+import { doorTo, inPlace, landsAt, viewDoor } from "./cardDoor";
 import { underHeader } from "./underHeader";
 import { TAB_NAMES, TAB_NAMES_CHOSEN } from "./tabNames";
 import { readLetterAnswer, readMailReadiness } from "@shared/letterAnswer";
@@ -442,8 +442,8 @@ export default function Board({
   const mineOf = (ref: string) => read.steps?.get(ref);
   /** The door to the act due from this reader on one card, or null when nothing is. */
   const actOf = (ref: string) => {
-    const at = actAnchor(mineOf(ref));
-    return at ? door({ ref }, at) : null;
+    const first = mineOf(ref)?.waiting[0];
+    return first ? door({ ref }, landsAt(first)) : null;
   };
   const latestOf = (ref: string): LatestStep | null => (votes?.latest?.[ref] as LatestStep | undefined) ?? null;
   const faceOf = (ref: string): CardFaceFacts | null => {

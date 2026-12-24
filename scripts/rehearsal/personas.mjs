@@ -541,23 +541,25 @@ export async function steward(w, ctx) {
     if (under > 130) throw new Error(`the first person stands ${Math.round(under)}px under the board's name, and 130px is the most`);
   });
   await w.look("gate", { next: waiting, journey: false });
-  // Somebody from outside: a member's proposal opens on its own page, which has no such part. Where the act is done is the part
-  // of the page the address names (shared/myNextStep.ts), so this follows the table and never its words of today.
-  let part = "#walk-act";
-  await w.step("a press on the first person from outside opens their proposal where the act is done", async () => {
+  // Somebody from outside: a member's proposal opens on its own page. An act opens where it is done, the part of the page its
+  // address names; somebody to read opens at the top, on the person. Either way what to press, or the way to it, is on the
+  // screen and nothing covers it: the buttons, "Your next step", or the head of the decision beside the person.
+  const TO_PRESS = "[data-review-invite], [data-gate-your-step-link], #op-decide-panel";
+  await w.step("a press on the first person from outside opens their proposal with what to do in reach", async () => {
     await page.locator('[data-gate-first^="op-"]').first().click();
-    await page.waitForFunction(() => location.search.includes("view=application") && location.hash.length > 1);
-    part = await page.evaluate(() => location.hash);
-    const act = page.locator(part);
-    await act.waitFor();
-    // The page lands on the act its address names, and again as it grows.
+    await page.waitForFunction(() => location.search.includes("view=application"));
+    const parts = (await page.evaluate(() => location.hash)) || TO_PRESS;
+    await page.locator(parts).first().waitFor();
+    // The page lands on the part its address names, and again as it grows.
     await page.waitForTimeout(2_500);
-    const { y } = await act.boundingBox();
-    if (y < 0 || y > page.viewportSize().height * 0.75) throw new Error(`the act stands at ${Math.round(y)}px of a ${page.viewportSize().height}px screen`);
-    const covered = await act.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + 4); return el.contains(top) ? "" : (top?.closest("header, nav, section")?.id || top?.tagName || "nothing"); });
-    if (covered) throw new Error(`the act is there, and ${covered} covers it`);
+    const seen = await page.evaluate((s) => Array.from(document.querySelectorAll(s), (el) => {
+      const r = el.getBoundingClientRect();
+      const over = document.elementFromPoint(r.left + r.width / 2, r.top + 4);
+      return { at: Math.round(r.top), clear: r.height > 1 && !!over && el.contains(over), over: over?.closest("header, nav, section")?.id || over?.tagName || "nothing" };
+    }), parts);
+    if (!seen.some((x) => x.clear)) throw new Error(`nothing to press is on the screen: ${seen.map((x) => `${x.at}px under ${x.over}`).join(", ") || "none of it is on the page"}`);
   });
-  await w.look("gate-application", { next: page.locator(`${part} a, ${part} button`).first(), journey: false });
+  await w.look("gate-application", { next: page.locator(TO_PRESS).first(), journey: false });
   const applicant = ctx.carry[`professional-${w.vp}`]?.email;
   let id;
   await w.step("find the professional's proposal", async () => {
