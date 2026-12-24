@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** The Gate's landings and the kanban's names stand right under the Admin's header, however tall it is (underHeader.ts). */
 import { readFileSync } from "node:fs";
 import path from "node:path";

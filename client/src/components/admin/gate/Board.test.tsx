@@ -1290,8 +1290,7 @@ describe("the story on a card", () => {
     const line = details.querySelector('[data-gate-story-event="applied_as_member"]')!;
     expect(line.textContent).toContain("Cy, now a member, proposed for roles.");
     const link = line.querySelector('[data-gate-story-other="sa-cy0000000001"]')!;
-    expect(link.getAttribute("href")).toContain("view=application");
-    expect(link.getAttribute("href")).toContain("sa-cy0000000001");
+    expect(link.getAttribute("href")).toBe("/role-applications/sa-cy0000000001");
   });
 
   it("THE BOOKING CALENDAR (the lead, 30 Nov 2026): a booking from it reads in the story, and a flagged one says why and marks the card", async () => {

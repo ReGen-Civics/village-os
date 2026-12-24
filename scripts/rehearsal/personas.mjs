@@ -541,10 +541,14 @@ export async function steward(w, ctx) {
     if (under > 130) throw new Error(`the first person stands ${Math.round(under)}px under the board's name, and 130px is the most`);
   });
   await w.look("gate", { next: waiting, journey: false });
-  // Somebody from outside: a member's proposal opens on its own page, which has no such part.
+  // Somebody from outside: a member's proposal opens on its own page, which has no such part. Where the act is done is the part
+  // of the page the address names (shared/myNextStep.ts), so this follows the table and never its words of today.
+  let part = "#walk-act";
   await w.step("a press on the first person from outside opens their proposal where the act is done", async () => {
     await page.locator('[data-gate-first^="op-"]').first().click();
-    const act = page.locator("#walk-act");
+    await page.waitForFunction(() => location.search.includes("view=application") && location.hash.length > 1);
+    part = await page.evaluate(() => location.hash);
+    const act = page.locator(part);
     await act.waitFor();
     // The page lands on the act its address names, and again as it grows.
     await page.waitForTimeout(2_500);
@@ -553,7 +557,7 @@ export async function steward(w, ctx) {
     const covered = await act.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + 4); return el.contains(top) ? "" : (top?.closest("header, nav, section")?.id || top?.tagName || "nothing"); });
     if (covered) throw new Error(`the act is there, and ${covered} covers it`);
   });
-  await w.look("gate-application", { next: page.locator("#walk-act a, #walk-act button").first(), journey: false });
+  await w.look("gate-application", { next: page.locator(`${part} a, ${part} button`).first(), journey: false });
   const applicant = ctx.carry[`professional-${w.vp}`]?.email;
   let id;
   await w.step("find the professional's proposal", async () => {
