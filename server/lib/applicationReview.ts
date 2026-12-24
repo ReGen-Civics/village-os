@@ -88,7 +88,7 @@ import { sectionsForMany } from "./roleCardSections";
 import { roleBookingFor, type BookingLink, type StepBooking } from "../../shared/interviewBooking";
 import { withBookingPrefill } from "../../shared/calendarBooking";
 import { ROLE_SHORT_LABELS_VARIABLE, roleShortLabel } from "../../shared/roleShortLabel";
-import { FINAL_CALL_ROLE_VARIABLE, mayBookOf, talkTurnOf, type TalkTurn } from "../../shared/applicantOnboarding";
+import { FINAL_CALL_ROLE_VARIABLE, mayBookOf } from "../../shared/applicantOnboarding";
 import { refusalWords } from "./refuse";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { readConversationOrder } from "../../shared/conversationOrder";
@@ -274,19 +274,7 @@ export async function stepBookingOf(db: Db, ref: string, roleId: string, lang: s
   return { ...step, links: step.links.map((l) => ({ ...l, url: withBookingPrefill(l.url, { name: p.name, email: p.email, ref }) })) };
 }
 
-/**
- * WHOSE TURN A PROPOSAL'S OPEN CONVERSATION IS (`talkTurnOf`), from the very links the applicant's letter and page carry.
- * The team's page, the Gate's board and the reminders all ask here, so none of them says it is somebody's while another
- * says it is not. Null before a person's yes: nothing is booked then (`mayBookOf`), so it is nobody's.
- */
-export async function turnOfTalk(db: Db, ref: string, iv: Pick<repo.StoredInterview, "roleId" | "bookedAt">, steps: readonly repo.StoredStep[], opensAt: Date | null, now: Date): Promise<TalkTurn | null> {
-  if (!mayBookOf(steps)) return null;
-  const step = await stepBookingOf(db, ref, iv.roleId);
-  return talkTurnOf({ callAt: iv.bookedAt?.getTime() ?? null, opensAt: opensAt?.getTime() ?? null, bookable: step.links.length > 0, held: step.held !== false }, now.getTime());
-}
-
-/** `timesOnly`: said only while they write with times, once under each of its two keys: as it becomes so, and as the reminder. */
-export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, ref: string, position: number, roleId: string, minutes: number, applicant: string | null, opts: { final?: boolean; quietApplicant?: boolean; timesOnly?: "times" | "times:again" } = {}): Promise<void> {
+export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, ref: string, position: number, roleId: string, minutes: number, applicant: string | null, opts: { final?: boolean; quietApplicant?: boolean; timesOnly?: boolean } = {}): Promise<void> {
   const pool = deps.getPool();
   // The person who proposed hears the next conversation is asked for, once each (stable part). The first opens as they
   // confirm, and their status email covers it. The FINAL conversation is never that one, even when it is the first on
@@ -314,7 +302,7 @@ export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notif
   // of the same links they were given, once a person's yes and the role's open review let them make a time at all.
   const writes = kindOfRef(ref) === "open" && mayBookOf(await repo.stepsOf(pool, ref)) && !(await reviewOpensAt(pool, ref)) && !(await stepBookingOf(pool, ref, roleId)).links.length;
   if (opts.timesOnly && !writes) return;
-  const key = `app:${ref}:iv:${position}${opts.timesOnly ? `:${opts.timesOnly}` : ""}`;
+  const key = `app:${ref}:iv:${position}${opts.timesOnly ? ":times" : ""}`;
   for (const userId of told) {
     if (recused.has(userId) || (await isTheApplicant(deps, ref, userId))) continue;
     // One key for each way the sentence reads: with the applicant's name, and without one.
@@ -528,7 +516,7 @@ export async function tellBookingAfterShortlist(deps: ReviewDeps, ref: string): 
   if (!open) return false;
   const step = await stepBookingOf(pool, ref, open.roleId, await applicantLangOfRef(pool, ref));
   if (!step.links.length) {
-    await tellInterviewers(deps, ref, open.position, open.roleId, open.minutes, firstName((await proposals.readOpenProposal(pool, ref))?.name ?? null), { quietApplicant: true, timesOnly: "times" });
+    await tellInterviewers(deps, ref, open.position, open.roleId, open.minutes, firstName((await proposals.readOpenProposal(pool, ref))?.name ?? null), { quietApplicant: true, timesOnly: true });
     return false;
   }
   await deps.tellApplicant(ref, "conversation", { part: `shortlisted-${open.position}`, withRole: step.label, minutes: open.minutes, bookingUrl: step.links[0]?.url ?? null, bookingLinks: step.links });

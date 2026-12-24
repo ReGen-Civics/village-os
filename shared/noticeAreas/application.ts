@@ -46,7 +46,7 @@ export const APPLICATION_NOTICE_MESSAGES = {
     body: { message: "Open the application to read them. They are never shown to the applicant.", context: "notice application, body" },
   },
   "application.conversationNudge": {
-    title: { message: "A conversation for {roles} has been open {days} days. If you have talked, write it up", context: "notice application, title" },
+    title: { message: "A conversation for {roles} has been open {days} days and is not written up yet", context: "notice application, title" },
   },
   "application.firstReplyDue": {
     title: { message: "A first reply is due for a proposal for {roles}", context: "notice application, title" },
