@@ -122,12 +122,13 @@ export const RP_MIRROR: WordMirror<typeof RP_WORDS> = {
   shareLede: msg({ message: "Share a link to this draft before you submit it, and read the feedback here.", context: "role proposal: shareLede" }),
   shareOff: msg({ message: "The link is off. Nobody else can read this draft.", context: "role proposal: shareOff" }),
   makeLink: msg({ message: "Make a share link", context: "role proposal: makeLink" }),
-  sendToOps: (who) => msg({ message: `Send to ${who} to finish the terms together`, context: "role proposal: sendToOps" }),
+  opsRole: msg({ message: "the village's operations role", context: "role proposal: who helps fill an open line, in a village with no role by that name; it stands inside a sentence" }),
+  makeLinkFor: (who) => msg({ message: `Make a link for ${who}`, context: "role proposal: makeLinkFor, the role that helps fill the terms" }),
   sendOpsLine: (who) => {
     const role = `${who.charAt(0).toUpperCase()}${who.slice(1)}`;
     return msg({ message: `The terms are still open. ${role} can read this draft and fill them with you.`, context: "role proposal: sendOpsLine, the operations role" });
   },
-  sentToOps: (who) => msg({ message: `Sent. ${who} can open the link.`, context: "role proposal: sentToOps" }),
+  linkForOps: (who) => msg({ message: `The link is on. Copy it and share it with ${who}. Your proposal is not sent yet.`, context: "role proposal: linkForOps" }),
   whoReads: msg({ message: "Who can read it", context: "role proposal: whoReads" }),
   membersOnlyTier: msg({ message: "Members of the village", context: "role proposal: membersOnlyTier" }),
   membersOnlyLine: msg({ message: "Members with the link read it, terms included, and can leave feedback.", context: "role proposal: membersOnlyLine" }),

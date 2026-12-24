@@ -13,7 +13,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "wouter";
 import GrowingText from "@/components/sessions/GrowingText";
-import { operationsRoleName, opsPartner } from "@shared/roleProposalHonesty";
+import { operationsRoleName } from "@shared/roleProposalHonesty";
 import { useGuideName } from "@/hooks/useGuideName";
 import { OWN_WORDS_MAX } from "@shared/roleProposals";
 import type { OrgView } from "./StepRoles";
@@ -136,7 +136,7 @@ export function WelcomeScreen({
   const { t } = useLingui();
   // The guide is the village's assistant; the Ops role only fills open parts with the member.
   const guide = useGuideName();
-  const ops = org === null ? null : opsPartner(operationsRoleName(org !== "failed" ? org.roles : []));
+  const ops = org === null ? null : (operationsRoleName(org !== "failed" ? org.roles : []) ?? RW.opsRole);
   const who = guide.name;
   const roles = keep.join(", ");
   return (

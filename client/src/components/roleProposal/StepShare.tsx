@@ -71,8 +71,11 @@ export interface Blocked {
   act?: { label: string; go: () => void };
 }
 
-/** `slowMs`: when a press that is still under way says so. `giveUpMs`: when the page stops waiting and asks where it stands. Tests shorten both. */
-export const SENDING = { slowMs: 6_000, giveUpMs: 30_000 };
+/**
+ * `slowMs`: when a press that is still under way says so. `giveUpMs`: when the page stops waiting and asks where it
+ * stands. `againMs`: how long after a lost answer it asks once more. Tests shorten all three.
+ */
+export const SENDING = { slowMs: 6_000, giveUpMs: 30_000, againMs: 3_000 };
 
 /** One request, and no longer than `giveUpMs`: a line that never answers leaves nobody waiting on a button. */
 async function limited<T>(ask: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -107,6 +110,7 @@ function SharePanel({
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   if (!share) return null;
+  const readers = termsOpen ? partner : "";
 
   const run = async (act: () => ReturnType<typeof setShare>, done: string | null = null): Promise<boolean> => {
     setBusy(true);
@@ -146,17 +150,12 @@ function SharePanel({
       {!share.on ? (
         <>
           <p className="text-sm text-muted-foreground">{RW.shareOff}</p>
-          {termsOpen && partner && <p className={LEDE}>{RW.sendOpsLine(partner)}</p>}
-          <div className="flex flex-wrap gap-2">
-            {termsOpen && partner && (
-              <button type="button" disabled={busy} onClick={() => void run(() => setShare(proposal.id, "members"), RW.sentToOps(partner))} className={PRIMARY}>
-                <Send className="h-4 w-4" aria-hidden="true" />
-                {RW.sendToOps(partner)}
-              </button>
-            )}
-            <button type="button" disabled={busy} onClick={() => void run(() => setShare(proposal.id, share.audience))} className={termsOpen && partner ? SECONDARY : PRIMARY}>
+          {readers && <p className={LEDE}>{RW.sendOpsLine(readers)}</p>}
+          {/* A link is all it makes: nobody is told, and the gold button on this screen is the one that sends the proposal. */}
+          <div>
+            <button type="button" disabled={busy} onClick={() => void run(() => setShare(proposal.id, share.audience), readers ? RW.linkForOps(readers) : null)} className={SECONDARY}>
               <Link2 className="h-4 w-4" aria-hidden="true" />
-              {RW.makeLink}
+              {readers ? RW.makeLinkFor(readers) : RW.makeLink}
             </button>
           </div>
         </>
@@ -210,7 +209,7 @@ function SharePanel({
             </button>
           </div>
           {share.token && (
-            <a href={`/role-proposals/shared/${encodeURIComponent(share.token)}`} target="_blank" rel="noopener noreferrer" className={`${QUIET} w-fit px-0`}>
+            <a href={`/role-proposals/shared/${encodeURIComponent(share.token)}`} target="_blank" rel="noopener noreferrer" className={`${QUIET} -ml-3 w-fit`}>
               {RW.openShared}
             </a>
           )}
@@ -315,7 +314,13 @@ function SubmitPanel({
     const r = await limited((signal) => submitProposal(proposal.id, words ?? undefined, signal));
     // No answer, or "it is no longer a draft": the press before this one may have landed with its answer lost on the way.
     const unsure = r.ok ? !r.data.proposal : r.status === 0 || (r.status >= 500 && !r.body) || r.body?.error === "submitted";
-    const stands = unsure ? await limited((signal) => fetchProposal(proposal.id, signal)) : null;
+    const where = () => limited((signal) => fetchProposal(proposal.id, signal));
+    let stands = unsure ? await where() : null;
+    // The server marks it as sent at the end of its checks, so one that arrived just now still reads as a draft: ask once more before saying it was not sent.
+    if (stands?.ok && stands.data.proposal.status === "draft") {
+      await new Promise((later) => setTimeout(later, SENDING.againMs));
+      stands = await where();
+    }
     setDoing(null);
     const sent = r.ok && r.data.proposal ? r.data.proposal : stands?.ok && stands.data.proposal.status !== "draft" ? stands.data.proposal : null;
     if (sent) {

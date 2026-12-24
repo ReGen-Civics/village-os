@@ -85,13 +85,13 @@ export default function ProposalState({ proposal, justSent = false }: { proposal
       ) : null}
       {proposal.submittedAt && <p className={LEDE}>{RW.submittedOn(civilDayWords(proposal.submittedAt.slice(0, 10), i18n.locale))}</p>}
       {proposal.application && (
-        <Link href={proposal.application.href} className={`${QUIET} w-fit px-0`}>
+        <Link href={proposal.application.href} className={`${QUIET} -ml-3 w-fit`}>
           {RW.seeApplication}
         </Link>
       )}
       {/* The share link outlives the draft: the owner can still open what readers see. */}
       {proposal.share?.on && proposal.share.token && (
-        <Link href={`/role-proposals/shared/${encodeURIComponent(proposal.share.token)}`} className={`${QUIET} w-fit px-0`}>
+        <Link href={`/role-proposals/shared/${encodeURIComponent(proposal.share.token)}`} className={`${QUIET} -ml-3 w-fit`}>
           {RW.openShared}
         </Link>
       )}

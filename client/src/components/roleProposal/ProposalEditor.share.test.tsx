@@ -92,13 +92,16 @@ describe("step 5, preview", () => {
 });
 
 describe("step 6, share", () => {
-  it("sends open terms to the operations role, and leaves submit on the server's own reason", async () => {
+  it("makes a link to fill open terms with the operations role, and says that nothing is sent by it", async () => {
     draw({ roles: [{ roleId: "r1" }] }, "share");
-    const send = await screen.findByRole("button", { name: RP_WORDS.sendToOps("the village's operations role") });
-    expect(screen.queryByRole("button", { name: RP_WORDS.submit })).toBeNull();
-    expect(screen.getByRole("button", { name: RP_WORDS.makeLink })).toBeTruthy();
-    fireEvent.click(send);
+    const link = await screen.findByRole("button", { name: RP_WORDS.makeLinkFor("the village's operations role") });
+    // One button turns the link on. It said "Send to ..." in gold and answered "Sent.", while nobody was told and the proposal was still a draft.
+    expect(screen.queryByRole("button", { name: RP_WORDS.makeLink })).toBeNull();
+    expect(link.className).not.toContain("bg-dash-gold ");
+    fireEvent.click(link);
     await waitFor(() => expect(called("POST", "/share")[0].body).toEqual({ audience: "members" }));
+    expect((await screen.findByText(RP_WORDS.linkForOps("the village's operations role"))).textContent).toContain("not sent yet");
+    expect(called("POST", "/submit")).toHaveLength(0);
   });
 
   it("makes a link, switches who reads it, copies it, makes a new one and turns it off", async () => {
@@ -289,6 +292,7 @@ describe("step 6, submit", () => {
     };
     const aloud = () => document.querySelector("[data-send-status]") as HTMLElement;
     const waits = { ...SENDING };
+    beforeEach(() => Object.assign(SENDING, { againMs: 5 }));
     afterEach(() => Object.assign(SENDING, waits));
 
     it("says so on the button and once aloud, keeps the focus, and takes no second press", async () => {
@@ -351,6 +355,20 @@ describe("step 6, submit", () => {
       await press({ submitLoses: "answer" });
       expect(await screen.findByText(STATE_HEADINGS.open)).toBeTruthy();
       expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("an answer cut off halfway is no answer: it asks where the proposal stands, and leaves nobody on Sending", async () => {
+      await press({ submitLoses: "half" });
+      expect(await screen.findByText(STATE_HEADINGS.open)).toBeTruthy();
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("one that is just landing still reads as a draft: it asks once more before saying it was not sent", async () => {
+      await press({ submitLoses: "answer", sentShowsAfter: 1 });
+      expect(await screen.findByText(STATE_HEADINGS.open)).toBeTruthy();
+      expect(called("POST", "/submit")).toHaveLength(1);
+      // CONTROL: said at once, it would have read "It was not sent", over a proposal the circle was already reading.
+      expect(server.asked.filter((a) => a.method === "GET" && a.url.endsWith(PROPOSAL_ID))).toHaveLength(2);
     });
 
     it("nothing can be reached: it says what is not known", async () => {

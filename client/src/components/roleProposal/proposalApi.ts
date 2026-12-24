@@ -19,7 +19,9 @@
  *
  * Every call carries the member's token and answers `{ ok: false, status,
  * error }` with the server's own sentence, so a page says what the server
- * said. A 400 also carries the `field` it named.
+ * said. A 400 also carries the `field` it named. An answer whose body was cut off
+ * on its way is no answer: it reads as one that never came, so nothing is taken
+ * for done on the strength of its first line.
  */
 import type { BeyondAnswers } from "@shared/beyondTheRole";
 // A value import of the runtime, so the build compiles the message below (config/navWords.ts says why).
@@ -63,6 +65,7 @@ async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" =
         body: out,
       };
     }
+    if (out === null) return { ok: false, status: 0, error: failed() };
     return { ok: true, data: out as T };
   } catch {
     return { ok: false, status: 0, error: failed() };

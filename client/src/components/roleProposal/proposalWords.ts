@@ -15,7 +15,7 @@
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { ConsentState } from "@shared/roleProposalConsent";
-import { seasonHeading } from "@shared/roleProposalHonesty";
+import { OPS_FALLBACK, seasonHeading } from "@shared/roleProposalHonesty";
 
 export const STEPS = ["roles", "beyond", "words", "season", "terms", "preview", "share"] as const;
 export type StepKey = (typeof STEPS)[number];
@@ -153,9 +153,10 @@ export const RP_WORDS = {
   shareLede: "Share a link to this draft before you submit it, and read the feedback here.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   shareOff: "The link is off. Nobody else can read this draft.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   makeLink: "Make a share link", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
-  sendToOps: (who: string) => `Send to ${who} to finish the terms together`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  opsRole: OPS_FALLBACK,
+  makeLinkFor: (who: string) => `Make a link for ${who}`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   sendOpsLine: (who: string) => `The terms are still open. ${who.charAt(0).toUpperCase()}${who.slice(1)} can read this draft and fill them with you.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
-  sentToOps: (who: string) => `Sent. ${who} can open the link.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  linkForOps: (who: string) => `The link is on. Copy it and share it with ${who}. Your proposal is not sent yet.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   whoReads: "Who can read it", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   membersOnlyTier: "Members of the village", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   membersOnlyLine: "Members with the link read it, terms included, and can leave feedback.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)

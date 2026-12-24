@@ -41,7 +41,7 @@ import { PlayerRoleCardView } from "@/components/playerCard/PlayerRoleCard";
 import { BreathingLoader } from "@/components/natural";
 import { SEASON_GOALS_WORDS, servedBody, servedRows, seasonalBody } from "@/components/seasonPlans/SeasonGoalsFields";
 import type { PlayerCardPayload } from "@shared/playerCardPayload";
-import { operationsRoleName, opsPartner, withPartnerName } from "@shared/roleProposalHonesty";
+import { operationsRoleName, withPartnerName } from "@shared/roleProposalHonesty";
 import type { DoneFrom } from "@shared/stepDone";
 import { civilDayWords } from "@shared/seasonPlans";
 import { parseSeatSettings, settingsWords, type SeatSettings } from "@shared/seatSettings";
@@ -375,7 +375,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
   };
 
   /** The Ops role from the village chart, as the terms and the card name it; null while the chart loads. */
-  const partner = org === null ? null : opsPartner(operationsRoleName(org !== "failed" ? org.roles : []));
+  const partner = org === null ? null : (operationsRoleName(org !== "failed" ? org.roles : []) ?? RW.opsRole);
 
   if (proposal.status === "submitted") {
     return (
@@ -638,7 +638,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
               setProposal(p);
             }}
             termsOpen={settingsWords(settings).every((row) => !row.set)}
-            partner={partner ?? opsPartner(operationsRoleName([]))}
+            partner={partner ?? RW.opsRole}
             onSubmitGate={onSubmitGate}
           />
         )}

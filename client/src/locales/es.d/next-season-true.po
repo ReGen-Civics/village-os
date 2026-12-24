@@ -16,7 +16,7 @@ msgstr "Responda primero tres preguntas breves, o vaya directo a los siete pasos
 # needs-native-review: proposing roles for next season, 2026-12-23
 msgctxt "role proposal: onProposal, the names of the roles the member holds"
 msgid "Already on this proposal: {roles}."
-msgstr "Ya está en esta propuesta: {roles}."
+msgstr "Ya en esta propuesta: {roles}."
 
 # needs-native-review: proposing roles for next season, 2026-12-23
 msgctxt "role proposal: keepLine"
@@ -272,3 +272,18 @@ msgstr "Usted recibe un aviso cuando la acepten, o si alguien objeta."
 msgctxt "role proposal: hearPower, under the heading right after it is sent"
 msgid "You get a notice when it is accepted."
 msgstr "Usted recibe un aviso cuando la acepten."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: makeLinkFor, the role that helps fill the terms"
+msgid "Make a link for {who}"
+msgstr "Crear un enlace para {who}"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: linkForOps"
+msgid "The link is on. Copy it and share it with {who}. Your proposal is not sent yet."
+msgstr "El enlace está activo. Cópielo y compártalo con {who}. Su propuesta todavía no se ha enviado."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: who helps fill an open line, in a village with no role by that name; it stands inside a sentence"
+msgid "the village's operations role"
+msgstr "el rol de operaciones de la aldea"

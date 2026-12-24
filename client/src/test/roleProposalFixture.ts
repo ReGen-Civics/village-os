@@ -224,9 +224,11 @@ export function fakeServer(
     failPut?: boolean;
     /** What a submit is refused with, in turn, before it is taken. */
     refuseSubmit?: Array<{ status: number; body: Record<string, unknown> }>;
-    /** The line while a submit is on its way: a promise it waits for, and whether the request or only its answer is lost. */
+    /** The line while a submit is on its way: a promise it waits for, and what is lost: the request, its answer, or the second half of its answer. */
     submitWaits?: Promise<unknown>;
-    submitLoses?: "request" | "answer";
+    submitLoses?: "request" | "answer" | "half";
+    /** How many reads after a submit still find the draft, as the server's checks take their time. */
+    sentShowsAfter?: number;
     /** Nothing is reached any more once a submit was lost. */
     thenOffline?: boolean;
   } = {},
@@ -234,6 +236,7 @@ export function fakeServer(
   const refusals = [...(opts.refuseSubmit ?? [])];
   let sent: ProposalOut | null = null;
   let offline = false;
+  let lag = opts.sentShowsAfter ?? 0;
   let stored = start;
   let share: ShareOut = opts.extra?.share ?? OFF_SHARE;
   const asked: Asked[] = [];
@@ -250,7 +253,7 @@ export function fakeServer(
       stored = answerPut(stored, body);
       return json({ proposal: now() });
     }
-    if (url === BASE) return json({ proposal: sent ?? now() });
+    if (url === BASE) return json({ proposal: sent && lag-- <= 0 ? sent : now() });
     if (url === `${BASE}/card`) return opts.card ? json(opts.card) : json({ error: "This test gave the server no card." }, 503);
     if (url === `${BASE}/comments`) return json({ comments: opts.comments ?? [] });
     if (url === `${BASE}/words`) {
@@ -282,6 +285,7 @@ export function fakeServer(
           submittedAt: "2026-11-04T15:00:00.000Z",
         });
       }
+      if (opts.submitLoses === "half") return new Response('{"status":"awaiting-ho', { status: 201, headers: { "Content-Type": "application/json" } });
       if (opts.submitLoses) {
         offline = !!opts.thenOffline;
         throw new TypeError("Failed to fetch");
