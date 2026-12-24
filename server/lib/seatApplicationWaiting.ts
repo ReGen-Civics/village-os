@@ -45,6 +45,16 @@ import { batchIdsOf } from "../repos/externalProposals";
 import { villageHeldCapabilities } from "./capabilityHolding";
 import { listDrafts } from "./orgDrafts";
 import type { NotifyInput } from "./notify";
+import { renewalRisks } from "./renewalPay";
+import { firstDayOf } from "./seatApplicationCloser";
+import type { SeatCalendar } from "../../shared/seatTerms";
+
+/**
+ * SOMEBODY WHO HOLDS THE ROLE NOW IS NEVER URGED ON (23 Dec 2026): accepting them before their invoice is in would leave days off it
+ * (shared/renewalPay.ts), so the row and the reminder name the days when it is safe. One read for the whole list.
+ */
+const renewalsAmong = (pool: Pool, apps: readonly StoredApplication[], calendar: () => SeatCalendar) =>
+  renewalRisks(pool, apps.map((a) => ({ ...a, begins: firstDayOf(a, calendar()) })), { now: new Date(), timeZone: calendar().timezone || "UTC" });
 
 /** The live holders who may adopt this application: every holder `adoptRefusal` lets through. */
 export function waitsOn(rule: HandOpenerRule, a: Pick<StoredApplication, "candidateUserId">): string[] {
@@ -58,9 +68,11 @@ export interface WaitingReadDeps {
   allMembers(): Promise<Array<{ id: string; name?: string | null }>>;
   firstName(name: string): string;
   timezone: string;
+  /** The village's seasons, for the day each application begins. */
+  calendar: () => SeatCalendar;
 }
 
-/** The applications waiting on `viewerId`, oldest first, in three reads. */
+/** The applications waiting on `viewerId`, oldest first, in a fixed number of reads. */
 export async function applicationsWaitingOn(deps: WaitingReadDeps, rule: HandOpenerRule, viewerId: string): Promise<WaitingApplication[]> {
   // Not a holder: nothing waits on them, and nothing is read.
   if (rule.who !== "live-holders" || !rule.holders.includes(viewerId)) return [];
@@ -69,7 +81,9 @@ export async function applicationsWaitingOn(deps: WaitingReadDeps, rule: HandOpe
   const seats = await seatsWithCircles(deps.pool, Array.from(new Set(mine.flatMap((a) => a.seatIds))));
   const byId = new Map(seats.map((s) => [s.id, s]));
   const people = new Map((await deps.allMembers()).map((m) => [String(m.id), String(m.name ?? "")]));
+  const renewals = await renewalsAmong(deps.pool, mine, deps.calendar);
   return mine.map((a) => {
+    const renewal = renewals.get(a.id);
     const here = a.seatIds.map((id) => byId.get(id));
     const circles: string[] = [];
     for (const s of here) if (s?.circle && !circles.includes(s.circle)) circles.push(s.circle);
@@ -80,6 +94,7 @@ export async function applicationsWaitingOn(deps: WaitingReadDeps, rule: HandOpe
       circles,
       applicant: deps.firstName(people.get(a.candidateUserId) ?? ""),
       appliedOn: civilDateKey(a.createdAt, deps.timezone || "UTC"),
+      ...(renewal ? { renewal } : {}),
     };
   });
 }
@@ -103,6 +118,7 @@ export interface ReminderDeps {
   pool: Pool;
   notify(input: NotifyInput): Promise<unknown>;
   liveHoldersOf(capability: string): Promise<string[]>;
+  calendar: () => SeatCalendar;
 }
 
 /** Remind each holder an aged application still waits on, once. Answers how many reminders the spine was asked for. */
@@ -115,9 +131,26 @@ export async function remindWaitingHolders(deps: ReminderDeps): Promise<number> 
   );
   const seats = await seatsWithCircles(deps.pool, Array.from(new Set(aged.flatMap((a) => a.seatIds))));
   const nameOf = new Map(seats.map((s) => [s.id, s.name]));
+  const renewals = await renewalsAmong(deps.pool, aged, deps.calendar);
   let asked = 0;
   for (const a of aged) {
+    const renewal = renewals.get(a.id);
     for (const holder of waitsOn(rule, a)) {
+      asked += 1;
+      // Under a key of its own, so the usual reminder still comes once, on the first run after it is safe.
+      if (renewal) {
+        await deps.notify({
+          userId: holder,
+          type: "seat_application_reminder",
+          title: `Wait for the invoice from ${renewal.name} before you accept`,
+          body: `They hold the role now, and that invoice, due by ${renewal.dueOn}, is not in yet. Accepting sooner would leave days of pay off it. Tasks on your profile says when to accept.`,
+          link: applicationHref(a.id),
+          actorUserId: null,
+          dedupeKey: `sa:${a.id}:wait:${holder}`,
+          words: { key: "waiting.renewal", params: { name: renewal.name, dueOn: renewal.dueOn } },
+        });
+        continue;
+      }
       await deps.notify({
         userId: holder,
         type: "seat_application_reminder",
@@ -130,7 +163,6 @@ export async function remindWaitingHolders(deps: ReminderDeps): Promise<number> 
           ? { key: "waiting.applicationReminder", params: { roles: a.seatIds.map((id) => nameOf.get(id) ?? id) } }
           : { key: "waiting.applicationReminderNoRole", params: {} },
       });
-      asked += 1;
     }
   }
   return asked;

@@ -14,6 +14,7 @@ export const WAITING_NOTICE_KEYS = {
   "waiting.applicationReminderNoRole": { type: "seat_application_reminder", values: {} },
   "waiting.openProposal": { type: "open_role_proposal_waiting", values: { roles: "list" } },
   "waiting.openProposalNoRole": { type: "open_role_proposal_waiting", values: {} },
+  "waiting.renewal": { type: "seat_application_reminder", values: { name: "text", dueOn: "day" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const WAITING_NOTICE_MESSAGES = {
@@ -32,5 +33,9 @@ export const WAITING_NOTICE_MESSAGES = {
   "waiting.openProposalNoRole": {
     title: { message: "A role proposal from outside the village waits on you: a role", context: "notice waiting, title" },
     body: { message: "Open it to accept the proposal for the village or decline it. It waits under Tasks on your profile too.", context: "notice waiting, body" },
+  },
+  "waiting.renewal": {
+    title: { message: "Wait for the invoice from {name} before you accept", context: "notice waiting, title" },
+    body: { message: "They hold the role now, and that invoice, due by {dueOn}, is not in yet. Accepting sooner would leave days of pay off it. Tasks on your profile says when to accept.", context: "notice waiting, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof WAITING_NOTICE_KEYS, NoticeKeyMessages>>;
