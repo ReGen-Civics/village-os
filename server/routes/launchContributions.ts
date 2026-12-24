@@ -30,7 +30,7 @@ import {
 import { sendAndTell } from "../lib/launchContributionNotices";
 import { actsAsFounder } from "../repos/agentAccounts";
 import { readsAsPlainMember } from "../lib/readAsMember";
-import { refuse, refuseWith } from "../lib/refuse";
+import { refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "members" | "overLimit" | "notify">;
 
@@ -51,7 +51,7 @@ export function register(app: Express, deps: Deps): void {
     // A founder in person: never an agent account, and never a request marked to be read as a plain
     // member (the connector's open read, a QA token).
     if (readsAsPlainMember(req) || !(await actsAsFounder(deps.getPool(), user))) {
-      refuse(res, 403, "launch.contributionsFoundersOnly", "Only a founder keeps this list.");
+      res.status(403).json({ code: "launch.contributionsFoundersOnly", error: "Only a founder keeps this list." });
       return null;
     }
     return String(user.id);
@@ -60,7 +60,7 @@ export function register(app: Express, deps: Deps): void {
     const id = await founder(req, res);
     if (!id) return null;
     if (await overLimit(`contributions-${bucket}:${id}`, bucket === "write" ? WRITES_PER_WINDOW : PREVIEWS_PER_WINDOW, WINDOW_MS)) {
-      refuse(res, 429, "launch.contributionsTooMany", "Too many changes at once. Try again in a few minutes.");
+      res.status(429).json({ code: "launch.contributionsTooMany", error: "Too many changes at once. Try again in a few minutes." });
       return null;
     }
     return id;

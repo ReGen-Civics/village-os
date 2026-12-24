@@ -10,6 +10,9 @@
  *   pnpm build
  *   node --import tsx scripts/rehearse-launch.mjs
  *
+ * GitHub runs both kinds on every pull request that touches the launch and every night
+ * (.github/workflows/practice-launch.yml).
+ *
  * WHAT IT WALKS, in order:
  *
  *   1. A founder sets the village up and clears the journey to launch.
@@ -259,7 +262,7 @@ async function walk(pool) {
   );
   check("the document carries no sentence of the other kind", FIRST ? !text.includes("What was already running") : !text.includes("Token issuance turns on"));
   if (!FIRST) check("the document says the day it carries is the Game's birthday", text.includes("the day it carries is the Game's birthday"));
-  check("the document carries the total and the head count, and no name of a line", text.includes("## What people gave before the Game began") && text.includes("2 people receive") && text.includes("- 45 ") && !text.includes("water line"));
+  check("the document carries the head count, and no amount or name of a line where only two people have one", text.includes("## What people gave before the Game began") && text.includes("2 people receive tokens for what they gave") && !/\b45\b|water line/.test(text));
   const shut = await call("POST", "/api/launch/contributions", { body: { userId: mara.id, tokenSlug: "credits", total: 1, reason: "Too late." } });
   check("the list is shut while the vote is open", shut.status === 409, String(shut.json?.error ?? ""));
   check("the document says which season the carry begins", text.includes("Season of Rooting begins that day, taking over from Season of Foundations."));
@@ -341,6 +344,20 @@ async function walk(pool) {
   check("the vote is held once: a second one is refused", again.status === 409, String(again.json?.error ?? "").slice(0, 160));
 }
 
+/** With the scheduler on, the job that finishes a half sent list runs, and the ledger still holds two launch rows. */
+async function secondStart(pool) {
+  heading("The server starts again, with its jobs running");
+  let ran = null;
+  for (let i = 0; i < 60 && !ran; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const [rows] = await pool.query("SELECT last_result FROM scheduled_jobs WHERE job = 'launch-contributions'");
+    ran = rows[0]?.last_result ?? null;
+  }
+  check("the job for what was given before ran", String(ran ?? "").startsWith("ok"), String(ran ?? "it did not run"));
+  const [launchRows] = await pool.query("SELECT COUNT(*) AS n FROM token_ledger WHERE source LIKE 'launch\\_contribution%'");
+  check("the ledger still holds exactly two launch rows", Number(launchRows[0].n) === 2, `${launchRows[0].n}`);
+}
+
 // ── Boot, walk, tear down ───────────────────────────────────────────────────
 
 async function main() {
@@ -365,32 +382,42 @@ async function main() {
   await admin.end();
 
   const serverLog = fs.createWriteStream(logFile);
-  const child = spawn(process.execPath, [dist], {
-    cwd: ROOT,
-    stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      PORT: String(PORT),
-      SCHEDULER_ENABLED: "0",
-      DATA_DIR: dataDir,
-      DATABASE_URL: `${server}/${SCHEMA}`,
-      ADMIN_PASSWORD,
-      AUTH_TOKEN_SECRET: "rehearse-launch-token-secret-not-a-real-one-0000", // module-review-ok: a fixture signing secret for a throwaway server on a scratch schema (a fresh village refuses one under 32 characters)
-      FRONTEND_URL: BASE,
-      VILLAGE_SECRETS_KEY: "5b".repeat(32), // module-review-ok: fixture sealing key for the scratch schema
-      RESEND_API_KEY: "",
-      ANTHROPIC_API_KEY: "",
-    },
-  });
-  child.stdout.pipe(serverLog);
-  child.stderr.pipe(serverLog);
+  const startServer = (scheduler) => {
+    const child = spawn(process.execPath, [dist], {
+      cwd: ROOT,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        PORT: String(PORT),
+        SCHEDULER_ENABLED: scheduler ? "1" : "0",
+        DATA_DIR: dataDir,
+        DATABASE_URL: `${server}/${SCHEMA}`,
+        ADMIN_PASSWORD,
+        AUTH_TOKEN_SECRET: "rehearse-launch-token-secret-not-a-real-one-0000", // module-review-ok: a fixture signing secret for a throwaway server on a scratch schema (a fresh village refuses one under 32 characters)
+        FRONTEND_URL: BASE,
+        VILLAGE_SECRETS_KEY: "5b".repeat(32), // module-review-ok: fixture sealing key for the scratch schema
+        RESEND_API_KEY: "",
+        ANTHROPIC_API_KEY: "",
+      },
+    });
+    child.stdout.pipe(serverLog, { end: false });
+    child.stderr.pipe(serverLog, { end: false });
+    return child;
+  };
+  let child = startServer(false);
 
   let pool;
   try {
     await waitForHealth(child, logFile);
     pool = mysql.createPool(`${server}/${SCHEMA}`);
     await walk(pool);
+    // The same village started again with its jobs running, as a live one is after any restart.
+    child.kill();
+    await new Promise((done) => (child.exitCode !== null || child.signalCode !== null ? done() : child.once("exit", done)));
+    child = startServer(true);
+    await waitForHealth(child, logFile);
+    await secondStart(pool);
   } finally {
     child.kill();
     await pool?.end().catch(() => {});
