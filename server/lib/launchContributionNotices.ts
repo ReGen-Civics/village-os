@@ -9,13 +9,11 @@ import {
   dropDepartedLines,
   RECENT_SECONDS,
   sendLaunchContributions,
-  summaryOf,
   type Deps,
   type SentLine,
 } from "./launchContributions";
 import { departedRecipient } from "./departed";
 import { leftTheVillage } from "./formerMember";
-import { contributionRows } from "../repos/launchContributions";
 
 export type TellDeps = Deps & { notify: (input: NotifyInput) => Promise<unknown> };
 
@@ -23,7 +21,7 @@ const foundersOf = async (deps: Pick<TellDeps, "members">): Promise<string[]> =>
   (await deps.members.all()).filter((m) => m.role === "founder").map((m) => String(m.id));
 
 export async function sendAndTell(deps: TellDeps): Promise<string> {
-  for (const gone of await dropDepartedLines(deps)) await tellLineFell(deps, gone.name);
+  for (const gone of await dropDepartedLines(deps)) await tellLineFell(deps, gone);
   const sent = await sendLaunchContributions(deps);
   const now = Date.now() / 1000;
   for (const line of sent.lines) {
@@ -42,6 +40,9 @@ export async function sendAndTell(deps: TellDeps): Promise<string> {
       console.error(`[launch] the notice about line ${line.rowId} could not be written`, e);
     }
   }
+  // A line that stays owed has to reach somebody: the job fails while any is left, so the admins are told and the
+  // failures report carries it. No name and no amount in it.
+  if (sent.waiting > 0) throw new Error(`${sent.waiting} line(s) of the launch list have not been sent yet and are tried again`);
   return `${sent.posted} sent, ${sent.refused} could not be sent`;
 }
 
@@ -53,55 +54,54 @@ async function tellMember(deps: TellDeps, line: SentLine): Promise<void> {
     type: "wallet",
     title: `You received ${amount} ${token}`,
     body: `For what you gave before the Game began: ${reason}`,
-    link: "/wallet",
+    // The ledger on their profile, which every village has: the Exchange's wallet may be closed.
+    link: "/profile#ledger",
     dedupeKey: `launch-contribution:${line.rowId}`,
     words: { key: "wallet.launchContribution", params: { amount, token, reason } },
   });
 }
 
+/** No amount and no reason in either notice to the founders: it leaves by email, and Sent mail is open to an admin. */
 async function tellFounder(deps: TellDeps, founderId: string, name: string, line: SentLine): Promise<void> {
-  const { tokenName: token } = line;
-  const amount = String(line.amount);
-  const why = line.why ?? "the ledger refused it";
   await deps.notify({
     userId: founderId,
     type: "governance",
     title: `A contribution could not be sent to ${name}`,
-    body: `${amount} ${token} stays unsent: ${why}. If it is still owed, send it with an ordinary mint request.`,
+    body: "The list says which line and why. A steward or the Treasury role can send it with a mint request.",
     link: "/journey-to-launch",
     // The person it is about, so an erasure can find this notice (server/repos/noticesNaming.ts).
     actorUserId: line.userId,
     dedupeKey: `launch-contribution-held:${line.rowId}:${founderId}`,
-    words: { key: "governance.launchContributionHeld", params: { name, amount, token, why } },
+    words: { key: "governance.launchContributionHeld", params: { name } },
   });
 }
 
-/** A line fell away before the vote carried. `name` is empty when the person was erased. */
-export async function tellLineFell(deps: TellDeps, name: string): Promise<void> {
-  const everyone = await deps.members.all();
-  const summary = await summaryOf(deps.getPool(), await contributionRows(deps.getPool()), everyone);
-  const totals = summary.totals.map((t) => `${t.amount} ${t.tokenName}`).join(", ") || "nothing";
-  const stamp = Date.now();
+/** A person's lines fell away before the vote carried. `name` is empty when the person was erased. */
+export async function tellLineFell(deps: TellDeps, gone: { userId: string; name: string }): Promise<void> {
+  const { name } = gone;
   for (const f of await foundersOf(deps)) {
+    const dedupeKey = `launch-contribution-fell:${gone.userId}:${f}`;
+    const body = "Open the list on the road to see what it holds now.";
     if (name) {
       await deps.notify({
         userId: f,
         type: "governance",
         title: `${name} left, and their contribution line fell away`,
-        body: `The list now holds: ${totals}.`,
+        body,
         link: "/journey-to-launch",
-        dedupeKey: `launch-contribution-fell:${stamp}:${f}`,
-        words: { key: "governance.contributionLineFellNamed", params: { name, totals } },
+        actorUserId: gone.userId,
+        dedupeKey,
+        words: { key: "governance.contributionLineFellNamed", params: { name } },
       });
     } else {
       await deps.notify({
         userId: f,
         type: "governance",
         title: "A contribution line fell away with an erased account",
-        body: `The list now holds: ${totals}.`,
+        body,
         link: "/journey-to-launch",
-        dedupeKey: `launch-contribution-fell:${stamp}:${f}`,
-        words: { key: "governance.contributionLineFell", params: { totals } },
+        dedupeKey,
+        words: { key: "governance.contributionLineFell", params: {} },
       });
     }
   }

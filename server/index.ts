@@ -330,7 +330,7 @@ import { register as registerMessagingRoutes } from "./routes/messaging";
 import { register as registerStaysRoutes } from "./routes/stays";
 import { retryOwedLineRewards, settleOwedLineRewards } from "./lib/moonReward";
 import { register as registerLaunchContributionRoutes, sendAndTell as sendLaunchContributions } from "./routes/launchContributions";
-import { ContributionsMoved, contributionsForVote, launchStillLanding, MOVED_AT_OPEN, stampForVote } from "./lib/launchContributions";
+import { ContributionsMoved, contributionsForVote, launchStillLanding, stampForVote } from "./lib/launchContributions";
 import { register as registerSitePullRoutes } from "./routes/sitePull";
 import { register as registerBrandPreviewRoutes } from "./routes/brandPreview";
 import { register as registerBrandUploadRoutes } from "./routes/brandUploads";
@@ -14095,7 +14095,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       },
     }).catch((e) => {
       if (!(e instanceof ContributionsMoved)) throw e;
-      return { ok: false as const, code: MOVED_AT_OPEN.code, error: MOVED_AT_OPEN.error, alreadyOpen: undefined };
+      return { ok: false as const, code: e.refused.code, error: e.refused.error, alreadyOpen: undefined };
     });
     if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 

@@ -745,7 +745,7 @@ from a balance quests filled.
 
 A village often owes tokens for work done before it could issue any. The founders list it, one line per
 person, token and kind: what the person gave, what already reached them by hand, and why. The list issues
-nothing. Only the closer of a launch vote that carried does, and an hourly job that finishes a run which
+nothing. Only the closer of a launch vote that carried does, and a job every five minutes that finishes a run which
 stopped part way (`server/lib/launchContributions.ts`).
 
 The transaction that opens a launch vote stamps every line with the ballot, and refuses to open if the
@@ -762,7 +762,8 @@ Two sources carry it. `launch_contribution` is classed with work, as the hand mi
 marked as cash given posts `launch_contribution_cash`, classed with money, so a cap on weight that came from
 cash sees it. A count of work-earned Voice reads `sys:voice-mint` only (`server/lib/voiceProvenance.ts`), so it
 sees neither these lines nor a hand mint. **These two sources alone are left out of the moon's issuance count**, because the village voted the
-amounts in with the launch and the launch document states the totals. Every other way of issuing still
+amounts in with the launch. The launch document states a token's total only where three or more people
+have a line in it. Every other way of issuing still
 counts.
 
 ## 5. The gratitude cycle
