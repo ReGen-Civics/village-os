@@ -24,7 +24,7 @@ import { lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { useVillageName } from "@/hooks/useVillageName";
-import { EVENT_PASS_PARAM, KEEP_IN_TOUCH_PARAM, lookFree, lookOver, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
+import { EVENT_PASS_PARAM, KEEP_IN_TOUCH_PARAM, lookClosed, lookFree, lookOver, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
 import { forgetEntranceStatusRead, gateHinted, readEntranceStatus } from "@/lib/entranceStatus";
 
 const Entrance = lazy(() => import("@/pages/Entrance"));
@@ -38,11 +38,22 @@ const readStatus = readEntranceStatus;
 const passes = () => import("@/lib/entrancePasses");
 
 let lastNoted = "";
+/**
+ * THE LOOK RUNS THROUGH THE WHOLE VISIT, and the router builds a new gate for every address (App.tsx, the boundary keyed
+ * on it). So what this visit has opened since the status was read is kept here: how many pages that count, and when the
+ * first of them was.
+ */
+let counted = 0;
+let countedFrom = 0;
 
 /** Note one page an entered visitor opened. Once per path in a row; a failure is let go. */
 function notePage(path: string): void {
   if (path === lastNoted) return;
   lastNoted = path;
+  if (!lookFree(path)) {
+    counted += 1;
+    countedFrom ||= Date.now();
+  }
   void fetch("/api/entrance/view", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path }) })
     .then((r) => r.ok)
     .catch(() => false);
@@ -52,6 +63,7 @@ function notePage(path: string): void {
 export function forgetEntranceStatus(): void {
   forgetEntranceStatusRead();
   lastNoted = "";
+  counted = countedFrom = 0;
 }
 
 export default function EntranceGate({ children, waiting }: { children: ReactNode; waiting: ReactNode }) {
@@ -65,8 +77,6 @@ export default function EntranceGate({ children, waiting }: { children: ReactNod
   const ask = behind && !signedIn && !authLoading;
   const [status, setStatus] = useState<EntranceStatus | null | undefined>(undefined);
   const [changingEmail, setChangingEmail] = useState(false);
-  /** Pages noted on this load, so the look counts the ones opened since the status was read. */
-  const noted = useRef(0);
   /** The decision for the page being opened, made once per page change and never while it is read. */
   const decided = useRef<{ loc: string; due: boolean } | null>(null);
 
@@ -90,15 +100,18 @@ export default function EntranceGate({ children, waiting }: { children: ReactNod
   const visitor = !signedIn && !authLoading && !!status?.visitor;
   const look = visitor && behind ? (status?.look ?? null) : null;
   if (look && decided.current?.loc !== location) {
+    // The look's clock starts at the first page that counts, as the server's does; until then no time has run.
+    const now = Date.now();
+    const clock = look.pages ? look : { ...look, startedAt: countedFrom || now };
+    const opened = look.pages + counted;
     // The role and apply pages are read free (rehearsal finding 2): the code comes there only once the server closed the look.
-    decided.current = { loc: location, due: lookFree(location) ? !!look.over : lookOver(look, look.pages + noted.current, Date.now()) };
+    decided.current = { loc: location, due: lookFree(location) ? !!look.over || lookClosed(clock, opened, now) : lookOver(clock, opened, now) };
   }
   const codeDue = !!look && !!decided.current?.due;
 
   useEffect(() => {
     if (!visitor || codeDue) return;
     notePage(location);
-    if (!lookFree(location)) noted.current += 1;
   }, [visitor, codeDue, location]);
 
   if (!behind || signedIn) return <>{children}</>;

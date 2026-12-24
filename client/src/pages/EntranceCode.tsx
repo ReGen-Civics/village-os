@@ -12,6 +12,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { KeyRound } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
+import { openAfresh } from "@/pages/Entrance";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { TOKEN_KEY } from "@/lib/gameApi";
 import { writeStored } from "@/lib/safeStorage";
@@ -61,8 +62,8 @@ export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = n
       }
       // An address that already had an account is signed in by its code.
       if (body?.token) writeStored("local", TOKEN_KEY, body.token);
-      // A full load of the page they were opening, so every read starts again with the address proved.
-      window.location.assign(next);
+      // The page they were opening, with every read started again now that the address is proved.
+      openAfresh(next);
     } catch {
       setMessage({ tone: "alert", text: t({ message: "That did not go through. Check your connection and try again.", context: "portal entrance: the network failed" }) });
     } finally {
