@@ -2002,7 +2002,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
         const had = (await forgetContributionsOf(pool, target.id)) > 0;
         // Before the vote has carried, the founders are told at once that a line fell away, with no name.
         if (had && !carried && deps.notify) {
-          await tellLineFell({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify }, "").catch((e) => console.error("[erasure] the founders could not be told that a line fell away", e));
+          await tellLineFell({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify }, { userId: target.id, name: "" }).catch((e) => console.error("[erasure] the founders could not be told that a line fell away", e));
         }
       },
     },
