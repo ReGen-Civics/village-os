@@ -96,6 +96,8 @@
 .gate-long { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .gate-long-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .gate-long-row > .gate-retry { margin-top: 0; }
+/* "Remove" keeps clear of "Read the rest" above it: a thumb must not take one for the other. */
+.gate-comment > .gate-long-row { margin-top: 0.75rem; }
 .gate-long-over { margin: 0; padding-left: 0.75rem; border-left: 4px solid var(--color-destructive); font-size: 0.875rem; font-weight: 600; }
 
 /* One applicant's story on the card (the lead, 30 Nov 2026). */
