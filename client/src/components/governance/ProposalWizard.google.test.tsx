@@ -129,6 +129,9 @@ describe("a paid renewal, confirmed with Google", () => {
     await waitFor(() => expect(published).toHaveLength(1));
     expect(published[0]).toMatchObject({ alignedWords: "Terms for Orchard keeper\n", supersedesId: ANSWERS.supersedesId });
     expect(sent()).toEqual([CONFIRM, PUBLISH]);
+    // The answer is where they look, and not above a footer they were left at.
+    const answer = await screen.findByRole("heading", { name: /It is in front of the village/ });
+    await waitFor(() => expect(document.activeElement).toBe(answer));
     // Back at the same address after it has gone: the draft is not there, and nothing is ready or sent.
     cleanup();
     server.sent.length = 0;

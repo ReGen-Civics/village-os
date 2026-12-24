@@ -123,6 +123,9 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
   // The words an aligning type's Review step showed, sent back so the server binds the click to them.
   const [review, setReview] = useState<ReviewAlignment>({ words: null, ready: false });
   const publishButton = useRef<HTMLButtonElement | null>(null);
+  const publishedHeading = useRef<HTMLHeadingElement | null>(null);
+  // The steps go and the page is short again: whoever had pressed at its foot was left reading the footer.
+  useEffect(() => (published ? arriveAt(() => publishedHeading.current) : undefined), [published]);
   const saidId = useId();
 
   const walk = walkFor(type, answers);
@@ -467,7 +470,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
   if (published) {
     return (
       <div className="rounded-xl border-2 border-open bg-open/10 p-6">
-        <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-foreground">
+        <h2 ref={publishedHeading} tabIndex={-1} className="flex items-center gap-2 font-display text-2xl font-bold text-foreground focus:outline-none">
           <Trans context="ProposalWizard, h2"><Check className="w-6 h-6 text-open" aria-hidden="true" />
           It is in front of the village
         </Trans></h2>

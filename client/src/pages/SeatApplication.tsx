@@ -37,12 +37,13 @@
  * Money in the terms is a record: the drawer prints "Recorded here. Paid
  * outside the platform." beside every money row.
  */
+import { arriveAt } from "@/lib/confirmTrip";
 import { gardenGate } from "@/lib/gardenGate";
 import { AboutYouView } from "@/components/openProposal/AboutYou";
 import TermsWeOffer, { HeldByThem, OpenTalksWarning, OverLimitWarning, prefillFromSearch, type ServedOverLimit } from "@/components/openProposal/TermsWeOffer";
 import { ABOUT_WORDS } from "@shared/proposalAbout";
 import WorkPayBlock from "@/components/WorkPayBlock";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, Send, Undo2 } from "lucide-react";
 import Layout from "@/components/Layout";
@@ -268,6 +269,9 @@ function SeatApplication() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const saidLine = useRef<HTMLParagraphElement>(null);
+  // The card somebody pressed on goes with the press and the page moves under them, so what it did is brought to them.
+  useEffect(() => (said?.ok ? arriveAt(() => saidLine.current) : undefined), [said]);
   // Withdraw asks once before it acts (red team U1).
   const [asking, setAsking] = useState(false);
   // Adopting while a setting is still being talked about asks once more (joining lane PR 4).
@@ -611,7 +615,8 @@ function SeatApplication() {
             )}
 
             {said && (
-              <p role={said.ok ? "status" : "alert"} className={`text-sm font-medium ${said.ok ? "text-open" : "text-destructive"}`}>
+              // A yes is heard as the focus lands on it, a refusal as an alert beside the button that is still there.
+              <p ref={saidLine} tabIndex={-1} role={said.ok ? undefined : "alert"} className={`text-sm font-medium focus:outline-none ${said.ok ? "text-open" : "text-destructive"}`}>
                 {said.text}
               </p>
             )}

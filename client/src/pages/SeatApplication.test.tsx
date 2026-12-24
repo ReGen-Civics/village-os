@@ -384,6 +384,8 @@ describe("a steward who signs in with Google aligns a paid proposal for the vill
     fireEvent.click(screen.getByRole("button", { name: LABEL }));
     await waitFor(() => expect(adopted).toBe(1));
     expect(server.sent).toEqual([CONFIRM, ADOPT]);
+    // The card it was pressed on has gone, and what the press did is where they look.
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Adopted for the village."));
     // And back at the proposal after it: adopted, with nothing to press.
     cleanup();
     render(<SeatApplication />);
