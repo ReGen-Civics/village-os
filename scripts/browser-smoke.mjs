@@ -180,6 +180,12 @@ async function checkPage(context, url, timeoutMs) {
     if (!res) problems.push("no response");
     else if (res.status() >= 400) problems.push(`HTTP ${res.status()}`);
     await page.waitForLoadState("networkidle", { timeout: Math.min(15000, timeoutMs) }).catch(() => {});
+    // Outside the portal entrance a visitor is given the entrance's files, and the shell's later pieces wait for a first
+    // touch (client/src/lib/afterFirstView.ts). So the address is asked for its own files, and a key is pressed: a file
+    // the build never wrote, and an error in a later piece, still show on every address.
+    await page.evaluate(() => window.__routePreload?.(location.pathname));
+    await page.keyboard.press("Shift");
+    await page.waitForLoadState("networkidle", { timeout: Math.min(15000, timeoutMs) }).catch(() => {});
     // Lazy pages draw after their chunk arrives; give them a moment beyond the network going quiet.
     await page.waitForTimeout(750);
     const body = (await page.locator("body").innerText({ timeout: 5000 }).catch(() => "")) ?? "";
