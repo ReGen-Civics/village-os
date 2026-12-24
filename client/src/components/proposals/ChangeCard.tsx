@@ -273,9 +273,11 @@ export interface ChangeCardProps {
   seenLive?: boolean;
   /** Redraw the change against what is live now. Until it has run, a stale change offers this in place of Accept. */
   onSeeLive?: () => void;
+  /** What became of the last press on this change, its reason with it, said beside its acts (PressAnswer.tsx). */
+  answer?: ReactNode;
 }
 
-export default function ChangeCard({ change: c, found = false, conflicts = [], body, zone, problems, saved, busy, checkedPage, onCheckedPage, onEdit, onAccept, onDiscard, seenLive = false, onSeeLive }: ChangeCardProps) {
+export default function ChangeCard({ change: c, found = false, conflicts = [], body, zone, problems, saved, busy, checkedPage, onCheckedPage, onEdit, onAccept, onDiscard, seenLive = false, onSeeLive, answer = null }: ChangeCardProps) {
   const { t } = useLingui();
   const [editing, setEditing] = useState(false);
   // Accepting one of several waiting changes for the same thing is a choice, asked once on the card: the others are
@@ -299,7 +301,7 @@ export default function ChangeCard({ change: c, found = false, conflicts = [], b
   const editorId = `edit-${c.id}`;
 
   return (
-    <article className={`min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5 ${found ? "border-notice ring-2 ring-notice" : "border-border"}`} data-proposal={c.id} data-code={c.code ?? undefined} data-found={found ? "true" : undefined} id={`proposal-${c.id}`} data-testid={`proposal-${c.id}`} aria-label={c.summary}>
+    <article className={`min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5 ${found ? "border-notice ring-2 ring-notice" : "border-border"}`} data-proposal={c.id} data-code={c.code ?? undefined} data-found={found ? "true" : undefined} id={`proposal-${c.id}`} style={{ scrollMarginTop: "7rem" }} data-testid={`proposal-${c.id}`} aria-label={c.summary}>
       <Head
         code={c.code}
         face={face}
@@ -352,8 +354,9 @@ export default function ChangeCard({ change: c, found = false, conflicts = [], b
           </label>
         </div>
       )}
-      {loose.map((p, i) => (
-        <p key={i} role="alert" className="rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+      {/* Said aloud by the answer to the press, which names it too; drawn here for whoever comes to fix it. */}
+      {(answer ? [] : loose).map((p, i) => (
+        <p key={i} className="rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {p.error}
         </p>
       ))}
@@ -403,6 +406,7 @@ export default function ChangeCard({ change: c, found = false, conflicts = [], b
         </div>
       )}
 
+      {answer}
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         {mustLook && onSeeLive ? (
           <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={onSeeLive} data-testid={`see-live-${c.id}`}>

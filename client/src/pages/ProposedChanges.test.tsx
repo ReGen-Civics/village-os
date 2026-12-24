@@ -10,6 +10,7 @@
  *   5. Accept checks first; a problem shows on its card and nothing is accepted. Accept sends the edited body.
  *   6. Accept all and Discard all ask once on the card, then act on every change in the batch.
  *   7. A failure keeps its reason on its card; an accept that did not finish says so.
+ *  12. What became of a press is said where it was pressed (23 Dec 2026): how many, how many not and why, with the focus.
  *   8. The filters narrow by status, kind, page and proposer.
  *   9. The history shows who decided, what went live, the reader's edits and a reason a change did not land.
  *  11. Conflicts (17 Nov 2026): two waiting changes that write the same thing name each other, a stale one says it
@@ -138,18 +139,26 @@ const DECIDED = [
   },
 ];
 
-function stub(opts: { changes?: unknown[]; check?: unknown[]; accept?: unknown[]; acceptBroken?: boolean; decided?: unknown[] } = {}) {
+/** `after`: what waits once a press went through (left out: the same as before). `down`: a route that never answers. */
+function stub(opts: { changes?: unknown[]; after?: unknown[] | "unreadable"; check?: unknown[]; accept?: unknown[]; acceptBroken?: boolean; discard?: unknown[]; down?: string; decided?: unknown[] } = {}) {
   const calls: Array<{ url: string; method: string; body: any }> = [];
+  let pressed = false;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       calls.push({ url: String(url), method, body: init?.body ? JSON.parse(String(init.body)) : null });
       const json = (b: unknown) => ({ ok: true, status: 200, json: async () => b });
-      if (url === "/api/admin/proposals" && method === "GET") return json({ timezone: "America/Costa_Rica", batches: BATCHES_SERVED ?? BATCHES, changes: opts.changes ?? [ROLE, PAGE], decided: opts.decided ?? [] });
+      if (opts.down && String(url).endsWith(opts.down)) throw new TypeError("Failed to fetch");
+      if (String(url).endsWith("/accept") || String(url).endsWith("/discard")) pressed = true;
+      if (url === "/api/admin/proposals" && method === "GET") {
+        if (pressed && opts.after === "unreadable") return { ok: false, status: 500, json: async () => ({}) };
+        const changes = (pressed ? (opts.after as unknown[] | undefined) : undefined) ?? opts.changes ?? [ROLE, PAGE];
+        return json({ timezone: "America/Costa_Rica", batches: BATCHES_SERVED ?? BATCHES, changes, decided: opts.decided ?? [] });
+      }
       if (String(url).endsWith("/check")) return json({ results: opts.check ?? [] });
       if (String(url).endsWith("/accept")) return opts.acceptBroken ? { ok: false, status: 500, json: async () => ({ error: "Internal error" }) } : json({ results: opts.accept ?? [] });
-      if (String(url).endsWith("/discard")) return json({ results: [] });
+      if (String(url).endsWith("/discard")) return json({ results: opts.discard ?? calls[calls.length - 1].body.ids.map((id: string) => ({ id, ok: true })) });
       return json({ success: true });
     }),
   );
@@ -357,6 +366,139 @@ describe("acting on a batch", () => {
   });
 });
 
+// ON A PHONE A REVIEWER ACCEPTED A BATCH AND READ NOTHING (the walk of 23 Dec 2026): "3 accepted" stood at the head of the desk,
+// 689 px above the screen, and the card with the button under their thumb had gone.
+describe("what became of a press, said where it was pressed", () => {
+  const THIRD = { ...DIAL, batchId: "pcb_1", position: 2 };
+  const ok = (...ids: string[]) => ids.map((id) => ({ id, ok: true }));
+  const follows = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const yesTo = (batch: HTMLElement, act: "accept" | "discard") => {
+    fireEvent.click(within(batch).getByTestId(`batch-${act}-all`));
+    fireEvent.click(within(batch).getByTestId("batch-confirm-yes"));
+  };
+
+  it("a batch that lands in part says how many and why on its own card, with a way to each that did not", async () => {
+    stub({ changes: [ROLE, PAGE, THIRD], after: [{ ...PAGE, status: "failed", error: "This needs a power you do not hold." }], check: ok("pc_role", "pc_page", "pc_dial"), accept: [...ok("pc_role", "pc_dial"), { id: "pc_page", ok: false, error: "This needs a power you do not hold.", field: null }] });
+    render(<ProposedChanges />);
+    yesTo(await screen.findByTestId("batch-pcb_1"), "accept");
+    const answer = await screen.findByTestId("accept-outcome");
+    const batch = screen.getByTestId("batch-pcb_1");
+    expect(batch.contains(answer)).toBe(true);
+    expect(follows(answer, within(batch).getByTestId("batch-accept-all")), "right above the acts, where the thumb is").toBe(true);
+    // The focus is on it, and what it is called and described by is how many and why: read out once, by nothing else.
+    expect(document.activeElement).toBe(answer);
+    expect(answer.getAttribute("aria-label")).toBe("2 accepted, 1 did not land");
+    const why = document.getElementById(answer.getAttribute("aria-describedby")!)!;
+    expect(why.textContent).toBe("Reword the headline.This needs a power you do not hold.");
+    expect(answer.closest("[role=status], [role=alert], [aria-live]")).toBeNull();
+    expect(within(screen.getByTestId("proposal-pc_page")).queryByRole("alert")).toBeNull();
+    // The way to the one that did not land leads to a card that is there, open, with its reason.
+    const way = within(why).getByRole("link", { name: "Reword the headline." });
+    expect(document.querySelector(way.getAttribute("href")!)).toBe(screen.getByTestId("proposal-pc_page"));
+    expect(within(screen.getByTestId("proposal-pc_page")).getByText("This needs a power you do not hold.")).toBeTruthy();
+    expect(within(answer).getByText("Give the card a clearer aim.")).toBeTruthy();
+  });
+
+  it("a batch that landed whole leaves its answer in its place, right above what comes next", async () => {
+    BATCHES_SERVED = [...BATCHES, { id: "pcb_3", title: "Goals", by: "Fern", byKind: "person", at: "2026-11-15T10:00:00.000Z" }];
+    const goals = { ...GOALS, batchId: "pcb_3", at: "2026-11-15T10:00:00.000Z" };
+    stub({ changes: [ROLE, DIAL, goals], after: [ROLE, goals], check: ok("pc_dial"), accept: ok("pc_dial") });
+    render(<ProposedChanges />);
+    yesTo(await screen.findByTestId("batch-pcb_2"), "accept");
+    const answer = await screen.findByTestId("accept-outcome");
+    expect(answer.getAttribute("aria-label")).toBe("1 accepted");
+    expect(screen.queryByTestId("batch-pcb_2")).toBeNull();
+    expect(follows(screen.getByTestId("batch-pcb_1"), answer)).toBe(true);
+    expect(follows(answer, screen.getByTestId("batch-pcb_3"))).toBe(true);
+    expect(document.activeElement).toBe(answer);
+  });
+
+  it("the last batch leaves its answer above the line that nothing is waiting", async () => {
+    stub({ after: [], check: ok("pc_role", "pc_page"), accept: ok("pc_role", "pc_page") });
+    render(<ProposedChanges />);
+    yesTo(await screen.findByTestId("batch-pcb_1"), "accept");
+    const answer = await screen.findByTestId("accept-outcome");
+    expect(answer.getAttribute("aria-label")).toBe("2 accepted");
+    expect(follows(answer, screen.getByText(/^Nothing is waiting\./))).toBe(true);
+  });
+
+  it("one change accepted leaves its answer between its neighbours, and one that is stopped says why on its card, once", async () => {
+    stub({ changes: [ROLE, PAGE, THIRD], after: [ROLE, THIRD], check: ok("pc_page"), accept: ok("pc_page") });
+    const { unmount } = render(<ProposedChanges />);
+    fireEvent.click(await screen.findByTestId("accept-pc_page"));
+    const answer = await screen.findByTestId("accept-outcome");
+    expect(screen.queryByTestId("proposal-pc_page")).toBeNull();
+    expect(follows(screen.getByTestId("proposal-pc_role"), answer)).toBe(true);
+    expect(follows(answer, screen.getByTestId("proposal-pc_dial"))).toBe(true);
+    unmount();
+
+    stub({ changes: [PAGE], check: [{ id: "pc_page", ok: false, error: "A headline is needed.", field: "hero.headline" }] });
+    render(<ProposedChanges />);
+    const card = await screen.findByTestId("proposal-pc_page");
+    fireEvent.click(within(card).getByTestId("accept-pc_page"));
+    const stopped = await within(card).findByTestId("accept-outcome");
+    expect(stopped.getAttribute("aria-label")).toBe("Nothing was accepted");
+    expect(within(card).getAllByText("A headline is needed.")).toHaveLength(1);
+    expect(stopped.contains(within(card).getByText("A headline is needed."))).toBe(true);
+    expect(follows(stopped, within(card).getByTestId("accept-pc_page"))).toBe(true);
+    expect(document.activeElement).toBe(stopped);
+  });
+
+  it("a discard says so too, and counts what the server put aside, never what was asked", async () => {
+    stub({ after: [] });
+    const { unmount } = render(<ProposedChanges />);
+    yesTo(await screen.findByTestId("batch-pcb_1"), "discard");
+    const answer = await screen.findByTestId("press-answer");
+    expect(answer.textContent).toBe("2 discarded. Nothing went live.");
+    expect(document.activeElement).toBe(answer);
+    unmount();
+
+    // Somebody else decided one of them meanwhile: it is named with its reason, and with no way to a card that has gone.
+    stub({ after: [], discard: [{ id: "pc_role", ok: true }, { id: "pc_page", ok: false, error: "That one is not waiting any more." }] });
+    render(<ProposedChanges />);
+    yesTo(await screen.findByTestId("batch-pcb_1"), "discard");
+    const part = await screen.findByTestId("press-answer");
+    expect(part.getAttribute("aria-label")).toBe("1 discarded, 1 not");
+    expect(within(part).getByTestId("press-failed").textContent).toBe("Reword the headline.That one is not waiting any more.");
+    expect(within(part).queryByRole("link")).toBeNull();
+  });
+
+  it("no answer at all is said as well, on the card, for an accept and for a discard", async () => {
+    stub({ check: ok("pc_role", "pc_page"), down: "/accept" });
+    const { unmount } = render(<ProposedChanges />);
+    const batch = await screen.findByTestId("batch-pcb_1");
+    yesTo(batch, "accept");
+    expect((await within(batch).findByTestId("press-answer")).textContent).toMatch(/^The accept did not finish/);
+    expect((within(batch).getByTestId("batch-accept-all") as HTMLButtonElement).disabled).toBe(false);
+    unmount();
+    stub({ down: "/discard" });
+    render(<ProposedChanges />);
+    const again = await screen.findByTestId("batch-pcb_1");
+    yesTo(again, "discard");
+    expect((await within(again).findByTestId("press-answer")).textContent).toMatch(/^Those could not be discarded/);
+  });
+
+  it("is still said when the list cannot be read again afterwards", async () => {
+    stub({ after: "unreadable", check: ok("pc_role", "pc_page"), accept: ok("pc_role", "pc_page") });
+    render(<ProposedChanges />);
+    yesTo(await screen.findByTestId("batch-pcb_1"), "accept");
+    expect((await screen.findByTestId("accept-outcome")).getAttribute("aria-label")).toBe("2 accepted");
+    expect(screen.getByText("The proposed changes could not be read. Reload to try again.")).toBeTruthy();
+  });
+
+  it("takes the focus once: a search typed afterwards keeps it, wherever the answer moves", async () => {
+    stub({ changes: [ROLE, DIAL], after: [ROLE], check: ok("pc_dial"), accept: ok("pc_dial") });
+    render(<ProposedChanges />);
+    yesTo(await screen.findByTestId("batch-pcb_2"), "accept");
+    await screen.findByTestId("accept-outcome");
+    const find = screen.getByTestId("filter-find") as HTMLInputElement;
+    find.focus();
+    fireEvent.change(find, { target: { value: "nothing like it" } });
+    expect(screen.getByTestId("accept-outcome")).toBeTruthy();
+    expect(document.activeElement).toBe(find);
+  });
+});
+
 describe("filters", () => {
   it("narrows by kind, page and proposer, and by waiting or decided", async () => {
     stub({ changes: [ROLE, PAGE, DIAL, EVENT], decided: DECIDED });
@@ -516,8 +658,10 @@ describe("conflicts", () => {
     fireEvent.click(within(batch).getByTestId("batch-accept-all"));
     expect(within(batch).getByTestId("batch-confirm-conflict").textContent).toBe("One of these waits on your choice on its own card, so it stays out of Accept all.");
     fireEvent.click(within(batch).getByTestId("batch-confirm-yes"));
-    await screen.findByTestId("accept-outcome");
+    const answer = await screen.findByTestId("accept-outcome");
     expect(calls.find((c) => c.url.endsWith("/accept"))!.body.items.map((i: any) => i.id)).toEqual(["pc_page"]);
+    // The answer says why the other is still there.
+    expect(within(answer).getByTestId("accept-left").textContent).toBe("One of these waits on your choice on its own card, so it stays out of Accept all.");
   });
 });
 

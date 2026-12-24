@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: what became of a press in the review of proposed changes, 23 Dec 2026
+msgctxt "proposed changes, after a press: not one of the changes was accepted"
+msgid "Nothing was accepted"
+msgstr "No se aceptó nada"
+
+# needs-native-review: what became of a press in the review of proposed changes, 23 Dec 2026
+msgctxt "proposed changes, after a press: how many were put aside, and how many were not"
+msgid "{n} discarded, {m} not"
+msgstr "Descartados: {n}. Sin descartar: {m}."
+
+# needs-native-review: what became of a press in the review of proposed changes, 23 Dec 2026
+msgctxt "proposed changes, after a press: how many were put aside"
+msgid "{n} discarded. Nothing went live."
+msgstr "Descartados: {n}. No se publicó nada."

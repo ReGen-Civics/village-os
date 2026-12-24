@@ -74,9 +74,11 @@ export interface BatchCardProps {
   laterConflicts?: number;
   /** The search on the page names this batch: it is ringed. */
   found?: boolean;
+  /** What became of the last press on this batch, said beside its two acts (PressAnswer.tsx). */
+  answer?: ReactNode;
 }
 
-export default function BatchCard({ batch, items, zone, expanded, onToggle, busy, onAcceptAll, onDiscardAll, renderChange, laterConflicts = 0, found = false }: BatchCardProps) {
+export default function BatchCard({ batch, items, zone, expanded, onToggle, busy, onAcceptAll, onDiscardAll, renderChange, laterConflicts = 0, found = false, answer = null }: BatchCardProps) {
   const { i18n, t } = useLingui();
   const [confirming, setConfirming] = useState<Confirming>(null);
   const yes = useRef<HTMLButtonElement>(null);
@@ -124,6 +126,7 @@ export default function BatchCard({ batch, items, zone, expanded, onToggle, busy
             </dl>
             <KindTiles kinds={kinds} />
 
+            {answer}
             {confirming ? (
               <div className="space-y-3 rounded-xl border border-notice/60 bg-card p-4" role="group" aria-label={confirming === "accept" ? t({ message: "Confirm accepting the batch", context: "proposed changes" }) : t({ message: "Confirm discarding the batch", context: "proposed changes" })} data-testid="batch-confirm">
                 <p className="font-semibold text-card-foreground">
@@ -163,7 +166,7 @@ export default function BatchCard({ batch, items, zone, expanded, onToggle, busy
               <div className="flex flex-col gap-2">
                 <button type="button" className={`w-full ${BTN_PRIMARY}`} disabled={busy || waitsOnCheck} onClick={() => setConfirming("accept")} data-testid="batch-accept-all">
                   <Check className="size-4" aria-hidden="true" />
-                  <Trans context="proposed changes: a batch">Accept all</Trans>
+                  {busy ? <Trans context="proposed changes">Working</Trans> : <Trans context="proposed changes: a batch">Accept all</Trans>}
                 </button>
                 <button type="button" className={`w-full ${BTN_SECONDARY}`} disabled={busy} onClick={() => setConfirming("discard")} data-testid="batch-discard-all">
                   <X className="size-4" aria-hidden="true" />
