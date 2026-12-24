@@ -7,3 +7,8 @@ msgstr ""
 msgctxt "notice application, title"
 msgid "A conversation for {roles} has been open {days} days. If you have talked, write it up"
 msgstr "Una conversación para {roles} lleva {days} días abierta. Si ya conversaron, escriba lo conversado"
+
+# needs-native-review: the applicant's reminder counts from the day they could book, 23 Dec 2026
+msgctxt "game variable org.nudge_book_days, description"
+msgid "A conversation still open this many days after the applicant could first book it sends them one gentle reminder, with its link. Once per conversation. A reminder never moves the application."
+msgstr "Una conversación que sigue abierta tantos días después de que quien postula pudo reservarla por primera vez le envía un recordatorio amable, con su enlace. Una vez por conversación. Un recordatorio nunca mueve la postulación."

@@ -3217,7 +3217,7 @@ export const VARIABLES: VariableDef[] = [
     key: "org.nudge_book_days",
     category: "The village's people",
     label: "Days before an applicant is reminded to book a conversation",
-    description: "A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.",
+    description: "A conversation still open this many days after the applicant could first book it sends them one gentle reminder, with its link. Once per conversation. A reminder never moves the application.",
     type: "integer",
     default: "5",
     min: 1,

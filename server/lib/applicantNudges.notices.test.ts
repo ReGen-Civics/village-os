@@ -129,6 +129,16 @@ describe("the team nudges, in these words", () => {
     expect(await said({ open: 60, yes: 8 })).toEqual(["books"]);
   });
 
+  it("counts the applicant's days from the yes too: their one reminder never goes within the hour of the booking letter", async () => {
+    await said({ open: 60, yes: 0 });
+    expect(reminded).toEqual([]);
+    await said({ open: 60, yes: 4 });
+    expect(reminded).toEqual([]);
+    // CONTROL: five days after the letter that gave them the link, it goes.
+    await said({ open: 60, yes: 5 });
+    expect(reminded).toEqual([7]);
+  });
+
   it("a reference not followed up goes to the member who claimed it, or else to the follow-up role", async () => {
     await run();
     expect(about(`app:${REF}:nudge:reference:`)).toEqual([

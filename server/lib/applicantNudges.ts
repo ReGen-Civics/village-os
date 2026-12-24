@@ -2,8 +2,8 @@
  * GENTLE NUDGES (the lead, 27 Nov 2026: "yes" to nudges). Reminders only: a nudge never moves an application, writes
  * no step, and decides nothing. Each goes once, under a stable key.
  *
- *   - the applicant: one reminder when a conversation has been open `org.nudge_book_days` (default 5) and is still
- *     open, with that conversation's booking link. Booking happens on the role's own calendar, so the platform knows
+ *   - the applicant: one reminder when a conversation is still open `org.nudge_book_days` (default 5) after they could
+ *     first book it, with that conversation's booking link. Booking happens on the role's own calendar, so the platform knows
  *     only what somebody said with "I've booked it" (shared/callBooked.ts): once said, no reminder goes. Without it,
  *     the letter says "if you've booked already, thank you";
  *   - the team: a heads-up to whoever holds a step that has been theirs for `org.nudge_step_days` (default 3), and never
@@ -75,8 +75,9 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
     let roles: string | null = null;
     const steps = await repo.stepsOf(pool, r.ref);
     const rolesNow = async () => (roles ??= await rolesOf(pool, steps));
-    // A person's yes: nobody can book a conversation before it (`mayBookOf`), though on the usual path the first has stood
-    // open since the address was confirmed.
+    // EVERY REMINDER COUNTS FROM A PERSON'S YES. Nobody can book a conversation before it (`mayBookOf`), though on the usual
+    // path the first has stood open since the address was confirmed: a shortlist on the eighth day sent the booking letter
+    // and the reminder to book within the hour.
     const yes = steps.filter((s) => s.kind === "shortlist" || s.kind === "review").at(-1)?.at.getTime() ?? 0;
     // RULING 17 (QA round 5): a role with a deadline books nothing before its review window opens. The reminder counts
     // from the opening, and the opening brings the open conversation's booking letter, once. With no link to give, the
@@ -84,10 +85,10 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
     const opens = repo.reviewWindowOpensAt(deadline);
     for (const iv of await repo.interviewsOf(pool, r.ref)) {
       if (iv.state !== "open" || !iv.openedAt) continue;
-      const from = opens && opens.getTime() > iv.openedAt.getTime() ? opens : iv.openedAt;
-      if (from.getTime() > now.getTime()) continue;
+      const from = Math.max(iv.openedAt.getTime(), opens?.getTime() ?? 0, yes);
+      if (from > now.getTime()) continue;
       const daysSince = (at: number) => Math.floor((now.getTime() - at) / DAY);
-      const age = daysSince(from.getTime());
+      const age = daysSince(from);
       const applicantName = async () => greetingName((await readOpenProposal(pool, r.ref))?.name);
       if (opens && opens.getTime() > iv.openedAt.getTime() && !iv.bookedAt && kindOfRef(r.ref) === "open" && deps.tellApplicant) {
         const step = await stepBookingOf(pool, r.ref, iv.roleId, await applicantLangOfRef(pool, r.ref));
@@ -104,16 +105,15 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
       //   books    the applicant was reminded and has said no time since: only this role knows whether they talked
       // A member's own application is booked outside these pages: its conversation is the role's, unless a call is ahead.
       const callAt = iv.bookedAt?.getTime() ?? null;
-      const theirs = Math.max(from.getTime(), yes);
       let turn: string | null = callAt !== null && callAt > now.getTime() ? "ahead" : "held";
       if (kindOfRef(r.ref) === "open") {
         const step = mayBookOf(steps) ? await stepBookingOf(pool, r.ref, iv.roleId) : null;
         turn = step && talkTurnOf({ callAt, opensAt: opens?.getTime() ?? null, bookable: step.links.length > 0, held: step.held !== false }, now.getTime());
       }
-      const since = turn === "held" ? Math.max(theirs, callAt ?? 0) : turn === "books" ? theirs + bookDays * DAY : turn === "writes" ? theirs : null;
+      const since = turn === "held" ? Math.max(from, callAt ?? 0) : turn === "books" ? from + bookDays * DAY : turn === "writes" ? from : null;
       if (since === null || daysSince(since) < stepDays) continue;
       if (turn === "writes") await tellInterviewers(deps, r.ref, iv.position, iv.roleId, iv.minutes, await applicantName(), { quietApplicant: true, timesOnly: "again" });
-      else await notifyRole(iv.roleId, `app:${r.ref}:nudge:conversation:${iv.id}:${turn}`, "conversation", await rolesNow(), daysSince(theirs));
+      else await notifyRole(iv.roleId, `app:${r.ref}:nudge:conversation:${iv.id}:${turn}`, "conversation", await rolesNow(), age);
       out.team++;
     }
     // A reference given and not followed up: the member who claimed it, else the follow-up role (nobody is named an

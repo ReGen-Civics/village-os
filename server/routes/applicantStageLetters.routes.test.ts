@@ -760,6 +760,12 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     const asked = state.notices.filter((n) => n.dedupeKey === `app:${id}:nudge:conversation:${first.id}:books:${IA.id}`);
     expect(asked).toHaveLength(1);
     expect(asked[0].title).toContain("If you have talked, write it up");
+    // CONTROL: a yes given today, eight days after the conversation opened, has just sent its booking letter. No reminder goes with it.
+    const late = await confirmed("nudge-late-yes@example.test");
+    await shortlisted(late);
+    await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE application_ref = ? AND position = 1", [new Date(Date.now() - 8 * 86_400_000), late]);
+    await nudgeTick(deps);
+    expect(state.fresh.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${late}:nudge:book`))).toEqual([]);
     // Nothing moved.
     expect(await steps()).toEqual(before);
     expect(String((await ivs(id))[0].state)).toBe("open");
