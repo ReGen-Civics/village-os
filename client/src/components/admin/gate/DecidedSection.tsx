@@ -186,7 +186,9 @@ function DecidedCardView({ card, picked, onPick, door }: { card: DecidedCard; pi
       {/* The name is the card's door, as in the kanban, and the whole card opens it: a button would lie under the stamp. */}
       <div className="gate-compact-head">
         {onPick ? (
-          <input id={boxId} type="checkbox" className="gate-pick" checked={picked} onChange={onPick} data-gate-pick={card.ref} aria-label={t({ message: `Choose ${first}'s card`, context: "admin gate board, Decided: the box that chooses a card to remove or bring back" })} />
+          <label className="gate-pick">
+            <input id={boxId} type="checkbox" checked={picked} onChange={onPick} data-gate-pick={card.ref} aria-label={t({ message: `Choose ${first}'s card`, context: "admin gate board, Decided: the box that chooses a card to remove or bring back" })} />
+          </label>
         ) : null}
         <a className="gate-compact-name" {...door} data-gate-door="" aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><span className="gate-card-name">{name}</span></a>
       </div>

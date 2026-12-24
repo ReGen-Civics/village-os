@@ -119,9 +119,9 @@ describe("Coming in, with members' applications", () => {
     // Only an open application is drawn: an adopted one is not, and a member with no seat has its own list.
     expect(members.textContent).not.toContain("Dot Done");
     expect(container.querySelector('[data-gate-band="members-none"]')?.textContent).toContain("Eve Vote");
-    // A face or initials, and a door that opens the member's application in the Gate.
+    // A face or initials, and a door that opens the member's application, on its own page.
     expect(within(members).getByText("CA")).toBeTruthy();
-    expect((within(members).getByRole("link", { name: /Open Cal's proposal/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=sa-m1");
+    expect((within(members).getByRole("link", { name: /Open Cal's proposal/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/role-applications/sa-m1");
   });
 
   it("marks a member's application as the reader's move when waiting-on-me says so, and puts it on the card when it is the oldest of theirs", async () => {
@@ -131,7 +131,7 @@ describe("Coming in, with members' applications", () => {
     const card = container.querySelector("[data-kit-your-move]") as HTMLElement;
     expect(card.textContent).toContain("Cal Admin for Community Steward");
     expect(card.textContent).toContain("Waiting for a role holder");
-    expect((within(card).getByRole("link", { name: /Open Cal's proposal/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=sa-m1");
+    expect((within(card).getByRole("link", { name: /Open Cal's proposal/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/role-applications/sa-m1");
     expect(container.querySelector("[data-gate-nothing-yours]")).toBeNull();
   });
 
@@ -160,14 +160,15 @@ describe("Coming in", () => {
   });
 
   it("opens an application's path in place when a door is pressed, and leaves a modified press to the browser", async () => {
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [{ id: "op-p9", href: "/open-proposals/op-p9", roles: ["Seed Librarian"], circles: [], proposer: "Maya", ask: "adopt", closesOn: null, confirmedOn: "2026-11-26" }], applications: [] });
     const open = vi.fn();
     const { container } = render(<ComingIn token="t" onOpenView={open} />);
-    await screen.findByText("Cal Admin");
-    const cal = within(container.querySelector('[data-gate-band="r-com"]') as HTMLElement).getByRole("link", { name: /Open Cal's proposal/ });
-    expect(fireEvent.click(cal)).toBe(false); // the press was taken, so the browser does not follow the link
-    expect(open).toHaveBeenCalledWith("application", { id: "sa-m1" });
+    await screen.findByText("Waiting on you");
+    const maya = within(container.querySelector('[data-gate-band="waiting"]') as HTMLElement).getByRole("link", { name: /Open Maya's proposal/ });
+    expect(fireEvent.click(maya)).toBe(false); // the press was taken, so the browser does not follow the link
+    expect(open).toHaveBeenCalledWith("application", { id: "op-p9" });
     open.mockClear();
-    expect(fireEvent.click(cal, { ctrlKey: true })).toBe(true); // a new tab is the browser's
+    expect(fireEvent.click(maya, { ctrlKey: true })).toBe(true); // a new tab is the browser's
     expect(open).not.toHaveBeenCalled();
   });
 

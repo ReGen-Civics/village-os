@@ -56,8 +56,12 @@ export function viewDoor(view: string, params: Readonly<Record<string, string>>,
   };
 }
 
-/** A door to one application, at the act on its page when one is named. */
-export const doorTo = (ref: string, part: string | null, onOpenView?: OpenView): Door => viewDoor("application", { id: ref }, onOpenView, part);
+/**
+ * A door to one application, at the act on its page when one is named. A member's opens its own page: the Gate does not draw it
+ * yet (ApplicationPath.tsx), and a page whose one line says "Open it" is a press nobody needs (the walk of 23 Dec 2026).
+ */
+export const doorTo = (ref: string, part: string | null, onOpenView?: OpenView): Door =>
+  ref.startsWith("sa-") ? { href: `/role-applications/${encodeURIComponent(ref)}`, onClick: () => undefined } : viewDoor("application", { id: ref }, onOpenView, part);
 
 /** The one door on a card. */
 export const DOOR_ATTR = "data-gate-door";

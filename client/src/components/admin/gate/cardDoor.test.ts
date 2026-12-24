@@ -31,6 +31,16 @@ describe("a door to one of the Gate's views", () => {
     expect(doorTo("op-1", "walk-act").href).toBe("/admin?place=gate&view=application&id=op-1#walk-act");
   });
 
+  it("opens a member's proposal on its own page, which the Gate does not draw yet", () => {
+    const open = vi.fn();
+    const e = press();
+    const door = doorTo("sa-m1", null, open);
+    expect(door.href).toBe("/role-applications/sa-m1");
+    door.onClick(e);
+    expect(e.preventDefault).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it("opens in place on a plain press, and leaves a held key, another button or a page with no opener to the browser", () => {
     const open = vi.fn();
     const plain = press();

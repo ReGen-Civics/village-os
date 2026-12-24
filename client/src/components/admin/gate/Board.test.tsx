@@ -1088,6 +1088,7 @@ describe("the people first, under the title", () => {
     const { container } = render(<Board token="t" />);
     await waitFor(() => expect(refs(container)).toEqual(["sa-m1", "op-p3"]));
     expect(first(container)[0].querySelector('[data-gate-banner="yours"]')?.textContent).toBe("Your move · Waiting for a role holder");
+    expect(first(container)[0].getAttribute("href")).toBe("/role-applications/sa-m1");
   });
 
   it("holds the same people whatever is chosen under them, and leaves only for one role's own page", async () => {
@@ -1477,12 +1478,18 @@ describe("the card opens from its blank space, and its Open is the card's door (
     expect(asked).toEqual(["application"]);
   });
 
-  it("a member's proposal opens from its blank space too", async () => {
-    const asked: Array<[string, unknown]> = [];
+  it("a member's proposal opens from its blank space too, on its own page (the walk of 23 Dec 2026: a page said only 'Open it')", async () => {
+    const asked: unknown[] = [];
     const { container } = render(<Board token="t" onOpenView={(view, params) => asked.push([view, params])} />);
     await screen.findAllByText("Cal Member");
-    fireEvent.click(container.querySelector('[data-gate-card="sa-m1"]') as HTMLElement);
-    expect(asked).toEqual([["application", { id: "sa-m1" }]]);
+    const card = container.querySelector('[data-gate-card="sa-m1"]') as HTMLElement;
+    const door = card.querySelector("[data-gate-door]") as HTMLAnchorElement;
+    const followed = vi.fn((e: Event) => { expect(e.defaultPrevented).toBe(false); e.preventDefault(); });
+    door.addEventListener("click", followed);
+    fireEvent.click(card);
+    expect(door.getAttribute("href")).toBe("/role-applications/sa-m1");
+    expect(followed).toHaveBeenCalledTimes(1);
+    expect(asked).toEqual([]);
   });
 
   it("a form's card presses its door from blank space, keeps a held key, and never from its moves", async () => {

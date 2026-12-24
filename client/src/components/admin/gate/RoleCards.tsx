@@ -94,16 +94,9 @@ export function RoleCardGrid({ roles, hrefOf, onOpen }: { roles: readonly RoleCa
       })}
     </ul>
     {roles.length > 1 ? (
-      <p className="gate-note">
-        <a
-          className="gate-role-all"
-          href={hrefOf(ALL_ROLE_CARDS)}
-          onClick={inPlace(() => onOpen(ALL_ROLE_CARDS))}
-          data-gate-role-all=""
-        >
-          <Trans context="admin gate board, under the role cards: every role's proposals on one page, role by role">See every proposal, role by role</Trans>
-        </a>
-      </p>
+      <a className="gate-retry gate-role-back" href={hrefOf(ALL_ROLE_CARDS)} onClick={inPlace(() => onOpen(ALL_ROLE_CARDS))} data-gate-role-all="">
+        <Trans context="admin gate board, under the role cards: every role's proposals on one page, role by role">See every proposal, role by role</Trans>
+      </a>
     ) : null}
     </>
   );

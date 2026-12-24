@@ -541,8 +541,9 @@ export async function steward(w, ctx) {
     if (under > 130) throw new Error(`the first person stands ${Math.round(under)}px under the board's name, and 130px is the most`);
   });
   await w.look("gate", { next: waiting, journey: false });
-  await w.step("a press on that person opens their proposal where the act is done", async () => {
-    await waiting.click();
+  // Somebody from outside: a member's proposal opens on its own page, which has no such part.
+  await w.step("a press on the first person from outside opens their proposal where the act is done", async () => {
+    await page.locator('[data-gate-first^="op-"]').first().click();
     const act = page.locator("#walk-act");
     await act.waitFor();
     // The page lands on the act its address names, and again as it grows.

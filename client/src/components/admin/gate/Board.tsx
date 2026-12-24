@@ -690,9 +690,13 @@ export default function Board({
         </>
       )}
 
-      {progressOpen ? null : progress}
-      {/* The desk's link tools and its one run that writes recordings down (LinksPanel.tsx, CardVoice.tsx). */}
-      {current === "roles" && view === "ranked" && read.tools.links ? <LinksPanel links={read.tools.links} token={token} onChanged={reread} /> : null}
+      {/* The roles' measures, the desk's link tools, and its one run that writes recordings down (LinksPanel.tsx, CardVoice.tsx). */}
+      {current === "roles" && view === "ranked" ? (
+        <div className="gate-board-views">
+          {progressOpen ? null : progress}
+          {read.tools.links ? <LinksPanel links={read.tools.links} token={token} onChanged={reread} /> : null}
+        </div>
+      ) : null}
       {current === "roles" && waitingVoice > 0 ? <TranscribeWaiting waiting={waitingVoice} token={token} onChanged={reread} /> : null}
 
       {/* DECIDED, at the foot (the lead, 11 Dec 2026): stamped cards, Remove (archive) and the Archived filter. */}
