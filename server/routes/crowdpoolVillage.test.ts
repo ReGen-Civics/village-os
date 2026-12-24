@@ -1012,8 +1012,12 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       const read = await panel(reaches);
       expect(read.body).toMatchObject({ lotId: "b1", canOpen: true, blocked: null });
       expect((await openNoticeOn(reaches)).body.opened).toBe(true);
-      const short = await sent("lots", { user: "u-steward" }, body(1_00));
-      expect((await panel(short)).body).toMatchObject({ lotId: null, canOpen: false, blocked: "NO_LOT_IN_REACH" });
+      // No lot it asks for can be given to it (another offer holds b1): the panel says so, in place of a dead button.
+      const taken = await sent("lots", { user: "u-wren" }, body(50_000_00));
+      expect((await call("POST", `/api/admin/crowdpool/offers/${taken}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 50_000_00 } })).status).toBe(200);
+      expect((await steward("shortlisted", taken, { lotId: "b1" })).status).toBe(200);
+      const another = await sent("lots", { user: "u-steward" }, body(60_000_00));
+      expect((await panel(another)).body).toMatchObject({ lotId: null, canOpen: false, blocked: "NO_LOT_IN_REACH" });
     } finally {
       noticeVote = undefined;
     }
@@ -1143,7 +1147,8 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       expect(heard).toBe(1);
       expect((await call("GET", `/api/admin/crowdpool/offers/${mine}`, { user: "u-steward" })).body.notice).toMatchObject({ state: "ended", endReason: "vote-unlanded" });
       expect((await ballotById(pool, opened.body.notice.ballotId))!.status).toBe("open");
-      expect(endedBells(told)).toHaveLength(1);
+      // The switch ends every running notice in the village (earlier cases leave theirs); this one's roll is told once.
+      expect(endedBells(told).filter((t) => (t as { ballot?: string }).ballot === opened.body.notice.ballotId)).toHaveLength(1);
       expect((await setModuleLifecycle("governance", "members", null, { sharedPasswordPosture: () => false })).ok).toBe(true);
     } finally {
       noticeVote = undefined;
