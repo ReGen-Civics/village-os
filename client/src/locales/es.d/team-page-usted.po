@@ -1,0 +1,263 @@
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "proposal edits: the notice near the top"
+msgid "Changed since you last read it"
+msgstr "Cambió desde su última lectura"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "admin gate board, a move on: the email is final"
+msgid "The email cannot be taken back once it goes. You have ten seconds to undo before it does."
+msgstr "El correo no se puede retirar una vez enviado. Tiene diez segundos para deshacer antes de que salga."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal: where it stands, once decided"
+msgid "Accepted on {day}"
+msgstr "Aceptada el {day}"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal: where it stands, once decided"
+msgid "Not invited, on {day}"
+msgstr "Sin invitación, el {day}"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal: where it stands, once decided"
+msgid "Declined on {day}"
+msgstr "Declinada el {day}"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal: where it stands, once decided"
+msgid "Withdrawn on {day}"
+msgstr "Retirada el {day}"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: the order of the conversations, said to the people who hold them"
+msgid "They talk with {first} first, {then}."
+msgstr "Conversa primero con {first}, {then}."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: one more conversation in the order, after the first, inside a sentence"
+msgid "then {role}"
+msgstr "luego con {role}"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: the one conversation, said to the people who hold it"
+msgid "They talk with {first}."
+msgstr "Conversa con {first}."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "role application walkthrough, that role when it has no name here"
+msgid "the role that makes the final call"
+msgstr "el rol que toma la decisión final"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: heading"
+msgid "Conversations and scorecards"
+msgstr "Conversaciones y fichas de evaluación"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: intro"
+msgid "Each role the applicant talks with writes a scorecard alone, against the criteria, before reading anyone else's. Scorecards are never shown to the applicant and never reach a ballot."
+msgstr "Cada rol con el que conversa la persona solicitante escribe su ficha a solas, según los criterios, antes de leer la de nadie más. Las fichas nunca se muestran a la persona solicitante ni llegan a una votación."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: yourTurn"
+msgid "It is your turn: a {minutes} minute conversation. Write your scorecard when you have talked."
+msgstr "Es su turno: una conversación de {minutes} minutos. Escriba su ficha cuando hayan conversado."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: levelLabel"
+msgid "Level"
+msgstr "Nivel"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: evidenceLabel"
+msgid "One line of what you heard"
+msgstr "Una línea de lo que escuchó"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: submit"
+msgid "Add my scorecard"
+msgstr "Agregar mi ficha"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: submitted"
+msgid "Your scorecard is in."
+msgstr "Su ficha quedó guardada."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: gutLabel"
+msgid "Your gut: yes, no or not sure"
+msgstr "Su intuición: sí, no o no sé"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: gutNoteLabel"
+msgid "One line (optional)"
+msgstr "Una línea (opcional)"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: gutRead"
+msgid "Gut"
+msgstr "Intuición"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: recuse"
+msgid "Step out of this proposal"
+msgstr "Apartarme de esta propuesta"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: recuseAsk"
+msgid "Stepping out is recorded. You will not be asked about this proposal again."
+msgstr "Queda registrado que se aparta. No se le volverá a preguntar por esta propuesta."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: recuseYes"
+msgid "Yes, step out"
+msgstr "Sí, apartarme"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: recuseNo"
+msgid "Stay"
+msgstr "Quedarme"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: reasonLabel"
+msgid "Why (optional, one line)"
+msgstr "Por qué (opcional, una línea)"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: a conversation's state"
+msgid "Waiting"
+msgstr "En espera"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: a conversation's state"
+msgid "Open now"
+msgstr "Abierta ahora"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: a conversation's state"
+msgid "Written up"
+msgstr "Ya escrita"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: a conversation's state"
+msgid "Skipped"
+msgstr "Omitida"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: the mark on the last conversation"
+msgid "Final approval"
+msgstr "Aprobación final"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: a conversation's length"
+msgid "{n} minutes"
+msgstr "{n} minutos"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: adoptThisMoon"
+msgid "Adopt for the moon running now"
+msgstr "Aceptar para la luna en curso"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: toTheVillage"
+msgid "Take it to the village's vote"
+msgstr "Llevarla a la votación de la aldea"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: toTheVillageLine"
+msgid "Nobody can adopt this at the door. It becomes a proposal the village can vote on."
+msgstr "Nadie puede aceptarla aquí. Pasa a ser una propuesta que la aldea puede votar."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: a scorecard's level"
+msgid "Strong"
+msgstr "Fuerte"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: a scorecard's level"
+msgid "Solid"
+msgstr "Sólido"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: a scorecard's level"
+msgid "Borderline"
+msgstr "En el límite"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: a scorecard's level"
+msgid "Not yet"
+msgstr "Todavía no"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: the gut answer"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: the gut answer"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "review panel: the gut answer"
+msgid "Not sure"
+msgstr "No sé"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal: where it stands, once decided"
+msgid "Accepted on {day} after the circle consented"
+msgstr "Aceptada el {day} con el consentimiento del círculo"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal: where it stands, once decided; the name is a role, never a person"
+msgid "Accepted on {day} by the {role}"
+msgstr "Aceptada el {day} por {role}"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgid "Optional. Plain text. They read it on their status page and in our email. It is part of their own proposal, and nobody else sees it."
+msgstr "Opcional. Solo texto. La persona la lee en su página de estado y en nuestro correo. Forma parte de su propia propuesta y nadie más la ve."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "admin gate story, a role began on its first day"
+msgid "{name} took up the {0} role."
+msgstr "{name} asumió el rol {0}."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "admin gate story, a role began on its first day, role not known"
+msgid "{name} took up a role."
+msgstr "{name} asumió un rol."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: toCircle.status"
+msgid "With the circle"
+msgstr "Con el círculo"
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: toCircle.emailed"
+msgid "Sent to the circle. One letter went by email: we read their proposal with care, and the circle has it now."
+msgstr "Enviada al círculo. Salió una carta por correo: leímos su propuesta con cuidado, y ahora la tiene el círculo."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: talkFirst.emailed"
+msgid "Invited to talk. The letter went by email and says we write to them with times. Once you have talked, make them the link to the full proposal on this page."
+msgstr "Se invitó a la persona a conversar. La carta salió por correo y dice que le escribimos con horarios. Cuando hayan conversado, cree en esta página el enlace a la propuesta completa."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: toCircle.notEmailed"
+msgid "Sent to the circle."
+msgstr "Enviada al círculo."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: toCircle.notEmailed"
+msgid "Tell them yourself that the circle has their proposal now."
+msgstr "Avísele usted que el círculo ya tiene su propuesta."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: talkFirst.notEmailed"
+msgid "Invited to talk."
+msgstr "Se invitó a la persona a conversar."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: talkFirst.notEmailed"
+msgid "Write to them yourself with times."
+msgstr "Escríbale usted con horarios."

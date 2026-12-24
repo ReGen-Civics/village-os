@@ -27,10 +27,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - pr: "2563"
-            tests: ecccc0eb866dec31c662a246162b43b458f6561d
-            before: cf287488d1206eb44ce993aaf942310a845373d8
-            files: client/src/components/admin/HomeBase.test.tsx client/src/components/admin/gate/ApplicationPath.test.tsx client/src/components/admin/gate/NextAct.test.tsx client/src/components/admin/watchtower/watchtower.test.tsx client/src/components/feedback/FixDeskRoot.test.tsx client/src/components/openProposal/ConversationOrder.test.tsx client/src/components/openProposal/DecideDock.test.tsx client/src/components/openProposal/Walkthrough.test.tsx client/src/components/openProposal/whenWords.test.tsx client/src/components/reviewInbox/DecisionsLine.test.tsx client/src/pages/AdminReview.tags.test.tsx client/src/pages/AdminReview.test.tsx client/src/pages/OpenProposal.test.tsx client/src/pages/OpenProposal.truth.test.tsx server/routes/applicationReview.ourReview.test.ts server/routes/openProposalDecide.test.ts server/routes/roleProposals.adopt.test.ts server/routes/roleProposals.answer.test.ts server/routes/roleProposals.consent.test.ts shared/myNextStep.test.ts shared/roleProposalConsent.test.ts
+          - pr: "2589"
+            tests: 9e1a5fb6f2cd6968136864c260d568964a45c763
+            before: ecccc0eb866dec31c662a246162b43b458f6561d
+            files: client/src/components/openProposal/Walkthrough.test.tsx client/src/components/openProposal/decideWords.test.ts client/src/components/openProposal/offerNames.test.ts client/src/components/openProposal/standsWords.test.tsx client/src/components/openProposal/teamPageUsted.es.test.ts client/src/components/review/panelWords.test.ts client/src/pages/OpenProposal.truth.test.tsx server/routes/applicantOnboarding.test.ts server/routes/applicationReview.ourReview.test.ts server/routes/openProposalDecide.test.ts shared/openProposalDecide.test.ts shared/said.test.ts shared/trackSays.test.ts
             only: ""
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

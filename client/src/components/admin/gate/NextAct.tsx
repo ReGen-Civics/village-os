@@ -18,6 +18,7 @@ import type { PrimaryAction } from "@shared/applicantOnboarding";
 import { KitTells } from "@/components/kit/KitAct";
 import { useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
+import { readerLanguage } from "@/lib/readerLanguage";
 import { readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { takeLetterAnswer } from "@/lib/letterAnswers";
 import { MyStepLine, myRowOf, type MyRow } from "./MoveOn";
@@ -40,9 +41,9 @@ interface Served {
 /** A refusal (403 or 404: "not here for you") is its own answer, never a failed read (QA P4-11). */
 const REFUSED = Symbol("refused");
 
-async function read(path: string): Promise<any | null | typeof REFUSED> {
+async function read(path: string, lang = ""): Promise<any | null | typeof REFUSED> {
   try {
-    const res = await gameFetch(path, { method: "GET", cache: "no-store" });
+    const res = await gameFetch(path, { method: "GET", cache: "no-store", ...readerLanguage(lang) });
     if (res.ok) return await res.json();
     return res.status === 403 || res.status === 404 ? REFUSED : null;
   } catch {
@@ -51,7 +52,7 @@ async function read(path: string): Promise<any | null | typeof REFUSED> {
 }
 
 export default function NextAct({ appId, version }: { appId: string; version: number }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   // The words are made here, where the macro reads them, and handed to the effects through a ref, so that reading the page
   // again never depends on the translator's identity.
   const words = {
@@ -72,7 +73,8 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
 
   const load = useCallback(async () => {
     const [wtRead, prRead] = await Promise.all([
-      read(`/api/governance/applications/${encodeURIComponent(appId)}/walkthrough`),
+      // Whose move and what happens next, in the reader's language (shared/trackSays.ts).
+      read(`/api/governance/applications/${encodeURIComponent(appId)}/walkthrough`, i18n.locale),
       read(`/api/governance/open-proposals/${encodeURIComponent(appId)}`),
     ]);
     if (wtRead === REFUSED) return setServed("not-yours");
@@ -103,7 +105,7 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
       mayReview: p?.you?.mayReview,
     };
     setServed({ now: track.now, primary: track.primary, who: track.who, next: track.next, facts, flags, mail: readMailReadiness(wt.mail), mine: myRowOf(wt.walkthrough) });
-  }, [appId, village]);
+  }, [appId, village, i18n.locale]);
 
   useEffect(() => { void load(); }, [load, version]);
 

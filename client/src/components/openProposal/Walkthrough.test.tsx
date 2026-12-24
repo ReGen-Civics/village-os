@@ -5,19 +5,27 @@
  * reader the door answers 404, and it ranks nothing.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
 import { ONBOARDING_WORDS, TRACK, TRACK_WORDS } from "@shared/applicantOnboarding";
+import type { Said } from "@shared/said";
 
 let served: { status: number; body: unknown } = { status: 404, body: {} };
 let posts: Array<{ url: string; body: any }> = [];
 /** Answers held back, oldest first, when a test wants to choose the order they come in. */
 let held: Array<() => void> | null = null;
+/** What an act names beside its English, as the server does (shared/said.ts). */
+let named: { said?: Said[] } = {};
+/** The language each read of the panel asked for. */
+let langs: Array<string | undefined> = [];
 vi.mock("@/lib/gameApi", () => ({
   gameFetch: async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       posts.push({ url, body: JSON.parse(String(init.body ?? "{}")) });
-      return new Response(JSON.stringify({ success: true, message: "Done." }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ success: true, message: "Done.", ...named }), { status: 200, headers: { "content-type": "application/json" } });
     }
+    langs.push((init?.headers as Record<string, string> | undefined)?.["X-Village-Locale"]);
     const now = new Response(JSON.stringify(served.body), { status: served.status, headers: { "content-type": "application/json" } });
     if (held) await new Promise<void>((go) => held?.push(go));
     return now;
@@ -58,6 +66,7 @@ const REF = {
 
 beforeEach(() => {
   posts = [];
+  named = {};
   held = null;
 });
 afterEach(() => cleanup());
@@ -143,6 +152,22 @@ describe("told that something on the page was done (23 Dec 2026)", () => {
     served = at("After the act.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(what()).toBe("After the act."));
+  });
+
+  it("asks in the reader's language, and again when it changes: the server says whose move it is", async () => {
+    served = at("Before.");
+    langs = [];
+    // Under the provider, as on the site: a change of language draws the page again.
+    render(<I18nProvider i18n={i18n}><Walkthrough applicationRef={REFERENCE} version={1} /></I18nProvider>);
+    await waitFor(() => expect(what()).toBe("Before."));
+    try {
+      served = at("Lea la solicitud.");
+      act(() => i18n.loadAndActivate({ locale: "es", messages: {} }));
+      await waitFor(() => expect(what()).toBe("Lea la solicitud."));
+      expect(langs).toEqual([undefined, "es"]);
+    } finally {
+      act(() => i18n.loadAndActivate({ locale: "en", messages: {} }));
+    }
   });
 
   it("decided: a reference is read and no longer asked for", async () => {
@@ -330,6 +355,16 @@ describe("the walkthrough", () => {
     expect(section.textContent).not.toContain("(2026-11-27)");
   });
 
+  it("on a phone the six stones stand alone: the stage's name is above them, and still said to a screen reader (23 Dec 2026)", async () => {
+    served = { status: 200, body: walk({ track: { stages: stages("references"), now: "references", who: "Operations", next: "x", primary: "follow_up" } }) };
+    render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);
+    const now = await waitFor(() => document.querySelector('[data-walk-stage="references"]') ?? Promise.reject(new Error("no stones yet")));
+    expect(now.getAttribute("aria-current")).toBe("step");
+    const names = Array.from(document.querySelectorAll("[data-walk-stage] > span:nth-child(2)"));
+    expect(names.map((n) => n.textContent)).toEqual(TRACK.map((k) => TRACK_WORDS[k]));
+    for (const n of names) expect(n.className, n.textContent ?? "").toMatch(/^sr-only sm:not-sr-only /);
+  });
+
   it("a fold looks like a fold and says what is inside, a scorecard still kept from this reader too (23 Dec 2026)", async () => {
     served = {
       status: 200,
@@ -347,6 +382,32 @@ describe("the walkthrough", () => {
     expect(heading("[data-walk-gathered]").textContent).toBe(`${ONBOARDING_WORDS.gatheredHeading} · 2 notes`);
     // Laid out as a row, a summary loses the browser's triangle, and reads as a heading over nothing.
     for (const part of ["[data-walk-references]", "[data-walk-gathered]", "[data-walk-reference-fold]"]) expect(heading(part).className, part).not.toMatch(/(^| )(flex|grid|block|inline|list-none)( |$)/);
+    // What is inside never breaks in the middle: it goes to the next line whole, from the space before it.
+    for (const [part, inside] of [["[data-walk-references]", "· 1 of 2 followed up"], ["[data-walk-gathered]", "· 2 notes"]]) {
+      expect(Array.from(heading(part).querySelectorAll("span")).find((s) => s.className.includes("whitespace-nowrap"))?.textContent, part).toBe(inside);
+    }
+  });
+
+  it("an act's answer is said from the panel's own words, which are in its reader's language (23 Dec 2026)", async () => {
+    named = { said: [{ says: "shortlisted" }] };
+    served = { status: 200, body: walk({ you: { ...you, mayShortlist: true, holdsPower: true } }) };
+    render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);
+    fireEvent.click(await screen.findByRole("button", { name: ONBOARDING_WORDS.primary.shortlist }));
+    expect(await screen.findByText(ONBOARDING_WORDS.shortlisted)).toBeTruthy();
+    expect(screen.queryByText("Done.")).toBeNull();
+  });
+
+  it("the choice of the day they start is named for where the proposal stands (23 Dec 2026)", async () => {
+    const offered = async (primary: string) => {
+      served = { status: 200, body: walk({ track: { stages: stages(primary === "welcome" ? "start" : "agreement"), now: primary === "welcome" ? "start" : "agreement", who: "Operations", next: "x", primary }, you: { ...you, mayStartNow: true } }) };
+      const { unmount } = render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);
+      const text = (await waitFor(() => document.querySelector("[data-walk-start-now] button") ?? Promise.reject(new Error("no choice yet")))).textContent;
+      unmount();
+      return text;
+    };
+    expect(await offered("decide")).toBe(ONBOARDING_WORDS.startNow.button);
+    // Accepted already: "the day they are accepted" would speak of a day that is over.
+    expect(await offered("welcome")).toBe(ONBOARDING_WORDS.startNow.yes);
   });
 
   it("gathers the notes and the scorecards, as written, for the final call", async () => {

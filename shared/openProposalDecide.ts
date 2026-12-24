@@ -77,9 +77,28 @@ export interface OpenDecision {
   authority: string | null;
 }
 
-/** "Declined on 4 Nov". The day is the caller's, in the village's zone. */
+/** "Declined on 4 November". The day is the caller's, in the village's zone. */
 export const declinedWords = (shortDay: string): string => `Declined on ${shortDay}`;
-/** "Not invited, on 4 Nov": our review's answer, kept as the decision's words. */
+/**
+ * WHERE A PROPOSAL STANDS, by key, for a page to say in its reader's own language: the row's status and our review's answer.
+ * `statusWords` beside it stays the server's English, with the power that decided it, for the record.
+ */
+export type Stands = "in_review" | "invited" | "with_circle" | "waiting" | "accepted" | "not_invited" | "declined" | "withdrawn";
+/** `withCircle`: our yes was the send, on a role that names no conversations (`sentToCircleOf`). */
+export function standsOf(status: string, stage: "review" | "invited" | "not_invited" | null, withCircle = false): Stands {
+  if (status === "adopted") return "accepted";
+  if (status === "withdrawn") return "withdrawn";
+  if (status === "declined") return stage === "not_invited" ? "not_invited" : "declined";
+  return stage === "review" ? "in_review" : stage === "invited" ? (withCircle ? "with_circle" : "invited") : "waiting";
+}
+
+/** The role a decision was made through, out of its recorded authority ("org.seat@<role>"), or null for a badge or none. PURE. */
+export function decidingRoleId(authority: string | null | undefined): string | null {
+  const id = String(authority ?? "").split("@")[1] ?? "";
+  return id && id !== "badge" ? id : null;
+}
+
+/** "Not invited, on 4 November": our review's answer, kept as the decision's words. */
 export const notInvitedWords = (shortDay: string): string => `Not invited, on ${shortDay}`;
 
 /** Why an email did not go out, in the decider's words. */
