@@ -101,7 +101,7 @@ export interface LineAsk {
   reason?: unknown;
 }
 
-type Fields = Omit<ContributionRow, "id" | "ballotId" | "revision" | "enteredBy">;
+type Fields = Omit<ContributionRow, "id" | "ballotId" | "revision" | "stampedRevision" | "enteredBy" | "changedBy">;
 
 /** Why a token can never carry a line, or null. Asked when a line is written and again when it is sent. */
 export function tokenRefusal(slug: string): Refusal | null {
