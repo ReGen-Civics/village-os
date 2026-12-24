@@ -22,7 +22,6 @@ afterEach(() => cleanup());
 
 it("a label that wraps its box gives its own words, never the ones in the box or on its buttons", async () => {
   render(
-    // eslint-disable-next-line jsx-a11y/label-has-associated-control -- the shape under test: a label round its box
     <label>
       <span>Our wording for this proposal</span>
       <Box words="A tools allowance each moon" />
