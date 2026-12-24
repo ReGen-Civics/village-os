@@ -28,7 +28,7 @@ import type { Pool } from "mysql2/promise";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { applicationDeciders, welcomesPeople } from "../lib/onboardingRole";
 import { kindOfRef } from "../../shared/applicationReview";
-import { cleanComment, parseVote, parseVoteRole, ranksOf, roleVoteKey, roleVotesOf, seesVoteTotals, tallyOf, voteChoice, voteValue, wholeVotes, type CardVotes, type GateCardsRead, type GateComment, type RoleVotes } from "../../shared/gateCards";
+import { cleanComment, parseVote, parseVoteRole, ranksOf, roleVoteKey, roleVotesOf, seesVoteTotals, sumOfVotes, tallyOf, voteChoice, voteValue, wholeVotes, type CardVotes, type GateCardsRead, type GateComment, type RoleVotes } from "../../shared/gateCards";
 import * as repo from "../repos/gateCards";
 import { readOpenProposal } from "../repos/openProposals";
 import { readApplication } from "../repos/seatApplications";
@@ -190,6 +190,10 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     }
     const mine = new Map(Array.from(whole, ([ref, v]) => [ref, v.get(who.id)] as [string, number | undefined]).filter(([, v]) => v !== undefined));
     const cards: Record<string, CardVotes> = {};
+    // A vote from before stands for every role its giver has not voted on, so beside votes by role only the people behind
+    // the votes can say how many there are (shared/gateCards.ts `sumOfVotes`). Few cards hold both, so few are read.
+    const old = wholeVotes(kept.before);
+    const sums = new Map(await Promise.all(Array.from(rolesOfRef.keys()).filter((ref) => totals && old.has(ref)).map(async (ref) => [ref, sumOfVotes(await rolesOf(ref), old.get(ref), kept.byRole.filter((v) => v.ref === ref))] as const)));
     // An investor's card is for admins and founders only: nobody else is told it has votes or comments.
     const hidden = who.admin ? new Set<string>() : new Set((await listInbound(pool, INBOUND_TYPES.investors)).map((r) => formRefOf(r.id)));
     for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(rolesOfRef.keys()), ...Array.from(comments.keys())]))) {
@@ -208,6 +212,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
         comments: comments.get(ref) ?? 0,
         ...(totals && t ? { up: t.up, down: t.down } : {}),
         ...(Object.keys(roles).length ? { roles } : {}),
+        ...(sums.has(ref) ? { sum: sums.get(ref) } : {}),
       };
     }
     const lastStep: Record<string, string> = {};

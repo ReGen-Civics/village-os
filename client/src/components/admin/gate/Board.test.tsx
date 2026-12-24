@@ -2390,6 +2390,44 @@ describe("the kanban: compact cards, and dragging to any column", () => {
     expect(marks("op-k2")).toBe("△ 0");
   });
 
+  it("a vote on a role shows on the closed card, as the route sends it: the roles added up, and one mark only while they agree", async () => {
+    // The shape the route answers (server/routes/gateCards.test.ts): the votes stand under the role, and the card's own are empty.
+    const role = (mine: "up" | "down" | "none", up: number, down: number) => ({ rank: 1, mine, up, down });
+    let k1: Record<string, unknown> = { "r-law": role("up", 1, 0), "r-land": role("up", 2, 1) };
+    answers["/api/admin/gate-cards"] = () => json({ totals: true, cards: { "op-k1": { rank: 0, mine: "none", comments: 0, roles: k1 }, "op-k2": { rank: 0, mine: "none", comments: 0, roles: { "r-law": role("up", 1, 0) } } } });
+    const button = (c: HTMLElement, ref: string) => card(c, ref).querySelector("[data-gate-more]") as HTMLElement;
+    const said = (b: HTMLElement) => b.textContent?.replace(/\s+/g, " ").trim();
+    let c = await open();
+    expect(said(button(c, "op-k1"))).toBe("▲3 ▼1 0");
+    expect(said(button(c, "op-k2"))).toBe("▲1 0");
+    for (const ref of ["op-k1", "op-k2"]) {
+      expect(button(c, ref).hasAttribute("data-mine")).toBe(true);
+      expect(button(c, ref).hasAttribute("title")).toBe(false);
+    }
+    cleanup();
+    // The reader's votes differ: the counts, no mark of theirs, and the title says it role by role.
+    k1 = { "r-law": role("up", 1, 0), "r-land": role("down", 0, 1) };
+    c = await open();
+    expect(said(button(c, "op-k1"))).toBe("▲1 ▼1 0");
+    expect(button(c, "op-k1").hasAttribute("data-mine")).toBe(false);
+    expect(button(c, "op-k1").getAttribute("title")).toBe("Legal Steward: you voted up (1 up, 0 down)\nLand Steward: you voted down (0 up, 1 down)");
+    cleanup();
+    // The same votes for a reader the totals are not served to: each role's own mark, and never a number.
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-k1": { rank: 0, mine: "none", comments: 0, roles: { "r-law": { rank: 1, mine: "up" } } } } });
+    c = await open();
+    expect(said(button(c, "op-k1"))).toBe("▲△ 0");
+    expect(button(c, "op-k1").getAttribute("title")).toBe("Legal Steward: you voted up\nLand Steward: no vote from you");
+  });
+
+  it("'Not yet voted by me' reads the votes on the roles: it hides a card voted on for each of its roles, and keeps one with a role left", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: true, cards: { "op-k1": { rank: 0, mine: "none", comments: 0, roles: { "r-law": { rank: 1, mine: "up", up: 1, down: 0 } } }, "op-k2": { rank: 0, mine: "none", comments: 0, roles: { "r-law": { rank: 1, mine: "up", up: 1, down: 0 } } } } });
+    const c = await open();
+    expect(card(c, "op-k2")).toBeTruthy();
+    fireEvent.click(c.querySelector("[data-gate-filter-not-voted]") as HTMLElement);
+    expect(card(c, "op-k2")).toBeNull();
+    expect(card(c, "op-k1")).toBeTruthy();
+  });
+
   it("control: a reader who may not decide cannot drag; a drop says why and sends nothing", async () => {
     mayRemove = false;
     const c = await open();

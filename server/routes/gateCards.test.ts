@@ -20,7 +20,7 @@ import { escapeHtml } from "../lib/comms/mailer";
 import { createOrgRole } from "../lib/orgChart";
 import { usersRepo } from "../repos/users";
 import { clearReviewOf, forgetMemberReview } from "../repos/applicationReview";
-import { votesForRole } from "../../shared/gateCards";
+import { votesAcross, votesForRole } from "../../shared/gateCards";
 import { register } from "./openProposals";
 
 const configured = testDbConfigured();
@@ -242,6 +242,23 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
       const again = (await cards(MOD.id)).body.cards[id];
       expect(votesForRole(again, gate)!.mine).toBe("up");
       expect(votesForRole(again, second)!.mine).toBe("down");
+    });
+
+    it("a card that stands once adds up its roles' votes, and a vote from before is counted once", async () => {
+      const id = await forBoth("gc-added-up@example.test");
+      const across = async (as: string) => votesAcross((await cards(as)).body.cards[id], [gate, second]);
+      expect((await vote(id, "up", FOUNDER.id, {}, gate)).status).toBe(200);
+      expect(await across(FOUNDER.id)).toEqual({ up: 1, down: 0, mine: null });
+      expect((await vote(id, "up", FOUNDER.id, {}, second)).status).toBe(200);
+      expect(await across(FOUNDER.id)).toEqual({ up: 2, down: 0, mine: "up" });
+      // With only votes by role the roles say it all, and no sum is sent.
+      expect((await cards(FOUNDER.id)).body.cards[id]).not.toHaveProperty("sum");
+      // A vote from before stands on both roles beside the founder's two: three in all, and never four.
+      await q("INSERT INTO gate_card_votes (application_ref, user_id, vote, updated_at) VALUES (?, ?, 1, NOW(3))", [id, MOD.id]);
+      expect(await across(FOUNDER.id)).toEqual({ up: 3, down: 0, mine: "up" });
+      // A reader the totals are not served to gets no sum, and their own vote alone.
+      expect((await cards(MOD.id)).body.cards[id]).not.toHaveProperty("sum");
+      expect(await across(MOD.id)).toEqual({ up: 0, down: 0, mine: "up" });
     });
 
     it("refuses a role the application is not for, and a vote with no role on a card that names roles", async () => {

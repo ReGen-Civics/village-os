@@ -15,6 +15,7 @@ import { useLingui } from "@lingui/react/macro";
 import { MessageSquare } from "lucide-react";
 import { KitFace } from "@/components/kit/KitPieces";
 import { useApplicantPhoto } from "@/components/openProposal/ApplicantFaces";
+import { votesAcross, votesForRole, type VoteChoice } from "@shared/gateCards";
 import type { VotesProps } from "./BoardCard";
 import type { Door } from "./cardDoor";
 import CardFace, { type CardFaceFacts } from "./CardFace";
@@ -30,6 +31,9 @@ export function missingOf(face: CardFaceFacts | null): number {
   const faces = face.faces ? (face.faces.photo ? 0 : 1) + (face.faces.socials.length ? 0 : 1) : 0;
   return asked + faces;
 }
+
+/** A vote as a small mark, keyed by the union so a new choice cannot draw nothing. */
+const MARK: Record<VoteChoice, string> = { up: "▲", down: "▼", none: "△" };
 
 /** Their face, small: the photo they gave, else their initials. Said by the name beside it. */
 export function SmallFace({ name, face }: { name: string; face: CardFaceFacts | null }) {
@@ -53,11 +57,25 @@ export default function CompactCard({ chip, door, face, votes, banner, flagged, 
   const first = chip.firstName;
   const missing = missingOf(face);
   const v = votes.served;
-  const mine = v?.mine ?? "none";
   const comments = v?.comments ?? 0;
-  const up = v?.up ?? 0;
-  const down = v?.down ?? 0;
-  const marks = votes.totals && (up || down) ? [up ? `▲${up}` : "", down ? `▼${down}` : ""].filter(Boolean).join(" ") : mine === "up" ? "▲" : mine === "down" ? "▼" : "△";
+  // A vote is for one role application, and this card stands for all of its roles: their votes added up, and the reader's
+  // own mark while their votes agree. Where they differ no one mark is true, so each role's is drawn, or the counts are.
+  const { up, down, mine } = votesAcross(v, chip.roleIds);
+  const roles = chip.roleIds.map((id, i) => ({ name: shortRole(chip.roles[i] ?? id), v: votesForRole(v, id) }));
+  const marks = votes.totals && (up || down) ? [up ? `▲${up}` : "", down ? `▼${down}` : ""].filter(Boolean).join(" ") : mine ? MARK[mine] : roles.map((r) => MARK[r.v?.mine ?? "none"]).join("");
+  const said = (r: (typeof roles)[number]) => {
+    const role = r.name;
+    const u = r.v?.up ?? 0;
+    const d = r.v?.down ?? 0;
+    const own = r.v?.mine ?? "none";
+    const yours =
+      own === "up"
+        ? t({ message: `${role}: you voted up`, context: "admin gate board, the kanban's card, the marks' title: the reader's vote on one role" })
+        : own === "down"
+          ? t({ message: `${role}: you voted down`, context: "admin gate board, the kanban's card, the marks' title: the reader's vote on one role" })
+          : t({ message: `${role}: no vote from you`, context: "admin gate board, the kanban's card, the marks' title: the reader's vote on one role" });
+    return votes.totals ? `${yours} (${t({ message: `${u} up, ${d} down`, context: "admin gate card, the votes on a card, shown to the onboarding team" })})` : yours;
+  };
   return (
     <>
       <div className="gate-compact-head">
@@ -70,7 +88,7 @@ export default function CompactCard({ chip, door, face, votes, banner, flagged, 
       {/* The marks follow the role's words, so a narrow column wraps them and never cuts the role short. */}
       <div className="gate-compact-line">
         <span title={chip.roles.join(", ")} data-gate-card-roles="">{chip.roles.map(shortRole).join(", ")}</span>{" "}
-        <button type="button" className="gate-marks" data-mine={mine === "none" ? undefined : ""} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} aria-label={t({ message: `Votes, comments (${comments}) and more for ${first}`, context: "admin gate board, the kanban's card: opens everything else the card can do" })} data-gate-more="">
+        <button type="button" className="gate-marks" data-mine={mine && mine !== "none" ? "" : undefined} title={mine === null ? roles.map(said).join("\n") : undefined} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} aria-label={t({ message: `Votes, comments (${comments}) and more for ${first}`, context: "admin gate board, the kanban's card: opens everything else the card can do" })} data-gate-more="">
           <span>{marks}</span>
           <span><MessageSquare aria-hidden="true" width={12} height={12} /> {comments}</span>
         </button>
