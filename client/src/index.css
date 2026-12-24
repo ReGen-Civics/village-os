@@ -613,6 +613,21 @@
 }
 
 @layer components {
+  /* The ring of a choice whose label hides its input: right after the input, inside a `relative` label. The label cannot
+     ask for the input's focus itself (`:has(:focus-visible)`: client/src/noStateInHas.test.ts). `ring-*` colours it. */
+  .key-ring {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  :focus-visible + .key-ring {
+    box-shadow: 0 0 0 2px var(--tw-ring-color, var(--ring));
+  }
+  :focus-visible + .key-ring-apart {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tw-ring-color);
+  }
+
   .container {
     width: 100%;
     margin-left: auto;
@@ -1144,16 +1159,16 @@ html:has(#sera-changes [data-sera-strip-on]) {
  * corner while it is open (the launch guide's Send button sits under it).
  *
  * `:has()` also matches inside a `display: none` parent. The village map
- * mounts its SeatSheet (aria-modal) inside an `md:hidden` wrapper whenever a
- * seat is selected, desktop included, so an unscoped rule hid the button on
- * desktop for as long as a seat was picked. A modal under `.md:hidden` counts
- * only below md, where that wrapper actually shows.
+ * mounts its SeatSheet inside an `md:hidden` wrapper whenever a seat is
+ * selected, desktop included, so that sheet says `aria-modal` only below md,
+ * where it shows (components/mobile/phoneModal.ts). No `:not()` or other state
+ * may stand inside a `:has()`: client/src/noStateInHas.test.ts says why.
  *
  * `data-hides-fab-phone` is the phone-only opt-in: a focused task whose own
  * controls land in this corner on a small screen (a journal sitting's Next).
  */
 :root:has(
-  [aria-modal="true"]:not(.md\:hidden *),
+  [aria-modal="true"],
   [data-slot="dialog-overlay"],
   [data-slot="alert-dialog-overlay"],
   [data-slot="sheet-overlay"],
@@ -1163,7 +1178,7 @@ html:has(#sera-changes [data-sera-strip-on]) {
   visibility: hidden;
 }
 @media (width < 48rem) {
-  :root:has(.md\:hidden [aria-modal="true"], [data-hides-fab-phone]) [data-mobile-fab] {
+  :root:has([data-hides-fab-phone]) [data-mobile-fab] {
     visibility: hidden;
   }
   /* A focused flow with its own Back/Next bar (a role proposal) keeps one bar,
@@ -1190,7 +1205,7 @@ html:has(#sera-changes [data-sera-strip-on]) {
   :root:has([data-bottom-bar]) [data-mobile-fab] {
     translate: 0 calc(-1 * (var(--bottom-bar-h, 4.5rem) + 0.5rem));
   }
-  :root:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, select, [contenteditable="true"]):focus) [data-mobile-fab] {
+  [data-writing] [data-mobile-fab] { /* components/mobile/whileWriting.ts */
     visibility: hidden;
   }
 }
@@ -2914,7 +2929,8 @@ html:has(#sera-changes [data-sera-strip-on]) {
   color: var(--jw-gold);
 }
 
-/* The status path, standing up: each row draws its half of the line to the next stone. */
+/* The status path, standing up: each row draws its part of the line to the next stone. A row taller than its stone says
+   where the stone's middle is (`--jw-at`), so the line ends in the last stone and turns at the one they stand at. */
 .jw-trail-v > li {
   position: relative;
 }
@@ -2926,8 +2942,8 @@ html:has(#sera-changes [data-sera-strip-on]) {
   width: 3px;
   background: color-mix(in srgb, var(--nat-water, #4d8b93) 24%, transparent);
 }
-.jw-trail-v > li::before { top: 0; height: 50%; }
-.jw-trail-v > li::after { top: 50%; bottom: 0; }
+.jw-trail-v > li::before { top: 0; height: var(--jw-at, 50%); }
+.jw-trail-v > li::after { top: var(--jw-at, 50%); bottom: 0; }
 .jw-trail-v > li:first-child::before,
 .jw-trail-v > li:last-child::after {
   content: none;

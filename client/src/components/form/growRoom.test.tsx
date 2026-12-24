@@ -68,16 +68,19 @@ describe("writing in the standard box", () => {
   });
 
   it.each([
-    ["a short text", "Warm and clear"],
-    ["a text taller than its box", Array.from({ length: 60 }, (_, i) => `line ${i}`).join("\n")],
-  ])("ten keys in %s put nothing into the page and take nothing out", (_name, start) => {
+    ["a short text", "Warm and clear", 0],
+    ["a text taller than its box", Array.from({ length: 60 }, (_, i) => `line ${i}`).join("\n"), 1],
+  ])("ten keys in %s put nothing into the page and take nothing out", (_name, start, fullScreen) => {
     render(<Note start={start} />);
     expect(probes()).toHaveLength(1);
-    let words = start;
+    // The first key is not counted: on a phone it brings a long box its "Write full screen" button, once, as it should.
+    let words = `${start}.`;
+    write(words);
+    expect(screen.queryAllByRole("button", { name: /^Write full screen/ })).toHaveLength(fullScreen);
     const seen = changes(() => {
       for (const key of "abcdefghij") write((words += key));
     });
-    expect(box().value).toBe(`${start}abcdefghij`);
+    expect(box().value).toBe(`${start}.abcdefghij`);
     expect(seen).toEqual([]);
   });
 

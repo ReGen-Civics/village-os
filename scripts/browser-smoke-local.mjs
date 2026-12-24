@@ -210,61 +210,90 @@ async function keys(page, box, chars, { middle = false, n: many = 10 } = {}) {
 }
 const tried = async (what, work) => { try { return await work(); } catch (e) { say("part failed:", what, String(e).split("\n")[0].slice(0, 200)); return null; } };
 
+/** The thirteen rules main had, word for word in their question. */
+const OLD_RULES = `
+.old-a:has(:checked){border-color:red}.old-b:has(:checked){background-color:red}.old-c:has(:checked){color:red}.old-d:has(:checked){--tw-ring-shadow:0 0}.old-e:has(:checked){--tw-ring-color:red}
+.old-f:has(:focus-visible){--tw-ring-shadow:0 0}.old-g:has(:focus-visible){--tw-ring-color:red}.old-h:has(:focus-visible){--tw-ring-color:blue}.old-i:has(:focus-visible){--tw-ring-color:teal}.old-j:has(:focus-visible){--tw-ring-offset-width:2px}
+:root:has([aria-modal="true"]:not(.md\\:hidden *),[data-slot="dialog-overlay"]) [data-old-fab]{visibility:hidden}
+@media not all and (min-width: 48rem){:root:has(.md\\:hidden [aria-modal="true"]) [data-old-fab]{visibility:hidden}:root:has(:is(input:not([type="checkbox"],[type="radio"],[type="button"],[type="submit"]),textarea,select,[contenteditable="true"]):focus) [data-old-fab]{visibility:hidden}}`;
+const inAndOut = (page) => page.evaluate(() => {
+  const all = [];
+  for (let i = 0; i < 31; i++) {
+    const s = performance.now();
+    const d = document.createElement("div");
+    document.body.appendChild(d);
+    void d.offsetHeight;
+    d.remove();
+    void document.body.offsetHeight;
+    all.push(performance.now() - s);
+  }
+  return Math.round(all.sort((a, b) => a - b)[15] * 100) / 100;
+});
+const stateRules = (page) => page.evaluate(() => {
+  const out = [];
+  const arg = (sel) => { const at = sel.indexOf(":has("); let depth = 0; for (let i = at + 4; i < sel.length; i++) { if (sel[i] === "(") depth++; if (sel[i] === ")" && --depth === 0) return sel.slice(at + 5, i); } return ""; };
+  const walk = (p) => { for (const r of p.cssRules) { if (r.selectorText?.includes(":has(") && /:(?!is\(|where\()/.test(arg(r.selectorText).replace(/\\:/g, ""))) out.push(r.selectorText.slice(0, 90)); else if (r.cssRules?.length) walk(r); } };
+  for (const s of document.styleSheets) { try { walk(s); } catch { /* another site's */ } }
+  return out;
+});
 async function chromiumRuns(v) {
   const browser = await pw.chromium.launch();
   say("chromium", browser.version());
-  for (let round = 1; round <= 2; round++) {
-    for (const what of ["as built", "marks in the eleven only", "marks in the two of the root only", "marks everywhere", "marks everywhere, but the :not of the root stays", "marks everywhere, but one :checked stays"]) {
-      await tried(`rewritten: ${what}`, async () => {
-        const { ctx, page, box } = await openBox(browser, v, { old: false });
-        const changed = await page.evaluate((what) => {
-          let n = 0;
-          const eleven = what !== "as built" && what !== "marks in the two of the root only";
-          const root = what !== "as built" && what !== "marks in the eleven only";
-          let kept = 0;
-          const rewrite = (sel) => {
-            let out = sel;
-            // What a page would do instead: the state is a mark on the element, and :has() asks for the mark.
-            if (eleven) out = out.replace(/:has\(:(checked|focus-visible)\)/g, (m, state) => (what.endsWith("one :checked stays") && state === "checked" && kept++ === 0 ? m : `:has([data-is-${state}])`));
-            if (root) {
-              if (!what.endsWith(":not of the root stays")) out = out.replace(/\[aria-modal="true"\]:not\([^)]*\)/g, '[aria-modal="true"]');
-              out = out.replace(/:is\(input:not\((?:\[[^\]]*\],?\s*)+\), textarea, select, \[contenteditable="true"\]\):focus/g, "[data-is-written-in]");
-            }
-            return out;
-          };
-          const walk = (parent) => {
-            for (let i = parent.cssRules.length - 1; i >= 0; i--) {
-              const r = parent.cssRules[i];
-              if (r.selectorText?.includes(":has(")) {
-                const next = rewrite(r.selectorText);
-                if (next !== r.selectorText) { const body = r.cssText.slice(r.cssText.indexOf("{", r.selectorText.length - 4)); parent.deleteRule(i); parent.insertRule(`${next} ${body}`, i); n++; }
-              } else if (r.cssRules?.length) walk(r);
-            }
-          };
-          for (const s of document.styleSheets) { try { walk(s); } catch (e) { if (!/SecurityError/.test(String(e))) throw e; } }
-          return n;
-        }, what);
-        const inAndOut = await page.evaluate(() => {
-          const all = [];
-          for (let i = 0; i < 21; i++) {
-            const s = performance.now();
-            const d = document.createElement("div");
-            document.body.appendChild(d);
-            void d.offsetHeight;
-            d.remove();
-            void document.body.offsetHeight;
-            all.push(performance.now() - s);
-          }
-          return Math.round(all.sort((a, b) => a - b)[10] * 100) / 100;
-        });
-        const left = await page.evaluate(() => { const out = []; const arg = (sel) => { const at = sel.indexOf(":has("); let depth = 0; for (let i = at + 4; i < sel.length; i++) { if (sel[i] === "(") depth++; if (sel[i] === ")" && --depth === 0) return sel.slice(at + 5, i); } return ""; }; const walk = (p) => { for (const r of p.cssRules) { if (r.selectorText?.includes(":has(") && /:(?!is\(|where\()/.test(arg(r.selectorText).replace(/\\:/g, ""))) out.push(r.selectorText.slice(0, 90)); else if (r.cssRules?.length) walk(r); } }; for (const s of document.styleSheets) { try { walk(s); } catch { /* another site's */ } } return out; });
-        const typed = await keys(page, box, 2_000);
-        say(JSON.stringify({ rewritten: what, round, rulesChanged: changed, rulesThatStillAskAState: left, oneElementInAndOutMs: inAndOut  , key: typed }));
-        await ctx.close();
-      });
-    }
+  for (const rate of [1, 4]) for (let round = 1; round <= 2; round++) for (const was of [true, false]) {
+    await tried(`now against before, slowed ${rate}`, async () => {
+      const { ctx, page, box } = await openBox(browser, v, { old: false, rate });
+      if (was) await page.addStyleTag({ content: OLD_RULES });
+      await page.waitForTimeout(400);
+      const rules = await stateRules(page);
+      const ms = await inAndOut(page);
+      const typed = await keys(page, box, 2_000, { n: rate === 1 ? 10 : 6 });
+      say(JSON.stringify({ page: was ? "with the thirteen old rules" : "as this branch builds it", slowed: rate, round, rulesThatAskAState: rules.length, which: was ? undefined : rules, oneElementInAndOutMs: ms, key: typed }));
+      await ctx.close();
+    });
   }
+  await tried("the corner", () => corner(browser, v));
+  await tried("what asks for the last pass", () => lastPass(browser, v));
   await browser.close();
+}
+
+/** The corner's button, in the real app: it steps out while somebody writes on a phone, and comes back however the field goes. */
+async function corner(browser, v) {
+  const { ctx, page, box } = await openBox(browser, v, { old: false });
+  const seen = () => page.evaluate(() => { const f = document.querySelector("[data-mobile-fab]"); return f ? getComputedStyle(f).visibility : "no corner"; });
+  const after = async (ms, act) => { await act(); await page.waitForTimeout(ms); return seen(); };
+  const out = {};
+  await page.evaluate(() => document.activeElement?.blur());
+  out.atRest = await after(300, async () => undefined);
+  out.writing = await after(50, () => box.focus());
+  out.leftTheField = await after(50, () => page.evaluate(() => document.activeElement.blur()));
+  const field = (how) => page.evaluate((how) => { const t = document.createElement("textarea"); t.id = "probe-field"; document.body.appendChild(t); t.focus(); window.__how = how; }, how);
+  for (const [how, go] of [
+    ["fieldTakenOutOfThePage", () => document.getElementById("probe-field").remove()],
+    ["fieldTurnedOff", () => { document.getElementById("probe-field").disabled = true; }],
+    ["fieldHidden", () => { document.getElementById("probe-field").style.display = "none"; }],
+  ]) {
+    await field(how);
+    const during = await after(50, async () => undefined);
+    const gone = await after(400, () => page.evaluate(go));
+    out[how] = `${during}, then ${gone}`;
+    await page.evaluate(() => document.getElementById("probe-field")?.remove());
+  }
+  // A sheet that only a phone shows, opened, then the window made wide and narrow again.
+  await page.evaluate(() => scrollTo(0, 0));
+  const paths = page.locator("header button, nav button").filter({ hasText: /^Paths$/ }).first();
+  if (await paths.count()) {
+    await paths.click();
+    const sheet = page.locator("[data-paths-sheet] [role=dialog]");
+    await sheet.waitFor();
+    const modal = () => sheet.getAttribute("aria-modal");
+    out.pathsOnAPhone = `${await after(300, async () => undefined)}, aria-modal ${await modal()}`;
+    await page.setViewportSize({ width: 1280, height: 900 });
+    out.pathsOnADesk = `${await after(300, async () => undefined)}, aria-modal ${await modal()}, still in the page ${await sheet.count()}`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    out.pathsBackOnAPhone = `${await after(300, async () => undefined)}, aria-modal ${await modal()}`;
+  } else out.paths = "no Paths button on this page";
+  say("corner:", JSON.stringify(out));
+  await ctx.close();
 }
 
 /** One element in and out, with one group of the `:has()` rules taken away at a time. */
@@ -331,7 +360,7 @@ async function lastPass(browser, v) {
   for (const k of "abcde") { await page.keyboard.press(k); await page.waitForTimeout(400); }
   const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
   const why = new Map();
-  for (const e of events) if (/Invalidat/.test(e.name)) { const d = e.args?.data ?? {}; const k = `${e.name} | ${d.reason ?? ""} | ${d.nodeName ?? ""} | ${d.extraData ?? ""} | ${(d.selectorPart ?? d.changedAttribute ?? d.changedClass ?? "")}`.slice(0, 260); why.set(k, (why.get(k) ?? 0) + 1); }
+  for (const e of events) if (/Invalidat/.test(e.name)) { const d = e.args?.data ?? {}; const k = `${e.name} | ${d.reason ?? ""} | ${(d.nodeName ?? "").slice(0, 60)} | ${JSON.stringify(Object.fromEntries(Object.entries(d).filter(([x]) => !["frame", "nodeId", "nodeName", "reason", "stackTrace", "sampleTraceId"].includes(x)))).slice(0, 420)}`; why.set(k, (why.get(k) ?? 0) + 1); }
   for (const [k, n] of [...why].sort((a, b) => b[1] - a[1]).slice(0, 26)) say("reason x", n, k);
   await ctx.close();
 }

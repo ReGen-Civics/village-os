@@ -19,12 +19,16 @@
  * Read-only, and narrow on purpose (the coordinator's guardrail, 2026-11-09,
  * from Rye's role-journey rule "no AI in selection"; AI touching money, legal
  * matters, member data or outside messages needs the village's approval):
- * settings, help text, and the SHAPE of the org chart (roles, circles, seat
- * counts), with no person in it. It NEVER reads role applications or open
- * proposals, interview scores, role terms or pay, or anybody's details, and
- * it never drafts or ranks anything about a candidate. `DENIED_READS` refuses
- * those by name in the tool layer, whatever the model asks for, and the
- * system prompt says it cannot help with selection.
+ * settings, help text, the SHAPE of the org chart (roles, circles, seat
+ * counts, no person in it), and, since Rye's word of 30 Nov 2026, the
+ * applications and proposals the asking admin may open, as the Gate shows
+ * them (server/lib/guideApplications.ts). It NEVER reads interview scores,
+ * votes, voices, role terms or pay, or anybody's contact details, and it
+ * never ranks, scores or recommends a candidate. `DENIED_READS` refuses reads
+ * by name in the tool layer, whatever the model asks for, and the system
+ * prompt says it cannot help with selection. What the person is told of all
+ * this is `WhatICanSee` (client/src/components/admin/dock/): a
+ * reader or an act added here needs its words there, and a test says so.
  *
  * ── THE SWITCH AND WHO ANSWERS ─────────────────────────────────────────────
  *

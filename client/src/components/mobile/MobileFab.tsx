@@ -96,6 +96,7 @@ import { useGuideName } from "@/hooks/useGuideName";
 import { CompanionsDialog, Face, Standing, STANDING, draftsWaiting, useCompanions, type GuideDoor } from "@/components/profileDash/companionStanding";
 import { SCARLET_LOOK, type CompanionLook, type CompanionView } from "@shared/companionItems";
 import { isBareRoute, normalisePath } from "./MobileTabBar";
+import { useStepsOutWhileWriting } from "./whileWriting";
 import { useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
@@ -281,6 +282,7 @@ export function guideDoors(o: { admin: boolean; signedIn?: boolean; t: T }): Gui
 
 export default function MobileFab() {
   const { t } = useLingui();
+  useStepsOutWhileWriting();
   const [open, setOpen] = useState(false);
   const [location] = useLocation();
   const { user } = useAuth();

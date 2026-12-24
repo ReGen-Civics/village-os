@@ -132,11 +132,12 @@ export default function GeneKeysMoon({ owner, bare = false, className = "" }: { 
               {FREQUENCIES.map((f) => (
                 <label
                   key={f.id}
-                  className={`inline-flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border px-4 py-1 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-notice ${
+                  className={`relative inline-flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border px-4 py-1 text-sm ${
                     frequency === f.id ? "border-notice bg-notice/15 text-notice" : "border-border text-foreground"
                   }`}
                 >
                   <input type="radio" name="gk-frequency" className="sr-only" checked={frequency === f.id} onChange={() => setFrequency(f.id)} />
+                  <span aria-hidden="true" className="key-ring ring-notice" />
                   <span className="font-medium">{i18n._(FREQUENCY_NAMES[f.id])}</span>
                   <span className="text-xs text-muted-foreground">{i18n._(f.hint)}</span>
                 </label>

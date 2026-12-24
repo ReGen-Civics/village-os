@@ -143,7 +143,7 @@ export default function FeedbackGive({ onSent }: { onSent: () => void }) {
             {people.map((p) => (
               <li key={p.id}>
                 <label
-                  className={`flex min-h-11 cursor-pointer flex-col rounded-xl border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-deep ${
+                  className={`relative flex min-h-11 cursor-pointer flex-col rounded-xl border p-3 ${
                     recipient === p.id ? "border-teal-deep bg-teal-deep/5" : "border-border bg-card"
                   }`}
                 >
@@ -158,6 +158,7 @@ export default function FeedbackGive({ onSent }: { onSent: () => void }) {
                     }}
                     className="sr-only"
                   />
+                  <span aria-hidden="true" className="key-ring ring-teal-deep" />
                   <span className="font-semibold text-foreground">{p.name}</span>
                   <span className="text-xs font-medium text-muted-foreground">{FEEDBACK_STYLE_LABELS[p.style] ?? ""}</span>
                   {p.note && <span className="mt-1 text-sm text-foreground">{p.note}</span>}

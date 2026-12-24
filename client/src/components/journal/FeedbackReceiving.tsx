@@ -128,7 +128,7 @@ export default function FeedbackReceiving() {
                 ] as const).map(([v, label]) => (
                   <label
                     key={String(v)}
-                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-xl border px-4 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-deep ${
+                    className={`relative inline-flex min-h-11 cursor-pointer items-center rounded-xl border px-4 font-semibold ${
                       prefs.open === v ? "border-teal-deep bg-teal-deep/10 text-foreground" : "border-border bg-card text-foreground"
                     }`}
                   >
@@ -139,6 +139,7 @@ export default function FeedbackReceiving() {
                       onChange={() => setPrefs({ ...prefs, open: v })}
                       className="sr-only"
                     />
+                    <span aria-hidden="true" className="key-ring ring-teal-deep" />
                     {label}
                   </label>
                 ))}

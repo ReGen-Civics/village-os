@@ -35,6 +35,7 @@ import { forwardRef } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { openGuideFeedback } from "@/lib/guideFeedback";
 import { FixesMark } from "@/components/feedback/FooterFixes";
+import { useStepsOutWhileWriting } from "./whileWriting";
 
 export const FixesButton = forwardRef<
   HTMLButtonElement,
@@ -48,6 +49,7 @@ export const FixesButton = forwardRef<
   }
 >(function FixesButton({ hidden, style, onFocus }, ref) {
   const { t } = useLingui();
+  useStepsOutWhileWriting();
   return (
     <div
       data-mobile-fab=""
