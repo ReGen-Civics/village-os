@@ -11,17 +11,20 @@
  * server answers `reconfirm_required` (decision 3, 2026-10-09). The button
  * then opens the village's existing confirmation in place: the member's
  * password, or "Confirm with Google" for a member who has none
- * (`IdentityConfirmField`, the control exit and delete already use). Once
- * confirmed it aligns, without a second click on Align.
+ * (`IdentityConfirmField`, the control exit and delete already use). Once the
+ * password is right it aligns, without a second click on Align. Google is
+ * another page: back from there this button stands ready with the focus on it,
+ * and that press uses the confirmation (`useTrip`).
  *
  * The words never say "sign".
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check} from "lucide-react";
 import { Canopy } from "@/components/sacred/living";
 import { ALIGN_WORDS, alignedOnWords } from "@shared/alignments";
 import { useSeason } from "@/lib/gameApi";
 import { IdentityConfirmField, identityBody, identityReady, useIdentityConfirm } from "@/components/auth/ConfirmWithGoogle";
+import { ITS_YOU, arriveAt, endTrip, noteTrip, tripFor } from "@/lib/confirmTrip";
 import { announceProfileChange } from "@/lib/profileRefresh";
 import { asksReconfirm, confirmIdentity, type Answer } from "./alignmentsApi";
 import { useLingui } from "@lingui/react/macro";
@@ -49,12 +52,31 @@ export const ALIGN_LOOK = {
 const { BTN_PRIMARY, BTN_SECONDARY, FIELD, TILE } = ALIGN_LOOK;
 
 /**
+ * An act's side of the trip to Google (lib/confirmTrip.ts). `ready`: Google confirmed them, and the act's own button is
+ * the one press left. That press calls `use`, which spends the confirmation. Loading the page never does.
+ */
+export function useTrip(act: string) {
+  const [back, setBack] = useState(() => tripFor(act));
+  const use = async () => {
+    const answer = await confirmIdentity();
+    // Nothing answered: the confirmation is as good as it was, for the next press.
+    if (answer.status === 0) return answer;
+    if (answer.ok) endTrip();
+    else noteTrip(answer.status === 429 ? "rate_limited" : "bad_state");
+    setBack(null);
+    return answer;
+  };
+  return { ready: !!back?.ready, refused: !!back?.why, use };
+}
+
+/**
  * The confirmation, in place. Shown when the server asks for it, or ahead of
  * time by a Review step whose terms carry money.
  */
-export function ReconfirmPanel({ onConfirmed, reason = ALIGN_WORDS.reconfirmLine }: { onConfirmed: () => void; reason?: string }) {
+export function ReconfirmPanel({ onConfirmed, reason = ALIGN_WORDS.reconfirmLine, act }: { onConfirmed: () => void; reason?: string; act?: string }) {
   const { t } = useLingui();
-  const state = useIdentityConfirm("align");
+  const state = useIdentityConfirm("align", act);
+  const box = useRef<HTMLDivElement>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -63,6 +85,7 @@ export function ReconfirmPanel({ onConfirmed, reason = ALIGN_WORDS.reconfirmLine
     setBusy(true);
     setError("");
     const answer = await confirmIdentity(identityBody(state, password).password);
+    endTrip();
     setBusy(false);
     setPassword("");
     if (answer.ok) onConfirmed();
@@ -72,14 +95,21 @@ export function ReconfirmPanel({ onConfirmed, reason = ALIGN_WORDS.reconfirmLine
     }
   };
 
-  // Back from Google confirmed: spend the cookie at once, so the member does not press twice.
+  // Confirmed already as this panel opens: spend the cookie at once, so the member does not press twice. The panel opens on
+  // a press, or on the profile's settings where no act waits, never on the page an act was left on.
   useEffect(() => {
     if (state.confirmWith === "google" && state.confirmed) void confirm();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.confirmWith, state.confirmed]);
 
+  // Back without a yes: the reason is in view, and the focus on the way to try again.
+  useEffect(
+    () => (state.returnError && state.confirmWith ? arriveAt(() => box.current?.querySelector<HTMLElement>("a, input")) : undefined),
+    [state.returnError, state.confirmWith],
+  );
+
   return (
-    <div data-reconfirm="" className={`${TILE} mt-3`}>
+    <div ref={box} data-reconfirm="" className={`${TILE} mt-3`}>
       <p className="flex items-start gap-2 text-sm text-foreground">
         <Canopy className="mt-0.5 size-4 shrink-0 text-notice" aria-hidden="true" />
         {reason}
@@ -146,14 +176,22 @@ export interface AlignButtonProps {
    * must refuse. After the confirm the act runs as usual.
    */
   askFirst?: boolean;
+  /** Names this act among others on the page, for the way back from Google. Defaults to the sentence. */
+  act?: string;
 }
 
-export default function AlignButton({ label = ALIGN_WORDS.align, sentence, alignedAt = null, onAlign, onDone, disabled = false, reconfirmReason, askFirst = false }: AlignButtonProps) {
+export default function AlignButton({ label = ALIGN_WORDS.align, sentence, alignedAt = null, onAlign, onDone, disabled = false, reconfirmReason, askFirst = false, act = sentence }: AlignButtonProps) {
   const season = useSeason();
+  const { i18n } = useLingui();
+  const trip = useTrip(act);
+  const button = useRef<HTMLButtonElement>(null);
+  const itsYou = useId();
   const [busy, setBusy] = useState(false);
-  const [asking, setAsking] = useState(false);
+  // Google said no, or they turned round: the way to confirm stands open again, with the reason.
+  const [asking, setAsking] = useState(trip.refused);
   const [error, setError] = useState("");
   const [confirmedHere, setConfirmedHere] = useState(false);
+  useEffect(() => (trip.ready ? arriveAt(() => button.current) : undefined), [trip.ready]);
 
   if (alignedAt) {
     return (
@@ -167,6 +205,8 @@ export default function AlignButton({ label = ALIGN_WORDS.align, sentence, align
   const run = async () => {
     setBusy(true);
     setError("");
+    // Refused or used, the act's own answer decides: it asks again when they are still to be confirmed.
+    if (trip.ready) await trip.use();
     const answer = await onAlign();
     setBusy(false);
     if (answer.ok) {
@@ -186,15 +226,23 @@ export default function AlignButton({ label = ALIGN_WORDS.align, sentence, align
     <div data-align-button="">
       <p className="text-sm text-foreground">{sentence}</p>
       <button
+        ref={button}
         type="button"
         disabled={busy || disabled}
-        onClick={() => (askFirst && !confirmedHere ? setAsking(true) : void run())}
+        aria-describedby={trip.ready ? itsYou : undefined}
+        onClick={() => (askFirst && !confirmedHere && !trip.ready ? setAsking(true) : void run())}
         className={`${BTN_PRIMARY} mt-2`}
       >
         <Check className="size-4" aria-hidden="true" />
         {label}
       </button>
-      {asking && <ReconfirmPanel
+      {trip.ready && !disabled && (
+        <p id={itsYou} role="status" className="mt-2 text-sm text-foreground">
+          {i18n._(ITS_YOU)}
+        </p>
+      )}
+      {asking && !trip.ready && <ReconfirmPanel
+          act={act}
           reason={reconfirmReason}
           onConfirmed={() => {
             setConfirmedHere(true);

@@ -329,7 +329,9 @@ describe("the pieces around the gate", () => {
 
   it("the return address is the action's own screen, and never a value off the request", () => {
     expect(confirmReturnUrl("request-exit", "google_confirm=request-exit")).toBe("/exit-policy?google_confirm=request-exit");
-    expect(confirmReturnUrl("delete-account", "google_confirm=delete-account")).toBe("/profile?google_confirm=delete-account");
+    // The settings page holds both controls, each in a group of its own that a phone opens by its name.
+    expect(confirmReturnUrl("delete-account", "google_confirm=delete-account")).toBe("/profile/settings?google_confirm=delete-account#notifications");
+    expect(confirmReturnUrl("align", "google_confirm=align")).toBe("/profile/settings?google_confirm=align#account");
   });
 
   it("reads one cookie out of a header", () => {
