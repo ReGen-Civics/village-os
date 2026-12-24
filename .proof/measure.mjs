@@ -28,7 +28,9 @@ async function set(label, at, setup) {
   }
 }
 const door = async (v) => { await backdrop(v); await v.dial("entrance.required", true); };
-if (process.env.PART === "final") {
+if (process.env.PART === "wake") {
+  await set("entrance with a picture and a film", "/", door); await count("/", "entrance with a picture and a film"); await set("a shared link to one role", "/roles/finance-steward", door);
+} else if (process.env.PART === "final") {
   const film = "entrance with a picture and a film", plain = "entrance, plain", link = "a shared link to one role";
   await set(film, "/", door); await count("/", film); await set(link, "/roles/finance-steward", door); await count("/roles/finance-steward", link);
   await set(plain, "/", async (v) => { await v.dial("entrance.background_video", ""); await v.dial("entrance.background_poster", ""); }); await count("/", plain);

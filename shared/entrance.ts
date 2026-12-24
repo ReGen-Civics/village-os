@@ -448,10 +448,14 @@ export function safeMediaUrl(v: unknown): string {
  * A first-time visitor's page is the entrance, and the browser used to learn that late: the shell ran, asked
  * `/api/entrance`, fetched the entrance's own script, drew it, and only then met the still image behind it, which is
  * the largest thing on the screen. The server knows most of it while it writes the page: the village keeps an
- * entrance, the path is behind it, and the request carries no entry. So it says so on `<html>`, as attributes
- * (never script, so the shell's CSP hashes hold): `ENTRANCE_HINT_ATTR="outside"`, and the still image's address in
- * `ENTRANCE_POSTER_ATTR` when there is one. A small script in client/index.html reads them, and for a device with no
- * stored sign-in it asks for the status and the image at once, into `ENTRANCE_EARLY_READ`.
+ * entrance, the path is behind it, and the request carries no entry. So it says so on `<html>`
+ * (never in script, so the shell's CSP hashes hold): `ENTRANCE_HINT_ATTR="outside"`. A small script in
+ * client/index.html reads it, and for a device with no stored sign-in it asks for the status, into
+ * `ENTRANCE_EARLY_READ`, and for the still image, at once.
+ *
+ * A PICTURE'S LINK IS WRITTEN BY THE SERVER AND ONLY WOKEN BY THE SCRIPT. The still image's link stands at the top of
+ * the head asleep: its `rel` is `ENTRANCE_POSTER_REL`, which no browser acts on. The script turns that into "preload"
+ * for the visit that will show it. No address ever passes through the script.
  *
  * A hint, like the cookie above: a member who never filled the form carries no entry either, and only the browser
  * knows they are signed in, which is why the script and not the server decides. The gate itself is unchanged.
@@ -462,18 +466,15 @@ export function safeMediaUrl(v: unknown): string {
  */
 export const ENTRANCE_HINT_ATTR = "data-entrance-hint";
 export const ENTRANCE_HINT_OUTSIDE = "outside";
-export const ENTRANCE_POSTER_ATTR = "data-entrance-poster";
+export const ENTRANCE_POSTER_REL = "entrance-poster";
 /**
  * THE PAGE BEHIND KEEPS ITS PICTURE FOR WHOEVER WILL SEE IT. The server names a page's own large picture in an image
  * preload (the landing page's photograph, server/lib/pageMeta.ts). A visitor who stands outside is shown the
  * entrance, so that download is spent on a picture they are not shown, at the entrance's own picture's expense.
- * For a request that stands outside, the server takes the preload out of the page and keeps its three values in
- * these attributes on `<html>`. The shell's script writes the preload back for a signed-in member, whose sign-in
- * the server cannot see and who is shown the page.
+ * For a request that stands outside, the server puts that link to sleep too, beside the still image's, and the shell's
+ * script wakes it for a signed-in member, whose sign-in the server cannot see and who is shown the page.
  */
-export const ENTRANCE_HELD_ATTR = "data-entrance-held";
-export const ENTRANCE_HELD_SRCSET_ATTR = "data-entrance-held-srcset";
-export const ENTRANCE_HELD_SIZES_ATTR = "data-entrance-held-sizes";
+export const ENTRANCE_HELD_REL = "entrance-held";
 /** The window property the shell's script leaves the status read in: a promise of the status, or of null. */
 export const ENTRANCE_EARLY_READ = "__villageEntrance";
 /**
