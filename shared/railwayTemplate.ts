@@ -20,7 +20,7 @@
  *
  * Nothing here touches Railway. Creating and publishing the template, and the
  * one live deploy that proves the parts marked unverified, are Rye's to do
- * (every Railway action reaches production and needs his yes).
+ * (every Railway action reaches production and needs their yes).
  */
 
 /** How a variable gets its value on a one-click deploy. */
@@ -49,7 +49,7 @@ export interface TemplateVariable {
 /** 32 random bytes as 64 lowercase hex characters, the recipe fork-init and sealedBox use. */
 export const HEX64 = '${{secret(64, "0123456789abcdef")}}';
 
-export const TEMPLATE_IMAGE = "ghcr.io/regen-civics/village-os:1.3.0"; // brand-ok: the upstream platform image's own address, never a village's brand
+export const TEMPLATE_IMAGE = "ghcr.io/regen-civics/village-os:<version>"; // brand-ok: the upstream platform image's own address, never a village's brand
 
 export const TEMPLATE_SERVICES = [
   {
@@ -59,7 +59,7 @@ export const TEMPLATE_SERVICES = [
   },
   {
     name: "village",
-    source: `Docker image ${TEMPLATE_IMAGE}, a pinned release, never :edge`,
+    source: `Docker image ${TEMPLATE_IMAGE}, pinned to the newest release by its number, never :edge. The releases page lists the numbers, and docker-compose.yml in the same release names the image.`,
     note: "Public networking on, so Railway issues the *.up.railway.app address. A volume mounted at /app/data holds member uploads.",
   },
 ] as const;
