@@ -110,8 +110,8 @@ export function arriveAt(find: () => HTMLElement | null | undefined): () => void
   let timer: ReturnType<typeof setTimeout>;
   const seen = (it: HTMLElement) => {
     const at = it.getBoundingClientRect();
-    // Clear of the header and of the bar at a phone's foot.
-    return at.top > 140 && at.bottom < window.innerHeight - 90;
+    // Clear of the header, and of what stands at the foot of a phone: the bar, and the companions over it.
+    return at.top > 140 && at.bottom < window.innerHeight * 0.75;
   };
   const stop = () => {
     clearTimeout(timer);
@@ -122,8 +122,13 @@ export function arriveAt(find: () => HTMLElement | null | undefined): () => void
     if (it && document.body.scrollHeight !== high) {
       high = document.body.scrollHeight;
       if (document.activeElement !== it) it.focus({ preventScroll: true });
-      // In a column that stays put while the page scrolls, one go does not reach it.
-      for (let i = 0; i < 40 && !seen(it); i++) it.scrollIntoView?.({ block: "center", behavior: "instant" as ScrollBehavior });
+      if (!seen(it)) it.scrollIntoView?.({ block: "center", behavior: "instant" as ScrollBehavior });
+      // In a column that stays put while the page scrolls, the browser aims at where the button would stand without it, and
+      // stops there. So the rest goes by where it is seen, until it comes into view or the page has no further to go.
+      for (let i = 0, was = -1; i < 40 && !seen(it) && window.scrollY !== was; i++) {
+        was = window.scrollY;
+        window.scrollBy?.({ top: it.getBoundingClientRect().top - window.innerHeight / 2, behavior: "instant" as ScrollBehavior });
+      }
     }
     if (Date.now() < until) timer = setTimeout(look, 150);
     else stop();
