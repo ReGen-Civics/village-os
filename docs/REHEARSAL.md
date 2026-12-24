@@ -113,6 +113,11 @@ not start). A walk stops at its first failed act, because the rest depend on it.
 after five minutes is standing still: it fails by the name of the act or the page it stood at, and the next
 person walks on in a browser of their own.
 
+**The member's walk at 390, standing still at the page "first-step":** Chrome waits on a lock of its own as the tap ruler
+first scrolls the list of roles to choose from. It is about one of these walks in seventy, and 664 walks made the way a
+person goes, with no ruler and no pictures, never met it (23 Dec 2026). Nothing in the app is at fault: start the night
+again.
+
 **A control too small to press at 390 also fails the run.** Every control must give a finger 44px both ways
 (`scripts/rehearsal/tapTargets.mjs`). What counts is what a finger reaches, not what is drawn: an unseen 44px box round a
 small button counts, a label's whole row counts for its radio button, and a box that a parent clips or a neighbour covers
@@ -128,6 +133,9 @@ Where a look is there for one control, it names it (`meets`), and the run fails 
   re-check before aligning answers 403 first, by design); read `<run>/walks.json` for which.
 - Sideways scroll on any page.
 - Axe violations: contrast, names, labels, landmarks and heading order.
+- **An answer out of sight, at both widths:** after an act that sends something (a proposal, a letter, a form, a yes),
+  the beginning of what the page says about it has to be on the screen without scrolling. The pictures are of the whole
+  page and cannot show that it is not (`scripts/rehearsal/answers.mjs`).
 - **Phone findings at 390:** sideways scroll, a control whose unseen 44px box lies over a neighbour (each
   reported once per walk, so the footer is not counted on every page), and a next act outside thumb
   reach: not kept on screen and not in the lower part of the first screen.
