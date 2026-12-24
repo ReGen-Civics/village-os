@@ -6,7 +6,7 @@
  * CARRIED, `sendLaunchContributions` turns the stamped lines into owed postings and settles them
  * (server/repos/questOwedPostings.ts: one transaction each, the occurrence key is the primary key,
  * so running it again or finishing a half run sends nothing twice). The launch closer calls it, and
- * an hourly job calls it again. No route and no import calls it.
+ * a job calls it again every five minutes. No route and no import calls it.
  *
  * WHEN THE LIST IS SHUT. While a launch vote is open, and from the moment one has passed and not
  * been held. A vote that missed, was withdrawn or was held leaves the list open again. Every write
@@ -54,6 +54,7 @@ import { EARNED_EQUITY, fromLedgerUnits, HEARTS, toLedgerUnits, type OwedPosting
 import { recordEvent } from "./events";
 import { leftTheVillage, withoutFormerMembers } from "./formerMember";
 import { readGameStart } from "./gameStart";
+import { departedRecipient } from "./departed";
 import { mintRecipientRefusal } from "./gratitude";
 import { launchedByBallotIdOf } from "./launch";
 import { launchHeldOf } from "./launchSeasonFrozen";
@@ -80,10 +81,11 @@ export interface Refusal {
 const refusal = (status: number, words: { error: string; code?: string }, cell?: Refusal["cell"]): Refusal => ({ status, ...words, ...(cell ? { cell } : {}) });
 
 export const LOCKED = refusal(409, refusalWords("launch.contributionsLocked", "The launch vote carries this list as it stands, so it cannot change while the vote is open. To stop it, vote no: one no holds the launch, and the list opens again when the vote ends. While nobody else has voted, you can call the vote off instead."));
-export const CARRIED = refusal(409, plain("launch.contributionsCarried", "The launch vote has carried. A correction is an ordinary mint request now."));
+export const CARRIED = refusal(409, plain("launch.contributionsCarried", "The launch vote has carried. A correction now is a mint request, made by a steward or the Treasury role."));
 export const CHANGED = refusal(409, plain("launch.contributionsChanged", "Somebody else changed the list. Read it again before you save."));
 export const MOVED_AT_OPEN = refusal(409, refusalWords("launch.contributionsMovedAtOpen", "The list of contributions changed while the vote was opening, so no vote opened. Read the list and open the vote again."));
 export const STILL_LANDING = refusal(409, refusalWords("launch.contributionsStillLanding", "The launch vote has carried and is still taking effect. Wait a few minutes."));
+export const STALLED = refusal(409, refusalWords("launch.contributionsStalled", "The launch vote has carried and is waiting, because applying decisions automatically is turned off. Turn it on in Admin, then wait a few minutes."));
 
 export interface Member {
   id: string;
@@ -195,12 +197,24 @@ export async function whyShut(db: Pool | PoolConnection): Promise<Refusal | null
   return (await carriedBallot(db)) ? CARRIED : null;
 }
 
-/** A launch vote that carried and is still being made to take effect. No second vote opens over it. */
+/** How long a passed launch vote is given to take effect before another may be opened over it. */
+const LANDING_MS = 10 * 60 * 1000;
+
+/** Another launch vote that passed, was not held, and closed within that time. */
+async function passedMomentsAgo(db: Pool | PoolConnection, except: string | null = null): Promise<string | null> {
+  const passed = (await ballotsFor(db, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF)).find((b) => b.status === "passed" && b.id !== except);
+  if (!passed?.closedAt || Date.now() - Date.parse(passed.closedAt) >= LANDING_MS) return null;
+  return (await launchHeldOf(db, passed.id)) ? null : passed.id;
+}
+
+/**
+ * A launch vote that carried and may still be taking effect. Only for those minutes: a landing cut
+ * off by a stop is never taken up again, and the founders have to be able to ask once more.
+ */
 export async function launchStillLanding(pool: Pool): Promise<Refusal | null> {
-  const latest = (await ballotsFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF))[0];
-  if (latest?.status !== "passed" || (await launchHeldOf(pool, latest.id))) return null;
-  const landing = (await landingRowOf(pool, latest.id))?.landingStatus;
-  return landing === "pending" || landing === "applying" || landing === "stalled" ? STILL_LANDING : null;
+  const passed = await passedMomentsAgo(pool);
+  if (!passed) return null;
+  return (await landingRowOf(pool, passed))?.landingStatus === "stalled" ? STALLED : STILL_LANDING;
 }
 
 /** Run one write with the gate held and the list open. `work` returns a refusal to roll back. */
@@ -305,6 +319,10 @@ export interface SheetRow {
   before: number | null;
   after: number;
   send: number;
+  /** What this line would have sent before the sheet, or null for a new line. */
+  sendBefore: number | null;
+  /** The sheet counts less as already given than the line does. */
+  givenDown: boolean;
   change: "add" | "change" | "same";
 }
 
@@ -323,9 +341,12 @@ export interface SheetResult {
  * different places is never guessed: a first name here may be somebody else's handle.
  */
 export function memberNamed(everyone: Member[], who: string): Member | "none" | "several" {
-  const key = who.trim().toLowerCase().replace(/^@/, "");
+  const said = who.trim().toLowerCase();
+  // An @ says "this is a handle", so nobody's name or email is looked at.
+  const handleOnly = said.startsWith("@");
+  const key = said.replace(/^@/, "");
   if (!key) return "none";
-  const found = everyone.filter((m) => [m.id, m.handle, m.email, m.name].some((v) => String(v ?? "").trim().toLowerCase() === key));
+  const found = everyone.filter((m) => (handleOnly ? [m.handle] : [m.id, m.handle, m.email, m.name]).some((v) => String(v ?? "").trim().toLowerCase() === key));
   return found.length === 1 ? found[0] : found.length > 1 ? "several" : "none";
 }
 
@@ -355,6 +376,15 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
   const good: Array<{ row: number; member: Member; fields: Fields }> = [];
   const refused: SheetRefusal[] = [];
   const seen = new Set<string>();
+  /** Which kinds the sheet itself holds for each person and token. */
+  const inSheet = new Map<string, Set<string>>();
+  for (const cells of sheet) {
+    const who = memberNamed(everyone, String(cells?.member ?? ""));
+    if (typeof who === "string") continue;
+    const key = `${who.id}|${tokenNamed(cells?.token)}`;
+    const kind = absent(cells?.kind) ? null : kindOf(cells?.kind);
+    if (kind) inSheet.set(key, (inSheet.get(key) ?? new Set()).add(kind));
+  }
   for (let i = 0; i < sheet.length; i++) {
     const row = i + 1;
     const cells = sheet[i] ?? {};
@@ -367,6 +397,14 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
     if (absent(cells.kind) && theirs.length > 1) { say("kind", plain("launch.contributionsWhichKind", "This person has a cash line and another line in this token. Say which: cash or other.")); continue; }
     const kind = absent(cells.kind) ? theirs[0]?.kind : cells.kind;
     const held = theirs.find((r) => r.kind === kindOf(kind));
+    // A mark corrected in a sheet would add a second line beside the first, and both would be sent.
+    const other = theirs[0];
+    const named = absent(cells.kind) ? null : kindOf(cells.kind);
+    if (named && other && !held && !inSheet.get(`${member.id}|${slug}`)?.has(other.kind)) {
+      const mark = other.kind === "cash" ? "marked cash" : "not cash";
+      say("kind", plain("launch.contributionsMarkDiffers", `${String(member.name ?? "This person")} already has a line of ${fromLedgerUnits(slug, other.totalUnits)} in this token, ${mark}. To change its mark, change the line on the page, or put both rows in the sheet.`));
+      continue;
+    }
     const checked = await checkLine(deps, {
       userId: member.id,
       tokenSlug: slug,
@@ -381,11 +419,13 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
     seen.add(key);
     good.push({ row, member, fields: checked.fields });
   }
+  const written: Array<{ id: string; verb: "added" | "changed" }> = [];
   const apply = async (conn: PoolConnection | Pool, commit: boolean): Promise<SheetResult | Refusal> => {
     const now = await contributionRows(conn, commit);
     const revision = listRevision(now);
     if (commit && String(input.revision ?? "") !== revision) return CHANGED;
     const rows: SheetRow[] = [];
+    written.length = 0;
     for (const g of good) {
       const f = g.fields;
       const at = now.find((r) => r.userId === f.userId && r.tokenSlug === f.tokenSlug && r.kind === f.kind);
@@ -402,19 +442,25 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
         before: at ? fromLedgerUnits(f.tokenSlug, at.totalUnits) : null,
         after: fromLedgerUnits(f.tokenSlug, f.totalUnits),
         send: fromLedgerUnits(f.tokenSlug, f.totalUnits - f.givenUnits),
+        sendBefore: at ? fromLedgerUnits(f.tokenSlug, at.totalUnits - at.givenUnits) : null,
+        givenDown: !!at && f.givenUnits < at.givenUnits,
         change,
       });
       if (!commit || change === "same") continue;
-      if (at) await updateContribution(conn as PoolConnection, { id: at.id, ...f, changedBy: by });
-      else await insertContribution(conn as PoolConnection, { id: newId(), ...f, enteredBy: by });
+      const id = at?.id ?? newId();
+      if (at) await updateContribution(conn as PoolConnection, { id, ...f, changedBy: by });
+      else await insertContribution(conn as PoolConnection, { id, ...f, enteredBy: by });
+      written.push({ id, verb: at ? "changed" : "added" });
     }
+    // Where less than before counts as already given, more will be sent than a founder noted: said first.
+    rows.sort((a, b) => Number(b.givenDown) - Number(a.givenDown) || a.row - b.row);
     if (commit && rows.some((r) => r.change !== "same")) await writeNone(conn as PoolConnection, null);
     const count = (c: SheetRow["change"]) => rows.filter((r) => r.change === c).length;
     return { dryRun: !commit, revision, added: count("add"), changed: count("change"), unchanged: count("same"), rows, refused };
   };
   if (dryRun) return (await whyShut(deps.getPool())) ?? apply(deps.getPool(), false);
   const out = await write(deps, (conn) => apply(conn, true));
-  if (!isRefusal(out)) note(deps.getPool(), by, "changed", `sheet:${out.added}+${out.changed}`);
+  if (!isRefusal(out)) for (const w of written) note(deps.getPool(), by, w.verb, w.id);
   return out;
 }
 
@@ -524,8 +570,8 @@ export const fingerprint = (rows: ContributionRow[]): string =>
   JSON.stringify(rows.map((r) => [r.id, r.userId, r.tokenSlug, r.kind, r.totalUnits, r.givenUnits, r.reason]));
 
 export class ContributionsMoved extends Error {
-  constructor() {
-    super("the list of contributions changed while the launch vote was opening");
+  constructor(readonly refused: Refusal = MOVED_AT_OPEN) {
+    super("the launch vote cannot open over this list");
   }
 }
 
@@ -540,6 +586,8 @@ export async function contributionsForVote(deps: Deps): Promise<{ summary: Contr
 /** Inside the transaction that opens the ballot: stamp exactly what the document counted, or open nothing. */
 export async function stampForVote(conn: PoolConnection, ballotId: string, expected: string): Promise<void> {
   await lockGate(conn);
+  // A second vote stamped over one that carried would take its lines from it, and nobody would be sent anything.
+  if ((await carriedBallot(conn)) || (await passedMomentsAgo(conn, ballotId))) throw new ContributionsMoved(STILL_LANDING);
   if (fingerprint(await contributionRows(conn, true)) !== expected) throw new ContributionsMoved();
   await stampContributions(conn, ballotId);
 }
@@ -565,6 +613,8 @@ export interface Sent {
   /** What this run settled. */
   posted: number;
   refused: number;
+  /** Lines still owed after this run: not sent, and tried again. */
+  waiting: number;
 }
 
 /** A line settled longer ago than this is never spoken of again: the notice sweep may forget what was said. */
@@ -575,7 +625,7 @@ export const RECENT_SECONDS = 24 * 60 * 60;
  * line is its own transaction with its own catch, so one that fails holds up no other.
  */
 export async function sendLaunchContributions(deps: Deps): Promise<Sent> {
-  const nothing: Sent = { lines: [], posted: 0, refused: 0 };
+  const nothing: Sent = { lines: [], posted: 0, refused: 0, waiting: 0 };
   const pool = deps.getPool();
   const ballotId = await carriedBallot(pool);
   if (!ballotId) return nothing;
@@ -609,7 +659,7 @@ export async function sendLaunchContributions(deps: Deps): Promise<Sent> {
     conn.release();
   }
   standing = await owedPostingsFor(pool, claim);
-  const out: Sent = { lines: [], posted: 0, refused: 0 };
+  const out: Sent = { lines: [], posted: 0, refused: 0, waiting: 0 };
   for (const o of standing.filter((x) => x.state === "owed")) {
     try {
       const member = await deps.members.byId(o.toUserId);
@@ -637,19 +687,25 @@ export async function sendLaunchContributions(deps: Deps): Promise<Sent> {
     why: o.lastError,
     settledAt: o.settledAt,
   }));
+  out.waiting = out.lines.filter((l) => l.state === "owed").length;
   return out;
 }
 
-/** Before the vote has carried: take off the lines of people who have left, and answer who they were. */
-export async function dropDepartedLines(deps: Deps): Promise<Array<{ name: string }>> {
+/**
+ * Before the vote has carried: take off the lines of people who have left or been erased, and answer
+ * each such person once. An erased person is answered without a name.
+ */
+export async function dropDepartedLines(deps: Deps): Promise<Array<{ userId: string; name: string }>> {
   const pool = deps.getPool();
   if (await carriedBallot(pool)) return [];
-  const fell: Array<{ name: string }> = [];
+  const fell = new Map<string, { userId: string; name: string }>();
   for (const r of await contributionRows(pool)) {
     const member = await deps.members.byId(r.userId);
-    if (!member || !(await leftTheVillage(pool, member))) continue;
+    const erased = !member || departedRecipient(member);
+    if (!erased && !(await leftTheVillage(pool, member))) continue;
     await removeContributionRow(pool, r.id);
-    fell.push({ name: String(member.name ?? "") });
+    void recordEvent(pool, { kind: "audit", text: `contributions:fell:${r.id}`, actorUserId: null, entityType: "launch_contribution", entityRef: r.id, audience: "admin" });
+    fell.set(r.userId, { userId: r.userId, name: erased ? "" : String(member.name ?? "") });
   }
-  return fell;
+  return Array.from(fell.values());
 }

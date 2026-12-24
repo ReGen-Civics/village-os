@@ -288,7 +288,7 @@ function contributionSection(input: LaunchProposalDocInput): string[] {
   const lines = c.totals.map((t) =>
     t.people >= PEOPLE_TO_SHOW_A_TOTAL
       ? `- ${t.amount} ${t.tokenName}, to ${t.people} people.`
-      : `- ${t.tokenName}: the village gives this token to one or two people for what they gave. They and the founding members know how much.`,
+      : `- ${t.tokenName}: the village gives this token to one or two people for what they gave. Until the vote carries, only they and the founding members see how much.`,
   );
   const own = c.founderLines === 1 ? "One line on the list is for a founding member." : `${c.founderLines} lines on the list are for founding members.`;
   const weighted = c.totals.filter((t) => c.weighted?.includes(t.tokenSlug));
@@ -298,7 +298,9 @@ function contributionSection(input: LaunchProposalDocInput): string[] {
     "",
     ...lines,
     "",
-    "Founding members see the whole list, line by line. This document names nobody. These tokens are not counted against the moon's issuance limit.",
+    "Founding members see the whole list, line by line. This section names nobody. These tokens are not counted against the moon's issuance limit.",
+    "",
+    "What this vote sends cannot be taken back.",
     "",
     ...(c.founderLines > 0 ? [own, ""] : []),
     ...weighted.flatMap((t) => [`A line in ${t.tokenName} changes that member's voting weight from the first ordinary vote after the launch. It does not change this vote, where each person counts once.`, ""]),

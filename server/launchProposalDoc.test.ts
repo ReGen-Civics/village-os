@@ -231,6 +231,14 @@ describe("what people gave before the Game began, in the frozen document", () =>
     expect(read(of(1))).toContain("one person receives tokens for what they gave");
   });
 
+  it("says this section names nobody, in a document that does name the founders and the stewards", () => {
+    const doc = launchProposalDoc({ ...BASE, founders: ["Wren", "Ida"], slate: [{ id: "u1", name: "Wren" }], contributions: of(2) });
+    expect(doc).toContain("Wren");
+    expect(doc).toContain("This section names nobody.");
+    expect(doc).not.toContain("This document names nobody");
+    expect(doc).toContain("What this vote sends cannot be taken back.");
+  });
+
   it("states the total from three people, and how many lines are for founders", () => {
     const doc = read(of(3, [token(3)], { founderLines: 1 }));
     expect(doc).toContain("- 45 Credits, to 3 people.");

@@ -13,7 +13,7 @@
  * (server/lib/launchRoll.ts). An admin who is no founder is refused. NOTHING HERE
  * ISSUES ANYTHING: only the closer of a launch vote that carried does
  * (server/lib/launchContributions.ts). This module also owns that vote's two hooks
- * and the hourly retry, so server/index.ts holds one line for each.
+ * and the job's retry, so server/index.ts holds one line for each.
  */
 import type { Express, Request, Response } from "express";
 import type { AppDeps } from "../lib/appDeps";
@@ -50,7 +50,8 @@ export function register(app: Express, deps: Deps): void {
     }
     // A founder in person: never an agent account, and never a request marked to be read as a plain
     // member (the connector's open read, a QA token).
-    if (readsAsPlainMember(req) || !(await actsAsFounder(deps.getPool(), user))) {
+    // Nor a QA token that reads Admin as its holder (server/lib/liveView.ts): this list is the founders' alone.
+    if (readsAsPlainMember(req) || (req as { liveView?: unknown }).liveView || !(await actsAsFounder(deps.getPool(), user))) {
       res.status(403).json({ code: "launch.contributionsFoundersOnly", error: "Only a founder keeps this list." });
       return null;
     }
