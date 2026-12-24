@@ -154,6 +154,7 @@ import { trustedAccountFor } from "../lib/applicantAccount";
 import { allHandsInvite } from "../../shared/startDay";
 import { emailKeyOf } from "../../shared/comms/address";
 import { holderFirstName } from "../../shared/roleHolderLabel";
+import { answersFrom } from "../../shared/said";
 import { refuse, refuseWith } from "../lib/refuse";
 
 export type DecideRouteDeps = Pick<
@@ -443,6 +444,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
 
   /** A date with the weekday it falls on ("Monday 21 December 2026"). The weekday is the date's own, never a setting's. */
   const dated = (iso: string, lang: ApplicantLanguage): string => `${weekdayName(weekdayOfIso(iso), lang)} ${wordsIn(lang).day(iso)}`;
+
+  /** An act's answer both ways (shared/said.ts): its sentences in English, and by name, for a page to say in its reader's language. */
+  const answered = answersFrom({ ...DECIDE_WORDS, toCircle: TO_CIRCLE_WORDS, talkFirst: TALK_FIRST_WORDS }, (iso) => dated(iso, "en"));
 
   /**
    * THE LETTER'S DAYS. Outside the conversation flow they are the ones that letter always had: a moon role starts on
@@ -1205,7 +1209,16 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         // One agreement per role when it named several (the lead, 17 Nov 2026).
         ...(placed.applicationIds ? { applications: placed.applicationIds.map((id) => ({ id, href: applicationHref(id) })) } : {}),
         // In the flow, the one day the letter and the seat name; outside it, the words this message always had.
-        message: `${waitsForSeat ? DECIDE_WORDS.adoptedAccountWaits : start.plan.flow && start.plan.startIso ? (start.plan.startNow ? DECIDE_WORDS.adoptedAccountNow : DECIDE_WORDS.adoptedAccountOn(dated(start.plan.startIso, "en"))) : p.body.term?.kind === "moon" ? DECIDE_WORDS.adoptedAccountMoon : DECIDE_WORDS.adoptedAccount} ${why === null ? DECIDE_WORDS.accountTold : DECIDE_WORDS.accountNotTold(why)}`,
+        ...answered(
+          waitsForSeat
+            ? { says: "adoptedAccountWaits" }
+            : start.plan.flow && start.plan.startIso
+              ? start.plan.startNow
+                ? { says: "adoptedAccountNow" }
+                : { says: "adoptedAccountOn", day: start.plan.startIso }
+              : { says: p.body.term?.kind === "moon" ? "adoptedAccountMoon" : "adoptedAccount" },
+          why === null ? { says: "accountTold" } : { says: "accountNotTold", why },
+        ),
       });
     }
 
@@ -1251,7 +1264,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     // go, for the adopter to pass on, and such a link proves no address (`describeFor`, server/lib/openProposalDecide.ts).
     // In the flow the adopter reads the start day here too, from the plan the letter names (the review of 28 Nov 2026).
     const invitePlan = inviteStart.plan;
-    const startsLine = waitsForSeat || !invitePlan.flow || !invitePlan.startIso ? "" : ` ${invitePlan.startNow ? DECIDE_WORDS.inviteStartsNow : DECIDE_WORDS.inviteStartsOn(dated(invitePlan.startIso, "en"))}`;
+    const starts: Parameters<typeof answered> =
+      waitsForSeat || !invitePlan.flow || !invitePlan.startIso ? [] : [invitePlan.startNow ? { says: "inviteStartsNow" } : { says: "inviteStartsOn", day: invitePlan.startIso }];
     res.json({
       success: true,
       status: "adopted",
@@ -1259,7 +1273,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       account: false,
       invitation: { link: why === null ? null : link, emailed: why === null },
       application: null,
-      message: `${why === null ? DECIDE_WORDS.adoptedEmailed(INVITE_DAYS) : DECIDE_WORDS.adoptedNotEmailed(why)}${startsLine}`,
+      ...answered(why === null ? { says: "adoptedEmailed", days: INVITE_DAYS } : { says: "adoptedNotEmailed", why }, ...starts),
     });
   });
 
@@ -1370,7 +1384,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         : null,
     );
     await tell(p.id, "declined");
-    res.json({ success: true, status: "declined", decided, emailed: why === null, message: why === null ? DECIDE_WORDS.declinedEmailed : DECIDE_WORDS.declinedNotEmailed(why) });
+    res.json({ success: true, status: "declined", decided, emailed: why === null, ...answered(why === null ? { says: "declinedEmailed" } : { says: "declinedNotEmailed", why }) });
   });
 
   /**
@@ -1450,7 +1464,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       await tell.stage?.(p.id, { note });
       const went = letterSoFar();
       const missed = !p.email ? "no_address" : went?.state === "sent" || went?.state === "queued" ? null : (went?.why ?? "failed");
-      return res.json({ success: true, stage: "agreement", emailed: missed === null, message: missed === null ? TO_CIRCLE_WORDS.emailed : TO_CIRCLE_WORDS.notEmailed(missed) });
+      return res.json({ success: true, stage: "agreement", emailed: missed === null, ...answered(missed === null ? { says: "toCircle.emailed" } : { says: "toCircle.notEmailed", why: missed }) });
     }
     const lang = languageOf(p);
     const welcomer = out.conversations.length ? "" : onboardingRoleId();
@@ -1473,8 +1487,10 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         : null,
     );
     await tell(p.id, "invited");
-    const message = out.conversations.length ? (why === null ? DECIDE_WORDS.review.invitedEmailed : DECIDE_WORDS.review.invitedNotEmailed(why)) : why === null ? TALK_FIRST_WORDS.emailed : TALK_FIRST_WORDS.notEmailed(why);
-    res.json({ success: true, stage: "invited", emailed: why === null, message });
+    const invited = out.conversations.length
+      ? answered(why === null ? { says: "review.invitedEmailed" } : { says: "review.invitedNotEmailed", why })
+      : answered(why === null ? { says: "talkFirst.emailed" } : { says: "talkFirst.notEmailed", why });
+    res.json({ success: true, stage: "invited", emailed: why === null, ...invited });
   });
 
   app.post(`${BASE}/:id/not-invited`, letterAnswered, async (req, res) => {
@@ -1507,7 +1523,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         : null,
     );
     await tell(p.id, "not_invited");
-    res.json({ success: true, status: "declined", stage: "not_invited", decided, emailed: why === null, message: why === null ? DECIDE_WORDS.review.notInvitedEmailed : DECIDE_WORDS.review.notInvitedNotEmailed(why) });
+    res.json({ success: true, status: "declined", stage: "not_invited", decided, emailed: why === null, ...answered(why === null ? { says: "review.notInvitedEmailed" } : { says: "review.notInvitedNotEmailed", why }) });
   });
 
   app.post(`${BASE}/:id/invitation`, letterAnswered, async (req, res) => {
@@ -1554,7 +1570,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       // Only when the email did not go: the same rule as the adoption above.
       link: why === null ? null : link,
       emailed: why === null,
-      message: `${DECIDE_WORDS.reissued(INVITE_DAYS)} ${why === null ? DECIDE_WORDS.reissuedEmailed : DECIDE_WORDS.reissuedNotEmailed(why)}`,
+      ...answered({ says: "reissued", days: INVITE_DAYS }, why === null ? { says: "reissuedEmailed" } : { says: "reissuedNotEmailed", why }),
     });
   });
 }

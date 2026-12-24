@@ -69,6 +69,7 @@ import { WayInNote } from "@/components/openProposal/WayInNote";
 import type { ConsentAnswerOut, ConsentOut } from "@/components/roleProposal/proposalApi";
 import { gameFetch } from "@/lib/gameApi";
 import { DOOR, type DoorReason, type Stands } from "@shared/openProposalDecide";
+import type { Said } from "@shared/said";
 import { type ConsentAnswer } from "@shared/roleProposalConsent";
 import { consentWords } from "@/components/roleProposal/consentWords";
 import { civilDayWords } from "@shared/seasonPlans";
@@ -81,7 +82,7 @@ import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/
 import OurReview, { goesToCircle, type ServedReview } from "@/components/openProposal/OurReview";
 import { TypedEnglish, TypedEnglishWhere } from "@/components/openProposal/TypedEnglish";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
-import { usePlainAnswer, useStandsWords } from "@/components/openProposal/standsWords";
+import { useAnswerWords, useStandsWords } from "@/components/openProposal/standsWords";
 import { useWhenWords } from "@/components/openProposal/whenWords";
 import { displayLocale } from "@/lib/displayLocale";
 import { useDecideHold, useLanding, useWho, type Landed } from "@/components/openProposal/decideHold";
@@ -328,7 +329,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const DW = useDecideWords();
   const when = useWhenWords();
   const stands = useStandsWords();
-  const plainAnswer = usePlainAnswer();
+  const answerWords = useAnswerWords();
   const { t } = useLingui();
   const { user } = useAuth();
   const modules = useModules();
@@ -406,12 +407,10 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
     // The two goodbyes (decline, not invited) go in the language chosen beside them (GoodbyeLanguage), else the applicant's.
     const goodbye = /\/(decline|not-invited)$/.test(path) && goodbyeLang ? { lang: goodbyeLang } : {};
     const payload = { ...(body ?? {}), ...(sent ? { note: sent } : {}), ...goodbye };
-    const answer = await ask<{ message?: string; emailed?: boolean; stage?: string; invitation?: { link: string } | null; link?: string }>(path, "POST", Object.keys(payload).length ? payload : undefined);
+    const answer = await ask<{ message?: string; said?: Said[]; invitation?: { link: string } | null; link?: string }>(path, "POST", Object.keys(payload).length ? payload : undefined);
     // What really became of the letter, for the Gate's Next act (QA P4-3).
     if (answer.ok) noteLetterAnswer(id, answer.data);
-    // The plain answers are said in the reader's language. One that names a reason or a day comes in the server's own words.
-    const plain = answer.ok ? plainAnswer(path.split("/").at(-1), answer.data, !!p?.review?.conversations.length) : null;
-    landed(answer.ok ? { ok: true, text: plain ?? String(answer.data.message ?? ""), link: answer.data.invitation?.link ?? answer.data.link ?? null, note: sent } : { ok: false, text: answer.error });
+    landed(answer.ok ? { ok: true, text: answerWords(answer.data.said) ?? String(answer.data.message ?? ""), link: answer.data.invitation?.link ?? answer.data.link ?? null, note: sent } : { ok: false, text: answer.error });
   };
 
   // What an act answered stands beside the decision. On a phone that is far from the words above it, and on a laptop the panel
@@ -705,7 +704,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               <CircleConsent
                 applicationId={p.id}
                 consent={p.consent}
-                decided={p.status === "adopted" ? standsNow : null}
+                decided={p.status === "adopted" && p.decided ? standsNow : null}
                 waiting={p.status === "confirmed"}
                 onAnswered={reread}
                 answer={answerConsent}

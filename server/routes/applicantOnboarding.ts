@@ -64,11 +64,14 @@ import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume } from "..
 import { noteFilePath, setNoteFilesDir, writeNoteFile } from "../lib/conversationNoteFiles";
 import { letterAnswered, letterSoFar } from "../lib/letterWatch";
 import type { MailReadiness } from "../../shared/letterAnswer";
+import { answersFrom } from "../../shared/said";
 import { readsApplicants, writesAsInterviewer, type ApplicantReaderDeps } from "../lib/applicantReaders";
 
 const TOKEN_MAX = 300;
 const MINUTE = 60_000;
 const NOT_HERE = { error: "not_found", message: ONBOARDING_WORDS.notFound };
+/** An act's answer both ways (shared/said.ts): the sentence in English, and its name, for a page to say in its reader's language. */
+const answered = answersFrom(ONBOARDING_WORDS);
 
 export interface OnboardingRouteDeps {
   work: ReviewDeps;
@@ -236,7 +239,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!a) return;
     const out = await answerShortlist(work, a.ref, a.viewerId, req.body?.answer);
     if (!out.ok) return answer(res, out);
-    res.json({ success: true, answer: out.answer, message: out.answer === "yes" ? ONBOARDING_WORDS.shortlisted : ONBOARDING_WORDS.notShortlisted });
+    res.json({ success: true, answer: out.answer, ...answered({ says: out.answer === "yes" ? "shortlisted" : "notShortlisted" }) });
   });
 
   /** A shortlist "no" reopened, as a person's recorded act (the lead, 30 Nov 2026). The next answer stands. */
@@ -245,14 +248,14 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!a) return;
     const out = await reopenShortlist(work, a.ref, a.viewerId);
     if (!out.ok) return answer(res, out);
-    res.json({ success: true, message: ONBOARDING_WORDS.reopened });
+    res.json({ success: true, ...answered({ says: "reopened" }) });
   });
 
   /** Ops directs "start now" (ruling 8): Ops's own act, never a placer's. */
   app.post("/api/governance/applications/:ref/start-now", async (req, res) => {
     const a = await acting(req, res, "start-now");
     if (!a) return;
-    answer(res, await directStartNow(work, a.ref, a.viewerId), { message: ONBOARDING_WORDS.startNow.chosen });
+    answer(res, await directStartNow(work, a.ref, a.viewerId), answered({ says: "startNow.chosen" }));
   });
 
   app.post("/api/governance/applications/:ref/references/ask", letterAnswered, async (req, res) => {
@@ -262,7 +265,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     // "The letter went" only when it did: with the village's mail not connected (or a send that failed) the ask still
     // stands, and the answer's `letter` says why nothing went (QA P4-3). A stage letter that went earlier is "none".
     const went = letterSoFar()?.state;
-    answer(res, out, { message: went === "sent" ? ONBOARDING_WORDS.referencesAskedNow : ONBOARDING_WORDS.referencesAsked });
+    answer(res, out, answered({ says: went === "sent" ? "referencesAskedNow" : "referencesAsked" }));
   });
 
   app.post("/api/governance/applications/:ref/references/:id/claim", async (req, res) => {
@@ -270,7 +273,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!a) return;
     const id = idOf(req);
     if (!id) return res.status(404).json(NOT_HERE);
-    answer(res, await claimReference(work, a.ref, a.viewerId, id), { message: ONBOARDING_WORDS.claimed });
+    answer(res, await claimReference(work, a.ref, a.viewerId, id), answered({ says: "claimed" }));
   });
 
   app.post("/api/governance/applications/:ref/references/:id/notes", async (req, res) => {
@@ -278,13 +281,13 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!a) return;
     const id = idOf(req);
     if (!id) return res.status(404).json(NOT_HERE);
-    answer(res, await saveFollowUp(work, a.ref, a.viewerId, id, req.body), { message: ONBOARDING_WORDS.notesSaved });
+    answer(res, await saveFollowUp(work, a.ref, a.viewerId, id, req.body), answered({ says: "notesSaved" }));
   });
 
   app.post("/api/governance/applications/:ref/guide-notes", async (req, res) => {
     const a = await acting(req, res, "guide");
     if (!a) return;
-    answer(res, await saveGuideNote(work, a.ref, a.viewerId, req.body), { message: ONBOARDING_WORDS.notesSaved });
+    answer(res, await saveGuideNote(work, a.ref, a.viewerId, req.body), answered({ says: "notesSaved" }));
   });
 
   app.post("/api/governance/applications/:ref/final-conversation", letterAnswered, async (req, res) => {
@@ -292,7 +295,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!a) return;
     const out = await addFinalConversation(work, a.ref, a.viewerId);
     if (!out.ok) return answer(res, out);
-    res.json({ success: true, opened: out.opened, message: ONBOARDING_WORDS.finalAdded });
+    res.json({ success: true, opened: out.opened, ...answered({ says: "finalAdded" }) });
   });
 
   // ── The applicant gives their references ──────────────────────────────────

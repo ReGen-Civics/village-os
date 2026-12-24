@@ -1064,6 +1064,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(r.body).toMatchObject({ success: true, status: "adopted", account: false, invitation: { emailed: true } });
       expect(r.body.decided).toMatch(/^Accepted on \d{1,2} [A-Z][a-z]+ by the founder$/);
       expect(r.body.message).toBe(DECIDE_WORDS.adoptedEmailed(14));
+      // The same by name, for a page to say in its reader's language (shared/said.ts).
+      expect(r.body.said).toEqual([{ says: "adoptedEmailed", days: 14 }]);
       // QA P4-3: the answer says the letter went, beside the fields it always had.
       expect(r.body.letter).toEqual({ state: "sent" });
       // The adopter never holds the link the email carried (audit, 15 Nov 2026): it proves the applicant's address.
@@ -1104,6 +1106,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(r.status).toBe(200);
       expect(r.body.invitation.emailed).toBe(false);
       expect(r.body.message).toBe(DECIDE_WORDS.adoptedNotEmailed("not_set_up"));
+      expect(r.body.said).toEqual([{ says: "adoptedNotEmailed", why: "not_set_up" }]);
       // QA P4-3: the answer says the letter did not go, and why.
       expect(r.body.letter).toEqual({ state: "not_sent", why: "not_set_up" });
       expect(linkOf(r.body)).toContain("/register?invite=");
@@ -1407,6 +1410,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(r.status, JSON.stringify(r.body)).toBe(200);
       expect(r.body).toMatchObject({ success: true, status: "adopted", account: true, invitation: null });
       expect(r.body.message).toBe(`${DECIDE_WORDS.adoptedAccount} ${DECIDE_WORDS.accountTold}`);
+      expect(r.body.said).toEqual([{ says: "adoptedAccount" }, { says: "accountTold" }]);
       expect(await q("SELECT id FROM member_invites WHERE id = ?", [openInviteId(id)])).toEqual([]);
       expect((await usersRepo(pool).byId(HAS.id))?.stageGranted ?? null).not.toBe("member");
       expect(state.stageEvents).toEqual([]);
@@ -1562,7 +1566,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const { id } = await confirmed("nothanks@example.test");
       const r = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id);
       expect(r.status).toBe(200);
-      expect(r.body).toMatchObject({ success: true, status: "declined", emailed: true, message: DECIDE_WORDS.declinedEmailed, letter: { state: "sent" } });
+      expect(r.body).toMatchObject({ success: true, status: "declined", emailed: true, message: DECIDE_WORDS.declinedEmailed, said: [{ says: "declinedEmailed" }], letter: { state: "sent" } });
       const stored = await readOpenProposal(pool, id);
       expect(stored?.status).toBe("declined");
       expect(stored?.decidedAt).toBeInstanceOf(Date);
@@ -1627,7 +1631,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const { id } = await confirmed("quietno@example.test");
       state.answer = { status: "skipped", messageId: null, reason: "not_configured" };
       const r = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id);
-      expect(r.body).toMatchObject({ emailed: false, message: DECIDE_WORDS.declinedNotEmailed("not_set_up"), letter: { state: "not_sent", why: "not_set_up" } });
+      expect(r.body).toMatchObject({ emailed: false, message: DECIDE_WORDS.declinedNotEmailed("not_set_up"), said: [{ says: "declinedNotEmailed", why: "not_set_up" }], letter: { state: "not_sent", why: "not_set_up" } });
     });
   });
 

@@ -9,18 +9,21 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { ONBOARDING_WORDS, TRACK, TRACK_WORDS } from "@shared/applicantOnboarding";
+import type { Said } from "@shared/said";
 
 let served: { status: number; body: unknown } = { status: 404, body: {} };
 let posts: Array<{ url: string; body: any }> = [];
 /** Answers held back, oldest first, when a test wants to choose the order they come in. */
 let held: Array<() => void> | null = null;
+/** What an act names beside its English, as the server does (shared/said.ts). */
+let named: { said?: Said[] } = {};
 /** The language each read of the panel asked for. */
 let langs: Array<string | undefined> = [];
 vi.mock("@/lib/gameApi", () => ({
   gameFetch: async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       posts.push({ url, body: JSON.parse(String(init.body ?? "{}")) });
-      return new Response(JSON.stringify({ success: true, message: "Done." }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ success: true, message: "Done.", ...named }), { status: 200, headers: { "content-type": "application/json" } });
     }
     langs.push((init?.headers as Record<string, string> | undefined)?.["X-Village-Locale"]);
     const now = new Response(JSON.stringify(served.body), { status: served.status, headers: { "content-type": "application/json" } });
@@ -63,6 +66,7 @@ const REF = {
 
 beforeEach(() => {
   posts = [];
+  named = {};
   held = null;
 });
 afterEach(() => cleanup());
@@ -382,6 +386,15 @@ describe("the walkthrough", () => {
     for (const [part, inside] of [["[data-walk-references]", "· 1 of 2 followed up"], ["[data-walk-gathered]", "· 2 notes"]]) {
       expect([...heading(part).querySelectorAll("span")].find((s) => s.className.includes("whitespace-nowrap"))?.textContent, part).toBe(inside);
     }
+  });
+
+  it("an act's answer is said from the panel's own words, which are in its reader's language (23 Dec 2026)", async () => {
+    named = { said: [{ says: "shortlisted" }] };
+    served = { status: 200, body: walk({ you: { ...you, mayShortlist: true, holdsPower: true } }) };
+    render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);
+    fireEvent.click(await screen.findByRole("button", { name: ONBOARDING_WORDS.primary.shortlist }));
+    expect(await screen.findByText(ONBOARDING_WORDS.shortlisted)).toBeTruthy();
+    expect(screen.queryByText("Done.")).toBeNull();
   });
 
   it("the choice of the day they start is named for where the proposal stands (23 Dec 2026)", async () => {

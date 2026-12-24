@@ -4,7 +4,8 @@ import { act, renderHook } from "@testing-library/react";
 import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { DECIDE_WORDS, TALK_FIRST_WORDS, TO_CIRCLE_WORDS } from "@shared/openProposalDecide";
-import { usePlainAnswer, useStandsWords, type ServedStands } from "./standsWords";
+import type { Said } from "@shared/said";
+import { useAnswerWords, useStandsWords, type ServedStands } from "./standsWords";
 
 const served = (over: Partial<ServedStands> = {}): ServedStands => ({
   stands: "accepted",
@@ -41,20 +42,24 @@ describe("where a proposal stands, in the reader's language (23 Dec 2026)", () =
   });
 });
 
-describe("what an act answered (23 Dec 2026)", () => {
+describe("what a press answered (23 Dec 2026)", () => {
   afterEach(() => act(() => i18n.loadAndActivate({ locale: "en", messages: {} })));
-  const plain = (...a: Parameters<ReturnType<typeof usePlainAnswer>>) => renderHook(() => usePlainAnswer()).result.current(...a);
+  const answer = (said: Said[] | undefined) => renderHook(() => useAnswerWords()).result.current(said);
+  const accepted: Said[] = [{ says: "adoptedEmailed", days: 14 }, { says: "inviteStartsOn", day: "2037-01-05" }];
 
-  it("the plain answers go through the catalogue in another language; the rest, and English, are the server's own words", () => {
+  it("each sentence is said by the page, in another language, with its day, its days and its reason", () => {
     act(() => i18n.loadAndActivate({ locale: "es", messages: {} }));
-    expect(plain("invite", { emailed: true, stage: "invited" }, true)).toMatch(/^Invited\. The invitation went by email/);
-    // The server's own sentences, word for word (shared/openProposalDecide.ts).
-    expect(plain("invite", { emailed: true, stage: "agreement" }, false)).toBe(TO_CIRCLE_WORDS.emailed);
-    expect(plain("invite", { emailed: true, stage: "invited" }, false)).toBe(TALK_FIRST_WORDS.emailed);
-    expect([plain("not-invited", { emailed: true }, true), plain("decline", { emailed: true }, true)].every(Boolean)).toBe(true);
-    // No letter went, or the answer has more to say than one line.
-    expect([plain("invite", { emailed: false, stage: "invited" }, true), plain("adopt", { emailed: true }, true)]).toEqual([null, null]);
+    // No catalogue is loaded, so each line shows the message it asks for: the server's own sentence.
+    expect(answer(accepted)).toBe(`${DECIDE_WORDS.adoptedEmailed(14)} ${DECIDE_WORDS.inviteStartsOn("5 January 2037")}`);
+    expect(answer([{ says: "review.invitedNotEmailed", why: "not_set_up" }])).toBe(DECIDE_WORDS.review.invitedNotEmailed("not_set_up"));
+    expect(answer([{ says: "toCircle.emailed" }])).toBe(TO_CIRCLE_WORDS.emailed);
+    expect(answer([{ says: "talkFirst.notEmailed", why: "failed" }])).toBe(TALK_FIRST_WORDS.notEmailed("failed"));
+  });
+
+  it("in English, from a server that names nothing, and for a sentence this page lacks, the server's own line stands", () => {
+    act(() => i18n.loadAndActivate({ locale: "es", messages: {} }));
+    expect([answer(undefined), answer([]), answer([{ says: "adoptedEmailed", days: 14 }, { says: "somethingNewer" }])]).toEqual([null, null, null]);
     act(() => i18n.loadAndActivate({ locale: "en", messages: {} }));
-    expect(plain("invite", { emailed: true, stage: "invited" }, true)).toBeNull();
+    expect(answer(accepted)).toBeNull();
   });
 });

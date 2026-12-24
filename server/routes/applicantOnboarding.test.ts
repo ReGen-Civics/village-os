@@ -380,7 +380,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       const early = await confirmed("p43-refs-early@example.test");
       await call("POST", `${app(early)}/shortlist`, { answer: "yes" }, FOUNDER.id);
       const waiting = await call("POST", `${app(early)}/references/ask`, {}, FOUNDER.id);
-      expect(waiting.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAsked, letter: { state: "none" } });
+      expect(waiting.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAsked, said: [{ says: "referencesAsked" }], letter: { state: "none" } });
 
       // Mail not connected: the ask stands, nothing went, and the answer never says it did.
       const quiet = await confirmed("p43-refs-quiet@example.test");
@@ -399,7 +399,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       await call("POST", `${app(heard)}/shortlist`, { answer: "yes" }, FOUNDER.id);
       await scoreFirst(heard);
       const went = await call("POST", `${app(heard)}/references/ask`, {}, FOUNDER.id);
-      expect(went.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAskedNow, letter: { state: "sent" } });
+      expect(went.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAskedNow, said: [{ says: "referencesAskedNow" }], letter: { state: "sent" } });
     });
 
     it("the walkthrough says before a press whether mail can go: ready with a key and a sender, not connected without", async () => {

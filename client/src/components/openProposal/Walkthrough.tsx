@@ -42,6 +42,7 @@ import type { EditKey, ProposalEdit } from "@shared/proposalEdits";
 import type { GuideView } from "@shared/conversationGuide";
 import type { ConversationNotesView } from "@shared/conversationNotes";
 import { type GutAnswer, type InterviewState, type ScoreLevel } from "@shared/applicationReview";
+import { sayFrom } from "@shared/said";
 import { onboardingWords, useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { useKept } from "@/components/form/useKept";
@@ -236,7 +237,7 @@ export default function Walkthrough({ applicationRef, version, stepsAbove = fals
     // What really became of the letter, for the Gate's Next act (QA P4-3).
     if (a.ok) noteLetterAnswer(applicationRef, a.data);
     setBusy(false);
-    setSaid({ ok: a.ok, text: String(a.data?.message ?? (a.ok ? "" : i18n._(msg({ message: "That did not go through. Try again.", context: "role application walkthrough, a step failed" })))) });
+    setSaid({ ok: a.ok, text: (a.ok && sayFrom(OW, a.data?.said, String)) || String(a.data?.message ?? (a.ok ? "" : i18n._(msg({ message: "That did not go through. Try again.", context: "role application walkthrough, a step failed" })))) });
     await again(a.ok);
     return a.ok;
   };

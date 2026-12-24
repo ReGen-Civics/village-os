@@ -228,16 +228,36 @@ msgid "{name} took up a role."
 msgstr "{name} asumió un rol."
 
 # needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
-msgctxt "open proposal: where it stands, our yes sent it to the circle"
+msgctxt "open proposal decide: toCircle.status"
 msgid "With the circle"
 msgstr "Con el círculo"
 
 # needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
-msgctxt "open proposal: our yes, on a role that names no conversations"
+msgctxt "open proposal decide: toCircle.emailed"
 msgid "Sent to the circle. One letter went by email: we read their proposal with care, and the circle has it now."
 msgstr "Enviada al círculo. Salió una carta por correo: leímos su propuesta con cuidado, y ahora la tiene el círculo."
 
 # needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
-msgctxt "open proposal: our yes to somebody who asked only to talk"
+msgctxt "open proposal decide: talkFirst.emailed"
 msgid "Invited to talk. The letter went by email and says we write to them with times. Once you have talked, make them the link to the full proposal on this page."
 msgstr "Se invitó a la persona a conversar. La carta salió por correo y dice que le escribimos con horarios. Cuando hayan conversado, cree en esta página el enlace a la propuesta completa."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: toCircle.notEmailed"
+msgid "Sent to the circle."
+msgstr "Enviada al círculo."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: toCircle.notEmailed"
+msgid "Tell them yourself that the circle has their proposal now."
+msgstr "Avísele usted que el círculo ya tiene su propuesta."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: talkFirst.notEmailed"
+msgid "Invited to talk."
+msgstr "Se invitó a la persona a conversar."
+
+# needs-native-review: the team's page for one proposal, usted throughout, 23 Dec 2026
+msgctxt "open proposal decide: talkFirst.notEmailed"
+msgid "Write to them yourself with times."
+msgstr "Escríbale usted con horarios."

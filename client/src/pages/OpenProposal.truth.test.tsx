@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { i18n } from "@lingui/core";
 import { ONBOARDING_WORDS, trackOf, type TrackFacts } from "@shared/applicantOnboarding";
 import { PANEL_WORDS } from "@shared/applicationReview";
 import { DECIDE_WORDS, DOOR } from "@shared/openProposalDecide";
@@ -434,6 +435,26 @@ describe("the person first, and one clear step (23 Dec 2026)", () => {
     panelIsThere = false;
     render(<OpenProposal />);
     expect((await screen.findByRole("link", { name: "Go to the circle's answer" })).getAttribute("href")).toBe("#op-round");
+  });
+});
+
+describe("what a press answered, in the reader's language (23 Dec 2026)", () => {
+  afterEach(() => act(() => i18n.loadAndActivate({ locale: "en", messages: {} })));
+
+  it("the page says each sentence itself, and shows the server's English only for one it does not hold", async () => {
+    act(() => i18n.loadAndActivate({ locale: "es", messages: {} }));
+    await opened();
+    press = () => {
+      stands = "invited";
+      return json({ success: true, message: "The server's own English.", said: [{ says: "review.invitedEmailed" }] });
+    };
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.invite }));
+    const answer = () => document.querySelector("[data-decision-said]")?.textContent;
+    await waitFor(() => expect(answer()).toBe(DECIDE_WORDS.review.invitedEmailed));
+    press = () => json({ success: true, message: "A newer server says this.", said: [{ says: "notHereYet" }] });
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.decline }));
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.declineYes }));
+    await waitFor(() => expect(answer()).toBe("A newer server says this."));
   });
 });
 

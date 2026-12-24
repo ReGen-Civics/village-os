@@ -6,7 +6,8 @@
 import { useLingui } from "@lingui/react/macro";
 import type { ConsentState } from "@shared/roleProposalConsent";
 import type { Stands } from "@shared/openProposalDecide";
-import { useDecideWords } from "./decideWords";
+import { sayFrom, type Said } from "@shared/said";
+import { useDecideWords, useNoTalksWords } from "./decideWords";
 import { useWhenWords } from "./whenWords";
 
 export interface ServedStands {
@@ -19,12 +20,15 @@ export interface ServedStands {
   consent: { state: ConsentState };
 }
 
+const inEnglish = (locale: string | undefined): boolean => !locale || /^en\b/.test(locale);
+
 export function useStandsWords() {
   const { t, i18n } = useLingui();
   const DW = useDecideWords();
+  const NW = useNoTalksWords();
   const when = useWhenWords();
   return (p: ServedStands): string => {
-    if (!p.stands || !i18n.locale || /^en\b/.test(i18n.locale)) return p.statusWords;
+    if (!p.stands || inEnglish(i18n.locale)) return p.statusWords;
     const day = p.decidedOn ? when.day(p.decidedOn) : null;
     const role = p.decidedBy;
     switch (p.stands) {
@@ -33,7 +37,7 @@ export function useStandsWords() {
       case "invited":
         return DW.review.invited;
       case "with_circle":
-        return t({ message: "With the circle", context: "open proposal: where it stands, our yes sent it to the circle" });
+        return NW.toCircle.status;
       case "waiting":
         return DW.status.confirmed;
       case "accepted":
@@ -53,20 +57,13 @@ export function useStandsWords() {
 }
 
 /**
- * What an act answered, in the reader's language, when the answer is the plain one: the letter went, and nothing else to say.
- * Null for any other, which names a reason or a day, and is shown as the server said it.
+ * What a press answered, in the reader's language: sentence by sentence, from the names the server gives them (shared/said.ts). Null in
+ * English, and for a sentence this page does not hold: its own `message` is shown then.
  */
-export function usePlainAnswer() {
-  const { t, i18n } = useLingui();
+export function useAnswerWords() {
+  const { i18n } = useLingui();
   const DW = useDecideWords();
-  return (act: string | undefined, answer: { emailed?: boolean; stage?: string }, hadTalks: boolean): string | null => {
-    if (!answer.emailed || !i18n.locale || /^en\b/.test(i18n.locale)) return null;
-    if (act === "decline") return DW.declinedEmailed;
-    if (act === "not-invited") return DW.review.notInvitedEmailed;
-    if (act !== "invite") return null;
-    if (answer.stage === "agreement") return t({ message: "Sent to the circle. One letter went by email: we read their proposal with care, and the circle has it now.", context: "open proposal: our yes, on a role that names no conversations" });
-    return hadTalks
-      ? DW.review.invitedEmailed
-      : t({ message: "Invited to talk. The letter went by email and says we write to them with times. Once you have talked, make them the link to the full proposal on this page.", context: "open proposal: our yes to somebody who asked only to talk" });
-  };
+  const NW = useNoTalksWords();
+  const when = useWhenWords();
+  return (said: readonly Said[] | undefined): string | null => (inEnglish(i18n.locale) ? null : sayFrom({ ...DW, ...NW }, said, when.day));
 }
