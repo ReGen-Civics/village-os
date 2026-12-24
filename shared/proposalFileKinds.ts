@@ -5,57 +5,88 @@
  */
 import { OTHER_ENDINGS, PROPOSAL_FILE_KINDS, kindNamed, type ProposalFileKind } from "./proposalAttachments";
 
-/** How a kind is known from its bytes: a family by its first bytes, and for a zip the part it must hold. */
-type FileFamily = "pdf" | "zip" | "ole" | "rtf" | "text" | "png" | "jpg" | "webp" | "gif" | "tif" | "heic" | "mpeg" | "mp3" | "wav" | "ogg" | "webm";
-interface KindRule {
-  type: string;
-  family: FileFamily;
-  /** A zip is this kind only with these words somewhere in it. */
-  holds?: string;
-}
-
 const OFFICE = "application/vnd.openxmlformats-officedocument.";
 const OPEN = "application/vnd.oasis.opendocument.";
 
-const RULES: Record<ProposalFileKind, KindRule> = {
-  pdf: { type: "application/pdf", family: "pdf" },
-  docx: { type: `${OFFICE}wordprocessingml.document`, family: "zip", holds: "word/document.xml" },
-  xlsx: { type: `${OFFICE}spreadsheetml.sheet`, family: "zip", holds: "xl/workbook.xml" },
-  pptx: { type: `${OFFICE}presentationml.presentation`, family: "zip", holds: "ppt/presentation.xml" },
-  odt: { type: `${OPEN}text`, family: "zip", holds: `${OPEN}text` },
-  ods: { type: `${OPEN}spreadsheet`, family: "zip", holds: `${OPEN}spreadsheet` },
-  odp: { type: `${OPEN}presentation`, family: "zip", holds: `${OPEN}presentation` },
-  pages: { type: "application/vnd.apple.pages", family: "zip", holds: "Index" },
-  numbers: { type: "application/vnd.apple.numbers", family: "zip", holds: "Index" },
-  key: { type: "application/vnd.apple.keynote", family: "zip", holds: "Index" },
-  doc: { type: "application/msword", family: "ole" },
-  xls: { type: "application/vnd.ms-excel", family: "ole" },
-  ppt: { type: "application/vnd.ms-powerpoint", family: "ole" },
-  rtf: { type: "application/rtf", family: "rtf" },
-  txt: { type: "text/plain", family: "text" },
-  md: { type: "text/markdown", family: "text" },
-  csv: { type: "text/csv", family: "text" },
-  png: { type: "image/png", family: "png" },
-  jpg: { type: "image/jpeg", family: "jpg" },
-  webp: { type: "image/webp", family: "webp" },
-  gif: { type: "image/gif", family: "gif" },
-  tif: { type: "image/tiff", family: "tif" },
-  heic: { type: "image/heic", family: "heic" },
-  mp3: { type: "audio/mpeg", family: "mp3" },
-  m4a: { type: "audio/mp4", family: "mpeg" },
-  wav: { type: "audio/wav", family: "wav" },
-  ogg: { type: "audio/ogg", family: "ogg" },
-  mp4: { type: "video/mp4", family: "mpeg" },
-  mov: { type: "video/quicktime", family: "mpeg" },
-  webm: { type: "video/webm", family: "webm" },
-  zip: { type: "application/zip", family: "zip" },
+/** What each kind is served as. */
+export const PROPOSAL_FILE_TYPES: Record<ProposalFileKind, string> = {
+  pdf: "application/pdf",
+  docx: `${OFFICE}wordprocessingml.document`,
+  xlsx: `${OFFICE}spreadsheetml.sheet`,
+  pptx: `${OFFICE}presentationml.presentation`,
+  odt: `${OPEN}text`,
+  ods: `${OPEN}spreadsheet`,
+  odp: `${OPEN}presentation`,
+  pages: "application/vnd.apple.pages",
+  numbers: "application/vnd.apple.numbers",
+  key: "application/vnd.apple.keynote",
+  doc: "application/msword",
+  xls: "application/vnd.ms-excel",
+  ppt: "application/vnd.ms-powerpoint",
+  rtf: "application/rtf",
+  txt: "text/plain",
+  md: "text/markdown",
+  csv: "text/csv",
+  png: "image/png",
+  jpg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  tif: "image/tiff",
+  heic: "image/heic",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+  zip: "application/zip",
 };
 
-export const PROPOSAL_FILE_TYPES = Object.fromEntries(PROPOSAL_FILE_KINDS.map((k) => [k, RULES[k].type])) as Record<ProposalFileKind, string>;
+/** A kind's family, by its first bytes. */
+type FileFamily = "pdf" | "zip" | "ole" | "rtf" | "text" | "png" | "jpg" | "webp" | "gif" | "tif" | "heic" | "mpeg" | "mp3" | "wav" | "ogg" | "webm";
+
+/**
+ * How each kind is known from its bytes: its family, and for a zip the words it must hold somewhere to be this kind. Apart
+ * from the types, so a page that only offers kinds carries none of it.
+ */
+const KNOWN_BY: Record<ProposalFileKind, readonly [family: FileFamily, holds?: string]> = {
+  pdf: ["pdf"],
+  docx: ["zip", "word/document.xml"],
+  xlsx: ["zip", "xl/workbook.xml"],
+  pptx: ["zip", "ppt/presentation.xml"],
+  odt: ["zip", `${OPEN}text`],
+  ods: ["zip", `${OPEN}spreadsheet`],
+  odp: ["zip", `${OPEN}presentation`],
+  pages: ["zip", "Index"],
+  numbers: ["zip", "Index"],
+  key: ["zip", "Index"],
+  doc: ["ole"],
+  xls: ["ole"],
+  ppt: ["ole"],
+  rtf: ["rtf"],
+  txt: ["text"],
+  md: ["text"],
+  csv: ["text"],
+  png: ["png"],
+  jpg: ["jpg"],
+  webp: ["webp"],
+  gif: ["gif"],
+  tif: ["tif"],
+  heic: ["heic"],
+  mp3: ["mp3"],
+  m4a: ["mpeg"],
+  wav: ["wav"],
+  ogg: ["ogg"],
+  mp4: ["mpeg"],
+  mov: ["mpeg"],
+  webm: ["webm"],
+  zip: ["zip"],
+};
 
 /** What a file input offers for these kinds: each ending and each type. The server never trusts it. */
 export const acceptOf = (kinds: readonly ProposalFileKind[]): string =>
-  [...kinds.map((k) => `.${k}`), ...Object.entries(OTHER_ENDINGS).filter(([, k]) => kinds.includes(k)).map(([e]) => `.${e}`), ...kinds.map((k) => RULES[k].type)].join(",");
+  [...kinds.map((k) => `.${k}`), ...Object.entries(OTHER_ENDINGS).filter(([, k]) => kinds.includes(k)).map(([e]) => `.${e}`), ...kinds.map((k) => PROPOSAL_FILE_TYPES[k])].join(",");
 
 export const PROPOSAL_FILE_ACCEPT = acceptOf(PROPOSAL_FILE_KINDS);
 
@@ -101,8 +132,9 @@ function familyOf(head: Uint8Array): FileFamily | null {
  */
 export function readsAs(name: string, head: Uint8Array): { kind: ProposalFileKind; holds: string | null } | null {
   const kind = kindNamed(name);
-  if (!kind || familyOf(head) !== RULES[kind].family) return null;
-  return { kind, holds: RULES[kind].holds ?? null };
+  if (!kind) return null;
+  const [family, holds] = KNOWN_BY[kind];
+  return familyOf(head) === family ? { kind, holds: holds ?? null } : null;
 }
 
 function includesAscii(bytes: Uint8Array, needle: string): boolean {
