@@ -98,9 +98,12 @@ export default function GameRolesTab({ password }: { password: string }) {
 
   useEffect(() => { load(); }, [load]);
 
-  /** One change, sent. When no answer comes back it says so: the change may have been made all the same. */
-  const call = async (method: "POST" | "PUT", path: string, body: unknown): Promise<Sent> => {
-    const res = await fetch(`${API_BASE}/admin/${path}`, {
+  /**
+   * One change, sent. When no answer comes back it says so: the change may have been made all the same. The address comes
+   * first and whole, because scripts/check-admin-reach.mjs reads there which routes this page reaches.
+   */
+  const call = async (url: string, method: "POST" | "PUT", body: unknown): Promise<Sent> => {
+    const res = await fetch(url, {
       method,
       headers: authHeaders(password, { "Content-Type": "application/json" }),
       body: JSON.stringify(body),
@@ -114,7 +117,7 @@ export default function GameRolesTab({ password }: { password: string }) {
   // `termEndsOn` empty sends no date: the seat ends with the season (0199).
   // `insteadOf` is the yes to moving the end of a place that still runs, and names the end that was shown (server/lib/appointToGroup.ts).
   const send = (roleId: string, userId: string, action: "add" | "remove", termEndsOn = "", insteadOf: HeldUntil | null = null) =>
-    call("POST", `roles/${roleId}/holders`, { userId, action, ...(termEndsOn ? { termEndsOn } : {}), ...(insteadOf ? { insteadOf: insteadOf.endsOn } : {}) });
+    call(`${API_BASE}/admin/roles/${roleId}/holders`, "POST", { userId, action, ...(termEndsOn ? { termEndsOn } : {}), ...(insteadOf ? { insteadOf: insteadOf.endsOn } : {}) });
 
   /*
    * Sheet 19: a group can carry admin access. Turning it on hands everyone in
@@ -125,7 +128,7 @@ export default function GameRolesTab({ password }: { password: string }) {
   const setAdminAccess = async (roleId: string, name: string, on: boolean) => {
     if (on && !confirm(t({ message: `Everyone in ${name} will be able to open the admin panel while they hold it. It gives no power the group does not already carry.`, context: "GameRolesTab, confirm before a group is given admin access" }))) return;
     try {
-      const { ok, data } = await call("PUT", `roles/${encodeURIComponent(roleId)}/admin-access`, { on });
+      const { ok, data } = await call(`${API_BASE}/admin/roles/${encodeURIComponent(roleId)}/admin-access`, "PUT", { on });
       if (!ok) throw new Error(refusal(data, t({ message: "failed", context: "GameRolesTab, reason when a refusal came with no sentence" })));
       toast.success(on ? t({ message: `${name} can open the admin panel`, context: "GameRolesTab, toast after a group was given admin access" }) : t({ message: `${name} no longer opens the admin panel`, context: "GameRolesTab, toast after a group lost admin access" }));
       load();
@@ -215,7 +218,7 @@ export default function GameRolesTab({ password }: { password: string }) {
     setBusy(true);
     try {
       // The key is `stageId`, and it is always sent: an absent key CLEARS the grant.
-      const { ok, status, data: d } = await call("PUT", `players/${floor.userId}/stage`, { stageId: floor.stageId });
+      const { ok, status, data: d } = await call(`${API_BASE}/admin/players/${floor.userId}/stage`, "PUT", { stageId: floor.stageId });
       if (!ok) {
         // The stage route is admin-only; its bare "auth_required" is not a sentence anybody can act on.
         const why = status === 401 ? t({ message: "Only an admin can change a stage", context: "GameRolesTab, reason a stage change was refused" }) : unstop(refusal(d, t({ message: "The stage did not change", context: "GameRolesTab, reason a stage change failed" })));
@@ -317,7 +320,7 @@ export default function GameRolesTab({ password }: { password: string }) {
     try {
       let groupId = plan.groupId;
       if (plan.newGroup) {
-        const { ok, data } = await call("POST", "roles", plan.newGroup);
+        const { ok, data } = await call(`${API_BASE}/admin/roles`, "POST", plan.newGroup);
         if (!ok) throw new Error(refusal(data, w.ask.didNotSave));
         groupId = String(data?.role?.id ?? "");
       }
@@ -329,7 +332,7 @@ export default function GameRolesTab({ password }: { password: string }) {
       }
       const before: string[] = plan.newGroup ? [] : ((roles.find((r) => r.id === groupId)?.capabilities ?? []) as string[]);
       const after = Array.from(new Set([...before.filter((c) => !plan.remove.includes(c)), ...plan.add]));
-      const put = (grantedEscalations: string[]) => call("PUT", `roles/${encodeURIComponent(groupId!)}/capabilities`, { capabilities: after, grantedEscalations });
+      const put = (grantedEscalations: string[]) => call(`${API_BASE}/admin/roles/${encodeURIComponent(groupId!)}/capabilities`, "PUT", { capabilities: after, grantedEscalations });
       // Each first home was named in the question just answered, so the yes confirms it by name.
       let sent = await put(firstHomes(plan.add, groupId, roles));
       if (sent.status === 409 && sent.data?.requiresConfirmation) {
@@ -353,7 +356,7 @@ export default function GameRolesTab({ password }: { password: string }) {
     setMakeRefused(null);
     setBusy(true);
     try {
-      const { ok, data: d } = await call("POST", "roles", { name: makeName, purpose: makePurpose });
+      const { ok, data: d } = await call(`${API_BASE}/admin/roles`, "POST", { name: makeName, purpose: makePurpose });
       if (!ok) throw new Error(refusal(d, w.ask.didNotSave));
       toast.success(w.make.made(String(d?.role?.name ?? makeName)));
       setMaking(false);
@@ -372,7 +375,7 @@ export default function GameRolesTab({ password }: { password: string }) {
     if (!group) return;
     setBusy(true);
     try {
-      const { ok, data } = await call("PUT", `roles/${encodeURIComponent(group.id)}/words`, { name: editName, purpose: editPurpose });
+      const { ok, data } = await call(`${API_BASE}/admin/roles/${encodeURIComponent(group.id)}/words`, "PUT", { name: editName, purpose: editPurpose });
       if (!ok) throw new Error(refusal(data, w.ask.didNotSave));
       toast.success(w.about.saved);
       setEditing(false);
