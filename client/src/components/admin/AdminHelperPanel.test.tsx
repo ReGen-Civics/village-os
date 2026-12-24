@@ -113,7 +113,7 @@ describe("the Admin helper panel", () => {
     const sent = JSON.parse(calls[0].init.body);
     expect(sent.messages).toEqual([{ role: "user", content: "where are the rules?" }]);
     expect(sent.tab).toBe("home");
-    expect(sent.tabs.map((t: any) => `${t.group}/${t.key}`)).toEqual(["Today/home", "What your village runs/variables"]);
+    expect(sent.tabs.map((t: any) => `${t.group}/${t.key}`)).toEqual(["The Fire/home", "The Greenhouse/variables"]); // each page under its building, never the old menu's group
     await userEvent.click(screen.getByRole("button", { name: /Open Game Mechanics/ }));
     expect(onOpenTab).toHaveBeenCalledWith("variables");
   });

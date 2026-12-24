@@ -496,7 +496,7 @@ export function helperToolRunner(input: {
 const PER_MINUTE = 12;
 const PER_HOUR = 60;
 
-/** The Admin map as a few lines of the system prompt, grouped as the nav groups it. */
+/** The Admin map as a few lines of the system prompt: each page under the building it is in, as the map names it. */
 export function mapForPrompt(tabs: readonly HelperTab[]): string {
   if (tabs.length === 0) return "(The panel sent no map of Admin this time. Use admin_find.)";
   const groups = new Map<string, HelperTab[]>();
