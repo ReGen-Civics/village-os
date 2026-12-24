@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ENTRANCE_EARLY_READ, ENTRANCE_HELD_REL, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_REL, type EntranceStatus, SIGN_IN_STORE_KEY } from "@shared/entrance";
 import { TOKEN_KEY } from "@/lib/gameApi";
@@ -44,12 +45,14 @@ describe("the names the shell's script uses", () => {
     expect(shell).toContain(`window.${ENTRANCE_EARLY_READ} = fetch("/api/entrance"`);
   });
 
-  /** The shell's own script, run on a page the server marked, with both pictures' links asleep in its head. */
+  /** The shell's own script, found as an element, and run in a sandbox that holds only what it reads. */
+  const script = Array.from(new DOMParser().parseFromString(shell, "text/html").querySelectorAll("script:not([src])"), (el) => el.textContent ?? "").find((s) => s.includes(ENTRANCE_HINT_ATTR))!;
+
+  /** On a page the server marked, with both pictures' links asleep in its head: what each link's `rel` is afterwards. */
   function run(hint: string | null): Record<string, string> {
-    const script = [...shell.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes(ENTRANCE_HINT_ATTR))!;
     if (hint) document.documentElement.setAttribute(ENTRANCE_HINT_ATTR, hint);
     document.head.innerHTML = `<link rel="${ENTRANCE_POSTER_REL}" as="image" href="/still.webp"><link rel="${ENTRANCE_HELD_REL}" as="image" href="/hero.webp">`;
-    new Function(script)();
+    vm.runInNewContext(script, { document, localStorage, fetch: globalThis.fetch, window: win });
     const rels = Object.fromEntries([...document.querySelectorAll("link")].map((l) => [l.getAttribute("href"), l.getAttribute("rel")])) as Record<string, string>;
     document.head.innerHTML = "";
     return rels;
