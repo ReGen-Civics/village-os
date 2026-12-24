@@ -174,8 +174,9 @@ export function MyApplications({ applications }: { applications: PlayerCard["app
   const firstDays = useContext(FirstDaysContext);
   const shows = useShows();
   if (applications.thisSeason.kind === "unread") return null;
-  // Absent, not empty: with no application in any season and nothing of the owner's to propose, no history box.
-  if (![applications.past, applications.thisSeason, applications.nextSeason].some(shows) && !owner) return null;
+  // Absent, not empty: with no application in any season and nothing of the owner's to propose, no history box. In their
+  // first days the owner is offered nothing to propose either, so somebody the village seated itself has nothing here.
+  if (![applications.past, applications.thisSeason, applications.nextSeason].some(shows) && (!owner || firstDays)) return null;
   return (
     <section aria-labelledby="pc-apps-h" className="pc-panel">
       <div className="pc-headgroup">
