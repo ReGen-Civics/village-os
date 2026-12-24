@@ -274,7 +274,8 @@ export async function stepBookingOf(db: Db, ref: string, roleId: string, lang: s
   return { ...step, links: step.links.map((l) => ({ ...l, url: withBookingPrefill(l.url, { name: p.name, email: p.email, ref }) })) };
 }
 
-export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, ref: string, position: number, roleId: string, minutes: number, applicant: string | null, opts: { final?: boolean; quietApplicant?: boolean; timesOnly?: boolean } = {}): Promise<void> {
+/** `timesOnly`: said only while they write with times: as that begins, and `"again"` as its one reminder (applicantNudges.ts). */
+export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, ref: string, position: number, roleId: string, minutes: number, applicant: string | null, opts: { final?: boolean; quietApplicant?: boolean; timesOnly?: boolean | "again" } = {}): Promise<void> {
   const pool = deps.getPool();
   // The person who proposed hears the next conversation is asked for, once each (stable part). The first opens as they
   // confirm, and their status email covers it. The FINAL conversation is never that one, even when it is the first on
@@ -302,7 +303,7 @@ export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notif
   // of the same links they were given, once a person's yes and the role's open review let them make a time at all.
   const writes = kindOfRef(ref) === "open" && mayBookOf(await repo.stepsOf(pool, ref)) && !(await reviewOpensAt(pool, ref)) && !(await stepBookingOf(pool, ref, roleId)).links.length;
   if (opts.timesOnly && !writes) return;
-  const key = `app:${ref}:iv:${position}${opts.timesOnly ? ":times" : ""}`;
+  const key = `app:${ref}:iv:${position}${opts.timesOnly ? ":times" : ""}${opts.timesOnly === "again" ? ":again" : ""}`;
   for (const userId of told) {
     if (recused.has(userId) || (await isTheApplicant(deps, ref, userId))) continue;
     // One key for each way the sentence reads: with the applicant's name, and without one.

@@ -6,8 +6,9 @@
  *     open, with that conversation's booking link. Booking happens on the role's own calendar, so the platform knows
  *     only what somebody said with "I've booked it" (shared/callBooked.ts): once said, no reminder goes. Without it,
  *     the letter says "if you've booked already, thank you";
- *   - the team: a heads-up to the role up next when its step has sat `org.nudge_step_days` (default 3): a conversation
- *     open and not written up, or a reference given and not followed up. A notice on the bell, never an email;
+ *   - the team: a heads-up to whoever holds a step that has been theirs for `org.nudge_step_days` (default 3), and never
+ *     before it is (`talkTurnOf`, the rule the team's page and the Gate's board read): a conversation they write with times
+ *     for, one whose time has passed, a reference given and not followed up. A notice on the bell, never an email;
  *   - the team: a last warning `org.close_warning_days` (default 75) after an application arrived, before the
  *     90-day close (`org.application_close_days`).
  *
@@ -15,6 +16,7 @@
  */
 import type { Pool } from "mysql2/promise";
 import { kindOfRef } from "../../shared/applicationReview";
+import { mayBookOf, talkTurnOf } from "../../shared/applicantOnboarding";
 import { greetingName } from "../../shared/openProposalDecide";
 import { APPLICATION_CLOSE_DAYS_VARIABLE } from "../../shared/openProposals";
 import * as repo from "../repos/applicationReview";
@@ -30,13 +32,14 @@ const daysOf = (key: string, fallback: number): number => Math.max(1, Math.trunc
 
 /** The team's words: English, like every team notice, and by role. */
 export const NUDGE_WORDS = {
-  conversation: (roles: string, days: number) => `A conversation for ${roles} has been open ${days} days and is not written up yet`,
+  // True whether or not they talked: the platform knows only the time somebody told it.
+  conversation: (roles: string, days: number) => `A conversation for ${roles} has been open ${days} days. If you have talked, write it up`,
   reference: (roles: string, days: number) => `A reference for ${roles} has waited ${days} days for its follow-up`,
   closing: (roles: string, left: number) => `An application for ${roles} closes in ${left} days unless somebody decides it`,
 } as const;
 
-async function rolesOf(pool: Pool, ref: string): Promise<string> {
-  const ids = (await repo.stepsOf(pool, ref)).find((s) => s.kind === "confirmed")?.detail as { roleIds?: unknown } | undefined;
+async function rolesOf(pool: Pool, steps: readonly repo.StoredStep[]): Promise<string> {
+  const ids = steps.find((s) => s.kind === "confirmed")?.detail as { roleIds?: unknown } | undefined;
   const list = Array.isArray(ids?.roleIds) ? (ids!.roleIds as unknown[]).map(String) : [];
   const names = await repo.roleNamesById(pool, list);
   return list.map((id) => names.get(id) ?? id).join(", ") || "a role";
@@ -70,7 +73,11 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
       }
     };
     let roles: string | null = null;
-    const rolesNow = async () => (roles ??= await rolesOf(pool, r.ref));
+    const steps = await repo.stepsOf(pool, r.ref);
+    const rolesNow = async () => (roles ??= await rolesOf(pool, steps));
+    // A person's yes: nobody can book a conversation before it (`mayBookOf`), though on the usual path the first has stood
+    // open since the address was confirmed.
+    const yes = steps.filter((s) => s.kind === "shortlist" || s.kind === "review").at(-1)?.at.getTime() ?? 0;
     // RULING 17 (QA round 5): a role with a deadline books nothing before its review window opens. The reminder counts
     // from the opening, and the opening brings the open conversation's booking letter, once. With no link to give, the
     // role holding it hears that the applicant waits for its times, once (`timesOnly`; the bell's key is stable).
@@ -79,22 +86,35 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
       if (iv.state !== "open" || !iv.openedAt) continue;
       const from = opens && opens.getTime() > iv.openedAt.getTime() ? opens : iv.openedAt;
       if (from.getTime() > now.getTime()) continue;
-      const age = Math.floor((now.getTime() - from.getTime()) / DAY);
+      const daysSince = (at: number) => Math.floor((now.getTime() - at) / DAY);
+      const age = daysSince(from.getTime());
+      const applicantName = async () => greetingName((await readOpenProposal(pool, r.ref))?.name);
       if (opens && opens.getTime() > iv.openedAt.getTime() && !iv.bookedAt && kindOfRef(r.ref) === "open" && deps.tellApplicant) {
         const step = await stepBookingOf(pool, r.ref, iv.roleId, await applicantLangOfRef(pool, r.ref));
         if (step.links.length) await deps.tellApplicant(r.ref, "conversation", { part: `window-${iv.position}`, withRole: step.label, minutes: iv.minutes, bookingUrl: step.links[0]?.url ?? null, bookingLinks: step.links });
-        else await tellInterviewers(deps, r.ref, iv.position, iv.roleId, iv.minutes, greetingName((await readOpenProposal(pool, r.ref))?.name), { quietApplicant: true, timesOnly: true });
+        else await tellInterviewers(deps, r.ref, iv.position, iv.roleId, iv.minutes, await applicantName(), { quietApplicant: true, timesOnly: true });
       }
       // The applicant: once per conversation, while it is still open and nobody has said it is booked ("I've booked
       // it", shared/callBooked.ts).
       if (age >= bookDays && !iv.bookedAt && kindOfRef(r.ref) === "open" && (await deps.tellApplicant?.nudge?.(r.ref, iv.id))) out.applicant++;
-      // The role up next: once per conversation, and not while its booked call is still ahead.
-      const callAhead = !!iv.bookedAt && iv.bookedAt.getTime() > now.getTime();
-      if (age >= stepDays && teamWaits && !callAhead) {
-        const roleNames = await rolesNow();
-        await notifyRole(iv.roleId, `app:${r.ref}:nudge:conversation:${iv.id}`, "conversation", roleNames, age);
-        out.team++;
+      // THE ROLE HOLDING IT HEARS WHAT IS THEIRS (23 Dec 2026), once for each way it can be, counted from the moment it
+      // became so. It read "not written up yet" while the applicant had still to book, and while it was to write itself:
+      //   writes   nobody can book it: the bell that said so rings again
+      //   held     the time said for the call has passed
+      //   books    the applicant was reminded and has said no time since: only this role knows whether they talked
+      // A member's own application is booked outside these pages: its conversation is the role's, unless a call is ahead.
+      const callAt = iv.bookedAt?.getTime() ?? null;
+      const theirs = Math.max(from.getTime(), yes);
+      let turn: string | null = callAt !== null && callAt > now.getTime() ? "ahead" : "held";
+      if (kindOfRef(r.ref) === "open") {
+        const step = mayBookOf(steps) ? await stepBookingOf(pool, r.ref, iv.roleId) : null;
+        turn = step && talkTurnOf({ callAt, opensAt: opens?.getTime() ?? null, bookable: step.links.length > 0, held: step.held !== false }, now.getTime());
       }
+      const since = turn === "held" ? Math.max(theirs, callAt ?? 0) : turn === "books" ? theirs + bookDays * DAY : turn === "writes" ? theirs : null;
+      if (since === null || daysSince(since) < stepDays) continue;
+      if (turn === "writes") await tellInterviewers(deps, r.ref, iv.position, iv.roleId, iv.minutes, await applicantName(), { quietApplicant: true, timesOnly: "again" });
+      else await notifyRole(iv.roleId, `app:${r.ref}:nudge:conversation:${iv.id}:${turn}`, "conversation", await rolesNow(), daysSince(theirs));
+      out.team++;
     }
     // A reference given and not followed up: the member who claimed it, else the follow-up role (nobody is named an
     // owner any more, ruling 22).

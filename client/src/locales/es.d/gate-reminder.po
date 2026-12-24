@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the reminder to the role holding a conversation, 23 Dec 2026
+msgctxt "notice application, title"
+msgid "A conversation for {roles} has been open {days} days. If you have talked, write it up"
+msgstr "Una conversación para {roles} lleva {days} días abierta. Si ya conversaron, escriba lo conversado"

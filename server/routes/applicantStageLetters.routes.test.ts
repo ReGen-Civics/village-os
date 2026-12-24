@@ -230,7 +230,11 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
   const stampApplyBy = (ref: string, day: string) =>
     q("UPDATE application_steps SET detail_json = JSON_SET(detail_json, '$.applyBy', ?) WHERE application_ref = ? AND kind = 'confirmed'", [day, ref]);
   /** A shortlist's yes, recorded as the step it is and sending nothing: booking links reach an applicant only after one (the lead, 30 Nov 2026). */
-  const shortlisted = (ref: string) => q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'shortlist', '', NOW(3), ?, ?)", [ref, FOUNDER.id, JSON.stringify({ answer: "yes" })]);
+  /**
+   * A person's yes, today or `days` ago: a conversation can be booked from then, so every reminder about it counts from then.
+   * By this suite's own clock, which stands early in a moon: the database's own NOW() may lie days ahead of it.
+   */
+  const shortlisted = (ref: string, days = 0) => q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'shortlist', '', ?, ?, ?)", [ref, new Date(Date.now() - days * 86_400_000), FOUNDER.id, JSON.stringify({ answer: "yes" })]);
   const stageMails = (kind: string) => state.fresh.filter((m) => m.idempotencyKey.endsWith(`:stage:${kind}`));
   const everything = () => state.posted.map((m) => `${m.subject}\n${m.text}\n${m.html ?? ""}`).join("\n----\n");
 
@@ -729,7 +733,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     };
     deps.tellApplicant = makeApplicantTeller({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify, postEmail, projectName: () => "Test Village", siteUrl: () => ORIGIN });
     const id = await confirmed("nudge@example.test");
-    await shortlisted(id);
+    await shortlisted(id, 6);
     const [first] = await ivs(id);
     // Open six days (past the five), and the application seventy-six days old (past the seventy-five).
     await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE id = ?", [new Date(Date.now() - 6 * 86_400_000), first.id]);
@@ -744,10 +748,18 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect(nudges).toHaveLength(1);
     expect(nudges[0].text).toContain(`Book it here: ${LINK.ops}`);
     for (const l of [LINK.community, LINK.final]) expect(nudges[0].text).not.toContain(l);
-    // The role up next hears it once (deduped by its key), and the close warning reaches the people who place roles.
+    // The close warning reaches the people who place roles. The role up next hears nothing yet: the applicant books, so
+    // nothing is due from it (it read "not written up yet" on the third day, until 23 Dec 2026).
     const keys = state.notices.map((n) => n.dedupeKey);
-    expect(keys.filter((k) => k === `app:${id}:nudge:conversation:${first.id}:${IA.id}`).length).toBeGreaterThanOrEqual(1);
+    expect(keys.filter((k) => k.startsWith(`app:${id}:nudge:conversation`))).toEqual([]);
     expect(keys.filter((k) => k === `app:${id}:close-warning:${FOUNDER.id}`).length).toBeGreaterThanOrEqual(1);
+    // Reminded, and silent three days more: only the role knows whether they talked, so it hears, in words true either way.
+    await q("UPDATE application_interviews SET opened_at = ? WHERE id = ?", [new Date(Date.now() - 9 * 86_400_000), first.id]);
+    await q("UPDATE application_steps SET stamped_at = ? WHERE application_ref = ? AND kind = 'shortlist'", [new Date(Date.now() - 9 * 86_400_000), id]);
+    await nudgeTick(deps);
+    const asked = state.notices.filter((n) => n.dedupeKey === `app:${id}:nudge:conversation:${first.id}:books:${IA.id}`);
+    expect(asked).toHaveLength(1);
+    expect(asked[0].title).toContain("If you have talked, write it up");
     // Nothing moved.
     expect(await steps()).toEqual(before);
     expect(String((await ivs(id))[0].state)).toBe("open");
@@ -759,7 +771,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     const deps: any = { getPool: () => pool, notify: async (n: any) => { state.notices.push(n); return { fresh: true }; }, notifyAdmins: async () => {}, liveHoldersOf: async () => [FOUNDER.id], now: () => new Date(), calendar: () => ({ seasons: [NOW_SEASON, NEXT], currentSeasonId: "s-now", timezone: "UTC" }), members: usersRepo(pool) };
     deps.tellApplicant = makeApplicantTeller({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify, postEmail, projectName: () => "Test Village", siteUrl: () => ORIGIN });
     const id = await confirmed("booked@example.test");
-    await shortlisted(id);
+    await shortlisted(id, 6);
     const [first] = await ivs(id);
     await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE id = ?", [new Date(Date.now() - 6 * 86_400_000), first.id]);
     const byToken = `/api/application-status/${id}/booked?token=${statusToken(id)}`;
@@ -792,6 +804,8 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     state.fresh.length = 0;
     await nudgeTick(deps);
     expect(state.fresh.filter((m) => m.idempotencyKey === `open-proposal:${id}:nudge:book:${first.id}`)).toEqual([]);
+    // Nor does the role hear anything while the call is ahead.
+    expect(state.notices.filter((n) => n.dedupeKey.startsWith(`app:${id}:nudge:conversation`))).toEqual([]);
 
     // "Change": a later save corrects it.
     const later = new Date(inTwoDays.getTime() + 86_400_000);
@@ -813,6 +827,11 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
       ["2", null, "applicant", later.toISOString()],
       ["3", IA.id, "team", inTwoDays.toISOString()],
     ]);
+
+    // Its time was four days ago and nothing is written: the role holding it hears so.
+    await q("UPDATE application_interviews SET booked_at = ? WHERE id = ?", [new Date(Date.now() - 4 * 86_400_000), first.id]);
+    await nudgeTick(deps);
+    expect(state.notices.filter((n) => n.dedupeKey === `app:${id}:nudge:conversation:${first.id}:held:${IA.id}`)).toHaveLength(1);
 
     // Once written up, it is no longer open: nothing more is set.
     await q("UPDATE application_interviews SET state = 'scored' WHERE id = ?", [first.id]);
@@ -837,7 +856,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     await cardApplyBy(deadline);
     try {
       const id = await confirmed("window@example.test");
-      await shortlisted(id);
+      await shortlisted(id, 40);
       const first = state.posted.find((m) => m.idempotencyKey === `open-proposal:${id}:status`)!;
       expect(first.text).toContain("We review proposals 1 to 2 weeks after");
       expect(first.text).not.toContain("within one moon cycle");
@@ -924,6 +943,13 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
         expect(bell).toHaveLength(1);
         expect(bell[0].title).toContain("is waiting for times from you");
         expect(state.fresh.some((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:update:conversation:window`))).toBe(false);
+        // The reminder says the same thing again, three days on and not before. It said "not written up yet" (23 Dec 2026).
+        const again = () => state.notices.filter((n) => n.dedupeKey === `app:${id}:iv:${iv.position}:times:again:${IA.id}`);
+        expect(again()).toEqual([]);
+        await q("UPDATE application_steps SET stamped_at = ? WHERE application_ref = ? AND kind = 'shortlist'", [new Date(Date.now() - 5 * 86_400_000), id]);
+        await nudgeTick(deps);
+        expect(again().map((n) => n.title)).toEqual([bell[0].title]);
+        expect(state.notices.filter((n) => n.dedupeKey.startsWith(`app:${id}:nudge:conversation`))).toEqual([]);
         const after = await walk(id, IA.id);
         expect(after.track).toMatchObject({ turn: "writes", waits: "team" });
         expect(after.waiting).toEqual(["write_times"]);
