@@ -48,6 +48,7 @@ import { hasCapability } from "../../shared/capabilities";
 import type { AppDeps } from "../lib/appDeps";
 import { fromLedgerUnits, toLedgerUnits } from "../lib/economy";
 import { EXAMPLE_REFUSAL_BODY, isExampleRow, onRealItemPublished } from "../lib/examples";
+import { findPerson } from "../lib/foundPerson";
 import {
   MINT_FAUCET,
   allTokens,
@@ -581,12 +582,13 @@ export function register(app: Express, deps: Deps): void {
     const { userId, credits, note } = req.body ?? {};
     const amount = Math.floor(Number(credits) || 0);
     if (amount < 1) return refuse(res, 400, "stay.howManyCredits", "How many credits?");
-    if (!(await members.byId(String(userId ?? "")))) return refuse(res, 404, "appreciation.send.noMember", "No such member");
+    const person = await findPerson(members, userId);
+    if (!person) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     const id = `comp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const r = await mintStayCredits(getPool(), {
       // A HUMAN boundary: `credits` is the number an admin typed, and the guard
       // above reads it human. `mintStayCredits` takes minor, so it converts here.
-      userId: String(userId), amount: toLedgerUnits(STAY_CREDIT, amount), source: "stay_comp", sourceRef: id,
+      userId: person.id, amount: toLedgerUnits(STAY_CREDIT, amount), source: "stay_comp", sourceRef: id,
       description: String(note ?? "Comped stay credits").slice(0, 255), idempotencyKey: id,
     });
     if (!r.ok) return res.status(409).json({ error: r.error });
@@ -599,12 +601,13 @@ export function register(app: Express, deps: Deps): void {
     const { userId, credits, note } = req.body ?? {};
     const amount = Math.floor(Number(credits) || 0);
     if (!amount) return refuse(res, 400, "stay.creditsMustNonZeroInteger", "Credits must be a non-zero integer (negative removes)");
-    if (!(await members.byId(String(userId ?? "")))) return refuse(res, 404, "appreciation.send.noMember", "No such member");
+    const person = await findPerson(members, userId);
+    if (!person) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     const id = `adj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const r = await postTransfer(getPool(), {
       // The SIGN is read off the human number; only the magnitude converts.
-      from: amount > 0 ? MINT_FAUCET : memberAccount(String(userId)),
-      to: amount > 0 ? memberAccount(String(userId)) : MINT_FAUCET,
+      from: amount > 0 ? MINT_FAUCET : memberAccount(person.id),
+      to: amount > 0 ? memberAccount(person.id) : MINT_FAUCET,
       tokenType: STAY_CREDIT,
       // A HUMAN boundary: `credits` off the request body, whole units by the
       // route's own refusal above. Without this the correction tool claws back

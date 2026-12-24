@@ -22,6 +22,12 @@ export async function isAgentAccount(db: Db, userId: string): Promise<boolean> {
   return Number(rows[0]?.is_agent ?? 0) === 1;
 }
 
+/** The account an id names, for `findPerson` (server/lib/foundPerson.ts), or null. */
+export async function accountById(db: Db, id: string): Promise<{ id: string } | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `id` FROM `users` WHERE `id` = ? LIMIT 1", [id]);
+  return rows[0] ? { id: String(rows[0].id) } : null;
+}
+
 /** Mark an account as an agent's, or as a person's again. */
 export async function setAgentAccount(db: Db, userId: string, isAgent: boolean): Promise<boolean> {
   // Callers that flip the flag also end the account's agent tokens (server/routes/agentAccounts.ts).

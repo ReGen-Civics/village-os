@@ -1,5 +1,6 @@
 import { anonymizeMember, backfillFinishedErasures, erasureBackfillJob } from "./lib/erasure";
 import { circlesForReader } from "./lib/circleWords";
+import { findPerson } from "./lib/foundPerson";
 import { seatsForReader } from "./lib/roleWords";
 import { readsAsPlainMember } from "./lib/readAsMember";
 import { isAgentStopped, stoppedAccountIds } from "./repos/agentAccounts";
@@ -10419,8 +10420,8 @@ async function startServer() {
     if (!toUserId || !String(message ?? "").trim()) {
       return refuse(res, 400, "map.recipientMessageRequired", "A recipient and a message are required");
     }
-    if (toUserId === user.id) return refuse(res, 400, "map.s", "That's you");
-    const recipient = await members.byId(String(toUserId));
+    const recipient = await findPerson(members, toUserId);
+    if (recipient?.id === user.id) return refuse(res, 400, "map.s", "That's you");
     if (!recipient || departedRecipient(recipient)) return recipient ? refuse(res, 404, "common.memberLeftVillageNothingSent", DEPARTED_RECIPIENT) : refuse(res, 404, "common.memberNotFound", "Member not found"); // nothing reaches a tombstone, round 4 finding 7: server/lib/departed.ts
     // Example identities carry empty prefs, so contactable is not false, and
     // their ids are public on every forum thread payload. Without this the
@@ -15691,11 +15692,12 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const { userId, credits, note } = req.body ?? {};
     const amount = Math.floor(Number(credits) || 0);
     if (!amount) return refuse(res, 400, "library.creditsMustNonZeroInteger", "Credits must be a non-zero integer (negative burns)");
-    if (!(await members.byId(String(userId ?? "")))) return refuse(res, 404, "appreciation.send.noMember", "No such member");
+    const person = await findPerson(members, userId);
+    if (!person) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     const id = `ladj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const r = await postTransfer(getPool(), {
-      from: amount > 0 ? LIBRARY_MINT : memberAccount(String(userId)),
-      to: amount > 0 ? memberAccount(String(userId)) : LIBRARY_SINK,
+      from: amount > 0 ? LIBRARY_MINT : memberAccount(person.id),
+      to: amount > 0 ? memberAccount(person.id) : LIBRARY_SINK,
       tokenType: LIBRARY_CREDIT,
       amount: toLedgerUnits(LIBRARY_CREDIT, Math.abs(amount)),
       source: amount > 0 ? "library_manual" : "library_burn",
