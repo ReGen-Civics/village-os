@@ -73,11 +73,11 @@ describe("the applicant's six stages", () => {
   it("REFINE AT EVERY STAGE (the lead, 27 Nov 2026): Received and Our review offer the refine button too, the open conversation's first", () => {
     const refine = { open: true, frozen: false, why: "a", aim: "b", versions: 0 };
     const received = statusView("en", served({ sixStages: six("received", refine) }));
-    expect(received.tasks?.map((t) => [t.key, t.action])).toEqual([["proposal", "Change your application"]]);
+    expect(received.tasks?.map((t) => [t.key, t.action])).toEqual([["proposal", "Change your proposal"]]);
     expect(received.refine).not.toBeNull();
     const bookNow = { role: "Operations Role", label: "Ops", url: "https://cal.example.test/ops", links: [{ who: null, url: "https://cal.example.test/ops" }] };
     const review = statusView("en", served({ sixStages: six("review", refine), bookNow }));
-    expect(review.tasks?.map((t) => [t.key, t.action])).toEqual([["conversation", "Book with Ops"], ["proposal", "Change your application"]]);
+    expect(review.tasks?.map((t) => [t.key, t.action])).toEqual([["conversation", "Book with Ops"], ["proposal", "Change your proposal"]]);
     // Not yet invited: the refine button alone, no conversation row.
     expect(statusView("en", served({ sixStages: six("review", refine) })).tasks?.map((t) => t.key)).toEqual(["proposal"]);
   });
@@ -106,12 +106,18 @@ describe("the applicant's six stages", () => {
     expect(one.tasks?.map((t) => [t.state, t.done, t.action])).toEqual([["To do", false, "Answer the counter-offer"]]);
   });
 
-  it("an adopted applicant reads Start as done; a declined one keeps its own answer and the older path", () => {
+  it("an adopted applicant reads Start as done; a declined one keeps its own answer, over the stages it walked", () => {
     const adopted = statusView("en", served({ outcome: "adopted", sixStages: { ...six("start")!, stages: KEYS.map((key) => ({ key, state: "done" as const })) } }));
     expect(adopted.path.every((p) => p.state === "done")).toBe(true);
-    const declined = statusView("en", served({ outcome: "declined", sixStages: six("review") }));
-    expect(declined.path.map((p) => p.label)).not.toContain("Our review");
-    expect(declined.refine).toBeNull();
+    // As the server answers a no after the references: what was walked is done, what never happened is skipped.
+    const ended = { ...six("references")!, stages: KEYS.map((key, i) => ({ key, state: i <= 2 ? ("done" as const) : ("skipped" as const) })) };
+    for (const outcome of ["declined", "withdrawn"] as const) {
+      const over = statusView("en", served({ outcome, sixStages: ended }));
+      expect(over.path.map((p) => [p.label, p.state])).toEqual([["Received", "done"], ["Our review", "done"], ["References and proposal", "done"]]);
+      expect(over).toMatchObject({ six: false, refine: null, tasks: null });
+      // Withdrawn just now, on the page still open: nothing on the path waits any more.
+      expect(statusView("en", served({ outcome, sixStages: six("references") })).path.map((p) => p.label)).toEqual(["Received", "Our review"]);
+    }
   });
 
   it("REHEARSAL FINDING 13: after the yes the references line is past and is not said; while waiting it is", () => {
@@ -148,7 +154,7 @@ describe("the applicant's six stages", () => {
     // One button per action, each saying done or to do (the lead, 27 Nov 2026).
     expect(refs.tasks?.map((t) => [t.key, t.state, t.action, t.done])).toEqual([
       ["references", "To do", "Add your references", false],
-      ["proposal", "You can update it", "Change your application", false],
+      ["proposal", "You can update it", "Change your proposal", false],
       ["conversation", "Opens when it's ready", null, false],
     ]);
     expect(refs.bookGold).toBe(false);

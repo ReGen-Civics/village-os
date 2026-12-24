@@ -8,7 +8,8 @@
  *   - for a proposal that was withdrawn or erased it says so, and shows nothing of it;
  *   - a link past its time that nobody used is still refused, in words that say what to do next;
  *   - "it is in your profile" is said only when the profile on this device shows it, and "we emailed you this link" only
- *     when the letter went.
+ *     when the letter went;
+ *   - the press that confirms proves the address for the device that came in with it, and for no other device.
  */
 import http from "node:http";
 import express from "express";
@@ -24,6 +25,7 @@ import { retryOwedConfirmations } from "../lib/openProposalKept";
 import { readOpenProposal } from "../repos/openProposals";
 import { withdrawByApplicant } from "../repos/portalVisitors";
 import { usersRepo } from "../repos/users";
+import { register as registerEntrance } from "./entrance";
 import { register } from "./openProposals";
 
 const configured = testDbConfigured();
@@ -61,6 +63,26 @@ describe.skipIf(!configured)("the link in the confirmation email, pressed more t
     await seatHolder(pool, gate, { userId: "u-opl-ana", seasonId: "s-now", termEndsAt: new Date("2036-12-01T00:00:00Z") } as any);
     const app = express();
     app.use(express.json());
+    // The village's entrance, open to everybody here: it only remembers which address a device came in with.
+    const entrance = registerEntrance(app, {
+      getPool: () => pool,
+      authedUser: async () => null,
+      boolVar: () => false,
+      stringVar: () => "",
+      numberVar: () => 0,
+      turnstileSecret: () => "",
+      secret: "test-secret-for-the-confirm-link-suite", // module-review-ok: a test fixture key for the HMAC, never a real credential
+      clientIp: () => "203.0.113.9",
+      overLimit: async () => false,
+      guardCapability: async () => false,
+      brevo: { apiKey: () => "", listId: () => 0 },
+      isAgent: async () => false,
+      passToken: () => "",
+      mail: { ready: () => true, sendEmail: async () => ({ sent: true }), escapeHtml, projectName: () => "Test Village", origin: () => ORIGIN },
+      roleNames: async () => new Map([[gate, "Gate Keeper"]]),
+      accounts: { byEmail: async () => null },
+      mailLookup: { resolveMx: async () => [{ exchange: "mx" }], resolve4: async () => [] },
+    } as any);
     register(app, {
       getPool: () => pool,
       overLimit: async () => false,
@@ -98,8 +120,9 @@ describe.skipIf(!configured)("the link in the confirmation email, pressed more t
       lapse: () => ({ currentSeasonId: "s-now", cadence: "season_turn" }),
       stageOf: async () => "guest",
       recordStageEvent: async () => undefined,
-      // The entrance's answer, by a header the test sets: the address this device proved, or none.
-      verifiedAddress: async (req: any) => (typeof req.headers["x-proved"] === "string" ? req.headers["x-proved"] : null),
+      // The entrance's answer: the address this device proved, by a header where the test says so, else by its cookie.
+      verifiedAddress: async (req: any) => (typeof req.headers["x-proved"] === "string" ? req.headers["x-proved"] : entrance.verifiedAddress(req)),
+      provedByLink: (req: any, email: string) => entrance.provedByLink(req, email),
     } as any);
     server = http.createServer(app);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -122,11 +145,18 @@ describe.skipIf(!configured)("the link in the confirmation email, pressed more t
     state.clock = null;
   });
 
-  const call = async (method: string, path: string, body?: unknown, proved?: string) => {
-    const res = await fetch(`${base}${path}`, { method, headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(proved ? { "x-proved": proved } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); // module-review-ok: a test calling its own local server
-    return { status: res.status, body: (await res.json()) as any };
+  const call = async (method: string, path: string, body?: unknown, proved?: string, cookie?: string) => {
+    const res = await fetch(`${base}${path}`, { method, headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(proved ? { "x-proved": proved } : {}), ...(cookie ? { cookie } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); // module-review-ok: a test calling its own local server
+    return { status: res.status, body: (await res.json()) as any, cookie: res.headers.getSetCookie().find((c) => c.startsWith("vos_portal="))?.split(";")[0] };
   };
-  const press = (token: string, proved?: string) => call("POST", "/api/open-proposals/confirm", { token }, proved);
+  const press = (token: string, proved?: string, cookie?: string) => call("POST", "/api/open-proposals/confirm", { token }, proved, cookie);
+  /** A device that came in at the entrance and typed this address, with no code yet: its cookie. */
+  const enter = async (email: string) => {
+    const r = await call("POST", "/api/entrance", { name: "Rowan Field", email, website: "", shownAt: Date.now() - 10_000, consentWords: "words" });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    return r.cookie as string;
+  };
+  const profileOn = (cookie: string) => call("GET", "/api/visitor/me", undefined, undefined, cookie);
   const tokenIn = (mail: OutgoingEmail) => new URL(/https?:\/\/\S+confirm\?token=\S+/.exec(mail.text ?? "")?.[0] ?? "http://x").searchParams.get("token") as string;
   /** A proposal sent from an address of its own, and the link its email carried. */
   let n = 0;
@@ -180,6 +210,29 @@ describe.skipIf(!configured)("the link in the confirmation email, pressed more t
     // A day later, when they go back to the email to find their way, it still does.
     state.clock = new Date(Date.now() + (OPEN_CONFIRM_HOURS + 24) * HOUR);
     expect((await press(token)).body).toMatchObject({ already: true, statusPath: expect.stringContaining(id) });
+  });
+
+  it("a used link leads to the proposal for as long as the link in that day's letter works, and never longer", async () => {
+    const { statusLinkDays } = await import("../lib/applicantUpdates");
+    const { id, token } = await send("much-later");
+    expect((await press(token)).body.already).toBeUndefined();
+    const confirmed = (await readOpenProposal(pool, id))!.confirmedAt!.getTime();
+    const DAY = 24 * HOUR;
+    /** When the way in this answer gives stops working, by the link itself. */
+    const ends = (body: any) => JSON.parse(Buffer.from(new URL(`${ORIGIN}${body.statusPath}`).searchParams.get("token")!.split(".")[0], "base64url").toString("utf8")).e * 1000;
+    // On its last day it still leads there, and the way in it gives ends that same day, not another season later.
+    state.clock = new Date(confirmed + statusLinkDays() * DAY - 6 * HOUR);
+    const last = await press(token);
+    expect(last.body).toMatchObject({ already: true, statusPath: expect.stringContaining(id) });
+    expect(ends(last.body) - Date.now()).toBeLessThanOrEqual(6 * HOUR + 60_000);
+    // A day on it opens nothing, shows nothing of the proposal, and says how to have a new one.
+    state.clock = new Date(confirmed + (statusLinkDays() + 1) * DAY);
+    const sent = state.sent.length;
+    const after = await press(token);
+    expect(after.status).toBe(410);
+    expect(after.body).toEqual({ error: OPEN_WORDS.confirmUsed, code: "apply.confirmUsed" });
+    expect(state.sent).toHaveLength(sent);
+    expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
   });
 
   it("a withdrawn proposal's link says so and shows nothing of it, whether or not it was ever confirmed", async () => {
@@ -266,6 +319,35 @@ describe.skipIf(!configured)("the link in the confirmation email, pressed more t
       expect((await press(token)).body).not.toHaveProperty("inProfile");
       state.viewer = "u-opl-robin";
       expect((await press(token)).body).toMatchObject({ inProfile: true });
+    });
+
+    it("the press that confirms proves the address for the device that came in with it: its profile shows the proposal, one press from its page", async () => {
+      const { id, email, token } = await send("rowan");
+      const mine = await enter(email);
+      // Somebody typed the same address on another device: their entry is theirs, and this link says nothing about them.
+      const another = await enter(email);
+      expect((await profileOn(mine)).status).toBe(401);
+      expect((await press(token, undefined, mine)).body).toMatchObject({ confirmed: true, inProfile: true });
+      const { profile } = (await profileOn(mine)).body;
+      expect(profile).toMatchObject({ email, applications: [{ id, status: "confirmed", open: true, roles: ["Gate Keeper"] }] });
+      expect((await pageOf(`/application-status/${id}?token=${encodeURIComponent(profile.applications[0].statusToken)}`)).status).toBe(200);
+      expect((await profileOn(another)).status).toBe(401);
+    });
+
+    it("nothing else proves it: an entry at another address, a device that never came in, or a link already used", async () => {
+      const { email, token } = await send("ash");
+      const elsewhere = await enter("somebody.else@example.test");
+      const first = await press(token, undefined, elsewhere);
+      expect(first.body).toMatchObject({ confirmed: true });
+      expect(first.body).not.toHaveProperty("inProfile");
+      // No link ever signs a device in: the answer sets no cookie.
+      expect(first.cookie).toBeUndefined();
+      expect((await profileOn(elsewhere)).status).toBe(401);
+      const late = await enter(email);
+      const again = await press(token, undefined, late);
+      expect(again.body).toMatchObject({ confirmed: true, already: true });
+      expect(again.body).not.toHaveProperty("inProfile");
+      expect((await profileOn(late)).status).toBe(401);
     });
 
     it("\"we emailed you this link\", only when the letter went", async () => {

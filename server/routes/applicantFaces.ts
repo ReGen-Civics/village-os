@@ -95,7 +95,7 @@ export function registerApplicantFaces(app: Express, deps: ApplicantFacesDeps): 
     if (!ref) return;
     const p = await readOpenProposal(pool(), ref);
     const waiting = !!p && p.status === "confirmed";
-    res.set("Cache-Control", "private, no-store").json({ ask: waiting && p ? facesAskOf(p.body) : null });
+    res.set("Cache-Control", "private, no-store").json({ ask: waiting && p ? facesAskOf(p.body, p.createdAt) : null });
   };
 
   const socials = (byToken: boolean) => async (req: Request, res: Response) => {

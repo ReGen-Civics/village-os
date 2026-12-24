@@ -141,7 +141,7 @@ import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { LETTERS_TICK_VARIABLE, lettersTickWords, lettersYesFrom } from "../../shared/proposalLettersYes";
 import { recordLettersYes } from "../lib/applicantLettersYes";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
-import { framedLetter, statusPathFor } from "../lib/applicantUpdates";
+import { framedLetter, statusPathAgain, statusPathFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
 import { onboardingRoleId, welcomesPeople as welcomesPeopleNow, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { readsApplicants } from "../lib/applicantReaders";
@@ -226,6 +226,8 @@ type Deps = Pick<
    * 2026). Absent: every application waits for its link, as before.
    */
   verifiedAddress?: (req: Request) => Promise<string | null>;
+  /** The link we mailed was opened on this device: its own entry at that address counts as proved (EntranceHandle.provedByLink). */
+  provedByLink?: (req: Request, email: string) => Promise<void>;
 };
 
 /** The admin's switch for the public link (sheet 19i: on unless switched off). */
@@ -1316,7 +1318,8 @@ export function register(app: Express, deps: Deps): void {
    * A LINK THAT HAS NOTHING LEFT TO CONFIRM. On a weak connection our answer can be lost after the proposal is already
    * confirmed, and the page then asks again; people also go back to the email to find their way. Nothing is confirmed,
    * written, mailed or told a second time: this reads what is true now. A proposal still here is led to as its letter leads
-   * to it, and nothing more is given. One that was withdrawn, or whose details were removed, is said to be over, and nothing
+   * to it, for as long as that letter's link works, and nothing more is given: after that they ask for their link again, which
+   * writes to their own address alone. One that was withdrawn, or whose details were removed, is said to be over, and nothing
    * of it is shown. A link nobody used in its time, or that no proposal knows, is gone; for a proposal we kept without its
    * address confirmed, the words never ask for it to be sent again, because it is here.
    */
@@ -1327,7 +1330,9 @@ export function register(app: Express, deps: Deps): void {
     const p = known.proposal;
     if (p.status === "withdrawn") return refuse(res, 410, "apply.confirmWithdrawn", OPEN_WORDS.confirmWithdrawn);
     if (p.addressUnconfirmed) return refuse(res, 410, "apply.confirmLate", OPEN_WORDS.confirmLate);
-    return res.json({ confirmed: true, already: true, message: OPEN_WORDS.confirmed, statusPath: await statusPathFor({ getPool }, p.id), locale: languageOf(p), ...(await inThisProfile(req, p)) });
+    const statusPath = await statusPathAgain({ getPool }, p.id, p.confirmedAt ?? p.createdAt, now());
+    if (!statusPath) return refuse(res, 410, "apply.confirmUsed", OPEN_WORDS.confirmUsed);
+    return res.json({ confirmed: true, already: true, message: OPEN_WORDS.confirmed, statusPath, locale: languageOf(p), ...(await inThisProfile(req, p)) });
   }
 
   app.post("/api/open-proposals/confirm", async (req, res) => {
@@ -1337,7 +1342,12 @@ export function register(app: Express, deps: Deps): void {
     const at = now();
     // Confirmed, and the circle asked, in one transaction (part B). A used, old or unknown token asks nobody.
     const confirmed = hash ? await confirmAndAsk(decide, hash, new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at) : null;
-    if (confirmed) return res.json({ confirmed: true, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(req, confirmed, at)) });
+    if (confirmed) {
+      // Before the rest, so the page can say truly whether the profile on this device shows it. Only on the press that
+      // confirms: a used link gives no more than the letter did.
+      await deps.provedByLink?.(req, confirmed.proposal.email ?? "").catch((e: unknown) => console.error("[open-proposals] the address was not marked as proved", e));
+      return res.json({ confirmed: true, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(req, confirmed, at)) });
+    }
     // A kept application's later link (server/lib/openProposalKept.ts): its address is confirmed now, and it was already in.
     if (hash) await keptAddressAnswers(hash, at);
     return nothingLeftToConfirm(req, res, hash);

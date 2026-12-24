@@ -1,0 +1,296 @@
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: back"
+msgid "Back to your proposal"
+msgstr "Volver a su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You are changing the proposal you sent. Every change you save is noted, and the people reviewing it see what changed."
+msgstr "Está cambiando la propuesta que envió. Cada cambio que guarde queda anotado, y las personas que la revisan ven qué cambió."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You can change it until it goes to the anchor circle, and its roles too. Your email address stays as it is."
+msgstr "Puede cambiarla hasta que pase al círculo ancla, y también sus roles. Su correo electrónico se mantiene como está."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "Your voice note stays with your proposal. Record again below to replace it."
+msgstr "Su nota de voz se queda con su propuesta. Grabe de nuevo abajo para reemplazarla."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Your proposal can no longer be changed here: it has been decided, or it has gone to the anchor circle for review."
+msgstr "Su propuesta ya no se puede cambiar aquí: ya se decidió, o pasó al círculo ancla para su revisión."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "We could not open this proposal for changes. Open it again from your profile or from the link in your email."
+msgstr "No pudimos abrir esta propuesta para cambiarla. Ábrala de nuevo desde su perfil o desde el enlace en su correo."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "The role you proposed for is not open on this form right now, so your proposal cannot be changed here. It is still with us, and you can still withdraw it."
+msgstr "El rol para el que hizo su propuesta no está abierto en este formulario ahora, así que su propuesta no se puede cambiar aquí. Sigue con nosotros, y todavía puede retirarla."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Change your proposal"
+msgstr "Cambiar su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Back to your proposal"
+msgstr "Volver a su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "The people reviewing your proposal see what changed. Your earlier answers are kept in its record."
+msgstr "Las personas que revisan su propuesta ven qué cambió. Sus respuestas anteriores quedan en su registro."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "Back to your proposal"
+msgstr "Volver a su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/fireflyPath/MoreRoles.tsx
+msgctxt "founding application, changing a sent application's main role"
+msgid "Choose another role in place of {0}"
+msgstr "Elegir otro rol en lugar de {0}"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/OwnChanges.tsx
+msgctxt "applicant's status page: change the application"
+msgid "Anything on your proposal can still change: your answers, files, links and voice note. Each change is noted for the people reviewing it."
+msgstr "Todo en su propuesta todavía puede cambiar: sus respuestas, archivos, enlaces y nota de voz. Cada cambio queda anotado para las personas que la revisan."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/OwnChanges.tsx
+msgctxt "applicant's status page: change the application"
+msgid "Change your proposal"
+msgstr "Cambiar su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name, the applicant's own"
+msgid "The roles you proposed for"
+msgstr "Los roles para los que hizo su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "The roles proposed for"
+msgstr "Los roles propuestos"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: the kicker"
+msgid "The proposal"
+msgstr "La propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: what this is, the applicant's own"
+msgid "Every save that changed something, newest first, with what each answer said before. The people reviewing your proposal see this too."
+msgstr "Cada guardado que cambió algo, el más reciente primero, con lo que decía antes cada respuesta. Las personas que revisan su propuesta también lo ven."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: what this is"
+msgid "Every save that changed something, newest first, with what each answer said before. Their answers now are on the proposal itself."
+msgstr "Cada vez que guardó un cambio, del más reciente al más antiguo, con lo que decía antes cada respuesta. Sus respuestas actuales están en la propuesta misma."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: link to the page where the applicant answers"
+msgid "Answer on your proposal's page"
+msgstr "Responder en la página de su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/OfferTrail.tsx
+msgctxt "offer trail: where the applicant answers, from the visitor profile"
+msgid "You answer on your proposal's page, linked in the email we sent you."
+msgstr "Responde en la página de su propuesta, enlazada en el correo que le enviamos."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, links and photo: the folded line"
+msgid "Add links or a photo (optional)"
+msgstr "Agregue enlaces o una foto (opcional)"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, social links"
+msgid "That does not look like a web address. Try one like instagram.com/yourname."
+msgstr "Eso no parece una dirección web. Pruebe con una como instagram.com/sunombre."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal social links"
+msgid "That does not look like a web address. Try one like instagram.com/yourname."
+msgstr "Eso no parece una dirección web. Pruebe con una como instagram.com/sunombre."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal social links"
+msgid "Up to {APPLICANT_SOCIALS_MAX} links. We never open them for you."
+msgstr "Hasta {APPLICANT_SOCIALS_MAX} enlaces. Nunca los abrimos por usted."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/profile/ApplicationNextCard.tsx
+msgctxt "profile: the applicant's next-step card, change the application in place"
+msgid "Change your proposal"
+msgstr "Cambiar su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/profile/ApplicationNextCard.tsx
+msgctxt "profile: the applicant's next-step card, kicker"
+msgid "Your proposal"
+msgstr "Su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/components/profile/ApplicationNextCard.tsx
+msgctxt "profile: the applicant's next-step card, link to the status page"
+msgid "Open your proposal"
+msgstr "Abrir su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: confirm withdrawing an application"
+msgid "Withdraw this proposal? It will no longer be considered."
+msgstr "¿Retirar esta propuesta? Dejará de considerarse."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: withdrawn"
+msgid "Your proposal is withdrawn."
+msgstr "Su propuesta está retirada."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: what this page is"
+msgid "You are visiting {village}. This is your visitor profile: what you have shared with us, and your proposals. Full membership is by invitation."
+msgstr "Está visitando {village}. Este es su perfil de visitante: lo que compartió con nosotros y sus propuestas. La membresía completa es por invitación."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: applications section"
+msgid "Your proposals"
+msgstr "Sus propuestas"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: no applications"
+msgid "No proposals yet."
+msgstr "Todavía no hay propuestas."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: change an application in place"
+msgid "Change your proposal"
+msgstr "Cambiar su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: what delete does"
+msgid "Delete removes your details, your answers and the pages we noted, and takes you off our email list. Proposals still waiting are withdrawn; your name and address come off every proposal 90 days after its decision. Type {DELETE_WORD} to confirm."
+msgstr "Borrar elimina sus datos, sus respuestas y las páginas que anotamos, y le saca de nuestra lista de correo. Las propuestas que siguen esperando se retiran; su nombre y dirección se quitan de cada propuesta 90 días después de su decisión. Escriba {DELETE_WORD} para confirmar."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/Register.tsx
+msgid "The village said yes to your proposal to hold {forRoles}. Make your account to begin."
+msgstr "La aldea aceptó su propuesta para ocupar {forRoles}. Cree su cuenta para empezar."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/RoleDraft.tsx
+msgid "Pick the characters you play, scout every open role by what it asks, open any card in full, and select up to three. Your selection stays in this browser until you send your proposal, and nothing is sent before then."
+msgstr "Elija los personajes que juega, explore cada rol abierto según lo que pide, abra cualquier ficha completa y elija hasta tres. Su selección se queda en este navegador hasta que envíe su propuesta, y no se envía nada antes."
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/RoleDraft.tsx
+msgctxt "role draft next"
+msgid "Select a role for your proposal"
+msgstr "Elija un rol para su propuesta"
+
+# needs-native-review: a proposal, never an application, 23 Dec 2026
+#: client/src/pages/ProposeARole.tsx
+msgctxt "founding application check"
+msgid "Tick that you will align with the village's confidentiality agreement once you are approved."
+msgstr "Marque que se alineará con el acuerdo de confidencialidad de la aldea una vez aprobada su propuesta."
+
+# needs-native-review: a used link lives as long as its letter, 23 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "the confirmation link, opened long after it did its work"
+msgid "You confirmed this already"
+msgstr "Ya lo confirmó"
+
+# needs-native-review: a used link lives as long as its letter, 23 Dec 2026
+#: client/src/lib/serverWords/families/apply.ts
+msgctxt "server message: proposal, the link in the confirmation email"
+msgid "You confirmed this a while ago, and this link has run out. We can send a new one to the address you wrote from."
+msgstr "Lo confirmó hace un tiempo, y este enlace ya venció. Podemos enviarle uno nuevo a la dirección desde la que escribió."
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "founding application wait"
+msgid "While you wait"
+msgstr "Mientras espera"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "open proposal sent"
+msgid "Not {sentTo}? Fix the address"
+msgstr "¿No es {sentTo}? Corrija la dirección"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "while you wait"
+msgid "Meet the other roles"
+msgstr "Conozca los otros roles"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "while you wait"
+msgid "Who you would work beside"
+msgstr "Con quién trabajaría"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: the notice near the top"
+msgid "Changed since you last read it"
+msgstr "Cambió desde su última lectura"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register, invitation needed: the button"
+msgid "Ask to join"
+msgstr "Pida unirse"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: pages noted"
+msgid "Pages you opened: {0}"
+msgstr "Páginas que abrió: {0}"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/pages/RoleDraft.tsx
+msgctxt "role draft character"
+msgid "You play this"
+msgstr "Usted juega este personaje"
+
+# needs-native-review: usted on every page the applicant reads, 23 Dec 2026
+#: client/src/pages/RoleDraft.tsx
+msgid "You meet the people the role works closest with."
+msgstr "Conoce a las personas con quienes el rol trabaja más de cerca."

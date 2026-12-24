@@ -339,6 +339,7 @@ export default function RoleDraft() {
   };
 
   const pickCount = picks.length;
+  const ownAct = useOwnActOnScreen(`${load.kind} ${!!applyHref}`);
   // The village's goals for this season, live (the Season tab in Admin). Done ones drop off.
   const seasonRaw = season as unknown as { current?: SeasonDoc | null } & SeasonDoc | null;
   const seasonDoc: SeasonDoc | null = seasonRaw?.current ?? seasonRaw ?? null;
@@ -366,7 +367,7 @@ export default function RoleDraft() {
           <p className={EYEBROW}>{t({ message: "Open roles · select yours", context: "role draft eyebrow" })}</p>
           <h1 className={`mt-2 text-balance ${H1}`}>{t`Find your roles at ${villageName}`}</h1>
           <p className={`mt-3 ${LEDE}`}>
-            {t`Pick the characters you play, scout every open role by what it asks, open any card in full, and select up to three. Your selection stays in this browser until you apply, and nothing is sent before then.`}
+            {t`Pick the characters you play, scout every open role by what it asks, open any card in full, and select up to three. Your selection stays in this browser until you send your proposal, and nothing is sent before then.`}
           </p>
           {load.kind === "ready" && load.founding && (
             <p className="mt-3 text-sm text-muted-foreground" data-founding-elsewhere="">
@@ -680,13 +681,7 @@ export default function RoleDraft() {
               {applyHref && (
                 <NextAct here={step >= 3} block deskOnly className="mt-3">
                 <Link href={applyHref} onClick={(e) => applyWithBurst(e, applyHref)} className={`relative w-full ${BTN_PRIMARY}`} data-select-apply="">
-                  {member
-                    ? pickCount === 1
-                      ? t`Make a proposal for this role`
-                      : t`Make a proposal for these ${pickCount} roles`
-                    : pickCount === 1
-                      ? t`Apply with my pick`
-                      : t`Apply with my ${pickCount} picks`}
+                  {pickCount === 1 ? t`Make a proposal for this role` : t`Make a proposal for these ${pickCount} roles`}
                   <ArrowRight className="size-4" aria-hidden="true" />
                   <Burst play={applyBurst} size="sm" />
                 </Link>
@@ -774,9 +769,11 @@ export default function RoleDraft() {
           {/*
             A PHONE'S THUMB: the one next act rides above the tab bar
             (--tabbar-h, index.css), so nobody scrolls back up for Next. From
-            sm up the in-section buttons and the sticky trail carry it.
+            sm up the in-section buttons and the sticky trail carry it. On the
+            form's own ground (StoneBar.tsx), so no word shows through it, and
+            gone while a card's own copy of the act is on the screen.
           */}
-          <div className="sticky bottom-[calc(var(--tabbar-h)+0.5rem)] z-30 mt-8 overflow-x-clip py-3 sm:hidden" data-hides-fab-phone="" data-select-thumb="">
+          <div className={`sticky bottom-[calc(var(--tabbar-h)+0.5rem)] z-30 mt-8 overflow-x-clip rounded-2xl border border-border bg-card px-4 py-3 shadow-sm sm:hidden ${ownAct ? "invisible" : ""}`} data-hides-fab-phone="" data-select-thumb="">
             {/* Once a role is selected, proposing is the one next act; until then, the next step. The lights stay inside the screen's width. */}
             {applyHref && pickCount > 0 ? (
               <NextAct here block>
@@ -796,7 +793,7 @@ export default function RoleDraft() {
               </NextAct>
             ) : (
               <button type="button" onClick={() => go(2)} className={`${BTN_PRIMARY} w-full shadow-sm`}>
-                {t({ message: "Select a role to apply for", context: "role draft next" })}
+                {t({ message: "Select a role for your proposal", context: "role draft next" })}
                 <ArrowRight className="size-4" aria-hidden="true" />
               </button>
             )}
@@ -805,6 +802,28 @@ export default function RoleDraft() {
       </div>
     </Layout>
   );
+}
+
+/**
+ * Whether a card's own next act is on the screen, clear of the header above and the two bars below, so the bar under the
+ * thumb would only say it twice. `drawn` changes when the cards' buttons do.
+ */
+function useOwnActOnScreen(drawn: string): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const seen = new Set<Element>();
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) seen[e.isIntersecting ? "add" : "delete"](e.target);
+        setOn(seen.size > 0);
+      },
+      { rootMargin: "-100px 0px -150px 0px" },
+    );
+    document.querySelectorAll("[data-select-next], [data-select-apply]").forEach((act) => watch.observe(act));
+    return () => watch.disconnect();
+  }, [drawn]);
+  return on;
 }
 
 /**

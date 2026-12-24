@@ -259,7 +259,7 @@ export default function Register() {
                   {invitedBy ? t({ message: `${invitedBy} invited you.`, context: "register form, invitation card: who invited you" }) : t({ message: "You were invited.", context: "register form, invitation card" })}{" "}
                   {check?.forRoles?.length ? (
                     <span data-invite-roles="">
-                      {t`The village said yes to your application for ${forRoles}. Make your account to take them up.`}
+                      {t`The village said yes to your proposal to hold ${forRoles}. Make your account to begin.`}
                     </span>
                   ) : (
                     t({ message: "Create your account to step inside.", context: "register form, invitation card" })
@@ -425,14 +425,17 @@ export default function Register() {
               {/*
                 On a phone the act rides along at the bottom of the screen while
                 the form is in view, within a thumb's reach from the first
-                screen. From sm up it sits in the form's flow, where a desktop
-                reader finishes the fields and finds it.
+                screen, on its own ground like the proposal's bar (StoneBar.tsx),
+                so no field shows through around it. From sm up it sits in the
+                form's flow, where a desktop reader finishes the fields and finds it.
               */}
               <div className="sticky bottom-3 z-10 sm:static">
-                <button disabled={loading} type="submit" className={`${BTN_PRIMARY} w-full shadow-sm sm:shadow-none`}>
-                  {loading ? t({ message: "Creating your account…", context: "register form, submit button while sending" }) : t({ message: "Create account", context: "register form, submit button" })}
-                  {!loading && <ArrowRight className="size-5" aria-hidden="true" />}
-                </button>
+                <div className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:contents" data-create-bar="">
+                  <button disabled={loading} type="submit" className={`${BTN_PRIMARY} w-full`}>
+                    {loading ? t({ message: "Creating your account…", context: "register form, submit button while sending" }) : t({ message: "Create account", context: "register form, submit button" })}
+                    {!loading && <ArrowRight className="size-5" aria-hidden="true" />}
+                  </button>
+                </div>
               </div>
 
               {/*

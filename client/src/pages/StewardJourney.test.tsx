@@ -69,7 +69,7 @@ describe("/steward", () => {
     show();
     await screen.findByText("Get to know us");
     const text = document.body.textContent ?? "";
-    const order = ["Get to know us", "Two paths from here", "From your application to the role, in seven steps", "Join the resident path too", "The team that builds Hollow Oak", "Optional, whenever you like"].map((t) => text.indexOf(t));
+    const order = ["Get to know us", "Two paths from here", "From your proposal to the role, in seven steps", "Join the resident path too", "The team that builds Hollow Oak", "Optional, whenever you like"].map((t) => text.indexOf(t));
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
     // The duplicates are gone: no doors, no second journey, no moon band.
@@ -91,7 +91,7 @@ describe("/steward", () => {
     const list = document.querySelector("#first-steps ol") as HTMLElement;
     expect(within(list).getAllByRole("checkbox")).toHaveLength(3);
     expect(list).toHaveTextContent(/Come to an open call.*Walk the land with us.*Share a meal with the village/);
-    expect(screen.getAllByText(/you can still apply, especially if we invited you/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/you can still make a proposal, especially if we invited you/).length).toBeGreaterThan(0);
   });
 
   it("while land tours and potlucks are paused, the first steps show only the call, and the rest come back once they resume (the lead, 24 Nov 2026)", async () => {
@@ -135,6 +135,9 @@ describe("/steward", () => {
     expect(within(items[7]).getByText("Optional")).toBeInTheDocument();
     expect(within(items[7]).getByRole("link", { name: /See the resident path/ })).toHaveAttribute("href", "/resident");
     expect(hrefOf(/^See the open roles/)).toEqual(["/roles"]);
+    // A proposal, never an application (the lead, 30 Nov 2026).
+    expect(document.body.textContent).toMatch(/We read every proposal/);
+    expect(document.body.textContent).not.toMatch(/\bappl(y|ied|ications?)\b/i);
   });
 
   it("ends the role path on the crossover alone: no early supporters step of its own (the lead's ruling)", async () => {

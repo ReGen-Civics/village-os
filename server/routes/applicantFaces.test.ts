@@ -120,10 +120,10 @@ describe.skipIf(!configured)("an applicant adds their links and photo later, on 
   };
   let n = 0;
   /** A confirmed TEST application sent before the form asked for links or a photo, with its status link's token. */
-  const older = async (applicantUserId: string | null = null) => {
+  const older = async (applicantUserId: string | null = null, sentAt = "2026-12-01 12:00:00") => {
     const id = `op-${crypto.randomBytes(10).toString("hex")}`;
     const token = crypto.randomBytes(16).toString("hex");
-    await q("INSERT INTO open_role_proposals (id, name, email, email_key, status, target_season_id, body_json, confirm_hash, created_at, confirmed_at) VALUES (?, 'Rowan Field', ?, ?, 'confirmed', 's-next', ?, 'h', NOW(3), NOW(3))", [id, `rowan.faces${++n}@example.test`, `rowan.faces${n}@example.test`, JSON.stringify({ roles: [{ roleId: gate, note: "TEST" }], why: "TEST", aim: "TEST" })]);
+    await q("INSERT INTO open_role_proposals (id, name, email, email_key, status, target_season_id, body_json, confirm_hash, created_at, confirmed_at) VALUES (?, 'Rowan Field', ?, ?, 'confirmed', 's-next', ?, 'h', ?, ?)", [id, `rowan.faces${++n}@example.test`, `rowan.faces${n}@example.test`, JSON.stringify({ roles: [{ roleId: gate, note: "TEST" }], why: "TEST", aim: "TEST" }), sentAt, sentAt]);
     await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, detail_json) VALUES (?, 'confirmed', '', NOW(3), ?)", [id, JSON.stringify({ roleIds: [gate], statusHash: hashToken(token), applicantUserId })]);
     return { id, token };
   };
@@ -163,6 +163,14 @@ describe.skipIf(!configured)("an applicant adds their links and photo later, on 
     expect(await send(at("photo"), photoForm(Buffer.from("%PDF-1.7 no"), "me.jpg"))).toEqual({ status: 400, body: { error: PHOTO_WORDS.photoWrongType, field: "photo" } });
     // Nothing was emailed by any of it.
     expect(state.sent).toEqual([]);
+  });
+
+  it("a proposal sent since the form asks for both is asked nothing again: leaving them empty was the answer (23 Dec 2026)", async () => {
+    const since = await older(null, "2026-12-10 00:00:00");
+    expect((await send(`/api/application-status/${since.id}/faces?token=${since.token}`)).body).toEqual({ ask: null });
+    // CONTROL: the same proposal sent the day before is asked.
+    const before = await older(null, "2026-12-08 23:00:00");
+    expect((await send(`/api/application-status/${before.id}/faces?token=${before.token}`)).body).toEqual({ ask: "socials" });
   });
 
   it("uploads sent at the same moment leave exactly one photo in the folder, the one review reads (Technical Operations' privacy review)", async () => {

@@ -60,10 +60,10 @@ export default function OfferTrail({ applicationRef, token = null, signedIn, ans
           : t({ message: "You proposed", context: "offer trail: one entry, the applicant's proposal" });
   const answerWhere = answerHref ? (
     <a href={answerHref} className={LINK_DOOR} data-offer-trail-answer="">
-      {t({ message: "Answer on your application's page", context: "offer trail: link to the page where the applicant answers" })}
+      {t({ message: "Answer on your proposal's page", context: "offer trail: link to the page where the applicant answers" })}
     </a>
   ) : (
-    <span>{t({ message: "You answer on your application's page, linked in the email we sent you.", context: "offer trail: where the applicant answers, from the visitor profile" })}</span>
+    <span>{t({ message: "You answer on your proposal's page, linked in the email we sent you.", context: "offer trail: where the applicant answers, from the visitor profile" })}</span>
   );
 
   return (

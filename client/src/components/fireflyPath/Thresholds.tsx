@@ -245,9 +245,11 @@ async function pressLink(token: string): Promise<{ status: number; data: any } |
 type Confirmed = { statusPath: string | null; replyMoons: number | null; steps: StepAfterSubmit[]; emailed: boolean; inProfile: boolean; already: boolean };
 /**
  * `unread`: nothing was learned, so nothing is claimed. `over`: the proposal was withdrawn or cleared. `here`: the link ran
- * out, and the proposal is with us all the same (server/routes/openProposals.ts `nothingLeftToConfirm`).
+ * out, and the proposal is with us all the same. `used`: it did its work long ago, and its time is over
+ * (server/routes/openProposals.ts `nothingLeftToConfirm`).
  */
-type Pressed = { kind: "asking" } | { kind: "unread"; crowded: boolean } | { kind: "gone"; what: "link" | "over" | "here"; message: string } | ({ kind: "confirmed" } & Confirmed);
+type Pressed = { kind: "asking" } | { kind: "unread"; crowded: boolean } | { kind: "gone"; what: "link" | "over" | "here" | "used"; message: string } | ({ kind: "confirmed" } & Confirmed);
+const ENDS: Record<string, "over" | "here" | "used"> = { "apply.confirmWithdrawn": "over", "apply.confirmCleared": "over", "apply.confirmLate": "here", "apply.confirmUsed": "used" };
 
 /**
  * The link in the confirmation email: a threshold, where you and the village meet.
@@ -282,8 +284,7 @@ export function ConfirmProposal() {
       // Their own page (role journey L5), only an address of its own; the steps after submit, in their language.
       setSaid({ kind: "confirmed", statusPath: ownStatusPath(data.statusPath), replyMoons: typeof data.replyMoons === "number" ? data.replyMoons : null, steps: stepsFrom(data.steps), emailed: data.emailed !== false, inProfile: data.inProfile === true, already: data.already === true });
     } else if (got?.status === 410) {
-      const over = data?.code === "apply.confirmWithdrawn" || data?.code === "apply.confirmCleared";
-      setSaid({ kind: "gone", what: over ? "over" : data?.code === "apply.confirmLate" ? "here" : "link", message: typeof data?.error === "string" ? applyWordT(data.error) : gone });
+      setSaid({ kind: "gone", what: ENDS[String(data?.code)] ?? "link", message: typeof data?.error === "string" ? applyWordT(data.error) : gone });
     } else {
       if (again) await new Promise((r) => window.setTimeout(r, TRY_SHOWS_MS - (Date.now() - began)));
       setSaid({ kind: "unread", crowded: got?.status === 429 });
@@ -338,17 +339,17 @@ export function ConfirmProposal() {
   if (said.kind === "gone") {
     return (
       <Shell>
-        <Notice key="gone" title={said.what === "over" ? t({ message: "There is nothing to confirm", context: "the confirmation link of a proposal that was withdrawn or cleared" }) : said.what === "here" ? t({ message: "Your proposal is with us", context: "the confirmation link ran out, and the proposal is here all the same" }) : t`That link didn't work`}>
+        <Notice key="gone" title={said.what === "over" ? t({ message: "There is nothing to confirm", context: "the confirmation link of a proposal that was withdrawn or cleared" }) : said.what === "here" ? t({ message: "Your proposal is with us", context: "the confirmation link ran out, and the proposal is here all the same" }) : said.what === "used" ? t({ message: "You confirmed this already", context: "the confirmation link, opened long after it did its work" }) : t`That link didn't work`}>
           <p>{said.message}</p>
           <div className="mt-6 flex flex-wrap gap-3" data-link-gone={said.what}>
-            {said.what !== "here" && (
+            {(said.what === "link" || said.what === "over") && (
               <a href="/propose-a-role" className={BUTTON}>
                 {t({ message: "Make a proposal again", context: "founding application confirm" })}
               </a>
             )}
             {/* They may have used it already, before links remembered: their page's link goes to their own address again. */}
             {said.what !== "over" && (
-              <a href={LINK_AGAIN_PATH} className={BTN_SECONDARY} data-link-again-door="">
+              <a href={LINK_AGAIN_PATH} className={said.what === "used" ? BUTTON : BTN_SECONDARY} data-link-again-door="">
                 {statusWords().linkAgain.button}
               </a>
             )}
@@ -472,8 +473,9 @@ function KeptThreshold({ sent, roles, onAnother }: { sent: SentNote; roles: Comp
           <p className={`${LEDE} break-words`}>{sent.message}</p>
           <ReplyPromise moons={sent.replyMoons} />
           <LazyStateNote role={sent} />
+          {/* The one act, where it is needed, as on Confirmed: under when we reply, on top of no words. */}
           {sent.statusPath && (
-            <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 flex flex-wrap items-center gap-3 lg:static">
+            <div className="flex">
               <Fireflies block className="w-full sm:w-auto">
                 <a href={sent.statusPath} className={`${BUTTON} w-full sm:w-auto`} data-status-link="">
                   {t({ message: "Follow your proposal", context: "founding application confirm" })}
@@ -548,25 +550,22 @@ function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: S
               {t({ message: "We're filling our founding team first, so it may be a while before we reply. We'll write to you as soon as we're ready to talk.", context: "open proposal sent, later role" })}
             </p>
           )}
-          <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 flex flex-wrap items-center gap-3 lg:static">
-            {inbox && (
-              <Fireflies block className="w-full sm:w-auto">
+          {/* The next act rides above the tab bar on its own ground, the form's own (StoneBar.tsx), so no word shows through it.
+              Fixing the address waits in its place below: a long one would fill the bar. */}
+          {inbox && (
+            <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 flex rounded-2xl border border-border bg-card px-4 py-3 shadow-sm md:contents" data-inbox-bar="">
+              <Fireflies block className="w-full justify-self-start sm:w-auto">
                 <a href={inbox.href} target="_blank" rel="noopener noreferrer" className={`${BUTTON} w-full sm:w-auto`} data-inbox-link="">
                   <MailOpen className="size-5" aria-hidden="true" />
                   {t({ message: `Open ${inboxName}`, context: "open proposal sent" })}
                 </a>
               </Fireflies>
-            )}
-            <button
-              type="button"
-              className={`${BTN_SECONDARY} max-w-full`}
-              data-fix-address=""
-              onClick={onFixAddress}
-            >
-              <PenLine className="size-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 [overflow-wrap:anywhere]">{t({ message: `Not ${sentTo}? Fix the address`, context: "open proposal sent" })}</span>
-            </button>
-          </div>
+            </div>
+          )}
+          <button type="button" className={`${BTN_SECONDARY} max-w-full justify-self-start`} data-fix-address="" onClick={onFixAddress}>
+            <PenLine className="size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{t({ message: `Not ${sentTo}? Fix the address`, context: "open proposal sent" })}</span>
+          </button>
           <div className="grid gap-2">
             <h2 className={EYEBROW}>{t({ message: "What comes next", context: "open proposal sent" })}</h2>
             <ol className="grid gap-2 text-sm text-foreground" data-dated-steps="">

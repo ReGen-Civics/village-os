@@ -60,17 +60,28 @@ describe("the form's photo and social links", () => {
     expect(prep.calls).toEqual([]);
   });
 
-  it("offers social links up to the count, marks a link that is not https, and sends only the filled ones", () => {
+  it("offers social links up to the count, marks what is no web address, and sends only the filled ones, each with its https://", () => {
     const seen = { photo: null as File | null, socials: [] as string[] };
     const { container } = render(<Harness seen={seen} />);
     for (let i = 1; i < APPLICANT_SOCIALS_MAX; i++) fireEvent.click(container.querySelector("[data-social-add]") as HTMLButtonElement);
     expect(container.querySelectorAll("[data-social-row]")).toHaveLength(APPLICANT_SOCIALS_MAX);
     expect(container.querySelector("[data-social-add]")).toBeNull();
     const inputs = container.querySelectorAll("[data-social-row] input");
-    fireEvent.change(inputs[0], { target: { value: "http://plain.example/me" } });
-    expect(screen.getByText("Each social link has to be a full web address starting with https://.")).toBeTruthy();
-    fireEvent.change(inputs[0], { target: { value: " https://www.instagram.com/ana " } });
-    expect(socialsToSend(seen.socials)).toEqual(["https://www.instagram.com/ana"]);
+    const refusal = "That does not look like a web address. Try one like instagram.com/yourname.";
+    for (const typed of ["@ana", "ana", "ana@example.test"]) {
+      fireEvent.change(inputs[0], { target: { value: typed } });
+      expect(screen.getByText(refusal), typed).toBeTruthy();
+    }
+    for (const [typed, sent] of [
+      [" https://www.instagram.com/ana ", "https://www.instagram.com/ana"],
+      ["www.instagram.com/ana", "https://www.instagram.com/ana"],
+      ["Instagram.com/ana", "https://Instagram.com/ana"],
+      ["http://plain.example/me", "https://plain.example/me"],
+    ]) {
+      fireEvent.change(inputs[0], { target: { value: typed } });
+      expect(screen.queryByText(refusal), typed).toBeNull();
+      expect(socialsToSend(seen.socials)).toEqual([sent]);
+    }
   });
 
   it("promises who sees them, that they go with the proposal, and that leaving them out never counts against anyone", () => {

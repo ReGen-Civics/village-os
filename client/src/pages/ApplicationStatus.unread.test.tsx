@@ -5,7 +5,8 @@
  *     busy server or a fault of ours says we could not open it just now, that it is safe, and offers to try again;
  *   - the roles at the top and "Read the role again" open the roles they proposed for;
  *   - "open doors to meet us" is said only beside such a door;
- *   - once every change we made is answered, nothing asks for an answer again.
+ *   - once every change we made is answered, nothing asks for an answer again;
+ *   - somebody who comes back from booking in another tab finds the page already knows, and nothing they typed is lost.
  */
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -176,6 +177,66 @@ describe("the roles they proposed for", () => {
     await screen.findByRole("heading", { level: 1 });
     expect(document.querySelector("[data-while-you-wait]")?.textContent).not.toMatch(/meet us/);
     expect(screen.getByText("There is nothing you need to do now.")).toBeTruthy();
+  });
+});
+
+describe("coming back to the page", () => {
+  const KEYS = ["received", "review", "references", "final_interview", "agreement", "start"] as const;
+  const at = (now: (typeof KEYS)[number], over: Record<string, unknown> = {}) =>
+    opens({ sixStages: { stages: KEYS.map((key, i) => ({ key, state: i < KEYS.indexOf(now) ? "done" : key === now ? "now" : "later" })), now, refine: { open: true, frozen: false, why: "a", aim: "b", versions: 0 } }, ...over });
+  const card = () => document.querySelector("[data-stage-card]")?.textContent ?? "";
+  /** Back to this tab after a while: the browser says so twice. */
+  const comeBack = async (after: number) => {
+    vi.setSystemTime(Date.now() + after);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
+    });
+  };
+
+  it("reads it again, at most once every few seconds, and a second answer changes the words", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    net.read = [at("review"), at("references"), dropped, at("start", { outcome: "adopted" })];
+    render(<ApplicationStatus />);
+    await waitFor(() => expect(card()).toContain("Our review"));
+    await comeBack(1_000);
+    expect(reads).toHaveLength(1);
+    await comeBack(5_000);
+    await waitFor(() => expect(card()).toContain("References and proposal"));
+    expect(reads).toHaveLength(2);
+    // Nobody asked for this read, so one that fails says nothing and takes nothing away.
+    await comeBack(5_000);
+    expect(reads).toHaveLength(3);
+    expect(card()).toContain("References and proposal");
+    expect(document.querySelector("[data-unread]")).toBeNull();
+    await comeBack(5_000);
+    await waitFor(() => expect(document.querySelector("[data-adopted-line]")).toBeTruthy());
+  });
+
+  it("never while a form on it is open, so nothing typed is lost", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    net.read = [at("references", { referencesAsked: { given: null, mayAdd: true } }), at("final_interview")];
+    render(<ApplicationStatus />);
+    await waitFor(() => expect(card()).toContain("References and proposal"));
+    fireEvent.click(document.querySelector('[data-task-action="references"]') as HTMLElement);
+    const field = await waitFor(() => {
+      const f = document.querySelector<HTMLInputElement>("[data-status-acts] input, [data-status-acts] textarea");
+      expect(f).toBeTruthy();
+      return f!;
+    });
+    fireEvent.change(field, { target: { value: "Robin" } });
+    await comeBack(60_000);
+    expect(reads).toHaveLength(1);
+    expect(field.isConnected && field.value).toBe("Robin");
+  });
+
+  it("a page that could not be read is tried again when they return", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    net.read = [dropped, at("review")];
+    render(<ApplicationStatus />);
+    await screen.findByRole("heading", { name: W.unread.heading });
+    await comeBack(5_000);
+    await waitFor(() => expect(card()).toContain("Our review"));
   });
 });
 

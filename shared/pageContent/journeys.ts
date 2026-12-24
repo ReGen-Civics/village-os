@@ -270,8 +270,8 @@ const STEWARD_STEPS: StepDefault[] = [
   {
     legacyId: "apply",
     stage: STEWARD_STAGE_YOURS,
-    title: "Apply for the role",
-    description: "Apply from the role's own card. Tell us about you and the value you would bring, then confirm your email.",
+    title: "Propose for the role",
+    description: "Make your proposal from the role's own card. Tell us about you and the value you would bring, then confirm your email.",
     bullets: [],
     label: "",
     target: "",
@@ -279,8 +279,8 @@ const STEWARD_STEPS: StepDefault[] = [
   {
     legacyId: "review",
     stage: STEWARD_STAGE_CIRCLE,
-    title: "We read every application",
-    description: "We invite some applicants to a conversation, and write to everyone else with a warm reply.",
+    title: "We read every proposal",
+    description: "We invite some people to a conversation, and write to everyone else with a warm reply.",
     bullets: [],
     label: "",
     target: "",
@@ -298,7 +298,7 @@ const STEWARD_STEPS: StepDefault[] = [
     legacyId: "consent",
     stage: STEWARD_STAGE_CIRCLE,
     title: "The circle decides by consent",
-    description: "The circle weighs your application together. People choose people, and we tell you what the circle decided.",
+    description: "The circle weighs your proposal together. People choose people, and we tell you what the circle decided.",
     bullets: [],
     label: "",
     target: "",
@@ -347,12 +347,12 @@ function getToKnowSection(): SectionSpec {
     hideable: true,
     fields: [
       text("heading", "Heading", 40, "Get to know us"),
-      long("body", "Paragraph", 240, "Optional to visit, and asked of anyone applying for a role. Take them in this order, and tick each one off as you go."),
+      long("body", "Paragraph", 240, "Optional to visit, and asked of anyone proposing for a role. Take them in this order, and tick each one off as you go."),
       long(
         "exceptions",
         "When someone may apply without them",
         420,
-        "We encourage you to take these first steps. If you have not, you can still apply, especially if we invited you, if you live far away and the next call is more than a week off, or if you feel you are an incredibly strong candidate.",
+        "We encourage you to take these first steps. If you have not, you can still make a proposal, especially if we invited you, if you live far away and the next call is more than a week off, or if you feel you are an incredibly strong candidate.",
         {
           optional: true,
           help: "Shown on this page under the first steps, beside the role application. Leave blank for none. The resident page does not show it.",
@@ -466,7 +466,7 @@ function foundingTeamSection(): SectionSpec {
         "body",
         "Paragraph",
         360,
-        "We are bringing together the few people who will carry {village} from an idea to a living village. Each role is a long commitment, held with care. Read the open roles and apply for the one that is yours.",
+        "We are bringing together the few people who will carry {village} from an idea to a living village. Each role is a long commitment, held with care. Read the open roles and make your proposal for the one that is yours.",
         { help: "{foundingRoles} becomes the founding roles open now, by name, from the Roles page. With none open, the sentence holding it is left out." },
       ),
       ...button("cta", "Button", "Join the founding team", "/roles"),
@@ -474,16 +474,16 @@ function foundingTeamSection(): SectionSpec {
   };
 }
 
-/** Optional extras: deeper ways in, none of them needed to apply. */
+/** Optional extras: deeper ways in, none of them needed to make a proposal. */
 function extrasSection(): SectionSpec {
   return {
     id: "extras",
     label: "Optional extras",
-    shows: "A short quiet list of deeper ways to know you, none of them needed to apply.",
+    shows: "A short quiet list of deeper ways to know you, none of them needed to make a proposal.",
     hideable: true,
     fields: [
       text("heading", "Heading", 40, "Optional, whenever you like"),
-      long("body", "Paragraph", 200, "None of these is needed to apply. Each is a deeper way to know us."),
+      long("body", "Paragraph", 200, "None of these is needed to make a proposal. Each is a deeper way to know us."),
     ],
     lists: [
       {
@@ -526,7 +526,7 @@ export const STEWARD_JOURNEY: PageSpec = buildJourney({
   beforeSteps: [getToKnowSection(), tracksSection()],
   steps: {
     heading: "The role path",
-    intro: "From your application to the role, in {count} steps. Some are your moves and some are the circle's, and each one says which.",
+    intro: "From your proposal to the role, in {count} steps. Some are your moves and some are the circle's, and each one says which.",
     items: STEWARD_STEPS,
   },
   afterSteps: [

@@ -590,14 +590,12 @@ export interface StepAfterSubmit {
 }
 
 /**
- * The applicant's steps after submit, in one language: the one list in
- * shared/applicantWords.ts (`APPLICANT_STEPS`: received, review, invitation,
- * conversations, decision, first_cycle), so the confirmed page, the status
- * email and the status page never drift apart.
+ * The applicant's path from here, in one language: the six stages and one line
+ * each (`applicantSteps`, shared/applicantWords.ts), so the confirmed page and
+ * the status page one press on never name two different paths.
  *
- * Its readers: the status email (server/routes/openProposals.ts) and the
- * confirmed page (`steps` on the confirm route's answer, drawn by
- * components/fireflyPath/Thresholds.tsx).
+ * Its reader: the confirmed page (`steps` on the confirm route's answer, drawn
+ * by components/fireflyPath/Thresholds.tsx).
  */
 export function stepsAfterSubmit(lang: ApplicantLanguage | null | undefined, replyMoons: number | null): StepAfterSubmit[] {
   return applicantSteps(lang, replyMoons);
@@ -667,6 +665,8 @@ export const OPEN_WORDS = {
   confirmCleared: "This proposal is closed, and its details were removed. You're welcome to make a proposal again any time.",
   /** The link of a proposal we kept although its first email failed (server/lib/openProposalKept.ts), pressed after its 48 hours. */
   confirmLate: "That link has run out, and your proposal is with us all the same. There is nothing to send again: we write to you by email.",
+  // A link that did its work so long ago that the one in its letter has run out too (server/routes/openProposals.ts).
+  confirmUsed: "You confirmed this a while ago, and this link has run out. We can send a new one to the address you wrote from.",
   // Refusals, each with what to do.
   needName: "Add your name.",
   needEmail: "Add an email address we can reach you at.",

@@ -46,7 +46,7 @@ describe("/visitor#applications", () => {
     render(<VisitorProfile />);
     await screen.findByText("Community Building Steward");
     const section = document.getElementById("applications") as HTMLElement;
-    expect(section.querySelector("h2")?.textContent).toBe("Your applications");
+    expect(section.querySelector("h2")?.textContent).toBe("Your proposals");
     await waitFor(() => expect(scrolled).toContain(section));
     expect(screen.getByRole("link", { name: "See where your proposal is" }).getAttribute("href")).toBe("/application-status/op-1?token=signed.for%2Fop-1");
     expect(section.textContent).not.toMatch(/linked in the email/);

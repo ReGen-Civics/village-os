@@ -36,6 +36,9 @@ const when = (iso: string | null): string => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(getFormattingLocale(), { dateStyle: "medium" });
 };
 
+/** The proposal's own page, by this visit's one-day token: one press from here, with no second proof. */
+const statusHref = (a: VisitorApplication): string | undefined => (a.statusToken ? `/application-status/${encodeURIComponent(a.id)}?token=${encodeURIComponent(a.statusToken)}` : undefined);
+
 export default function VisitorProfile() {
   const { t, i18n } = useLingui();
   const village = useVillageName();
@@ -174,9 +177,9 @@ export default function VisitorProfile() {
   const canAsk = mayRequestInvite(p.invite, Date.now());
 
   const withdraw = async (a: VisitorApplication) => {
-    if (!window.confirm(t({ message: "Withdraw this application? It will no longer be considered.", context: "visitor profile: confirm withdrawing an application" }))) return;
+    if (!window.confirm(t({ message: "Withdraw this proposal? It will no longer be considered.", context: "visitor profile: confirm withdrawing an application" }))) return;
     const r = await send(`/api/visitor/me/applications/${encodeURIComponent(a.id)}/withdraw`, "POST");
-    if (r) setNote({ tone: "status", text: t({ message: "Your application is withdrawn.", context: "visitor profile: withdrawn" }) });
+    if (r) setNote({ tone: "status", text: t({ message: "Your proposal is withdrawn.", context: "visitor profile: withdrawn" }) });
   };
 
   return (
@@ -191,7 +194,7 @@ export default function VisitorProfile() {
             </p>
             <p className={LEDE}>
               {t({
-                message: `You are visiting ${village}. This is your visitor profile: what you have shared with us, and your applications. Full membership is by invitation.`,
+                message: `You are visiting ${village}. This is your visitor profile: what you have shared with us, and your proposals. Full membership is by invitation.`,
                 context: "visitor profile: what this page is",
               })}
             </p>
@@ -250,11 +253,11 @@ export default function VisitorProfile() {
           {/* A stable address (7 Dec 2026): every screen after Send links here, /visitor#applications. */}
           <section id="applications" className={`${CARD} flex scroll-mt-28 flex-col gap-4`} aria-labelledby={`${ids}-apps`} data-visitor-applications="">
             <h2 id={`${ids}-apps`} className={H2}>
-              {t({ message: "Your applications", context: "visitor profile: applications section" })}
+              {t({ message: "Your proposals", context: "visitor profile: applications section" })}
             </h2>
             {p.applications.length === 0 ? (
               <p className={HINT}>
-                {t({ message: "No applications yet.", context: "visitor profile: no applications" })}{" "}
+                {t({ message: "No proposals yet.", context: "visitor profile: no applications" })}{" "}
                 <a href="/roles" className={LINK}>
                   {t({ message: "See the open roles", context: "visitor profile: link to the roles" })}
                 </a>
@@ -269,8 +272,8 @@ export default function VisitorProfile() {
                     </p>
                     {/* The same page the emailed link opens, one press from here: this visit already proved whose it is. */}
                     {a.status === "confirmed" &&
-                      (a.statusToken ? (
-                        <a className={`${BTN_PRIMARY} self-start`} href={`/application-status/${encodeURIComponent(a.id)}?token=${encodeURIComponent(a.statusToken)}`} data-visitor-status-link="">
+                      (statusHref(a) ? (
+                        <a className={`${BTN_PRIMARY} self-start`} href={statusHref(a)} data-visitor-status-link="">
                           {t({ message: "See where your proposal is", context: "visitor profile: opens the proposal's own page" })}
                           <ArrowRight className="size-4" aria-hidden="true" />
                         </a>
@@ -285,13 +288,13 @@ export default function VisitorProfile() {
                       </Suspense>
                     )}
                     {/* Every offer and counter-offer, and what waits on whom (the lead, 8 Dec 2026, 59a); this visit proves it is theirs. */}
-                    {a.status === "confirmed" && <OfferTrail applicationRef={a.id} signedIn={false} />}
+                    {a.status === "confirmed" && <OfferTrail applicationRef={a.id} signedIn={false} answerHref={statusHref(a)} />}
                     {a.open && (
                       <div className="flex flex-wrap gap-2">
                         {/* Changed in place on its own form, every change noted (the lead, 8 Dec 2026); a confirmed one only. */}
                         {a.status === "confirmed" && (
                           <a className={BTN_SECONDARY} href={editPath(a.id)} data-visitor-edit="">
-                            {t({ message: "Change your application", context: "visitor profile: change an application in place" })}
+                            {t({ message: "Change your proposal", context: "visitor profile: change an application in place" })}
                           </a>
                         )}
                         <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void withdraw(a)} data-visitor-withdraw="">
@@ -417,7 +420,7 @@ export default function VisitorProfile() {
             >
               <p className={HINT}>
                 {t({
-                  message: `Delete removes your details, your answers and the pages we noted, and takes you off our email list. Applications still waiting are withdrawn; your name and address come off every application 90 days after its decision. Type ${DELETE_WORD} to confirm.`,
+                  message: `Delete removes your details, your answers and the pages we noted, and takes you off our email list. Proposals still waiting are withdrawn; your name and address come off every proposal 90 days after its decision. Type ${DELETE_WORD} to confirm.`,
                   context: "visitor profile: what delete does",
                 })}
               </p>

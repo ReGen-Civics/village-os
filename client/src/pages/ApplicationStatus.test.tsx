@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The applicant's page for a founding application (design G2, D-07): quiet while it waits, with no
- * gold act; what happens next folded into the steps themselves; and the adopted line in the lead's words.
+ * gold act; one order, where it stands first and leaving last; and the adopted line in the lead's words.
  */
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -86,16 +86,20 @@ describe("a founding application's status page (D-07)", () => {
     expect(document.body.textContent).not.toMatch(/Open the quests|take a quest/i);
   });
 
-  it("what happens next is folded into the steps: one list, each step ahead carrying its own line", async () => {
-    served = WAITING;
+  it("ONE ORDER (23 Dec 2026): where it stands, what they can do, the path, what is optional, and leaving last", async () => {
+    served = { ...WAITING, referencesGiven: 0, sixStages: { stages: ["received", "review", "references", "final_interview", "agreement", "start"].map((key, i) => ({ key, state: i === 0 ? "done" : i === 1 ? "now" : "later" })), now: "review", refine: { open: true, frozen: false, why: "a", aim: "b", versions: 0 } } };
     render(<ApplicationStatus />);
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByRole("heading", { name: "What happens next" })).toBeNull();
-    const list = document.querySelector("ol[data-what-happens-next]") as HTMLElement;
-    expect(Array.from(list.querySelectorAll("[data-applicant-step]")).map((e) => e.getAttribute("data-applicant-step"))).toEqual(["review", "invitation", "decision", "first_cycle"]);
-    // A step already walked keeps only its name.
-    expect(list.querySelector('[data-path-state="done"] [data-applicant-step]')).toBeNull();
-    expect(list.textContent).toContain("Within one moon cycle");
+    const parts = ["[data-stage-card]", "[data-stage-tasks]", "[data-path-state]", "[data-while-you-wait]", "[data-withdraw]", "[data-erase]"].map((s) => document.querySelector(s) as Element);
+    parts.slice(1).forEach((part, i) => expect(parts[i].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
+    // The check we run without references is news for them: said in the first card, once.
+    expect(document.querySelector("[data-references-given]")?.closest("[data-stage-card]")).toBeTruthy();
+    expect(screen.getAllByText(/You gave no references, so we run a background check/)).toHaveLength(1);
+    // The drawing stands under the card at every width, and on a phone it falls in beside the path, behind the acts.
+    const seed = document.querySelector("[data-status-seed]") as HTMLElement;
+    expect(parts[0].compareDocumentPosition(seed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(seed.className).toContain("order-1");
+    expect((document.querySelector("[data-status-acts]") as HTMLElement).className).not.toMatch(/\border-/);
   });
 
   it("adopted: the circle said yes, in the lead's words, and the old game line is gone", async () => {
@@ -127,7 +131,7 @@ describe("one door to change it (the lead, 9 Dec 2026, Q78)", () => {
     served = { ...WAITING, sixStages: six(true) };
     render(<ApplicationStatus />);
     await screen.findByRole("heading", { level: 1 });
-    const doors = await screen.findAllByRole("link", { name: "Change your application" });
+    const doors = await screen.findAllByRole("link", { name: "Change your proposal" });
     expect(doors).toHaveLength(1);
     expect(doors[0].getAttribute("href")).toBe("/propose-a-role?edit=op_status_1");
     expect(document.querySelector("[data-refine-folded]")).toBeNull();

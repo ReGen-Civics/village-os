@@ -6,7 +6,7 @@
  * is about what the page does with whatever they say.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ROLE_DRAFT_KEY } from "@shared/roleDraft";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
@@ -253,7 +253,7 @@ describe("the draft", () => {
       expect.stringContaining("Gardener"),
       expect.stringContaining("Welcome Host"),
     ]);
-    const apply = within(tray).getByRole("link", { name: /Apply with my 3 picks/ });
+    const apply = within(tray).getByRole("link", { name: /Make a proposal for these 3 roles/ });
     expect(apply.getAttribute("href")).toBe("/propose-a-role?role=lfs&role=garden&role=host&from=%2Froles%2Fdraft");
     expect(JSON.parse(localStorage.getItem(ROLE_DRAFT_KEY) ?? "{}")).toEqual({ chars: [], picks: ["lfs", "garden", "host"] });
 
@@ -304,6 +304,42 @@ describe("the draft", () => {
     render(<RoleDraft />);
     expect(await screen.findByText(/has not tagged its roles by character for visitors yet/)).toBeTruthy();
     expect(screen.queryByText(/open roles? fits?/)).toBeNull();
+  });
+});
+
+describe("the bar under a phone's thumb", () => {
+  it("stands on its own ground, and steps aside while a card's own copy of the act is on the screen (23 Dec 2026)", async () => {
+    let tell: (seen: Array<{ target: Element; isIntersecting: boolean }>) => void = () => undefined;
+    const watched: Element[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: typeof tell, private o?: { rootMargin?: string }) {
+          if (o?.rootMargin === "-100px 0px -150px 0px") tell = cb;
+        }
+        observe(el: Element) {
+          if (this.o?.rootMargin === "-100px 0px -150px 0px") watched.push(el);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    serve();
+    render(<RoleDraft />);
+    await screen.findByRole("heading", { level: 3, name: "Gardener" });
+    const bar = document.querySelector("[data-select-thumb]") as HTMLElement;
+    expect(bar.className).toMatch(/\bbg-card\b/);
+    expect(bar.className).not.toMatch(/\binvisible\b/);
+    // The page watches its buttons just after it draws them, so this waits for that.
+    const own = await waitFor(() => {
+      const el = watched.find((x) => x.hasAttribute("data-select-next"));
+      expect(el).toBeTruthy();
+      return el as Element;
+    });
+    act(() => tell([{ target: own, isIntersecting: true }]));
+    expect(bar.className).toMatch(/\binvisible\b/);
+    act(() => tell([{ target: own, isIntersecting: false }]));
+    expect(bar.className).not.toMatch(/\binvisible\b/);
   });
 });
 

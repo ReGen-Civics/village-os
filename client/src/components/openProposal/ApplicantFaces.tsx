@@ -19,6 +19,7 @@ import {
   APPLICANT_PHOTO_MAX_EDGE,
   APPLICANT_SOCIALS_MAX,
   socialName,
+  socialsToSend,
 } from "@shared/applicantPhoto";
 
 /** The address bar's own prefix, the same in every language. */
@@ -152,9 +153,9 @@ export function PhotoAndSocialsFields({
 
       <fieldset className="grid gap-3" aria-invalid={invalid?.field === "socials" || undefined}>
         <legend className="mb-1 text-sm font-semibold text-card-foreground">{t({ message: "Your social media (optional)", context: "open proposal social links" })}</legend>
-        <p className="text-sm text-muted-foreground">{t({ message: `Up to ${APPLICANT_SOCIALS_MAX} links, each starting with https://. We never open them for you.`, context: "open proposal social links" })}</p>
+        <p className="text-sm text-muted-foreground">{t({ message: `Up to ${APPLICANT_SOCIALS_MAX} links. We never open them for you.`, context: "open proposal social links" })}</p>
         {rows.map((r, i) => {
-          const bad = r.trim() !== "" && !safeHttpsUrl(r.trim());
+          const bad = socialsToSend([r]).some((s) => !safeHttpsUrl(s));
           const n = i + 1;
           return (
             <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" data-social-row={i}>
@@ -177,7 +178,7 @@ export function PhotoAndSocialsFields({
               )}
               {bad && (
                 <p className="text-sm text-destructive sm:col-span-2" role="alert">
-                  {t({ message: "Each social link has to be a full web address starting with https://.", context: "open proposal social links" })}
+                  {t({ message: "That does not look like a web address. Try one like instagram.com/yourname.", context: "open proposal social links" })}
                 </p>
               )}
             </div>

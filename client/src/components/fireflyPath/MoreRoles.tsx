@@ -125,7 +125,7 @@ export default function MoreRoles({
       {onFirst && !fixed && addable.length > 0 && (
         <div className="grid gap-2" data-replace-first="">
           <label htmlFor="more-roles-first" className={LABEL}>
-            {t({ message: `Apply for another role in place of ${first.name}`, context: "founding application, changing a sent application's main role" })}
+            {t({ message: `Choose another role in place of ${first.name}`, context: "founding application, changing a sent application's main role" })}
           </label>
           <select id="more-roles-first" value="" onChange={(e) => e.target.value && onFirst(e.target.value)} className={`${FIELD} min-h-11 py-3 sm:max-w-md`} data-replace-first-pick="">
             <option value="">{t({ message: "Choose a role", context: "founding application, roles added to one application" })}</option>

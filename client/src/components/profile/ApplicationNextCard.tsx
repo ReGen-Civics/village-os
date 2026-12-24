@@ -7,10 +7,11 @@
  * It reads `/api/me/application-next`: your newest application still waiting, and only one this account is trusted to
  * be. None waiting, or not signed in: it draws nothing, and the profile reads as before.
  */
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { authToken, gameFetch } from "@/lib/gameApi";
+import { useReadOnReturn } from "@/hooks/useReadOnReturn";
 import { BTN_NOTICE, BTN_PRIMARY, CARD_FEATURED, DOOR, EYEBROW } from "@/components/journey/look";
 import { chooseApplicantLanguage } from "@shared/applicantLanguage";
 import { sayOnProfile, statusView, type StatusServedForView } from "@shared/applicantWords";
@@ -25,22 +26,25 @@ type Next = { ref: string; status: StatusServedForView & { locale?: string } };
 export default function ApplicationNextCard() {
   const { t, i18n } = useLingui();
   const [next, setNext] = useState<Next | null>(null);
+  const card = useRef<HTMLElement>(null);
+  const drawn = useRef(true);
+  const read = async () => {
+    const res = await gameFetch("/api/me/application-next", { cache: "no-store" }).catch(() => null);
+    const data = res?.ok ? await res.json().catch(() => null) : null;
+    // Nothing read: the card, or its absence, stays as it was.
+    if (drawn.current && data) setNext(data.next?.ref && data.next.status ? (data.next as Next) : null);
+  };
   useEffect(() => {
-    if (!authToken()) return;
-    let alive = true;
-    void (async () => {
-      try {
-        const res = await gameFetch("/api/me/application-next", { cache: "no-store" });
-        const data = res.ok ? await res.json().catch(() => null) : null;
-        if (alive && data?.next?.ref && data.next.status) setNext(data.next as Next);
-      } catch {
-        /* Nothing to show: the profile reads as before. */
-      }
-    })();
+    drawn.current = true;
+    if (authToken()) void read();
     return () => {
-      alive = false;
+      drawn.current = false;
     };
   }, []);
+  // Booking opens another tab: back from it, the card already knows (23 Dec 2026).
+  useReadOnReturn(card, () => {
+    if (next) void read();
+  });
   if (!next) return null;
   const lang = chooseApplicantLanguage({ chosenOnSite: i18n.locale, profile: next.status.locale ?? null }).language;
   const view = statusView(lang, next.status);
@@ -60,7 +64,7 @@ export default function ApplicationNextCard() {
     />
   ) : null;
   return (
-    <section aria-labelledby="application-next-heading" className={CARD_FEATURED} data-application-next={next.ref}>
+    <section ref={card} aria-labelledby="application-next-heading" className={CARD_FEATURED} data-application-next={next.ref}>
       <p className={EYEBROW}>{t({ message: "Your proposal", context: "profile: the applicant's next-step card, kicker" })}</p>
       <h2 id="application-next-heading" className="mt-1 font-display text-2xl font-bold text-foreground">
         {view.stepWords}
@@ -103,18 +107,18 @@ export default function ApplicationNextCard() {
           ))}
         </ul>
       )}
-      {/* Asking for social links, then a headshot (the lead, 8 Dec 2026): a tile like the stage's own rows, above the doors. */}
+      {/* Asking for social links, then a headshot (the lead, 8 Dec 2026): one folded line, like the stage's own rows. */}
       {next.ref.startsWith("op-") ? (
         <div className="mt-4">
           <Suspense fallback={null}>
-            <FacesAsk applicationRef={next.ref} token="" inCard />
+            <FacesAsk applicationRef={next.ref} token="" />
           </Suspense>
         </div>
       ) : null}
       {/* Anything on it can still change, in place on its own form (the lead, 8 Dec 2026), until it goes to the anchor circle. */}
       {next.status.sixStages?.refine.open && next.status.outcome == null && !view.tasks?.some((task) => task.key === "proposal" && !!task.action) && (
         <a href={editPath(next.ref)} className={`mt-4 ${DOOR}`} data-application-next-change="">
-          {t({ message: "Change your application", context: "profile: the applicant's next-step card, change the application in place" })}
+          {t({ message: "Change your proposal", context: "profile: the applicant's next-step card, change the application in place" })}
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
         </a>
       )}

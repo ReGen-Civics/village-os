@@ -188,15 +188,27 @@ const keyOf = (ref: string, kind: ApplicantUpdateKind, part?: string) => `${ref}
  * (`statusLinkFor`), so the page never gives more than the letter does.
  */
 export async function statusPathFor(deps: { getPool?: TellDeps["getPool"] }, ref: string): Promise<string> {
-  const now = new Date();
-  // A link is never lost to a deadline that cannot be read: it then lives the plain days.
-  let opens: Date | null = null;
+  return statusPathSigned(ref, statusLinkDays(await clockStarts(deps, ref)));
+}
+
+/**
+ * The same page, from a link that did its work on `confirmed` and is opened again: for exactly as long as the link in that
+ * day's letter works, so an old email never opens more than it did. Null once that time is over.
+ */
+export async function statusPathAgain(deps: { getPool?: TellDeps["getPool"] }, ref: string, confirmed: Date, now: Date): Promise<string | null> {
+  const left = statusLinkDays(await clockStarts(deps, ref), confirmed) - (now.getTime() - confirmed.getTime()) / 86_400_000;
+  return left > 0 ? statusPathSigned(ref, left) : null;
+}
+
+const statusPathSigned = (ref: string, days: number) => `/application-status/${encodeURIComponent(ref)}?token=${encodeURIComponent(signLink("application_status", { ref }, days))}`;
+
+/** When the close's clock starts for a proposal. A link is never lost to a deadline that cannot be read: it then lives the plain days. */
+async function clockStarts(deps: { getPool?: TellDeps["getPool"] }, ref: string): Promise<Date | null> {
   try {
-    opens = deps.getPool ? review.reviewWindowOpensAt(await review.applicationDeadline(deps.getPool(), ref)) : null;
+    return deps.getPool ? review.reviewWindowOpensAt(await review.applicationDeadline(deps.getPool(), ref)) : null;
   } catch {
-    opens = null;
+    return null;
   }
-  return `/application-status/${encodeURIComponent(ref)}?token=${encodeURIComponent(signLink("application_status", { ref }, statusLinkDays(opens, now)))}`;
 }
 
 /** The same page as a whole link, for a letter. Null when the deployment cannot say its address. */

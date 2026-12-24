@@ -216,12 +216,12 @@ async function stageNowOf(deps: TellDeps, ref: string): Promise<StageLetterStage
 const READY: Record<ApplicantLanguage, { subject: string; line(circle: string): string; button: string }> = {
   en: {
     subject: "Your final conversation is written up",
-    line: (circle) => `Change your application if you need to, then send it to ${circle}. It's fixed once you send it, and ${circle} reviews it from there.`,
+    line: (circle) => `Change your proposal if you need to, then send it to ${circle}. It's fixed once you send it, and ${circle} reviews it from there.`,
     button: "Review and send it",
   },
   es: {
     subject: "Su conversación final está escrita", // needs-native-review: QA round 5
-    line: (circle) => `Cambie su solicitud si lo necesita y luego envíela a ${circle}. Queda fija una vez que la envíe, y ${circle} la revisa desde ahí.`, // needs-native-review: Q78, 9 Dec 2026
+    line: (circle) => `Cambie su propuesta si lo necesita y luego envíela a ${circle}. Queda fija una vez que la envíe, y ${circle} la revisa desde ahí.`, // needs-native-review: Q78, 9 Dec 2026
     button: "Revisarla y enviarla", // needs-native-review: Q78, 9 Dec 2026
   },
 };
@@ -232,7 +232,7 @@ function readyKey(ref: string): string {
 }
 
 /**
- * RULING 7'S LETTER (QA round 5, item 8): once the final conversation is written up, "Change your application if you need to,
+ * RULING 7'S LETTER (QA round 5, item 8): once the final conversation is written up, "Change your proposal if you need to,
  * then send it to the Anchor Circle" (wording after Q78), with its page as the button. Once; only while the proposal may still go.
  */
 export async function tellReadyToSend(deps: TellDeps, ref: string): Promise<boolean> {
