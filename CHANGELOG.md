@@ -52,6 +52,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 - **The Gate says whose move it is.** Every card names who acts next, and "your move" counts only what is due from you now. When a role names no conversations, a yes in the review sends the proposal to the circle, with one letter to the person.
 - **After sending a proposal, every screen says what is true, on a weak connection too.** The link in the confirmation email can be pressed twice, a page that could not be read says so and that the proposal is safe, and there is always a way to try again.
 - **Every room in Admin opens at its top.** The guide takes the keyboard only when you ask for her, and "What I can see" says truly what she reads. A writing box draws one edge. Home says "Waiting" and "All clear" only when they are true, and a list that did not load says so and offers to try again.
+- **One room in Admin that does not load no longer takes the page with it.** The room says so and offers to try again; the rest of Admin stays.
 - **The roles pages read better.** A role's own page says its last day to apply. The page for choosing roles shows each role's painting. The Spanish speaks as usted throughout.
 - **The strip under the header is plainer.** The small root drawing is gone; the words, the seed and the links are as they were.
 - **A new agent key copies itself and comes into view,** and small controls are easier to press on a phone.
