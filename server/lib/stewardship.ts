@@ -157,8 +157,8 @@ import {
   holdingsEndingBy,
   holdersWithVote,
   holdingsForRoles,
+  giveEndedHoldingAgain,
   insertHoldingIfAbsent,
-  userIdsHolding,
 } from "../repos/permissionHoldings";
 import {
   blankProposalVetoReasonForBallot,
@@ -1775,10 +1775,19 @@ export async function seatCatalystsAsStewards(
    *    `role_seat` vote put in this role. Anybody else holds the whole
    *    seating: nothing is written, nobody is seated and no power moves, and
    *    the reason names who is in the way.
+   *
+   *    A PLACE THAT HAS ENDED IS NO SEAT, here or at step 2: `role_holders`
+   *    keeps the row, and the gate gives nothing for it (`holdingHasLapsed`).
+   *    So one stands in nobody's way, and it seats nobody already.
    */
   const accepted = new Set(base.accepted);
+  const places = new Map((await holdingsForRoles(pool, [STEWARD_ROLE_ID])).map((h) => [h.userId, h] as const));
+  const sits = (userId: string): boolean => {
+    const place = places.get(userId);
+    return !!place && !holdingHasLapsed(place, now);
+  };
   const outside = (await holdersWithVote(pool, STEWARD_ROLE_ID))
-    .filter((h) => !accepted.has(h.userId) && h.grantedBy !== launchBallotId && !h.votedIn)
+    .filter((h) => sits(h.userId) && !accepted.has(h.userId) && h.grantedBy !== launchBallotId && !h.votedIn)
     .map((h) => h.userId)
     .sort();
   if (outside.length > 0) {
@@ -1862,11 +1871,10 @@ export async function seatCatalystsAsStewards(
   const catalysts = await catalystUserIds(pool);
   const founding = new Set(catalysts);
   base.acceptedNotFounding = base.accepted.filter((id) => !founding.has(id));
-  const already = new Set(await userIdsHolding(pool, STEWARD_ROLE_ID));
   const seatable = new Set(base.accepted);
 
   for (const userId of catalysts) {
-    if (already.has(userId)) {
+    if (sits(userId)) {
       base.alreadySeated.push(userId);
       continue;
     }
@@ -1893,7 +1901,7 @@ export async function seatCatalystsAsStewards(
      * whose granted_by is a ballot id reads back as "the village put them
      * here" rather than as an administrator's hand.
      */
-    await insertHoldingIfAbsent(pool, {
+    const place = {
       id: stewardHoldingId(userId),
       roleId: STEWARD_ROLE_ID,
       userId,
@@ -1901,7 +1909,15 @@ export async function seatCatalystsAsStewards(
       termEndsAt: termDate,
       seasonId: turn.currentSeasonId,
       termFollowsSeason: true,
-    });
+    };
+    const ended = places.get(userId);
+    if (ended) {
+      await giveEndedHoldingAgain(pool, place, now);
+      // The term before closes on the day it reached, by nobody, so this one is opened beside it.
+      await recordTermEnded(pool, { roleId: STEWARD_ROLE_ID, userId, endedAt: new Date(iso(ended.termEndsAt)!), endedBy: null });
+    } else {
+      await insertHoldingIfAbsent(pool, place);
+    }
     await recordTermStarted(pool, {
       roleId: STEWARD_ROLE_ID,
       userId,
