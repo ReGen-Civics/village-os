@@ -36,7 +36,7 @@
  * says why in one plain line (shared/proposalPutBack.ts).
  */
 import { gardenGate } from "@/lib/gardenGate";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { scrollBehavior } from "@/components/natural/scrollBehavior";
 import { Link, useLocation } from "wouter";
 import { foldedProposalsAddress } from "@/lib/proposalsFold";
@@ -93,13 +93,14 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
   const [saved, setSaved] = useState<Record<string, "saving" | "saved" | "failed">>({});
   const [answer, setAnswer] = useState<Answer | null>(null);
   const answerBox = useRef<HTMLDivElement>(null);
-  // Each answer takes the focus once, as it comes, so it is read out once; wherever a filter moves it later, it stays quiet.
-  useEffect(() => {
+  // Each answer takes the focus once, as it is drawn, so it is read out once; wherever a filter moves it later, it stays quiet.
+  useLayoutEffect(() => {
     const box = answerBox.current;
     if (!answer || !box) return;
     box.focus({ preventScroll: true });
-    // The page moves as little as it takes to show it whole. A long one is shown from its first line.
-    const long = box.offsetHeight > window.innerHeight * 0.6;
+    // The page moves as little as it takes to show it whole. One that does not fit between the page's head and foot (300 px
+    // at most, CLEAR) is shown from its first line.
+    const long = box.offsetHeight > window.innerHeight - 300;
     box.scrollIntoView?.({ block: long ? "start" : "nearest", behavior: scrollBehavior() });
   }, [answer]);
   const [open, setOpen] = useState<Record<string, boolean>>({});

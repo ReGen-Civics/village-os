@@ -19,7 +19,7 @@
  *      proposal; otherwise one plain line says why. A waiting put-back says what it is.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
@@ -550,6 +550,8 @@ describe("what became of a press, said where it was pressed", () => {
     render(<ProposedChanges />);
     fireEvent.click(await screen.findByTestId("accept-pc_page"));
     const answer = await screen.findByTestId("accept-outcome");
+    // Whatever else the page does once it has drawn has been done, so the last scroll is the one that stays.
+    await act(async () => {});
     expect(document.getElementById("decided-pc_page"), "the card it names is in the history now").toBeTruthy();
     expect(to[to.length - 1]!.el).toBe(answer);
   });
