@@ -15,6 +15,7 @@ import {
   civilDay,
   freshOf,
   inFirstDays,
+  outsidePathAll,
   recapAsks,
   sayPath,
   sayPathLine,
@@ -147,6 +148,20 @@ describe("yourPath: one case per rule", () => {
       if (c.after !== undefined) expect(said.after).toBe(c.after);
     });
   }
+});
+
+describe("somebody who is not signed in", () => {
+  /** A page carries only the rules that can match them (`outsidePathAll`), so one left out of that list would send them wrong. */
+  it("reads from a page's own rules exactly what every rule would say, whatever else is known", () => {
+    const people = CASES.map((c) => c.facts.person).filter((p) => p.kind !== "account");
+    expect(new Set(people.map((p) => p.kind))).toEqual(new Set(["visitor", "token"]));
+    for (const person of people) {
+      for (const c of CASES) {
+        const f = { ...c.facts, person };
+        expect(outsidePathAll(f), `a ${person.kind}, with the facts of ${c.state}`).toEqual(yourPathAll(f));
+      }
+    }
+  });
 });
 
 describe("yourPath: the higher rule wins", () => {
@@ -293,9 +308,8 @@ describe("yourPath: words", () => {
     });
 
     it("never calls their own step late, and counts no day past the fourteenth", () => {
-      expect(sayPath(on("2026-11-14", day("2026-11-13", 3, "Meet your circle")), "en").after).toBe("Open since yesterday. Take this step when you can.");
-      expect(sayPath(on("2026-11-16", day("2026-11-13", 3, "Meet your circle")), "en").after).toBe("Open since Friday. Take this step when you can.");
-      expect(sayPath(on("2026-11-16", day("2026-11-13", 3, "Meet your circle")), "es").after).toBe("Pendiente desde el viernes. Dé este paso cuando pueda.");
+      expect(sayPath(on("2026-11-14", day("2026-11-13", 3, "Meet your circle")), "en").after).toBe("Take this step when you can.");
+      expect(sayPath(on("2026-11-16", day("2026-11-13", 3, "Meet your circle")), "es").after).toBe("Dé este paso cuando pueda.");
       expect(sayPath(on("2026-11-26", day("2026-12-10", 30, "Your first month")), "en").after).toBe("By 10 December.");
       expect(sayPath(on("2026-11-26", day("2026-12-10", 30, "A walk of the land", "Land Steward (Ana)")), "en").after).toBe("With Land Steward (Ana) by 10 December.");
       // Nobody is named for it yet: it is still ours, and still says when.
