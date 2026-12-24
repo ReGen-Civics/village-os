@@ -269,10 +269,11 @@ async function walk(pool) {
   check("the document says how long a steward holds the role", text.includes(`for the whole of Season of Rooting, until ${rootingEnd}.`));
   check("the document states the rule", text.includes("It carries the moment 3 of them have said yes, unless one of them has said no."));
   check("Tam, a member, cannot answer it", (await vote(ballotId, tam, { choice: "yes" })).status !== 200);
-  // Whoever runs pay must be on the steward list (Rye, 2026-11-28). The list names one founder, so the read warns about the other two.
+  // Whoever runs pay must be on the steward list (Rye, 2026-11-28). Founders hold role pay by name (Q29, docs/POWER_SOURCES.md), so
+  // the two founders the list leaves out keep that door after the carry and the read names nobody for it.
   const withList = (await call("GET", "/api/admin/launch/carry-changes")).json;
   const leftOut = (withList?.attention ?? []).find((a) => a.id === "pay-left-out");
-  check("the read warns that the steward list leaves out two people who set pay today", (leftOut?.accounts ?? []).length === 2, String(leftOut?.text ?? ""));
+  check("the read names nobody for pay: the founders left off the steward list keep that door", !leftOut, String(leftOut?.text ?? ""));
 
   heading("7. The vote: a yes, a no that holds it, and the no withdrawn");
   const first = await vote(ballotId, mara, { choice: "yes", standsForSteward: true });
