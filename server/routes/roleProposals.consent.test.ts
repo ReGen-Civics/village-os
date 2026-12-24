@@ -524,6 +524,11 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
         href: PROPOSE_ENTRY_HREF,
         linkWords: NUDGE_WORDS.link,
       });
+      // The same window once that season has begun: it is "this season", and the page behind the link opens on it.
+      h.state.seasons = [{ ...SEASONS[0], endsOn: today }, { ...SEASONS[1], id: "s-now", startsOn: today, planWindow: { opensOn: today, closesOn: inAMonth } }];
+      expect((await h.call("GET", `${P}/nudge`)).body).toMatchObject({ begun: true, heading: "Propose your roles for this season" });
+      expect((await h.call("GET", `${P}/mine`)).body.nextSeason).toMatchObject({ seasonId: "s-now", begun: true });
+      h.state.seasons = [SEASONS[0], { ...SEASONS[1], planWindow: { opensOn: today, closesOn: inAMonth } }];
       // A member who has submitted for that season is not asked again.
       h.as(OWNER);
       const owner = await h.call("GET", `${P}/nudge`);

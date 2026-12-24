@@ -119,6 +119,7 @@ export const APPLICATION_WORDS = {
   withdrawNo: msg({ message: "Keep it", context: "role application page, button to keep the proposal" }),
   votingLine: msg({ message: "The village is voting on this proposal.", context: "role application page, line while the village votes" }),
   amends: msg({ message: "These terms amend earlier ones. The earlier terms stay in force until these are.", context: "role application page, line when the terms amend earlier ones" }),
+  follows: msg({ message: "These terms follow earlier ones.", context: "role application page, line when somebody carries on after their earlier terms, and amends nothing" }),
   readEarlier: msg({ message: "Read the earlier terms", context: "role application page, link to the earlier terms" }),
   readTheVote: msg({ message: "Read the vote", context: "role application page, link to the vote" }),
   laterLine: msg({ message: "Adopted. The roles are taken up on the first day it names.", context: "role application page, line for an adopted proposal that starts later" }),
@@ -400,7 +401,11 @@ function SeatApplication() {
                 {app.term.followsSeason
                   ? t({ message: `Until the season ends on ${civilDayWords(app.term.endsOn)}.`, context: "role application page, how long the terms run" })
                   : t({ message: `Until ${civilDayWords(app.term.endsOn)}.`, context: "role application page, how long the terms run" })}
-                {app.startsOn ? <>{" "}{t({ message: `From ${civilDayWords(app.startsOn)} at the earliest.`, context: "role application page, when the terms start" })}</> : ""}
+                {app.startsOn ? (
+                  <>{" "}{t({ message: `From ${civilDayWords(app.startsOn)} at the earliest.`, context: "role application page, when the terms start" })}</>
+                ) : app.status === "awaiting-holder" || app.status === "voting" ? (
+                  <>{" "}{t({ message: "From the day they are accepted.", context: "role application page, when the terms start: no first day was named" })}</>
+                ) : null}
               </p>
             </header>
 
@@ -410,7 +415,8 @@ function SeatApplication() {
             {app.alignment && <AlignmentCard alignment={app.alignment} applicationId={app.id} onChanged={() => void load()} />}
             {app.supersedesId && (
               <p className="text-sm text-foreground">
-                {i18n._(APPLICATION_WORDS.amends)}{" "}
+                {/* Version 2 or later replaces terms in force; a first version with earlier terms begins once those are over. */}
+                {i18n._((app.alignment?.version ?? 1) > 1 ? APPLICATION_WORDS.amends : APPLICATION_WORDS.follows)}{" "}
                 <a href={applicationHref(app.supersedesId)} className="inline-flex min-h-11 items-center font-semibold text-notice underline underline-offset-2">
                   {i18n._(APPLICATION_WORDS.readEarlier)}
                 </a>

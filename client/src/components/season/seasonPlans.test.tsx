@@ -261,6 +261,25 @@ describe("what the planning window means today, in both tabs", () => {
     expect(await screen.findByText(line)).toBeTruthy();
   });
 
+  it("says that a proposal sent counts, and calls nobody who has sent one unfiled, in both tabs", async () => {
+    const sent = "Your proposal is sent, and your season counts as filed with it.";
+    mine = () => json({ ...MINE, sent: true });
+    render(<MySeason />);
+    expect(await screen.findByText(sent)).toBeTruthy();
+    expect(screen.queryByText("Not filed yet.")).toBeNull();
+    cleanup();
+    village = () => json({ ...VILLAGE, people: VILLAGE.people.map(p => (p.userId === "u-mo" ? { ...p, sent: true } : p)), notFiled: [] });
+    render(<SeasonPlans />);
+    expect(await screen.findByText("Proposal sent")).toBeTruthy();
+    expect(screen.getByText("Everyone has filed.")).toBeTruthy();
+    cleanup();
+    // CONTROL: with nothing sent, it is still to file.
+    mine = () => json(MINE);
+    render(<MySeason />);
+    expect(await screen.findByText("Not filed yet.")).toBeTruthy();
+    expect(screen.queryByText(sent)).toBeNull();
+  });
+
   it("names the season the plans are for, which is the next one once planning opens", async () => {
     render(<SeasonPlans />);
     expect(
@@ -405,6 +424,118 @@ describe("your own season", () => {
     expect(
       await screen.findByText("Filed. The village can read your season.")
     ).toBeTruthy();
+  });
+
+  /*
+   * 23 Dec 2026. A role is offered one "Carry on", the right one, and the page says when it takes effect. Two were drawn
+   * at once for a role taken up late in a season: one more moon at the top, and the next season's beside its name.
+   */
+  describe('one "Carry on" for each role, and when it takes effect', () => {
+    const held = (over: Record<string, unknown>) => ({
+      id: "seat-host",
+      name: "Host",
+      termEndsOn: "2027-05-16",
+      lapsed: false,
+      termOver: false,
+      heldThrough: null,
+      ...over,
+    });
+    const show = async (seat: Record<string, unknown>, seasonOver: Record<string, unknown> = {}) => {
+      mine = () => json({ ...MINE, season: { ...MINE.season, begun: false, ...seasonOver }, heldSeats: [held(seat)] });
+      render(<MySeason />);
+      return (await screen.findByText("Host")).closest("li")!;
+    };
+    const carryOn = () => screen.queryByRole("link", { name: "Carry on" });
+
+    it("before the season begins: its first day, or the day it is accepted if that is later", async () => {
+      await show({});
+      expect(document.querySelector("[data-carry-on-line]")!.textContent).toBe(
+        "Carry on opens a proposal to keep the role. Your new terms start on 1 March 2027, or the day they are accepted if that is later."
+      );
+      expect(carryOn()).toBeTruthy();
+    });
+
+    it("the season has begun and the role still runs: ready to be re-chosen, still held, and the day it is accepted", async () => {
+      const row = await show({ lapsed: true }, { begun: true });
+      expect(row.textContent).toContain("Term until 16 May 2027");
+      expect(row.textContent).toContain("A new season has begun, so this role is ready to be re-chosen. You still hold it.");
+      expect(row.textContent).not.toContain("ended");
+      expect(document.querySelector("[data-carry-on-line]")!.textContent).toBe(
+        "Carry on opens a proposal to keep the role. Your new terms start the day they are accepted."
+      );
+      expect(carryOn()).toBeTruthy();
+    });
+
+    it("somebody who has asked reads where that stands, and is not told to be re-chosen beside it", async () => {
+      const ready = "A new season has begun, so this role is ready to be re-chosen. You still hold it.";
+      const asked = async (seat: Record<string, unknown>) => {
+        const sent = { id: "sa-00000000000000d1", href: "/role-applications/sa-00000000000000d1", status: "voting", statusWords: "The village is voting", seats: [{ id: "seat-host", name: "Host" }] };
+        mine = () => json({ ...MINE, season: { ...MINE.season, begun: true }, heldSeats: [held({ lapsed: true, ...seat })], applications: [sent] });
+        render(<MySeason />);
+        return (await screen.findByText("You asked to carry on:")).closest("li")!;
+      };
+      const row = await asked({});
+      expect(row.textContent).toContain("Host: The village is voting");
+      expect(row.textContent).not.toContain(ready);
+      expect(carryOn()).toBeNull();
+      cleanup();
+      // What the role lends is off until the village says yes, so that they still read.
+      expect((await asked({ powersOff: true })).textContent).toContain(`${ready} The powers that come with it are off until it is.`);
+    });
+
+    it("a refusal is shown and can be answered: Carry on stays, and a second asking takes its place", async () => {
+      const ask = (n: number, status: string, statusWords: string) => ({ id: `sa-00000000000000e${n}`, href: `/role-applications/sa-00000000000000e${n}`, status, statusWords, seats: [{ id: "seat-host", name: "Host" }] });
+      const no = ask(1, "not-adopted", "Not accepted");
+      const withApps = async (applications: object[], seat: Record<string, unknown> = {}) => {
+        cleanup();
+        mine = () => json({ ...MINE, season: { ...MINE.season, begun: true }, heldSeats: [held(seat)], applications });
+        render(<MySeason />);
+        return (await screen.findByRole("heading", { name: "Your roles" })).closest("section")!;
+      };
+      expect((await withApps([no])).textContent).toContain("You asked to carry on:Host: Not accepted");
+      expect(carryOn()).toBeTruthy();
+      expect(document.querySelector("[data-carry-on-line]")).toBeTruthy();
+      // The list comes oldest first, and the refusal used to stand there for good.
+      const second = await withApps([no, ask(2, "voting", "The village is voting")]);
+      expect(second.textContent).toContain("You asked to carry on:Host: The village is voting");
+      expect(second.textContent).not.toContain("Not accepted");
+      expect(carryOn()).toBeNull();
+      // The terms it was held on until they ended ask nothing any more; while they run, they are what it is held through.
+      const through = ask(3, "adopted", "Accepted");
+      expect((await withApps([through], { heldThrough: through.id })).textContent).toContain("You hold it through your application:Host: Accepted");
+      expect(carryOn()).toBeNull();
+      expect((await withApps([through], { heldThrough: through.id, lapsed: true, termOver: true })).textContent).not.toContain("You hold it through");
+      expect(carryOn()).toBeTruthy();
+    });
+
+    it("the term is over: it says so, and it can still be carried on", async () => {
+      const row = await show({ lapsed: true, termOver: true }, { begun: true });
+      expect(row.textContent).toContain("Its term ended on 16 May 2027.");
+      expect(row.textContent).not.toContain("Term until");
+      expect(carryOn()).toBeTruthy();
+    });
+
+    it("somebody else was chosen since: no button that is refused, and somewhere to go", async () => {
+      const row = await show({ lapsed: true, termOver: true, placeTaken: true }, { begun: true });
+      expect(row.textContent).toContain("Somebody else was chosen for this role since your term ended.");
+      expect(screen.getByRole("link", { name: "See the open roles" }).getAttribute("href")).toBe("/roles");
+      expect(carryOn()).toBeNull();
+      expect(document.querySelector("[data-carry-on-line]")).toBeNull();
+    });
+
+    it("a role that runs by the moon is told where its own is, and the season's is not offered beside it", async () => {
+      const row = await show({ moonAsksOn: "2027-03-13" });
+      expect(row.textContent).toContain("This role runs moon by moon. In its last week, from 13 March 2027, you can carry it on at the top of this page.");
+      expect(carryOn()).toBeNull();
+      expect(screen.queryByRole("button", { name: "Hand it back" })).toBeNull();
+    });
+
+    it("a reader who may not propose yet gets no button that ends in a refusal", async () => {
+      mine = () => json({ ...MINE, mayApply: false });
+      render(<MySeason />);
+      await screen.findByText("Host");
+      expect(carryOn()).toBeNull();
+    });
   });
 
   it("tells a reader below the member rung that applying opens later, with no Apply link and no Propose a role (red team U5, U11)", async () => {

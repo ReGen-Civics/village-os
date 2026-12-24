@@ -15,6 +15,10 @@ export const TERM_NOTICE_WORDS = {
     title: msg({ message: "Your term on {roleName} has ended", context: "notice term, title" }),
     body: msg({ message: "The agreement to keep holding this role unasked has run out. This role carries no permissions of its own, so nothing has been switched off, and it is the moment to say whether you want to carry on.", context: "notice term, body" }),
   },
+  "term.endedPowers": {
+    title: msg({ message: "Your term on {roleName} has ended", context: "notice term, title" }),
+    body: msg({ message: "The agreement to keep holding this role unasked has run out, and the powers that came with it have ended with it. It is the moment to say whether you want to carry on.", context: "notice term, body" }),
+  },
   "term.endsSoon": {
     title: msg({ message: "Your term on {roleName} ends in {daysLeft} day(s)", context: "notice term, title" }),
     body: msg({ message: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again.", context: "notice term, body" }),
@@ -38,5 +42,13 @@ export const TERM_NOTICE_WORDS = {
   "term.powersEnded": {
     title: msg({ message: "Your term as {roleName} has ended", context: "notice term, title" }),
     body: msg({ message: "The role has ended, and the powers that came with it have ended with it. Nothing was taken from you by anybody; the term simply reached its date. The village seats you again if it wants you to carry on.", context: "notice term, body" }),
+  },
+  "term.seasonTurned": {
+    title: msg({ message: "A new season has begun. Say whether you carry on as {roleName}", context: "notice term, title" }),
+    body: msg({ message: "Your term runs until {endsOn}, and this role is ready to be re-chosen for the new season. Nothing renews on its own. Open your season page to carry on, or to hand the role back.", context: "notice term, body" }),
+  },
+  "term.seasonTurnedPowers": {
+    title: msg({ message: "A new season has begun. Say whether you carry on as {roleName}", context: "notice term, title" }),
+    body: msg({ message: "Your term runs until {endsOn}, and this role is ready to be re-chosen for the new season. The powers that come with it are off until it is. Nothing renews on its own. Open your season page to carry on, or to hand the role back.", context: "notice term, body" }),
   },
 } as const satisfies Readonly<Record<keyof typeof TERM_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

@@ -188,6 +188,8 @@ describe("the banner's payload", () => {
       href: "/propose?type=role_application",
       linkWords: NUDGE_WORDS.link,
     });
+    // In the season's first moon, while its planning is open, it is this season's.
+    expect(readNudge({ show: true, reason: "window-open", begun: true, href: "/x" })?.heading).toBe("Propose your roles for this season");
     expect(readNudge({ show: true, reason: "nope", href: "/x" })?.show).toBe(false);
     expect(readNudge({ show: true, reason: "window-open", href: "https://elsewhere.test" })).toBeNull();
     expect(readNudge(null)).toBeNull();

@@ -108,6 +108,26 @@ describe("My roles", () => {
     expect(within(door).getByRole("link", { name: /Plan your season/ }).getAttribute("href")).toBe("/season#plan");
   });
 
+  it("says a role that waits to be re-chosen is waiting, and calls a term ended only once its date has come", async () => {
+    const withSeats = (over: object) =>
+      vi.stubGlobal("fetch", vi.fn(async (url: unknown) => {
+        const res = answer(String(url));
+        if (!String(url).startsWith("/api/season-plans/mine")) return res;
+        const body = await res.json();
+        return json({ ...body, heldSeats: body.heldSeats.map((s: object) => ({ ...s, ...over })) });
+      }));
+    withSeats({ lapsed: true, termOver: false });
+    view();
+    await waitFor(() => expect(document.querySelectorAll("[data-role-lead]").length).toBeGreaterThan(0));
+    const lead = () => document.querySelector("[data-role-lead]")!.textContent;
+    await waitFor(() => expect(lead()).toContain("Ready to be re-chosen for the new season"));
+    expect(lead()).not.toContain("ended");
+    cleanup();
+    withSeats({ lapsed: true, termOver: true });
+    view();
+    await waitFor(() => expect(lead()).toContain("Its term has ended"));
+  });
+
   it("breathes while the card is on its way, never a blank slot", async () => {
     let release: () => void = () => undefined;
     vi.stubGlobal(

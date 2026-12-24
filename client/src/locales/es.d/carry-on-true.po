@@ -1,0 +1,189 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "when the terms a member asks for begin: no day to wait for"
+msgid "Your new terms start the day they are accepted."
+msgstr "Sus nuevos términos empiezan el día en que se acepten."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "when the terms a member asks for begin: a first day still to come"
+msgid "Your new terms start on {day}, or the day they are accepted if that is later."
+msgstr "Sus nuevos términos empiezan el {day}, o el día en que se acepten si es después."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "season, your plan tab: what the Carry on button does, before the line that says when the new terms start"
+msgid "Carry on opens a proposal to keep the role."
+msgstr "«Continuar» abre una propuesta para conservar el rol."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "season, your plan tab: a role whose term still runs after the season turned"
+msgid "A new season has begun, so this role is ready to be re-chosen. You still hold it."
+msgstr "Empezó una temporada nueva, así que este rol está listo para elegirse de nuevo. Usted todavía lo ocupa."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "season, your plan tab: a held role whose term is over"
+msgid "Its term ended on {day}."
+msgstr "Su periodo terminó el {day}."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "season, your plan tab: a role held for one moon at a time"
+msgid "This role runs moon by moon. In its last week, from {day}, you can carry it on at the top of this page."
+msgstr "Este rol va luna por luna. En su última semana, desde el {day}, puede continuarlo al inicio de esta página."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "season, your plan tab: a role that cannot be carried on"
+msgid "Somebody else was chosen for this role since your term ended. You can propose for another one."
+msgstr "Desde que terminó su periodo se eligió a otra persona para este rol. Puede hacer una propuesta para otro."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "season, your plan tab: link beside a role that cannot be carried on"
+msgid "See the open roles"
+msgstr "Ver los roles abiertos"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role application page, line when somebody carries on after their earlier terms, and amends nothing"
+msgid "These terms follow earlier ones."
+msgstr "Estos términos siguen a unos anteriores."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role application page, when the terms start: no first day was named"
+msgid "From the day they are accepted."
+msgstr "A partir del día en que se acepten."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "server message: role applications"
+msgid "Somebody else was chosen for {name} since your term ended, so there is no place in it to carry on in. Choose another open role."
+msgstr "Desde que terminó su periodo se eligió a otra persona para {name}, así que no queda lugar para continuar. Elija otro rol abierto."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "notice term, title"
+msgid "A new season has begun. Say whether you carry on as {roleName}"
+msgstr "Empezó una temporada nueva. Díganos si sigue como {roleName}"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "notice term, body"
+msgid "Your term runs until {endsOn}, and this role is ready to be re-chosen for the new season. Nothing renews on its own. Open your season page to carry on, or to hand the role back."
+msgstr "Su periodo va hasta el {endsOn}, y este rol está listo para elegirse de nuevo para la temporada nueva. Nada se renueva solo. Abra su página de la temporada para continuar o para devolver el rol."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: profileKicker, once the season has begun"
+msgid "This season"
+msgstr "Esta temporada"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: profileProposeLine"
+msgid "Say the roles you will hold."
+msgstr "Diga los roles que ocupará."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: title, once the season has begun"
+msgid "Propose my roles for this season"
+msgstr "Proponer mis roles para esta temporada"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: forSeason, once the season has begun"
+msgid "For {title}, which began on {began}."
+msgstr "Para {title}, que empezó el {began}."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: forSeason, once the season has begun, no season named"
+msgid "For this season, which began on {began}."
+msgstr "Para esta temporada, que empezó el {began}."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: rolesLede"
+msgid "Pick the roles you will hold: ones you hold now, open roles, or roles someone else holds now. Or propose a new role."
+msgstr "Elija los roles que ocupará: los que ocupa ahora, roles abiertos, o roles que ocupa otra persona. O proponga un rol nuevo."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: wordsLede"
+msgid "These are the words on each role's card. Change any of them for the season. A change shows in gold."
+msgstr "Estas son las palabras de la tarjeta de cada rol. Cambie las que quiera para la temporada. Un cambio se ve en dorado."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: seasonLede"
+msgid "Your own aim and goals for the season, and how they serve the village's goals for it."
+msgstr "Su propio propósito y sus metas para la temporada, y cómo sirven a las metas de la aldea para ella."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: aimHelp"
+msgid "What will be true at the end of the season because of you."
+msgstr "Lo que será cierto al final de la temporada gracias a usted."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: orgGoalsHeading"
+msgid "The village's goals for the season"
+msgstr "Las metas de la aldea para la temporada"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: noOrgGoals"
+msgid "The village hasn't set the season's goals yet."
+msgstr "La aldea aún no ha fijado las metas de la temporada."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: submit, once the season has begun"
+msgid "Submit for this season"
+msgstr "Enviar para esta temporada"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "role proposal: sharedTitle"
+msgid "A role proposal"
+msgstr "Una propuesta de roles"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "member door choice"
+msgid "Your roles for the season"
+msgstr "Sus roles para la temporada"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "profile, your roles section, a role whose term still runs after the season turned"
+msgid "Ready to be re-chosen for the new season"
+msgstr "Listo para elegirse de nuevo para la temporada nueva"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "season, your plan tab: after the line that says a role is ready to be re-chosen, for a role that carries powers"
+msgid "The powers that come with it are off until it is."
+msgstr "Los poderes que vienen con él están apagados hasta entonces."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "circle card, every holder of the role waits to be re-chosen"
+msgid "Ready to be re-chosen"
+msgstr "Listo para elegirse de nuevo"
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "notice term, body"
+msgid "The agreement to keep holding this role unasked has run out, and the powers that came with it have ended with it. It is the moment to say whether you want to carry on."
+msgstr "El acuerdo para seguir en este rol sin que se lo pidan de nuevo terminó, y los poderes que venían con él terminaron también. Es el momento de decir si quiere continuar."
+
+# needs-native-review: carrying a role on into a season, 2026-12-23
+msgctxt "notice term, body"
+msgid "Your term runs until {endsOn}, and this role is ready to be re-chosen for the new season. The powers that come with it are off until it is. Nothing renews on its own. Open your season page to carry on, or to hand the role back."
+msgstr "Su periodo va hasta el {endsOn}, y este rol está listo para elegirse de nuevo para la temporada nueva. Los poderes que vienen con él están apagados hasta entonces. Nada se renueva solo. Abra su página de la temporada para continuar o para devolver el rol."
+
+# needs-native-review: carrying a role on into a season, 2026-12-24
+msgctxt "season plan card: no plan filed, and a role asked for"
+msgid "Proposal sent"
+msgstr "Propuesta enviada"
+
+# needs-native-review: carrying a role on into a season, 2026-12-24
+msgctxt "season, your plan tab: no plan filed, and a role asked for"
+msgid "Your proposal is sent, and your season counts as filed with it."
+msgstr "Su propuesta ya se envió, y con ella su temporada cuenta como presentada."
+
+# needs-native-review: carrying a role on into a season, 2026-12-24
+msgctxt "season page"
+msgid "Proposal sent"
+msgstr "Propuesta enviada"
+
+# needs-native-review: carrying a role on into a season, 2026-12-24
+msgctxt "server message: role applications"
+msgid "The terms you hold these roles on cover them together, and still run when the new ones begin. Carry on with all of them, or have the role you are leaving ended first."
+msgstr "Los términos con los que usted tiene estos roles los cubren juntos, y siguen vigentes cuando empiezan los nuevos. Continúe con todos, o pida que primero se termine el rol que usted deja."
+
+# needs-native-review: carrying a role on into a season, 2026-12-24
+msgctxt "a proposal for a season whose last day is not set"
+msgid "This season has no end day yet. Write your proposal now, and send it once the village sets one, or once your terms name their own."
+msgstr "Esta temporada todavía no tiene fecha de fin. Escriba su propuesta ahora, y envíela cuando la aldea fije una o cuando sus términos indiquen una propia."

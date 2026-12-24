@@ -112,9 +112,9 @@ export function NewRoleProposal() {
 /**
  * THIS MOON OR NEXT SEASON (B7, verify 11 Nov 2026). A village that takes
  * proposals for this moon offers its open roles on the open form; the member
- * door used to offer next season only. When the open form is taking this
+ * door used to offer the season only. When the open form is taking this
  * moon's roles, the door asks which first. `?season=1`, or a role the moon
- * does not offer, goes straight to next season as before.
+ * does not offer, goes straight to the season as before.
  */
 type MoonOffer = { from: string; to: string; roles: Array<{ id: string; name: string }> };
 
@@ -171,7 +171,7 @@ function MoonOrSeason({ offer, onSeason }: { offer: MoonOffer; onSeason: () => v
         </section>
         <button type="button" onClick={onSeason} className={`jw-btn min-h-14 ${DOOR}`} data-door="season">
           <span className="grid min-w-0 flex-1 text-left">
-            <span>{t({ message: "Your roles for next season", context: "member door choice" })}</span>
+            <span>{t({ message: "Your roles for the season", context: "member door choice" })}</span>
             <span className="text-xs font-normal text-muted-foreground">{t({ message: "Change any words, share it for feedback, then send it to the circle.", context: "member door choice" })}</span>
           </span>
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />

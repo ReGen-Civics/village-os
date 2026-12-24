@@ -538,6 +538,16 @@ export async function liveSeatingsOf(db: Db, seatIds: readonly string[], lock = 
   }));
 }
 
+/** Of these people, those who held this role before that moment, whether or not that seating is still open. */
+export async function heldBefore(db: Db, seatId: string, userIds: readonly string[], before: Date): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT DISTINCT user_id FROM org_role_assignments WHERE org_role_id = ? AND started_at < ? AND user_id IN (${userIds.map(() => "?").join(",")})`,
+    [seatId, before, ...userIds],
+  );
+  return new Set(rows.map((r) => String(r.user_id)));
+}
+
 /** The seatings that hold an application's terms. */
 export async function seatingsHolding(db: Db, applicationId: string): Promise<LiveSeating[]> {
   const [rows] = await db.query<RowDataPacket[]>(

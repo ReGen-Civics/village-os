@@ -110,7 +110,8 @@ export const CIRCLE_CARD_WORDS = {
   roleOpen: "Open",
   rolePartly: (n: number, of: number) => `${n} of ${of} filled`,
   roleForming: "Forming",
-  roleExpired: "Term ended",
+  // Every holder waits to be re-chosen: a term ran out, or the season turned while it still runs.
+  roleExpired: "Ready to be re-chosen",
   seeCard: "See their card",
   seeCardOf: (role: string, i: number, of: number) =>
     of > 1 ? `See the card of holder ${i} of ${role}` : `See the card of the holder of ${role}`,

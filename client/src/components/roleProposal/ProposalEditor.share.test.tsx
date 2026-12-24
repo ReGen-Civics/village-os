@@ -32,7 +32,7 @@ import ProposalEditor from "./ProposalEditor";
 import ProposalState from "./ProposalState";
 import { SENDING } from "./StepShare";
 import { AUTOSAVE } from "./useAutosave";
-import { ADOPTED_HEADING, RP_WORDS, STATE_HEADINGS } from "./proposalWords";
+import { ADOPTED_HEADING, RP_WORDS, STATE_HEADINGS, stepTitle } from "./proposalWords";
 import { PROPOSAL_WORDS } from "@shared/roleProposals";
 
 /** The confirm-it-is-you control is the village's own (AlignButton.tsx): here it is one button that says yes. */
@@ -185,7 +185,7 @@ describe("step 6, submit", () => {
 
   it("a draft with no goal has no grey button: the reason is said where the button is, and the button leads to the goal's box and back", async () => {
     draw({ roles: [{ roleId: "r1" }], season: AIM }, "share");
-    await screen.findByText(RP_WORDS.submit);
+    await screen.findByRole("heading", { name: RP_WORDS.submit });
     // In the panel and in the pinned bar alike, with nothing to press that does nothing.
     expect(screen.getAllByText(PROPOSAL_WORDS.noSeasonalGoal)).toHaveLength(2);
     expect(within(bar()).getByText(PROPOSAL_WORDS.noSeasonalGoal)).toBeTruthy();
@@ -200,6 +200,20 @@ describe("step 6, submit", () => {
     fireEvent.click(within(bar()).getByRole("button", { name: "Share and submit" }));
     await waitFor(() => expect((screen.getAllByRole("button", { name: RP_WORDS.submit })[0] as HTMLButtonElement).disabled).toBe(false));
     expect(screen.queryByText(PROPOSAL_WORDS.noSeasonalGoal)).toBeNull();
+  });
+
+  it("says when what is asked for begins where it is sent, and speaks of this season once it has begun", async () => {
+    const ready = { roles: [{ roleId: "r1" }], season: { ...AIM, seasonalGoals: [{ title: "A harvest supper", doneWhen: null }] } };
+    draw(ready, "share");
+    fireEvent.click((await screen.findAllByRole("button", { name: RP_WORDS.submit }))[0]);
+    expect(await screen.findByText("Your new terms start on 1 January 2027, or the day they are accepted if that is later.")).toBeTruthy();
+    cleanup();
+    draw(ready, "share", { extra: { target: { seasonId: "s3", name: "Season of Roots", startsOn: "2027-01-01", endsOn: "2027-03-31", begun: true, ended: false } } });
+    fireEvent.click((await screen.findAllByRole("button", { name: "Submit for this season" }))[0]);
+    expect(await screen.findByText("Your new terms start the day they are accepted.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Propose my roles for this season");
+    expect(screen.getByText("For Season of Roots, which began on 1 January 2027.")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/next season/i);
   });
 
   it("names both halves of an unwritten season at once, and leads to the aim", async () => {
@@ -220,6 +234,25 @@ describe("step 6, submit", () => {
     const kitchen = (await screen.findByLabelText(/Kitchen keeper/)) as HTMLInputElement;
     expect(kitchen.checked).toBe(true);
     expect(kitchen.disabled).toBe(false);
+  });
+
+  it("a season with no end day yet is said where the button would be, and leads to the terms", async () => {
+    const ready = { roles: [{ roleId: "r1" }], season: { ...AIM, seasonalGoals: [{ title: "A harvest supper", doneWhen: null }] } };
+    const extra = { target: { seasonId: "s3", name: "Season of Roots", startsOn: "2027-01-01", endsOn: null, ended: false } };
+    const said = /^This season has no end day yet\. Write your proposal now, and send it once the village sets one/;
+    // In the panel and in the bar, as every other reason is, and not a third time at the top.
+    draw(ready, "share", { extra });
+    expect(await screen.findAllByText(said)).toHaveLength(2);
+    expect(document.querySelector("[data-no-end]")).toBeNull();
+    expect(screen.queryByRole("button", { name: RP_WORDS.submit })).toBeNull();
+    fireEvent.click(within(bar()).getByRole("button", { name: stepTitle("terms") }));
+    expect(await screen.findByRole("heading", { name: RP_WORDS.termsHeading })).toBeTruthy();
+    cleanup();
+
+    // CONTROL: terms with an end day of their own are taken, so nothing is said and it can be sent.
+    draw({ ...ready, settings: { v: 1, term: { endsOn: "2027-03-15" } } }, "share", { extra });
+    expect((await screen.findAllByRole("button", { name: RP_WORDS.submit })).length).toBeGreaterThan(0);
+    expect(screen.queryByText(said)).toBeNull();
   });
 
   it("a reason there is nothing to do about is said with no button at all", async () => {

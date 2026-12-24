@@ -507,6 +507,7 @@ Spanish drafts (tú, every line marked for a native reader, as `shared/applicant
 | `path.sessionLive.step` | Join the {circle} session now | Únete ahora a la sesión de {circle} |
 | `path.sessionLive.after` | What you carry out of the room lands on your task board. | Lo que te llevas de la sala queda en tu tablero de tareas. |
 | `path.proposeWindow.step` | Propose your roles for next season | Propón tus roles para la próxima temporada |
+| `path.proposeWindow.stepNow` | Propose your roles for this season | Proponga sus roles para esta temporada |
 | `path.proposeWindow.after` | The window closes on {day}. | El plazo cierra el {day}. |
 | `path.declined.step` | Stay close: take a quest | Quédate cerca: toma una misión |
 | `path.declined.after` | You can propose again for {season}, from {day}. | Puedes proponer de nuevo para {season}, desde el {day}. |
