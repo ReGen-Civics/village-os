@@ -19,6 +19,15 @@ const SIZE = {
 };
 const EVERY = [["en", "light"], ["en", "dark"], ["es", "light"], ["es", "dark"]];
 const LINK = "a[href*='/api/auth/google/start']:visible";
+const BOXES = "main textarea:visible, main input[type=text]:visible, main input:not([type]):visible";
+/** The welcome over somebody's first visit to their profile. */
+async function pastWelcome(page) {
+  const skip = page.getByRole("button", { name: /^Skip for now$/ }).first();
+  if (await skip.waitFor({ timeout: 4000 }).then(() => true, () => false)) {
+    await skip.click();
+    await skip.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  }
+}
 
 // ── Google, as far as the village can see it ────────────────────────────────
 
@@ -67,6 +76,15 @@ async function api(ctx, method, route, body, token, more = {}) {
 }
 const cookie = (res, name) => (res.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).filter((c) => c.startsWith(`${name}=`)).map((c) => c.slice(name.length + 1)).find(Boolean) ?? "";
 
+/** The membership letter, signed and accepted. */
+async function letterOf(ctx, { name, email, token }) {
+  const letter = await api(ctx, "GET", "/api/membership-letter");
+  const signed = await api(ctx, "POST", "/api/forms/submit", {
+    type: "membership-508",
+    data: { name, email, phone: "", paths: ["resident"], why: "To grow food here.", monthlyContribution: "", acknowledgedGoodNeighbor: true, acknowledgedCommitments: true, signedAt: new Date().toISOString(), letterVersion: String(letter?.version ?? "") },
+  }, token);
+  await api(ctx, "PUT", `/api/admin/submissions/${signed.id}/status`, { status: "accepted" }, ctx.seed.founder);
+}
 /** Somebody who joins with Google, and aligns with the membership letter. */
 async function person(ctx, w, name) {
   await standIn();
@@ -83,12 +101,7 @@ async function person(ctx, w, name) {
   if (!j?.token) throw new Error(`${name} could not join with Google: ${cb.headers.get("location")} ${JSON.stringify(j).slice(0, 120)}`);
   const confirms = await api(ctx, "GET", "/api/auth/confirm-methods", undefined, j.token);
   if (confirms.confirmWith !== "google") throw new Error(`${name} should confirm with Google, and confirms with ${confirms.confirmWith}`);
-  const letter = await api(ctx, "GET", "/api/membership-letter");
-  const signed = await api(ctx, "POST", "/api/forms/submit", {
-    type: "membership-508",
-    data: { name, email: who.email, phone: "", paths: ["resident"], why: "To grow food here.", monthlyContribution: "", acknowledgedGoodNeighbor: true, acknowledgedCommitments: true, signedAt: new Date().toISOString(), letterVersion: String(letter?.version ?? "") },
-  }, j.token);
-  await api(ctx, "PUT", `/api/admin/submissions/${signed.id}/status`, { status: "accepted" }, ctx.seed.founder);
+  await letterOf(ctx, { name, email: who.email, token: j.token });
   return { ...who, token: j.token, id: j.user.id };
 }
 const role = (ctx, name) => api(ctx, "POST", "/api/admin/org/roles", { name, circleId: "land", seats: 1 }, ctx.seed.founder);
@@ -287,12 +300,14 @@ export async function googleRenewal(w, ctx) {
     await settle(page);
     for (let i = 0; i < 8; i++) {
       if (await page.getByRole("button", { name: act }).count()) break;
-      for (const box of await page.locator("main textarea:visible, main input[type=text]:visible").all()) if (!(await box.inputValue())) await box.fill("I kept the ledger last season, and I would carry it on for all of us.").catch(() => {});
+      if (await page.locator("[data-goals-field]").count()) await page.locator("[data-goals-field] input:visible, [data-goals-field] textarea:visible").first().waitFor();
+      for (const box of await page.locator(BOXES).all()) if (!(await box.inputValue())) await box.fill("I kept the ledger last season, and I would carry it on for all of us.").catch(() => {});
       await page.getByRole("button", { name: /^Next/ }).first().click();
       await settle(page);
     }
     await page.getByRole("button", { name: act }).waitFor();
     await page.locator(LINK).first().waitFor();
+    if (await page.getByText(/is not ready|are not ready/).count()) throw new Error("the draft is not complete, so more than one press is left");
     from = at(page);
     if (!/\?draft=/.test(from)) throw new Error(`the address names no draft: ${from}`);
     sent.length = 0;
@@ -341,10 +356,15 @@ export async function googleDraft(w, ctx) {
     await page.getByRole("button", { name: /^Keep my role as it is/i }).click();
     await settle(page);
     for (let i = 0; i < 12 && !(await share().count()); i++) {
-      for (const box of await page.locator("main textarea:visible, main input[type=text]:visible").all()) if (!(await box.inputValue())) await box.fill("Seeds from every bed, saved and named by the end of the season.").catch(() => {});
+      for (const box of await page.locator(BOXES).all()) if (!(await box.inputValue())) await box.fill("Seeds from every bed, saved and named by the end of the season.").catch(() => {});
       await bar().locator("button:visible").last().click();
       await settle(page);
     }
+    await share().waitFor();
+    const id = /role-proposals\/([^/?#]+)/.exec(page.url())?.[1];
+    await api(ctx, "PUT", `/api/governance/role-proposals/${id}`, { settings: PAY }, who.token);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
     await share().waitFor();
   });
   await w.step("the last press asks who they are", async () => {
@@ -398,6 +418,7 @@ export async function googleNewcomer(w, ctx) {
     await api(ctx, "POST", `/api/governance/role-applications/${out.id ?? out.application?.id}/adopt`, {}, ctx.seed.founder);
     ({ page, sent } = await as(w, who));
     await open(w, ctx, page, "/profile");
+    await pastWelcome(page);
     await settle(page, 1200);
   });
   await w.step("reads and aligns, and is asked who they are", async () => {
@@ -437,8 +458,9 @@ export async function googleNewcomer(w, ctx) {
 export async function googleLeaver(w, ctx) {
   let who, page, sent;
   const plain = "This deletes your account.";
+  let again = 0;
   const trip = async () => {
-    await open(w, ctx, page, "/profile/settings#notifications");
+    await open(w, ctx, page, `/profile/settings?n=${++again}#notifications`);
     await page.locator("[data-settings-panel=notifications] button").filter({ hasText: /Delete my account|Eliminar mi cuenta/ }).click();
     await page.locator(LINK).first().waitFor();
     await toGoogle(page);
@@ -469,7 +491,7 @@ export async function googleLeaver(w, ctx) {
   await w.step("a reload closes the box, and deletes nothing", async () => {
     await page.reload({ waitUntil: "domcontentloaded" });
     await settle(page, 1200);
-    if (await page.getByText(plain).count()) throw new Error("the box stands open after a reload");
+    if (await page.getByText(plain).locator("visible=true").count()) throw new Error("the box stands open after a reload");
     if (sent.length || !(await lives())) throw new Error("something was deleted");
   });
   await w.step("one press deletes it, once", async () => {
@@ -487,14 +509,20 @@ export async function googlePassword(w, ctx) {
   let id, page, sent;
   await w.step("a steward with a password accepts a paid proposal as they always did", async () => {
     id = await paidProposal(ctx, w, `Beekeeper, ${w.vp}`);
-    ({ page, sent } = await as(w, { name: "Wren Alder", email: "founder@example.test", sub: "nobody", token: ctx.seed.founder }));
+    const email = `ivy.${w.vp}@example.test`;
+    const inv = await api(ctx, "POST", "/api/invites", { email, name: "Ivy Lark" }, ctx.seed.founder);
+    const invite = inv?.token ?? new URLSearchParams(String(inv?.path ?? "").split("?")[1] ?? "").get("invite");
+    const reg = await api(ctx, "POST", "/api/auth/register", { name: "Ivy Lark", email, password: "RehearsalSteward123!", paths: ["resident"], invite });
+    await letterOf(ctx, { name: "Ivy Lark", email, token: reg.token });
+    await api(ctx, "POST", "/api/admin/roles/steward-circle/holders", { userId: reg.user.id, action: "add" }, ctx.seed.founder);
+    ({ page, sent } = await as(w, { name: "Ivy Lark", email, sub: "nobody", token: reg.token }));
     await open(w, ctx, page, `/role-applications/${id}`);
     await page.getByRole("button", { name: "Align for the village" }).first().click();
     const box = page.locator("[data-reconfirm] input[type=password]:visible").first();
     await box.waitFor();
     if (await page.locator(LINK).count()) throw new Error("a member with a password is sent to Google");
     await shoot(w, page, "password-steward", EVERY[0]);
-    await box.fill("RehearsalFounder123!");
+    await box.fill("RehearsalSteward123!");
     await box.press("Enter");
     for (let i = 0; i < 30 && (await statusOf(ctx, id)) !== "adopted"; i++) await page.waitForTimeout(400);
     if ((await statusOf(ctx, id)) !== "adopted") throw new Error("the proposal was not accepted after the password");

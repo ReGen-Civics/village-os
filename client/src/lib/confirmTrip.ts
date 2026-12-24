@@ -34,6 +34,8 @@ interface Trip {
 
 /** Beside the button that now goes through. */
 export const ITS_YOU = msg({ message: "It's you. One press left.", context: "confirm with Google, back on the page, beside the button they left for" });
+/** The same while something else on the page still holds that button back: Google said yes, and more than one press is left. */
+export const JUST_YOU = msg({ message: "It's you.", context: "confirm with Google, back on the page, while something else there is still missing" });
 
 /** The page a note names, and only one of this site's. */
 function pageOf(trip: Trip): URL | null {
@@ -93,12 +95,39 @@ export function endTrip(): void {
   removeStored("session", KEY);
 }
 
-/** To the one thing left to press. It waits for the page's own scroll, which starts 100 ms in (components/ScrollToTop.tsx). */
+/** Input that means the reader has taken the page: from then on nothing moves it for them. */
+const TAKEN = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
+/**
+ * To the one thing left to press, and it stays there while the page fills: a role card drawn above it a second later pushed
+ * a steward's button a whole screen out of sight. It waits for the page's own scroll, which starts 100 ms in
+ * (components/ScrollToTop.tsx), and lets go after ten seconds, or as soon as the reader takes the page.
+ */
 export function arriveAt(find: () => HTMLElement | null | undefined): () => void {
-  const wait = setTimeout(() => {
+  const until = Date.now() + 10_000;
+  let high = -1;
+  let timer: ReturnType<typeof setTimeout>;
+  const seen = (it: HTMLElement) => {
+    const at = it.getBoundingClientRect();
+    // Clear of the header and of the bar at a phone's foot.
+    return at.top > 140 && at.bottom < window.innerHeight - 90;
+  };
+  const stop = () => {
+    clearTimeout(timer);
+    for (const e of TAKEN) window.removeEventListener(e, stop, true);
+  };
+  const look = () => {
     const it = find();
-    it?.focus({ preventScroll: true });
-    it?.scrollIntoView?.({ block: "center" });
-  }, 150);
-  return () => clearTimeout(wait);
+    if (it && document.body.scrollHeight !== high) {
+      high = document.body.scrollHeight;
+      if (document.activeElement !== it) it.focus({ preventScroll: true });
+      // In a column that stays put while the page scrolls, one go does not reach it.
+      for (let i = 0; i < 40 && !seen(it); i++) it.scrollIntoView?.({ block: "center", behavior: "instant" as ScrollBehavior });
+    }
+    if (Date.now() < until) timer = setTimeout(look, 150);
+    else stop();
+  };
+  for (const e of TAKEN) window.addEventListener(e, stop, true);
+  timer = setTimeout(look, 150);
+  return stop;
 }

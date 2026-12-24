@@ -49,7 +49,7 @@ import WizardStepper from "./WizardStepper";
 import { isSearchSource, labelFor, loadOrg, loadPickOptions, type PickOption } from "./pickSources";
 import { pickedSeats } from "./SeatPicksField";
 import { offerPrefill, renewalPrefill } from "./roleApplicationType";
-import { ITS_YOU, arriveAt } from "@/lib/confirmTrip";
+import { ITS_YOU, JUST_YOU, arriveAt } from "@/lib/confirmTrip";
 import { authToken } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
@@ -421,8 +421,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
   };
 
   /** Back from Google to the button they had left for: the focus is on it, and the press uses the confirmation. */
-  const onePressLeft = step === "review" && problems.length === 0 && !!review.use;
-  useEffect(() => (onePressLeft ? arriveAt(() => publishButton.current) : undefined), [onePressLeft]);
+  const back = step === "review" && !!review.use;
+  useEffect(() => (back ? arriveAt(() => publishButton.current) : undefined), [back]);
 
   const publish = async () => {
     if (!cfg || problems.length > 0) return;
@@ -712,9 +712,9 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
 
         {/* The walk's controls. */}
         <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-          {onePressLeft && (
+          {back && (
             <p id={itsYou} role="status" className="w-full text-sm text-foreground">
-              {i18n._(ITS_YOU)}
+              {i18n._(problems.length ? JUST_YOU : ITS_YOU)}
             </p>
           )}
           {prevStep(type, step, answers) ? (
@@ -742,7 +742,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
               ref={publishButton}
               type="button"
               disabled={busy || problems.length > 0 || (!!cfg?.aligns && !review.ready)}
-              aria-describedby={onePressLeft ? itsYou : undefined}
+              aria-describedby={back ? itsYou : undefined}
               onClick={publish}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-notice px-5 text-sm font-semibold text-background hover:bg-notice/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
             >

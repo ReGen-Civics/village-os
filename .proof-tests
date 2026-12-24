@@ -17,3 +17,4 @@ server/lib/identityConfirm.test.ts
 client/src/components/roleProposal/StepShare.google.test.tsx
 client/src/components/roleProposal/ProposalEditor.share.test.tsx
 client/src/components/roleProposal/ProposalEditor.steps.test.tsx
+client/src/lib/confirmTrip.test.ts

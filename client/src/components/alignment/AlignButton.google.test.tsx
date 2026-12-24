@@ -26,6 +26,7 @@ const CONFIRM = "POST /api/profile/alignments/confirm";
 const ACT = "POST /api/adopt/sa-1";
 const ASKED = "These terms carry money, so the village asks you to confirm it is you before you align.";
 const YOU = "It's you. One press left.";
+const JUST_YOU = "It's you.";
 
 let server: ReturnType<typeof googleServer>;
 let landed: unknown[];
@@ -142,13 +143,13 @@ describe("back from Google at the act", () => {
     expect(screen.getAllByRole("status")).toHaveLength(1);
   });
 
-  it("does not call a button ready that still waits on something else", async () => {
+  it("says it is them, and promises no last press, while something else on the page holds the button back", async () => {
     await outToGoogle();
     server.cookie = true;
     backFromGoogle("yes");
     const { rerender } = render(<Door disabled />);
     await settle();
-    expect(screen.queryByText(YOU)).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe(JUST_YOU);
     rerender(<Door />);
     expect(screen.getByRole("status").textContent).toBe(YOU);
   });
