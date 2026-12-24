@@ -20,6 +20,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import EntranceGate from "./components/EntranceGate";
 import { entranceAhead, entranceLikely } from "./lib/entranceStatus";
 import { firstViewDone } from "./lib/afterFirstView";
+import { lateExtra } from "./lib/lateExtra";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ModuleProvider } from "./modules/ModuleProvider";
@@ -386,7 +387,7 @@ function NavVisits() {
 
 // A page opened at an anchor asks for it at once; every other first view asks after it is drawn (lib/afterFirstView.ts),
 // because the hook's file shares a chunk with the search dialog and all that dialog reaches.
-const ArrivalHighlight = lazy(() => (window.location.hash.length > 1 ? Promise.resolve() : firstViewDone()).then(() => import("@/hooks/useArrivalHighlight")));
+const ArrivalHighlight = lateExtra(() => import("@/hooks/useArrivalHighlight"), () => window.location.hash.length > 1);
 
 /**
  * The routes, with every page and its shell reading the address through usePageLocation: a role card opened on /roles

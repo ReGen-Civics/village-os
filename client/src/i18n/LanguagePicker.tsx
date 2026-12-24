@@ -1,13 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Globe } from "lucide-react";
-import { lazy, Suspense, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { autonym } from "@shared/i18nLocales";
 import { useLocale } from "./LocaleProvider";
 import type { LanguageOption } from "./LanguageList";
 
 // The list itself, fetched when the picker opens (LanguageList.tsx says why).
-const loadList = () => import("./LanguageList");
-const LanguageList = lazy(loadList);
+const loadList = () => import("./LanguageList").then((m) => m.default);
+type LanguageList = Awaited<ReturnType<typeof loadList>>;
 
 /**
  * The language selector in the top banner (internal spec i18n, US2; §8 R31,
@@ -47,6 +47,7 @@ export function LanguagePicker({ villageDefault = null, className = "", tone = "
   const { t } = useLingui();
   const { locale, setLocale } = useLocale();
   const [open, setOpen] = useState(false);
+  const [List, setList] = useState<LanguageList | null>(null);
   const [announced, setAnnounced] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -66,13 +67,18 @@ export function LanguagePicker({ villageDefault = null, className = "", tone = "
 
   // A pointer or the keyboard reaching the button fetches the list, so the press that follows finds it there.
   const warm = () => void loadList().catch(() => undefined);
+  // Held here and not in React.lazy: a list that does not arrive closes the button again, and the next press asks anew.
+  const press = () => {
+    setOpen((v) => !v);
+    loadList().then((list) => setList(() => list), () => setOpen(false));
+  };
 
   return (
     <div className={`relative ${className}`}>
       <button
         ref={trigger}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={press}
         onPointerEnter={warm}
         onFocus={warm}
         aria-haspopup="listbox"
@@ -89,11 +95,7 @@ export function LanguagePicker({ villageDefault = null, className = "", tone = "
         {announced ? <Trans context="language picker">Now in {announced}</Trans> : null}
       </span>
 
-      {open && (
-        <Suspense fallback={null}>
-          <LanguageList villageDefault={villageDefault} onChoose={choose} onClose={close} />
-        </Suspense>
-      )}
+      {open && List && <List villageDefault={villageDefault} onChoose={choose} onClose={close} />}
     </div>
   );
 }
