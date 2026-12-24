@@ -29,6 +29,7 @@ import { beyondOf, hasBeyond } from "@shared/beyondTheRole";
 import { aboutYouBody, aboutYouOf } from "@/components/openProposal/AboutYou";
 import { aboutYouAlwaysChecked, aboutYouStepProblem } from "./AboutYouField";
 import { UserPlus } from "lucide-react";
+import { carriedTerms } from "@shared/carriedTerms";
 import { parseSeatSettings } from "@shared/seatSettings";
 import { MAX_SEATS } from "@shared/seatApplications";
 import { seatsFromSearch } from "@shared/seatApplyLinks";
@@ -37,6 +38,7 @@ import type { WizardTypeConfig } from "./wizardConfig";
 import { atLeast } from "./wizardValidators";
 import { pickedSeats } from "./SeatPicksField";
 import { fetchApplication } from "./seatApplicationsApi";
+import { fetchSeasonCached } from "@/lib/gameApi";
 import { OPEN_AIM_MAX } from "@shared/openProposals";
 import { isDoor } from "./wizardDoor";
 import { TERM_KEYS, commitmentWords, isCommitment, judgeTermsStep, notesAsText, overallChoice, type TermAnswers, type TermKey } from "@shared/termsWords";
@@ -374,16 +376,22 @@ export function roleApplicationStart(search: string): { type: "role_application"
  * A RENEWAL STARTS FROM THE TERMS IT RENEWS (seat settings PR8). The term
  * warning's "Carry on" names the application the member holds the seat
  * through; the wizard then starts from that application's seats and terms,
- * so renewing on the same terms is one pass through Review. Undefined when the
- * application cannot be read: the wizard then starts as it always has.
+ * so renewing on the same terms is one pass through Review. The days in those
+ * terms are the old term's and stay behind (shared/carriedTerms.ts): a copied
+ * end day asked for a role that was over before the season it was for, which
+ * the server refused after Review. Undefined when the application cannot be
+ * read: the wizard then starts as it always has.
  */
-export async function renewalPrefill(supersedesId: unknown): Promise<{ seatIds: string[]; settings: unknown } | undefined> {
+export async function renewalPrefill(supersedesId: unknown, seasonId?: unknown): Promise<{ seatIds: string[]; settings: unknown } | undefined> {
   const id = String(supersedesId ?? "").trim();
   if (!/^sa-[0-9a-f]{16}$/.test(id)) return undefined;
   const a = await fetchApplication(id);
   if (!a.ok) return undefined;
   const app = a.data.application;
-  return { seatIds: app.seats.map((s) => s.id), settings: app.settings };
+  const agreed = parseSeatSettings(app.settings);
+  const season = (await fetchSeasonCached())?.seasons?.find((s) => s.id === seasonId);
+  const settings = agreed.ok && agreed.settings ? carriedTerms(agreed.settings, { firstDay: season?.startsOn ?? app.term.endsOn, endsOn: season?.endsOn }) : app.settings;
+  return { seatIds: app.seats.map((s) => s.id), settings };
 }
 
 /**

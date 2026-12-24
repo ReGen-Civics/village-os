@@ -26,7 +26,7 @@ import { BreathingLoader } from "@/components/natural";
 import ProposalEditor from "@/components/roleProposal/ProposalEditor";
 import SharedProposal from "@/components/roleProposal/SharedProposal";
 import { fetchMine, fetchProposal, fetchShared, startFromCard, type ProposalOut, type SharedOut } from "@/components/roleProposal/proposalApi";
-import { proposalHref } from "@shared/roleProposals";
+import { NEXT_SEASON_HREF, proposalHref } from "@shared/roleProposals";
 import { keepRoleOn } from "@/components/roleProposal/QuickPath";
 
 import AgentProposalForm from "@/components/roleProposal/AgentProposalForm";
@@ -118,11 +118,11 @@ export function NewRoleProposal() {
  */
 type MoonOffer = { from: string; to: string; roles: Array<{ id: string; name: string }> };
 
+/** They pressed "for next season" already (`NEXT_SEASON_HREF`), so nothing here speaks of this moon. */
+const forNextSeason = (): boolean => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("season") === "1";
+
 function useMoonOffer(): MoonOffer | null | "asking" {
-  const [offer, setOffer] = useState<MoonOffer | null | "asking">(() => {
-    if (typeof window === "undefined") return null;
-    return new URLSearchParams(window.location.search).get("season") === "1" ? null : "asking";
-  });
+  const [offer, setOffer] = useState<MoonOffer | null | "asking">(() => (typeof window === "undefined" || forNextSeason() ? null : "asking"));
   useEffect(() => {
     if (offer !== "asking") return;
     let live = true;
@@ -214,6 +214,7 @@ function NewOwnRoleProposal() {
     };
   }, [user, gate, setLocation, choosing]);
   if (gate) return <>{gate}</>;
+  if (!user && !loading && forNextSeason()) return <Notice heading={RW.signIn} line={RW.signInLine} next={NEXT_SEASON_HREF} />;
   // Signed out: this moon, and the open form beside the sign-in, so a visitor is never walled off (final verification).
   if (!user && !loading)
     return (

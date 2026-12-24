@@ -32,6 +32,7 @@ import { Link } from "wouter";
 import { Plus, Trash2 } from "lucide-react";
 import { BreathingLoader } from "@/components/natural";
 import ReadFailed from "./ReadFailed";
+import { planningLine } from "./planningLine";
 import { ApplicationChip, QuestPips } from "@/components/seasonPlans/PlanCard";
 import RoleCarryOn from "@/components/seasonPlans/RoleCarryOn";
 import {
@@ -82,15 +83,6 @@ const measuresMax = PLAN_MEASURES_MAX;
 export const MY_SEASON_WORDS = {
   noSeason: msg({ message: "There is no season to plan yet.", context: "season, your plan tab: no season" }),
   noSeasonLine: msg({ message: "Planning opens one moon before the next season starts. You will get a notice.", context: "season, your plan tab: no season line" }),
-  open: (closes: string) => {
-    const day = civilDayWords(closes);
-    return msg({ message: `Open until ${day}.`, context: "season, your plan tab: the planning window is open, until a day" });
-  },
-  before: (opens: string) => {
-    const day = civilDayWords(opens);
-    return msg({ message: `Opens on ${day}.`, context: "season, your plan tab: the planning window is not open yet, opens on a day" });
-  },
-  closed: msg({ message: "The window has closed. You can still file.", context: "season, your plan tab: closed" }),
   rolesHeading: msg({ message: "Your roles", context: "season, your plan tab: roles heading" }),
   noRoles: msg({ message: "You hold no roles yet.", context: "season, your plan tab: no roles" }),
   carryOn: msg({ message: "Carry on", context: "season, your plan tab: carry on" }),
@@ -134,7 +126,7 @@ export const MY_SEASON_WORDS = {
   saved: msg({ message: "Saved.", context: "season, your plan tab: saved" }),
   filedNow: msg({ message: "Filed. The village can read your season.", context: "season, your plan tab: filed now" }),
   filedOn: (on: string) => {
-    const day = civilDayWords(on);
+    const day = civilDayWords(on, i18n.locale);
     return msg({ message: `Filed on ${day}.`, context: "season, your plan tab: the plan was filed, on a day" });
   },
   changed: msg({ message: "You have changes that are not filed yet.", context: "season, your plan tab: changed" }),
@@ -556,13 +548,7 @@ export default function YourPlan({
         </p>
         <h2 className={`${H2} mt-1`}>{season.name}</h2>
         {w && (
-          <p className="mt-2 text-muted-foreground">
-            {w.state === "open"
-              ? i18n._(MY_SEASON_WORDS.open(w.closesOn))
-              : w.state === "before"
-                ? i18n._(MY_SEASON_WORDS.before(w.opensOn))
-                : i18n._(MY_SEASON_WORDS.closed)}
-          </p>
+          <p className="mt-2 text-muted-foreground">{planningLine(w)}</p>
         )}
         <p
           className={`mt-2 text-sm font-semibold ${data.filed?.filedOn && !data.changedSinceFiling ? "text-open" : "text-notice"}`}
@@ -614,7 +600,7 @@ export default function YourPlan({
                     {seat.termEndsOn && (
                       <p className="text-sm text-muted-foreground">
                         <Trans context="MySeason, p">
-                          Term until {civilDayWords(seat.termEndsOn)}
+                          Term until {civilDayWords(seat.termEndsOn, i18n.locale)}
                         </Trans>
                       </p>
                     )}

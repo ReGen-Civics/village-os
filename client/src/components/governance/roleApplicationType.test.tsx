@@ -22,7 +22,7 @@ import { applySeatsHref } from "@shared/seatApplyLinks";
 import TypeCards from "./TypeCards";
 import { typeConfig } from "./wizardConfig";
 import { fieldsFor } from "./wizardWalk";
-import { offerPrefill, ROLE_APPLICATION_TYPE, roleApplicationStart, seatsProblem, settingsProblem } from "./roleApplicationType";
+import { offerPrefill, renewalPrefill, ROLE_APPLICATION_TYPE, roleApplicationStart, seatsProblem, settingsProblem } from "./roleApplicationType";
 
 /** The query part of a built address, which is what the page hands `roleApplicationStart`. */
 const searchOf = (...args: Parameters<typeof applySeatsHref>) => {
@@ -112,6 +112,26 @@ describe("role_application publishes", () => {
     expect(seatsProblem(["a"])).toBeNull();
     expect(seatsProblem(["a", "b", "c"])).toBeNull();
     expect(seatsProblem(["a", "b", "c", "d"])).toMatch(/at most 3/);
+  });
+});
+
+describe("a renewal", () => {
+  it("starts from the terms it renews, without the days of the term that is closing", async () => {
+    const id = "sa-00000000000000c1";
+    const pay = { kind: "fixed", currency: "XTS", amountMinor: 80_000, per: "moon" };
+    const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url === "/api/season"
+          ? json({ seasons: [{ id: "s-next", name: "Next", startsOn: "2027-01-04", endsOn: "2027-04-04", goals: [] }] })
+          : json({ application: { id, seats: [{ id: "seat-lead", name: "Lead" }], settings: { v: 1, term: { endsOn: "2027-01-03", reviewOn: "2026-12-15", noticeDays: 14 }, pay }, term: { endsOn: "2027-01-03", followsSeason: true, seasonId: "s-now" } } }),
+      ),
+    );
+    expect(await renewalPrefill(id, "s-next")).toEqual({ seatIds: ["seat-lead"], settings: { v: 1, term: { noticeDays: 14, endsOn: null }, pay } });
+    // With no season named, the day the old term ends is where the new one can begin.
+    expect(await renewalPrefill(id)).toEqual({ seatIds: ["seat-lead"], settings: { v: 1, term: { noticeDays: 14, endsOn: null }, pay } });
+    vi.unstubAllGlobals();
   });
 });
 

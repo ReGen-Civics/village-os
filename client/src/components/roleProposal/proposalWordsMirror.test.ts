@@ -8,14 +8,14 @@ describe("the role proposal's words in the reader's language (lane ES-A)", () =>
     expectMirrorMatches(RP_WORDS, RP_MIRROR, {
       forSeason: [
         ["Rains", "1 Dec"],
-        ["Rains", null],
-        [null, "1 Dec"],
-        ["  ", ""],
+        ["  ", "1 Dec"],
       ],
       stepOf: [[2, 5]],
+      draftLine: [
+        [0, 3],
+        [2, 3],
+      ],
       goToStep: [[2, "Your words"]],
-      guideHere: [["Ana"]],
-      opsFillsOpen: [["the Operations Steward"]],
       notSureLine: [["the Operations Steward"]],
       picked: [[1, 3]],
       atMost: [[3]],
@@ -31,11 +31,15 @@ describe("the role proposal's words in the reader's language (lane ES-A)", () =>
       ],
       applying: [[1], [2]],
       removeNewRole: [["Seed keeper"]],
-      sendToOps: [["the Operations Steward"]],
+      askedFor: [["Seed keeper"]],
+      askedTakeOff: [["Seed keeper"]],
+      alsoHeld: [["Seed keeper, Gate keeper"]],
+      makeLinkFor: [["the Operations Steward"]],
       sendOpsLine: [["the Operations Steward"]],
-      sentToOps: [["the Operations Steward"]],
+      linkForOps: [["the Operations Steward"]],
       fromWho: [["Ana", "3 Nov"]],
       submittedOn: [["3 Nov"]],
+      sentCircle: [["6 November 2026"]],
       proposalFor: [["Rains"], ["  "]],
     });
   });
