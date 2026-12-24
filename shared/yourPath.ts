@@ -388,7 +388,7 @@ const roleOf = (a: ApplicationFacts): string => a.roles[0] ?? "";
 /**
  * Whether a moon asks somebody for a recap, by the day they took up their role. The village tells its moon together on the
  * walkthrough day, so it asks whoever held a role before that day came. Somebody who starts on it or after it is asked by
- * the next moon: a person starting on 4 January 2027 would have read "Send your moon recap, by today" as their first step.
+ * the next moon: they would have read "Send your moon recap, by today" as the first step of their first day.
  */
 export const recapAsks = (startedOn: string | null, walkthroughDay: string): boolean => !startedOn || startedOn < walkthroughDay;
 export const moonAsks = (f: PathFacts): boolean => !!f.moon && liveSeatings(f).some((s) => recapAsks(s.heldFrom ?? s.startedOn, f.moon!.walkthroughDay));
