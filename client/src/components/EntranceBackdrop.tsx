@@ -32,24 +32,27 @@ export const VIDEO_WORLD = "flow-root";
  * The first screen: the video, and a shade that deepens toward the words at the bottom. Its foot clears the phone's
  * tab bar (`--tabbar-h`, 0 on a wide screen), or "Come in" sits under the bar and a tap on it lands on the bar
  * (iPhone 13, 1.3.77: the door at 580 to 624 of 664 and the bar from 599). Where the words are taller than the
- * screen, PHONE_DOOR holds the door at its foot.
+ * screen, DOOR_SHEET holds the door at its foot.
  */
 export const HERO =
   "entrance-hero relative z-10 flex min-h-[calc(100svh-6rem)] flex-col justify-end pb-[calc(var(--tabbar-h,0px)+8svh)] pt-8 sm:pt-24 bg-[linear-gradient(to_top,rgba(10,22,20,0.86)_0%,rgba(10,22,20,0.76)_50%,rgba(10,22,20,0.5)_76%,rgba(10,22,20,0)_100%)]"; // theme-ok: a shade over the village's own video, dark in every palette so the white words on it hold AA
 
 /**
- * "COME IN" IS ALWAYS ON A PHONE'S FIRST SCREEN (23 Dec 2026). The welcome can be taller than a phone's screen between
- * its bars: Spanish, a long village name, the role whose link was opened, larger text. So the door holds to the foot of
- * the screen, above the tab bar, on a soft band of the shade, and the words pass under it. Where they fit, it stands in
- * its own place. On a short phone the ring, which is only a drawing, makes room, the door stands on the bar itself, and
- * the shade reaches the top, because the words now begin there.
+ * THE FIRST SCREEN'S OWN SHEET, in the page and not in index.css, which is every page's first download (23 Dec 2026).
+ *
+ * THE SHADE BEGINS WHERE THE WORDS BEGIN. HERO's shade deepens toward the foot of the screen and is thin at its top. How
+ * high the words reach depends on the language, the village's name, the role whose link was opened and the reader's text
+ * size, so `.entrance-words` carries a shade of its own that starts just above them, and white words read over any film.
+ *
+ * "COME IN" IS ALWAYS ON A PHONE'S FIRST SCREEN. The words can be taller than the screen between its bars, so the door
+ * holds to the foot of the screen, above the tab bar, on a band the words pass under. Where they fit, it stands in its
+ * own place and the band runs down to the foot of the film. `--foot` is the room HERO leaves under the door: on a short
+ * phone that room goes to the words, and so does the ring's, which is only a drawing.
  *
  * A very low screen (a phone on its side, a page at 200%) is left as it is: a held door would leave no room to read.
- *
- * A sheet of the entrance's own, and not index.css, which is every page's first download.
  */
 // theme-ok: the shade over the village's own film, HERO's own colour
-export const PHONE_DOOR = `@media (max-width:767px) and (min-height:480px){.entrance-come-in{position:sticky;bottom:var(--tabbar-h);margin:-1.5rem -1rem -1rem;padding:1.5rem 1rem 1rem;background:linear-gradient(rgba(10,22,20,0),rgba(10,22,20,.9) 35%,rgba(10,22,20,.9) 75%,rgba(10,22,20,0))}.entrance-hero a{scroll-margin-bottom:6rem}}@media (max-width:767px) and (min-height:480px) and (max-height:740px){.entrance-hero{padding-bottom:var(--tabbar-h);background-image:linear-gradient(to top,rgba(10,22,20,.86),rgba(10,22,20,.76) 50%,rgba(10,22,20,.6))}.entrance-ring{display:none}.entrance-come-in{margin:0 -1rem;background:linear-gradient(to top,rgb(10,22,20) 70%,rgba(10,22,20,0))}}`;
+export const DOOR_SHEET = `.entrance-words{margin-top:-5rem;padding-top:5rem;background:linear-gradient(rgba(10,22,20,0),rgba(10,22,20,.6) 5rem,rgba(10,22,20,0) 22rem)}@media (max-width:767px) and (min-height:480px){.entrance-hero{--foot:8svh}.entrance-hero a{scroll-margin-bottom:6rem}.entrance-come-in{position:sticky;bottom:calc(0px - var(--foot));margin:-1rem -1rem calc(-1rem - var(--foot) - var(--tabbar-h));padding:1rem 1rem calc(1rem + var(--foot) + var(--tabbar-h));background:linear-gradient(rgba(10,22,20,0),rgba(10,22,20,.95) 1rem)}}@media (max-width:767px) and (min-height:480px) and (max-height:740px){.entrance-hero{--foot:0px;padding-bottom:var(--tabbar-h)}.entrance-ring{display:none}}`;
 
 /** The words on the first screen, white on the shade. */
 export const ON_VIDEO = {

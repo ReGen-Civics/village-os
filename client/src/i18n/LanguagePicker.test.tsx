@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguagePicker } from "./LanguagePicker";
 import { LocaleProvider, LOCALE_STORAGE_KEY } from "./LocaleProvider";
@@ -71,7 +71,8 @@ describe("LanguagePicker (spec i18n US2, §8 R37, R38)", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).toBe(await screen.findByRole("combobox"));
+    const box = await screen.findByRole("combobox");
+    await waitFor(() => expect(document.activeElement).toBe(box));
   });
 
   it("Escape closes without choosing and returns focus", async () => {
