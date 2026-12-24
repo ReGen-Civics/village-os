@@ -376,4 +376,46 @@ describe.skipIf(!configured)("attendance and the recap, against a real schema", 
     const seats = await q("SELECT user_id FROM event_rsvps WHERE event_id = 'ev-next' AND status = 'going' ORDER BY user_id");
     expect(seats.map((r) => String(r.user_id).replace(/^guest:.*/, "guest"))).toEqual(["guest", "u-ana"]);
   });
+
+  it("the same pages answer in Spanish when the page's language is Spanish, and in English when it is not (email-words, group 2)", async () => {
+    const es = { village: "Test Village", lang: "es" as const };
+    const [row] = await q("SELECT body_html FROM comms_messages WHERE origin = 'event.recap' AND to_email = 'gale@example.test'");
+    const yes = tokenIn(String(row.body_html), "recap_answer", 0).payload;
+    const recap = await recapAnswerAction(deps()).describe(yes, es);
+    expect(recap?.paragraphs[0]).toMatch(/^Sobre Gathering ev-recap, el .+\.$/);
+    expect(recap?.paragraphs[1]).toBe("La persona anfitriona ve su respuesta y su nombre.");
+    expect(recap?.choices.map((c) => c.label)).toEqual(["Sí", "No"]);
+    const english = await recapAnswerAction(deps()).describe(yes, { village: "Test Village" });
+    expect(english?.paragraphs[1]).toBe("Your host sees your answer and your name.");
+    expect(english?.choices.map((c) => c.label)).toEqual(["Yes", "No"]);
+
+    const words = tokenIn(String(row.body_html), "recap_answer", 2).payload;
+    expect((await recapAnswerAction(deps()).describe(words, es))?.paragraphs[1]).toBe("Usted escribió: More soup.");
+    expect((await recapAnswerAction(deps()).describe(words, es))).toMatchObject({ input: { label: "Su respuesta" } });
+    expect(await recapAnswerAction(deps()).act(words, { text: "Más sopa." }, es)).toMatchObject({ ok: true, outcome: { title: "¡Gracias!" } });
+
+    const galeNext = tokenIn(String(row.body_html), "rsvp_next").payload;
+    const seated = await rsvpNextAction(deps()).describe(galeNext, es);
+    expect(seated?.title).toBe("Usted está en la lista");
+    expect(seated?.choices).toEqual([{ value: "release", label: "Devolver mi lugar" }]);
+    expect(await rsvpNextAction(deps()).act(galeNext, { choice: "release" }, es)).toMatchObject({ ok: true, outcome: { title: "Lugar devuelto" } });
+    const open = await rsvpNextAction(deps()).describe(galeNext, es);
+    expect(open?.title).toBe("Guarde un lugar en Gathering ev-next");
+    expect(open?.choices).toEqual([{ value: "going", label: "Guárdenme un lugar", primary: true }]);
+    const again = await rsvpNextAction(deps()).act(galeNext, { choice: "going" }, es);
+    expect(again).toMatchObject({ ok: true, outcome: { title: "¡Ya tiene su lugar!" } });
+    if (again.ok) expect(again.outcome.paragraphs[0]).toMatch(/^Nos vemos en Gathering ev-next, el .+\.$/);
+
+    // An expired guest request, in Spanish.
+    await addEvent("ev-late-es");
+    const payload = await guestAsks("ev-late-es", "Lou Late", "lou-es@example.test");
+    await q("UPDATE event_guest_requests SET expires_at = CURRENT_TIMESTAMP - INTERVAL 1 MINUTE WHERE id = ?", [payload.r]);
+    const page = await guestConfirmAction(deps()).describe(payload, es);
+    expect(page).toMatchObject({ title: "El enlace venció", paragraphs: ["Este enlace venció. Pídalo de nuevo en el calendario y le enviaremos uno nuevo."], choices: [] });
+    expect(await guestConfirmAction(deps()).act(payload, { choice: "confirm" }, es)).toMatchObject({
+      ok: false,
+      status: 410,
+      error: "Este enlace venció. Pídalo de nuevo en el calendario y le enviaremos uno nuevo.",
+    });
+  });
 });
