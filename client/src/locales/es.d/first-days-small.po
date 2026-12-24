@@ -42,3 +42,153 @@ msgstr "{count, plural, one {Listo. Su rol empieza en menos de una hora.} other 
 msgctxt "before you start, right after an agreement was aligned with and others wait"
 msgid "Aligned."
 msgstr "Listo."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Seated"
+msgstr "Con rol asignado"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "You hold a role in this village's chart of who does what."
+msgstr "Tiene un rol en el organigrama de la aldea."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Mandate current"
+msgstr "Mandato vigente"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "The season you were seated in is still running, and your term has not run out."
+msgstr "La temporada en la que asumió el rol sigue en curso y su período no ha terminado."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Speaks for its circle"
+msgstr "Habla por su círculo"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "One of your roles carries its circle's pen, so you may say how that circle decides."
+msgstr "Uno de sus roles lleva la voz de su círculo, así que usted puede decir cómo decide ese círculo."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: nothing on it yet, and what puts something there"
+msgid "No role yet. A rung lights here when the village seats you on one of the roles it has named."
+msgstr "Todavía no tiene un rol. Aquí se enciende un peldaño cuando la aldea le asigna uno de los roles que ha nombrado."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: the door beside an empty one"
+msgid "The roles this village names"
+msgstr "Los roles que nombra esta aldea"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Asked about a home"
+msgstr "Preguntó por una casa"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "You have a home request on file, and it is open."
+msgstr "Tiene una solicitud de casa registrada, y sigue abierta."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Contacted"
+msgstr "En contacto"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "Someone from the village has been in touch about it."
+msgstr "Alguien de la aldea se ha comunicado con usted al respecto."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "A home is held"
+msgstr "Una casa reservada"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "A home is set aside against your name."
+msgstr "Hay una casa apartada a su nombre."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: nothing on it yet, and what puts something there"
+msgid "No home request yet. A rung lights here when you ask for a home, and the ones above it as the village moves your request along."
+msgstr "Todavía no ha solicitado una casa. Aquí se enciende un peldaño cuando la solicita, y los siguientes a medida que la aldea avanza con su solicitud."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: the door beside an empty one"
+msgid "Ask for a home"
+msgstr "Solicitar una casa"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Interest registered"
+msgstr "Interés registrado"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "You told the village you want to hear more."
+msgstr "Usted le dijo a la aldea que quiere saber más."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Packet released"
+msgstr "Paquete entregado"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "The investor packet was released to you."
+msgstr "Se le entregó el paquete para inversionistas."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Accreditation declared"
+msgstr "Acreditación declarada"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "You stated that you qualify. The village records the statement and verifies nothing."
+msgstr "Usted declaró que califica. La aldea registra la declaración y no verifica nada."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Agreement signed"
+msgstr "Acuerdo firmado"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "A signed agreement exists on your file."
+msgstr "Hay un acuerdo firmado en su expediente."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: nothing on it yet, and what puts something there"
+msgid "Nothing recorded yet. The village records each step against your name as it happens: your interest, the packet, your own declaration, the signed agreement."
+msgstr "Todavía no hay nada registrado. La aldea registra cada paso a su nombre cuando sucede: su interés, el paquete, su propia declaración y el acuerdo firmado."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Opened"
+msgstr "Abierto"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "You are running a venture."
+msgstr "Usted lleva un emprendimiento."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: a rung"
+msgid "Listed to the village"
+msgstr "A la vista de la aldea"
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: what has to be true for a rung"
+msgid "The village can see it, so members can find what you make."
+msgstr "La aldea puede verlo, así que los miembros encuentran lo que usted hace."
+
+# needs-native-review: small things on the same pages, 23 Dec 2026
+msgctxt "path ladder: nothing on it yet, and what puts something there"
+msgid "No venture on file yet. A venture is recorded when you open one, and the rung above it lights when it is published to the village."
+msgstr "Todavía no hay un emprendimiento registrado. Se registra cuando usted abre uno, y el peldaño siguiente se enciende cuando se publica para la aldea."

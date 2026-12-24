@@ -1,4 +1,6 @@
 import { useCallback, useState } from "react";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { readerLanguage } from "@/lib/readerLanguage";
 import { gameFetch } from "@/lib/gameApi";
 import { useProfileRead } from "@/lib/useProfileRead";
 import type { PathLadder, PathParticulars } from "@shared/pathLadders";
@@ -61,6 +63,8 @@ export interface PathLadderData {
 export function usePathLadders(paths: readonly string[]): PathLadderData {
   const [data, setData] = useState<PathLadderData & { of?: string }>({ ladders: null, particulars: null, failed: false });
   const key = paths.join(",");
+  // The rungs come in the reader's language (server/lib/pathLadderSpeech.ts).
+  const { locale } = useLocale();
 
   const load = useCallback((current: () => boolean) => {
     if (key === "") return;
@@ -68,7 +72,7 @@ export function usePathLadders(paths: readonly string[]): PathLadderData {
       if (current()) setData((d) => (d.ladders && d.of === key ? d : { ladders: null, particulars: null, failed: true }));
     };
     setData((d) => (d.failed ? { ...d, failed: false } : d));
-    gameFetch("/api/paths/ladders")
+    gameFetch("/api/paths/ladders", readerLanguage(locale))
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         // Only an array counts. A refusal, a proxy's HTML error page or a body
@@ -88,7 +92,7 @@ export function usePathLadders(paths: readonly string[]): PathLadderData {
         });
       })
       .catch(refused);
-  }, [key]);
+  }, [key, locale]);
   useProfileRead(load);
 
   return data;

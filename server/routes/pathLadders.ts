@@ -49,6 +49,8 @@ import { LADDER_PATH_IDS, type LadderPathId, type PathLadder } from "../../share
 import type { AppDeps } from "../lib/appDeps";
 import { } from "../lib/housing";
 import { laddersFor, particularsFor, type DayOf, type MoonOf } from "../lib/pathLadders";
+import { sayLadders } from "../lib/pathLadderSpeech";
+import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
 import { civilDateKey } from "../../shared/lunar";
 import { moonOneCycle, villageMoonFor } from "../lib/villageMoon";
 import { factsForMember } from "../repos/investorPath";
@@ -82,9 +84,12 @@ export function register(app: Express, deps: Deps): void {
     // The member's own order, so the panel draws each ladder inside the tile
     // it belongs to and the two orders cannot drift apart.
     const claimed = Array.isArray(user.paths) ? user.paths.map(String) : [];
+    // The rungs in the reader's language (X-Village-Locale), so no cache may hand them to another reader.
+    const locale = readerLocale(req);
+    if (locale) noSharedCache(res);
 
     res.json({
-      ladders: laddersFor(claimed, rows, lapseContext(), moonOf, dayOf),
+      ladders: sayLadders(laddersFor(claimed, rows, lapseContext(), moonOf, dayOf), locale),
       // THE SAME ROWS, READ FOR WHAT THEY SAY. A ladder answers where somebody
       // stands and drops everything else, which left the profile unable to
       // name one thing a member had actually done. Both projections come off
