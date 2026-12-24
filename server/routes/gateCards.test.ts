@@ -65,7 +65,8 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     second = await createOrgRole(pool, { id: "gc-role-garden", name: "Garden Keeper", seats: 1, circleId: "c-gc", aim: "Tend the beds." });
 
     const app = express();
-    app.use(express.json());
+    // As server/index.ts mounts it: a comment holds a whole call, and one past the limit is refused in words, never by size.
+    app.use(express.json({ limit: "1mb" }));
     register(app, {
       getPool: () => pool,
       overLimit: async () => false,
@@ -296,7 +297,7 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     const c = await comment(id, "Warm on the call. Ask about the harvest dates.", MOD.id);
     expect(c.status, JSON.stringify(c.body)).toBe(200);
     expect((await comment(id, "   ", MOD.id)).status).toBe(400);
-    expect((await comment(id, "x".repeat(2001), MOD.id)).status).toBe(400);
+    expect((await comment(id, "x".repeat(200_001), MOD.id)).status).toBe(400);
     const read = await call("GET", `/api/admin/gate-cards/${id}/comments`, undefined, FOUNDER.id);
     expect(read.body.comments).toEqual([{ id: c.body.id, by: "Mara", body: "Warm on the call. Ask about the harvest dates.", at: expect.any(String), mine: false, stage: "review" }]);
     expect((await cards(FOUNDER.id)).body.cards[id].comments).toBe(1);
