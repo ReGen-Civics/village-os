@@ -150,7 +150,7 @@ import {
   type StoredHolder,
 } from "../repos/crowdpoolOffers";
 import { liveNoticeOfOffer } from "../repos/crowdpoolNotices";
-import { endNoticeAndVote, type StopVoteDeps } from "../lib/crowdpoolNotice";
+import { endNoticeAndTell, type StopVoteDeps } from "../lib/crowdpoolNotice";
 
 export { CROWDPOOL_ROUTE_CODES, PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 
@@ -573,10 +573,10 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
 export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   const pool = () => deps.getPool();
   const no = (res: Response, status: number, code: CrowdpoolRouteCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
-  /** K49: an offer's live notice ends, and while its vote runs the system closes it and tells the roll. */
+  /** K49, K51 point 1: an offer's live notice ends, taking back its permission only; while its vote runs, the roll is told once that it still counts. */
   const endOffersNotice = async (offerId: string, reason: "offer-changed" | "offer-ended", now: Date) => {
     const live = await liveNoticeOfOffer(pool(), offerId);
-    if (live) await endNoticeAndVote(pool(), deps.noticeVote, live, reason, now);
+    if (live) await endNoticeAndTell(pool(), deps.noticeVote, live, reason, now);
   };
   /** K47: a write that found its campaign or offer removed while it waited wrote nothing, and says which is gone. */
   const gone = (res: Response, what: GoneRow) => no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");

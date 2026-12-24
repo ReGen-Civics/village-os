@@ -48,7 +48,9 @@ function NoticeLine({ notice, zone, w }: { notice: NonNullable<BoardRead["facts"
           ? t({ message: `The village stopped your answers to your own offers in this campaign on ${whenText(notice.stoppedAt, zone, w.locale)}. Somebody else who holds the power answers them.`, context: "the Store, Crowdpool: a member notice the village stopped (K49)" })
           : notice.state === "expired"
             ? t({ message: "The member notice's time to act has ended. A press asks for a fresh one.", context: "the Store, Crowdpool: a member notice that expired (K49)" })
-            : t({ message: "The member notice ended without a decision: the offer changed or ended, or members could no longer vote.", context: "the Store, Crowdpool: a member notice that ended (K49)" });
+            : notice.voteStillCounts
+              ? t({ message: `The member notice ended: nothing goes ahead on it now, and its vote still counts until ${whenText(notice.endsAt, zone, w.locale)}.`, context: "the Store, Crowdpool: a member notice that ended while its vote runs (K51)" })
+              : t({ message: "The member notice ended without a decision: the offer changed or ended, or members could no longer vote.", context: "the Store, Crowdpool: a member notice that ended (K49)" });
   return (
     <p className="text-sm text-foreground" data-crowdpool-offer-notice={notice.state}>
       {line}{" "}

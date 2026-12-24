@@ -79,9 +79,21 @@ export default function CrowdpoolNoticePanel({ token, offerId, w, zone, reload }
       {rule ? (
         <p className={HINT}>{t({ message: `${rule.rollSize} members can vote. The vote runs ${voteDays} days.`, context: "the Store, Crowdpool: the member notice's roll (K49)" })}</p>
       ) : null}
-      <button type="button" className={BTN_PRIMARY} disabled={busy || !read.canOpen} onClick={open} data-crowdpool-notice-open="">
-        {t({ message: "Open the notice", context: "the Store, Crowdpool: the button that opens a member notice (K49)" })}
-      </button>
+      {read.blocked ? (
+        <p className={HINT} data-crowdpool-notice-blocked={read.blocked}>
+          {read.blocked === "STOPPED"
+            ? t({ message: "No notice can open: a village vote stopped you, this offer, or somebody it names in this campaign. Somebody who holds the power and is named on none of them answers it.", context: "the Store, Crowdpool: why the member notice cannot open (K51)" })
+            : read.blocked === "VOTE_STILL_COUNTS"
+              ? t({ message: "No notice can open yet: a member vote on this offer, or about you, still runs. Press again once it has closed.", context: "the Store, Crowdpool: why the member notice cannot open (K51)" })
+              : read.blocked === "NO_LOT_IN_REACH"
+                ? t({ message: "No notice can open: none of the lots this offer asks for can be given to it, even at the values the person stated. Somebody else who holds the power answers it.", context: "the Store, Crowdpool: why the member notice cannot open (K51)" })
+                : t({ message: "No notice can open: nobody who is not named on the offer can vote in this village now. Somebody else who holds the power answers it.", context: "the Store, Crowdpool: why the member notice cannot open (K51)" })}
+        </p>
+      ) : (
+        <button type="button" className={BTN_PRIMARY} disabled={busy || !read.canOpen} onClick={open} data-crowdpool-notice-open="">
+          {t({ message: "Open the notice", context: "the Store, Crowdpool: the button that opens a member notice (K49)" })}
+        </button>
+      )}
       {said ? (
         <p role="status" className="text-sm text-foreground">
           {said}

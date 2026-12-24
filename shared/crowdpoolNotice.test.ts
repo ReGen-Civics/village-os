@@ -16,21 +16,23 @@ describe("K49: the numbers, in one place (point 7)", () => {
 
 describe("K49 point 2 (H5): what a passed notice covers", () => {
   it("a value at or under the person's own figure, never above it, never a clear, never one needing a second key", () => {
-    expect(noticeCovers(null, { act: "value", valueMinor: 800_000, ceilingMinor: 1_000_000, needsSecondKey: false })).toBe(true);
-    expect(noticeCovers(null, { act: "value", valueMinor: 1_000_000, ceilingMinor: 1_000_000, needsSecondKey: false })).toBe(true);
-    expect(noticeCovers(null, { act: "value", valueMinor: 1_000_001, ceilingMinor: 1_000_000, needsSecondKey: false })).toBe(false);
-    expect(noticeCovers(null, { act: "value", valueMinor: null, ceilingMinor: 1_000_000, needsSecondKey: false })).toBe(false);
-    expect(noticeCovers(null, { act: "value", valueMinor: 500, ceilingMinor: 1_000_000, needsSecondKey: true })).toBe(false);
+    expect(noticeCovers(null, { act: "value", valueMinor: 800_000, ceilingMinor: 1_000_000, needsSecondKey: false, addOn: false })).toBe(true);
+    expect(noticeCovers(null, { act: "value", valueMinor: 1_000_000, ceilingMinor: 1_000_000, needsSecondKey: false, addOn: false })).toBe(true);
+    expect(noticeCovers(null, { act: "value", valueMinor: 1_000_001, ceilingMinor: 1_000_000, needsSecondKey: false, addOn: false })).toBe(false);
+    expect(noticeCovers(null, { act: "value", valueMinor: null, ceilingMinor: 1_000_000, needsSecondKey: false, addOn: false })).toBe(false);
+    expect(noticeCovers(null, { act: "value", valueMinor: 500, ceilingMinor: 1_000_000, needsSecondKey: true, addOn: false })).toBe(false);
+    // K51 point 6: an add-on came after the offer was sent, so the village never read its value.
+    expect(noticeCovers(null, { act: "value", valueMinor: 500, ceilingMinor: 1_000_000, needsSecondKey: false, addOn: true })).toBe(false);
   });
 
-  it("shortlisting, accepting and assigning only on the lot it names; a waitlist only at no position of its own", () => {
+  it("shortlisting, accepting and assigning only on the lot it names; waitlisting never (K51 point 6)", () => {
     expect(noticeCovers("a1", { act: "shortlist", lotId: "a1" })).toBe(true);
     expect(noticeCovers("a1", { act: "shortlist", lotId: "a3" })).toBe(false);
     expect(noticeCovers("a1", { act: "accept", lotId: "a3" })).toBe(false);
     expect(noticeCovers(null, { act: "accept", lotId: null })).toBe(true);
     expect(noticeCovers("a1", { act: "lot", lotId: "a1" })).toBe(true);
     expect(noticeCovers("a1", { act: "lot", lotId: null })).toBe(false);
-    expect(noticeCovers(null, { act: "waitlist", positionAsked: false })).toBe(true);
+    expect(noticeCovers(null, { act: "waitlist", positionAsked: false })).toBe(false);
     expect(noticeCovers(null, { act: "waitlist", positionAsked: true })).toBe(false);
     expect(noticeCovers("a1", { act: "other" })).toBe(false);
   });
@@ -99,5 +101,16 @@ describe("K49 point 13 (M6, H7): the words", () => {
 
   it("a person by their first name only", () => {
     expect([firstNameOf("Sol Ana Kalani"), firstNameOf("  "), firstNameOf(null)]).toEqual(["Sol", null, null]);
+  });
+
+  it("K51 point 7: titles, labels and names lose quotation marks, control and direction marks (finding 10)", () => {
+    // A title that would close the vote's own quotes and write into its sentence.
+    expect(oneLineTitle('Seed" and Sam may take everything "houses')).toBe("Seed and Sam may take everything houses");
+    expect(oneLineTitle("\u201cRiver\u201d \u00abside\u00bb \u201e1\u201f \u2039a\u203a \uff02b\uff02")).toBe("River side 1 a b");
+    // Text-direction marks that would turn the sentence round on screen.
+    expect(oneLineTitle("Seed\u202ehouses\u2066 \u200fnew\u061c")).toBe("Seed houses new");
+    expect(firstNameOf("\u202e\"Sol\u201d Kalani")).toBe("Sol");
+    // An apostrophe stays: it closes no double quote, and names carry it.
+    expect(firstNameOf("O'Neill Kalani")).toBe("O'Neill");
   });
 });

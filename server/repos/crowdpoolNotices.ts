@@ -94,8 +94,17 @@ export function noticeView(n: NoticeRow, now: Date): CrowdpoolNoticeView {
     endedAt: n.state === "ended" && n.stateAt ? n.stateAt.toISOString() : null,
     endReason: n.endReason,
     ballotId: n.ballotId,
+    voteStillCounts: voteStillCounts(n),
     test: n.test,
   };
+}
+
+/**
+ * K51 point 1: a notice ended for its own reasons (the permission taken back) whose vote still runs, or has closed and is
+ * not yet read: that vote still counts, and a carried one stops the person.
+ */
+export function voteStillCounts(n: Pick<NoticeRow, "state" | "ballotId" | "voteOutcome" | "test">): boolean {
+  return n.state === "ended" && !n.test && n.ballotId !== null && n.voteOutcome === null;
 }
 
 /**
@@ -136,10 +145,23 @@ export async function noticesOfOffer(db: Db, offerId: string, limit = 10): Promi
   return rows.map(rowOf);
 }
 
-/** A stop the village made about this person in this campaign (K49 point 4: final). */
-export async function stopFor(db: Db, campaignId: string, personKey: string): Promise<NoticeRow | null> {
-  const [rows] = await db.query<RowDataPacket[]>(`${SELECT} WHERE \`campaign_id\` = ? AND \`person_key\` = ? AND \`state\` = 'stopped' ORDER BY \`opened_at\` DESC LIMIT 1`, [campaignId, personKey]);
-  return rows[0] ? rowOf(rows[0]) : null;
+/** Every stop the village made in this campaign (K49 point 4 and K51 point 2: each one final, for its person and its offer). */
+export async function stopsInCampaign(db: Db, campaignId: string): Promise<NoticeRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(`${SELECT} WHERE \`campaign_id\` = ? AND \`state\` = 'stopped' ORDER BY \`opened_at\` DESC`, [campaignId]);
+  return rows.map(rowOf);
+}
+
+/**
+ * K51 point 1: the notices on this offer, or about this steward in this campaign, that ended while a vote may still count:
+ * no vote read yet, not a TEST campaign's (which has none), and not one whose vote never opened (`no-vote`). The library
+ * asks the ballot engine about those that never stored their vote.
+ */
+export async function noticesWhoseVoteMayCount(db: Db, campaignId: string, offerId: string, personKey: string): Promise<NoticeRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `${SELECT} WHERE \`campaign_id\` = ? AND (\`offer_id\` = ? OR \`person_key\` = ?) AND \`state\` = 'ended' AND \`test\` = 0 AND \`vote_outcome\` IS NULL AND (\`end_reason\` IS NULL OR \`end_reason\` <> 'no-vote') ORDER BY \`opened_at\` DESC`,
+    [campaignId, offerId, personKey.slice(0, 64)],
+  );
+  return rows.map(rowOf);
 }
 
 /** Every notice running or passed in a campaign (a campaign that closes ends them: the review's L2). */
@@ -186,17 +208,27 @@ export async function setNoticeBallot(db: Db, id: string, ballotId: string, ends
   return r.affectedRows > 0;
 }
 
-/** The stop vote closed: what it decided, kept once, from its own ballot only. */
+/**
+ * The stop vote closed: what it decided, kept once, from its own ballot only. K51 point 1: a notice that never stored its
+ * vote (a crash between the vote's opening and the notice's write) takes the ballot its own reference names.
+ */
 export async function recordNoticeVote(db: Db, id: string, ballotId: string, outcome: NoticeVoteOutcome): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>("UPDATE `crowdpool_notices` SET `vote_outcome` = ? WHERE `id` = ? AND `ballot_id` = ? AND `vote_outcome` IS NULL", [outcome, id, ballotId]);
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_notices` SET `vote_outcome` = ?, `ballot_id` = COALESCE(`ballot_id`, ?) WHERE `id` = ? AND (`ballot_id` = ? OR `ballot_id` IS NULL) AND `vote_outcome` IS NULL",
+    [outcome, ballotId, id, ballotId],
+  );
   return r.affectedRows > 0;
 }
 
-/** The village voted to stop it: only a running notice, only by its own vote. */
+/**
+ * The village voted to stop it, by its own vote only. K51 point 1: whatever state the notice is in (running, or ended by a
+ * save, a resend, a decline, a campaign closing or a governance switch), unless its vote was already read as not carried.
+ */
 export async function stopNotice(db: Db, id: string, ballotId: string, now: Date): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_notices` SET `state` = 'stopped', `state_at` = ?, `vote_outcome` = 'passed', `live_key` = `id` WHERE `id` = ? AND `ballot_id` = ? AND `state` = 'open'",
-    [now, id, ballotId],
+    "UPDATE `crowdpool_notices` SET `state` = 'stopped', `state_at` = ?, `vote_outcome` = 'passed', `ballot_id` = COALESCE(`ballot_id`, ?), `live_key` = `id` " +
+      "WHERE `id` = ? AND (`ballot_id` = ? OR `ballot_id` IS NULL) AND `state` <> 'stopped' AND (`vote_outcome` IS NULL OR `vote_outcome` = 'passed')",
+    [now, ballotId, id, ballotId],
   );
   return r.affectedRows > 0;
 }

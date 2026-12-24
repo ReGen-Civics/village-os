@@ -40,7 +40,7 @@ export const ROLL_NOTICE_MESSAGES = {
   },
   "roll.crowdpoolNoticeEnded": {
     title: { message: "A crowdpool notice ended before its vote closed", context: "notice roll, title" },
-    body: { message: "Nothing goes ahead on it, and nothing more needs your vote.", context: "notice roll, body" },
+    body: { message: "Nothing goes ahead on it now, and the vote still counts.", context: "notice roll, body" },
   },
   "roll.divergenceMany": {
     title: { message: "{title}: the two counts disagree, and the village decides", context: "notice roll, title" },

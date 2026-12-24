@@ -10,16 +10,6 @@ msgstr "Usted figura en esta oferta y nadie más tiene el poder de responderla. 
 
 # needs-native-review: the crowdpool member notice (K49), usted, 23 Dec 2026
 msgctxt "the Store, Crowdpool: a press on an offer that names you (K49)"
-msgid "Its member notice runs, so this waits until the vote closes. Nothing changed."
-msgstr "Su aviso a los miembros está en curso, así que esto espera a que cierre la votación. No cambió nada."
-
-# needs-native-review: the crowdpool member notice (K49), usted, 23 Dec 2026
-msgctxt "the Store, Crowdpool: a press on an offer that names you (K49)"
-msgid "The village stopped your answers to your own offers in this campaign. Somebody else who holds the power answers them."
-msgstr "La aldea detuvo sus respuestas a sus propias ofertas en esta campaña. Las responde otra persona que tenga el poder."
-
-# needs-native-review: the crowdpool member notice (K49), usted, 23 Dec 2026
-msgctxt "the Store, Crowdpool: a press on an offer that names you (K49)"
 msgid "You are named on this offer, so the village is told before you answer it. Read what members will see below, and open the notice if you want to go on."
 msgstr "Usted figura en esta oferta, así que se avisa a la aldea antes de que la responda. Lea abajo lo que verán los miembros y abra el aviso si quiere seguir."
 
@@ -164,11 +154,6 @@ msgid "A crowdpool notice ended before its vote closed"
 msgstr "Un aviso del crowdpool terminó antes de que cerrara su votación"
 
 # needs-native-review: the crowdpool member notice (K49), usted, 23 Dec 2026
-msgctxt "notice roll, body"
-msgid "Nothing goes ahead on it, and nothing more needs your vote."
-msgstr "Nada sigue adelante por él, y nada más necesita su voto."
-
-# needs-native-review: the crowdpool member notice (K49), usted, 23 Dec 2026
 msgctxt "server message: ballots"
 msgid "This vote can stop a steward's answer to their own offer, so nobody calls it off. It runs its whole time."
 msgstr "Esta votación puede detener la respuesta de un custodio a su propia oferta, así que nadie la anula. Dura todo su tiempo."
@@ -177,3 +162,44 @@ msgstr "Esta votación puede detener la respuesta de un custodio a su propia ofe
 msgctxt "server message: ballots"
 msgid "This vote can stop a steward's answer to their own offer, so it runs its whole time. Nobody closes it early."
 msgstr "Esta votación puede detener la respuesta de un custodio a su propia oferta, así que dura todo su tiempo. Nadie la cierra antes."
+
+
+# needs-native-review: the crowdpool member notice (K51), usted, 23 Dec 2026
+msgctxt "the Store, Crowdpool: a press on an offer that names you (K51)"
+msgid "A member vote on this offer, or about you, still runs, so this waits until it closes. Nothing changed."
+msgstr "Una votación de los miembros sobre esta oferta, o sobre usted, sigue en curso, así que esto espera a que cierre. No cambió nada."
+
+# needs-native-review: the crowdpool member notice (K51), usted, 23 Dec 2026
+msgctxt "the Store, Crowdpool: a press on an offer that names you (K51)"
+msgid "A village vote stopped this answer in this campaign: it stopped you, this offer, or somebody this offer names. Somebody who holds the power and is named on none of them answers it."
+msgstr "Una votación de la aldea detuvo esta respuesta en esta campaña: lo detuvo a usted, a esta oferta o a alguien que esta oferta nombra. La responde alguien que tenga el poder y no figure en ninguna de ellas."
+
+# needs-native-review: the crowdpool member notice (K51), usted, 23 Dec 2026
+msgctxt "the Store, Crowdpool: a member notice that ended while its vote runs (K51)"
+msgid "The member notice ended: nothing goes ahead on it now, and its vote still counts until {0}."
+msgstr "El aviso a los miembros terminó: ahora nada sigue adelante por él, y su votación sigue contando hasta el {0}."
+
+# needs-native-review: the crowdpool member notice (K51), usted, 23 Dec 2026
+msgctxt "the Store, Crowdpool: why the member notice cannot open (K51)"
+msgid "No notice can open: a village vote stopped you, this offer, or somebody it names in this campaign. Somebody who holds the power and is named on none of them answers it."
+msgstr "No se puede abrir ningún aviso: una votación de la aldea lo detuvo a usted, a esta oferta o a alguien que ella nombra en esta campaña. La responde alguien que tenga el poder y no figure en ninguna de ellas."
+
+# needs-native-review: the crowdpool member notice (K51), usted, 23 Dec 2026
+msgctxt "the Store, Crowdpool: why the member notice cannot open (K51)"
+msgid "No notice can open yet: a member vote on this offer, or about you, still runs. Press again once it has closed."
+msgstr "Todavía no se puede abrir ningún aviso: una votación de los miembros sobre esta oferta, o sobre usted, sigue en curso. Vuelva a pulsar cuando haya cerrado."
+
+# needs-native-review: the crowdpool member notice (K51), usted, 23 Dec 2026
+msgctxt "the Store, Crowdpool: why the member notice cannot open (K51)"
+msgid "No notice can open: none of the lots this offer asks for can be given to it, even at the values the person stated. Somebody else who holds the power answers it."
+msgstr "No se puede abrir ningún aviso: ninguno de los lotes que pide esta oferta se le puede dar, ni siquiera con los valores que declaró la persona. La responde otra persona que tenga el poder."
+
+# needs-native-review: the crowdpool member notice (K51), usted, 23 Dec 2026
+msgctxt "the Store, Crowdpool: why the member notice cannot open (K51)"
+msgid "No notice can open: nobody who is not named on the offer can vote in this village now. Somebody else who holds the power answers it."
+msgstr "No se puede abrir ningún aviso: ahora nadie que no figure en la oferta puede votar en esta aldea. La responde otra persona que tenga el poder."
+
+# needs-native-review: the crowdpool member notice (K51), usted, 23 Dec 2026
+msgctxt "notice roll, body"
+msgid "Nothing goes ahead on it now, and the vote still counts."
+msgstr "Ahora nada sigue adelante por él, y la votación sigue contando."

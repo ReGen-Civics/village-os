@@ -495,11 +495,13 @@ describe("ROOM-4: answers carry a reason, a decline an alternative, and the log 
     ["stopped", { stoppedAt: "2026-12-17T12:00:00.000Z" }, "Somebody else who holds the power answers them."],
     ["expired", {}, "A press asks for a fresh one."],
     ["ended", { endedAt: "2026-12-12T12:00:00.000Z", endReason: "offer-changed" }, "ended without a decision"],
+    // K51 point 1: ended, its vote still runs and still counts.
+    ["ended", { endedAt: "2026-12-12T12:00:00.000Z", endReason: "offer-changed", voteStillCounts: true }, "nothing goes ahead on it now, and its vote still counts until"],
   ] as const) {
-    it(`K49: a notice ${state} says so on the offer`, () => {
+    it(`K49: a notice ${state}${"voteStillCounts" in extra ? " while its vote still counts (K51)" : ""} says so on the offer`, () => {
       const b = fixtureBoard();
       const f = b.facts.find((x) => x.offerId === "o10")!;
-      f.notice = { id: "cn-1", state, lotId: null, opensAt: "2026-12-10T12:00:00.000Z", endsAt: "2026-12-17T12:00:00.000Z", coversUntil: null, stoppedAt: null, endedAt: null, endReason: null, ballotId: "b-1", test: false, ...extra } as never;
+      f.notice = { id: "cn-1", state, lotId: null, opensAt: "2026-12-10T12:00:00.000Z", endsAt: "2026-12-17T12:00:00.000Z", coversUntil: null, stoppedAt: null, endedAt: null, endReason: null, ballotId: "b-1", voteStillCounts: false, test: false, ...extra } as never;
       const el = openCard("o10", b).querySelector("[data-crowdpool-offer-notice]")!;
       expect([el.getAttribute("data-crowdpool-offer-notice"), el.textContent]).toEqual([state, expect.stringContaining(said)]);
     });

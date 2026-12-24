@@ -34,8 +34,11 @@ import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsF
 import type { ModuleLifecycle } from "../../shared/modules";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
-import { crowdpoolNoticeCloser, type StopVoteDeps } from "../lib/crowdpoolNotice";
-import { ballotById, castVote } from "../lib/ballots";
+import { crowdpoolNoticeCloser, endNoticesIfVotingClosed, type StopVoteDeps } from "../lib/crowdpoolNotice";
+import { ballotById, castVote, closeBallot } from "../lib/ballots";
+import { routeOutcome, type LandingDeps } from "../lib/applyDue";
+import { effectiveLifecycle, loadModuleSettings, onModuleLifecycleChange, setModuleLifecycle } from "../lib/modules";
+import { CROWDPOOL_NOTICE, NOTICE_SYSTEM } from "../../shared/crowdpoolNotice";
 import { acceptDelegations, setDelegation } from "../lib/delegation";
 import { setVariable } from "../lib/variables";
 import { createOrgRole } from "../lib/orgChart";
@@ -729,6 +732,42 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
   const ballotCount = async () => Number(((await pool.query("SELECT COUNT(*) AS n FROM `ballots` WHERE `subject_type` = 'crowdpool_notice'")) as any)[0][0].n); // module-review-ok: fixture SQL, how many stop votes exist
   const panel = (offerId: string, user = "u-steward") => call("GET", `/api/admin/crowdpool/offers/${offerId}/notice`, { user });
   const openPanel = (offerId: string, body: Record<string, unknown>, user = "u-steward") => call("POST", `/api/admin/crowdpool/offers/${offerId}/notice`, { user, body });
+  /** Opens the panel's notice on an offer as the steward reads it, the words' hash and the lot it offers. */
+  const openNoticeOn = async (offerId: string, user = "u-steward") => {
+    const read = await panel(offerId, user);
+    return openPanel(offerId, { wordsHash: read.body.wordsHash, ...(read.body.lotId ? { lotId: read.body.lotId } : {}) }, user);
+  };
+  /**
+   * K51 point 8: the stop vote's REAL close, as the clock's settle path takes it: its window over, `closeBallot` on the
+   * votes cast, then `routeOutcome` through the subject table, whose closer settles it and, carried, executes it at the
+   * close. `read: false` closes it and leaves it unread, as a crash between the close and its closer would.
+   */
+  const landing = (): LandingDeps => ({
+    pool,
+    vetoHours: () => 72,
+    autoApplyEnabled: () => true,
+    stewardCouncil: () => false,
+    stewardVetoTiers: () => "constitutional",
+    nextBoundaryAfter: (after: Date) => new Date(after.getTime() + 30 * 86_400_000),
+    cycleNumberAt: () => 1,
+    landingExpiryCycles: () => 3,
+    closerFor: (subjectType: string) => (subjectType === CROWDPOOL_NOTICE ? crowdpoolNoticeCloser(() => ({ pool, governanceLifecycle: () => "members" })) : undefined),
+    notify: async () => {},
+    endedUnclosedCycle: async () => false,
+    waitsForCycleClose: () => false,
+    snapsToBoundary: () => false,
+  });
+  async function closeForReal(ballotId: string, o: { read?: boolean } = {}) {
+    await pool.query("UPDATE `ballots` SET `closes_at` = ? WHERE `id` = ?", [new Date(Date.now() - 60_000), ballotId]); // module-review-ok: fixture SQL, the window over
+    const closed = await closeBallot(pool, { ballotId, closedBy: "u-clock", outcomeNote: "The window ended.", closerMayCloseEarly: false });
+    if (!closed.ok) throw new Error(`the close refused: ${closed.error}`);
+    const read = async () => routeOutcome(landing(), closed.ballot, closed.outcome as "passed" | "failed" | "no_quorum", closed.ballot.outcomeNote ?? "", "u-clock");
+    return { outcome: closed.outcome, read: o.read === false ? read : null, routing: o.read === false ? null : await read() };
+  }
+  const yesFrom = async (ballotId: string, people: string[]) => {
+    for (const u of people) expect((await castVote(pool, ballotId, u, "yes")).ok, u).toBe(true);
+  };
+  const endedBells = (told: Array<{ words: unknown }>) => told.filter((t) => (t.words as { key?: string } | null)?.key === "roll.crowdpoolNoticeEnded");
   /**
    * K50: a row held by a transaction of the test's own while `press` runs and waits on it; `meanwhile` then runs in
    * that transaction (a removal, a withdrawal) and it commits, so the order of the race is fixed, never a timing's luck.
@@ -856,31 +895,187 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     }
   });
 
-  it("K49 point 4 (H3): a stop is final for that person in that campaign, and an edit ends a running notice and closes its vote", async () => {
+  it("K51 point 1 (finding 1): a stop that is winning survives the steward's save; its vote runs its days, and carried at the real close it stops them", async () => {
     const told: Array<{ ballot: string; words: unknown }> = [];
     noticeVote = k49Vote(told);
-    const closer = crowdpoolNoticeCloser(() => ({ pool, governanceLifecycle: () => "members" }));
     try {
       const votesBefore = await ballotCount();
       const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()]));
       holders = new Set(["u-steward"]);
-      const read = await panel(mine);
-      const opened = await openPanel(mine, { wordsHash: read.body.wordsHash });
-      // The person edits the offer: the notice ends, and the system closes its vote and tells the roll.
+      const opened = await openNoticeOn(mine);
+      const ballotId = String(opened.body.notice.ballotId);
+      await yesFrom(ballotId, ["u-ana", "u-bo", "u-wren"]);
+      // Three yes, none no; the steward saves their own offer. The notice ends; its vote does not, and the roll is told once.
       expect((await call("PUT", `/api/crowdpool/offers/${mine}`, { user: "u-steward", body: bodyOf([roleIn({ years: 4 })]) })).status).toBe(200);
-      expect((await ballotById(pool, opened.body.notice.ballotId))!.status).not.toBe("open");
-      expect(told.at(-1)!.words).toEqual({ key: "roll.crowdpoolNoticeEnded", params: {} });
-      // A fresh notice on the offer as it now stands, voted to a stop: final, whatever is changed or sent again.
-      const again = await openPanel(mine, { wordsHash: (await panel(mine)).body.wordsHash });
-      const ballot = (await ballotById(pool, again.body.notice.ballotId))!;
-      await closer.settle(ballot, "passed", "", "sys");
-      await closer.execute!(ballot, "sys");
+      expect((await ballotById(pool, ballotId))!.status).toBe("open");
+      expect(endedBells(told)).toHaveLength(1);
+      // Nobody closes it early, the system included; no fresh notice opens while it runs, and the press waits on it.
+      expect((await closeBallot(pool, { ballotId, closedBy: NOTICE_SYSTEM, outcomeNote: "The notice ended.", closerMayCloseEarly: true })).ok).toBe(false);
+      expect((await panel(mine)).body).toMatchObject({ canOpen: false, blocked: "VOTE_STILL_COUNTS" });
+      expect((await openNoticeOn(mine)).body.error).toBe("NOTICE_RUNNING");
+      expect((await steward("shortlisted", mine)).body.error).toBe("NOTICE_RUNNING");
+      expect((await ballotCount()) - votesBefore).toBe(1);
+      // The real close: carried, it stops the steward, though the notice had ended.
+      expect((await closeForReal(ballotId)).outcome).toBe("passed");
+      expect((await call("GET", `/api/admin/crowdpool/offers/${mine}`, { user: "u-steward" })).body.notices?.[0]).toMatchObject({ state: "stopped" });
       expect((await steward("shortlisted", mine)).body.error).toBe("NOTICE_STOPPED");
-      expect((await call("PUT", `/api/crowdpool/offers/${mine}`, { user: "u-steward", body: bodyOf([roleIn({ years: 3 })]) })).status).toBe(200);
-      expect((await openPanel(mine, { wordsHash: (await panel(mine)).body.wordsHash })).body.error).toBe("NOTICE_STOPPED");
+      expect((await openNoticeOn(mine)).body.error).toBe("NOTICE_STOPPED");
+      expect((await panel(mine)).body.blocked).toBe("STOPPED");
+      // Final, whatever is changed or sent again: their next offer too.
       const other = await sent("seats", { user: "u-steward" }, bodyOf([roleIn({ id: "r2" })]));
-      expect((await openPanel(other, { wordsHash: (await panel(other)).body.wordsHash })).body.error).toBe("NOTICE_STOPPED");
-      expect((await ballotCount()) - votesBefore).toBe(2);
+      expect((await openNoticeOn(other)).body.error).toBe("NOTICE_STOPPED");
+      expect((await ballotCount()) - votesBefore).toBe(1);
+    } finally {
+      noticeVote = undefined;
+    }
+  });
+
+  it("K51 point 1 (finding 11): somebody else's decline mid-vote ends the notice and tells the roll; the vote runs on and still stops the steward", async () => {
+    const told: Array<{ ballot: string; words: unknown }> = [];
+    noticeVote = k49Vote(told);
+    try {
+      const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()]));
+      holders = new Set(["u-steward"]);
+      const ballotId = String((await openNoticeOn(mine)).body.notice.ballotId);
+      await yesFrom(ballotId, ["u-ana", "u-bo"]);
+      // Another steward, named on nothing, declines it.
+      holders = new Set(["u-steward", "u-other"]);
+      expect((await call("POST", `/api/admin/crowdpool/offers/${mine}/move`, { user: "u-other", body: { to: "declined", reason: "no place this round" } })).status).toBe(200);
+      expect(endedBells(told)).toHaveLength(1);
+      expect((await ballotById(pool, ballotId))!.status).toBe("open");
+      holders = new Set(["u-steward"]);
+      expect((await closeForReal(ballotId)).outcome).toBe("passed");
+      const next = await sent("seats", { user: "u-steward" }, bodyOf([roleIn({ id: "r3" })]));
+      expect((await openNoticeOn(next)).body.error).toBe("NOTICE_STOPPED");
+    } finally {
+      noticeVote = undefined;
+    }
+  });
+
+  it("K51 point 1 (finding 1): a save after the vote closed and before it is read opens no fresh notice; read, the carried vote stops the steward", async () => {
+    noticeVote = k49Vote();
+    try {
+      const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()]));
+      holders = new Set(["u-steward"]);
+      const ballotId = String((await openNoticeOn(mine)).body.notice.ballotId);
+      await yesFrom(ballotId, ["u-ana", "u-bo", "u-wren"]);
+      const closed = await closeForReal(ballotId, { read: false });
+      expect(closed.outcome).toBe("passed");
+      expect((await call("PUT", `/api/crowdpool/offers/${mine}`, { user: "u-steward", body: bodyOf([roleIn({ years: 4 })]) })).status).toBe(200);
+      expect((await openNoticeOn(mine)).body.error).toBe("NOTICE_RUNNING");
+      await closed.read!();
+      expect((await steward("shortlisted", mine)).body.error).toBe("NOTICE_STOPPED");
+    } finally {
+      noticeVote = undefined;
+    }
+  });
+
+  it("K51 point 2 (finding 2): a partner named on the stopped offer, who holds the power too, neither opens a fresh notice on it nor answers it", async () => {
+    noticeVote = k49Vote();
+    try {
+      // Made by the steward, naming u-other (who holds the power as well) by the address their account holds.
+      const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self", name: "Sam" }, { ref: "h2", name: "Other", email: "other@example.test" }] }));
+      holders = new Set(["u-steward", "u-other"]);
+      const ballotId = String((await openNoticeOn(mine)).body.notice.ballotId);
+      await yesFrom(ballotId, ["u-ana", "u-bo", "u-wren"]);
+      expect((await closeForReal(ballotId)).outcome).toBe("passed");
+      expect((await openNoticeOn(mine, "u-other")).body.error).toBe("NOTICE_STOPPED");
+      expect((await call("POST", `/api/admin/crowdpool/offers/${mine}/move`, { user: "u-other", body: { to: "shortlisted" } })).body.error).toBe("NOTICE_STOPPED");
+    } finally {
+      noticeVote = undefined;
+    }
+  });
+
+  it("K51 point 3 (finding 3): members read the person's stated figure, the most the steward may agree, never a lower one agreed before", async () => {
+    noticeVote = k49Vote();
+    try {
+      const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn(), goodsIn(80_000_00)]));
+      // Another steward, named on nothing, agrees the goods low first.
+      holders = new Set(["u-steward", "u-other"]);
+      expect((await call("POST", `/api/admin/crowdpool/offers/${mine}/parts/g1/agree`, { user: "u-other", body: { valueMinor: 1_000_00 } })).status).toBe(200);
+      holders = new Set(["u-steward"]);
+      const doc = String((await panel(mine)).body.words.doc);
+      expect(doc).toContain("equipment €80,000.00");
+      expect(doc).not.toContain("€1,000.00");
+    } finally {
+      noticeVote = undefined;
+    }
+  });
+
+  it("K51 point 5: an offer whose lot needs its goods valued can open a notice, judged on the stated value; none in reach says why", async () => {
+    noticeVote = k49Vote();
+    try {
+      // Lot b1's category asks €120,000; the role counts €90,000, so only the goods, valued as stated, reach it.
+      const body = (minor: number) => bodyOf([roleIn(), goodsIn(minor)], { place: { kind: "lot", categoryId: "cat-b", preferredLotIds: ["b1"] } });
+      const reaches = await sent("lots", { user: "u-steward" }, body(50_000_00));
+      holders = new Set(["u-steward"]);
+      const read = await panel(reaches);
+      expect(read.body).toMatchObject({ lotId: "b1", canOpen: true, blocked: null });
+      expect((await openNoticeOn(reaches)).body.opened).toBe(true);
+      const short = await sent("lots", { user: "u-steward" }, body(1_00));
+      expect((await panel(short)).body).toMatchObject({ lotId: null, canOpen: false, blocked: "NO_LOT_IN_REACH" });
+    } finally {
+      noticeVote = undefined;
+    }
+  });
+
+  /** A steward's own lot offer with a passed notice on lot a1 (its vote closed for real with nobody voting), the floors at one cent. */
+  async function ownOfferPassedOnA1(preferred: string[] = ["a1"]) {
+    const mine = await sent("lots", { user: "u-steward" }, bodyOf([roleIn()], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: preferred } }));
+    holders = new Set(["u-steward"]);
+    const opened = await openNoticeOn(mine);
+    expect(opened.body.notice.lotId).toBe("a1");
+    expect((await closeForReal(String(opened.body.notice.ballotId))).outcome).toBe("no_quorum");
+    clock = new Date(Date.now() + 8 * 86_400_000);
+    const c = (await campaignById(pool, ids.lots))!;
+    await updateCampaign(pool, c.id, writeOf({ ...c.settings, acceptFloors: { valueMinor: 1, cashMinor: 0 } }, "lots", { status: c.status, title: c.title }));
+    return { mine, notice: opened.body.notice as { id: string } };
+  }
+  const acceptAllPreview = () => call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/accept-all`, { user: "u-steward", query: { preview: "1" } });
+  const acceptAllPress = (expect_: string[]) => call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/accept-all`, { user: "u-steward", body: { expect: expect_ } });
+
+  it("K51 point 4 (finding 4): accept all takes the steward's own offer that already holds the lot its passed notice names", async () => {
+    noticeVote = k49Vote();
+    try {
+      const { mine } = await ownOfferPassedOnA1();
+      expect((await steward("shortlisted", mine, { lotId: "a1" })).status).toBe(200);
+      const preview = await acceptAllPreview();
+      expect([preview.body.skipped, preview.body.preview.toAccept]).toEqual([[], [mine]]);
+      const r = await acceptAllPress([mine]);
+      expect([r.status, r.body.accepted], JSON.stringify(r.body)).toEqual([200, [mine]]);
+    } finally {
+      noticeVote = undefined;
+    }
+  });
+
+  it("K51 point 8, a rule no test guarded: accept all leaves out the steward's own offer held on a lot its notice does not name", async () => {
+    noticeVote = k49Vote();
+    try {
+      const { mine } = await ownOfferPassedOnA1(["a1", "a2"]);
+      // Another steward, named on nothing, places it on a2.
+      holders = new Set(["u-steward", "u-other"]);
+      expect((await call("POST", `/api/admin/crowdpool/offers/${mine}/move`, { user: "u-other", body: { to: "shortlisted", lotId: "a2" } })).status).toBe(200);
+      holders = new Set(["u-steward"]);
+      const preview = await acceptAllPreview();
+      expect(preview.body.skipped).toEqual([{ offer: mine, code: "NOTICE_NOT_COVERED" }]);
+      expect(preview.body.preview.toAccept).not.toContain(mine);
+    } finally {
+      noticeVote = undefined;
+    }
+  });
+
+  it("K51 point 8, a rule no test guarded: accept all checks the steward's notice again under the campaign's lock", async () => {
+    noticeVote = k49Vote();
+    try {
+      const { mine, notice } = await ownOfferPassedOnA1();
+      expect((await steward("shortlisted", mine, { lotId: "a1" })).status).toBe(200);
+      expect((await acceptAllPreview()).body.preview.toAccept).toEqual([mine]);
+      // The press passes its checks before the lock; the notice's permission is taken back while it waits on the campaign.
+      const r = await whileHeld(campaignHeld(ids.lots), () => acceptAllPress([mine]), (conn) =>
+        conn.query("UPDATE `crowdpool_notices` SET `state` = 'ended', `end_reason` = 'offer-changed', `live_key` = `id` WHERE `id` = ?", [notice.id]), // module-review-ok: fixture SQL standing in for the notice ending
+      );
+      expect([r.status, r.body.error], JSON.stringify(r.body)).toEqual([409, "PREVIEW_STALE"]);
+      expect((await offerById(pool, mine))!.offer.state).toBe("shortlisted");
     } finally {
       noticeVote = undefined;
     }
@@ -912,18 +1107,71 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     }
   });
 
-  it("K49 (the review's L2): a campaign that closes ends its member notices, and the system closes their votes", async () => {
-    noticeVote = k49Vote();
+  it("K49 (the review's L2) and K51 point 1: a campaign that closes ends its member notices' permission; their votes run on and still count", async () => {
+    const told: Array<{ ballot: string; words: unknown }> = [];
+    noticeVote = k49Vote(told);
     try {
       const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()]));
       holders = new Set(["u-steward"]);
       const opened = await openPanel(mine, { wordsHash: (await panel(mine)).body.wordsHash });
       expect(opened.body.opened).toBe(true);
       expect((await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/status`, { user: "u-steward", body: { to: "closed" } })).status).toBe(200);
-      expect((await call("GET", `/api/admin/crowdpool/offers/${mine}`, { user: "u-steward" })).body.notice).toMatchObject({ state: "ended", endReason: "offer-ended" });
-      expect((await ballotById(pool, opened.body.notice.ballotId))!.status).not.toBe("open");
+      expect((await call("GET", `/api/admin/crowdpool/offers/${mine}`, { user: "u-steward" })).body.notice).toMatchObject({ state: "ended", endReason: "offer-ended", voteStillCounts: true });
+      expect((await ballotById(pool, opened.body.notice.ballotId))!.status).toBe("open");
+      expect(endedBells(told)).toHaveLength(1);
     } finally {
       noticeVote = undefined;
+    }
+  });
+
+  it("K51 point 8, a rule no test guarded: the governance switch tells its listeners, and the notice's listener takes back the permission only", async () => {
+    const told: Array<{ ballot: string; words: unknown }> = [];
+    noticeVote = { ...k49Vote(told), governanceLifecycle: () => effectiveLifecycle("governance") };
+    try {
+      await loadModuleSettings(pool);
+      expect((await setModuleLifecycle("governance", "members", null, { sharedPasswordPosture: () => false })).ok).toBe(true);
+      let heard = 0;
+      onModuleLifecycleChange(async () => {
+        heard++;
+        if (noticeVote) await endNoticesIfVotingClosed(pool, noticeVote);
+      });
+      const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()]));
+      holders = new Set(["u-steward"]);
+      const opened = await openNoticeOn(mine);
+      expect(opened.body.opened).toBe(true);
+      expect((await setModuleLifecycle("governance", "preview", null, { sharedPasswordPosture: () => false })).ok).toBe(true);
+      expect(heard).toBe(1);
+      expect((await call("GET", `/api/admin/crowdpool/offers/${mine}`, { user: "u-steward" })).body.notice).toMatchObject({ state: "ended", endReason: "vote-unlanded" });
+      expect((await ballotById(pool, opened.body.notice.ballotId))!.status).toBe("open");
+      expect(endedBells(told)).toHaveLength(1);
+      expect((await setModuleLifecycle("governance", "members", null, { sharedPasswordPosture: () => false })).ok).toBe(true);
+    } finally {
+      noticeVote = undefined;
+    }
+  });
+
+  it("K51 point 8, a rule no test guarded: no delegated vote passes through somebody the offer names by address only", async () => {
+    noticeVote = k49Vote();
+    const clear = () => pool.query("DELETE FROM `delegations`"); // module-review-ok: fixture SQL, no chain from another case
+    try {
+      // The voters' accounts, as the users table holds them, so an address on the offer names one of them.
+      for (const id of ["u-wren", "u-ana", "u-bo"]) await pool.query("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?, ?, ?, 'x') ON DUPLICATE KEY UPDATE `email` = VALUES(`email`)", [id, USERS[id].name, USERS[id].email]); // module-review-ok: fixture SQL, the voters' accounts
+      // The offer names Ana by her address only (a holder with no account).
+      const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self", name: "Sam" }, { ref: "h2", name: "Ana", email: "anabel@example.test" }] }));
+      holders = new Set(["u-steward"]);
+      const ballotId = String((await openNoticeOn(mine)).body.notice.ballotId);
+      await clear();
+      // Wren follows Ana, who follows Bo: a chain through somebody the offer names by address.
+      for (const [from, to] of [["u-wren", "u-ana"], ["u-ana", "u-bo"]]) {
+        expect((await setDelegation(pool, from, to)).ok, `${from} -> ${to}`).toBe(true);
+        expect((await acceptDelegations(pool, to, from)).changed, `${to} accepts ${from}`).toBe(1);
+      }
+      expect((await castVote(pool, ballotId, "u-bo", "yes")).ok).toBe(true);
+      const [rows] = (await pool.query("SELECT `user_id` FROM `ballot_votes` WHERE `ballot_id` = ? ORDER BY `user_id`", [ballotId])) as any; // module-review-ok: fixture SQL, the votes the stop vote holds
+      expect(rows.map((r: any) => r.user_id)).toEqual(["u-bo"]);
+    } finally {
+      noticeVote = undefined;
+      await clear();
     }
   });
 

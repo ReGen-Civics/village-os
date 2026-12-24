@@ -292,7 +292,7 @@ read as one, so steward+cp@ is the steward. Gmail dots, -tags and look-alike let
 while another holder of the power exists, the act is refused `OWN_OFFER` and the other holder
 answers it; with nobody else, the answer waits on a member notice the village can stop (K49, below).
 
-**The member notice (K49, which replaced K14's notice per act after the review of #2542).** A steward's press on an
+**The member notice (K49, which replaced K14's notice per act after the review of #2542; K51 after its second review).** A steward's press on an
 offer that names them, with nobody else holding the power to answer it, writes nothing and answers `NOTICE_NEEDED`.
 "Named" means by account or by address, and the presser by every address they hold, the one their device proved at
 the entrance too (point 12; the same match decides who counts as somebody else). The room then shows ONE panel
@@ -301,27 +301,38 @@ the entrance too (point 12; the same match decides who counts as somebody else).
 
 - **One notice an offer** (`crowdpool_notices`, 0474; the rules in shared/crowdpoolNotice.ts), one vote, one bell. The
   vote is a real ballot (subject `crowdpool_notice`, opened by the system, its reference `<steward>@<notice>` so
-  erasure finds it by the person). The roll leaves out everyone the offer names, one person one vote; more yes than no
+  erasure finds it by the person, and by the first name its title holds). The roll leaves out everyone the offer names,
+  and no delegated vote passes through them (`registerDelegationChainBlock`); one person one vote; more yes than no
   stops it once 20% have voted, or the village's own lower quorum; a tie stops nothing. The numbers live in
   `NOTICE_RULES` alone (Rye's to change). The words are plain text: "Stop Sol from answering their own offer?", the
-  first name only, the total and the value per kind, how many people, the campaign's title on one line of at most 80
-  characters, and the rule in people. On this vote the buttons read "Stop it" and "Let it go ahead".
-- **Nobody shortens or calls it off.** `closeBallot` refuses this subject before its close for anybody but the system,
-  and `withdrawBallot` refuses it for everybody. It is in `NO_WINDOW_SUBJECTS`, so the steward it is about holds no
-  veto window.
+  first name only, the total and the value per kind at the most the steward may agree (the person's stated figure, K51
+  point 3), how many people, the campaign's title on one line of at most 80 characters with no quotation, control or
+  direction marks, and the rule in the people the quorum counts. On this vote the buttons read "Stop it" and "Let it go
+  ahead"; the words quote neither.
+- **The vote and the permission are two things (K51 point 1).** `closeBallot` refuses this subject before its close for
+  anybody, the system included, and `withdrawBallot` refuses it for everybody. Ending a notice takes back the permission
+  only: its vote runs its days, the roll is told once that nothing goes ahead on it now and the vote still counts, and a
+  carried vote stops the person whatever state the notice is in, found by its own reference, whatever governance is set
+  to. While such a vote runs, or has closed and is not read, no fresh notice opens on that offer or for that steward in
+  that campaign (`NOTICE_RUNNING`). It is in `NO_WINDOW_SUBJECTS`, so the steward it is about holds no veto window.
 - **Passed, it covers the whole answer to the offer as sent for 30 days, then expires:** agreeing values at or under
-  what the person stated, shortlisting, waitlisting (at no position of its own) and accepting, on the lot it names
+  what the person stated, shortlisting and accepting, on the lot it names
   when the offer asks for a lot. Each act checks it again under the campaign lock, in the transaction that writes, on
   the offer and the campaign as read under that lock (`noticeAllows`); there is no claim to spend. A fingerprint of the
   offer as sent, the campaign's token rate, the named lot's label, place and price and its category's minimum ends it
   when any of them moves (never a steward's or a delivery's figure). Anything else (declining, a clear, a value above
-  the person's own or needing a second key, an add-on's answer, another lot) is `NOTICE_NOT_COVERED`: somebody else's.
-- **A stop is final** for that person in that campaign (`NOTICE_STOPPED`), whatever they change or send again.
-- **It ends on its own** when the person edits or withdraws the offer, the campaign closes, or governance drops below
-  members (on the switch itself, through `onModuleLifecycleChange`, and again at the close): the system closes its vote
-  and tells the roll. One left with no vote after 5 minutes adopts the vote that names it, or ends. It opens only when
+  the person's own or needing a second key, an add-on's value or answer, waitlisting, another lot) is
+  `NOTICE_NOT_COVERED`: somebody else's (K51 point 6). Its lots are judged on the values the person stated (K51 point 5),
+  and when none can be named the panel says why in place of the button; past the 30 days the button works at once.
+- **A stop is final** in that campaign (`NOTICE_STOPPED`), whatever is changed or sent again, and covers the offer as
+  well as the person (K51 point 2): the person stopped answers no offer that names them, nobody named on the stopped
+  offer answers it, and nobody answers their own offer that names the person stopped.
+- **It ends on its own** when the person edits or withdraws the offer, anybody declines it, the campaign closes, or
+  governance drops below members (on the switch itself, through `onModuleLifecycleChange`, and again at a close that
+  did not carry); its vote runs on (above). One left with no vote after 5 minutes adopts the vote that names it, or ends. It opens only when
   governance is at members or wider; a TEST campaign opens no vote and its notice passes after 7 days.
-- **Accept all** leaves out an own offer with no passed notice covering it, says which (`skipped`), and accepts the rest.
+- **Accept all** leaves out an own offer with no passed notice covering it on the lot it would hold (the planned one,
+  else the one it holds already: K51 point 4), says which (`skipped`), and accepts the rest.
 - **Deliveries leave the notice:** an own delivery always needs somebody else's key, and a pause or a lease by anybody
   the offer names is refused (`OWN_DELIVERY`). Money in keeps its own `in_notice`.
 

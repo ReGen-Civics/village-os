@@ -741,6 +741,8 @@ export interface NoticePanelRead {
   wordsHash?: string;
   rule?: { rollSize: number | null; turnoutPct: number | null };
   canOpen?: boolean;
+  /** K51 point 5: why no notice can open now, said in place of a dead button. */
+  blocked?: "STOPPED" | "VOTE_STILL_COUNTS" | "NO_LOT_IN_REACH" | "NOBODY_CAN_VOTE" | null;
 }
 export const isNoticePanel = (b: unknown): b is NoticePanelRead => isObj(b) && typeof b.needed === "boolean";
 
