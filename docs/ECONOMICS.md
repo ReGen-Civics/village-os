@@ -1654,6 +1654,10 @@ The lists are kept honest by a scan of the handlers, not by hand (`server/testki
 
 The scan keeps each function's argument count once for each name it tracks (11 Dec 2026). A shorthand such as `{ act }`, where `act` is a plain value, used to append the name's whole list to itself, doubling it at every such place, until the scan stopped finishing. A repeated count gives the same answer as a single one, so every list above holds the same routes as before, and nothing this section says has changed.
 
+### Who a payment goes to (23 Dec 2026)
+
+A payment goes to the person who was found. A route that is told whom to pay looks that person up first (`findPerson`, `server/lib/foundPerson.ts`), and the account it pays or draws on is the one of the record it found: a circle's treasury spend, credits given or taken by hand in the library and for stays, and a payment to a venture, whose account carries the id of its role. Ids are compared after the lookup, and `server/foundPerson.guard.test.ts` reads the routes for it. An id that finds nobody moves nothing.
+
 ### What a refusal carries (7 Dec 2026)
 
 A refusal from the spend side, the exit path or a circle's treasury now carries a `code` beside its English `error` (`refuse` and `refusalWords`, `server/lib/refuse.ts`), so the page can say it in the reader's language. The English, the status and the rule that refuses are unchanged; no posting, amount or gate moved.
