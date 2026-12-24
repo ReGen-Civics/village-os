@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ENTRANCE_EARLY_READ, ENTRANCE_HELD_ATTR, ENTRANCE_HELD_SIZES_ATTR, ENTRANCE_HELD_SRCSET_ATTR, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_ATTR, SIGN_IN_STORE_KEY, type EntranceStatus } from "@shared/entrance";
+import { ENTRANCE_EARLY_READ, ENTRANCE_HELD_REL, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_REL, type EntranceStatus, SIGN_IN_STORE_KEY } from "@shared/entrance";
 import { TOKEN_KEY } from "@/lib/gameApi";
 import { entranceAhead, entranceLikely, forgetEntranceStatusRead, readEntranceStatus } from "./entranceStatus";
 
@@ -39,11 +39,43 @@ describe("the names the shell's script uses", () => {
     document.body.innerHTML = "";
   });
 
-  it("reads the attributes the server writes, and leaves the read where the client takes it", () => {
+  it("reads the word the server writes, and leaves the read where the client takes it", () => {
     expect(shell).toContain(`getAttribute("${ENTRANCE_HINT_ATTR}") !== "${ENTRANCE_HINT_OUTSIDE}"`);
-    expect(shell).toContain(`getAttribute("${ENTRANCE_POSTER_ATTR}")`);
-    for (const held of [ENTRANCE_HELD_ATTR, ENTRANCE_HELD_SRCSET_ATTR, ENTRANCE_HELD_SIZES_ATTR]) expect(shell, held).toContain(`getAttribute("${held}")`);
     expect(shell).toContain(`window.${ENTRANCE_EARLY_READ} = fetch("/api/entrance"`);
+  });
+
+  /** The shell's own script, run on a page the server marked, with both pictures' links asleep in its head. */
+  function run(hint: string | null): Record<string, string> {
+    const script = [...shell.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes(ENTRANCE_HINT_ATTR))!;
+    if (hint) document.documentElement.setAttribute(ENTRANCE_HINT_ATTR, hint);
+    document.head.innerHTML = `<link rel="${ENTRANCE_POSTER_REL}" as="image" href="/still.webp"><link rel="${ENTRANCE_HELD_REL}" as="image" href="/hero.webp">`;
+    new Function(script)();
+    const rels = Object.fromEntries([...document.querySelectorAll("link")].map((l) => [l.getAttribute("href"), l.getAttribute("rel")])) as Record<string, string>;
+    document.head.innerHTML = "";
+    return rels;
+  }
+
+  it("wakes the still image for a visitor outside, and asks for the status", () => {
+    const fetch = answering({});
+    vi.stubGlobal("fetch", fetch);
+    expect(run(ENTRANCE_HINT_OUTSIDE)).toEqual({ "/still.webp": "preload", "/hero.webp": ENTRANCE_HELD_REL });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(win[ENTRANCE_EARLY_READ]).toBeInstanceOf(Promise);
+  });
+
+  it("wakes the page's own picture for a signed-in member, who is shown the page, and asks nothing", () => {
+    const fetch = answering({});
+    vi.stubGlobal("fetch", fetch);
+    localStorage.setItem(SIGN_IN_STORE_KEY, "a-token");
+    expect(run(ENTRANCE_HINT_OUTSIDE)).toEqual({ "/still.webp": ENTRANCE_POSTER_REL, "/hero.webp": "preload" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("wakes nothing on a page the server did not mark", () => {
+    const fetch = answering({});
+    vi.stubGlobal("fetch", fetch);
+    expect(run(null)).toEqual({ "/still.webp": ENTRANCE_POSTER_REL, "/hero.webp": ENTRANCE_HELD_REL });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

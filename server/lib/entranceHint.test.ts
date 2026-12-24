@@ -1,12 +1,12 @@
 /**
- * The page says the entrance stands in front of it (server/lib/entrance.ts, `withEntranceHint`): two attributes on
- * `<html>`, written only for a request that stands outside a kept entrance, on a page behind it.
+ * The page says the entrance stands in front of it (server/lib/entrance.ts, `withEntranceHint`): a word on `<html>`, and
+ * up to two pictures' links asleep in the head, only for a request that stands outside a kept entrance, on a page behind it.
  */
 import fs from "node:fs";
 import path from "node:path";
 import express from "express";
 import { describe, expect, it } from "vitest";
-import { ENTRANCE_HELD_ATTR, ENTRANCE_HELD_SIZES_ATTR, ENTRANCE_HELD_SRCSET_ATTR, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_PASS_HEADER, ENTRANCE_POSTER_ATTR, ENTRY_COOKIE, EVENT_PASS_COOKIE, pageBehindEntrance } from "../../shared/entrance";
+import { ENTRANCE_HELD_REL, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_PASS_HEADER, ENTRANCE_POSTER_REL, ENTRY_COOKIE, EVENT_PASS_COOKIE, pageBehindEntrance } from "../../shared/entrance";
 import { register } from "../routes/entrance";
 import { spliceHeroPreload } from "./pageMeta";
 import { withEntranceHint } from "./entrance";
@@ -14,12 +14,17 @@ import { withEntranceHint } from "./entrance";
 const SHELL = '<!doctype html>\n<html lang="en" class="dark">\n<head><title>x</title></head><body><div id="root"></div></body></html>';
 const outside = { required: true, path: "/roles", hasEntry: false, poster: "https://media.example.test/still.webp" };
 const HINT = `${ENTRANCE_HINT_ATTR}="${ENTRANCE_HINT_OUTSIDE}"`;
+const STILL = `<link rel="${ENTRANCE_POSTER_REL}" as="image" href="https://media.example.test/still.webp" fetchpriority="high">`;
+/** The page with the hint and the sleeping links taken out again. */
+const without = (html: string) => html.replace(` ${HINT}`, "").replace(new RegExp(`<link rel="(?:${ENTRANCE_POSTER_REL}|${ENTRANCE_HELD_REL})"[^>]*>`, "g"), "");
 
 describe("withEntranceHint", () => {
-  it("writes the hint and the still image on <html>, and keeps what was there", () => {
+  it("writes the hint on <html> and the still image's link, asleep, at the top of the head, and keeps what was there", () => {
     const out = withEntranceHint(SHELL, outside);
-    expect(out).toContain(`<html lang="en" class="dark" ${HINT} ${ENTRANCE_POSTER_ATTR}="https://media.example.test/still.webp">`);
-    expect(out.replace(/<html[^>]*>/, "")).toBe(SHELL.replace(/<html[^>]*>/, ""));
+    expect(out).toContain(`<html lang="en" class="dark" ${HINT}>`);
+    expect(out).toContain(`<head>${STILL}<title>`);
+    expect(out).not.toContain('rel="preload"');
+    expect(without(out)).toBe(SHELL);
   });
 
   it("writes nothing while the village keeps no entrance", () => {
@@ -41,14 +46,15 @@ describe("withEntranceHint", () => {
     for (const poster of [null, undefined, "", "http://media.example.test/still.webp", "javascript:alert(1)"]) {
       const out = withEntranceHint(SHELL, { ...outside, poster });
       expect(out).toContain(HINT);
-      expect(out).not.toContain(ENTRANCE_POSTER_ATTR);
+      expect(out).not.toContain(ENTRANCE_POSTER_REL);
     }
   });
 
   it("escapes an address, so no attribute or tag can be closed from a dial", () => {
     const out = withEntranceHint(SHELL, { ...outside, poster: 'https://media.example.test/a"><script>x</script>&b' });
-    const tag = /<html[^>]*>/.exec(out)![0];
+    const tag = new RegExp(`<link rel="${ENTRANCE_POSTER_REL}"[^>]*>`).exec(out)![0];
     expect(tag).toContain("&quot;&gt;&lt;script&gt;x&lt;/script&gt;&amp;b");
+    expect(tag).toContain('fetchpriority="high"');
     expect(out.match(/<script/g)).toBeNull();
   });
 
@@ -63,20 +69,25 @@ describe("withEntranceHint", () => {
     expect(out).not.toBe(real);
     expect(out.match(new RegExp(HINT, "g"))).toHaveLength(1);
     expect(/<html[^>]*>/.exec(out)![0]).toContain(HINT);
+    // Under the charset line, which must stand in a page's first kilobyte, and above the script that wakes the link.
+    const [charset, link, script] = [out.search(/<meta charset=/i), out.indexOf(STILL), out.indexOf(`link[rel="${ENTRANCE_POSTER_REL}"]`)];
+    expect(charset).toBeGreaterThan(-1);
+    expect(link).toBeGreaterThan(charset);
+    expect(script).toBeGreaterThan(link);
   });
   describe("the page's own picture", () => {
     // The real writer's own link, so a change to its shape fails here.
     const withPicture = spliceHeroPreload(SHELL, "/api/uploads/hero.webp?a=1&b=2", "/api/uploads/hero.webp?w=480 480w, /api/uploads/hero.webp?w=800 800w");
 
-    it("is taken out of the page for a request that stands outside, and kept on <html> with its three values", () => {
+    it("is put to sleep for a request that stands outside, whole, and moved up beside the still image's", () => {
       expect(withPicture).toContain('<link rel="preload" as="image"');
       const out = withEntranceHint(withPicture, { ...outside, path: "/" });
-      expect(out).not.toContain('<link rel="preload" as="image"');
-      expect(out).toContain(`${ENTRANCE_HELD_ATTR}="/api/uploads/hero.webp?a=1&amp;b=2"`);
-      expect(out).toContain(`${ENTRANCE_HELD_SRCSET_ATTR}="/api/uploads/hero.webp?w=480 480w, /api/uploads/hero.webp?w=800 800w"`);
-      expect(out).toContain(`${ENTRANCE_HELD_SIZES_ATTR}="100vw"`);
+      expect(out).not.toContain('rel="preload"');
+      expect(out).toContain(
+        `<head>${STILL}<link rel="${ENTRANCE_HELD_REL}" as="image" href="/api/uploads/hero.webp?a=1&amp;b=2" imagesrcset="/api/uploads/hero.webp?w=480 480w, /api/uploads/hero.webp?w=800 800w" imagesizes="100vw" fetchpriority="high">`,
+      );
       // Nothing else in the page moved.
-      expect(out.replace(/<html[^>]*>/, "")).toBe(SHELL.replace(/<html[^>]*>/, ""));
+      expect(without(out)).toBe(SHELL);
     });
 
     it("stays in the page for a request that carries an entry, and while the village keeps no entrance", () => {
@@ -86,13 +97,12 @@ describe("withEntranceHint", () => {
 
     it("keeps a picture with no srcset by its address alone", () => {
       const out = withEntranceHint(spliceHeroPreload(SHELL, "https://cdn.example.test/hero.webp"), { ...outside, path: "/" });
-      expect(out).toContain(`${ENTRANCE_HELD_ATTR}="https://cdn.example.test/hero.webp"`);
-      expect(out).not.toContain(ENTRANCE_HELD_SRCSET_ATTR);
-      expect(out).not.toContain('<link rel="preload" as="image"');
+      expect(out).toContain(`<link rel="${ENTRANCE_HELD_REL}" as="image" href="https://cdn.example.test/hero.webp" fetchpriority="high">`);
+      expect(out).not.toContain('rel="preload"');
     });
 
-    it("writes no held attribute for a page with no picture of its own", () => {
-      expect(withEntranceHint(SHELL, outside)).not.toContain(ENTRANCE_HELD_ATTR);
+    it("writes no second link for a page with no picture of its own", () => {
+      expect(withEntranceHint(SHELL, outside)).not.toContain(ENTRANCE_HELD_REL);
     });
   });
 });
