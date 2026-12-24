@@ -203,7 +203,7 @@ export const DECIDE_WORDS = {
   newInvitationAsked: "Their invitation expired, and they asked for a new one.",
   /** The bell's line to the holders who make invitations, by role names only. */
   newInvitationAskedNotice: (roles: string) => `An applicant for ${roles} asked for a new invitation. Their first one expired.`,
-  invitationSent: (when: string, emailed: boolean) => (emailed ? `The invitation went to them by email on ${when}.` : `The invitation was made on ${when}, and the email did not go. Send it again, or hand them the link.`),
+  invitationSent: (when: string, emailed: boolean) => (emailed ? `The invitation went to them by email ${when}.` : `The invitation was made ${when}, and the email did not go. Send it again, or hand them the link.`),
   copy: "Copy invitation",
   copied: "Copied",
 
@@ -365,8 +365,13 @@ export interface AdoptLetterIn {
   note?: string | null;
   /** Every seat of a role is taken: adopted for when a seat opens (audit B3). The letter promises no day. */
   waitsForSeat?: boolean;
-  /** Our review came first (Phase A): the yes is said as the circle's welcome, with the first cycle. */
+  /** Our review came first (Phase A): the yes is said as a welcome, with the first cycle. */
   reviewed?: boolean;
+  /**
+   * The circle's round read consented when this was accepted (shared/roleProposalConsent.ts `consentState`), the same test the
+   * decision's own record makes. Outside the flow the letter says "the circle has consented" only then. Left out: it does not.
+   */
+  consented?: boolean;
   /** The day they start, in words with its weekday ("Monday 1 December 2026"; shared/startDay.ts). */
   startDay?: string | null;
   /** The role that may start them sooner (the welcoming role, by name), or null for the team. */
@@ -404,10 +409,16 @@ const startLines = (i: AdoptLetterIn): string[] => {
 };
 
 /** The headline, and the first cycle's line for a reviewed application. */
-const yesLines = (i: AdoptLetterIn, w: ReturnType<typeof wordsIn>): string[] =>
-  i.reviewed && !i.waitsForSeat
-    ? [i.flow ? w.adopt.headlineReviewed(i.village, w.list(i.roleNames) || w.aRole, i.anchorCircle ?? null) : w.adopt.headlineReviewedPlain(i.village, w.list(i.roleNames) || w.aRole), "", w.adopt.firstCycle]
-    : [w.adopt.headline(i.village, w.list(i.roleNames) || w.aRole, forWhen(i), anchorOf(i))];
+const yesLines = (i: AdoptLetterIn, w: ReturnType<typeof wordsIn>): string[] => {
+  const roles = w.list(i.roleNames) || w.aRole;
+  if (!i.reviewed || i.waitsForSeat) return [w.adopt.headline(i.village, roles, forWhen(i), anchorOf(i))];
+  const welcome = i.flow
+    ? w.adopt.headlineReviewed(i.village, roles, i.anchorCircle ?? null)
+    : i.consented
+      ? w.adopt.headlineReviewedPlain(i.village, roles)
+      : (ADOPT_MORE[i.lang ?? "en"] ?? ADOPT_MORE.en).ownYes(i.village, roles);
+  return [welcome, "", w.adopt.firstCycle];
+};
 
 /** The circle the letter names: the anchor circle in the conversation flow, and none outside it. */
 const anchorOf = (i: AdoptLetterIn): string | null => (i.flow ? (i.anchorCircle ?? null) : null);
@@ -425,6 +436,8 @@ export const ADOPT_MORE: Record<ApplicantLanguage, {
   seatOpens(roles: string): string;
   /** The headline's "for when", when every place is taken: never "this moon" or "next season", which would promise a day. */
   forAPlace: string;
+  /** The welcome when the people who accept proposals said yes by their own power: it claims no consent the circle did not give. */
+  ownYes(village: string, roles: string): string;
 }> = {
   en: {
     nextHeading: "What comes next:",
@@ -434,6 +447,7 @@ export const ADOPT_MORE: Record<ApplicantLanguage, {
     stepFirstDays: "3. Once your role starts, your profile shows your first days with us, step by step.",
     seatOpens: (roles) => `Every place in ${roles} is filled right now, so your role starts when a place opens. We will tell you the day it does.`,
     forAPlace: "for when a place opens",
+    ownYes: (v, roles) => `${v} said yes to your proposal: we would love you to hold ${roles}. Welcome.`,
   },
   es: {
     nextHeading: "Lo que sigue:",
@@ -443,7 +457,30 @@ export const ADOPT_MORE: Record<ApplicantLanguage, {
     stepFirstDays: "3. Cuando empiece su rol, su perfil muestra sus primeros días con nosotros, paso a paso.",
     seatOpens: (roles) => `Todos los lugares de ${roles} están ocupados ahora, así que su rol empieza cuando se abra un lugar. Le avisaremos el día que eso pase.`, // check: "lugar" for a place in a role
     forAPlace: "para cuando se abra un lugar",
+    ownYes: (v, roles) => `${v} aceptó su propuesta: nos encantaría que ocupe ${roles}. Bienvenida, bienvenido.`, // needs-native-review: 23 Dec 2026
   },
+};
+
+/**
+ * OUR REVIEW'S YES TO A ROLE THAT NAMES NO CONVERSATIONS sends the proposal straight to the circle, so one letter goes,
+ * the Agreement stage's own (shared/applicantStageLetters.ts `stageLetter`, `reviewed`). These are the team's lines for
+ * that press, and the bell a new account reads later about the same moment.
+ */
+export const TO_CIRCLE_WORDS = {
+  /** The page's status line. */
+  status: "With the circle",
+  emailed: "Sent to the circle. One letter went by email: we read their proposal with care, and the circle has it now.",
+  notEmailed: (why: NotSentWhy) => `Sent to the circle. ${NOT_SENT[why]} Tell them yourself that the circle has their proposal now.`,
+} as const;
+
+/** The same press for somebody who asked only to talk ("Start a conversation"): there is no proposal for a circle yet. */
+export const TALK_FIRST_WORDS = {
+  emailed: "Invited to talk. The letter went by email and says we write to them with times. Once you have talked, make them the link to the full proposal on this page.",
+  notEmailed: (why: NotSentWhy) => `Invited to talk. ${NOT_SENT[why]} Write to them yourself with times.`,
+} as const;
+const WITH_CIRCLE: Record<ApplicantLanguage, (roles: string) => string> = {
+  en: (roles) => `Your proposal to hold ${roles} is now with the circle. Watch your email or your page for what comes next.`,
+  es: (roles) => `Su propuesta para ocupar ${roles} ahora está con el círculo. Revise su correo o su página para lo que sigue.`, // needs-native-review: 23 Dec 2026
 };
 
 /**
@@ -666,11 +703,14 @@ export function invitedLetter(i: {
   village: string;
   roleNames: readonly string[];
   conversations: readonly InvitedConversation[];
+  /** With no conversations to list (somebody who asked only to talk): the role that writes to them with times, or null for the team. */
+  writer?: string | null;
   statusLink: string | null;
   lang?: ApplicantLanguage;
   note?: string | null;
 }): { subject: string; text: string } {
   const w = wordsIn(i.lang);
+  const roles = w.list(i.roleNames) || w.aRole;
   const total = i.conversations.reduce((n, c) => n + c.minutes, 0);
   const first = i.conversations[0];
   const firstBooking = first ? (bookingLinksText(first.bookingLinks ?? []) ?? first.bookingUrl ?? null) : null;
@@ -694,19 +734,20 @@ export function invitedLetter(i: {
         w.shape.who,
         // With no link to book, the role writes with times: the letter says so, never "You book the time" (rehearsal, 10 Dec 2026).
         firstBooking ? w.shape.youBook(first.label || first.role) : w.shape.theyWrite(first.label || first.role),
+        "",
+        // The path after the conversations, in the six stages (no longer "the circle decides by consent").
+        w.shape.inviteAfter(i.anchorCircle ?? null),
       ]
-    : [];
+    : // Nothing to book and nobody named: the letter still says what happens next, and who does it.
+      ["", w.shape.next, `- ${i.writer ? w.invite.writeFirst(i.writer) : w.update.conversation(roles, null, null, null)}`, ...(i.writer ? ["", w.shape.who, w.shape.theyWrite(i.writer)] : [])];
   return {
     subject: w.invite.subject(i.village),
     text: [
       w.hello(i.firstName),
       "",
-      w.invite.headline(w.list(i.roleNames) || w.aRole),
+      w.invite.headline(roles),
       ...noteLines(i.lang, i.note),
       ...talks,
-      "",
-      // The path after the conversations, in the six stages (no longer "the circle decides by consent").
-      w.shape.inviteAfter(i.anchorCircle ?? null),
       "",
       i.statusLink ? w.statusLinkLine(i.statusLink) : w.keepStatusLink,
       "",
@@ -840,6 +881,8 @@ export function applicantUpdate(
     firstName: string | null; village: string; roleNames: readonly string[]; replyMoons: number | null; withRole?: string | null; minutes?: number | null; bookingUrl?: string | null; bookingLinks?: readonly BookingLink[]; lang?: ApplicantLanguage; note?: string | null; statusLink?: string | null;
     /** The anchor circle that accepted it, in the conversation flow only, as the adoption letter names it (`anchorOf`). */
     anchorCircle?: string | null;
+    /** `consent`: they had conversations, so "your conversations are written up" is true. Left out, they had. */
+    talked?: boolean;
   },
 ): { title: string; text: string } {
   const w = wordsIn(i.lang);
@@ -855,7 +898,7 @@ export function applicantUpdate(
     case "conversation":
       return { title: u.conversationTitle, text: body([u.conversation(roles, i.withRole ?? null, i.minutes ?? null, bookingLinksText(i.bookingLinks ?? []) ?? i.bookingUrl ?? null)]) };
     case "consent":
-      return { title: u.consentTitle, text: body([u.consent(roles)]) };
+      return { title: u.consentTitle, text: body([i.talked === false ? WITH_CIRCLE[i.lang ?? "en"](roles) : u.consent(roles)]) };
     case "terms":
       return { title: u.termsTitle, text: body([u.terms(roles)]) };
     case "adopted":

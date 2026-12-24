@@ -290,7 +290,7 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
       const turns = state.notices.filter((n) => n.type === "application_interview_turn" && n.dedupeKey === `app:${id}:iv:1:${IA.id}`);
       expect(turns).toHaveLength(1);
       const { words: _words, ...english } = turns[0] as any;
-      expect(english).toEqual({ userId: IA.id, type: "application_interview_turn", title: "An applicant is waiting to talk with you for 60 minutes", body: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", link: expect.any(String), actorUserId: null, dedupeKey: `app:${id}:iv:1:${IA.id}` });
+      expect(english).toEqual({ userId: IA.id, type: "application_interview_turn", title: "An applicant is waiting to talk with you for 60 minutes", body: "There is nothing to do until a time is set, and their proposal's page says who sets it. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.", link: expect.any(String), actorUserId: null, dedupeKey: `app:${id}:iv:1:${IA.id}` });
     });
 
     it("copies them in order with their minutes and the final flag, asks only the first, and stamps the steps", async () => {
@@ -308,7 +308,7 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
       expect(turns.map((n) => [n.userId, n.dedupeKey])).toEqual([[IA.id, `app:${id}:iv:1:${IA.id}`]]);
       // THE STORED ENGLISH, word for word (`words` rides beside it and is held by the gate).
       const { words: _words, ...english } = turns[0] as any;
-      expect(english).toEqual({ userId: IA.id, type: "application_interview_turn", title: "Rowan is waiting to talk with you for 60 minutes", body: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", link: expect.any(String), actorUserId: null, dedupeKey: `app:${id}:iv:1:${IA.id}` });
+      expect(english).toEqual({ userId: IA.id, type: "application_interview_turn", title: "Rowan is waiting to talk with you for 60 minutes", body: "There is nothing to do until a time is set, and their proposal's page says who sets it. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.", link: expect.any(String), actorUserId: null, dedupeKey: `app:${id}:iv:1:${IA.id}` });
       // CONTROL: the second interviewer has not been asked.
       expect(state.notices.some((n) => n.userId === IB.id && n.type === "application_interview_turn")).toBe(false);
     });
