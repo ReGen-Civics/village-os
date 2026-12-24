@@ -5,17 +5,18 @@
  * and playback code (about 20 KB minified) nothing else in the app uses. These are the
  * same transforms, times and curves, measured frame by frame against it.
  *
- * The card's first turn starts from perspective(0px), as framer started it: a value with
- * no start of its own started from 0. A later turn starts from the 1200px the last one
- * left on the element. The caller skips the turn altogether under reduced motion.
+ * Every turn is seen from the same 1200px, the card's first one too. That one used to start
+ * from perspective(0px), as framer starts a value with no start of its own, and the card
+ * stretched across the page for the first half of the turn (the lead, 24 Dec 2026: fix it).
+ * The caller skips the turn altogether under reduced motion.
  */
-const turned = (deg: number, perspective = 1200) => `perspective(${perspective}px) rotateY(${deg}deg)`;
 const REST = "perspective(1200px)";
+const turned = (deg: number) => `${REST} rotateY(${deg}deg)`;
 
 export function turnFace(el: HTMLElement, half: "away" | "back"): Promise<unknown> {
   const away = half === "away";
-  const from = away ? turned(0, el.style.transform ? 1200 : 0) : turned(-90);
-  const to = away ? turned(90) : turned(0);
+  const from = turned(away ? 0 : -90);
+  const to = turned(away ? 90 : 0);
   // Written first: the running animation draws over it, and it is what stays when that ends.
   el.style.transform = away ? to : REST;
   // jsdom has no element.animate: the card simply lands.
