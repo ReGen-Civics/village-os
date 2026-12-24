@@ -43,13 +43,19 @@ const whole = async (w, page, name) => {
   await walkDown(page);
   await page.screenshot({ path: path.join(w.shotsDir, `${name}.png`), fullPage: true, animations: "disabled" });
 };
-/** One part of the page, close up. */
+/** One part of the page, close up, cut from the whole page so the header that stays on screen never lies over it. */
 const part = async (w, page, where, name) => {
   const box = page.locator(where).locator("visible=true").first();
   await box.waitFor({ timeout: 15_000 });
-  await box.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(200);
-  await box.screenshot({ path: path.join(w.shotsDir, `${name}.png`), animations: "disabled" });
+  const at = await box.evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    const x = Math.max(0, r.left + window.scrollX - 12);
+    const y = Math.max(0, r.top + window.scrollY - 12);
+    return { x, y, width: Math.min(r.width + 24, document.documentElement.clientWidth - x), height: r.height + 24 };
+  });
+  await page.screenshot({ path: path.join(w.shotsDir, `${name}.png`), fullPage: true, clip: at, animations: "disabled" });
 };
 
 export async function openMoments(w, ctx, from) {
@@ -68,12 +74,18 @@ export async function openMoments(w, ctx, from) {
   return open;
 }
 
-export async function liveMoments(w, open) {
+export async function liveMoments(w, open, password) {
   const said = [];
   for (const { lang, mode, seen, page } of open) {
     const name = `moment-${w.vp}-${lang}-${mode}`;
     if (lang === "en" && mode === "light") await page.screenshot({ path: path.join(w.shotsDir, `${name}-before.png`), animations: "disabled" });
     await page.locator("[data-align-button] button:visible").first().click();
+    // The village asks that it is her, as it did on her own page.
+    const field = page.locator("[data-reconfirm] input[type=password]:visible").first();
+    if (await field.waitFor({ timeout: 4000 }).then(() => true, () => false)) {
+      await field.fill(password);
+      await field.press("Enter");
+    }
     await page.locator("[data-seat-days]:visible").first().waitFor({ timeout: 20_000 });
     await page.locator("[data-first-fourteen]:visible").first().waitFor({ timeout: 20_000 });
     await page.waitForFunction(() => [...document.querySelectorAll('[role="tab"]')].some((t) => /^Roles\D*1$/.test(t.innerText.replace(/\s+/g, " ").trim())), null, { timeout: 15_000 });

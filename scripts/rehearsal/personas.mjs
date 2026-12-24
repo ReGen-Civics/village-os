@@ -696,7 +696,7 @@ export async function holder(w, ctx) {
     }, null, { timeout: 12_000 });
   });
   ctx.carry[`holder-${w.vp}`] = { token: await page.evaluate(() => localStorage.getItem("village-auth-token")) };
-  await w.step("each lives the moment, by day and by night, in both languages", async () => { await liveMoments(w, moments); });
+  await w.step("each lives the moment, by day and by night, in both languages", async () => { await liveMoments(w, moments, password); });
   await w.look("aligned", { meets: page.locator('[data-first-fourteen] button[data-day="1"]') });
   await w.step("align with the terms", async () => {
     // Her role's terms wait on her in the quest log on Today, by name, and the log never says nothing waits.
