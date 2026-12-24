@@ -147,17 +147,21 @@ startTransition(() => root.render(<App />));
  * Register the service worker, which exists to cache the Living Map artifact
  * and nothing else (client/public/sw.js explains why it stays that narrow).
  *
- * After `load`, so it never competes with first paint, and wrapped because a
- * registration failure is a missing optimisation and must never be an error a
- * member sees. Served over http in dev, where browsers refuse to register on
- * anything but localhost; the catch covers that too.
+ * After the first view (lib/afterFirstView.ts), so it never competes with first
+ * paint. The worker takes over the page as soon as it stands, and Safari's engine
+ * then asks the network again for whatever the page draws next, so a picture the
+ * page had already fetched came twice (23 Dec 2026).
+ *
+ * Wrapped because a registration failure is a missing optimisation and must never
+ * be an error a member sees. Served over http in dev, where browsers refuse to
+ * register on anything but localhost; the catch covers that too.
  *
  * Not on /reset, whose job is to unregister every worker: registering there
  * after `load` could put one back behind it on a slow phone. The home page it
  * lands on registers the current one again.
  */
 if ("serviceWorker" in navigator && window.location.pathname !== "/reset") {
-  window.addEventListener("load", () => {
+  afterFirstView(() => {
     navigator.serviceWorker.register("/sw.js").catch(() => {
       /* No caching this visit. The site is unaffected. */
     });
