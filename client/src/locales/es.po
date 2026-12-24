@@ -3857,6 +3857,7 @@ msgstr "Elegir"
 
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/BoardHead.tsx
 msgctxt "admin gate board, retry"
 msgid "Try again"
 msgstr "Intentar de nuevo"
@@ -4581,6 +4582,13 @@ msgstr "Rechaza el añadido. No cuenta para nada, y el resto de la oferta queda 
 #~ msgctxt "CarryAcross, span"
 #~ msgid "Suggested · {0}"
 #~ msgstr "Sugerido · {0}"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#. placeholder {0}: read.model.yourTurn.firstName
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, open the oldest proposal waiting on this reader"
+msgid "Open the next: {0}'s proposal, the oldest one waiting on you"
+msgstr "Abrir la siguiente: la propuesta de {0}, la más antigua que espera de usted"
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/cardWords.tsx
@@ -8850,6 +8858,12 @@ msgctxt "journey, what a seed says about itself: delivery reports are not connec
 msgid "Not connected yet."
 msgstr "Todavía no está conectado."
 
+# needs-native-review: one room that did not load, 23 Dec 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the name of what stands beside a room, when it could not be drawn"
+msgid "Side tools"
+msgstr "Herramientas al lado"
+
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "sent mail, one email's facts: when it is too late to send"
@@ -12350,6 +12364,12 @@ msgctxt "the Store, the Investors vital: its line, investor answers waiting for 
 msgid "to the investor page. {n} investors wait for an answer."
 msgstr "a la página de inversionistas. {n} inversionistas esperan respuesta."
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it: nobody holds the conversation's role"
+msgid "seat somebody to talk with them"
+msgstr "nombrar a alguien para conversar"
+
 # needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
 #: client/src/components/profile/JoiningWordsSection.tsx
 msgctxt "joining words: start editing"
@@ -13630,6 +13650,12 @@ msgstr "Umbral"
 msgctxt "examples banner"
 msgid "Publishing your first real {noun} clears them for good."
 msgstr "Cuando publique su primer {noun} real, desaparecen para siempre."
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "There is no booking link for it, so they were told you will write with times. Add your booking link in your profile settings and they can pick one, or give your times to the role that welcomes people. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's."
+msgstr "No hay un enlace para reservarla, así que se le dijo que usted le escribirá con horarios. Agregue su enlace de reservas en los ajustes de su perfil para que pueda elegir uno, o dele sus horarios al rol que da la bienvenida. Después de conversar, escriba su ficha de evaluación a solas, según los criterios del rol, antes de leer la de cualquier otra persona."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: day(c.closedAt)
@@ -15281,6 +15307,12 @@ msgstr "Abierto"
 msgctxt "budget line scope"
 msgid "Whole village"
 msgstr "Toda la aldea"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it: the applicant adds their references, and has no time to book"
+msgid "their references"
+msgstr "sus referencias"
 
 # needs-native-review: whole-app QA names, the lead's "Quests" and "Crowd pooling", 2026-11-25
 #: client/src/pages/Quests.tsx
@@ -17734,11 +17766,11 @@ msgctxt "role fill, one named holder"
 msgid "Held, still open"
 msgstr "Ocupado, aún abierto"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "your next step on an application: the reader held a conversation with this role and writes it up"
 msgid "Write up your conversation ({scoreRole}): notes and scorecard"
-msgstr "Redacta tu conversación ({scoreRole}): notas y tarjeta de evaluación"
+msgstr "Escriba lo conversado ({scoreRole}): notas y ficha de evaluación"
 
 #: client/src/components/roleCard/RoleOneMinute.tsx
 msgctxt "role in one minute: before the goal, for a screen reader"
@@ -17944,11 +17976,11 @@ msgctxt "membership letter on the open form"
 msgid "Read the {title}"
 msgstr "Leer {title}"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "your next step on an application: the reader held a conversation and writes it up"
 msgid "Write up your conversation: notes and scorecard"
-msgstr "Redacta tu conversación: notas y tarjeta de evaluación"
+msgstr "Escriba lo conversado: notas y ficha de evaluación"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/AppointToRole.tsx
@@ -20195,6 +20227,12 @@ msgstr "No me corresponde"
 msgctxt "hidden map settings"
 msgid "The map's name"
 msgstr "Nombre del mapa"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line: somebody else who acts at the same time, then what they do"
+msgid "{actor}, {what}"
+msgstr "{actor}, {what}"
 
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
@@ -25052,6 +25090,12 @@ msgctxt "server message: forum"
 msgid "Recording a decision requires the proposal.decide capability"
 msgstr "Registrar una decisión requiere la capacidad proposal.decide"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line: a call is booked with the reader, on this day"
+msgid "Talks with you on {day}"
+msgstr "Conversa con usted: {day}"
+
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/characters/RolesThatFit.tsx
 msgctxt "roles that fit a character, why this role is suggested"
@@ -28011,6 +28055,12 @@ msgctxt "game variable governance.default_method, choice consent, hint"
 msgid "Passes when no reasoned objection stands."
 msgstr "Se aprueba cuando no queda en pie ninguna objeción razonada."
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/waitingWords.ts
+msgctxt "admin gate, what waits on you: nobody can book the conversation you hold, so you write with times"
+msgid "Send them times to talk. There is no link for them to book"
+msgstr "Envíele horarios para conversar. No hay un enlace para que reserve"
+
 # needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, a vital: the Spring's verdict"
@@ -29230,6 +29280,12 @@ msgstr "Todavía sin monto"
 msgctxt "roles page archetypes"
 msgid "Choose the <0>root</0> you grow from"
 msgstr "Elija la <0>raíz</0> de la que crece"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it: nobody can book, so the interviewer writes with times"
+msgid "send them times to talk"
+msgstr "enviarle horarios para conversar"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/LandTab.tsx
@@ -31915,6 +31971,12 @@ msgctxt "Admin, badges, confirm before revoking a badge"
 msgid "Revoke this badge?"
 msgstr "¿Revocar esta insignia?"
 
+# needs-native-review: one room that did not load, 23 Dec 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, one room could not be drawn; its name stands above"
+msgid "This room did not load. Everything else in Admin is still here."
+msgstr "Esta sala no cargó. Todo lo demás de Administración sigue aquí."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/NeedsPanel.tsx
 msgctxt "NeedsPanel, p"
@@ -33162,11 +33224,11 @@ msgctxt "season places, join the season screens: no applicants"
 msgid "Nobody has applied yet."
 msgstr "Nadie se ha postulado todavía."
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "your next step on an application"
 msgid "Move them to the final conversation"
-msgstr "Pásale a la conversación final"
+msgstr "Avance a la persona a la conversación final"
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
@@ -35638,12 +35700,12 @@ msgctxt "Admin, label"
 msgid "The restorative path"
 msgstr "El camino restaurativo"
 
-# needs-native-review: the one Gate board, 30 Nov 2026
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/admin/gate/Board.tsx
 #: client/src/components/admin/gate/RoleCards.tsx
 msgctxt "admin gate board, how many of this role's proposals wait on the reader"
 msgid "{mine} wait on you"
-msgstr "{mine} esperan por ti"
+msgstr "{mine} para usted"
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/cardHeadings.ts
@@ -46205,7 +46267,7 @@ msgstr "La aldea anotó esto antes de que usted tuviera una cuenta aquí. Diga c
 
 # needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
 #. placeholder {0}: counts.review
-#: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/BoardHead.tsx
 msgctxt "admin gate board, the count line: cards still in review"
 msgid "{0} in review"
 msgstr "{0} en revisión"
@@ -58213,6 +58275,12 @@ msgctxt "review inbox: one kind"
 msgid "Showing only {title}."
 msgstr "Solo se muestra: {title}."
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/waitingWords.ts
+msgctxt "admin gate, what waits on you: the open conversation's role is empty"
+msgid "Nobody holds the role they talk with next. Seat somebody in it, or move them on, done offline"
+msgstr "Nadie ocupa el rol con el que conversa ahora. Nombre a alguien, o avance su solicitud, hecho fuera de línea"
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the key can do everything, brief"
@@ -60615,11 +60683,11 @@ msgctxt "server message: auth google"
 msgid "This sign-in has expired. Start again."
 msgstr "Este inicio de sesión venció. Empiece de nuevo."
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "your next step on an application"
 msgid "Follow up the reference you took on, and write your notes"
-msgstr "Da seguimiento a la referencia que tomaste y escribe tus notas"
+msgstr "Dé seguimiento a la referencia que tomó y escriba sus notas"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -61123,6 +61191,12 @@ msgstr "Próxima temporada"
 msgctxt "BuildProgress, h2"
 msgid "What's Built. What's Coming."
 msgstr "Lo que está hecho. Lo que viene."
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/MyNextSteps.tsx
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "Somebody else on the team moves first. Then:"
+msgstr "Primero le toca a otra persona del equipo. Después:"
 
 # needs-native-review: hard-coded English made translatable (m09), 7 Dec 2026
 #: client/src/lib/canvasWorkbook.ts
@@ -64533,6 +64607,12 @@ msgctxt "pay board"
 msgid "A member"
 msgstr "Una persona miembro"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it: the applicant's part"
+msgid "book a time to talk"
+msgstr "reservar una hora para conversar"
+
 # needs-native-review: visitor profile, About you, 2026-12-07
 #: client/src/pages/Characters.tsx
 msgctxt "Characters, Link: a visitor signs in with the code sent to their email"
@@ -67437,6 +67517,12 @@ msgstr "Se lleva a mano"
 msgctxt "Spring plot, the guide's lines at the trade-the-key step"
 msgid "Resend says the key in the cellar can run your whole account. The village only needs to send."
 msgstr "Resend dice que la clave de la bodega puede manejar toda su cuenta. La aldea solo necesita enviar."
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, what is due from the reader: their circle asks them"
+msgid "say whether you consent"
+msgstr "decir si da su consentimiento"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Introductions.tsx
@@ -71909,6 +71995,12 @@ msgctxt "StructureReview, span"
 msgid "A name of its own. A second role with the same name stays blocked."
 msgstr "Un nombre propio. Un segundo rol con el mismo nombre queda bloqueado."
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/BoardHead.tsx
+msgctxt "admin gate board, what is due from the reader did not load"
+msgid "What waits on you did not load, so no card here says it is your move."
+msgstr "No cargó lo que espera de usted, así que ninguna tarjeta dice que le toca."
+
 # needs-native-review: an existing entry, now in usted, 27 Nov 2026
 #: client/src/components/todayCard/TodayCard.tsx
 msgctxt "today's card: button"
@@ -74853,6 +74945,12 @@ msgstr "Una propuesta lleva su nombre, por eso esta parte se abre para los miemb
 msgctxt "OfferedToYou, button"
 msgid "Accept"
 msgstr "Aceptar"
+
+# needs-native-review: one room that did not load, 23 Dec 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, one room could not be drawn: draw it again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/admin/greenhouse/moduleNames.ts
@@ -78345,6 +78443,12 @@ msgctxt "circles map, button back to the map view"
 msgid "Map"
 msgstr "Mapa"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/MyNextSteps.tsx
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "{first} books a time to talk first. Then:"
+msgstr "Primero {first} reserva una hora para conversar. Después:"
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the connection line, mail goes and steps are left, brief"
@@ -80831,11 +80935,11 @@ msgctxt "moon recap: MY_MOON_WORDS: cancel"
 msgid "Cancel"
 msgstr "Cancelar"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "above the one act waiting on you on an application"
 msgid "Your next step"
-msgstr "Tu próximo paso"
+msgstr "Su próximo paso"
 
 # needs-native-review: the guide's rules, her advice and the money dial, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
@@ -83951,6 +84055,12 @@ msgctxt "Admin, placeholder"
 msgid "URL (optional)"
 msgstr "URL (opcional)"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "There is nothing to do until a time is set, and their proposal's page says who sets it. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's."
+msgstr "No hay nada que hacer hasta que haya una hora, y la página de su propuesta dice quién la pone. Después de conversar, escriba su ficha de evaluación a solas, según los criterios del rol, antes de leer la de cualquier otra persona."
+
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/setupGame/springModel.ts
 msgctxt "Spring plot, banner word for the trade-the-key beat"
@@ -85579,6 +85689,12 @@ msgstr "Atestiguarlo registra el trabajo como hecho."
 msgctxt "commitment split: every role is paid through one agreement"
 msgid "Your roles share one pay, so there is nothing you need to split. Splitting your time is only for your own planning."
 msgstr "Sus roles comparten un solo pago, así que no tiene nada que repartir. Repartir su tiempo es solo para su propia planificación."
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An applicant is waiting for times from you, for a {minutes} minute conversation"
+msgstr "Una persona solicitante espera sus horarios para una conversación de {minutes} minutos"
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
@@ -94745,6 +94861,12 @@ msgctxt "module badges, benefit 1"
 msgid "Self-declared skills anyone can browse"
 msgstr "Habilidades que cada quien declara y que cualquiera puede consultar"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, what is due from the reader: the reference they took on"
+msgid "follow up your reference"
+msgstr "dar seguimiento a su referencia"
+
 # needs-native-review: how the menu is used, plurals and counts (QA round 2), 27 Nov 2026
 #: client/src/components/admin/MenuUseTab.tsx
 msgctxt "admin, how the menu is used: suggestion"
@@ -100228,6 +100350,12 @@ msgctxt "role card"
 msgid "Names are not shared on this page."
 msgstr "Esta página no muestra los nombres."
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/MyNextSteps.tsx
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "This role's review has not opened yet. Then:"
+msgstr "La revisión de este rol aún no abre. Después:"
+
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/geneKeys/GeneKeysLines.tsx
 msgctxt "gene keys lines card, controls, button that asks the guide to talk plainly"
@@ -101123,12 +101251,12 @@ msgctxt "guide feedback: the words, for how something felt"
 msgid "What did you notice, and how did it feel?"
 msgstr "¿Qué notó, y cómo se sintió?"
 
-# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #. placeholder {0}: counts.yours
-#: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/BoardHead.tsx
 msgctxt "admin gate board, the count line: cards whose next act is the reader's"
 msgid "{0} your move"
-msgstr "{0} le tocan a usted"
+msgstr "{0} para usted"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/BrandPreviewPanel.tsx
@@ -107523,9 +107651,9 @@ msgstr "Ya dejaron la aldea y son exmiembros, así que no hay salida que abrir. 
 
 # needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
 #: client/src/lib/noticeAreas/application.ts
-msgctxt "notice application, body"
-msgid "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's."
-msgstr "Agende la conversación a partir de la petición del solicitante y luego escriba su ficha de evaluación a solas, según los criterios del rol, antes de leer la de cualquier otra persona."
+#~ msgctxt "notice application, body"
+#~ msgid "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's."
+#~ msgstr "Agende la conversación a partir de la petición del solicitante y luego escriba su ficha de evaluación a solas, según los criterios del rol, antes de leer la de cualquier otra persona."
 
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/quest.ts
@@ -108829,6 +108957,12 @@ msgstr "Operativo: hace el trabajo"
 msgctxt "the Store, Crowdpool: the legal switch unknown (R35)"
 msgid "The village's switch for cash tokens could not be read."
 msgstr "No se pudo leer el interruptor de la aldea para tokens por efectivo."
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/MyNextSteps.tsx
+msgctxt "admin gate, my next steps: the heading over the applications where the reader's own step comes later"
+msgid "Somebody else moves first"
+msgstr "Primero le toca a otra persona"
 
 # needs-native-review: proposal, never application (the lead, 30 Nov 2026)
 #: client/src/components/fireflyPath/EarlyWords.tsx
@@ -111784,11 +111918,11 @@ msgctxt "OrgChartTab, p"
 msgid "Nothing recorded against this role yet. Changes from here on will show up."
 msgstr "Todavía no hay nada registrado para este rol. Los cambios de aquí en adelante se mostrarán."
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/admin/gate/MyNextSteps.tsx
 msgctxt "admin gate, my next steps loading"
 msgid "Reading what waits on you…"
-msgstr "Leyendo lo que te espera…"
+msgstr "Leyendo lo que espera de usted…"
 
 # needs-native-review: the Sun Watchtower, its one page, 29 Nov 2026
 #: client/src/components/admin/watchtower/place.ts
@@ -113739,11 +113873,11 @@ msgstr "Mover a {0}"
 #~ msgid "Comms Settings"
 #~ msgstr "Ajustes de comunicaciones"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "your next step on an application"
 msgid "Send the first reply"
-msgstr "Envía la primera respuesta"
+msgstr "Envíe la primera respuesta"
 
 # needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
 #: client/src/lib/serverWords/families/game.ts
@@ -114682,6 +114816,12 @@ msgstr "{n} tienen una llave"
 msgctxt "Agents section, where the shelf's numbers come from"
 msgid "Counted by the connector's own decision for an agent on this village's list. The full-access count is the platform's tested list for the shipped agents' list, because the full-access decision is too heavy to carry on this page."
 msgstr ""
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/MyNextSteps.tsx
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "The circle is reading it. Then:"
+msgstr "El círculo la está leyendo. Después:"
 
 # needs-native-review: the "Needs you" strip under the map, 28 Nov 2026
 #: client/src/components/admin/garden/NeedsStrip.tsx
@@ -115876,11 +116016,11 @@ msgctxt "propose a quest, form error when sending failed"
 msgid "That didn't send. Try again."
 msgstr "No se envió. Intente de nuevo."
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "your next step on an application: our review"
 msgid "Read the application, then invite them to the conversations or send the not-invited letter"
-msgstr "Lee la solicitud y luego invítale a las conversaciones o envía la carta de no invitación"
+msgstr "Lea la solicitud y luego invite a la persona a las conversaciones, o envíe la carta de no invitación"
 
 # needs-native-review: the proposal's earlier versions, 27 Nov 2026
 #: client/src/components/openProposal/ProposalVersions.tsx
@@ -116442,6 +116582,12 @@ msgctxt "the Store, Crowdpool: what declining does"
 msgid "Declines the offer. Nothing they offered is taken or recorded, and this cannot be undone here."
 msgstr "Rechaza la oferta. No se toma ni se registra nada de lo que ofrecieron, y esto no se puede deshacer aquí."
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it: the applicant's part at Agreement"
+msgid "answer our counter-offer"
+msgstr "responder a nuestra contraoferta"
+
 # needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
 #: client/src/lib/noticeAreas/governance.ts
 msgctxt "notice governance, body"
@@ -116506,6 +116652,12 @@ msgstr ""
 msgctxt "the Store, Capital plans: a button"
 msgid "Cancel"
 msgstr "Cancelar"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/waitingWords.ts
+msgctxt "admin gate, what waits on you: your circle asks you about this proposal"
+msgid "Say whether you consent, or object"
+msgstr "Diga si da su consentimiento o si tiene una objeción"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -119968,6 +120120,12 @@ msgctxt "venture redemption"
 msgid "The account, and the name on it"
 msgstr "La cuenta, y el nombre del titular"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/MyNextSteps.tsx
+msgctxt "admin gate, my next steps: the applicant sends their proposal to the circle, and the reader may do it for them, before that act"
+msgid "{first} sends it on when they are ready, or you can for them:"
+msgstr "{first} la envía cuando esté lista, o usted puede enviarla:"
+
 # needs-native-review: browser tab page names, roles Spanish walk follow-up, 10 Dec 2026
 #: client/src/i18n/pageTitleWords.ts
 msgctxt "browser tab: a page's name"
@@ -121488,6 +121646,12 @@ msgctxt "role progress, a measure"
 msgid "Still in the role at day 30"
 msgstr "Sigue en el rol al día 30"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/waitingWords.ts
+msgctxt "admin gate, what waits on you: a reference nobody has taken on"
+msgid "Take on a reference and follow it up"
+msgstr "Tome una referencia y dele seguimiento"
+
 # needs-native-review: an act only a person presses, said before the press, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, an act only a person presses, brief"
@@ -121988,11 +122152,11 @@ msgctxt "Spring plot packet, the open-the-post-office step: note"
 msgid "Read slowly"
 msgstr "Léalo con calma"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/admin/gate/MyNextSteps.tsx
 msgctxt "admin gate, my next steps: nothing waits on you"
 msgid "Nothing waits on you now."
-msgstr "Ahora no te espera nada."
+msgstr "Ahora nada espera de usted."
 
 #: client/src/components/admin/store/PayView.tsx
 msgctxt "the Store, pay: a field"
@@ -127465,11 +127629,11 @@ msgctxt "sera outbox, status of an item"
 msgid "Withdrawn"
 msgstr "Retirado"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "your next step on an application"
 msgid "Shortlist them, or say they are not shortlisted"
-msgstr "Preselecciónale, o indica que no queda preseleccionado"
+msgstr "Preseleccione a la persona, o indique que no queda en la preselección"
 
 # needs-native-review: the places fold, 26 Nov 2026
 #: client/src/components/places/PhotoReportsPanel.tsx
@@ -133751,12 +133915,12 @@ msgctxt "VoteResult, label"
 msgid "Agreement"
 msgstr "Acuerdo"
 
-# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #. placeholder {0}: counts.decided
-#: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/BoardHead.tsx
 msgctxt "admin gate board, the count line: decided cards still on the board"
 msgid "{0} decided"
-msgstr "{0} decididas"
+msgstr "{0} con decisión"
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
@@ -138474,6 +138638,12 @@ msgstr "Enlace de Google Doc"
 #: client/src/components/journey/EconomicsView.tsx
 msgid "The economy conserves: every token sums to zero, no drift, no illegal negatives."
 msgstr "La economía se conserva: cada token suma cero, sin desvíos, sin negativos indebidos."
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/MyNextSteps.tsx
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "The call is booked and still to come. Then:"
+msgstr "La llamada está agendada y aún no llega. Después:"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/ProposalWizard.tsx
@@ -145774,6 +145944,12 @@ msgctxt "journal guide tasks: marks a task done"
 msgid "Mark done"
 msgstr "Marcar como hecha"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it: the call has been held"
+msgid "write up the conversation"
+msgstr "escribir lo conversado"
+
 # needs-native-review: hard-coded English made translatable (m09), 7 Dec 2026
 #: client/src/lib/canvasFramesCopy.ts
 msgctxt "governance canvas, adopt button for a document"
@@ -145882,6 +146058,12 @@ msgstr "Haga una propuesta para este rol: {role}"
 msgctxt "notebook panel, heading of the list waiting on a decision"
 msgid "Waiting for your decision"
 msgstr "Esperan su decisión"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, what is due from the reader: a reference nobody has taken on"
+msgid "take on a reference"
+msgstr "tomar una referencia"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journal/EntryCard.tsx
@@ -154282,6 +154464,12 @@ msgctxt "training track, button on a lesson that is marked done"
 msgid "I have done this"
 msgstr "Ya hice esto"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/MyNextSteps.tsx
+msgctxt "admin gate, my next steps: what the screen holds"
+msgid "What waits on you now, earliest step first. Each line opens the application where it is done."
+msgstr "Lo que espera de usted ahora, primero los pasos más tempranos. Cada línea abre la solicitud donde se hace."
+
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/auth/useGoogleSignInReturn.ts
 msgctxt "Google sign-in return, the account is linked to another Google account"
@@ -161164,9 +161352,9 @@ msgstr "Empezar una sesión"
 
 # needs-native-review: my next steps and moving an application on, 2026-12-15
 #: client/src/components/admin/gate/MyNextSteps.tsx
-msgctxt "admin gate, my next steps: what the screen holds"
-msgid "Every open application with something waiting on you, earliest step first. Each line opens the application where it is done."
-msgstr "Cada solicitud abierta con algo que te espera, primero los pasos más tempranos. Cada línea abre la solicitud donde se hace."
+#~ msgctxt "admin gate, my next steps: what the screen holds"
+#~ msgid "Every open application with something waiting on you, earliest step first. Each line opens the application where it is done."
+#~ msgstr "Cada solicitud abierta con algo que te espera, primero los pasos más tempranos. Cada línea abre la solicitud donde se hace."
 
 # needs-native-review: how roles are going, its own page, 27 Nov 2026
 #: client/src/components/roleMeasures/progressParts.tsx
@@ -161398,6 +161586,12 @@ msgctxt "VisitProgramEditor, span"
 msgid "Way to visit {0}{1}"
 msgstr "Forma de visitar {0}{1}"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/MyNextSteps.tsx
+msgctxt "admin gate, my next steps: why nothing is due yet, before what the reader does after"
+msgid "{first} moves first. Then:"
+msgstr "Primero le toca a {first}. Después:"
+
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/canvas/DecisionMatrixRows.tsx
 msgctxt "decision matrix rows, a row was changed"
@@ -161540,9 +161734,9 @@ msgstr "Agregar un rol que debería existir"
 
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, a card that waits on this reader"
-msgid "Your move"
-msgstr "Te toca"
+#~ msgctxt "admin gate board, a card that waits on this reader"
+#~ msgid "Your move"
+#~ msgstr "Te toca"
 
 # needs-native-review: the Store's home for investors let in, 2026-12-02
 #: client/src/components/admin/store/InvestorsRoom.tsx
@@ -162396,11 +162590,11 @@ msgctxt "greenhouse leaf rung"
 msgid "Visitors and members"
 msgstr "Visitantes y miembros"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "your next step on an application"
 msgid "Ask for references. This sends their next email, with the booking link for the next conversation"
-msgstr "Pide referencias. Esto envía su próximo correo, con el enlace para reservar la siguiente conversación"
+msgstr "Pida referencias. Esto envía su próximo correo, con el enlace para reservar la siguiente conversación"
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockSuggestions.ts
@@ -162828,11 +163022,11 @@ msgctxt "the Fire, fixes board: the switch, the board"
 msgid "The board"
 msgstr "El tablero"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/admin/gate/MyNextSteps.tsx
 msgctxt "admin gate, my next steps did not load"
 msgid "Your next steps did not load."
-msgstr "Tus próximos pasos no cargaron."
+msgstr "Sus próximos pasos no cargaron."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/calendar/CalendarFeedCard.tsx
@@ -165980,6 +166174,12 @@ msgctxt "structure draft, notice after publishing"
 msgid "Published. The new structure is the live chart now."
 msgstr "Publicado. La estructura nueva es ahora el organigrama activo."
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line: a call is booked with the holder of this role, on this day"
+msgid "Talks with {role} on {day}"
+msgstr "Conversa con {role}: {day}"
+
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/auth/useGoogleSignInReturn.ts
 msgctxt "Google sign-in return, the email is not verified at Google"
@@ -167799,11 +167999,11 @@ msgctxt "server message: needs"
 msgid "You have no answer on that need this moon."
 msgstr "Usted no tiene ninguna respuesta sobre esa necesidad esta luna."
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "your next step on an application"
 msgid "Decide: accept or decline the proposal"
-msgstr "Decide: acepta o rechaza la propuesta"
+msgstr "Decida: acepte o decline la propuesta"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/FieldNotes.tsx
@@ -173190,9 +173390,9 @@ msgstr "{circle} asistirá"
 
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, a card that waits on someone else"
-msgid "Waiting on {who}"
-msgstr "Esperando a {who}"
+#~ msgctxt "admin gate board, a card that waits on someone else"
+#~ msgid "Waiting on {who}"
+#~ msgstr "Esperando a {who}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraActs.tsx
@@ -177771,6 +177971,12 @@ msgctxt "land tab, who can see where the land is: what Exactly where does"
 msgid "The coordinates you typed, as you typed them."
 msgstr "Las coordenadas que escribió, tal como las escribió."
 
+# needs-native-review: one room that did not load, 23 Dec 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, a part beside a room could not be drawn; its name stands above"
+msgid "This part did not load. Everything else is still here."
+msgstr "Esta parte no cargó. Todo lo demás sigue aquí."
+
 # needs-native-review: the constitution's laws, 26 Nov 2026
 #: client/src/pages/gameMechanicsConstitutionWords.ts
 msgctxt "constitution law \"Value is released by human consent, never by a timer\", plain"
@@ -180929,6 +181135,12 @@ msgstr "No se pudo descargar el recibo. Inténtelo de nuevo."
 msgid "No thanks on the wall yet"
 msgstr "Todavía no hay gracias en el muro"
 
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line: nothing is due or booked before the role's review opens, on this day"
+msgid "Review opens {day}"
+msgstr "La revisión abre el {day}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/QuestCrews.tsx
 msgctxt "QuestCrews, button"
@@ -181084,6 +181296,12 @@ msgstr "Elija un usuario en su perfil y su código aparecerá aquí."
 msgctxt "role editor"
 msgid "The pay group of the terms"
 msgstr "El grupo de pago de los términos"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "{applicant} is waiting for times from you, for a {minutes} minute conversation"
+msgstr "{applicant} espera sus horarios para una conversación de {minutes} minutos"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 #: client/src/pages/CrowdpoolOfferStatus.tsx
@@ -182352,11 +182570,11 @@ msgctxt "practice vote, the choice of how it is decided, its name"
 msgid "Majority"
 msgstr "Mayoría"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/admin/gate/MoveOn.tsx
 msgctxt "admin gate board, the top of a card: the act waiting on this reader"
 msgid "Your next step:"
-msgstr "Tu próximo paso:"
+msgstr "Su próximo paso:"
 
 # needs-native-review: the investor interest form, 27 Nov 2026
 #: client/src/components/investor/InvestorInterest.tsx
@@ -182427,9 +182645,9 @@ msgstr "Una solicitud para {roles} se cierra en {days} días si nadie la decide"
 # needs-native-review: the Gate board's open-the-next door, 30 Nov 2026
 #. placeholder {0}: read.model.yourTurn.firstName
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, open the oldest proposal waiting on this reader"
-msgid "Open the next: {0}'s proposal, waiting longest on you"
-msgstr "Abrir la siguiente: la propuesta de {0}, la que más tiempo te espera"
+#~ msgctxt "admin gate board, open the oldest proposal waiting on this reader"
+#~ msgid "Open the next: {0}'s proposal, waiting longest on you"
+#~ msgstr "Abrir la siguiente: la propuesta de {0}, la que más tiempo te espera"
 
 # needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
 #: client/src/lib/noticeAreas/consent.ts
@@ -182564,6 +182782,12 @@ msgstr "Elegir una foto"
 msgctxt "live session room: parkedLabel"
 msgid "Parked"
 msgstr "En espera"
+
+# needs-native-review: whose move it is, 23 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line: a call is booked on this day"
+msgid "A call is booked for {day}"
+msgstr "Hay una llamada agendada: {day}"
 
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/Admin.tsx
@@ -184252,11 +184476,11 @@ msgctxt "crowdpool builder: add the first role"
 msgid "Choose a role"
 msgstr "Elegir un rol"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "your next step on an application"
 msgid "Send the proposal on to the anchor circle"
-msgstr "Envía la propuesta al círculo ancla"
+msgstr "Envíe la propuesta al círculo ancla"
 
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, a list of routes"
@@ -186711,11 +186935,11 @@ msgctxt "game variable cycle.settlement_vote_days, label"
 msgid "How long the village has to answer a settlement"
 msgstr "Cuánto tiempo tiene la aldea para responder una liquidación"
 
-# needs-native-review: my next steps and moving an application on, 2026-12-15
+# needs-native-review: the same lines in usted, 23 Dec 2026
 #: client/src/components/openProposal/myStepWords.ts
 msgctxt "above the acts waiting on you on an application"
 msgid "Your next steps"
-msgstr "Tus próximos pasos"
+msgstr "Sus próximos pasos"
 
 # needs-native-review: proposal, never application (the lead, 30 Nov 2026)
 #: client/src/components/fireflyPath/reviewExtras.ts
