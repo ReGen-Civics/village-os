@@ -32,10 +32,8 @@ import { useGameConfig } from "@/lib/gameApi";
 import { usePathFields } from "@/hooks/usePathWords";
 import { GAME_CONFIG } from "@shared/gameConfig";
 import { routeIcon, useRouteIcons } from "@/config/routeIcons";
-import { Suspense, lazy, useEffect, useState } from "react";
-
-// The waiting-on-you dot on More, for a member (nav/WaitingCount.tsx, its own chunk).
-const WaitingCount = lazy(() => import("@/components/nav/WaitingCount"));
+import { Suspense, useEffect, useState } from "react";
+import { WaitingCount } from "@/components/nav/countBadges"; // the waiting-on-you dot on More, for a member
 
 /** The current route with query and trailing slash removed. */
 export function normalisePath(location: string): string {

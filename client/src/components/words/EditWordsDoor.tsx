@@ -7,11 +7,11 @@
  * every page carried it.
  */
 import { Suspense, useEffect } from "react";
-import { lateExtra } from "@/lib/lateExtra";
+import { atOnce, lateExtra } from "@/lib/lateExtra";
 import { isEditWordsShortcut, setEditing, useCanEditWords, useEditing } from "./wordsSwitch";
 
 // At once: the server has just said yes, and the bar may be waiting for it after a reload.
-const EditWordsRoot = lateExtra(() => import("./EditWordsRoot"), () => true);
+const EditWordsRoot = lateExtra(() => import("./EditWordsRoot"), atOnce);
 
 export default function EditWordsDoor() {
   const may = useCanEditWords();

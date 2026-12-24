@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { announceMobileMenu } from "@/lib/mobileMenuState";
-import { lateExtra } from "@/lib/lateExtra";
+import { atOnce, lateExtra } from "@/lib/lateExtra";
 import { m, AnimatePresence } from "framer-motion";
 import { TreePine, Menu, X, User, LogOut, ChevronDown, ExternalLink } from "lucide-react";
 import { useState, useRef, useEffect, lazy, Suspense } from "react";
@@ -10,9 +10,9 @@ import ThemeSwitch, { useLogoMask } from "@/components/ThemeSwitch";
 import { useAuth } from "@/contexts/AuthContext";
 import { menuRolesAllow } from "@/lib/adminAccess";
 import { useModules } from "@/modules/ModuleProvider";
+import { WaitingCount } from "@/components/nav/countBadges"; // the account button's dot
 // A member's bell and counts load on their own: a visitor who is not signed in never draws them, so they stay off the first page's scripts (MAX_BOOT_JS_KB).
-const NotificationBell = lazy(() => import("@/components/NotificationBell"));
-const WaitingCount = lazy(() => import("@/components/nav/WaitingCount")); // the account button's dot (nav/WaitingCount.tsx)
+const NotificationBell = lateExtra(() => import("@/components/NotificationBell"), atOnce);
 import { anyTreasuryDoor, useTreasuryDoors } from "@/components/treasury/useTreasuryDoors";
 import { altOr, useGameConfig } from "@/lib/gameApi";
 import { isGroup, navMenuId, navWord, ownWord, platformWords, type NavLink, type NavGroup } from "@/config/nav";
@@ -25,7 +25,7 @@ import EditWordsRow from "./words/EditWordsMenuRow"; // Edit words: one row, dra
 const MobileFab = lateExtra(() => import("./mobile/MobileFab")); // the corner: companions and help (phone doors v4), fixed, so it arrives after the page and shifts nothing
 const MoreSheet = lazy(() => import("./mobile/MoreSheet")); // the phone's one menu, opened by the bar's More and the header's menu button (27 Nov 2026)
 const PathsSheet = lazy(() => import("./mobile/PathsSheet")); // the village's paths, opened by the phone header's Paths (27 Nov 2026)
-const MemberMoments = lazy(() => import("./MemberMoments")); // nothing on arrival, so off the first page (MemberMoments.tsx)
+const MemberMoments = lateExtra(() => import("./MemberMoments"), atOnce); // nothing on arrival, so off the first page (MemberMoments.tsx)
 import NextStepTrail from "./NextStepTrail";
 import { SITE_FOOTER_SIGNOFF } from "@shared/pageContent/site";
 import { UPSTREAM_SOURCE_URL, servedVillageSourceUrl } from "@shared/sourceUrl";

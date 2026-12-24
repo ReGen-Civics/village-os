@@ -9,6 +9,9 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import { firstViewDone } from "@/lib/afterFirstView";
 
-export function lateExtra<T extends ComponentType<any>>(load: () => Promise<{ default: T }>, atOnce: () => boolean = () => false): LazyExoticComponent<T> {
-  return lazy(() => (atOnce() ? Promise.resolve() : firstViewDone()).then(load).catch(() => ({ default: (() => null) as unknown as T })));
+/** For an extra the page draws from its start: it waits for nothing. */
+export const atOnce = (): boolean => true;
+
+export function lateExtra<T extends ComponentType<any>>(load: () => Promise<{ default: T }>, now: () => boolean = () => false): LazyExoticComponent<T> {
+  return lazy(() => (now() ? Promise.resolve() : firstViewDone()).then(load).catch(() => ({ default: (() => null) as unknown as T })));
 }
