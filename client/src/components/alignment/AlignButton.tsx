@@ -24,7 +24,7 @@ import { Canopy } from "@/components/sacred/living";
 import { ALIGN_WORDS, alignedOnWords } from "@shared/alignments";
 import { useSeason } from "@/lib/gameApi";
 import { IdentityConfirmField, identityBody, identityReady, useIdentityConfirm } from "@/components/auth/ConfirmWithGoogle";
-import { ITS_YOU, JUST_YOU, arriveAt, endTrip } from "@/lib/confirmTrip";
+import { arriveAt, endTrip, itsYou } from "@/lib/confirmTrip";
 import { announceProfileChange } from "@/lib/profileRefresh";
 import { asksReconfirm, confirmIdentity, type Answer } from "./alignmentsApi";
 import { useTrip } from "./useTrip";
@@ -165,10 +165,9 @@ export interface AlignButtonProps {
 
 export default function AlignButton({ label = ALIGN_WORDS.align, sentence, alignedAt = null, onAlign, onDone, disabled = false, reconfirmReason, askFirst = false, act = sentence }: AlignButtonProps) {
   const season = useSeason();
-  const { i18n } = useLingui();
   const trip = useTrip(act);
   const button = useRef<HTMLButtonElement>(null);
-  const itsYou = useId();
+  const said = useId();
   const [busy, setBusy] = useState(false);
   // Google said no, or they turned round: the way to confirm stands open again, with the reason.
   const [asking, setAsking] = useState(trip.refused);
@@ -212,7 +211,7 @@ export default function AlignButton({ label = ALIGN_WORDS.align, sentence, align
         ref={button}
         type="button"
         disabled={busy || disabled}
-        aria-describedby={trip.ready ? itsYou : undefined}
+        aria-describedby={trip.ready ? said : undefined}
         onClick={() => (askFirst && !confirmedHere && !trip.ready ? setAsking(true) : void run())}
         className={`${BTN_PRIMARY} mt-2`}
       >
@@ -220,8 +219,8 @@ export default function AlignButton({ label = ALIGN_WORDS.align, sentence, align
         {label}
       </button>
       {trip.ready && (
-        <p id={itsYou} role="status" className="mt-2 text-sm text-foreground">
-          {i18n._(disabled ? JUST_YOU : ITS_YOU)}
+        <p id={said} role="status" className="mt-2 text-sm text-foreground">
+          {itsYou(!disabled)}
         </p>
       )}
       {asking && !trip.ready && <ReconfirmPanel
