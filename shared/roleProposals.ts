@@ -404,6 +404,12 @@ export interface ProposalBody {
   /** The terms, one set for every role, as an application holds them. */
   settings: SeatSettings;
   season: SeasonWords;
+  /**
+   * Set once the server has seen that these are the terms of one agreement, or its writer's own, with no day of an older
+   * term in them. Nothing is taken out of the draft for that again, so a day they pick stays picked. Drafts from before
+   * 24 Dec 2026 lack it until they are next opened (`putRight`, server/routes/roleProposals.ts).
+   */
+  checked?: true;
 }
 
 export function emptyBody(): ProposalBody {
@@ -430,6 +436,7 @@ export function bodyOf(raw: unknown): ProposalBody {
       ownWords: ownWordsOf(season.ownWords),
       beyond: beyondOf(season.beyond),
     },
+    ...(b.checked === true ? { checked: true as const } : {}),
   };
 }
 

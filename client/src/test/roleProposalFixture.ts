@@ -158,6 +158,9 @@ export function proposalWith(
     createdAt: "2026-10-22T18:00:00.000Z",
     updatedAt: "2026-10-22T18:00:00.000Z",
     submittedAt: null,
+    submittedOn: null,
+    // The roles on it that the member holds, as one agreement whose terms these are, unless a test says otherwise.
+    held: [{ roleIds: ORG.roles.filter((r) => r.holders.some((x) => x.userId === "u-me") && body.roles.some((b) => b.roleId === r.id)).map((r) => r.id), sameTerms: true }].filter((h) => h.roleIds.length > 0),
     ...extra,
   };
 }
@@ -253,6 +256,7 @@ export function fakeServer(
       stored = answerPut(stored, body);
       return json({ proposal: now() });
     }
+    if (url === BASE && method === "DELETE") return json({ success: true });
     if (url === BASE) return json({ proposal: sent && lag-- <= 0 ? sent : now() });
     if (url === `${BASE}/card`) return opts.card ? json(opts.card) : json({ error: "This test gave the server no card." }, 503);
     if (url === `${BASE}/comments`) return json({ comments: opts.comments ?? [] });
@@ -283,6 +287,7 @@ export function fakeServer(
           consent: consentOf("open"),
           application: { id: "sa-00000000000000b1", href: "/role-applications/sa-00000000000000b1" },
           submittedAt: "2026-11-04T15:00:00.000Z",
+          submittedOn: "2026-11-04",
         });
       }
       if (opts.submitLoses === "half") return new Response('{"status":"awaiting-ho', { status: 201, headers: { "Content-Type": "application/json" } });

@@ -270,6 +270,117 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
     expect((await h.call("GET", `${P}/${again.body.proposal.id}`)).body.proposal.askedFor).toHaveProperty(kitchen);
   });
 
+  /*
+   * TWO AGREEMENTS AT ONCE (24 Dec 2026). A draft took the terms of the newest agreement and laid them over every role its
+   * writer held, so "keep my roles as they are" asked for one role's pay twice, or for another role's pay.
+   */
+  describe("somebody who holds roles on more than one agreement", () => {
+    const TWICE = "u-two-agreements";
+    const PAID = { v: 1, clocks: { commitmentPct: 60 }, pay: { kind: "fixed", currency: "XTS", amountMinor: 80_000, per: "moon" } };
+    const HALF = { v: 1, clocks: { commitmentPct: 50 }, pay: { kind: "honorary" } };
+    const holds = async (seatIds: string[], seatSettings: object, day: number) => {
+      h.as(TWICE);
+      const a = await h.call("POST", "/api/governance/role-applications", { seatIds, deliverables: "The work, done well.", seatSettings });
+      expect(a.status, a.text).toBe(201);
+      h.as(HOLDER);
+      expect((await h.call("POST", `/api/governance/role-applications/${a.body.id}/adopt`)).body, a.text).toMatchObject({ status: "adopted", seated: seatIds.length });
+      await pool.query("UPDATE seat_applications SET decided_at = ? WHERE id = ?", [new Date(Date.now() - day * DAY), a.body.id]); // module-review-ok: dates the fixture's own adoption, so one is the newer
+      return a.body.id as string;
+    };
+    /** The next draft, opened the way the page opens it, and its season written. */
+    const next = async () => {
+      h.as(TWICE);
+      const made = await h.call("POST", `${P}/prefill`);
+      expect(made.status, made.text).toBe(201);
+      const id = made.body.proposal.id as string;
+      await h.call("PUT", `${P}/${id}`, { season: { aim: "The work goes on.", seasonalGoals: [{ title: "A harvest supper" }] } });
+      const p = (await h.call("GET", `${P}/${id}`)).body.proposal;
+      return { id, roles: p.roles.map((r: any) => r.roleId), settings: p.settings, held: p.held, askedFor: Object.keys(p.askedFor) };
+    };
+    const send = async (id: string) => {
+      const sent = await h.call("POST", `${P}/${id}/submit`);
+      expect(sent.status, sent.text).toBe(201);
+      return readApplication(pool, sent.body.id);
+    };
+    let kitchen: string;
+    let gate: string;
+
+    beforeAll(async () => {
+      PEOPLE[TWICE] = { id: TWICE, name: "Member Six" };
+      kitchen = await role("Kitchen of two");
+      gate = await role("Gate of two");
+      await holds([kitchen], PAID, 40);
+      // Newer, unpaid, and half of a role.
+      await holds([gate], HALF, 10);
+    });
+
+    it("starts from the newest agreement alone, and each proposal carries its own role's pay and share", async () => {
+      const first = await next();
+      expect(first).toMatchObject({ roles: [gate], settings: HALF, held: [{ roleIds: [gate], sameTerms: true }, { roleIds: [kitchen], sameTerms: false }], askedFor: [] });
+      expect((await h.call("GET", `${P}/mine`)).body.notProposed).toEqual(["Kitchen of two"]);
+      expect(await send(first.id)).toMatchObject({ seatIds: [gate], settings: HALF });
+
+      // "Submitted on" is the village's day: cut out of the instant, an evening read as the day after. A zone where it is another day now.
+      h.state.timezone = new Date().getUTCHours() < 10 ? "Pacific/Honolulu" : "Pacific/Kiritimati";
+      const stands = (await h.call("GET", `${P}/${first.id}`)).body.proposal;
+      expect(stands.submittedOn).toBe(new Intl.DateTimeFormat("en-CA", { timeZone: h.state.timezone }).format(new Date(stands.submittedAt)));
+      expect(stands.submittedOn).not.toBe(stands.submittedAt.slice(0, 10));
+      h.state.timezone = "UTC";
+
+      // The gate is asked for, so the next one is the kitchen, at the kitchen's own pay.
+      expect((await h.call("GET", `${P}/mine`)).body).toMatchObject({ draftId: null, notProposed: ["Kitchen of two"] });
+      const second = await next();
+      expect(second).toMatchObject({ roles: [kitchen], settings: PAID, held: [{ roleIds: [gate], sameTerms: false }, { roleIds: [kitchen], sameTerms: true }], askedFor: [gate] });
+      expect(await send(second.id)).toMatchObject({ seatIds: [kitchen], settings: PAID });
+      expect((await h.call("GET", `${P}/mine`)).body.notProposed).toEqual([]);
+
+      // Both adopted, neither has touched the other's pay.
+      const rows = await pool.query<any[]>("SELECT seat_ids, settings_json FROM seat_applications WHERE candidate_user_id = ? AND status = 'awaiting-holder'", [TWICE]); // module-review-ok: reading back what this suite's requests wrote
+      expect(rows[0]).toHaveLength(2);
+      await pool.query("DELETE FROM seat_applications WHERE candidate_user_id = ? AND status = 'awaiting-holder'", [TWICE]); // module-review-ok: clears this suite's own requests
+    });
+
+    it("the card they download names every role, and no pay that is not agreed for all of them", async () => {
+      h.as(TWICE);
+      const text = (await h.call("GET", `${P}/mine/text`)).text;
+      expect(text).toContain("Kitchen of two");
+      expect(text).toContain("Gate of two");
+      expect(text).not.toMatch(/800/);
+    });
+
+    it("puts a draft from before right when it is opened: one agreement, its own terms, and every word typed", async () => {
+      const id = "rp-00000000000000f1";
+      const season = { ...emptyBody().season, aim: "Nobody leaves hungry.", seasonalGoals: [{ title: "Bread each morning", doneWhen: null }] };
+      const roles = [kitchen, gate].map((roleId) => ({ roleId, words: {}, reviewOn: null }));
+      await insertProposal(pool, { id, userId: TWICE, targetSeasonId: "s-next", body: { roles, newRoles: [], settings: HALF as any, season }, now: new Date() });
+      h.as(TWICE);
+      const p = (await h.call("GET", `${P}/${id}`)).body.proposal;
+      expect(p.roles.map((r: any) => r.roleId)).toEqual([gate]);
+      expect(p.settings).toEqual(HALF);
+      expect(p.season).toMatchObject({ aim: season.aim, seasonalGoals: season.seasonalGoals });
+      expect(p.updatedAt).toBe(p.createdAt);
+
+      // Put right once. After that, roles they put together and a day they pick are theirs.
+      const chosen = iso(Date.now() + 41 * DAY);
+      await h.call("PUT", `${P}/${id}`, { roles: roles.map(({ roleId }) => ({ roleId })), settings: { ...HALF, term: { endsOn: chosen } } });
+      const again = (await h.call("GET", `${P}/${id}`)).body.proposal;
+      expect(again.roles.map((r: any) => r.roleId)).toEqual([kitchen, gate]);
+      expect(again.settings).toEqual({ ...HALF, term: { endsOn: chosen } });
+      expect(again.held.every((x: any) => !x.sameTerms)).toBe(true);
+      expect((await h.call("DELETE", `${P}/${id}`)).status).toBe(200);
+    });
+
+    it("a draft for a role asked for elsewhere since is not called ready", async () => {
+      const { id } = await next();
+      h.as(TWICE);
+      expect((await h.call("GET", `${P}/mine`)).body.proposals.find((p: any) => p.id === id).readyToSubmit).toBe(true);
+      const elsewhere = await h.call("POST", "/api/governance/role-applications", { seatIds: [gate], deliverables: "The gate opens on time.", seatSettings: HALF });
+      expect(elsewhere.status, elsewhere.text).toBe(201);
+      expect((await h.call("GET", `${P}/mine`)).body.proposals.find((p: any) => p.id === id).readyToSubmit).toBe(false);
+      await h.call("DELETE", `${P}/${id}`);
+    });
+  });
+
   it("lets go of the old term's days in a draft started before they stopped travelling, and keeps a day the member chose", async () => {
     await clearDraft();
     const gate = await role("Gate Keeper");

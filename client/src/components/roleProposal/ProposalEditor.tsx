@@ -48,7 +48,9 @@ import { parseSeatSettings, settingsWords, type SeatSettings } from "@shared/sea
 import {
   fetchApplicationsForCounts,
   fetchProposalCard,
+  discardDraft,
   saveProposal,
+  within,
   type ProposalOut,
   type ProposalUpdate,
   type ShareOut,
@@ -59,14 +61,14 @@ import { stepTitle, STEPS, type StepKey } from "./proposalWords";
 import { resumeAt } from "@shared/roleProposalProgress";
 import { changedSections, newWordsToSave, roleProblems, shownText, stateFrom, wordsToSave } from "./roleWords";
 import { FOCUS, H2, LEDE, PressButton, PRIMARY, QUIET, SaveLine, SaveSaid, SECONDARY } from "./parts";
-import { useAutosave, type Group, type SaveResult } from "./useAutosave";
-import StepRoles, { groupOf, type OrgView } from "./StepRoles";
+import { AUTOSAVE, useAutosave, type Group, type SaveResult } from "./useAutosave";
+import StepRoles, { type OrgView } from "./StepRoles";
 import StepWords, { type WordsRole } from "./StepWords";
 import StepSeason, { SEASON_BOX, type SeasonState } from "./StepSeason";
 import StepTerms from "./StepTerms";
 import StepShare, { type Blocked, type SubmitGate } from "./StepShare";
 import { BLOCKED_AT, blockedWords, useStepWords, type SeasonPart } from "./progressWords";
-import { WelcomeScreen, YourWordsActions, YourWordsScreen, pathFromUrl, readPlace, rememberPlace, roleFromUrl, urlNamesPlace, writePlace, type FrontScreen, type ProposalPath } from "./QuickPath";
+import { WelcomeScreen, YourWordsActions, YourWordsScreen, pathFromUrl, readPlace, rememberPlace, roleFromUrl, stepInUrl, urlNamesPlace, writePlace, type FrontScreen, type ProposalPath } from "./QuickPath";
 import StepDoneCard from "./StepDoneCard";
 import BringInRole from "./BringInRole";
 import OwnAiPrompt from "./OwnAiPrompt";
@@ -144,7 +146,7 @@ const KEEP_PAID: readonly StepKey[] = ["season", "terms", "share"];
 export default function ProposalEditor({ initial, me }: { initial: ProposalOut; me: string }) {
   const RW = useProposalWords();
   const SW = useStepWords();
-  const { i18n } = useLingui();
+  const { i18n, t } = useLingui();
   // This tab's place first; failing that, the first unwritten part of the saved draft (a new tab agrees).
   const resumed = !urlNamesPlace() ? readPlace(initial.id) ?? fromDraft(initial) : null;
   const [proposal, setProposal] = useState(initial);
@@ -157,10 +159,17 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
     submitOpen.current = gate.open;
     setSubmitGate(gate.state);
   }, []);
-  // Asked for already, as the server read it when the draft was opened.
+  // Asked for already, and held now, as the server read them when the draft was opened.
   const askedFor = initial.askedFor ?? {};
+  const held = initial.held ?? [];
   const [path, setPath] = useState<ProposalPath>(resumed?.path ?? pathFromUrl);
-  const [front, setFront] = useState<FrontScreen>(resumed?.front ?? ((resumed?.path ?? pathFromUrl()) === "quick" ? "welcome" : "steps"));
+  const [front, setFront] = useState<FrontScreen>(() => {
+    if (resumed) return resumed.front;
+    if (stepInUrl()) return "steps";
+    // The address does not tell the first screen from the three questions; this tab's place does, so a reload comes back to either.
+    const was = readPlace(initial.id)?.front;
+    return was && was !== "steps" ? was : pathFromUrl() === "quick" ? "welcome" : "steps";
+  });
   const [seedNote, setSeedNote] = useState<string | null>(null);
   const [done, setDone] = useState<{ from: DoneFrom; to?: StepKey } | null>(null);
   /** Here from the last step to put one thing right: its box takes the focus, and the way on leads straight back. */
@@ -279,7 +288,6 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
     setFront("steps");
     setDone(null);
     setMending(null);
-    rememberPlace({ path: way, step: first });
   };
 
   /** A draft the server answered as a whole (a role card filled it): everything typed starts again from it. */
@@ -313,6 +321,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
   useEffect(() => {
     if (proposal.status !== "draft") return;
     writePlace(proposal.id, { path, step, front });
+    rememberPlace(path, front === "steps" ? step : null);
   }, [proposal.id, proposal.status, path, step, front]);
 
   const [goFailed, setGoFailed] = useState<{ next: StepKey; mend?: { part?: SeasonPart } } | null>(null);
@@ -328,7 +337,6 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
     setDone(forward && step !== "share" ? { from: step, to: next } : null);
     setMending(mend ?? null);
     setStep(next);
-    rememberPlace({ step: next });
     if (typeof window !== "undefined") window.scrollTo?.({ top: 0 });
   };
 
@@ -352,7 +360,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
       const server = s.proposal.newRoles.find((r) => r.id === n.id);
       return { id: n.id, circleId: n.circleId, seats: n.seats, words: newWordsToSave(stateFrom(server?.fields ?? [], s.typed[n.id] ?? {})), reviewOn: s.reviews[n.id] || null };
     });
-    const r = await saveProposal(s.proposal.id, { newRoles: [...kept, { circleId, words: { name }, reviewOn: null }] });
+    const r = await within(AUTOSAVE.giveUpMs, (signal) => saveProposal(s.proposal.id, { newRoles: [...kept, { circleId, words: { name }, reviewOn: null }] }, signal));
     if (!r.ok) return r.error;
     setProposal(r.data.proposal);
     setNewRoles(r.data.proposal.newRoles.map((n) => ({ id: n.id, circleId: n.circle?.id ?? circleId, seats: n.seats })));
@@ -374,19 +382,22 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
     save.touch(isNewId(roleId) ? "newRoles" : "roles");
   };
 
+  const orgRole = (id: string) => (org && org !== "failed" ? org.roles.find((r) => r.id === id) : undefined);
   /** The Ops role from the village chart, as the terms and the card name it; null while the chart loads. */
   const partner = org === null ? null : (operationsRoleName(org !== "failed" ? org.roles : []) ?? RW.opsRole);
+
+  // The roles they hold that are not on this proposal and not asked for yet, by the names on the chart.
+  const others = held.flatMap((h) => h.roleIds).filter((id) => !picked.includes(id) && !askedFor[id]).flatMap((id) => orgRole(id)?.name ?? []);
 
   if (proposal.status === "submitted") {
     return (
       <div className="grid min-w-0 gap-6">
-        <ProposalState proposal={proposal} justSent={justSent} />
+        <ProposalState proposal={proposal} justSent={justSent} others={others} />
         <ProposalPreview proposal={proposal} partner={partner} />
       </div>
     );
   }
 
-  const orgRole = (id: string) => (org && org !== "failed" ? org.roles.find((r) => r.id === id) : undefined);
   const circleName = (id: string) => (org && org !== "failed" ? org.circles.find((c) => c.id === id)?.name ?? null : null);
 
   const wordsRoles: WordsRole[] = [
@@ -427,12 +438,13 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
   const index = trail.indexOf(step);
   const target = proposal.target;
 
-  // The roles on the proposal exactly as the member holds them now: all of them, or none is offered to keep.
-  const holds = (id: string) => {
-    const r = orgRole(id);
-    return !!r && groupOf(r, me) === "youHold" && !askedFor[id];
-  };
-  const asIs = picked.length > 0 && !newRoles.length && picked.every(holds) && proposal.roles.every((r) => r.changedCount === 0);
+  // Exactly what the member holds now: one whole agreement, its roles and its terms, with no word changed. Anything else is no keeping.
+  const onIt = (h: { roleIds: string[] }) => h.roleIds.some((id) => picked.includes(id));
+  const asIs =
+    !newRoles.length &&
+    settings === initial.settings &&
+    held.some((h) => h.sameTerms && h.roleIds.length === picked.length && h.roleIds.every((id) => picked.includes(id) && !askedFor[id])) &&
+    proposal.roles.every((r) => r.changedCount === 0);
   // Named from the chart; a new role somebody asked the village to make has no name there yet.
   const asked = Object.entries(askedFor).flatMap(([id, href]) => (orgRole(id) ? [{ name: nameOf(id), href }] : []));
 
@@ -479,15 +491,16 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
         <WelcomeScreen
           org={org}
           keep={asIs ? picked.map(nameOf) : []}
+          others={others}
           asked={asked}
           onKeep={() => enter("keep", "season")}
           onStart={() => {
             setPath("quick");
-            rememberPlace({ path: "quick" });
             setDone({ from: "welcome" });
             setFront("yours");
           }}
           onSteps={() => enter("full", "roles")}
+          onDiscard={initial.updatedAt !== initial.createdAt || proposal !== initial ? () => discardDraft(proposal.id) : null}
         />
       )}
       {front === "yours" && (
@@ -512,6 +525,11 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
         </div>
       )}
       {limitNote && <p role="alert" className="text-sm font-medium text-foreground">{limitNote}</p>}
+      {(step === "roles" || step === "terms") && held.filter(onIt).length > 1 && (
+        <p role="status" className="text-sm font-medium text-foreground" data-two-agreements="">
+          {t({ message: "You hold these roles on different terms now, and one proposal puts the same terms on all of them. To keep each as it is, propose them one after the other.", context: "role proposal: roles held under two agreements are on one proposal" })}
+        </p>
+      )}
       {path !== "keep" && Object.values(season.ownWords).some((w) => w.trim()) && (
         <button type="button" className={`${SECONDARY} ${FOCUS} justify-self-start`} onClick={() => { setDone(null); setMending(null); setFront("yours"); }}>
           {RW.editYourWords}

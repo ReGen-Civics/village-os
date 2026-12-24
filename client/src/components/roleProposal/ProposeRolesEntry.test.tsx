@@ -91,6 +91,21 @@ describe("the profile button", () => {
     expect(link.getAttribute("href")).toBe("/role-proposals/rp-00000000000000b2");
   });
 
+  it("leads on to the next proposal while a role they hold is on none", async () => {
+    const submitted = proposalWith({ roles: [{ roleId: "r1" }] }, { id: "rp-00000000000000b2", status: "submitted", consent: consentOf("open") });
+    answer = () => json({ ...mine(null, [submitted]), notProposed: ["Hearth keeper"] });
+    draw();
+    expect(await screen.findByText(RP_WORDS.alsoHeld("Hearth keeper"))).toBeTruthy();
+    expect(screen.getByRole("link", { name: RP_WORDS.startNext }).getAttribute("href")).toBe("/role-proposals/new?season=1");
+    cleanup();
+    // CONTROL: with a draft open, that draft is the way on.
+    const draft = proposalWith({ roles: [{ roleId: "r7" }] }, { id: "rp-00000000000000a1", status: "draft" });
+    answer = () => json({ ...mine(draft.id, [draft, submitted]), notProposed: ["Kitchen keeper"] });
+    draw();
+    expect(await screen.findByRole("link", { name: RP_WORDS.profileContinue })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: RP_WORDS.startNext })).toBeNull();
+  });
+
   it("tries again when the proposal did not load", async () => {
     fetchMock.mockImplementationOnce(async () => json({ message: "down" }, 500));
     fetchMock.mockImplementationOnce(async () => json(mine(null)));

@@ -38,6 +38,7 @@ import {
   setShare,
   shareOff,
   submitProposal,
+  within,
   type CommentOut,
   type ProposalOut,
   type ShareOut,
@@ -77,16 +78,7 @@ export interface Blocked {
  */
 export const SENDING = { slowMs: 6_000, giveUpMs: 30_000, againMs: 3_000 };
 
-/** One request, and no longer than `giveUpMs`: a line that never answers leaves nobody waiting on a button. */
-async function limited<T>(ask: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const stop = new AbortController();
-  const clock = setTimeout(() => stop.abort(), SENDING.giveUpMs);
-  try {
-    return await ask(stop.signal);
-  } finally {
-    clearTimeout(clock);
-  }
-}
+const limited = <T,>(ask: (signal: AbortSignal) => Promise<T>): Promise<T> => within(SENDING.giveUpMs, ask);
 
 /** The bar's own submit follows this panel: ready to press, busy, or stepped aside while the confirm is open. */
 export type SubmitGate = { open: () => void; state: "ready" | "busy" | "asking" };

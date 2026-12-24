@@ -64,6 +64,9 @@ export const RP_WORDS = {
   // A role asked for already, on the front door (whose own words are in QuickPath.tsx), among the roles, and at the end.
   askedFor: (role: string) => `You already asked for ${role}.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   askedTakeOff: (role: string) => `You already asked for ${role}, so this proposal cannot ask again. Take it off to send the rest.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  // What else they hold, once this one is sent and on the profile.
+  alsoHeld: (roles: string) => `You also hold ${roles}, on no proposal yet.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  startNext: "Start the next proposal", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   termsLoading: "Loading your terms…", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   fullControl: "All the steps", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   anyLanguage: "Any language is welcome. Write in the language you think in.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
@@ -99,6 +102,8 @@ export const RP_WORDS = {
   newRoleName: "The new role's name", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   newRoleCircle: "The circle it sits in", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   pickCircle: "Pick a circle", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  newRoleNeedsCircle: "Pick the circle it sits in.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  newRoleNeedsName: "Give the new role a name.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   addNewRole: "Add this new role", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   addAnotherRole: "Add another role", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   suggestionsHeading: "Roles that fit your words", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)

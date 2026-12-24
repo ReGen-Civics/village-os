@@ -23,7 +23,8 @@ import { civilDayWords } from "@shared/seasonPlans";
 import type { ProposalOut } from "./proposalApi";
 import { ConsentTally } from "./CircleConsent";
 import { stateLine, useConsentHeadings, useConsentWords } from "./consentWords";
-import { LEDE, PANEL, QUIET } from "./parts";
+import { LEDE, PANEL, QUIET, SECONDARY } from "./parts";
+import { NEXT_SEASON_HREF } from "@shared/roleProposals";
 import { useProposalWords, type ProposalWords } from "@/components/roleProposal/proposalWordsMirror";
 
 /** What the heading says right after it is sent, and what they will hear. Only what this village's round really does. */
@@ -34,8 +35,11 @@ function sentWords(consent: ProposalOut["consent"], RW: ProposalWords): { headin
   return { heading: consent.closesOn ? RW.sentCircle(civilDayWords(consent.closesOn, i18n.locale)) : RW.sentCircleNoDay, hear: RW.hearCircle };
 }
 
-/** `justSent`: they pressed "Yes, submit it" a moment ago, so the eye and the focus come here. */
-export default function ProposalState({ proposal, justSent = false }: { proposal: ProposalOut; justSent?: boolean }) {
+/**
+ * `justSent`: they pressed "Yes, submit it" a moment ago, so the eye and the focus come here.
+ * `others`: the roles they hold that are on no proposal yet. One proposal is about one agreement, so this is the way to the next.
+ */
+export default function ProposalState({ proposal, justSent = false, others = [] }: { proposal: ProposalOut; justSent?: boolean; others?: readonly string[] }) {
   const sentHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!justSent) return;
@@ -83,7 +87,7 @@ export default function ProposalState({ proposal, justSent = false }: { proposal
           )}
         </>
       ) : null}
-      {proposal.submittedAt && <p className={LEDE}>{RW.submittedOn(civilDayWords(proposal.submittedAt.slice(0, 10), i18n.locale))}</p>}
+      {proposal.submittedOn && <p className={LEDE}>{RW.submittedOn(civilDayWords(proposal.submittedOn, i18n.locale))}</p>}
       {proposal.application && (
         <Link href={proposal.application.href} className={`${QUIET} -ml-3 w-fit`}>
           {RW.seeApplication}
@@ -96,6 +100,14 @@ export default function ProposalState({ proposal, justSent = false }: { proposal
         </Link>
       )}
     </section>
+    {others.length > 0 && (
+      <section className={`${PANEL} grid gap-2`} data-others="">
+        <p className="text-foreground">{RW.alsoHeld(others.join(", "))}</p>
+        <Link href={NEXT_SEASON_HREF} className={`${SECONDARY} w-fit`}>
+          {RW.startNext}
+        </Link>
+      </section>
+    )}
     </>
   );
 }

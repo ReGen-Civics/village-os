@@ -104,12 +104,39 @@ describe("somebody who holds a role and wants to keep it as it is", () => {
     ["a role with changed words", { roles: [{ roleId: "r1", words: { aim: "Feed everyone, every day." } }] }, {}],
     ["a role asked for already", { roles: [{ roleId: "r1" }] }, { askedFor: { r1: "/role-applications/sa-00000000000000d1" } }],
     ["no role at all", { roles: [] }, {}],
+    // Pay is agreed for an agreement, so it is kept only where the draft is one whole agreement on its own terms.
+    ["a role on another agreement's terms", { roles: [{ roleId: "r1" }] }, { held: [{ roleIds: ["r1"], sameTerms: false }, { roleIds: ["r7"], sameTerms: true }] }],
+    ["one of two roles held on one agreement", { roles: [{ roleId: "r1" }] }, { held: [{ roleIds: ["r1", "r7"], sameTerms: true }] }],
+    ["roles from two agreements", { roles: [{ roleId: "r1" }, { roleId: "r7" }] }, { held: [{ roleIds: ["r1"], sameTerms: true }, { roleIds: ["r7"], sameTerms: true }] }],
   ] as Array<[string, DraftBody, Parameters<typeof proposalWith>[1]]>)("CONTROL: offers no keeping for %s", async (_what, body, extra) => {
     draw(body, "", extra);
     expect(await button(FRONT.startQuestions)).toBeTruthy();
     // The chart has answered by now: the row of a role asked for, and the guide's line, are drawn from it.
     await screen.findByText(/Your guide here is/);
     expect(screen.queryByRole("button", { name: /^Keep my role/ })).toBeNull();
+  });
+
+  const TWO = { held: [{ roleIds: ["r1"], sameTerms: true }, { roleIds: ["r7"], sameTerms: false }] };
+
+  it("names the role held on other terms, and once the first is sent leads to a proposal of its own", async () => {
+    draw({ roles: [{ roleId: "r1" }], season: { aim: "Every meal from our own land.", seasonalGoals: [{ title: "A harvest supper", doneWhen: null }], servesGoals: [] } }, "", TWO);
+    expect(await screen.findByText(/^You also hold Hearth keeper\. One proposal carries one set of terms/)).toBeTruthy();
+    fireEvent.click(await button(FRONT.keepRole(1)));
+    await screen.findByText("Step 1 of 2");
+    fireEvent.click(within(bar()!).getByRole("button", { name: RP_WORDS.next }));
+    await screen.findByText("Step 2 of 2");
+    fireEvent.click(within(bar()!).getByRole("button", { name: RP_WORDS.submit }));
+    fireEvent.click(await button(RP_WORDS.confirm));
+    expect(await screen.findByText(RP_WORDS.alsoHeld("Hearth keeper"))).toBeTruthy();
+    expect(screen.getByRole("link", { name: RP_WORDS.startNext }).getAttribute("href")).toBe("/role-proposals/new?season=1");
+  });
+
+  it("says so when roles held on two agreements are put on one proposal", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "?path=full&step=roles", TWO);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Hearth keeper/ }));
+    expect((await screen.findByText(/^You hold these roles on different terms now/)).getAttribute("role")).toBe("status");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Hearth keeper/ }));
+    expect(document.querySelector("[data-two-agreements]")).toBeNull();
   });
 
   it("says a role was asked for already on the first screen, with where it stands", async () => {
@@ -145,6 +172,47 @@ describe("the bar and the one sign of progress", () => {
     await screen.findByText("Step 1 of 7");
     fireEvent.click(await button(RP_WORDS.back));
     expect(await button(FRONT.straightToSteps)).toBeTruthy();
+  });
+});
+
+describe("a reload, and a draft nobody wants any more", () => {
+  /** The phone lets go of the page, and opens the same address again. */
+  const reload = (body: DraftBody) => {
+    cleanup();
+    draw(body, window.location.search);
+  };
+
+  it("comes back to the step it was on, after the three questions too", async () => {
+    draw({ roles: [] }, "");
+    fireEvent.click(await button(FRONT.startQuestions));
+    expect(window.location.search).toBe("?path=quick");
+    reload({ roles: [] });
+    expect(await screen.findByLabelText(FRONT.love)).toBeTruthy();
+    fireEvent.click(await button(FRONT.onToRoles));
+    fireEvent.click(await button("Step 4: Your season"));
+    await screen.findByText(RP_WORDS.seasonLede);
+    expect(window.location.search).toBe("?path=quick&step=season");
+    reload({ roles: [] });
+    expect(await screen.findByText(RP_WORDS.seasonLede)).toBeTruthy();
+    expect(screen.queryByText(FRONT.welcomeLede)).toBeNull();
+  });
+
+  it("goes for good when they say so twice, and starts again", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "?path=quick", { updatedAt: "2026-10-23T18:00:00.000Z" });
+    fireEvent.click(await button("Throw this draft away"));
+    fireEvent.click(await button("Keep it"));
+    expect(server.asked.some((a) => a.method === "DELETE")).toBe(false);
+    fireEvent.click(await button("Throw this draft away"));
+    expect(screen.getByText("What you wrote on this draft goes for good.").getAttribute("role")).toBe("status");
+    fireEvent.click(await button("Throw it away and start again"));
+    await waitFor(() => expect(`${window.location.pathname}${window.location.search}`).toBe("/role-proposals/new?season=1"));
+    expect(server.asked.filter((a) => a.method === "DELETE").map((a) => a.url)).toEqual([`/api/governance/role-proposals/${PROPOSAL_ID}`]);
+  });
+
+  it("CONTROL: a draft nobody has touched has nothing to throw away", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "");
+    await button(FRONT.keepRole(1));
+    expect(screen.queryByRole("button", { name: "Throw this draft away" })).toBeNull();
   });
 });
 

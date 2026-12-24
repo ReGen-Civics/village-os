@@ -287,3 +287,58 @@ msgstr "El enlace está activo. Cópielo y compártalo con {who}. Su propuesta t
 msgctxt "role proposal: who helps fill an open line, in a village with no role by that name; it stands inside a sentence"
 msgid "the village's operations role"
 msgstr "el rol de operaciones de la aldea"
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: alsoHeld, the names of roles that go in a proposal of their own"
+msgid "You also hold {roles}, on no proposal yet."
+msgstr "Usted también tiene {roles}, todavía sin propuesta."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: startNext, for the other roles they hold"
+msgid "Start the next proposal"
+msgstr "Empezar la siguiente propuesta"
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: the front door, the roles they hold on other terms"
+msgid "You also hold {also}. One proposal carries one set of terms, so send this one first, then start the next."
+msgstr "Usted también tiene {also}. Cada propuesta lleva un solo conjunto de términos: envíe esta primero y luego empiece la siguiente."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: roles held under two agreements are on one proposal"
+msgid "You hold these roles on different terms now, and one proposal puts the same terms on all of them. To keep each as it is, propose them one after the other."
+msgstr "Usted tiene estos roles con términos distintos, y una propuesta pone los mismos términos en todos. Para mantener cada uno como está, propóngalos uno después del otro."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: adding a new role without its circle"
+msgid "Pick the circle it sits in."
+msgstr "Elija el círculo al que pertenece."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: adding a new role without its name"
+msgid "Give the new role a name."
+msgstr "Póngale un nombre al rol nuevo."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "season plan form, season goals: done when is written and the goal is not"
+msgid "Write the goal too: this line is only kept with one."
+msgstr "Escriba también la meta: esta línea solo se guarda con una."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: the front door"
+msgid "Throw this draft away"
+msgstr "Desechar este borrador"
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: the front door, before a draft is thrown away"
+msgid "What you wrote on this draft goes for good."
+msgstr "Lo que escribió en este borrador se pierde para siempre."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: the front door"
+msgid "Throw it away and start again"
+msgstr "Desecharlo y empezar de nuevo"
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: the front door, a draft"
+msgid "Keep it"
+msgstr "Conservarlo"

@@ -107,6 +107,29 @@ describe("a save that answers after the page is gone", () => {
   });
 });
 
+describe("leaving with words that did not save", () => {
+  it("tries once more on the way out, and asks before the tab closes", async () => {
+    const { send, result, unmount } = draw(async () => ({ ok: false, error: "The save did not land." }));
+    const closing = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(closing()).toBe(false);
+    act(() => result.current.touch("season"));
+    await pass(PAUSE);
+    expect(result.current.status).toBe("failed");
+    expect(closing()).toBe(true);
+    send.mockImplementation(lands);
+    unmount();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(sent(send, 1)).toEqual(["season"]);
+    // Everything has landed, and the page that asked is gone.
+    expect(closing()).toBe(false);
+  });
+});
+
 describe("saves and the people who ask for them", () => {
   it("sends what changed while a save was on its way right after it, in one more save", async () => {
     const answers: Array<(r: SaveResult) => void> = [];

@@ -10,16 +10,18 @@
  *
  * Its words are drawn here and nowhere else, so they are written here.
  */
+import { useState } from "react";
 import { useLingui } from "@lingui/react/macro";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import GrowingText from "@/components/sessions/GrowingText";
 import { operationsRoleName } from "@shared/roleProposalHonesty";
 import { useGuideName } from "@/hooks/useGuideName";
-import { OWN_WORDS_MAX } from "@shared/roleProposals";
+import { NEXT_SEASON_HREF, OWN_WORDS_MAX } from "@shared/roleProposals";
+import type { discardDraft } from "./proposalApi";
 import type { OrgView } from "./StepRoles";
 import type { SeasonState } from "./StepSeason";
 import { STEPS, type StepKey } from "./proposalWords";
-import { FOCUS, H2, LEDE, PANEL, PRIMARY, SECONDARY } from "./parts";
+import { FOCUS, H2, LEDE, PANEL, PRIMARY, QUIET, SECONDARY } from "./parts";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
 
 /** `quick` starts with the three questions, `full` with the steps, and `keep` holds on to the roles as they are. */
@@ -38,12 +40,16 @@ export function pathFromUrl(): ProposalPath {
   return q.get("step") ? "full" : "quick";
 }
 
-/** The address says where the member is, so a reload or a kept link opens the same screen. */
-export function rememberPlace(place: { path?: ProposalPath; step?: StepKey }): void {
+/** An address that names a step is on the steps, whichever way in it also names. */
+export const stepInUrl = (): boolean => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("step");
+
+/** The address says where the member is, so a reload or a kept link opens the same screen. No step before the steps. */
+export function rememberPlace(path: ProposalPath, step: StepKey | null): void {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
-  if (place.path) url.searchParams.set("path", place.path);
-  if (place.step) url.searchParams.set("step", place.step);
+  url.searchParams.set("path", path);
+  if (step) url.searchParams.set("step", step);
+  else url.searchParams.delete("step");
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
 }
 
@@ -119,18 +125,24 @@ export interface AskedRole {
 export function WelcomeScreen({
   org,
   keep,
+  others,
   asked,
   onKeep,
   onStart,
   onSteps,
+  onDiscard,
 }: {
   org: OrgView | null | "failed";
-  /** The names of the roles on this proposal that the member holds now and has not changed. Empty offers no keeping. */
+  /** The names of the roles on this proposal, where it is one whole agreement just as the member holds it now. Empty offers no keeping. */
   keep: readonly string[];
+  /** The names of the roles they hold that are not on it and not asked for yet. */
+  others: readonly string[];
   asked: readonly AskedRole[];
   onKeep: () => void;
   onStart: () => void;
   onSteps: () => void;
+  /** Throws the draft away. Null while there is nothing in it to throw away. */
+  onDiscard: (() => ReturnType<typeof discardDraft>) | null;
 }) {
   const RW = useProposalWords();
   const { t } = useLingui();
@@ -139,6 +151,7 @@ export function WelcomeScreen({
   const ops = org === null ? null : (operationsRoleName(org !== "failed" ? org.roles : []) ?? RW.opsRole);
   const who = guide.name;
   const roles = keep.join(", ");
+  const also = others.join(", ");
   return (
     <div className="grid gap-4">
       <h2 id="rp-welcome" tabIndex={-1} className={`${H2} outline-none`}>{t({ message: "Let's draft your roles", context: "role proposal: welcomeTitle" })}</h2>
@@ -166,6 +179,7 @@ export function WelcomeScreen({
           </button>
         </section>
       )}
+      {also && <p className={LEDE}>{t({ message: `You also hold ${also}. One proposal carries one set of terms, so send this one first, then start the next.`, context: "role proposal: the front door, the roles they hold on other terms" })}</p>}
       <p className={LEDE}>{t({ message: "Answer three short questions first, or go straight to the seven steps. It saves as you go, so you can stop and come back.", context: "role proposal: welcomeLede" })}</p>
       {guide.loaded && ops !== null && (
         <p className={LEDE}>
@@ -178,6 +192,47 @@ export function WelcomeScreen({
         </button>
         <button type="button" className={SECONDARY} onClick={onSteps}>
           {t({ message: "Go straight to the steps", context: "role proposal: straightToSteps" })}
+        </button>
+      </div>
+      {onDiscard && <Discard onDiscard={onDiscard} />}
+    </div>
+  );
+}
+
+/** The way out of a draft that has no way on: a season that is over, roles asked for elsewhere, or a change of mind. Asked twice, since it goes for good. */
+function Discard({ onDiscard }: { onDiscard: () => ReturnType<typeof discardDraft> }) {
+  const { t } = useLingui();
+  const [sure, setSure] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [, leaveFor] = useLocation();
+  if (!sure) {
+    return (
+      <button type="button" className={`${QUIET} -ml-3 justify-self-start`} onClick={() => setSure(true)}>
+        {t({ message: "Throw this draft away", context: "role proposal: the front door" })}
+      </button>
+    );
+  }
+  return (
+    <div className="grid gap-2" data-discard="">
+      <p role="status" className="text-sm text-foreground">
+        {said ?? t({ message: "What you wrote on this draft goes for good.", context: "role proposal: the front door, before a draft is thrown away" })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={SECONDARY}
+          onClick={() =>
+            void onDiscard().then((r) => {
+              // The page it leads to starts a fresh one, for the season and the roles there are now.
+              if (r.ok) leaveFor(NEXT_SEASON_HREF);
+              else setSaid(r.error);
+            })
+          }
+        >
+          {t({ message: "Throw it away and start again", context: "role proposal: the front door" })}
+        </button>
+        <button type="button" className={SECONDARY} onClick={() => setSure(false)}>
+          {t({ message: "Keep it", context: "role proposal: the front door, a draft" })}
         </button>
       </div>
     </div>

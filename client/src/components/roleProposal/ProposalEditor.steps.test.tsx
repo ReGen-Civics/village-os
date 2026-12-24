@@ -118,6 +118,20 @@ describe("step 1, pick your roles", () => {
     await waitFor(() => expect(lastPut()).toEqual({ newRoles: [{ circleId: "c-land", words: { name: "Seed saver" }, reviewOn: null }] }));
     expect(await screen.findByRole("button", { name: RP_WORDS.removeNewRole("Seed saver") })).toBeTruthy();
   });
+
+  it("says what a new role still needs when the button is pressed, and goes to it", async () => {
+    draw({ roles: [] }, "roles");
+    const add = await screen.findByRole("button", { name: RP_WORDS.addNewRole });
+    expect(add).not.toBeDisabled();
+    fireEvent.click(add);
+    expect(screen.getByRole("alert").textContent).toBe("Pick the circle it sits in.");
+    expect(screen.getByLabelText(RP_WORDS.newRoleCircle)).toHaveFocus();
+    fireEvent.change(screen.getByLabelText(RP_WORDS.newRoleCircle), { target: { value: "c-land" } });
+    fireEvent.click(add);
+    expect(screen.getByRole("alert").textContent).toBe("Give the new role a name.");
+    expect(screen.getByLabelText(RP_WORDS.newRoleName)).toHaveFocus();
+    expect(server.puts()).toEqual([]);
+  });
 });
 
 describe("step 2, each role's words", () => {
@@ -205,6 +219,14 @@ describe("step 3, your season", () => {
       }),
     );
     expect(screen.queryByRole("button", { name: "Let AI help me with this" })).toBeNull();
+  });
+
+  it("says that a line about when it is done is only kept with its goal", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "season");
+    fireEvent.change(await screen.findByLabelText("Done when"), { target: { value: "Everyone has eaten" } });
+    expect(screen.getByText("Write the goal too: this line is only kept with one.").getAttribute("role")).toBe("status");
+    fireEvent.change(screen.getByLabelText("Goal"), { target: { value: "A harvest supper" } });
+    expect(screen.queryByText("Write the goal too: this line is only kept with one.")).toBeNull();
   });
 
   it("says when next season's goals are not set, and saves anyway", async () => {

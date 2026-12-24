@@ -81,6 +81,7 @@ export default function ProposeRolesEntry() {
   const line = fill ? fillLine : standing ? standingLine(standing) : RW.profileProposeLine;
   const action = draftId ? RW.profileContinue : standing ? RW.profileSee : RW.profilePropose;
   const kind = draftId ? "continue" : standing ? "submitted" : "propose";
+  const others = kind === "submitted" ? (mine.notProposed ?? []) : [];
   const width = fill ? (ready ? 100 : Math.round((fill.done / fill.total) * 100)) : 0;
 
   return (
@@ -103,6 +104,7 @@ export default function ProposeRolesEntry() {
         </div>
       )}
       {mine.nextSeasonWords && <p className="mt-2 text-sm text-muted-foreground">{mine.nextSeasonWords}</p>}
+      {others.length > 0 && <p className="mt-2 text-sm text-foreground">{RW.alsoHeld(others.join(", "))}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Link
           href={
@@ -117,6 +119,11 @@ export default function ProposeRolesEntry() {
           {action}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
+        {others.length > 0 && (
+          <Link href={NEXT_SEASON_HREF} className="inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2">
+            {RW.startNext}
+          </Link>
+        )}
         {submitted && !standing && (
           <Link href={`/role-proposals/${encodeURIComponent(submitted.id)}`} className="inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2">
             {RW.profileSee}

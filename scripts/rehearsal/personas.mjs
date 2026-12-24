@@ -417,7 +417,7 @@ export async function professional(w, ctx) {
 
 // ── 3. The member ─────────────────────────────────────────────────────────
 
-export async function member(w) {
+export async function member(w, ctx) {
   const page = await w.open();
   // Phase D: the season's goals are the commons, circles with moss for each goal reached. The seed reaches one.
   // The landing page let the drawing go on 24 Nov 2026 (Home.frontDoor.test.tsx), and the season's own page shows the
@@ -500,17 +500,50 @@ export async function member(w) {
     const submit = bar.getByRole("button", { name: /^Submit for next season/i });
     await submit.waitFor();
     await settle(page);
-    await submit.click();
-    await settle(page);
-    const yes = page.getByRole("button", { name: /^Yes, submit it/i }).last();
-    if (!(await yes.count())) throw new Error("no confirmation was asked after Submit");
-    await yes.click();
-    await settle(page, 1500);
-    const said = await alerts(page);
-    if (said.length) throw new Error(`the submit was refused: ${said.join(" | ").slice(0, 200)}`);
-    if (await page.getByRole("button", { name: /^Yes, submit it/i }).count()) throw new Error("the confirmation is still on screen after Yes");
+    await sendIt(submit);
   });
   await w.look("submitted");
+
+  /**
+   * SENT, as a person sees it (24 Dec 2026): the heading that says so. No alert and no "Yes, submit it" left on the screen
+   * passed as sent before, and both were just as true of a button that stood on "Sending..." for good.
+   */
+  async function sendIt(submit) {
+    await submit.click();
+    const yes = page.getByRole("button", { name: /^Yes, submit it/i }).last();
+    await yes.waitFor();
+    await yes.click();
+    const sent = page.locator("[data-just-sent] h1");
+    await sent.waitFor().catch(async () => {
+      const said = await alerts(page);
+      throw new Error(said.length ? `the submit was refused: ${said.join(" | ").slice(0, 200)}` : "nothing says that it was sent");
+    });
+    if (!(await sent.evaluate((el) => document.activeElement === el))) throw new Error("the focus is not on the words that say it was sent");
+  }
+
+  /*
+   * SOMEBODY WHO HOLDS A ROLE KEEPS IT AS IT IS (24 Dec 2026): the shortest way through, and nobody walked it at night. The
+   * founder gives this member a role by hand, and they carry it on with the season's words the first proposal saved.
+   */
+  await w.step("hold a role, and keep it as it is for next season", async () => {
+    const say = async (method, route, body, token = ctx.seed.founder) => {
+      const res = await fetch(ctx.base + route, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(`${method} ${route} answered ${res.status} ${JSON.stringify(json)?.slice(0, 160)}`);
+      return json;
+    };
+    const me = await say("GET", "/api/profile", undefined, w.token);
+    const role = await say("POST", "/api/admin/org/roles", { name: `Bell Keeper, ${w.vp}`, circleId: "hearth", seats: 1 });
+    await say("POST", `/api/admin/org/roles/${role.id}/holders`, { userId: (me.user ?? me).id });
+    await w.goto("/role-proposals/new?season=1");
+    await page.getByRole("button", { name: /^Keep my role as it is/i }).click();
+    await page.locator("[data-step=season]").waitFor();
+    await bar.locator("button:visible").last().click();
+    const submit = bar.getByRole("button", { name: /^Submit for next season/i });
+    await submit.waitFor();
+    await sendIt(submit);
+  });
+  await w.look("kept");
 }
 
 // ── 4. The steward ────────────────────────────────────────────────────────

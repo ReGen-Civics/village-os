@@ -26,6 +26,7 @@ const SEASON_GOALS_MSGS = {
   seasonalLede: msg({ message: "One to three bigger goals for the whole season. Each moon's tasks build toward them.", context: "season plan form, season goals: seasonal lede" }),
   title: msg({ message: "Goal", context: "season plan form, a seasonal goal's title field label" }),
   doneWhen: msg({ message: "Done when", context: "season plan form, season goals: done when" }),
+  goalFirst: msg({ message: "Write the goal too: this line is only kept with one.", context: "season plan form, season goals: done when is written and the goal is not" }),
   addGoal: msg({ message: "Add a seasonal goal", context: "season plan form, season goals: add goal" }),
   removeGoal: (n: number) => msg({ message: `Remove seasonal goal ${n}`, context: "season plan form, season goals: remove goal" }),
 };
@@ -162,6 +163,12 @@ export function SeasonalGoalsField({
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
+            )}
+            {/* A save sends goals (`seasonalBody`), so this line alone would go without a word. */}
+            {!r.title.trim() && r.doneWhen.trim() && (
+              <p role="status" className="text-sm text-notice sm:col-span-3">
+                {SEASON_GOALS_WORDS.goalFirst}
+              </p>
             )}
           </li>
         ))}

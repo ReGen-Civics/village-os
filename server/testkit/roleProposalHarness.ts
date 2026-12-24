@@ -83,6 +83,8 @@ export function harness() {
     /** The roles carrying `org.seat` (`rolesCarrying`). Empty is a fresh fork where no role carries it yet. */
     powerRoles: [POWER_ROLE] as Array<{ id: string; name: string }>,
     seasons: SEASONS as any[],
+    /** The village's zone, as the proposal routes read it. */
+    timezone: "UTC",
     governance: "public" as "public" | "members",
     sessionsOn: true,
     /** Buckets that answer "over the limit", by prefix. */
@@ -183,7 +185,7 @@ export function harness() {
       members,
       isPresent: () => true,
       // The running season the way server/index.ts reads it: the one today falls in.
-      seasonState: () => ({ seasons: state.seasons, current: runningSeason(state.seasons), timezone: "UTC" }),
+      seasonState: () => ({ seasons: state.seasons, current: runningSeason(state.seasons), timezone: state.timezone }),
       lapse: () => ({ currentSeasonId: "s-now", cadence: "season_turn" }),
       mapLifecycle: () => "public",
       boolVar: () => false,

@@ -4,8 +4,9 @@ const ownSeatings = vi.fn();
 const openExitOf = vi.fn();
 const recapEverSent = vi.fn();
 const adoptedUnseatedSeats = vi.fn();
+const askedSeats = vi.fn(async (..._: unknown[]) => new Set<string>());
 vi.mock("../repos/pathFacts", () => ({ ownSeatings: (...a: unknown[]) => ownSeatings(...a), openExitOf: (...a: unknown[]) => openExitOf(...a), recapEverSent: (...a: unknown[]) => recapEverSent(...a) }));
-vi.mock("../repos/seatRenewals", () => ({ adoptedUnseatedSeats: (...a: unknown[]) => adoptedUnseatedSeats(...a) }));
+vi.mock("../repos/seatRenewals", () => ({ adoptedUnseatedSeats: (...a: unknown[]) => adoptedUnseatedSeats(...a), askedSeats: (...a: unknown[]) => askedSeats(...a) }));
 
 import { clearPathFactReaders, milestoneDates, pathFor, providePathFacts, seatingFact, type PathEnv } from "./pathFacts";
 import { nextActionOf } from "./nextAction";
@@ -64,6 +65,22 @@ describe("pathFor", () => {
     expect(path.dates).toEqual({ seated: "2026-11-10", first_recap: "2026-12-07" });
     ownSeatings.mockResolvedValue([]);
     expect((await pathFor(env(), "u1")).state).toBe("training");
+  });
+
+  it("does not ask somebody to say whether they carry on once they have asked to, while they wait to hear", async () => {
+    // Four days before the term ends: its warning is open.
+    ownSeatings.mockResolvedValue([{ roleId: "r1", role: "Land Steward", startedAt: new Date("2026-06-21T12:00:00Z"), termEndsAt: new Date("2026-11-15T06:00:00Z") }]);
+    openExitOf.mockResolvedValue(null);
+    adoptedUnseatedSeats.mockResolvedValue(new Set());
+    const says = async () => {
+      const path = await pathFor(env(), "u1");
+      return [path.said.step, ...path.also.map((a) => a.state)];
+    };
+    expect(await says()).toContain("Say whether you carry on as Land Steward");
+    askedSeats.mockResolvedValueOnce(new Set(["u1@r1"]));
+    const waiting = await says();
+    expect(waiting).not.toContain("Say whether you carry on as Land Steward");
+    expect(waiting).not.toContain("holder-term-ending");
   });
 
   it("a reader that throws costs its own fact and nothing else", async () => {

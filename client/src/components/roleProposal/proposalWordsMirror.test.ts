@@ -33,6 +33,7 @@ describe("the role proposal's words in the reader's language (lane ES-A)", () =>
       removeNewRole: [["Seed keeper"]],
       askedFor: [["Seed keeper"]],
       askedTakeOff: [["Seed keeper"]],
+      alsoHeld: [["Seed keeper, Gate keeper"]],
       makeLinkFor: [["the Operations Steward"]],
       sendOpsLine: [["the Operations Steward"]],
       linkForOps: [["the Operations Steward"]],

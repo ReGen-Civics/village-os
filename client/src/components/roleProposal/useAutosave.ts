@@ -112,13 +112,17 @@ export function useAutosave(send: Send) {
     [flush],
   );
 
-  // Leaving the page mid-pause still sends the last change.
-  useEffect(
-    () => () => {
-      if (timer.current && dirty.current.size) void flush();
-    },
-    [flush],
-  );
+  // Leaving by a link sends what is still waiting: the last change, or the words a save did not land with. Closing the tab asks first.
+  useEffect(() => {
+    const ask = (e: BeforeUnloadEvent) => {
+      if (dirty.current.size) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => {
+      window.removeEventListener("beforeunload", ask);
+      if (dirty.current.size) void flush();
+    };
+  }, [flush]);
 
   return { status, error, touch, flush };
 }

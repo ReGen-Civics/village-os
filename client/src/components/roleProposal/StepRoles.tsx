@@ -25,7 +25,7 @@ import type { ProposalOut, OrgCircleIn, OrgRoleIn } from "./proposalApi";
 import type { OwnAnswers, SuggestRoleIn } from "@shared/roleSuggestions";
 import { RoleSuggestions } from "./RoleSuggestions";
 
-import { FOCUS, INPUT, LEDE, PANEL, PRIMARY, QUIET } from "./parts";
+import { FOCUS, INPUT, LEDE, PANEL, PressButton, QUIET } from "./parts";
 import { proposalWords, useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
 import MicInput from "@/components/form/MicInput";
 
@@ -101,8 +101,11 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
   const strays = proposal.roles.filter((r) => picked.includes(r.roleId) && !roles.some((o) => o.id === r.roleId));
 
   const add = async () => {
-    setSaid(null);
-    if (!circleId || !name.trim()) return;
+    // Never a grey button without a reason: the press says what is missing, and goes to it.
+    if (atMost) return setSaid(RW.atMost(max));
+    const missing = !circleId ? "rp-new-circle" : !name.trim() ? "rp-new-name" : null;
+    setSaid(missing && (circleId ? RW.newRoleNeedsName : RW.newRoleNeedsCircle));
+    if (missing) return document.getElementById(missing)?.focus();
     setAdding(true);
     const problem = await onAddNew(circleId, name.trim());
     setAdding(false);
@@ -243,7 +246,7 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
           <>
             <label className="grid gap-1 text-sm font-medium text-foreground">
               {RW.newRoleCircle}
-              <select value={circleId} onChange={(e) => setCircleId(e.target.value)} className={`${INPUT} min-h-[44px]`} disabled={atMost}>
+              <select id="rp-new-circle" value={circleId} onChange={(e) => setCircleId(e.target.value)} className={`${INPUT} min-h-[44px]`} disabled={atMost}>
                 <option value="">{RW.pickCircle}</option>
                 {circles.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -254,13 +257,12 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
             </label>
             <label className="grid gap-1 text-sm font-medium text-foreground">
               {RW.newRoleName}
-              <MicInput value={name} maxLength={120} onChange={(e) => setName(e.target.value)} className={`${INPUT} min-h-[44px]`} disabled={atMost} />
+              <MicInput id="rp-new-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} className={`${INPUT} min-h-[44px]`} disabled={atMost} />
             </label>
             <div>
-              <button type="button" onClick={() => void add()} disabled={atMost || adding || !circleId || !name.trim()} className={PRIMARY}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
+              <PressButton busy={adding} underWay={RW.gettingReady} icon={<Plus className="h-4 w-4" aria-hidden="true" />} onPress={() => void add()}>
                 {count > 0 ? RW.addAnotherRole : RW.addNewRole}
-              </button>
+              </PressButton>
             </div>
             {said && (
               <p role="alert" className="text-sm text-coral">
