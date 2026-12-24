@@ -1,0 +1,389 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "A founder has said nobody gave anything before."
+msgstr "Una persona fundadora dijo que nadie aportó nada antes."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "road to launch, the list of contributions is loading"
+msgid "Reading the list."
+msgstr "Leyendo la lista."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Nobody is listed yet."
+msgstr "Todavía no hay nadie en la lista."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "That is an example token."
+msgstr "Ese es un token de ejemplo."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Save the change"
+msgstr "Guardar el cambio"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "There is no token by that name."
+msgstr "No hay ningún token con ese nombre."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "The launch will send {sends}."
+msgstr "El lanzamiento enviará {sends}."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Choose a person from the list of names."
+msgstr "Elija una persona de la lista de nombres."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "sends {sends}"
+msgstr "envía {sends}"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "That amount is finer than this token goes."
+msgstr "Esa cantidad tiene más decimales de los que admite este token."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Give an amount above zero."
+msgstr "Ponga una cantidad mayor que cero."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "{0, plural, one {Total for # person:} other {Total for # people:}}"
+msgstr "{0, plural, one {Total para # persona:} other {Total para # personas:}}"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Token"
+msgstr "Token"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Their wallet holds {held} now."
+msgstr "Su billetera tiene {held} ahora."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "List what people gave before the Game began. Nothing moves until the launch vote carries, and then each person receives their line once."
+msgstr "Anote lo que las personas aportaron antes de que empezara el Juego. Nada se mueve hasta que se apruebe la votación de lanzamiento, y entonces cada persona recibe su línea una sola vez."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "The launch vote has carried. A correction is an ordinary mint request now."
+msgstr "La votación de lanzamiento ya se aprobó. Ahora una corrección es una solicitud de emisión común."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Add a person"
+msgstr "Agregar una persona"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Change"
+msgstr "Cambiar"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "More than one member matches. Use their handle or email."
+msgstr "Coincide más de un miembro. Use su alias o su correo."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "On its way"
+msgstr "En camino"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Added by {enteredBy}, changed by {changedBy}."
+msgstr "La agregó {enteredBy} y la cambió {changedBy}."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "They will read this line."
+msgstr "Esa persona leerá esta línea."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Why, in one line"
+msgstr "Por qué, en una línea"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Thanks are only ever sent by one person to another, so they cannot be on this list."
+msgstr "La gratitud solo se envía de una persona a otra, así que no puede estar en esta lista."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Yes, take this line off"
+msgstr "Sí, quitar esta línea"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "The list has lines on it. Take them off first."
+msgstr "La lista tiene líneas. Quítelas primero."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "No member matches that name."
+msgstr "Ningún miembro coincide con ese nombre."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "What was already given cannot be below zero."
+msgstr "Lo que ya se entregó no puede ser menor que cero."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "This was money, given in cash"
+msgstr "Fue dinero, entregado en efectivo"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Save the list as a sheet"
+msgstr "Guardar la lista como hoja"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Read in a sheet"
+msgstr "Cargar una hoja"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "{waitingMoon} from a moon is also waiting for them."
+msgstr "También le esperan {waitingMoon} de una luna."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "If it is still owed, send it with an ordinary mint request."
+msgstr "Si todavía se debe, envíelo con una solicitud de emisión común."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Say cash or other."
+msgstr "Indique efectivo u otro."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Save these rows"
+msgstr "Guardar estas filas"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "What they gave, in this token"
+msgstr "Lo que aportó, en este token"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Start typing a name"
+msgstr "Empiece a escribir un nombre"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Take that answer back"
+msgstr "Retirar esa respuesta"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Given in cash."
+msgstr "Entregado en efectivo."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Say what this token is a share of first: Admin, Tokens, the meaning beside it."
+msgstr "Primero diga de qué es parte este token: Admin, Tokens, el significado junto a él."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "That reason is too long."
+msgstr "Ese motivo es demasiado largo."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "{total} given in all, {given} of it already sent."
+msgstr "{total} aportados en total, de los cuales {given} ya se enviaron."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Every founding member reads this whole list. Each person reads their own line. After the launch, balances show on profiles as they always do; each person can hide theirs."
+msgstr "Cada miembro fundador lee la lista completa. Cada persona lee su propia línea. Después del lanzamiento, los saldos se ven en los perfiles como siempre; cada persona puede ocultar el suyo."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Sent"
+msgstr "Enviado"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "This village does not issue that token itself."
+msgstr "Esta aldea no emite ese token por sí misma."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Too many changes at once. Try again in a few minutes."
+msgstr "Demasiados cambios a la vez. Inténtelo de nuevo en unos minutos."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Change a line"
+msgstr "Cambiar una línea"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Write the amount with digits and at most two decimals, like 1250 or 1250,50."
+msgstr "Escriba la cantidad con cifras y como máximo dos decimales, por ejemplo 1250 o 1250,50."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Row {row}: {why}"
+msgstr "Fila {row}: {why}"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Added by {enteredBy}."
+msgstr "La agregó {enteredBy}."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Take off"
+msgstr "Quitar"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "The sheet has too many rows."
+msgstr "La hoja tiene demasiadas filas."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "That person already has a line in this token. Change that line."
+msgstr "Esa persona ya tiene una línea en este token. Cambie esa línea."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "{added} to add, {changed} to change, {unchanged} unchanged, {refusedRows} refused."
+msgstr "{added} para agregar, {changed} para cambiar, {unchanged} sin cambios, {refusedRows} rechazadas."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Already given to them"
+msgstr "Lo que ya se le entregó"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "This person has a cash line and another line in this token. Say which: cash or other."
+msgstr "Esta persona tiene una línea en efectivo y otra en este token. Indique cuál: efectivo u otro."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Somebody else changed the list. Read it again before you save."
+msgstr "Otra persona cambió la lista. Vuelva a leerla antes de guardar."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Add to the list"
+msgstr "Agregar a la lista"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "What people gave before the Game began"
+msgstr "Lo que las personas aportaron antes de que empezara el Juego"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Say why, in one line."
+msgstr "Diga por qué, en una línea."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Could not be sent"
+msgstr "No se pudo enviar"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "road to launch, somebody who is no founder on the Honour what came before stone"
+msgid "Only a founder can see and change this list. Nothing on this stone holds the vote back."
+msgstr "Solo una persona fundadora puede ver y cambiar esta lista. Nada en esta piedra detiene la votación."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Cancel"
+msgstr "Cancelar"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "That person has left the village."
+msgstr "Esa persona ya salió de la aldea."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Who"
+msgstr "Quién"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "The launch vote is open with this list, so it cannot change. To stop it, vote no: one no holds the launch, and the list opens again when the vote ends."
+msgstr "La votación de lanzamiento está abierta con esta lista, así que no puede cambiar. Para detenerla, vote que no: un solo no la detiene, y la lista se abre de nuevo cuando la votación termina."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "A CSV file with these column names in the first row: member, token, amount, given, kind, reason. Nothing is saved until you have read what it would do."
+msgstr "Un archivo CSV con estos nombres de columna en la primera fila: member, token, amount, given, kind, reason. No se guarda nada hasta que usted haya leído lo que haría."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "A mint request for {waitingMint} is waiting for a second signer."
+msgstr "Una solicitud de emisión de {waitingMint} espera una segunda firma."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "That amount is too large."
+msgstr "Esa cantidad es demasiado grande."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "All of it has been given already, so there is nothing to send."
+msgstr "Ya se entregó todo, así que no hay nada que enviar."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Nobody gave anything before"
+msgstr "Nadie aportó nada antes"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "The sheet has no rows."
+msgstr "La hoja no tiene filas."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "That did not reach the village. Try again."
+msgstr "Eso no llegó a la aldea. Inténtelo de nuevo."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "This person and token appear twice in the sheet."
+msgstr "Esta persona y este token aparecen dos veces en la hoja."
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Read the vote"
+msgstr "Leer la votación"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Choose a sheet"
+msgstr "Elegir una hoja"
+
+# needs-native-review: the founders list on the honour stone, 2026-12-23
+msgctxt "launch contributions panel"
+msgid "Only a founder keeps this list."
+msgstr "Solo una persona fundadora lleva esta lista."

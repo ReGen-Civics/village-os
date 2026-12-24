@@ -15,7 +15,7 @@
  * so. A link written for the old pages is followed to the stone that now holds
  * it (`roadHref`, shared/roadDoors.ts).
  */
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BTN_NOTICE, BTN_SECONDARY, CHIP_SOFT, H2, HINT, LABEL, LEDE, LINK_DOOR, TILE } from "@/components/journey/look";
@@ -23,6 +23,9 @@ import { roadHref } from "@shared/roadDoors";
 import type { RoadStoneId } from "@shared/roadStones";
 import type { RoadItem, RoadStone, RoadView } from "@shared/roadView";
 import StoneControls from "./StoneControls";
+
+// Loaded only when a founder opens the stone.
+const ContributionsPanel = lazy(() => import("./ContributionsPanel"));
 import { answerLaunchRow } from "./roadData";
 import { StoneLink } from "./roadNav";
 import type { RoadWords } from "./roadWords";
@@ -220,10 +223,16 @@ export default function StonePage({ token, view, stone, words, village, isFounde
       <List title={t({ message: "Keys and accounts", context: "road to launch, a stone's seeds" })} items={seeds} words={words} token={token} open={open} onChanged={onChanged} testId="seeds" />
       <List title={t({ message: "What the modules you run need", context: "road to launch, a stone's module needs" })} items={needs} words={words} token={token} open={open} onChanged={onChanged} testId="needs" />
 
-      {stone === "honour" && here.items.length === 0 ? (
-        <p className={HINT} data-road-honour="">
-          <Trans context="road to launch, the Honour what came before stone before its table exists">The table of what members gave before the Game began is not built yet. Nothing on this stone holds the vote back.</Trans>
-        </p>
+      {stone === "honour" ? (
+        isFounder ? (
+          <Suspense fallback={<p className={HINT}>{t({ message: "Reading the list.", context: "road to launch, the list of contributions is loading" })}</p>}>
+            <ContributionsPanel onChanged={onChanged} />
+          </Suspense>
+        ) : (
+          <p className={HINT}>
+            <Trans context="road to launch, somebody who is no founder on the Honour what came before stone">Only a founder can see and change this list. Nothing on this stone holds the vote back.</Trans>
+          </p>
+        )
       ) : null}
 
       <StoneControls stone={stone} token={token} view={view} isFounder={isFounder} onChanged={onChanged} />

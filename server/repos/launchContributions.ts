@@ -111,6 +111,18 @@ export async function deleteContribution(conn: PoolConnection, id: string): Prom
   await conn.query("DELETE FROM `launch_contributions` WHERE `id` = ?", [id]);
 }
 
+/** What else is waiting for each member in each token: moon shares not yet posted (minor units) and mint requests (whole). */
+export async function waitingByMember(pool: Pool): Promise<{ moon: Map<string, number>; mint: Map<string, number> }> {
+  const keyed = (rows: RowDataPacket[]) => new Map(rows.map((r) => [`${r.to_user_id}|${r.token_slug}`, Number(r.n)]));
+  const [moon] = await pool.query<RowDataPacket[]>(
+    "SELECT `to_user_id`, `token_slug`, SUM(`units`) AS n FROM `quest_owed_postings` WHERE `source` = 'moon_invoice_reward' AND `state` IN ('awaiting', 'owed') GROUP BY `to_user_id`, `token_slug`",
+  );
+  const [mint] = await pool.query<RowDataPacket[]>(
+    "SELECT `to_user_id`, `token_slug`, SUM(`amount`) AS n FROM `admin_mint_requests` WHERE `status` = 'pending' GROUP BY `to_user_id`, `token_slug`",
+  );
+  return { moon: keyed(moon), mint: keyed(mint) };
+}
+
 /** A line whose person has left, taken off outside any founder's write. */
 export async function removeContributionRow(pool: Pool, id: string): Promise<void> {
   await pool.query("DELETE FROM `launch_contributions` WHERE `id` = ?", [id]);

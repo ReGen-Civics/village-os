@@ -25,6 +25,7 @@ import {
   LAUNCH_CONTRIBUTION_SOURCE,
   REASON_MAX,
   type ContributionLine,
+  type FounderList,
   type ContributionSummary,
   type OwnContributionLine,
 } from "../../shared/launchContributions";
@@ -42,6 +43,7 @@ import {
   removeContributionRow,
   stampContributions,
   updateContribution,
+  waitingByMember,
   writeNone,
   type ContributionRow,
 } from "../repos/launchContributions";
@@ -50,7 +52,7 @@ import { owedPostingsFor, recordOwed, refuseOwed, settleOwedPosting } from "../r
 import { openBallotFor, ballotsFor } from "./ballots";
 import { EARNED_EQUITY, fromLedgerUnits, HEARTS, toLedgerUnits, type OwedPosting } from "./economy";
 import { recordEvent } from "./events";
-import { leftTheVillage } from "./formerMember";
+import { leftTheVillage, withoutFormerMembers } from "./formerMember";
 import { readGameStart } from "./gameStart";
 import { mintRecipientRefusal } from "./gratitude";
 import { launchedByBallotIdOf } from "./launch";
@@ -418,14 +420,24 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
 
 const tokenName = (slug: string): string => tokenDef(slug)?.name ?? slug;
 
-/** The whole list, for a founder. */
-export async function founderView(deps: Deps): Promise<{ lines: ContributionLine[]; revision: string; summary: ContributionSummary; locked: boolean }> {
+/** The whole list, for a founder, with everything the page needs to fill it and to read where each line stands. */
+export async function founderView(deps: Deps): Promise<FounderList> {
   const pool = deps.getPool();
-  const [rows, everyone, shut] = await Promise.all([contributionRows(pool), deps.members.all(), whyShut(pool)]);
+  const [rows, everyone, shut, waiting, carried, running] = await Promise.all([
+    contributionRows(pool),
+    deps.members.all(),
+    whyShut(pool),
+    waitingByMember(pool),
+    carriedBallot(pool),
+    openBallotFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF),
+  ]);
+  const posted = carried ? await owedPostingsFor(pool, launchClaimId(carried)) : [];
   const byId = new Map(everyone.map((m) => [String(m.id), m]));
   const name = (id: string | null) => String(byId.get(id ?? "")?.name ?? "");
   const lines: ContributionLine[] = [];
   for (const r of rows) {
+    const owed = carried ? posted.find((p) => p.idempotencyKey === `${launchClaimId(carried)}:${r.id}`) : undefined;
+    const key = `${r.userId}|${r.tokenSlug}`;
     lines.push({
       id: r.id,
       userId: r.userId,
@@ -442,9 +454,23 @@ export async function founderView(deps: Deps): Promise<{ lines: ContributionLine
       enteredBy: name(r.enteredBy),
       changedBy: name(r.changedBy),
       revision: r.revision,
+      state: !carried ? "before" : owed?.state === "posted" ? "sent" : owed?.state === "refused" ? "held" : "sending",
+      why: owed?.lastError ?? null,
+      waitingMoon: fromLedgerUnits(r.tokenSlug, waiting.moon.get(key) ?? 0),
+      waitingMint: waiting.mint.get(key) ?? 0,
     });
   }
-  return { lines, revision: listRevision(rows), summary: await summaryOf(pool, rows, everyone), locked: shut !== null };
+  const present = await withoutFormerMembers(pool, everyone.filter((m) => !mintRecipientRefusal(m)));
+  return {
+    lines,
+    revision: listRevision(rows),
+    summary: await summaryOf(pool, rows, everyone),
+    shut: shut === null ? null : running ? { code: "open", ballotId: running.id } : { code: "carried", ballotId: carried },
+    people: present.map((m) => ({ id: String(m.id), name: String(m.name ?? ""), handle: String(m.handle ?? "") })).sort((a, b) => a.name.localeCompare(b.name)),
+    tokens: allTokens()
+      .filter((t) => !tokenRefusal(t.slug))
+      .map((t) => ({ slug: t.slug, name: t.name, decimals: t.decimals })),
+  };
 }
 
 /** Totals, head counts per token, and how many lines are for founders. Never a name. */

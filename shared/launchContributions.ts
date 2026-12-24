@@ -35,6 +35,25 @@ export interface ContributionLine {
   enteredBy: string;
   changedBy: string;
   revision: number;
+  /** `before` the vote carries, then where its sending stands. */
+  state: "before" | "sending" | "sent" | "held";
+  /** Why it could not be sent, when it could not. */
+  why: string | null;
+  /** What else is already on its way to them in this token: a moon share, a mint waiting for a second signer. */
+  waitingMoon: number;
+  waitingMint: number;
+}
+
+export interface FounderList {
+  lines: ContributionLine[];
+  revision: string;
+  summary: ContributionSummary;
+  /** Why the list cannot change now, or null. `ballotId` is the vote to read. */
+  shut: { code: "open" | "carried"; ballotId: string | null } | null;
+  /** Who a line can be for. */
+  people: Array<{ id: string; name: string; handle: string }>;
+  /** The tokens a line can be in. */
+  tokens: Array<{ slug: string; name: string; decimals: number }>;
 }
 
 export interface ContributionTotal {
