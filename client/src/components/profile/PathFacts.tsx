@@ -26,12 +26,15 @@
  * Every instant arrives as a village moon, already resolved against the
  * village's own first moon, and `villageMoonLabel` is the one producer of the
  * words. `live` and `listed` arrive as booleans for the same reason: a client
- * that compares dates is a second opinion about when something ended.
+ * that compares dates is a second opinion about when something ended. A role
+ * arrives with its own days instead, civil and in village time, because the
+ * moon it began in says two weeks it was not held.
  */
 import { ExternalLink } from "lucide-react";
 import { PATH_LADDERS, type PathParticulars } from "@shared/pathLadders";
 import { villageMoonLabel } from "@shared/villageMoon";
 import type { VillageMoon } from "@shared/villageMoon";
+import { civilDayWords } from "@shared/civilDay";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
@@ -188,6 +191,33 @@ function Reservations({ reservations }: { reservations: NonNullable<PathParticul
   );
 }
 
+type Seat = NonNullable<PathParticulars["steward"]>["seats"][number];
+
+/** The days a role was held: since when, and until when its term runs. An older server sends no days, and the moon stands in. */
+function HeldDays({ seat }: { seat: Seat }) {
+  const { t, i18n } = useLingui();
+  if (!seat.startedOn) {
+    return (
+      <>
+        <Moon moon={seat.startedMoon} prefix={FACT_WORDS.seated} />
+        {seat.live ? null : <Moon moon={seat.endedMoon} prefix={FACT_WORDS.ended} />}
+      </>
+    );
+  }
+  const from = civilDayWords(seat.startedOn, i18n.locale);
+  const last = seat.live ? seat.endsOn : seat.endedOn;
+  const until = last ? civilDayWords(last, i18n.locale) : null;
+  return (
+    <p className="text-xs text-muted-foreground" data-seat-days="">
+      {!until
+        ? t({ message: `Held since ${from}`, context: "profile path facts, the day a role was taken up" })
+        : seat.live
+          ? t({ message: `Held since ${from}, until ${until}`, context: "profile path facts, the day a role was taken up and the day its term ends" })
+          : t({ message: `Held from ${from} to ${until}`, context: "profile path facts, the first and last day of a role no longer held" })}
+    </p>
+  );
+}
+
 function Seats({ seats }: { seats: NonNullable<PathParticulars["steward"]>["seats"] }) {
   if (seats.length === 0) return <Empty><Trans context="PathFacts, Empty">No roles held yet. A role the village gives you appears here.</Trans></Empty>;
   return (
@@ -206,8 +236,7 @@ function Seats({ seats }: { seats: NonNullable<PathParticulars["steward"]>["seat
           {s.representsCircle ? (
             <p className="mt-0.5 text-sm text-muted-foreground"><Trans context="PathFacts, p">Speaks for a circle.</Trans></p>
           ) : null}
-          <Moon moon={s.startedMoon} prefix={FACT_WORDS.seated} />
-          {s.live ? null : <Moon moon={s.endedMoon} prefix={FACT_WORDS.ended} />}
+          <HeldDays seat={s} />
           {s.endedReason ? <p className="text-xs text-muted-foreground">{s.endedReason}</p> : null}
         </Card>
       ))}

@@ -204,7 +204,32 @@ describe("PathFacts", () => {
     );
     expect(screen.getByText("Water Steward")).toBeTruthy();
     expect(screen.getByText("Speaks for a circle.")).toBeTruthy();
+    // An older server sends no day of its own, so the moon it began in still stands in.
     expect(screen.getByText(/Seated/)).toBeTruthy();
+  });
+
+  it("dates a role by the day it was taken up, never by the moon around it", () => {
+    // Taken up on 23 December, in a moon that opened on the 9th: "Seated 9 Dec" claimed two weeks nobody held.
+    const moon = { ...MOON, startsAt: "2026-12-09T00:52:00Z", endsAt: "2027-01-07T20:24:00Z" };
+    const seat = { id: "s1", roleName: "Water Steward", live: true, representsCircle: false, startedMoon: moon, endedMoon: null, endedReason: null, startedOn: "2026-12-23", endsOn: "2027-01-07", endedOn: null };
+    const { container } = render(
+      <PathFacts
+        pathId="steward"
+        title="Village Steward"
+        particulars={{
+          steward: {
+            seats: [
+              seat,
+              { ...seat, id: "s2", roleName: "Garden Steward", endsOn: null },
+              { ...seat, id: "s3", roleName: "Gate Steward", live: false, startedOn: "2026-09-01", endsOn: null, endedOn: "2026-10-30", endedMoon: moon },
+            ],
+          },
+        }}
+      />,
+    );
+    const days = Array.from(container.querySelectorAll("[data-seat-days]")).map((e) => e.textContent);
+    expect(days).toEqual(["Held since 23 December 2026, until 7 January 2027", "Held since 23 December 2026", "Held from 1 September 2026 to 30 October 2026"]);
+    expect(container.textContent).not.toMatch(/9 Dec|Seated|Moon/);
   });
 
   it("shows a reservation's home and status and no contact detail", () => {

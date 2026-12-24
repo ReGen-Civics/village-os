@@ -656,16 +656,43 @@ export async function holder(w, ctx) {
   };
   // The profile's one next step says what the role waits for ("Your next step"), and its button leads to it.
   const nextStep = page.locator("[data-next-act]:visible").first();
-  await w.step("align with confidentiality", async () => {
+  await w.step("open the confidentiality agreement", async () => {
     await w.goto("/profile");
     await skipWelcome(page);
     await nextStep.filter({ hasText: /Read and align/i }).click();
     await page.getByRole("heading", { name: /confidentiality/i }).locator("visible=true").first().waitFor();
+  });
+  // The Road before her role starts: the act that opens the agreement, and the door a path with no role yet still offers.
+  await w.look("agreement", { next: nextStep, meets: page.getByRole("link", { name: /The roles this village names/i }) });
+  await w.step("align with confidentiality", async () => {
     await alignHere();
     // The step she just took is not asked for again: the same page moves on without a reload.
     await page.waitForFunction(() => ![...document.querySelectorAll("[data-next-act]")].some((e) => e.offsetParent && /Read and align/i.test(e.innerText)), null, { timeout: 10_000 });
   });
-  await w.look("aligned", { meets: page.getByRole("link", { name: /The roles this village names/i }) });
+  // Her role starts with that agreement and lands on the page she is on. Nothing is reloaded here: the headline said the
+  // role had taken root while the rest of the page said "No role yet", and its button led nowhere (23 Dec 2026).
+  await w.step("the role lands on the open page, and its button opens the first days", async () => {
+    await page.getByText("Your role has taken root.").locator("visible=true").first().waitFor();
+    const roles = page.getByRole("tab", { name: /^Roles/ });
+    for (let n = 0; n < 40 && !/1/.test(await roles.innerText()); n++) await page.waitForTimeout(250);
+    if (!/1/.test(await roles.innerText())) throw new Error(`the Roles tab reads "${(await roles.innerText()).trim()}" with the role started`);
+    const since = page.locator("[data-seat-days]:visible").first();
+    await since.waitFor();
+    if (!/^Held since \d/.test((await since.innerText()).trim())) throw new Error(`the role is dated "${(await since.innerText()).trim()}"`);
+    for (const stale of ["No role yet", "No roles held yet"]) {
+      if (await page.getByText(stale).locator("visible=true").count()) throw new Error(`the page still says "${stale}"`);
+    }
+    // Where she stands is one stage, and nothing is ticked that she has not done.
+    const stands = page.locator("[data-stage-now]:visible").first();
+    if ((await stands.getAttribute("data-stage-now")) !== "role-holder") throw new Error(`the page says she stands at ${await stands.getAttribute("data-stage-now")}`);
+    if (await page.locator("section", { has: stands }).locator("li, svg").count()) throw new Error("the page ticks stages she has not walked");
+    await nextStep.filter({ hasText: /Open our first days/i }).click();
+    await page.waitForFunction(() => {
+      const top = document.getElementById("onboarding")?.getBoundingClientRect().top;
+      return top !== undefined && top > -10 && top < window.innerHeight / 2;
+    }, null, { timeout: 12_000 });
+  });
+  await w.look("aligned", { meets: page.locator('[data-first-fourteen] button[data-day="1"]') });
   await w.step("align with the terms", async () => {
     // Her role's terms wait on her in the quest log on Today, by name, and the log never says nothing waits.
     await w.goto("/profile");
@@ -707,6 +734,28 @@ export async function holder(w, ctx) {
     const band = drawn.match(/Task score|Role coverage|\d+%/);
     if (band) throw new Error(`the moon garden shows a score: "${band[0]}"`);
     if (await page.getByText("Task score", { exact: true }).count()) throw new Error("the moon board still draws the task score rings");
+  });
+  // What she reads about her role an hour in: her own words and the role's, no small print, and no heading over nothing.
+  await w.step("her role says what she looks after, and nothing she did not agree", async () => {
+    const duties = (await page.locator("[data-testid=coverage-role] li > p:first-child").allInnerTexts()).map((x) => x.trim());
+    if (!duties.some((x) => /^Publish the first weekly view of our money/.test(x))) throw new Error(`her goal is not among what she looks after: ${duties.join(" | ").slice(0, 240)}`);
+    const print = duties.find((x) => /^(Commitment:|Time zone:|Usual times:|Earliest start:|Wants to talk|Accepts the terms|Serves the season goal|Goal:|I'll move:|Allowance:|Bonus:|Finance Steward$)/.test(x));
+    if (print) throw new Error(`her application's small print is listed as a duty: "${print}"`);
+    const card = page.locator("article.pc-rolecard").first();
+    await card.waitFor();
+    const bare = await card.locator(".pc-box, .pc-why").evaluateAll((boxes) =>
+      boxes
+        .filter((b) => {
+          const copy = b.cloneNode(true);
+          copy.querySelectorAll(".pc-eyebrow").forEach((e) => e.remove());
+          return !copy.textContent.trim();
+        })
+        .map((b) => b.textContent.trim()),
+    );
+    if (bare.length) throw new Error(`parts of her card are a heading over nothing: ${bare.join(", ")}`);
+    if (await page.getByRole("link", { name: "Answer them in Waiting on you" }).count()) throw new Error("her card says tensions wait for her on her first day");
+    const give = (await page.locator("[data-commitment-field]").innerText()).replace(/\s+/g, " ");
+    if (!/100% .*From your agreement/.test(give)) throw new Error(`how much she gives does not start from what was agreed: ${give.slice(0, 240)}`);
   });
   await w.look("moon-garden", { next: page.locator("[data-testid=moon-act]").first() });
   // The prune (11 Nov 2026): a profile wears no rung and keeps no totals beside a name.

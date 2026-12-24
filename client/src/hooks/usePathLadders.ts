@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { gameFetch } from "@/lib/gameApi";
+import { useProfileRead } from "@/lib/useProfileRead";
 import type { PathLadder, PathParticulars } from "@shared/pathLadders";
 
 /**
@@ -18,6 +19,12 @@ import type { PathLadder, PathParticulars } from "@shared/pathLadders";
  * ladder under it until they reloaded the page, because the flag never
  * changed. The key is the joined list, so it does not depend on the array
  * keeping its identity across a render.
+ *
+ * AND WHEN A WRITE IS ANNOUNCED (lib/useProfileRead.ts), because a rung can
+ * light without a claim moving: a role starts on this very page when its last
+ * agreement is aligned with. That second read keeps what is drawn until its
+ * answer is in, and a refusal leaves it standing. Only a read for a NEW list of
+ * claims may blank the ladders, because the old answer is about other paths.
  *
  * The list is a CONVENIENCE and never a permission. The server re-derives what
  * it will serve from the account behind the token on every call, so a member
@@ -52,12 +59,14 @@ export interface PathLadderData {
 }
 
 export function usePathLadders(paths: readonly string[]): PathLadderData {
-  const [data, setData] = useState<PathLadderData>({ ladders: null, particulars: null, failed: false });
+  const [data, setData] = useState<PathLadderData & { of?: string }>({ ladders: null, particulars: null, failed: false });
   const key = paths.join(",");
 
-  useEffect(() => {
+  const load = useCallback((current: () => boolean) => {
     if (key === "") return;
-    let live = true;
+    const refused = () => {
+      if (current()) setData((d) => (d.ladders && d.of === key ? d : { ladders: null, particulars: null, failed: true }));
+    };
     setData((d) => (d.failed ? { ...d, failed: false } : d));
     gameFetch("/api/paths/ladders")
       .then((r) => (r.ok ? r.json() : null))
@@ -65,11 +74,8 @@ export function usePathLadders(paths: readonly string[]): PathLadderData {
         // Only an array counts. A refusal, a proxy's HTML error page or a body
         // shaped like something else leaves the state null, which draws
         // nothing, instead of half a ladder assembled out of undefined.
-        if (!live) return;
-        if (!Array.isArray(d?.ladders)) {
-          setData({ ladders: null, particulars: null, failed: true });
-          return;
-        }
+        if (!current()) return;
+        if (!Array.isArray(d?.ladders)) return refused();
         // `paths` is checked on its own: an older server that serves ladders
         // and no particulars leaves that half null and draws nothing, which is
         // the same unknown-draws-nothing contract one field further in.
@@ -78,15 +84,12 @@ export function usePathLadders(paths: readonly string[]): PathLadderData {
           ladders: d.ladders as PathLadder[],
           particulars: p && typeof p === "object" && !Array.isArray(p) ? (p as PathParticulars) : null,
           failed: false,
+          of: key,
         });
       })
-      .catch(() => {
-        if (live) setData({ ladders: null, particulars: null, failed: true });
-      });
-    return () => {
-      live = false;
-    };
+      .catch(refused);
   }, [key]);
+  useProfileRead(load);
 
   return data;
 }
