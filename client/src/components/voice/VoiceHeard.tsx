@@ -105,7 +105,7 @@ export function PlayVoice({ href, seconds, label, fetcher = gameFetch }: { href:
     setState("loading");
     try {
       const res = await fetcher(href);
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw new Error();
       let blob = await res.blob();
       // Safari and iPhones: the MP4/AAC copy, when this browser cannot play what came (and the original when no copy can be made).
       if (wantsMp4Copy(res.headers.get("content-type") ?? blob.type)) blob = (await copy()) ?? blob;
@@ -117,10 +117,9 @@ export function PlayVoice({ href, seconds, label, fetcher = gameFetch }: { href:
   };
   // The player refused the original after all: try the copy once, then say so.
   const refused = async () => {
-    if (triedCopy) return void (setUrl(null), setState("failed"));
-    const blob = await copy();
-    if (!blob) return void (setUrl(null), setState("failed"));
-    setUrl(URL.createObjectURL(blob));
+    const blob = triedCopy ? null : await copy();
+    setUrl(blob && URL.createObjectURL(blob));
+    if (!blob) setState("failed");
   };
   if (url) return <audio controls autoPlay src={url} aria-label={label} onLoadedMetadata={(e) => learnLength(e.currentTarget)} onError={() => void refused()} className="h-10 w-full max-w-md" data-voice-heard-player="" />;
   return (
