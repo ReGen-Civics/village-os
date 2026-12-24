@@ -32,7 +32,6 @@
  */
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { useLingui } from "@lingui/react/macro";
 import { ArrowRight, Copy, Link2, RefreshCw, Send } from "lucide-react";
 import type { ShareAudience } from "@shared/roleProposals";
 import {
@@ -50,7 +49,7 @@ import {
 } from "./proposalApi";
 
 import { useTrip } from "@/components/alignment/useTrip";
-import { ITS_YOU, arriveAt } from "@/lib/confirmTrip";
+import { arriveAt, itsYou } from "@/lib/confirmTrip";
 import { FOCUS, INPUT, LEDE, PANEL, PressButton, PRIMARY, QUIET, SECONDARY } from "./parts";
 import DownloadCardText from "./DownloadCardText";
 import { cardTextUrl } from "./roleCardApi";
@@ -265,7 +264,6 @@ function SubmitPanel({
   onStep: (step: StepKey) => void;
 }) {
   const RW = useProposalWords();
-  const { i18n } = useLingui();
   const trip = useTrip(SUBMIT);
   const [asking, setAsking] = useState(false);
   /** The server asked who is sending terms that carry money, or Google did not say. */
@@ -441,7 +439,7 @@ function SubmitPanel({
       )}
       {/* On the page before there is anything to say, so a screen reader hears the change: once when it goes, once when it is slow. */}
       <p role="status" className={(doing === "sending" ? slow : onePressLeft) ? "text-sm text-foreground" : "sr-only"} data-send-status="">
-        {doing === "sending" ? (slow ? RW.stillSending : RW.sending) : doing === "opening" ? RW.gettingReady : onePressLeft ? i18n._(ITS_YOU) : ""}
+        {doing === "sending" ? (slow ? RW.stillSending : RW.sending) : doing === "opening" ? RW.gettingReady : onePressLeft ? itsYou() : ""}
       </p>
       {said && (
         <p role="alert" className="text-sm text-coral">

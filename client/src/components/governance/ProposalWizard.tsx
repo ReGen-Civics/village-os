@@ -49,7 +49,7 @@ import WizardStepper from "./WizardStepper";
 import { isSearchSource, labelFor, loadOrg, loadPickOptions, type PickOption } from "./pickSources";
 import { pickedSeats } from "./SeatPicksField";
 import { offerPrefill, renewalPrefill } from "./roleApplicationType";
-import { ITS_YOU, JUST_YOU, arriveAt } from "@/lib/confirmTrip";
+import { arriveAt, itsYou } from "@/lib/confirmTrip";
 import { authToken } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
@@ -92,7 +92,7 @@ export interface WizardStart {
 
 export default function ProposalWizard({ start = null, leaveTo = "/governance/decisions" }: { start?: WizardStart | null; leaveTo?: string } = {}) {
   const ww = useWizardWords();
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const [, navigate] = useLocation();
 
   const [type, setType] = useState<WizardType | null>(start?.type ?? null);
@@ -123,7 +123,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
   // The words an aligning type's Review step showed, sent back so the server binds the click to them.
   const [review, setReview] = useState<ReviewAlignment>({ words: null, ready: false });
   const publishButton = useRef<HTMLButtonElement | null>(null);
-  const itsYou = useId();
+  const saidId = useId();
 
   const walk = walkFor(type, answers);
   const stepIndex = Math.max(0, walk.findIndex((s) => s.key === step));
@@ -713,8 +713,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
         {/* The walk's controls. */}
         <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-4">
           {back && (
-            <p id={itsYou} role="status" className="w-full text-sm text-foreground">
-              {i18n._(problems.length ? JUST_YOU : ITS_YOU)}
+            <p id={saidId} role="status" className="w-full text-sm text-foreground">
+              {itsYou(!problems.length)}
             </p>
           )}
           {prevStep(type, step, answers) ? (
@@ -742,7 +742,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
               ref={publishButton}
               type="button"
               disabled={busy || problems.length > 0 || (!!cfg?.aligns && !review.ready)}
-              aria-describedby={back ? itsYou : undefined}
+              aria-describedby={back ? saidId : undefined}
               onClick={publish}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-notice px-5 text-sm font-semibold text-background hover:bg-notice/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
             >
