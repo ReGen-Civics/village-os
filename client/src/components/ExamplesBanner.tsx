@@ -23,6 +23,7 @@
 import { useEffect, useState } from "react";
 import { authToken, gameFetch } from "@/lib/gameApi";
 import { pastTheEntrance } from "@/lib/entranceStatus";
+import { EXAMPLES_HINT_KEY, onReaderChange } from "@/lib/readerChange";
 import { readStoredJson, removeStored, writeStoredJson } from "@/lib/safeStorage";
 import { Trans, useLingui } from "@lingui/react/macro";
 
@@ -76,10 +77,8 @@ export const RETIRES_WITH: Record<string, string[]> = {
  * down. A remembered answer lets the first paint be right. It is a hint and
  * never an answer: the fetch still runs on every mount and overwrites it.
  */
-const HINT_KEY = "examples-showing";
-
 function loadHint(): ExamplesState | null {
-  const stored = readStoredJson("session", HINT_KEY);
+  const stored = readStoredJson("session", EXAMPLES_HINT_KEY);
   if (stored.status !== "value") return null;
   const d = stored.value as { modules?: unknown; triggers?: unknown } | null;
   if (!d || !Array.isArray(d.modules)) return null;
@@ -93,11 +92,11 @@ function loadHint(): ExamplesState | null {
 function saveHint(s: ExamplesState): void {
   // Storage can be denied outright (private mode, a locked-down browser).
   // A missing hint costs one layout shift, so it is never worth throwing.
-  writeStoredJson("session", HINT_KEY, s);
+  writeStoredJson("session", EXAMPLES_HINT_KEY, s);
 }
 
 function clearHint(): void {
-  removeStored("session", HINT_KEY);
+  removeStored("session", EXAMPLES_HINT_KEY);
 }
 
 const hint = loadHint();
@@ -271,6 +270,9 @@ export function forgetExamplesCache(
     dropModule(id, opts.confirmed === true);
   }
 }
+
+// The sign-in tells it, without carrying this file (lib/readerChange.ts).
+onReaderChange(() => forgetExamplesCache());
 
 export function useShowingExamples(moduleId: string): boolean {
   return useExamplesState(moduleId).showing;

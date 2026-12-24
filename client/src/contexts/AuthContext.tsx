@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { TOKEN_KEY, authToken, clearAuthToken } from "@/lib/gameApi";
-import { forgetExamplesCache } from "@/components/ExamplesBanner";
+import { readerChanged } from "@/lib/readerChange";
 import { forgetChatDrafts } from "@/components/chat/draftStore";
 import { writeStored } from "@/lib/safeStorage";
 import { signInStorageBlocked, canKeepSignedIn, sessionWriteRefused } from "@/lib/signInStorage";
@@ -90,7 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // out is still the right move, so the result is read and not acted on.
         clearAuthToken();
         setToken(null);
-        forgetExamplesCache();
+        readerChanged();
         // An expired session is a sign-out too: its half-written chat messages leave with it.
         forgetChatDrafts();
       }
@@ -131,7 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // answered per viewer (preview-lifecycle modules are hidden from
     // non-admins), so an admin who signs in keeps the anonymous answer and
     // loses the banner on every module they are previewing.
-    forgetExamplesCache();
+    readerChanged();
   }
 
   async function register(name: string, email: string, password: string, paths: string[], invite?: string) {
@@ -155,7 +155,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setToken(data.token);
     setUser(data.user);
-    forgetExamplesCache();
+    readerChanged();
   }
 
   async function logout() {
@@ -183,7 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearAuthToken();
     setToken(null);
     setUser(null);
-    forgetExamplesCache();
+    readerChanged();
     // Half-written chat messages stay with the person who wrote them (components/chat/draftStore.ts).
     forgetChatDrafts();
   }

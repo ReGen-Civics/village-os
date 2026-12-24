@@ -1,0 +1,5 @@
+// THROWAWAY: when the corner comes in Safari's engine, old build and new, and what it waited for.
+import { village, context, deps, median } from "./village.mjs"; const { webkit } = deps("playwright"); const b = await webkit.launch();
+for (const [name, root, port] of [["before", "../before", 5881], ["after", ".", 5882]]) { const v = await village({ root, port, name });
+  for (const path of ["/", "/quests", "/how-we-create"]) { const t = [], loads = []; for (let i = 0; i < 5; i++) { const ctx = await context(b, {}); const page = await ctx.newPage(); const t0 = Date.now(); page.on("load", () => loads.push(Date.now() - t0)); await page.goto(v.base + path, { waitUntil: "commit" }); await page.waitForSelector("[data-mobile-fab]", { state: "attached", timeout: 20000 }).then(() => t.push(Date.now() - t0), () => t.push(20000)); await ctx.close(); } console.log(`PROOF Safari's engine, ${name}, ${path}: corner after ${median(t)} ms (${t.join(", ")}); the page's own load event after ${loads.length ? median(loads) : "?"} ms`); } await v.stop(); }
+await b.close(); process.exit(0);
