@@ -120,7 +120,7 @@ describe.skipIf(!configured)("a renewal through the season's turn", () => {
       ["2026-10-25T15:00:00.000Z", TURN.toISOString(), null],
       [TURN.toISOString(), null, ADOPTED["u-wren"][1]],
     ]);
-    // The record keeps the application's id. A page knows the sentence, and says it with the role's name (EndedReason.tsx).
+    // The record keeps the application's id. A page knows the sentence, and says it with the role's name (PathFacts.tsx).
     expect(isRenewal(terms[0].ended_reason)).toBe(true);
   });
 
