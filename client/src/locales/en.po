@@ -1004,6 +1004,11 @@ msgctxt "admin gate card, what was recorded after taking a vote back"
 msgid "Your vote is taken back."
 msgstr "Your vote is taken back."
 
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: how far one got, and when"
+msgid "Step {step} of {steps}. Last changed {day}."
+msgstr "Step {step} of {steps}. Last changed {day}."
+
 #: client/src/components/roleEdit/SeraPanel.tsx
 msgctxt "role editor sera"
 msgid "Sera's:"
@@ -1951,6 +1956,11 @@ msgctxt "your agent, why the mint button cannot be pressed"
 msgid "Name it first."
 msgstr "Name it first."
 
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "founding application: an unsent proposal's words brought to another role"
+msgid "We brought over what you wrote for {other}. Change what is different for this role, and set its terms."
+msgstr "We brought over what you wrote for {other}. Change what is different for this role, and set its terms."
+
 #: client/src/components/admin/setupProgress.ts
 msgctxt "admin setup wizard, content step, an editor hint"
 msgid "Keep the starter quests that fit, clear the rest, and post your own."
@@ -2170,7 +2180,7 @@ msgctxt "admin search: the result that turns Edit words on"
 msgid "Edit words"
 msgstr "Edit words"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "If you leave the references blank, we'll run a background check instead. We cover its cost. The provider depends on your country."
 msgstr "If you leave the references blank, we'll run a background check instead. We cover its cost. The provider depends on your country."
@@ -2989,6 +2999,11 @@ msgctxt "admin protocols editor"
 msgid "Suggest adding the protocols to a phone's home screen, on the protocols page"
 msgstr "Suggest adding the protocols to a phone's home screen, on the protocols page"
 
+#: client/src/components/form/FormFileField.tsx
+msgctxt "a form's one file, after a draft is reopened days later"
+msgid "Your words are here. We no longer have {gone}: attach it again."
+msgstr "Your words are here. We no longer have {gone}: attach it again."
+
 #: client/src/pages/Roles.tsx
 #~ msgid "A role is a named responsibility inside a circle, with an aim, a domain, and accountabilities. The role belongs to the circle, and a person plays it for a season."
 #~ msgstr "A role is a named responsibility inside a circle, with an aim, a domain, and accountabilities. The role belongs to the circle, and a person plays it for a season."
@@ -3260,7 +3275,7 @@ msgctxt "role editor history"
 msgid "Reading the history"
 msgstr "Reading the history"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you reference"
 msgid "Email or phone"
 msgstr "Email or phone"
@@ -5917,6 +5932,11 @@ msgstr "Recordings, transcripts and the tasks drawn from them. Voices are person
 msgctxt "visitor profile: the read failed"
 msgid "Nothing is lost. Try again in a moment."
 msgstr "Nothing is lost. Try again in a moment."
+
+#: client/src/components/openProposal/ProposalAttachments.tsx
+msgctxt "open proposal attachments: a file of a kind that cannot be sent"
+msgid "We can't take {wrongKind} as it is. Save it as a PDF and attach that, or put it in a zip."
+msgstr "We can't take {wrongKind} as it is. Save it as a PDF and attach that, or put it in a zip."
 
 #: client/src/components/guide/GuideDataLine.tsx
 msgctxt "guide data line: where a member's words go"
@@ -8702,7 +8722,7 @@ msgctxt "journal guide tasks: adds a suggested task"
 msgid "Add to my list"
 msgstr "Add to my list"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Sep"
 msgstr "Sep"
@@ -12578,6 +12598,11 @@ msgstr "Up to {0}, in whole digits."
 msgid "You're still signed in."
 msgstr "You're still signed in."
 
+#: client/src/components/fireflyPath/RememberOnDevice.tsx
+msgctxt "founding application, remember on this device: the browser refused to store them"
+msgid "This browser isn't keeping your answers. Press “Save and finish later” below before you leave this page."
+msgstr "This browser isn't keeping your answers. Press “Save and finish later” below before you leave this page."
+
 #: client/src/components/map/MapSlate.tsx
 msgctxt "map masterplan card, upload refused"
 msgid "The plan was not kept. Try the file again."
@@ -12671,6 +12696,11 @@ msgstr "A person"
 msgctxt "founding application check"
 msgid "Say how we'll know value {n} is done."
 msgstr "Say how we'll know value {n} is done."
+
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest, under the send button"
+msgid "Your words save on this device as you go."
+msgstr "Your words save on this device as you go."
 
 #: client/src/components/admin/library/libraryWords.ts
 msgctxt "library, the page heading, brief"
@@ -13703,7 +13733,7 @@ msgctxt "pay board"
 msgid "Their answer: {answer}"
 msgstr "Their answer: {answer}"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "We still ask for references if you're shortlisted. We cover its cost. The provider depends on your country."
 msgstr "We still ask for references if you're shortlisted. We cover its cost. The provider depends on your country."
@@ -14052,7 +14082,7 @@ msgctxt "the Store, Crowdpool: a declined or disowned delivery, waiting for its 
 msgid "Money in ended this record, so the delivery waits for its money again. Record it again when the money is in; the ended record stays in its history."
 msgstr "Money in ended this record, so the delivery waits for its money again. Record it again when the money is in; the ended record stays in its history."
 
-#: client/src/pages/WorkWithUs.tsx
+#: client/src/components/form/FormFileField.tsx
 msgctxt "work with us, form, label of an attached file with no name"
 msgid "Attached"
 msgstr "Attached"
@@ -18587,7 +18617,7 @@ msgstr "Steps {0} need something from you first."
 msgid "You are already aligned with the village's membership letter, so there is nothing to do here."
 msgstr "You are already aligned with the village's membership letter, so there is nothing to do here."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "A check happens for this role whatever the references say."
 msgstr "A check happens for this role whatever the references say."
@@ -19796,7 +19826,7 @@ msgstr "{outcomeNote}\n"
 "\n"
 "The role is held by whoever held it before, and the village can ask again."
 
-#: client/src/components/fireflyPath/RestoredNote.tsx
+#: client/src/components/fireflyPath/Thresholds.tsx
 msgctxt "open proposal sent"
 msgid "Make a proposal for another role too"
 msgstr "Make a proposal for another role too"
@@ -20098,6 +20128,11 @@ msgstr "Remove"
 msgctxt "settings: eyebrow"
 msgid "Only you see this"
 msgstr "Only you see this"
+
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "founding application: an unsent proposal's words brought to another role"
+msgid "We brought over what you wrote for {other}. That proposal is still saved as you left it. Change what is different for this role, and set its terms."
+msgstr "We brought over what you wrote for {other}. That proposal is still saved as you left it. Change what is different for this role, and set its terms."
 
 #: client/src/components/TreasurySync.tsx
 msgctxt "treasury sync, after a sync: how many rows differ"
@@ -20717,6 +20752,11 @@ msgctxt "founding application sent"
 msgid "No email after a few minutes? Look in spam or promotions, or fix the address and send again. A proposal nobody confirms is deleted on its own."
 msgstr "No email after a few minutes? Look in spam or promotions, or fix the address and send again. A proposal nobody confirms is deleted on its own."
 
+#: client/src/components/form/FormFileField.tsx
+msgctxt "a form's one file, refused when picked"
+msgid "{name} is over {mb} MB. Attach a smaller copy, or put a link to it in your answer."
+msgstr "{name} is over {mb} MB. Attach a smaller copy, or put a link to it in your answer."
+
 #: client/src/components/admin/PortalVisitorsTab.tsx
 msgctxt "admin portal visitors"
 msgid "Entered"
@@ -20850,7 +20890,7 @@ msgctxt "network, confirm before removing a village that is listened to"
 msgid "Stop listening to {0}? Their shared items disappear from this page."
 msgstr "Stop listening to {0}? Their shared items disappear from this page."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Aug"
 msgstr "Aug"
@@ -23961,6 +24001,11 @@ msgstr "On, while work orders are on too, a builder holding the desk's key may o
 msgctxt "module session-card, benefit 3"
 msgid "A collective reading that names everyone present, and a line for each person who said yes"
 msgstr "A collective reading that names everyone present, and a line for each person who said yes"
+
+#: client/src/components/fireflyPath/limitProblems.ts
+msgctxt "founding application check, uploads"
+msgid "We can't take {name} as it is. Save it as a PDF and attach that."
+msgstr "We can't take {name} as it is. Save it as a PDF and attach that."
 
 #: client/src/lib/canvasFramesCopy.ts
 msgctxt "governance canvas, a suggested Decision Matrix row: how it is decided"
@@ -28407,6 +28452,11 @@ msgstr "Settled {closedNow, plural, one {# lunation} other {# lunations}}"
 msgctxt "review, application scorecard: stepping out did not save"
 msgid "That did not save."
 msgstr "That did not save."
+
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: under each one"
+msgid "Not yours, or already sent? Remove it from this browser"
+msgstr "Not yours, or already sent? Remove it from this browser"
 
 #: client/src/components/sessions/rhythmWords.ts
 msgctxt "live sessions: timeLabel"
@@ -37182,6 +37232,12 @@ msgctxt "EventsAdminPanel, label"
 msgid "Description"
 msgstr "Description"
 
+#: client/src/components/fireflyPath/RestoredNote.tsx
+#: client/src/components/fireflyPath/SaveLater.tsx
+msgctxt "founding application: over words that came back"
+msgid "Check that your files and photo are still here."
+msgstr "Check that your files and photo are still here."
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: postings owed"
 msgid "1 posting that did not go through."
@@ -38160,6 +38216,11 @@ msgstr "Waiting for Save."
 msgctxt "stage, a page's state"
 msgid "Off with the rest"
 msgstr "Off with the rest"
+
+#: client/src/components/openProposal/ProposalAttachments.tsx
+msgctxt "open proposal attachments"
+msgid "Up to {PROPOSAL_FILES_MAX} files, {mb} MB each: PDF, Word, Excel, PowerPoint, text, pictures, sound, video or a zip."
+msgstr "Up to {PROPOSAL_FILES_MAX} files, {mb} MB each: PDF, Word, Excel, PowerPoint, text, pictures, sound, video or a zip."
 
 #: client/src/components/playerCard/playerCardHealthMessages.ts
 msgctxt "player card health, handover check no runbook"
@@ -39784,9 +39845,9 @@ msgid "Make the group"
 msgstr "Make the group"
 
 #: client/src/lib/serverWords/families/work.ts
-msgctxt "server message: work"
-msgid "Only images or PDF are allowed"
-msgstr "Only images or PDF are allowed"
+#~ msgctxt "server message: work"
+#~ msgid "Only images or PDF are allowed"
+#~ msgstr "Only images or PDF are allowed"
 
 #. placeholder {0}: fig.lots.filter((l) => l.lot.categoryId === c.id && !l.draft).length
 #. placeholder {0}: lots.length
@@ -42135,6 +42196,8 @@ msgid "The village answered {0}, and nothing was changed."
 msgstr "The village answered {0}, and nothing was changed."
 
 #. placeholder {0}: f.name
+#. placeholder {0}: value.attachmentName
+#: client/src/components/form/FormFileField.tsx
 #: client/src/components/openProposal/ProposalAttachments.tsx
 msgctxt "open proposal attachments"
 msgid "Remove {0}"
@@ -45054,7 +45117,7 @@ msgid "Pause"
 msgstr "Pause"
 
 #. placeholder {0}: i + 1
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "Reference {0}: email or phone"
 msgstr "Reference {0}: email or phone"
@@ -47190,6 +47253,11 @@ msgstr "The circles on the map, by number"
 msgctxt "server message: approval inbox"
 msgid "target is variable, module or open_proposals_term."
 msgstr "target is variable, module or open_proposals_term."
+
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "founding application draft"
+msgid "We kept your answers from last time. This browser never keeps references, the background check tick, the agreements or recordings, so add those again."
+msgstr "We kept your answers from last time. This browser never keeps references, the background check tick, the agreements or recordings, so add those again."
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable redemption.fee_pct, description"
@@ -49815,7 +49883,7 @@ msgctxt "crowdpool campaign: the visitor's own offer"
 msgid "You have an offer in this campaign."
 msgstr "You have an offer in this campaign."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "about you heading"
 msgid "About you, references and background check"
 msgstr "About you, references and background check"
@@ -51284,9 +51352,9 @@ msgid "Take out"
 msgstr "Take out"
 
 #: client/src/pages/WorkWithUs.tsx
-msgctxt "work with us: an error"
-msgid "That file didn't attach. Try again."
-msgstr "That file didn't attach. Try again."
+#~ msgctxt "work with us: an error"
+#~ msgid "That file didn't attach. Try again."
+#~ msgstr "That file didn't attach. Try again."
 
 #: client/src/components/hiddenMap/WorldMap.tsx
 msgctxt "hidden map, the map view"
@@ -53151,7 +53219,7 @@ msgctxt "Admin, placeholder"
 msgid "Note (required for warnings)"
 msgstr "Note (required for warnings)"
 
-#: client/src/pages/WorkWithUs.tsx
+#: client/src/components/form/FormFileField.tsx
 msgctxt "work with us, form, attach button while uploading"
 msgid "Attaching…"
 msgstr "Attaching…"
@@ -54296,7 +54364,7 @@ msgctxt "the Store, Crowdpool: the banner across a test campaign (K46); PRUEBA i
 msgid "TEST"
 msgstr "TEST"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "Add another reference"
 msgstr "Add another reference"
@@ -54535,6 +54603,11 @@ msgstr "Nothing is blocked. Answering takes one click each, and this goes for go
 #: client/src/components/approvals/ApprovalInbox.tsx
 msgid "The approval inbox is for admins and for holders of the powers it covers."
 msgstr "The approval inbox is for admins and for holders of the powers it covers."
+
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: where they are kept"
+msgid "Saved on this device. We see a proposal only once you send it."
+msgstr "Saved on this device. We see a proposal only once you send it."
 
 #: client/src/pages/Governance.tsx
 msgctxt "how we work together: section kicker"
@@ -58650,7 +58723,7 @@ msgctxt "library, look and names: a group of parts"
 msgid "How it looks and sounds"
 msgstr "How it looks and sounds"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "References (optional)"
 msgstr "References (optional)"
@@ -58893,7 +58966,7 @@ msgstr "A no was still standing when the window ended. {outcomeNote}\n"
 "\n"
 "Everything stays as it was, and the village can be asked again."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Dec"
 msgstr "Dec"
@@ -59429,9 +59502,9 @@ msgid "Too many poster requests. Try again shortly."
 msgstr "Too many poster requests. Try again shortly."
 
 #: client/src/pages/WorkWithUs.tsx
-msgctxt "WorkWithUs, p"
-msgid "A sketch, a photo, or a one-pager helps us see it. Image or PDF, up to 10MB."
-msgstr "A sketch, a photo, or a one-pager helps us see it. Image or PDF, up to 10MB."
+#~ msgctxt "WorkWithUs, p"
+#~ msgid "A sketch, a photo, or a one-pager helps us see it. Image or PDF, up to 10MB."
+#~ msgstr "A sketch, a photo, or a one-pager helps us see it. Image or PDF, up to 10MB."
 
 #: client/src/components/admin/fire/FixesView.tsx
 msgctxt "the Fire, fixes board: the relay is off"
@@ -61697,6 +61770,11 @@ msgctxt "your list card: after a task is moved off the list, with its title"
 msgid "Moved \"{undoTitle}\" off your list."
 msgstr "Moved \"{undoTitle}\" off your list."
 
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: one was taken out of this browser"
+msgid "Removed from this browser."
+msgstr "Removed from this browser."
+
 #: client/src/components/admin/gate/gateActs.ts
 msgctxt "admin gate, the anchor circle not named"
 msgid "the circle"
@@ -63842,7 +63920,7 @@ msgctxt "founding application, roles added to one application"
 msgid "More than one role"
 msgstr "More than one role"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "References and a background check"
 msgstr "References and a background check"
@@ -64629,6 +64707,12 @@ msgstr "Why this agent, in its keeper's words"
 msgctxt "roles page, roles after the founding team, make a proposal"
 msgid "We're filling the founding team first, so it may be a while before we reply. You're welcome to make a proposal now, and we'll write to you as soon as we're ready to talk."
 msgstr "We're filling the founding team first, so it may be a while before we reply. You're welcome to make a proposal now, and we'll write to you as soon as we're ready to talk."
+
+#: client/src/components/fireflyPath/RestoredNote.tsx
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "a form that opened with words kept from last time"
+msgid "Not yours? Clear them."
+msgstr "Not yours? Clear them."
 
 #. placeholder {0}: r.row
 #. placeholder {1}: r.cell
@@ -67001,7 +67085,7 @@ msgctxt "agent sign-in page, what a tool may do, one line per permission"
 msgid "If you hold interviews: see which applications wait on you, with no names or contact details"
 msgstr "If you hold interviews: see which applications wait on you, with no names or contact details"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Feb"
 msgstr "Feb"
@@ -69215,7 +69299,7 @@ msgctxt "moon recap: MY_MOON_WORDS: whoSees"
 msgid "Who sees it"
 msgstr "Who sees it"
 
-#: client/src/components/fireflyPath/RestoredNote.tsx
+#: client/src/components/fireflyPath/Thresholds.tsx
 msgctxt "open proposal sent"
 msgid "Your name, contact and what you wrote about yourself come with you, so you only add what is new for that role."
 msgstr "Your name, contact and what you wrote about yourself come with you, so you only add what is new for that role."
@@ -69880,6 +69964,11 @@ msgstr "Replying opens at the member stage"
 msgctxt "review inbox: a row, the door"
 msgid "Answer"
 msgstr "Answer"
+
+#: client/src/components/openProposal/ProposalAttachments.tsx
+msgctxt "open proposal attachments: a file of a kind that cannot be sent"
+msgid "Can't take this kind"
+msgstr "Can't take this kind"
 
 #: client/src/components/admin/MintDesk.tsx
 msgctxt "hand-mint form, a field's label"
@@ -70717,7 +70806,7 @@ msgctxt "portrait studio, network failure"
 msgid "That did not reach the village. Try again."
 msgstr "That did not reach the village. Try again."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Mar"
 msgstr "Mar"
@@ -74095,7 +74184,7 @@ msgctxt "proposed changes: flag"
 msgid "Replaces the whole document"
 msgstr "Replaces the whole document"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 #: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Based in"
@@ -75259,6 +75348,11 @@ msgstr "Change {label} to {to}"
 #~ msgid "Step {n} of 4: {words}. Review ends {ends}"
 #~ msgstr "Step {n} of 4: {words}. Review ends {ends}"
 
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest: empties the form and what this device keeps"
+msgid "Clear them"
+msgstr "Clear them"
+
 #: client/src/components/admin/ModuleConfigPanels.tsx
 msgctxt "ModuleConfigPanels, span"
 msgid "Fixed. Threads and tools already point at it."
@@ -75792,6 +75886,11 @@ msgstr "You already have this ask open. The link below goes to it."
 msgctxt "the Tower, the one-line connection state, mail goes, one step left"
 msgid "Mail goes out, and 1 setup step is left."
 msgstr "Mail goes out, and 1 setup step is left."
+
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: the heading"
+msgid "Pick up where you left off"
+msgstr "Pick up where you left off"
 
 #: client/src/components/admin/pages/PagesEditor.tsx
 #: client/src/components/admin/pages/VisitProgramEditor.tsx
@@ -78106,9 +78205,9 @@ msgid "Role {name}"
 msgstr "Role {name}"
 
 #: client/src/pages/WorkWithUs.tsx
-msgctxt "WorkWithUs, h2"
-msgid "Bring a picture (optional)"
-msgstr "Bring a picture (optional)"
+#~ msgctxt "WorkWithUs, h2"
+#~ msgid "Bring a picture (optional)"
+#~ msgstr "Bring a picture (optional)"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, button"
@@ -80011,6 +80110,11 @@ msgctxt "admin gate card status line, what is due from the reader: the reference
 msgid "follow up your reference"
 msgstr "follow up your reference"
 
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: the way back to one, with its role"
+msgid "Continue: {name}"
+msgstr "Continue: {name}"
+
 #: client/src/components/admin/MenuUseTab.tsx
 msgctxt "admin, how the menu is used: suggestion"
 msgid "{name} draws {visits, plural, one {the one visit} other {all # visits}} in {group} from inside the {folder} folder: consider giving it a row of its own."
@@ -80952,6 +81056,11 @@ msgstr "Whose move: {movers}"
 msgctxt "crowdpool, tooltip on the pledged total"
 msgid "This is everything pledged to the raising so far."
 msgstr "This is everything pledged to the raising so far."
+
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "founding application draft: files this browser did not keep"
+msgid "Please add these files again: {names}."
+msgstr "Please add these files again: {names}."
 
 #: client/src/components/sessions/libraryCopy.ts
 msgctxt "an agenda item's aim"
@@ -89431,6 +89540,11 @@ msgctxt "agent proposal"
 msgid "Opening the form"
 msgstr "Opening the form"
 
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: what delete does, on this device"
+msgid "Unsent proposals kept in this browser go too."
+msgstr "Unsent proposals kept in this browser go too."
+
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: seatLabel"
 msgid "A role holds it"
@@ -95507,7 +95621,7 @@ msgctxt "Command Centre, timeline checkbox tooltip: in progress"
 msgid "Click to mark Confirmed"
 msgstr "Click to mark Confirmed"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "If you give references, give at least two. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
 msgstr "If you give references, give at least two. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
@@ -102854,6 +102968,11 @@ msgctxt "the Fire, a vital: what this member brought that waits on somebody else
 msgid "Waiting on others"
 msgstr "Waiting on others"
 
+#: client/src/lib/serverWords/families/work.ts
+msgctxt "server message: work"
+msgid "We can't take that kind of file. Save it as a PDF and attach that."
+msgstr "We can't take that kind of file. Save it as a PDF and attach that."
+
 #: client/src/components/admin/gate/Board.tsx
 #~ msgctxt "admin gate board, the tab of questions and requests people sent"
 #~ msgid "Questions"
@@ -103462,7 +103581,7 @@ msgctxt "structure steps, step three text"
 msgid "Circles and roles publish together. People keep their roles, and a role somebody holds is never retired."
 msgstr "Circles and roles publish together. People keep their roles, and a role somebody holds is never retired."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Jan"
 msgstr "Jan"
@@ -103586,6 +103705,11 @@ msgstr "Bring your agent or guide"
 msgctxt "admin look, what a game token paints"
 msgid "Ink on paper"
 msgstr "Ink on paper"
+
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest: the way back from emptying the form"
+msgid "Keep them"
+msgstr "Keep them"
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: several notices of one kind batched into a line, kind role_task_handed"
@@ -104210,6 +104334,11 @@ msgstr "Investments"
 msgid "This role comes with its new circle. Add the circle, and it comes with it."
 msgstr "This role comes with its new circle. Add the circle, and it comes with it."
 
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "words this browser kept: the second press that removes them"
+msgid "Yes, remove the words, files and photo"
+msgstr "Yes, remove the words, files and photo"
+
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind circle_place_going"
 msgid "A circle you are in is going to a gathering."
@@ -104235,7 +104364,7 @@ msgctxt "the Sun Watchtower, the season: none covers today"
 msgid "No season covers today"
 msgstr "No season covers today"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "Only the people who decide your proposal see your references. No AI reads them. We delete them when we delete your proposal, or when we remove your name and email."
 msgstr "Only the people who decide your proposal see your references. No AI reads them. We delete them when we delete your proposal, or when we remove your name and email."
@@ -106525,7 +106654,7 @@ msgctxt "shared kit, a stone on the trail, read aloud after its name"
 msgid "you are here"
 msgstr "you are here"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you reference"
 msgid "Name"
 msgstr "Name"
@@ -107301,7 +107430,7 @@ msgctxt "Agents section, each agent's lede"
 msgid "Every account a software agent holds, the role that carries full access, and your own connectors. A key's value is never shown here."
 msgstr "Every account a software agent holds, the role that carries full access, and your own connectors. A key's value is never shown here."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "May"
 msgstr "May"
@@ -112271,6 +112400,11 @@ msgctxt "ModuleDetail, h3"
 msgid "Support"
 msgstr "Support"
 
+#: client/src/components/fireflyPath/RememberOnDevice.tsx
+msgctxt "founding application, remember on this device"
+msgid "Only this browser keeps them, with your files and photo, so you can come back later. Nothing reaches us until you send."
+msgstr "Only this browser keeps them, with your files and photo, so you can come back later. Nothing reaches us until you send."
+
 #: client/src/lib/serverWords/families/village.ts
 msgctxt "server message: village documents"
 msgid "You keep 100 documents already. Delete one to add another."
@@ -112390,7 +112524,7 @@ msgctxt "server message: session templates"
 msgid "Keeping the board is for people who may run sessions."
 msgstr "Keeping the board is for people who may run sessions."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Apr"
 msgstr "Apr"
@@ -115399,6 +115533,11 @@ msgctxt "module feed, for whom"
 msgid "Villages that want a daily pulse without another app."
 msgstr "Villages that want a daily pulse without another app."
 
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: the way back to one whose role has no name here"
+msgid "Continue your proposal"
+msgstr "Continue your proposal"
+
 #: client/src/pages/StructureReview.tsx
 msgctxt "structure review, map view switch: the chart as it would be"
 msgid "After"
@@ -115625,7 +115764,7 @@ msgctxt "Admin, div"
 msgid "{0} Nothing can be removed until every table can be read, because a file is only removable when nothing anywhere names it."
 msgstr "{0} Nothing can be removed until every table can be read, because a file is only removable when nothing anywhere names it."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Jun"
 msgstr "Jun"
@@ -116968,9 +117107,9 @@ msgid "No sender yet, so nothing is sent."
 msgstr "No sender yet, so nothing is sent."
 
 #: client/src/components/fireflyPath/RememberOnDevice.tsx
-msgctxt "founding application, remember on this device"
-msgid "Only this browser keeps them, so you can come back later. Nothing reaches us until you send."
-msgstr "Only this browser keeps them, so you can come back later. Nothing reaches us until you send."
+#~ msgctxt "founding application, remember on this device"
+#~ msgid "Only this browser keeps them, so you can come back later. Nothing reaches us until you send."
+#~ msgstr "Only this browser keeps them, so you can come back later. Nothing reaches us until you send."
 
 #: client/src/pages/Quests.tsx
 msgctxt "empty quest board: clears the circle and difficulty filters"
@@ -117051,6 +117190,11 @@ msgstr "That did not save. Try again."
 msgctxt "season, your plan tab: from roles"
 msgid "From your roles"
 msgstr "From your roles"
+
+#: client/src/components/form/FormFileField.tsx
+msgctxt "a form's one file, refused when picked"
+msgid "We can't take {name} as it is. Save it as a PDF and attach that."
+msgstr "We can't take {name} as it is. Save it as a PDF and attach that."
 
 #: client/src/pages/StructureReview.tsx
 msgctxt "structure review, the group of roles the source put in no circle"
@@ -117832,6 +117976,11 @@ msgctxt "tokens tab, toast after clearing a token's expiry"
 msgid "{tokName} no longer expires"
 msgstr "{tokName} no longer expires"
 
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "words this browser kept: the way back from removing them"
+msgid "No, keep them"
+msgstr "No, keep them"
+
 #: client/src/components/road/roadWords.ts
 msgctxt "road to launch, what is true once the Choose what runs stone is walked"
 msgid "{village} has chosen what it runs, and its members can vote."
@@ -118263,6 +118412,11 @@ msgstr "What its calls have actually done"
 msgctxt "StructureReview, p"
 msgid "Reviewing structure changes is for whoever keeps the review queue. Ask a steward to open it for you."
 msgstr "Reviewing structure changes is for whoever keeps the review queue. Ask a steward to open it for you."
+
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest, the file field"
+msgid "Bring a file (optional)"
+msgstr "Bring a file (optional)"
 
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, account or tool stripe, what it costs"
@@ -119177,6 +119331,11 @@ msgstr "Changes the village did not take"
 msgctxt "LoveLetter, placeholder"
 msgid "your@email.com"
 msgstr "your@email.com"
+
+#: client/src/lib/serverWords/families/proposal.ts
+msgctxt "server message: proposal files"
+msgid "One of those files is a kind we can't take. Save it as a PDF and attach that. Its contents have to match its name."
+msgstr "One of those files is a kind we can't take. Save it as a PDF and attach that. Its contents have to match its name."
 
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, step 5 (deploy), its title"
@@ -121603,6 +121762,11 @@ msgctxt "the Store, Capital plans: a button after a failed read"
 msgid "Try again"
 msgstr "Try again"
 
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest: over the form, when words came back"
+msgid "We kept your words from last time."
+msgstr "We kept your words from last time."
+
 #: client/src/components/admin/store/InvestorsRoom.tsx
 msgctxt "the Store, Investors: a person let in"
 msgid "Holds a key"
@@ -122021,6 +122185,11 @@ msgctxt "profile: the member's guide choice card"
 msgid "Who helps you"
 msgstr "Who helps you"
 
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "founding application: an unsent proposal for a role with no name here"
+msgid "another role"
+msgstr "another role"
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable library.intake_award_pct, description"
 msgid "What a donor earns, as a share of the item's appraised replacement value. Never above 100: the mint's front door pays at most what the shelf gained."
@@ -122281,6 +122450,11 @@ msgstr "Circles and roles it holds are stored beside yours, in its own words"
 msgctxt "road to launch, the roll counter on its stone"
 msgid "Who the launch vote counts"
 msgstr "Who the launch vote counts"
+
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "unfinished proposals: this browser keeps words for somebody who was signed in"
+msgid "Did you write here while signed in? Sign in again, and your words come back."
+msgstr "Did you write here while signed in? Sign in again, and your words come back."
 
 #: client/src/components/proposals/ChangeCard.tsx
 msgctxt "proposed changes: conflict"
@@ -124766,9 +124940,9 @@ msgid "Unverified."
 msgstr "Unverified."
 
 #: client/src/components/fireflyPath/RestoredNote.tsx
-msgctxt "founding application draft"
-msgid "We kept your answers from last time. References, the background check tick, the agreements, files and recordings are never saved, so add them again."
-msgstr "We kept your answers from last time. References, the background check tick, the agreements, files and recordings are never saved, so add them again."
+#~ msgctxt "founding application draft"
+#~ msgid "We kept your answers from last time. References, the background check tick, the agreements, files and recordings are never saved, so add them again."
+#~ msgstr "We kept your answers from last time. References, the background check tick, the agreements, files and recordings are never saved, so add them again."
 
 #: client/src/components/admin/comms/wordsApi.ts
 msgctxt "words screen, test email not sent because the admin's own address cannot receive mail"
@@ -126091,6 +126265,11 @@ msgctxt "server message: companions"
 msgid "Companions open when you become a member of the village."
 msgstr "Companions open when you become a member of the village."
 
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest: the second press that empties the form"
+msgid "Yes, clear every answer"
+msgstr "Yes, clear every answer"
+
 #: client/src/pages/Pay.tsx
 msgctxt "pay page title"
 msgid "Pay"
@@ -126812,6 +126991,11 @@ msgstr "Opening"
 #: client/src/components/admin/AgentFullAccessPanel.tsx
 msgid "Name a role above first."
 msgstr "Name a role above first."
+
+#: client/src/components/fireflyPath/SaveLater.tsx
+msgctxt "founding application, save and finish later: the photo did not fit"
+msgid "Your photo is too big for the saved copy, so add it again when you come back."
+msgstr "Your photo is too big for the saved copy, so add it again when you come back."
 
 #: client/src/config/navWords.ts
 msgctxt "site menu"
@@ -128082,8 +128266,8 @@ msgid "Pick a time."
 msgstr "Pick a time."
 
 #: client/src/components/openProposal/ProposalAttachments.tsx
-msgid "Up to {PROPOSAL_FILES_MAX} files: PDF, Word (.docx), PNG or JPG, {mb} MB each."
-msgstr "Up to {PROPOSAL_FILES_MAX} files: PDF, Word (.docx), PNG or JPG, {mb} MB each."
+#~ msgid "Up to {PROPOSAL_FILES_MAX} files: PDF, Word (.docx), PNG or JPG, {mb} MB each."
+#~ msgstr "Up to {PROPOSAL_FILES_MAX} files: PDF, Word (.docx), PNG or JPG, {mb} MB each."
 
 #: client/src/components/admin/FailuresTab.tsx
 msgctxt "failures report, freshness line when the scheduler is off after earlier runs"
@@ -128950,7 +129134,7 @@ msgctxt "server message: upload"
 msgid "Open the list first. Removal only ever happens against a list somebody has looked at."
 msgstr "Open the list first. Removal only ever happens against a list somebody has looked at."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "about you"
 msgid "Only the people who decide this proposal see these. No AI reads them on our side. A decider may translate them on their own device; nothing is sent or saved. They are deleted with the proposal."
 msgstr "Only the people who decide this proposal see these. No AI reads them on our side. A decider may translate them on their own device; nothing is sent or saved. They are deleted with the proposal."
@@ -130808,6 +130992,11 @@ msgstr "Nothing to set up. It reads one forum category from the day it is on."
 msgctxt "road to launch, stone name"
 msgid "The vote"
 msgstr "The vote"
+
+#: client/src/components/form/FormFileField.tsx
+msgctxt "a form's one file"
+msgid "One file, up to {mb} MB: PDF, Word, Excel, PowerPoint, text, a picture, sound, video or a zip."
+msgstr "One file, up to {mb} MB: PDF, Word, Excel, PowerPoint, text, a picture, sound, video or a zip."
 
 #: client/src/pages/ChangeRequest.tsx
 msgctxt "change request note kind"
@@ -138007,7 +138196,7 @@ msgctxt "sheet search: a place on the profile"
 msgid "Asked of you"
 msgstr "Asked of you"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Nov"
 msgstr "Nov"
@@ -138106,7 +138295,7 @@ msgctxt "SecretsKeyBanner, span"
 msgid "Come back here and save your keys."
 msgstr "Come back here and save your keys."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 #: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Story with us"
@@ -139798,6 +139987,11 @@ msgctxt "Admin, seasons, cadence choice"
 msgid "Custom / set by hand"
 msgstr "Custom / set by hand"
 
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "WorkWithUs, h2"
+msgid "Bring a file (optional)"
+msgstr "Bring a file (optional)"
+
 #: client/src/components/fireflyPath/SaveLater.tsx
 #~ msgctxt "founding application, save and finish later: too big"
 #~ msgid "This application is too long to save. Shorten the longest answer and try again."
@@ -141297,7 +141491,7 @@ msgid "Intro"
 msgstr "Intro"
 
 #. placeholder {0}: i + 1
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "Reference {0}: name"
 msgstr "Reference {0}: name"
@@ -142158,7 +142352,7 @@ msgstr "Waiting at the Gate"
 #~ msgid "Join the team"
 #~ msgstr "Join the team"
 
-#: client/src/pages/WorkWithUs.tsx
+#: client/src/components/form/FormFileField.tsx
 msgctxt "work with us, form, attach button"
 msgid "Attach a file"
 msgstr "Attach a file"
@@ -143064,7 +143258,7 @@ msgctxt "forum, empty list for a visitor"
 msgid "No threads yet."
 msgstr "No threads yet."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "I have read this and I agree to the background check."
 msgstr "I have read this and I agree to the background check."
@@ -143584,7 +143778,7 @@ msgctxt "the Spring, a length of time"
 msgid "{hours} hours"
 msgstr "{hours} hours"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Jul"
 msgstr "Jul"
@@ -144718,7 +144912,7 @@ msgid "Is one of these of you?"
 msgstr "Is one of these of you?"
 
 #. placeholder {0}: i + 1
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "Reference {0}: how you know them"
 msgstr "Reference {0}: how you know them"
@@ -147274,7 +147468,7 @@ msgctxt "the Store, Capital plans: who may see a plan"
 msgid "Everyone the Store opens for"
 msgstr "Everyone the Store opens for"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "We contact your references only after our first conversation, and only with your OK."
 msgstr "We contact your references only after our first conversation, and only with your OK."
@@ -148459,7 +148653,7 @@ msgctxt "role editor: the related roles a lead role names"
 msgid "Related roles this role will onboard"
 msgstr "Related roles this role will onboard"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 #: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Languages"
@@ -148719,7 +148913,7 @@ msgctxt "consent between meetings: a row's state"
 msgid "Paused for a call"
 msgstr "Paused for a call"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Oct"
 msgstr "Oct"
@@ -151400,7 +151594,7 @@ msgctxt "live session room: joinLede"
 msgid "You can look around. Join to give your number, add to the agenda and take actions."
 msgstr "You can look around. Join to give your number, add to the agenda and take actions."
 
-#: client/src/pages/WorkWithUs.tsx
+#: client/src/components/form/FormFileField.tsx
 msgctxt "work with us, form, error when a file would not attach"
 msgid "That file didn't attach. Try again."
 msgstr "That file didn't attach. Try again."
@@ -153403,9 +153597,9 @@ msgid "Take {name} off this proposal"
 msgstr "Take {name} off this proposal"
 
 #: client/src/lib/serverWords/families/proposal.ts
-msgctxt "server message: proposal files"
-msgid "Attach PDF, Word (.docx), PNG or JPG files only. The file's contents have to match its name."
-msgstr "Attach PDF, Word (.docx), PNG or JPG files only. The file's contents have to match its name."
+#~ msgctxt "server message: proposal files"
+#~ msgid "Attach PDF, Word (.docx), PNG or JPG files only. The file's contents have to match its name."
+#~ msgstr "Attach PDF, Word (.docx), PNG or JPG files only. The file's contents have to match its name."
 
 #: client/src/components/openProposal/ConversationOrder.tsx
 msgctxt "open proposal: our review, the order was changed"
@@ -159792,9 +159986,9 @@ msgid "Vouching"
 msgstr "Vouching"
 
 #: client/src/components/mobile/FixesButton.tsx
-msgctxt "the phone's corner: the round button that opens the form for a fix or an idea, read aloud"
-msgid "Fixes & features"
-msgstr "Fixes & features"
+#~ msgctxt "the phone's corner: the round button that opens the form for a fix or an idea, read aloud"
+#~ msgid "Fixes & features"
+#~ msgstr "Fixes & features"
 
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: buttons.not_yet"
@@ -160542,6 +160736,11 @@ msgstr "See the card of {name}"
 msgctxt "CarryAcross, p"
 msgid "These old roles stay until their people have a role on the new chart."
 msgstr "These old roles stay until their people have a role on the new chart."
+
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "WorkWithUs, p"
+msgid "A sketch, a photo, or your whole plan helps us see it."
+msgstr "A sketch, a photo, or your whole plan helps us see it."
 
 #: client/src/components/governance/work/MoveOnAskCard.tsx
 msgctxt "your work: agent asks to move an application, the Undo button"
@@ -162900,6 +163099,12 @@ msgstr "{village} has its name and its timezone."
 msgctxt "outside service review, the service did not answer, no time"
 msgid "This list is from the last full check. Nothing changed on the chart."
 msgstr "This list is from the last full check. Nothing changed on the chart."
+
+#: client/src/components/fireflyPath/RestoredNote.tsx
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: this browser does not keep them"
+msgid "Only on this open page. It goes when you close it."
+msgstr "Only on this open page. It goes when you close it."
 
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a tally's line"
@@ -165849,7 +166054,7 @@ msgctxt "server message: comms people"
 msgid "This link does not work any more. Open the newest email from the village and use the link in it."
 msgstr "This link does not work any more. Open the newest email from the village and use the link in it."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you reference"
 msgid "How you know them"
 msgstr "How you know them"

@@ -1189,6 +1189,12 @@ msgctxt "admin gate card, what was recorded after taking a vote back"
 msgid "Your vote is taken back."
 msgstr "Tu voto quedó retirado."
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: how far one got, and when"
+msgid "Step {step} of {steps}. Last changed {day}."
+msgstr "Paso {step} de {steps}. Último cambio: {day}."
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleEdit/SeraPanel.tsx
 msgctxt "role editor sera"
@@ -2318,6 +2324,12 @@ msgctxt "your agent, why the mint button cannot be pressed"
 msgid "Name it first."
 msgstr "Primero póngale un nombre."
 
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "founding application: an unsent proposal's words brought to another role"
+msgid "We brought over what you wrote for {other}. Change what is different for this role, and set its terms."
+msgstr "Trajimos lo que escribió para {other}. Cambie lo que sea distinto para este rol y defina sus términos."
+
 # needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
 #: client/src/components/admin/setupProgress.ts
 msgctxt "admin setup wizard, content step, an editor hint"
@@ -2577,7 +2589,7 @@ msgid "Edit words"
 msgstr "Editar palabras"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "If you leave the references blank, we'll run a background check instead. We cover its cost. The provider depends on your country."
 msgstr "Si deja en blanco las referencias, haremos una verificación de antecedentes. Nosotros cubrimos su costo. El proveedor depende de su país."
@@ -3553,6 +3565,12 @@ msgctxt "admin protocols editor"
 msgid "Suggest adding the protocols to a phone's home screen, on the protocols page"
 msgstr "Sugerir agregar los protocolos a la pantalla de inicio del teléfono, en la página de protocolos"
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/form/FormFileField.tsx
+msgctxt "a form's one file, after a draft is reopened days later"
+msgid "Your words are here. We no longer have {gone}: attach it again."
+msgstr "Sus palabras están aquí. Ya no tenemos {gone}: adjúntelo de nuevo."
+
 # needs-native-review: new words, 12 Nov 2026
 #: client/src/pages/Roles.tsx
 #~ msgid "A role is a named responsibility inside a circle, with an aim, a domain, and accountabilities. The role belongs to the circle, and a person plays it for a season."
@@ -3881,7 +3899,7 @@ msgctxt "role editor history"
 msgid "Reading the history"
 msgstr "Leyendo el historial"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you reference"
 msgid "Email or phone"
 msgstr "Correo o teléfono"
@@ -7025,6 +7043,12 @@ msgstr "Grabaciones, transcripciones y las tareas que salen de ellas. Las voces 
 msgctxt "visitor profile: the read failed"
 msgid "Nothing is lost. Try again in a moment."
 msgstr "No se perdió nada. Inténtelo de nuevo en un momento."
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/openProposal/ProposalAttachments.tsx
+msgctxt "open proposal attachments: a file of a kind that cannot be sent"
+msgid "We can't take {wrongKind} as it is. Save it as a PDF and attach that, or put it in a zip."
+msgstr "No podemos recibir {wrongKind} tal como está. Guárdelo como PDF y adjunte ese, o póngalo en un zip."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/guide/GuideDataLine.tsx
@@ -10343,7 +10367,7 @@ msgid "Add to my list"
 msgstr "Agregar a mi lista"
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Sep"
 msgstr "set"
@@ -14935,6 +14959,12 @@ msgstr "Hasta {0}, en cifras enteras."
 msgid "You're still signed in."
 msgstr "Sigue con su sesión iniciada."
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/RememberOnDevice.tsx
+msgctxt "founding application, remember on this device: the browser refused to store them"
+msgid "This browser isn't keeping your answers. Press “Save and finish later” below before you leave this page."
+msgstr "Este navegador no está guardando sus respuestas. Presione “Guardar y terminar después” abajo antes de salir de esta página."
+
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/map/MapSlate.tsx
 msgctxt "map masterplan card, upload refused"
@@ -15045,6 +15075,12 @@ msgstr "Una persona"
 msgctxt "founding application check"
 msgid "Say how we'll know value {n} is done."
 msgstr "Diga cómo sabremos que el valor {n} está cumplido."
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest, under the send button"
+msgid "Your words save on this device as you go."
+msgstr "Sus palabras se guardan en este dispositivo sobre la marcha."
 
 # needs-native-review: the Library, 29 Nov 2026
 #: client/src/components/admin/library/libraryWords.ts
@@ -16265,7 +16301,7 @@ msgid "Their answer: {answer}"
 msgstr "Su respuesta: {answer}"
 
 # needs-native-review: always-checked roles' background check words, 3 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "We still ask for references if you're shortlisted. We cover its cost. The provider depends on your country."
 msgstr "Si quedas en la lista corta, igual te pediremos referencias. Nosotros cubrimos su costo. El proveedor depende de tu país."
@@ -16677,7 +16713,7 @@ msgid "Money in ended this record, so the delivery waits for its money again. Re
 msgstr "El registro de dinero que entra cerró este registro, así que la entrega vuelve a esperar su dinero. Regístrelo de nuevo cuando el dinero haya entrado; el registro cerrado queda en su historial."
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
-#: client/src/pages/WorkWithUs.tsx
+#: client/src/components/form/FormFileField.tsx
 msgctxt "work with us, form, label of an attached file with no name"
 msgid "Attached"
 msgstr "Adjunto"
@@ -22039,7 +22075,7 @@ msgstr "Los pasos {0} necesitan algo de usted primero."
 msgid "You are already aligned with the village's membership letter, so there is nothing to do here."
 msgstr "Ya se alineó con la carta de membresía de la aldea, así que aquí no hay nada que hacer."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "A check happens for this role whatever the references say."
 msgstr "Para este rol siempre se hace una verificación, sin importar lo que digan las referencias."
@@ -23471,7 +23507,7 @@ msgstr "{outcomeNote}\n"
 "El rol lo sigue ocupando quien lo ocupaba antes, y la aldea puede volver a pedirlo."
 
 # needs-native-review: proposal, never application (the lead, 30 Nov 2026)
-#: client/src/components/fireflyPath/RestoredNote.tsx
+#: client/src/components/fireflyPath/Thresholds.tsx
 msgctxt "open proposal sent"
 msgid "Make a proposal for another role too"
 msgstr "Haga también una propuesta para otro rol"
@@ -23825,6 +23861,12 @@ msgstr "Quitar"
 msgctxt "settings: eyebrow"
 msgid "Only you see this"
 msgstr "Solo usted ve esto"
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "founding application: an unsent proposal's words brought to another role"
+msgid "We brought over what you wrote for {other}. That proposal is still saved as you left it. Change what is different for this role, and set its terms."
+msgstr "Trajimos lo que escribió para {other}. Esa propuesta sigue guardada tal como la dejó. Cambie lo que sea distinto para este rol y defina sus términos."
 
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/TreasurySync.tsx
@@ -24551,6 +24593,12 @@ msgctxt "founding application sent"
 msgid "No email after a few minutes? Look in spam or promotions, or fix the address and send again. A proposal nobody confirms is deleted on its own."
 msgstr "¿No llega el correo después de unos minutos? Mire en spam o promociones, o corrija la dirección y envíe de nuevo. Una propuesta que nadie confirma se borra sola."
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/form/FormFileField.tsx
+msgctxt "a form's one file, refused when picked"
+msgid "{name} is over {mb} MB. Attach a smaller copy, or put a link to it in your answer."
+msgstr "{name} pesa más de {mb} MB. Adjunte una copia más liviana, o ponga un enlace en su respuesta."
+
 #: client/src/components/admin/PortalVisitorsTab.tsx
 msgctxt "admin portal visitors"
 msgid "Entered"
@@ -24708,7 +24756,7 @@ msgid "Stop listening to {0}? Their shared items disappear from this page."
 msgstr "¿Dejar de escuchar a {0}? Sus elementos compartidos desaparecen de esta página."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Aug"
 msgstr "ago"
@@ -28388,6 +28436,12 @@ msgstr "Encendido, mientras las órdenes de trabajo también lo estén, quien co
 msgctxt "module session-card, benefit 3"
 msgid "A collective reading that names everyone present, and a line for each person who said yes"
 msgstr "Una lectura colectiva que nombra a todas las personas presentes, y una línea para cada persona que dijo que sí"
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/limitProblems.ts
+msgctxt "founding application check, uploads"
+msgid "We can't take {name} as it is. Save it as a PDF and attach that."
+msgstr "No podemos recibir {name} tal como está. Guárdelo como PDF y adjunte ese."
 
 # needs-native-review: hard-coded English made translatable (m09), 7 Dec 2026
 #: client/src/lib/canvasFramesCopy.ts
@@ -33671,6 +33725,12 @@ msgstr "{closedNow, plural, one {Se liquidó # lunación} other {Se liquidaron #
 msgctxt "review, application scorecard: stepping out did not save"
 msgid "That did not save."
 msgstr "Eso no se guardó."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: under each one"
+msgid "Not yours, or already sent? Remove it from this browser"
+msgstr "¿No es suya, o ya la envió? Quítela de este navegador"
 
 # needs-native-review: the live sessions pages and the meeting rhythm, 26 Nov 2026
 #: client/src/components/sessions/rhythmWords.ts
@@ -44083,6 +44143,13 @@ msgctxt "EventsAdminPanel, label"
 msgid "Description"
 msgstr "Descripción"
 
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+#: client/src/components/fireflyPath/SaveLater.tsx
+msgctxt "founding application: over words that came back"
+msgid "Check that your files and photo are still here."
+msgstr "Revise que sus archivos y su foto sigan aquí."
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: postings owed"
 msgid "1 posting that did not go through."
@@ -45237,6 +45304,12 @@ msgstr "Espera su Guardar."
 msgctxt "stage, a page's state"
 msgid "Off with the rest"
 msgstr "Apagada con las demás"
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/openProposal/ProposalAttachments.tsx
+msgctxt "open proposal attachments"
+msgid "Up to {PROPOSAL_FILES_MAX} files, {mb} MB each: PDF, Word, Excel, PowerPoint, text, pictures, sound, video or a zip."
+msgstr "Hasta {PROPOSAL_FILES_MAX} archivos de {mb} MB cada uno: PDF, Word, Excel, PowerPoint, texto, imágenes, audio, video o un zip."
 
 # needs-native-review: player card health, 26 Nov 2026
 #: client/src/components/playerCard/playerCardHealthMessages.ts
@@ -47152,9 +47225,9 @@ msgstr "Crear el grupo"
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/work.ts
-msgctxt "server message: work"
-msgid "Only images or PDF are allowed"
-msgstr "Solo se permiten imágenes o PDF"
+#~ msgctxt "server message: work"
+#~ msgid "Only images or PDF are allowed"
+#~ msgstr "Solo se permiten imágenes o PDF"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #. placeholder {0}: fig.lots.filter((l) => l.lot.categoryId === c.id && !l.draft).length
@@ -49944,6 +50017,8 @@ msgid "The village answered {0}, and nothing was changed."
 msgstr "La aldea respondió {0}, y no se cambió nada."
 
 #. placeholder {0}: f.name
+#. placeholder {0}: value.attachmentName
+#: client/src/components/form/FormFileField.tsx
 #: client/src/components/openProposal/ProposalAttachments.tsx
 msgctxt "open proposal attachments"
 msgid "Remove {0}"
@@ -53405,7 +53480,7 @@ msgid "Pause"
 msgstr "Pausar"
 
 #. placeholder {0}: i + 1
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "Reference {0}: email or phone"
 msgstr "Referencia {0}: correo o teléfono"
@@ -55939,6 +56014,12 @@ msgstr "Los círculos del mapa, por número"
 msgctxt "server message: approval inbox"
 msgid "target is variable, module or open_proposals_term."
 msgstr "target es variable, module u open_proposals_term."
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "founding application draft"
+msgid "We kept your answers from last time. This browser never keeps references, the background check tick, the agreements or recordings, so add those again."
+msgstr "Guardamos sus respuestas de la última vez. Este navegador nunca guarda las referencias, la casilla de la verificación de antecedentes, los acuerdos ni las grabaciones, así que agréguelos de nuevo."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -59050,7 +59131,7 @@ msgid "You have an offer in this campaign."
 msgstr "Usted tiene una oferta en esta campaña."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "about you heading"
 msgid "About you, references and background check"
 msgstr "Sobre usted, referencias y verificación de antecedentes"
@@ -60803,9 +60884,9 @@ msgstr "Quitar"
 
 # needs-native-review: visitor pages, 26 Nov 2026
 #: client/src/pages/WorkWithUs.tsx
-msgctxt "work with us: an error"
-msgid "That file didn't attach. Try again."
-msgstr "El archivo no se adjuntó. Intente de nuevo."
+#~ msgctxt "work with us: an error"
+#~ msgid "That file didn't attach. Try again."
+#~ msgstr "El archivo no se adjuntó. Intente de nuevo."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/WorldMap.tsx
@@ -63010,7 +63091,7 @@ msgid "Note (required for warnings)"
 msgstr "Nota (obligatoria para advertencias)"
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
-#: client/src/pages/WorkWithUs.tsx
+#: client/src/components/form/FormFileField.tsx
 msgctxt "work with us, form, attach button while uploading"
 msgid "Attaching…"
 msgstr "Adjuntando…"
@@ -64371,7 +64452,7 @@ msgctxt "the Store, Crowdpool: the banner across a test campaign (K46); PRUEBA i
 msgid "TEST"
 msgstr "PRUEBA"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "Add another reference"
 msgstr "Agregar otra referencia"
@@ -64659,6 +64740,12 @@ msgstr "Nada está bloqueado. Responder toma un clic cada una, y esto se va para
 #: client/src/components/approvals/ApprovalInbox.tsx
 msgid "The approval inbox is for admins and for holders of the powers it covers."
 msgstr "La bandeja de aprobaciones es para quienes administran y para quienes tienen los poderes que cubre."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: where they are kept"
+msgid "Saved on this device. We see a proposal only once you send it."
+msgstr "Guardada en este dispositivo. Solo vemos una propuesta cuando usted la envía."
 
 # needs-native-review: fold of Game Mechanics into How we work together, 26 Nov 2026
 #: client/src/pages/Governance.tsx
@@ -69537,7 +69624,7 @@ msgctxt "library, look and names: a group of parts"
 msgid "How it looks and sounds"
 msgstr "Cómo se ve y cómo suena"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "References (optional)"
 msgstr "Referencias (opcional)"
@@ -69822,7 +69909,7 @@ msgstr "Un no seguía en pie cuando terminó el plazo. {outcomeNote}\n"
 "Todo queda como estaba, y se puede volver a preguntar a la aldea."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Dec"
 msgstr "dic"
@@ -70458,9 +70545,9 @@ msgstr "Demasiadas solicitudes de afiche. Intente de nuevo en un momento."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/WorkWithUs.tsx
-msgctxt "WorkWithUs, p"
-msgid "A sketch, a photo, or a one-pager helps us see it. Image or PDF, up to 10MB."
-msgstr "Un boceto, una foto o una sola página nos ayuda a verlo. Imagen o PDF, hasta 10MB."
+#~ msgctxt "WorkWithUs, p"
+#~ msgid "A sketch, a photo, or a one-pager helps us see it. Image or PDF, up to 10MB."
+#~ msgstr "Un boceto, una foto o una sola página nos ayuda a verlo. Imagen o PDF, hasta 10MB."
 
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixesView.tsx
@@ -73148,6 +73235,12 @@ msgctxt "your list card: after a task is moved off the list, with its title"
 msgid "Moved \"{undoTitle}\" off your list."
 msgstr "Se movió \"{undoTitle}\" fuera de su lista."
 
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: one was taken out of this browser"
+msgid "Removed from this browser."
+msgstr "Ya no está en este navegador."
+
 # needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
 #: client/src/components/admin/gate/gateActs.ts
 msgctxt "admin gate, the anchor circle not named"
@@ -75699,7 +75792,7 @@ msgctxt "founding application, roles added to one application"
 msgid "More than one role"
 msgstr "Más de un rol"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "References and a background check"
 msgstr "Referencias y verificación de antecedentes"
@@ -76646,6 +76739,13 @@ msgstr "Por qué este agente, en palabras de quien lo cuida"
 msgctxt "roles page, roles after the founding team, make a proposal"
 msgid "We're filling the founding team first, so it may be a while before we reply. You're welcome to make a proposal now, and we'll write to you as soon as we're ready to talk."
 msgstr "Primero estamos formando el equipo fundador, así que puede que tardemos en responder. Puede hacer una propuesta ahora, y le escribiremos en cuanto estemos listos para conversar."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "a form that opened with words kept from last time"
+msgid "Not yours? Clear them."
+msgstr "¿No son suyas? Bórrelas."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: r.row
@@ -79451,7 +79551,7 @@ msgid "If you hold interviews: see which applications wait on you, with no names
 msgstr "Si usted hace entrevistas: ver qué solicitudes lo esperan, sin nombres ni datos de contacto"
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Feb"
 msgstr "feb"
@@ -82075,7 +82175,7 @@ msgid "Who sees it"
 msgstr "Quién lo ve"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
-#: client/src/components/fireflyPath/RestoredNote.tsx
+#: client/src/components/fireflyPath/Thresholds.tsx
 msgctxt "open proposal sent"
 msgid "Your name, contact and what you wrote about yourself come with you, so you only add what is new for that role."
 msgstr "Su nombre, su contacto y lo que escribió sobre usted pasan con usted, así que solo añade lo nuevo para ese rol."
@@ -82857,6 +82957,12 @@ msgstr "Responder se abre en la etapa de miembro"
 msgctxt "review inbox: a row, the door"
 msgid "Answer"
 msgstr "Responder"
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/openProposal/ProposalAttachments.tsx
+msgctxt "open proposal attachments: a file of a kind that cannot be sent"
+msgid "Can't take this kind"
+msgstr "No recibimos este tipo"
 
 # needs-native-review: the hand mint's form, a field's label, 27 Nov 2026
 #: client/src/components/admin/MintDesk.tsx
@@ -83849,7 +83955,7 @@ msgid "That did not reach the village. Try again."
 msgstr "Eso no llegó a la aldea. Intente de nuevo."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Mar"
 msgstr "mar"
@@ -87867,7 +87973,7 @@ msgctxt "proposed changes: flag"
 msgid "Replaces the whole document"
 msgstr "Reemplaza todo el documento"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 #: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Based in"
@@ -89242,6 +89348,12 @@ msgstr ""
 #~ msgid "Step {n} of 4: {words}. Review ends {ends}"
 #~ msgstr "Paso {n} de 4: {words}. La revisión termina {ends}"
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest: empties the form and what this device keeps"
+msgid "Clear them"
+msgstr "Borrarlas"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ModuleConfigPanels.tsx
 msgctxt "ModuleConfigPanels, span"
@@ -89876,6 +89988,12 @@ msgstr "Ya tiene esta solicitud abierta. El enlace de abajo lleva a ella."
 msgctxt "the Tower, the one-line connection state, mail goes, one step left"
 msgid "Mail goes out, and 1 setup step is left."
 msgstr "El correo sale, y queda 1 paso de configuración."
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: the heading"
+msgid "Pick up where you left off"
+msgstr "Continúe donde lo dejó"
 
 # needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
 #: client/src/components/admin/pages/PagesEditor.tsx
@@ -92629,9 +92747,9 @@ msgstr "Rol {name}"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/WorkWithUs.tsx
-msgctxt "WorkWithUs, h2"
-msgid "Bring a picture (optional)"
-msgstr "Traiga una imagen (opcional)"
+#~ msgctxt "WorkWithUs, h2"
+#~ msgid "Bring a picture (optional)"
+#~ msgstr "Traiga una imagen (opcional)"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -94885,6 +95003,12 @@ msgctxt "admin gate card status line, what is due from the reader: the reference
 msgid "follow up your reference"
 msgstr "dar seguimiento a su referencia"
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: the way back to one, with its role"
+msgid "Continue: {name}"
+msgstr "Continuar: {name}"
+
 # needs-native-review: how the menu is used, plurals and counts (QA round 2), 27 Nov 2026
 #: client/src/components/admin/MenuUseTab.tsx
 msgctxt "admin, how the menu is used: suggestion"
@@ -95997,6 +96121,12 @@ msgstr "Le toca a: {movers}"
 msgctxt "crowdpool, tooltip on the pledged total"
 msgid "This is everything pledged to the raising so far."
 msgstr "Esto es todo lo prometido hasta ahora a la recaudación."
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "founding application draft: files this browser did not keep"
+msgid "Please add these files again: {names}."
+msgstr "Agregue de nuevo estos archivos: {names}."
 
 # needs-native-review: the agenda library on /sessions, 26 Nov 2026
 #: client/src/components/sessions/libraryCopy.ts
@@ -106039,6 +106169,12 @@ msgctxt "agent proposal"
 msgid "Opening the form"
 msgstr "Abriendo el formulario"
 
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: what delete does, on this device"
+msgid "Unsent proposals kept in this browser go too."
+msgstr "Las propuestas sin enviar que guarda este navegador también se borran."
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: seatLabel"
@@ -113249,7 +113385,7 @@ msgid "Click to mark Confirmed"
 msgstr "Clic para marcar como Confirmado"
 
 # needs-native-review: the references hint under "References (optional)", 2026-12-09
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "If you give references, give at least two. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
 msgstr "Si da referencias, dé al menos dos. Preferimos tres, y puede agregar hasta seis. Cada una necesita un nombre, de dónde la conoce y un correo o número de teléfono."
@@ -121972,6 +122108,12 @@ msgctxt "the Fire, a vital: what this member brought that waits on somebody else
 msgid "Waiting on others"
 msgstr "Esperando a otros"
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/lib/serverWords/families/work.ts
+msgctxt "server message: work"
+msgid "We can't take that kind of file. Save it as a PDF and attach that."
+msgstr "No podemos recibir ese tipo de archivo. Guárdelo como PDF y adjunte ese."
+
 # needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
 #~ msgctxt "admin gate board, the tab of questions and requests people sent"
@@ -122697,7 +122839,7 @@ msgid "Circles and roles publish together. People keep their roles, and a role s
 msgstr "Los círculos y los roles se publican juntos. Las personas conservan sus roles, y un rol que alguien ocupa nunca se retira."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Jan"
 msgstr "ene"
@@ -122841,6 +122983,12 @@ msgstr "Traiga su agente o guía"
 msgctxt "admin look, what a game token paints"
 msgid "Ink on paper"
 msgstr "Tinta sobre papel"
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest: the way back from emptying the form"
+msgid "Keep them"
+msgstr "Conservarlas"
 
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
@@ -123582,6 +123730,12 @@ msgstr "Inversiones"
 msgid "This role comes with its new circle. Add the circle, and it comes with it."
 msgstr "Este rol viene con su nuevo círculo. Agregue el círculo y el rol viene con él."
 
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "words this browser kept: the second press that removes them"
+msgid "Yes, remove the words, files and photo"
+msgstr "Sí, quitar las palabras, los archivos y la foto"
+
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind circle_place_going"
@@ -123612,7 +123766,7 @@ msgid "No season covers today"
 msgstr "Ninguna temporada cubre hoy"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "Only the people who decide your proposal see your references. No AI reads them. We delete them when we delete your proposal, or when we remove your name and email."
 msgstr "Solo las personas que deciden su propuesta ven sus referencias. Ninguna IA las lee. Las borramos cuando borramos su propuesta, o cuando quitamos su nombre y su correo."
@@ -126336,7 +126490,7 @@ msgctxt "shared kit, a stone on the trail, read aloud after its name"
 msgid "you are here"
 msgstr "estás aquí"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you reference"
 msgid "Name"
 msgstr "Nombre"
@@ -127261,7 +127415,7 @@ msgid "Every account a software agent holds, the role that carries full access, 
 msgstr ""
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "May"
 msgstr "may"
@@ -133166,6 +133320,12 @@ msgctxt "ModuleDetail, h3"
 msgid "Support"
 msgstr "Apoyo"
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/RememberOnDevice.tsx
+msgctxt "founding application, remember on this device"
+msgid "Only this browser keeps them, with your files and photo, so you can come back later. Nothing reaches us until you send."
+msgstr "Solo este navegador las guarda, con sus archivos y su foto, para que pueda volver después. Nada nos llega hasta que envíe."
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/village.ts
 msgctxt "server message: village documents"
@@ -133309,7 +133469,7 @@ msgid "Keeping the board is for people who may run sessions."
 msgstr "Llevar el tablero le toca a quienes pueden dirigir sesiones."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Apr"
 msgstr "abr"
@@ -136863,6 +137023,12 @@ msgctxt "module feed, for whom"
 msgid "Villages that want a daily pulse without another app."
 msgstr "Aldeas que quieren un pulso diario sin otra aplicación más."
 
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: the way back to one whose role has no name here"
+msgid "Continue your proposal"
+msgstr "Continuar su propuesta"
+
 # needs-native-review: hard-coded English made translatable (a11), 7 Dec 2026
 #: client/src/pages/StructureReview.tsx
 msgctxt "structure review, map view switch: the chart as it would be"
@@ -137131,7 +137297,7 @@ msgid "{0} Nothing can be removed until every table can be read, because a file 
 msgstr "{0} No se puede quitar nada hasta que se puedan leer todas las tablas, porque un archivo solo se puede quitar cuando nada en ningún lugar lo nombra."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Jun"
 msgstr "jun"
@@ -138733,9 +138899,9 @@ msgstr "Aún no hay remitente, así que no se envía nada."
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 20 Nov 2026
 #: client/src/components/fireflyPath/RememberOnDevice.tsx
-msgctxt "founding application, remember on this device"
-msgid "Only this browser keeps them, so you can come back later. Nothing reaches us until you send."
-msgstr "Solo este navegador las guarda, para que pueda volver después. Nada nos llega hasta que envíe."
+#~ msgctxt "founding application, remember on this device"
+#~ msgid "Only this browser keeps them, so you can come back later. Nothing reaches us until you send."
+#~ msgstr "Solo este navegador las guarda, para que pueda volver después. Nada nos llega hasta que envíe."
 
 #: client/src/pages/Quests.tsx
 msgctxt "empty quest board: clears the circle and difficulty filters"
@@ -138830,6 +138996,12 @@ msgstr "Eso no se guardó. Intente de nuevo."
 msgctxt "season, your plan tab: from roles"
 msgid "From your roles"
 msgstr "De sus roles"
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/form/FormFileField.tsx
+msgctxt "a form's one file, refused when picked"
+msgid "We can't take {name} as it is. Save it as a PDF and attach that."
+msgstr "No podemos recibir {name} tal como está. Guárdelo como PDF y adjunte ese."
 
 # needs-native-review: hard-coded English made translatable (a11), 7 Dec 2026
 #: client/src/pages/StructureReview.tsx
@@ -139766,6 +139938,12 @@ msgctxt "tokens tab, toast after clearing a token's expiry"
 msgid "{tokName} no longer expires"
 msgstr "{tokName} ya no vence"
 
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "words this browser kept: the way back from removing them"
+msgid "No, keep them"
+msgstr "No, conservarlos"
+
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/road/roadWords.ts
 msgctxt "road to launch, what is true once the Choose what runs stone is walked"
@@ -140279,6 +140457,12 @@ msgstr "Lo que sus llamadas han hecho en realidad"
 msgctxt "StructureReview, p"
 msgid "Reviewing structure changes is for whoever keeps the review queue. Ask a steward to open it for you."
 msgstr "Revisar cambios de estructura le toca a quien lleva la fila de revisión. Pídale a un custodio que la abra por usted."
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest, the file field"
+msgid "Bring a file (optional)"
+msgstr "Traiga un archivo (opcional)"
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
@@ -141363,6 +141547,12 @@ msgstr "Cambios que la aldea no tomó"
 msgctxt "LoveLetter, placeholder"
 msgid "your@email.com"
 msgstr "su@correo.com"
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/lib/serverWords/families/proposal.ts
+msgctxt "server message: proposal files"
+msgid "One of those files is a kind we can't take. Save it as a PDF and attach that. Its contents have to match its name."
+msgstr "Uno de esos archivos es de un tipo que no podemos recibir. Guárdelo como PDF y adjunte ese. Su contenido tiene que coincidir con su nombre."
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
@@ -144240,6 +144430,12 @@ msgctxt "the Store, Capital plans: a button after a failed read"
 msgid "Try again"
 msgstr "Intentar de nuevo"
 
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest: over the form, when words came back"
+msgid "We kept your words from last time."
+msgstr "Guardamos sus palabras de la última vez."
+
 # needs-native-review: the Store's home for investors let in, 2026-12-02
 #: client/src/components/admin/store/InvestorsRoom.tsx
 msgctxt "the Store, Investors: a person let in"
@@ -144732,6 +144928,12 @@ msgctxt "profile: the member's guide choice card"
 msgid "Who helps you"
 msgstr "Quién le ayuda"
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "founding application: an unsent proposal for a role with no name here"
+msgid "another role"
+msgstr "otro rol"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable library.intake_award_pct, description"
@@ -145041,6 +145243,12 @@ msgstr "Los círculos y roles que guarda se almacenan junto a los suyos, con sus
 msgctxt "road to launch, the roll counter on its stone"
 msgid "Who the launch vote counts"
 msgstr "A quién cuenta la votación del lanzamiento"
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+msgctxt "unfinished proposals: this browser keeps words for somebody who was signed in"
+msgid "Did you write here while signed in? Sign in again, and your words come back."
+msgstr "¿Escribió aquí con su sesión iniciada? Inicie sesión de nuevo y sus palabras vuelven."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/ChangeCard.tsx
@@ -147983,9 +148191,9 @@ msgstr "Sin verificar."
 
 # needs-native-review: the restored draft names everything it never keeps, 2026-11-30
 #: client/src/components/fireflyPath/RestoredNote.tsx
-msgctxt "founding application draft"
-msgid "We kept your answers from last time. References, the background check tick, the agreements, files and recordings are never saved, so add them again."
-msgstr "Guardamos sus respuestas de la última vez. Las referencias, la casilla de la verificación de antecedentes, los acuerdos, los archivos y las grabaciones nunca se guardan, así que agréguelos de nuevo."
+#~ msgctxt "founding application draft"
+#~ msgid "We kept your answers from last time. References, the background check tick, the agreements, files and recordings are never saved, so add them again."
+#~ msgstr "Guardamos sus respuestas de la última vez. Las referencias, la casilla de la verificación de antecedentes, los acuerdos, los archivos y las grabaciones nunca se guardan, así que agréguelos de nuevo."
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/comms/wordsApi.ts
@@ -149553,6 +149761,12 @@ msgctxt "server message: companions"
 msgid "Companions open when you become a member of the village."
 msgstr "Los compañeros se abren cuando usted pasa a ser miembro de la aldea."
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/pages/ProposeQuest.tsx
+msgctxt "propose a quest: the second press that empties the form"
+msgid "Yes, clear every answer"
+msgstr "Sí, borrar todas las respuestas"
+
 # needs-native-review: one name per page and the season mark, 27 Nov 2026
 #: client/src/pages/Pay.tsx
 msgctxt "pay page title"
@@ -150419,6 +150633,12 @@ msgstr "Abriendo"
 #: client/src/components/admin/AgentFullAccessPanel.tsx
 msgid "Name a role above first."
 msgstr "Primero elija un rol arriba."
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/fireflyPath/SaveLater.tsx
+msgctxt "founding application, save and finish later: the photo did not fit"
+msgid "Your photo is too big for the saved copy, so add it again when you come back."
+msgstr "Su foto pesa demasiado para la copia guardada, así que agréguela de nuevo cuando vuelva."
 
 # needs-native-review: the site menu, 26 Nov 2026
 #: client/src/config/navWords.ts
@@ -151926,8 +152146,8 @@ msgid "Pick a time."
 msgstr "Elija una hora."
 
 #: client/src/components/openProposal/ProposalAttachments.tsx
-msgid "Up to {PROPOSAL_FILES_MAX} files: PDF, Word (.docx), PNG or JPG, {mb} MB each."
-msgstr "Hasta {PROPOSAL_FILES_MAX} archivos: PDF, Word (.docx), PNG o JPG, de {mb} MB cada uno."
+#~ msgid "Up to {PROPOSAL_FILES_MAX} files: PDF, Word (.docx), PNG or JPG, {mb} MB each."
+#~ msgstr "Hasta {PROPOSAL_FILES_MAX} archivos: PDF, Word (.docx), PNG o JPG, de {mb} MB cada uno."
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/FailuresTab.tsx
@@ -152948,7 +153168,7 @@ msgid "Open the list first. Removal only ever happens against a list somebody ha
 msgstr "Primero abra la lista. Solo se quita algo de una lista que alguien ya haya mirado."
 
 # needs-native-review: About you promise, a decider may translate on their own device (voice-english), 11 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "about you"
 msgid "Only the people who decide this proposal see these. No AI reads them on our side. A decider may translate them on their own device; nothing is sent or saved. They are deleted with the proposal."
 msgstr "Solo las personas que deciden esta propuesta ven esto. Ninguna IA lo lee de nuestro lado. Quien decide puede traducirlo en su propio dispositivo; no se envía ni se guarda nada. Se borra junto con la propuesta."
@@ -155163,6 +155383,12 @@ msgstr "Nada que configurar. Lee una categoría del foro desde el día en que se
 msgctxt "road to launch, stone name"
 msgid "The vote"
 msgstr "La votación"
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/components/form/FormFileField.tsx
+msgctxt "a form's one file"
+msgid "One file, up to {mb} MB: PDF, Word, Excel, PowerPoint, text, a picture, sound, video or a zip."
+msgstr "Un archivo, de hasta {mb} MB: PDF, Word, Excel, PowerPoint, texto, una imagen, audio, video o un zip."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/ChangeRequest.tsx
@@ -163691,7 +163917,7 @@ msgid "Asked of you"
 msgstr "Lo que le piden"
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Nov"
 msgstr "nov"
@@ -163808,7 +164034,7 @@ msgctxt "SecretsKeyBanner, span"
 msgid "Come back here and save your keys."
 msgstr "Vuelva aquí y guarde sus llaves."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 #: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Story with us"
@@ -165821,6 +166047,12 @@ msgctxt "Admin, seasons, cadence choice"
 msgid "Custom / set by hand"
 msgstr "Personalizado / definido a mano"
 
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "WorkWithUs, h2"
+msgid "Bring a file (optional)"
+msgstr "Traiga un archivo (opcional)"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/fireflyPath/SaveLater.tsx
@@ -167602,7 +167834,7 @@ msgid "Intro"
 msgstr "Introducción"
 
 #. placeholder {0}: i + 1
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "Reference {0}: name"
 msgstr "Referencia {0}: nombre"
@@ -168613,7 +168845,7 @@ msgstr "Esperando en el Portal"
 #~ msgstr "Únete al equipo"
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
-#: client/src/pages/WorkWithUs.tsx
+#: client/src/components/form/FormFileField.tsx
 msgctxt "work with us, form, attach button"
 msgid "Attach a file"
 msgstr "Adjuntar un archivo"
@@ -169698,7 +169930,7 @@ msgctxt "forum, empty list for a visitor"
 msgid "No threads yet."
 msgstr "Aún no hay conversaciones."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "I have read this and I agree to the background check."
 msgstr "Lo leí y acepto la verificación de antecedentes."
@@ -170308,7 +170540,7 @@ msgid "{hours} hours"
 msgstr ""
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Jul"
 msgstr "jul"
@@ -171651,7 +171883,7 @@ msgid "Is one of these of you?"
 msgstr "¿Alguna de estas es de usted?"
 
 #. placeholder {0}: i + 1
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "Reference {0}: how you know them"
 msgstr "Referencia {0}: de dónde la conoces"
@@ -174672,7 +174904,7 @@ msgid "Everyone the Store opens for"
 msgstr "Todas las personas para quienes se abre el Almacén"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you"
 msgid "We contact your references only after our first conversation, and only with your OK."
 msgstr "Contactamos a sus referencias solo después de nuestra primera conversación, y solo con su permiso."
@@ -176077,7 +176309,7 @@ msgctxt "role editor: the related roles a lead role names"
 msgid "Related roles this role will onboard"
 msgstr "Roles relacionados que este rol incorporará"
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 #: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Languages"
@@ -176388,7 +176620,7 @@ msgid "Paused for a call"
 msgstr "En pausa por una llamada"
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/AboutYouView.tsx
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Oct"
 msgstr "oct"
@@ -179569,7 +179801,7 @@ msgid "You can look around. Join to give your number, add to the agenda and take
 msgstr "Puede mirar. Únase para dar su número, agregar a la agenda y tomar acciones."
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
-#: client/src/pages/WorkWithUs.tsx
+#: client/src/components/form/FormFileField.tsx
 msgctxt "work with us, form, error when a file would not attach"
 msgid "That file didn't attach. Try again."
 msgstr "Ese archivo no se adjuntó. Intente de nuevo."
@@ -181939,9 +182171,9 @@ msgstr "Quitar {name} de esta propuesta"
 
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/proposal.ts
-msgctxt "server message: proposal files"
-msgid "Attach PDF, Word (.docx), PNG or JPG files only. The file's contents have to match its name."
-msgstr "Adjunte solo archivos PDF, Word (.docx), PNG o JPG. El contenido del archivo tiene que coincidir con su nombre."
+#~ msgctxt "server message: proposal files"
+#~ msgid "Attach PDF, Word (.docx), PNG or JPG files only. The file's contents have to match its name."
+#~ msgstr "Adjunte solo archivos PDF, Word (.docx), PNG o JPG. El contenido del archivo tiene que coincidir con su nombre."
 
 # needs-native-review: the inviter's order of the conversations (interview-order), usted, 11 Dec 2026
 #: client/src/components/openProposal/ConversationOrder.tsx
@@ -189498,9 +189730,9 @@ msgstr "Avales"
 
 # needs-native-review: the phone's round Fixes & features button, read aloud, 2026-12-04
 #: client/src/components/mobile/FixesButton.tsx
-msgctxt "the phone's corner: the round button that opens the form for a fix or an idea, read aloud"
-msgid "Fixes & features"
-msgstr "Arreglos y mejoras"
+#~ msgctxt "the phone's corner: the round button that opens the form for a fix or an idea, read aloud"
+#~ msgid "Fixes & features"
+#~ msgstr "Arreglos y mejoras"
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -190382,6 +190614,12 @@ msgstr "Ver la tarjeta de {name}"
 msgctxt "CarryAcross, p"
 msgid "These old roles stay until their people have a role on the new chart."
 msgstr "Estos roles antiguos se quedan hasta que sus personas tengan un rol en el nuevo mapa."
+
+# needs-native-review: proposals keep their words and take every file, 23 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "WorkWithUs, p"
+msgid "A sketch, a photo, or your whole plan helps us see it."
+msgstr "Un boceto, una foto o su plan completo nos ayuda a verlo."
 
 # needs-native-review: an agent asks to move an application on, 2026-12-15
 #: client/src/components/governance/work/MoveOnAskCard.tsx
@@ -193186,6 +193424,13 @@ msgstr "{village} ya tiene su nombre y su zona horaria."
 msgctxt "outside service review, the service did not answer, no time"
 msgid "This list is from the last full check. Nothing changed on the chart."
 msgstr "Esta lista es de la última revisión completa. No cambió nada en el organigrama."
+
+# needs-native-review: proposals keep their words, whose they are, 23 Dec 2026
+#: client/src/components/fireflyPath/RestoredNote.tsx
+#: client/src/components/fireflyPath/UnfinishedProposals.tsx
+msgctxt "unfinished proposals: this browser does not keep them"
+msgid "Only on this open page. It goes when you close it."
+msgstr "Solo en esta página abierta. Se pierde al cerrarla."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -196678,7 +196923,7 @@ msgctxt "server message: comms people"
 msgid "This link does not work any more. Open the newest email from the village and use the link in it."
 msgstr "Este enlace ya no funciona. Abra el correo más reciente de la aldea y use el enlace que trae."
 
-#: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/openProposal/ReferencesBlock.tsx
 msgctxt "about you reference"
 msgid "How you know them"
 msgstr "De dónde la conoces"
