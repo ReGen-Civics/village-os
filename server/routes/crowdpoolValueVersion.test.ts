@@ -146,6 +146,8 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
       mem.onOfferRead?.();
       return r;
     },
+    // K52 point 1: a steward's press judges the offer among its rivals, before its lock and inside it.
+    offersOfCampaign: async (_db: unknown, campaignId: string) => Array.from(mem.offers.values()).filter((r: any) => r.offer.campaignId === campaignId).map(copy),
     offerEvents: async () => [],
     deliveriesOfOffer: async () => [],
     appendOfferEvent: async (_db: unknown, e: { kind: string; partId?: string | null }) => {

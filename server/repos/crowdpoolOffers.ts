@@ -226,8 +226,8 @@ export async function underCampaignLock<T>(
   const run = async (conn: Db): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> => {
     // Both locks before any plain read, so no read view predates a lock (MariaDB's snapshot isolation refuses a locking
     // read of a row changed since). A locking read reads the row as committed now: gone once a removal committed.
-    // K50 finding 8: a press that takes a lot takes the campaign EXCLUSIVELY (`exclusive`), so two presses never give
-    // one lot to two offers; it checks the lot again inside.
+    // K52 point 1: every steward press takes the campaign EXCLUSIVELY (`exclusive`) and runs its whole check again inside
+    // (`stewardPress`), so no two presses give one lot to two offers; a person's own presses take it shared.
     const [c] = await conn.query<RowDataPacket[]>(`SELECT \`id\` FROM \`crowdpool_campaigns\` WHERE \`id\` = ? ${opts.exclusive ? "FOR UPDATE" : "LOCK IN SHARE MODE"}`, [campaignId]);
     if (c.length === 0) return { ok: false, gone: "campaign" };
     if (offerId !== null) {

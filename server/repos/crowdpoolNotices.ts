@@ -209,6 +209,15 @@ export async function setNoticeBallot(db: Db, id: string, ballotId: string, ends
 }
 
 /**
+ * K52 point 5: a notice that ended while its vote was opening keeps that vote's id, so the vote is found and counted from
+ * the notice as from its own reference (K51 point 1). Never over another vote's id, never on a notice that failed.
+ */
+export async function adoptNoticeBallot(db: Db, id: string, ballotId: string): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>("UPDATE `crowdpool_notices` SET `ballot_id` = ? WHERE `id` = ? AND `ballot_id` IS NULL AND `state` IN ('ended', 'stopped')", [ballotId, id]);
+  return r.affectedRows > 0;
+}
+
+/**
  * The stop vote closed: what it decided, kept once, from its own ballot only. K51 point 1: a notice that never stored its
  * vote (a crash between the vote's opening and the notice's write) takes the ballot its own reference names.
  */

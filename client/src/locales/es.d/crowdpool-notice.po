@@ -203,3 +203,8 @@ msgstr "No se puede abrir ningún aviso: ahora nadie que no figure en la oferta 
 msgctxt "notice roll, body"
 msgid "Nothing goes ahead on it now, and the vote still counts."
 msgstr "Ahora nada sigue adelante por él, y la votación sigue contando."
+
+# needs-native-review: the crowdpool member notice (K52), usted, 23 Dec 2026
+msgctxt "the Store, Crowdpool: a press on an offer that names you (K52)"
+msgid "The notice ended while members were being told, so nothing goes ahead on it. If its vote opened, it still runs and counts."
+msgstr "El aviso terminó mientras se avisaba a los miembros, así que nada sigue adelante con él. Si su votación se abrió, sigue en curso y cuenta."

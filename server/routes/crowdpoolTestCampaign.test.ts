@@ -28,7 +28,9 @@ vi.mock("../repos/crowdpool", async (importOriginal) => {
     ...m,
     campaignById: async () => mem.campaign,
     slugTaken: async () => false,
-    updateCampaign: async () => (mem.calls.push("updateCampaign"), true),
+    // K52 point 3: the settings save writes settings only, in its own transaction under the campaign row's lock.
+    updateCampaignSettings: async () => (mem.calls.push("updateCampaignSettings"), true),
+    withCampaignWrite: async (_p: unknown, _id: string, fn: (conn: unknown) => unknown) => fn({}),
     insertCampaign: async () => (mem.calls.push("insertCampaign"), "cp-new"),
     setTestMark: async (_p: unknown, id: string, test: boolean) => (mem.calls.push(`setTestMark:${id}:${test}`), mem.mark),
     shareCampaignIf: async (_p: unknown, id: string, shared: boolean) => (mem.calls.push(`share:${id}:${shared}`), mem.share),
@@ -382,7 +384,7 @@ beforeEach(() => {
 describe("K46 through the steward's routes: the mark and the hub", () => {
   it("the settings write sets the mark first, and a locked mark refuses the whole write", async () => {
     expect((await call("PUT", "/api/admin/crowdpool/campaigns/cp-1", { ...BODY, test: true })).status).toBe(200);
-    expect(mem.calls).toEqual(["setTestMark:cp-1:true", "updateCampaign"]);
+    expect(mem.calls).toEqual(["setTestMark:cp-1:true", "updateCampaignSettings"]);
     mem.calls.length = 0;
     mem.mark = "locked";
     const r = await call("PUT", "/api/admin/crowdpool/campaigns/cp-1", { ...BODY, test: false });
@@ -393,7 +395,7 @@ describe("K46 through the steward's routes: the mark and the hub", () => {
 
   it("a settings write without `test` leaves the mark alone; a `test` that is no boolean is a bad body", async () => {
     expect((await call("PUT", "/api/admin/crowdpool/campaigns/cp-1", BODY)).status).toBe(200);
-    expect(mem.calls).toEqual(["updateCampaign"]);
+    expect(mem.calls).toEqual(["updateCampaignSettings"]);
     expect((await call("PUT", "/api/admin/crowdpool/campaigns/cp-1", { ...BODY, test: "yes" })).body).toEqual({ error: "BAD_BODY", field: "test" });
   });
 

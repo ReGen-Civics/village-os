@@ -71,8 +71,10 @@ export const CROWDPOOL_ADMIN_CODES = [
   "OWN_OFFER_NO_OTHER_HOLDER",
   // K49: a steward on their own offer with nobody else holding the power (shared/crowdpoolNotice.ts): no notice yet (the
   // room's panel opens one), its vote runs, the village stopped it for good, the passed notice does not cover this
-  // press, no vote can open here, the panel's words changed before the press, or the offer does not need one.
+  // press, no vote can open here, the panel's words changed before the press, or the offer does not need one. K52 point
+  // 5: the notice ended while members were being told.
   "NOTICE_NEEDED",
+  "NOTICE_ENDED",
   "NOTICE_RUNNING",
   "NOTICE_STOPPED",
   "NOTICE_NOT_COVERED",

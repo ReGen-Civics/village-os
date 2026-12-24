@@ -145,11 +145,19 @@ again, three tries in all, when it lost a race (a deadlock, a lock wait, MariaDB
 a 503 alone. The person's yes moves the offer and writes its event in that one transaction. Accept all is ONE
 transaction under the campaign row's EXCLUSIVE lock: it reads the campaign, its offers and each own offer's notice
 again there, and accepts everybody in its set or nobody (`PREVIEW_STALE`); a campaign gone meanwhile is
-`CAMPAIGN_GONE`, never a 200 with nobody in it, and the room counts the people it emailed from the answer. A press
-that takes a lot (a shortlist on a lot, the lot press, a freed place) holds the campaign row exclusively too and checks
-the lot again inside, so two stewards at once never give one lot to two offers. Every campaign write (lots,
-categories, needs, guides, the agreement, an update, approvals, the CSV import), the member notice's own row and the
-lease note take the campaign row and find it still there (`CampaignGoneError`, 404 `CAMPAIGN_GONE`), or write nothing.
+`CAMPAIGN_GONE`, never a 200 with nobody in it, and the room counts the people it emailed from the answer.
+
+**A steward's press checks what it writes, under the lock (K52, the second review of the locks).** Every steward press
+that writes on a campaign's offers or lots (a move, the lot press, a freed place, a value, accept all, the lot table, the
+CSV import) takes the campaign row EXCLUSIVELY, always, and runs its whole check again inside on the campaign, the offer
+and its rivals read there (`stewardPress`: one check a press, for the quick answer before the lock and the real one
+inside). No press decides its lock, or skips a check, from what it read before, so three stewards at once never give
+one lot to two offers and a person's edit while a press waits is judged as edited. A person's own presses keep the
+shared lock. The lot table judges `LOT_HELD` inside the lock that replaces it, so a lot an offer holds is never
+removed. A settings save writes settings only, never `status` nor `shared`. Every campaign write (settings, status,
+share, lots, categories, needs, guides, the agreement, an update, approvals, the CSV import), the member notice's own
+row and the lease note take the campaign row and find it still there (`CampaignGoneError`, 404 `CAMPAIGN_GONE`), or
+write nothing; the read after a write answers `CAMPAIGN_GONE` too, never a 500.
 
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
 carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,
@@ -330,7 +338,9 @@ the entrance too (point 12; the same match decides who counts as somebody else).
 - **It ends on its own** when the person edits or withdraws the offer, anybody declines it, the campaign closes, or
   governance drops below members (on the switch itself, through `onModuleLifecycleChange`, and again at a close that
   did not carry); its vote runs on (above). One left with no vote after 5 minutes adopts the vote that names it, or ends. It opens only when
-  governance is at members or wider; a TEST campaign opens no vote and its notice passes after 7 days.
+  governance is at members or wider, read again right before the vote opens (K52 point 5); a TEST campaign opens no
+  vote and its notice passes after 7 days. The vote's id is stored on the notice before any bell; a notice that ended
+  while members were being told answers `NOTICE_ENDED` (its vote, if one opened, runs and counts).
 - **Accept all** leaves out an own offer with no passed notice covering it on the lot it would hold (the planned one,
   else the one it holds already: K51 point 4), says which (`skipped`), and accepts the rest.
 - **Deliveries leave the notice:** an own delivery always needs somebody else's key, and a pause or a lease by anybody
