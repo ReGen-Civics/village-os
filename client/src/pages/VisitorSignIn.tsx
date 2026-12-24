@@ -32,7 +32,7 @@ export function sameSitePath(next: string): string {
 }
 
 export default function VisitorSignIn() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const ids = useId();
   const next = safeNext(new URLSearchParams(window.location.search).get("next")) ?? "/visitor";
   const [email, setEmail] = useState("");
@@ -55,7 +55,7 @@ export default function VisitorSignIn() {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch("/api/visitor/sign-in", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim() }) });
+      const res = await fetch("/api/visitor/sign-in", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim(), locale: i18n.locale }) });
       const body = (await res.json().catch(() => null)) as { message?: string } | null;
       if (!res.ok) {
         setMessage({ tone: "alert", text: body?.message ?? failed() });
@@ -80,7 +80,7 @@ export default function VisitorSignIn() {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch("/api/visitor/sign-in/code", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: clean }) });
+      const res = await fetch("/api/visitor/sign-in/code", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: clean, locale: i18n.locale }) });
       const body = (await res.json().catch(() => null)) as { message?: string; token?: string } | null;
       if (!res.ok) {
         setMessage({ tone: "alert", text: body?.message ?? failed() });

@@ -41,6 +41,8 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
   const brevoCalls: unknown[] = [];
   let mailOn = false;
   let clock = 0;
+  let cloudflare = false;
+  const limits: Array<[string, number]> = [];
   const letters: { to: string; subject: string; html: string }[] = [];
   const accounts = new Map<string, any>([["member@example.org", { id: "u-ana", email: "member@example.org", tokenVersion: 2, passwordHash: "hash", emailVerifiedAt: "2026-01-01T00:00:00.000Z" }]]);
   const codeIn = (html: string) => (/(\d{3}) (\d{3})/.exec(html) ?? []).slice(1).join("");
@@ -54,12 +56,16 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
       getPool: () => pool,
       authedUser: async () => (member ? { id: "u-member", tokenVersion: 0 } : null),
       boolVar: (k) => k === "entrance.required",
-      stringVar: () => "",
+      stringVar: (k) => (k === "entrance.turnstile_site_key" && cloudflare ? "a-public-site-key" : ""),
       numberVar: (k) => (k === "entrance.views_keep_days" ? 30 : 0),
-      turnstileSecret: () => "",
+      turnstileSecret: () => (cloudflare ? "a-secret-of-this-test" : ""), // module-review-ok: a test fixture
       secret: SECRET,
+      doorWords: async () => ({ en: { DOOR_1: ["Step inside"] } }),
       clientIp: () => "203.0.113.7",
-      overLimit: async () => false,
+      overLimit: async (bucket, max) => {
+        limits.push([bucket.split(":")[0], max]);
+        return false;
+      },
       guardCapability: async (_req, res) => {
         if (canModerate) return true;
         res.status(403).json({ error: "forbidden" });
@@ -265,6 +271,41 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     expect(((await bin.json()) as { message: string }).message).toMatch(/throwaway/);
     const none = await post("/api/entrance", { name: "None", email: "x@nomail.example", website: "", shownAt: Date.now() - 10_000 });
     expect(none.status).toBe(400);
+  });
+
+  it("lets more people in from one connection where Cloudflare's check stands at the door", async () => {
+    const asked = async () => {
+      limits.length = 0;
+      await post("/api/entrance", { name: "Tour", email: "tour@example.org", website: "a bot fills this", shownAt: Date.now() - 10_000 });
+      return limits.find(([bucket]) => bucket === "entrance")?.[1];
+    };
+    expect(await asked()).toBe(8);
+    cloudflare = true;
+    try {
+      expect(await asked()).toBe(40);
+    } finally {
+      cloudflare = false;
+    }
+  });
+
+  it("gives a visitor outside the village's own sentences at the entrance, and nobody who is in", async () => {
+    const read = async (cookie?: string) => (await (await call("/api/entrance", cookie ? { headers: { Cookie: cookie } } : {})).json()) as { entered: boolean; words?: unknown };
+    expect(await read()).toMatchObject({ entered: false, words: { en: { DOOR_1: ["Step inside"] } } });
+    const res = await post("/api/entrance", { name: "Words", email: "words@example.org", website: "", shownAt: Date.now() - 10_000 });
+    const inside = await read(String(res.headers.get("set-cookie")).split(";")[0]);
+    expect(inside.entered).toBe(true);
+    expect(inside.words).toBeUndefined();
+  });
+
+  it("says no in the language the page is drawing in, at the form and at the code step", async () => {
+    const said = async (r: Response) => ((await r.json()) as { message: string }).message;
+    expect(await said(await post("/api/entrance", { name: "", email: "ana@example.org", locale: "es-CR" }))).toBe("Díganos su nombre.");
+    expect(await said(await post("/api/entrance", { name: "Ana", email: "ana", locale: "es" }))).toBe("Esa dirección de correo no parece correcta.");
+    expect(await said(await post("/api/entrance", { name: "Ana", email: "x@mailinator.com", website: "", shownAt: Date.now() - 10_000, locale: "es" }))).toMatch(/correo desechable/);
+    // A language with no words here, and a page that says nothing: English.
+    expect(await said(await post("/api/entrance", { name: "", email: "ana@example.org", locale: "fr" }))).toBe("Tell us your name.");
+    expect(await said(await post("/api/entrance", { name: "", email: "ana@example.org" }))).toBe("Tell us your name.");
+    expect(await said(await post("/api/entrance/code", { code: "123456", locale: "es" }))).toBe("Primero entre al portal.");
   });
 
   it("sends a code and lets the visitor in at once, then a wrong code is told how many tries are left", async () => {

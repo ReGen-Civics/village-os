@@ -23,7 +23,7 @@ import { CODE_LENGTH, RESEND_AFTER_MS, cleanCode } from "@shared/entrance";
 const { Backdrop: EntranceBackdrop, GLASS, VIDEO_WORLD } = FILM;
 
 export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = null }: { sentTo: string; next: string; onChangeEmail: () => void; backdrop?: EntranceBackdropValue | null }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const ids = useId();
   const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
@@ -55,7 +55,7 @@ export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = n
     setSending(true);
     setMessage(null);
     try {
-      const res = await fetch("/api/entrance/code", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: clean }) });
+      const res = await fetch("/api/entrance/code", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: clean, locale: i18n.locale }) });
       const body = (await res.json().catch(() => null)) as { message?: string; token?: string } | null;
       if (!res.ok) {
         setMessage({ tone: "alert", text: body?.message ?? t({ message: "That did not go through. Try again in a moment.", context: "portal entrance: a generic failure" }) });
@@ -75,7 +75,7 @@ export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = n
   const resend = async () => {
     setMessage(null);
     try {
-      const res = await fetch("/api/entrance/code/resend", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const res = await fetch("/api/entrance/code/resend", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locale: i18n.locale }) });
       const body = (await res.json().catch(() => null)) as { message?: string } | null;
       if (!res.ok) {
         setMessage({ tone: "alert", text: body?.message ?? t({ message: "That did not go through. Try again in a moment.", context: "portal entrance: a generic failure" }) });

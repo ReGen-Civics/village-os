@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { entranceLikely } from "@/lib/entranceStatus";
 import { authToken, useGameConfig } from "@/lib/gameApi";
 import { LocaleProvider } from "./LocaleProvider";
 import { forgetHolder, loadMyWords } from "./holderWords";
@@ -37,7 +38,8 @@ export function LocaleRoot({ children, fallback = null }: { children: ReactNode;
   // language, and nothing at all otherwise; a holder's waiting ones once after sign-in.
   const wordsVersion = config?.wordsVersion;
   useEffect(() => {
-    if (wordsVersion) loadVillageWords(wordsVersion);
+    // Outside the portal entrance the door's own changed sentences come with its status, and the rest is refused until they are in.
+    if (wordsVersion && !entranceLikely()) loadVillageWords(wordsVersion);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the version map is what the fetch follows
   }, [wordsVersion]);
   const signedInAs = user?.id ?? null;

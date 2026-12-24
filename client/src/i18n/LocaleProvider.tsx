@@ -11,8 +11,9 @@ import {
   type ReactNode,
 } from "react";
 import { LOCALES, offeredLocaleTags } from "@shared/i18nLocales";
+import { firstDrawDone } from "@/lib/afterFirstView";
 import { removeStored, storedText, writeStored } from "@/lib/safeStorage";
-import { fetchCatalog as fetchCatalogFromServer, type CatalogResponse } from "./catalog";
+import { doorWords, fetchCatalog as fetchCatalogFromServer, forgetDoorWords, type CatalogResponse } from "./catalog";
 import { activateLocale, i18n } from "./i18n";
 import { resolveLocale, SOURCE_LOCALE } from "./resolveLocale";
 
@@ -180,8 +181,9 @@ export function LocaleProvider({
         return;
       }
       let fallenBack = false;
+      let drawn = false;
       const fallBack = () => {
-        if (fallenBack) return;
+        if (fallenBack || drawn) return;
         fallenBack = true;
         show(SOURCE_LOCALE, {});
       };
@@ -190,15 +192,19 @@ export function LocaleProvider({
             if (seq === loadSeq.current) fallBack();
           }, timeoutMs)
         : undefined;
+      const apply = (messages: Record<string, unknown>) => {
+        clearTimeout(timer);
+        drawn = true;
+        if (fallenBack && typed.current) pending.current = { seq, tag, messages };
+        else show(tag, messages);
+      };
       const attempt = (tries: number) => {
         retryNow.current = null;
         fetchCatalog(tag).then(
           (res) => {
-            clearTimeout(timer);
-            if (seq !== loadSeq.current) return;
-            const messages = res.messages ?? {};
-            if (fallenBack && typed.current) pending.current = { seq, tag, messages };
-            else show(tag, messages);
+            if (seq !== loadSeq.current) return clearTimeout(timer);
+            forgetDoorWords();
+            apply(res.messages ?? {});
           },
           () => {
             clearTimeout(timer);
@@ -214,7 +220,15 @@ export function LocaleProvider({
           },
         );
       };
-      attempt(0);
+      // Outside the portal entrance the door is drawn with its own words, and the whole language follows the first draw.
+      const door = firstLoad ? doorWords() : undefined;
+      if (!door) return attempt(0);
+      void door.then((res) => {
+        if (seq !== loadSeq.current) return clearTimeout(timer);
+        if (res?.locale !== tag || !Object.keys(res.messages).length) return attempt(0);
+        apply(res.messages);
+        void firstDrawDone().then(() => seq === loadSeq.current && attempt(0));
+      });
     },
     [fetchCatalog, show, timeoutMs],
   );

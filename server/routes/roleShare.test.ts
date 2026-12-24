@@ -14,6 +14,11 @@ const ROLES = [
   { id: "demo", name: "Demo Role", aim: "An example.", whyItMatters: "", archetypes: [], isExample: true, active: true, listed: true },
 ];
 vi.mock("../lib/orgChart", () => ({ listOrgRoles: async () => ROLES }));
+// One accepted name, in Spanish, for one role: what server/lib/roleWords.ts answers for the roles list too.
+vi.mock("../lib/roleWords", () => ({
+  roleNamesInLanguage: async (_pool: unknown, roles: Array<{ id: string }>, locale: string) =>
+    new Map(locale === "es" && roles.some((r) => r.id === "role-a1") ? [["role-a1", "Custodia Líder de Finanzas"]] : []),
+}));
 
 const { openedRoleTag, register, roleShareMeta } = await import("./roleShare");
 
@@ -26,12 +31,13 @@ afterEach(() => {
   server = null;
 });
 
-async function get(path: string): Promise<{ status: number; body: string }> {
+async function get(path: string, locale = "en"): Promise<{ status: number; body: string }> {
   const app = express();
   register(app, {
     shell: () => SHELL,
     config: () => CONFIG as never,
     origin: () => "https://willow.example",
+    locale: () => locale,
     content: () => null,
     send: (_req, res, html) => res.type("html").send(html),
     pool: () => ({}) as never,
@@ -52,6 +58,14 @@ async function get(path: string): Promise<{ status: number; body: string }> {
 }
 
 describe("a role's link preview", () => {
+  it("names the role at the portal entrance as it is named inside, in the reader's language", async () => {
+    const tag = async (at: string, locale: string) => /<meta name="village-role" content="([^"]*)"/.exec((await get(at, locale)).body)?.[1];
+    expect(await tag("/roles/lead-finance-steward", "es")).toBe("Custodia Líder de Finanzas");
+    expect(await tag("/roles/lead-finance-steward", "en")).toBe("Lead Finance Steward");
+    // Nobody has accepted a Spanish name for this one.
+    expect(await tag("/roles/garden-steward", "es")).toBe("Garden Steward");
+  });
+
   it("unfurls by the name's slug as the role at the village: purpose, art, its own address, one og:title", async () => {
     const { body } = await get("/roles/lead-finance-steward");
     expect(body).toContain('<meta property="og:title" content="Lead Finance Steward at Willow" />');

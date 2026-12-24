@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import { ENTRANCE_EARLY_READ, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, GATE_HINT_COOKIE, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
+import { setVillageWords } from "@/i18n/villageWords";
 import { authToken } from "@/lib/gameApi";
 
 let statusRead: Promise<EntranceStatus | null> | null = null;
@@ -32,7 +33,11 @@ export function readEntranceStatus(): Promise<EntranceStatus | null> {
   if (!statusRead) {
     const early = earlyRead();
     // An early read that failed is asked once more, the ordinary way.
-    statusRead = early ? early.then((s) => s ?? askStatus(), askStatus) : askStatus();
+    statusRead = (early ? early.then((s) => s ?? askStatus(), askStatus) : askStatus()).then((s) => {
+      // The village's own sentences at the entrance come with the answer that draws it.
+      for (const [locale, words] of Object.entries(s?.words ?? {})) setVillageWords(locale, words);
+      return s;
+    });
   }
   return statusRead;
 }

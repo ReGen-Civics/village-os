@@ -1,0 +1,34 @@
+# needs-native-review: the entrance says usted in every sentence, 24 Dec 2026
+msgctxt "portal entrance: the first screen's door down to the form, over the village's video"
+msgid "Come in"
+msgstr "Entre"
+
+# needs-native-review: the entrance says usted in every sentence, 24 Dec 2026
+msgctxt "portal entrance: before a suggested email address"
+msgid "Did you mean"
+msgstr "¿Quiso decir"
+
+# needs-native-review: the entrance says usted in every sentence, 24 Dec 2026
+msgctxt "portal entrance: the privacy list, the pages opened, with the village's name"
+msgid "We note which pages you open while you explore, so we know who is visiting {village} and can follow up with you."
+msgstr "Anotamos qué páginas abre mientras explora, para saber quién visita {village} y poder darle seguimiento."
+
+# needs-native-review: the entrance says usted in every sentence, 24 Dec 2026
+msgctxt "portal entrance: the privacy line, how to see or delete it, when the village has no contact address"
+msgid "To see it or have it deleted, ask anyone at the village."
+msgstr "Para verlo o pedir que lo borremos, pregunte a cualquier persona de la aldea."
+
+# needs-native-review: the entrance says usted in every sentence, 24 Dec 2026
+msgctxt "portal entrance: before the link to the village's public site"
+msgid "To know more about us, visit"
+msgstr "Para conocernos más, visite"
+
+# needs-native-review: the entrance says usted in every sentence, 24 Dec 2026
+msgctxt "portal entrance: before the returning visitor's link"
+msgid "Been here before?"
+msgstr "¿Ya estuvo aquí?"
+
+# needs-native-review: the entrance says usted in every sentence, 24 Dec 2026
+msgctxt "portal entrance: a hidden field only bots fill"
+msgid "Leave this empty"
+msgstr "Deje esto vacío"

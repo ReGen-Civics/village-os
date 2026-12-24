@@ -28,6 +28,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createCompiledCatalog } from "@lingui/cli/api";
 import { formatter } from "@lingui/format-po";
+import { writeDoorWords } from "./lib/doorWords.mjs";
 import { catalogLocales, mergedPoText } from "./lib/poFragments.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -191,7 +192,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(1);
   }
   compileCatalogs({ outDir }).then(
-    (locales) => console.log(`i18n catalogs: ${locales.join(", ")} -> ${outDir ?? "dist/i18n"}`),
+    (locales) => {
+      const door = writeDoorWords(path.join(ROOT, "dist/public"), outDir ?? path.join(ROOT, "dist/i18n"), locales);
+      console.log(`i18n catalogs: ${locales.join(", ")} -> ${outDir ?? "dist/i18n"}, and ${door} sentences of each beside it for the portal entrance`);
+    },
     (err) => { console.error(`::error::${err.message}`); process.exit(1); },
   );
 }

@@ -77,6 +77,20 @@ export function register(app: Express, deps: Deps): void {
   });
 
   /**
+   * THE DOOR'S OWN WORDS in a language (scripts/lib/doorWords.mjs): the few hundred sentences a visitor outside the
+   * portal entrance reads, asked for by the page's own script (client/index.html). The whole language follows it. A
+   * language with none answers an empty catalog, as above, and the client then waits for the whole one.
+   */
+  app.get("/api/i18n/catalog/:locale/door", (req, res) => {
+    const tag = String(req.params.locale ?? "");
+    const words = offered(tag) ? load(`door/${tag}`) : null;
+    res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+    res.setHeader("ETag", `"${words?.version ?? EMPTY_VERSION}-door"`);
+    if (req.headers["if-none-match"] === res.getHeader("ETag")) return res.status(304).end();
+    res.json(words ?? { locale: tag, version: EMPTY_VERSION, messages: {} });
+  });
+
+  /**
    * A PART of the English the build moved out of the lazy chunks
    * (client/src/i18n/copySplit.ts). A chunk awaits its part before it runs, so
    * a missing part is a 404 and the chunk's import fails loudly, exactly like a

@@ -34,6 +34,7 @@ import { cleanCode, cleanLink, cleanWhatsapp, isInterest, isUpdatesAnswer, LINK_
 import { askAgainFrom, DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type InviteRequest, type VisitorProfile } from "../../shared/visitorProfile";
 import { ipBucket } from "../../shared/openProposals";
 import { cookieValue, entryCookieHeader, readEntry, signEntry } from "../lib/entrance";
+import type { EntranceWords } from "../lib/entranceWords";
 import { makeSetPasswordToken } from "../lib/memberTokens";
 import { commsSink } from "../lib/commsSink";
 import { removeFromBrevo, type BrevoDeps } from "../lib/portalSync";
@@ -80,7 +81,9 @@ export interface VisitorContext {
   ownEntry(req: Request): string | null;
   mailReady(): boolean;
   sendNewCode(entryId: string, email: string): Promise<boolean>;
-  redeemCode(entryId: string, typed: string): Promise<{ ok: true; signedIn: { token: string; user: unknown } | null } | { ok: false; status: number; body: Record<string, unknown> }>;
+  /** The door's sentences in the reader's language (server/lib/entranceWords.ts). */
+  wordsOf(req: Request): Promise<EntranceWords>;
+  redeemCode(entryId: string, typed: string, words: EntranceWords): Promise<{ ok: true; signedIn: { token: string; user: unknown } | null } | { ok: false; status: number; body: Record<string, unknown> }>;
   listIfYes(entryId: string): Promise<void>;
   brevo: BrevoDeps;
   /** The roles by id, for naming an application's roles. */
@@ -124,11 +127,12 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
   // ── Signing back in ───────────────────────────────────────────────────────
 
   app.post("/api/visitor/sign-in", async (req, res) => {
+    const words = await ctx.wordsOf(req);
     const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
     const key = emailKeyOf(email);
-    if (!email || !email.includes("@")) return res.status(400).json({ error: "invalid", message: "That email address does not look right." });
+    if (!email || !email.includes("@")) return res.status(400).json({ error: "invalid", message: words.email });
     if (await ctx.overLimit(`visitor-sign-in:${ipBucket(ctx.clientIp(req))}`, 10, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
+      return res.status(429).json({ error: "slow_down", message: words.tooManyTries });
     }
     // The same answer whether or not we know the address, so this door names nobody.
     const answer = { ok: true, message: "If this address has a visitor profile here, a 6-digit code is on its way to it." };
@@ -141,16 +145,17 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
   });
 
   app.post("/api/visitor/sign-in/code", async (req, res) => {
+    const words = await ctx.wordsOf(req);
     if (await ctx.overLimit(`visitor-sign-in-code:${ipBucket(ctx.clientIp(req))}`, 30, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
+      return res.status(429).json({ error: "slow_down", message: words.tooManyTries });
     }
     // The pending sign-in, signed by us; its own expiry is the code's, so the cookie's is checked against the sign-in window.
     const raw = cookieValue(req, SIGN_IN_COOKIE);
     const entryId = raw ? readEntry(ctx.secret, raw, ctx.now()) : null;
-    if (!entryId) return res.status(401).json({ error: "sign_in_expired", message: "Ask for a new code: the last one has run out or was for another device." });
+    if (!entryId) return res.status(401).json({ error: "sign_in_expired", message: words.askAgain });
     const typed = cleanCode(req.body?.code);
-    if (!typed) return res.status(400).json({ error: "invalid", message: "The code is 6 digits." });
-    const r = await ctx.redeemCode(entryId, typed);
+    if (!typed) return res.status(400).json({ error: "invalid", message: words.codeShape });
+    const r = await ctx.redeemCode(entryId, typed, words);
     if (!r.ok) return res.status(r.status).json(r.body);
     res.setHeader("Set-Cookie", [
       entryCookieHeader(signEntry(ctx.secret, entryId, ctx.now()), ctx.secureOf(req)),

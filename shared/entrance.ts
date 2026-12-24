@@ -52,6 +52,8 @@ export const LINK_MAX = 500;
 export const MIN_FILL_MS = 2500;
 /** Entries one connection may make in an hour before the door asks them to wait. */
 export const ENTRIES_PER_HOUR = 8;
+/** And where Cloudflare's check stands at the door: people come to a land tour on one Wi-Fi (the lead's ruling, 24 Dec 2026). */
+export const CHECKED_ENTRIES_PER_HOUR = 40;
 
 // ── A SHORT LOOK, THEN THE CODE (the lead, 24 Nov 2026) ─────────────────────
 //
@@ -326,6 +328,8 @@ export interface EntranceStatus {
   verifiedVisitor?: boolean;
   /** The short look and its code, while this device's entry has one; null otherwise. */
   look?: LookStatus | null;
+  /** For a visitor outside: the village's own changed sentences that stand at the entrance, by language (server/lib/doorWords.ts). */
+  words?: Record<string, Record<string, unknown>>;
 }
 
 export interface PortalEntry {
@@ -477,6 +481,11 @@ export const ENTRANCE_POSTER_REL = "entrance-poster";
 export const ENTRANCE_HELD_REL = "entrance-held";
 /** The window property the shell's script leaves the status read in: a promise of the status, or of null. */
 export const ENTRANCE_EARLY_READ = "__villageEntrance";
+/**
+ * And the one it leaves the door's own words in, when the page's language is not English: a promise of the small catalog
+ * (scripts/lib/doorWords.mjs), or of null. client/src/i18n/LocaleProvider.tsx draws the door with it.
+ */
+export const ENTRANCE_EARLY_WORDS = "__villageDoorWords";
 /**
  * Where the browser keeps a member's sign-in, as the shell's script and the route preload read it. Neither can import
  * the client, so the name is repeated here; client/src/lib/entranceStatus.test.ts holds it to `TOKEN_KEY`.

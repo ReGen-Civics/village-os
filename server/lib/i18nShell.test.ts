@@ -18,6 +18,12 @@ describe("the language of the first byte (spec i18n US1, §8 R16)", () => {
     expect(shellLocale({ cookie: "vos_locale=xx", acceptLanguage: "de", villageDefault: "zz" })).toBe("en");
   });
 
+  it("a shared address's ?lang= comes before the saved choice, and one the village does not offer changes nothing", () => {
+    const visitor = { cookie: "vos_locale=en", acceptLanguage: "en-GB", villageDefault: "en" };
+    expect(shellLocale({ ...visitor, asked: "es" })).toBe("es");
+    for (const asked of [undefined, "", "zz", ["es"], { es: 1 }]) expect(shellLocale({ ...visitor, asked }), String(asked)).toBe("en");
+  });
+
   it("writes lang and dir into the html element and nothing else", () => {
     expect(setShellLang(SHELL, "es")).toBe(SHELL.replace('<html lang="en">', '<html lang="es" dir="ltr">'));
     expect(setShellLang(SHELL, "ar-XB")).toContain('<html lang="ar-XB" dir="rtl">');

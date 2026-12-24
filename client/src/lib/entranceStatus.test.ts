@@ -7,7 +7,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ENTRANCE_EARLY_READ, ENTRANCE_HELD_REL, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_REL, type EntranceStatus, SIGN_IN_STORE_KEY } from "@shared/entrance";
+import { ENTRANCE_EARLY_READ, ENTRANCE_EARLY_WORDS, ENTRANCE_HELD_REL, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_REL, type EntranceStatus, SIGN_IN_STORE_KEY } from "@shared/entrance";
+import * as villageWords from "@/i18n/villageWords";
 import { TOKEN_KEY } from "@/lib/gameApi";
 import { entranceAhead, entranceLikely, forgetEntranceStatusRead, readEntranceStatus } from "./entranceStatus";
 
@@ -41,7 +42,7 @@ describe("the names the shell's script uses", () => {
 
   it("reads the word the server writes, and leaves the read where the client takes it", () => {
     expect(shell).toContain(`getAttribute("${ENTRANCE_HINT_ATTR}") !== "${ENTRANCE_HINT_OUTSIDE}"`);
-    expect(shell).toContain(`window.${ENTRANCE_EARLY_READ} = fetch("/api/entrance"`);
+    expect(shell).toContain(`window.${ENTRANCE_EARLY_READ} = ask("/api/entrance"`);
   });
 
   /** The shell's own script, run on a page the server marked, with both pictures' links asleep in its head. */
@@ -61,6 +62,17 @@ describe("the names the shell's script uses", () => {
     expect(run(ENTRANCE_HINT_OUTSIDE)).toEqual({ "/still.webp": "preload", "/hero.webp": ENTRANCE_HELD_REL });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(win[ENTRANCE_EARLY_READ]).toBeInstanceOf(Promise);
+  });
+
+  it("asks for the door's own words with the page when its language is not English", async () => {
+    const fetch = answering({ locale: "es", messages: {} });
+    vi.stubGlobal("fetch", fetch);
+    document.documentElement.lang = "es";
+    run(ENTRANCE_HINT_OUTSIDE);
+    document.documentElement.lang = "en";
+    expect(fetch.mock.calls.map((c) => (c as unknown[])[0])).toEqual(["/api/entrance", "/api/i18n/catalog/es/door"]);
+    expect(await win[ENTRANCE_EARLY_WORDS]).toEqual({ locale: "es", messages: {} });
+    win[ENTRANCE_EARLY_WORDS] = undefined;
   });
 
   it("wakes the page's own picture for a signed-in member, who is shown the page, and asks nothing", () => {
@@ -89,6 +101,14 @@ describe("readEntranceStatus", () => {
     expect(fetch).not.toHaveBeenCalled();
     // Taken once: a later page of this visit must not find a stale answer there.
     expect(win[ENTRANCE_EARLY_READ]).toBeUndefined();
+  });
+
+  it("lays the village's own sentences that came with the answer, by language", async () => {
+    const lay = vi.spyOn(villageWords, "setVillageWords").mockImplementation(() => {});
+    win[ENTRANCE_EARLY_READ] = Promise.resolve({ ...status, words: { en: { DOOR_1: ["Step inside"] }, es: { DOOR_1: ["Pase"] } } });
+    await readEntranceStatus();
+    expect(lay.mock.calls).toEqual([["en", { DOOR_1: ["Step inside"] }], ["es", { DOOR_1: ["Pase"] }]]);
+    lay.mockRestore();
   });
 
   it("asks the ordinary way when the page started none", async () => {

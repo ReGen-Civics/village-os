@@ -398,7 +398,8 @@ import { registerFixDeskJudge } from "./lib/fixDeskJudge";
 import { register as registerFixDeskOrders, FIX_DESK_CARD } from "./routes/fixDeskOrders";
 import { register as registerFixThanks } from "./routes/fixThanks";
 import { register as registerUiWords } from "./routes/uiWords"; // changing the app's own words in place (docs/EDIT_WORDS_SPEC.md)
-import { reconcileWithList, runDailyPublish, wordsVersions, type UiWordsDeps } from "./lib/uiWords";
+import { liveWords, reconcileWithList, runDailyPublish, wordsVersions, type UiWordsDeps } from "./lib/uiWords";
+import { doorWordsReader } from "./lib/doorWords";
 import { afterWordsSaved, theDoor as wordsDraftDoor } from "./lib/uiWordsDraft"; // the other language's draft of a changed English sentence (docs/EDIT_WORDS_SPEC.md 5.5)
 import { cosignOver, handMint } from "./lib/handMint";
 import { distinctGivers } from "../shared/fixThanks";
@@ -6849,7 +6850,8 @@ async function startServer() {
   registerSeatGrantFreshness(app, seatGrants); // 0322: the seat grants the synchronous gate reads, fresh for every API request
   app.use(liveViewMiddleware({ verify: (t) => verifyToken(getPool(), t), userById: (id) => members.byId(id), stands: holderStands, mayView: mayLiveView, mayViewAdmin: mayLiveViewAdmin, auditAdminView: async (u, row) => { await recordEvent(getPool(), { kind: "audit", text: `live-view:admin-read:${row.prefix}`, actorUserId: String(u.id), entityType: "agent_token", entityRef: row.id, audience: "admin" }); }, sessionFor: (u) => encodeToken(AUTH_TOKEN_SECRET, u.id, u.email, u.tokenVersion ?? 0), overLimit })); // ahead of the people lock and the entrance: a live.view token reads as its holder, and only reads (server/lib/liveView.ts)
   registerPeopleLock(app, { authedUser, getPool, boolVar });
-  const entrance = registerEntrance(app, { getPool, uploadsDir: UPLOADS_DIR, authedUser, boolVar, stringVar, numberVar, turnstileSecret: () => secretValue("turnstile_secret_key"), secret: AUTH_TOKEN_SECRET, clientIp, overLimit, guardCapability, passToken: () => secretValue("entrance_pass_token"), brevo: { apiKey: () => secretValue("brevo_api_key"), listId: () => numberVar("entrance.brevo_list_id") }, isAgent: async (req) => isAgentBearer(req.headers.authorization) && (await verifyToken(getPool(), String(req.headers.authorization).slice(7))).ok, mail: { ready: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), sendEmail: (o) => sendResendEmail(o), escapeHtml, projectName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }, roleNames: async () => new Map((await listOrgRoles(getPool())).map((r) => [String(r.id), String(r.name)])), accounts: { byEmail: (e) => members.byEmail(e), update: (id, m) => members.update(id, m), encodeToken: (userId, email, v) => encodeToken(AUTH_TOKEN_SECRET, userId, email, v), publicUser, endReachAround: (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed), recordAudit: (t, id) => recordAuthAudit(t, id), add: (m) => members.add(m), makeHandle: (name) => uniqueHandle(slugifyHandle(name)), joined: (u) => void joined(u) } }); // the portal entrance, in front of every later route (shared/entrance.ts)
+  const i18nDir = path.resolve(__dirname, ...(process.env.NODE_ENV === "production" ? [] : ["..", "dist"]), "i18n");
+  const entrance = registerEntrance(app, { getPool, uploadsDir: UPLOADS_DIR, doorWords: doorWordsReader(path.join(i18nDir, "door", "ids.json"), (tag) => liveWords({ pool: getPool() }, tag), () => villageLocaleTags((tag) => boolVar(offerLocaleKey(tag)))), authedUser, boolVar, stringVar, numberVar, turnstileSecret: () => secretValue("turnstile_secret_key"), secret: AUTH_TOKEN_SECRET, clientIp, overLimit, guardCapability, passToken: () => secretValue("entrance_pass_token"), brevo: { apiKey: () => secretValue("brevo_api_key"), listId: () => numberVar("entrance.brevo_list_id") }, isAgent: async (req) => isAgentBearer(req.headers.authorization) && (await verifyToken(getPool(), String(req.headers.authorization).slice(7))).ok, mail: { ready: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), sendEmail: (o) => sendResendEmail(o), escapeHtml, projectName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }, roleNames: async () => new Map((await listOrgRoles(getPool())).map((r) => [String(r.id), String(r.name)])), accounts: { byEmail: (e) => members.byEmail(e), update: (id, m) => members.update(id, m), encodeToken: (userId, email, v) => encodeToken(AUTH_TOKEN_SECRET, userId, email, v), publicUser, endReachAround: (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed), recordAudit: (t, id) => recordAuthAudit(t, id), add: (m) => members.add(m), makeHandle: (name) => uniqueHandle(slugifyHandle(name)), joined: (u) => void joined(u) } }); // the portal entrance, in front of every later route (shared/entrance.ts)
 
   // ── LANE L6 ZONE START: your agent ──────────────────────────────────────────
   //
@@ -18162,7 +18164,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerMemberTaskBridgeRoutes(app, { authedUser, getPool, overLimit, isAdmin, adminActor, notify, timeZone: () => getSeasonConfig().timezone });
   registerSessionCardRoutes(app, { authedUser, isAdmin, getPool, overLimit, members, guideName: () => guidePromptName(getWorkWithUs().assistantName) });
   registerGuideChoiceRoutes(app, { authedUser, members, overLimit, villageGuideName: () => String(getWorkWithUs().assistantName ?? "") });
-  registerI18nRoutes(app, { catalogDir: path.resolve(__dirname, ...(process.env.NODE_ENV === "production" ? [] : ["..", "dist"]), "i18n"), pseudoAllowed: () => process.env.NODE_ENV !== "production", authedUser, members, overLimit });
+  registerI18nRoutes(app, { catalogDir: i18nDir, pseudoAllowed: () => process.env.NODE_ENV !== "production", authedUser, members, overLimit });
   registerClientCrashRoutes(app, { getPool, overLimit, clientIp, isAdmin, buildMarker: BUILD_MARKER, numberVar, visitorSalt: () => AUTH_TOKEN_SECRET, alertAdmins: crashAlertSinks, registerJob, publicDir: path.resolve(__dirname, ...(process.env.NODE_ENV === "production" ? [] : ["..", "dist"]), "public") });
   registerCompanionRoutes(app, { authedUser, guardCapability, overLimit, members, getPool, village: () => ({ name: mergedConfig().project.name, guideName: guidePromptName(getWorkWithUs().assistantName), timeZone: getSeasonConfig().timezone }) });
   registerMemberAskRoutes(app, { authedUser, getPool, members, notify, overLimit, firstName });
@@ -26297,7 +26299,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // asks for a bundle hash that no longer exists, which is a white screen.
     res.type("html").set("Cache-Control", "no-cache").send(html);
   });
-  registerRoleShareRoutes(app, { shell: () => { const bare = indexShell(); return bare ? shellWithTheme(bare, getBrand) : null; }, config: mergedConfig, origin: requestOrigin, content: () => contentRepo.get() ?? null, shareCard: shareCardLookup(UPLOADS_DIR), send: (req, res, html) => res.type("html").set("Cache-Control", "no-cache").send(withShellLocale(html, req, res)), pool: getPool });
+  registerRoleShareRoutes(app, { shell: () => { const bare = indexShell(); return bare ? shellWithTheme(bare, getBrand) : null; }, config: mergedConfig, origin: requestOrigin, content: () => contentRepo.get() ?? null, shareCard: shareCardLookup(UPLOADS_DIR), send: (req, res, html) => res.type("html").set("Cache-Control", "no-cache").send(withShellLocale(html, req, res)), locale: localeOfPage, pool: getPool });
 
   /*
    * AN ADDRESS NO PAGE DRAWS IS A 404, with the same shell, so a person still
@@ -26342,7 +26344,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
   /** `<html lang dir>` for this visitor (spec i18n R16): the cookie, their browser, the village default. And whether the entrance stands in front (shared/entrance.ts): every sender of the page comes through here, a quest's and a role's own link too. */
   function withShellLocale(html: string, req: express.Request, res: express.Response): string {
     res.vary("Cookie").vary("Accept-Language");
-    return setShellLang(entrance.shellHint(html, req), shellLocale({ cookie: req.headers.cookie, acceptLanguage: req.headers["accept-language"], villageDefault: String(stringVar("village.default_locale")), offered: villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))) }));
+    return setShellLang(entrance.shellHint(html, req), localeOfPage(req));
+  }
+  function localeOfPage(req: express.Request): string {
+    return shellLocale({ asked: req.query.lang, cookie: req.headers.cookie, acceptLanguage: req.headers["accept-language"], villageDefault: String(stringVar("village.default_locale")), offered: villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))) });
   }
 
   // Terminal error handler. Express 5 forwards a rejected handler promise

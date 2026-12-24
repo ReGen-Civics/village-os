@@ -54,11 +54,12 @@ function cookieValue(header: string | undefined, name: string): string | null {
   return null;
 }
 
-export function shellLocale(input: { cookie: string | undefined; acceptLanguage: string | undefined; villageDefault: string | null | undefined; offered?: readonly string[] }): string {
+export function shellLocale(input: { asked?: unknown; cookie: string | undefined; acceptLanguage: string | undefined; villageDefault: string | null | undefined; offered?: readonly string[] }): string {
   return resolveLocale({
     // The village's own languages when the caller knows them, so the shell never says a language the page will not show.
     supported: input.offered ?? offeredLocaleTags(),
-    saved: cookieValue(input.cookie, LOCALE_COOKIE),
+    // A shared address's `?lang=` first, then the choice saved in this browser, as the client reads them (i18n/LocaleProvider.tsx, firstPick).
+    saved: (typeof input.asked === "string" && input.asked) || cookieValue(input.cookie, LOCALE_COOKIE),
     browser: parseAcceptLanguage(input.acceptLanguage),
     villageDefault: input.villageDefault,
   });

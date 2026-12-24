@@ -101,10 +101,13 @@
         var signedIn = false;
         try { signedIn = !!localStorage.getItem("village-auth-token"); } catch (e) {}
         if (signedIn) return wake(document.querySelector('link[rel="entrance-held"]'));
+        function ask(url, credentials) {
+          return fetch(url, { credentials: credentials }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+        }
         try {
-          window.__villageEntrance = fetch("/api/entrance", { credentials: "same-origin" })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .catch(function () { return null; });
+          window.__villageEntrance = ask("/api/entrance", "same-origin");
+          var lang = document.documentElement.lang;
+          if (lang && lang !== "en") window.__villageDoorWords = ask("/api/i18n/catalog/" + lang + "/door", "omit");
         } catch (e) {}
         wake(document.querySelector('link[rel="entrance-poster"]'));
       })();

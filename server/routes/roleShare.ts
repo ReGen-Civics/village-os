@@ -17,6 +17,7 @@
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
 import { listOrgRoles } from "../lib/orgChart";
+import { roleNamesInLanguage } from "../lib/roleWords";
 import { sitePageMeta, spliceMeta, trimTo, type ShareCardLookup } from "../lib/pageMeta";
 import { isShown } from "../../shared/roleListing";
 import { RESERVED_ROLE_SLUGS, roleForSlug, rolePath } from "../../shared/roleSlug";
@@ -31,6 +32,8 @@ export interface RoleShareDeps {
   shell(): string | null;
   config(): SiteConfig;
   origin(req: Request): string;
+  /** The language the page is sent in, as `<html lang>` says it. */
+  locale(req: Request): string;
   content(): Record<string, unknown> | null;
   /** Sends the finished page the way every page is sent (its language, its cache rule). */
   send(req: Request, res: Response, html: string): void;
@@ -84,6 +87,8 @@ export function register(app: Express, deps: RoleShareDeps): void {
     const role = roleForSlug(slug, roles);
     if (!role) return next();
     const meta = roleShareMeta(role, roles, deps.origin(req), deps.config(), deps.content(), deps.shareCard);
-    deps.send(req, res, spliceMeta(shell, meta).replace("</head>", () => `  ${openedRoleTag(role.name, req.path)}\n  </head>`));
+    // At the door the role is called what it is called inside (server/lib/roleWords.ts): its accepted name in the reader's language.
+    const name = (await roleNamesInLanguage(deps.pool(), [role], deps.locale(req))).get(role.id) ?? role.name;
+    deps.send(req, res, spliceMeta(shell, meta).replace("</head>", () => `  ${openedRoleTag(name, req.path)}\n  </head>`));
   });
 }
