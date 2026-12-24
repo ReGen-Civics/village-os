@@ -230,8 +230,11 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
   const stampApplyBy = (ref: string, day: string) =>
     q("UPDATE application_steps SET detail_json = JSON_SET(detail_json, '$.applyBy', ?) WHERE application_ref = ? AND kind = 'confirmed'", [day, ref]);
   /** A shortlist's yes, recorded as the step it is and sending nothing: booking links reach an applicant only after one (the lead, 30 Nov 2026). */
-  /** A person's yes, today or `days` ago: a conversation can be booked from then, so every reminder about it counts from then. */
-  const shortlisted = (ref: string, days = 0) => q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'shortlist', '', NOW(3) - INTERVAL ? DAY, ?, ?)", [ref, days, FOUNDER.id, JSON.stringify({ answer: "yes" })]);
+  /**
+   * A person's yes, today or `days` ago: a conversation can be booked from then, so every reminder about it counts from then.
+   * By this suite's own clock, which stands early in a moon: the database's own NOW() may lie days ahead of it.
+   */
+  const shortlisted = (ref: string, days = 0) => q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'shortlist', '', ?, ?, ?)", [ref, new Date(Date.now() - days * 86_400_000), FOUNDER.id, JSON.stringify({ answer: "yes" })]);
   const stageMails = (kind: string) => state.fresh.filter((m) => m.idempotencyKey.endsWith(`:stage:${kind}`));
   const everything = () => state.posted.map((m) => `${m.subject}\n${m.text}\n${m.html ?? ""}`).join("\n----\n");
 

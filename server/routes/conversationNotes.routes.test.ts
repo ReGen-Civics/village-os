@@ -322,7 +322,7 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
     expect(state.notices.filter((n) => n.userId === APPLICANT_HOLDER.id && n.type !== "applicant_update").map((n) => n.type)).toEqual([]);
     const [first] = await q("SELECT id FROM application_interviews WHERE application_ref = ? ORDER BY position", [id]);
     // Shortlisted, and the call was four days ago: writing it up is the role's.
-    await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'shortlist', '', NOW(3) - INTERVAL 9 DAY, ?, ?)", [id, FOUNDER.id, JSON.stringify({ answer: "yes" })]);
+    await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'shortlist', '', ?, ?, ?)", [id, new Date(Date.now() - 9 * 86_400_000), FOUNDER.id, JSON.stringify({ answer: "yes" })]);
     await q("UPDATE application_interviews SET state = 'open', opened_at = ?, booked_at = ? WHERE id = ?", [new Date(Date.now() - 9 * 86_400_000), new Date(Date.now() - 4 * 86_400_000), first.id]);
     try {
       state.notices.length = 0;
