@@ -18,7 +18,7 @@ import { commsSink } from "../commsSink";
 import { toLedgerUnits } from "../economy";
 import { CYCLE_POOL_FAUCET, balanceOf, loadTokenRegistry, memberAccount, postTransfer, tokenDef } from "../ledger";
 import { markAttendance } from "./attendance";
-import { guestConfirmAction, requestGuestSeat } from "./guests";
+import { guestConfirmAction, requestGuestSeat, takeSeatOrQueue } from "./guests";
 import { signLink, verifyLink, type LinkPayload } from "./links";
 import type { PostOfficeDeps } from "./postOffice";
 import { nextGatheringLinkValues, rsvpNextAction, saveRecap, sendRecap, type NextGathering, type RecapDeps } from "./recaps";
@@ -151,7 +151,8 @@ describe.skipIf(!configured)("a gathering with a seat price, through the next-ga
     expect(page?.choices.some((c) => c.value === "going")).toBe(false);
 
     const pressed = await rsvpNextAction(deps()).act(link, { choice: "going" }, en);
-    expect(pressed).toMatchObject({ ok: false, status: 409, error: "This one has a seat price. Create an account to come." });
+    // A member is not told to create an account: they are sent to the gathering, which is where the page's button leads.
+    expect(pressed).toMatchObject({ ok: false, status: 409, error: "This one has a seat price. Open the gathering to see it and take your seat." });
     expect(await seatsOf("ev-priced")).toEqual([]);
     expect(await chargesOf("ev-priced")).toBe(0);
     expect(await held(personKey)).toBe(toLedgerUnits(TOKEN, 20));
@@ -166,7 +167,7 @@ describe.skipIf(!configured)("a gathering with a seat price, through the next-ga
     expect(await rsvpNextAction(deps()).act(link, { choice: "going" }, es)).toMatchObject({
       ok: false,
       status: 409,
-      error: "Este encuentro tiene un precio por lugar. Cree una cuenta para asistir.",
+      error: "Este encuentro tiene un precio por lugar. Abra el encuentro para verlo y tomar su lugar.",
     });
   });
 
@@ -181,6 +182,15 @@ describe.skipIf(!configured)("a gathering with a seat price, through the next-ga
     expect(ok).toMatchObject({ ok: true, sent: true });
   });
 
+  it("a guest key is told to create an account, a member key is not, in both languages", async () => {
+    const guest = await takeSeatOrQueue(pool, "ev-priced", "guest:ct_someone", "", "en");
+    expect(guest).toEqual({ kind: "refused", status: 409, error: "This one has a seat price. Create an account to come." });
+    expect(await takeSeatOrQueue(pool, "ev-priced", "guest:ct_someone", "", "es")).toMatchObject({ error: "Este encuentro tiene un precio por lugar. Cree una cuenta para asistir." });
+    expect(await takeSeatOrQueue(pool, "ev-priced", "m-priced", "", "en")).toEqual({ kind: "refused", status: 409, error: "This one has a seat price. Open the gathering to see it and take your seat." });
+    expect(await takeSeatOrQueue(pool, "ev-priced", "m-priced", "", "es")).toMatchObject({ error: "Este encuentro tiene un precio por lugar. Abra el encuentro para verlo y tomar su lugar." });
+    expect(await seatsOf("ev-priced")).toEqual([]);
+  });
+
   it("a guest confirmation for a contact who is a member also seats nobody once the gathering has a price", async () => {
     await member("m-both", 20);
     await addEvent("ev-late-priced");
@@ -192,7 +202,7 @@ describe.skipIf(!configured)("a gathering with a seat price, through the next-ga
     const payload = verifyLink("guest_confirm", token)!;
     await q("UPDATE events SET seat_price = 4, seat_token = ? WHERE id = 'ev-late-priced'", [TOKEN]);
     const pressed = await guestConfirmAction(deps()).act(payload, { choice: "confirm" }, en);
-    expect(pressed).toMatchObject({ ok: false, status: 409 });
+    expect(pressed).toMatchObject({ ok: false, status: 409, error: "This one has a seat price. Open the gathering to see it and take your seat." });
     expect(await seatsOf("ev-late-priced")).toEqual([]);
     expect(await chargesOf("ev-late-priced")).toBe(0);
     expect(await held("m-both")).toBe(toLedgerUnits(TOKEN, 20));

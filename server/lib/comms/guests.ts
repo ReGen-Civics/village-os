@@ -67,7 +67,7 @@ import {
   type GuestDoor,
   type GuestRefusal,
 } from "../../../shared/comms/guests";
-import { guestPersonKey } from "../../../shared/comms/kinds";
+import { guestPersonKey, isGuestKey } from "../../../shared/comms/kinds";
 import type { ModuleLifecycle } from "../../../shared/modules";
 import { contactById, type ContactRow } from "../../repos/commsContacts";
 import {
@@ -272,7 +272,8 @@ const seatRefusal = (reason: string, message?: string, lang?: MailLanguage): Sea
  */
 export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: string, occurrenceKey: string, lang?: MailLanguage): Promise<SeatOutcome> {
   const row = await getCalendarRow(pool, eventId);
-  if (row && row.seatPrice > 0) return { kind: "refused", status: 409, error: pageWords(lang).priced };
+  // A guest reads the sentence a guest always has (create an account); a member is sent to the gathering's page, which the price page also offers.
+  if (row && row.seatPrice > 0) return { kind: "refused", status: 409, error: isGuestKey(personKey) ? pageWords(lang).priced : pageWords(lang).pricedMember };
   for (let attempt = 0; attempt < 3; attempt++) {
     const answered = await rsvp(pool, eventId, personKey, "going", undefined, occurrenceKey || undefined);
     if (answered.ok) return { kind: "going" };
@@ -415,7 +416,7 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
 
       if (!found.request.live) return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", EXPIRED), error: expiredWords(lang) };
       const door = await guestDoorFacts(deps, eventId, occ);
-      if (door.refusal) return { ok: false, status: door.refusal === "not_found" ? 404 : 409, error: w.guestRefusal[door.refusal] };
+      if (door.refusal) return { ok: false, status: door.refusal === "not_found" ? 404 : 409, error: door.refusal === "priced" && who.member ? w.pricedMember : w.guestRefusal[door.refusal] };
       if (who.member && !(await deps.memberMayRsvp(who.key))) {
         return { ok: false, status: 403, ...refusalWords("comms.accountTAnswerGatheringsYet", "Your account can't answer gatherings yet. Sign in to see what opens it.") };
       }
