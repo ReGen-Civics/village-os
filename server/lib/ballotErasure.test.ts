@@ -46,6 +46,8 @@ describe("nameInTitle", () => {
   it("reads the name each door wrote", () => {
     expect(nameInTitle("role_unseat", "Steward: the village asks to take the role back from Wren")).toBe("Wren");
     expect(nameInTitle("role_seat", "Treasurer: the village asks Wren to sit in it")).toBe("Wren");
+    expect(nameInTitle("role_seat", "Treasurer: the village asks Wren to stay in it"), "asked for again while they sit there").toBe("Wren");
+    expect(nameInTitle("role_seat", "Treasurer: the village asks Wren to sit in it again"), "and once their place has ended").toBe("Wren");
     expect(nameInTitle("advisory", "Treasurer: the village asks Wren to sit in it")).toBeNull();
   });
 

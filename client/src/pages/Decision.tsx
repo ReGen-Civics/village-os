@@ -44,6 +44,7 @@ import VoteClock from "@/components/governance/VoteClock";
 import VoteResult from "@/components/governance/VoteResult";
 import VoteWidget from "@/components/governance/VoteWidget";
 import StewardSlate from "@/components/governance/StewardSlate";
+import SeatAgainCard from "@/components/governance/SeatAgainCard";
 import VoterRoll from "@/components/governance/VoterRoll";
 import WeightRecord from "@/components/governance/WeightRecord";
 import { CYCLE_SETTLEMENT } from "@shared/moonSettlement";
@@ -459,6 +460,9 @@ function Decision() {
 
         <div className="mt-6 lg:grid lg:grid-cols-[1fr_20rem] lg:gap-8">
           <div className="min-w-0 space-y-6">
+            {/* Somebody who sits there already, or did: the days this is about come before anything else on the page. */}
+            {ballot.again && <SeatAgainCard again={ballot.again} running={open} />}
+
             <PriorAttempts attempts={chronicle?.priorAttempts ?? []} />
 
             {consented && (

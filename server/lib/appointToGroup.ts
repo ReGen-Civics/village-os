@@ -24,6 +24,10 @@
  *
  * The read and the write run under the one role-holder lock, which is why two people pressing at once leave one row: the
  * second finds the first one's place running.
+ *
+ * A VOTE OF THE VILLAGE TO SEAT SOMEBODY AGAIN goes by the same rule (`seatByVote`). The vote is the yes, so a place that
+ * still runs gets the later end the village decided. An admin may name a sooner end; a vote to seat somebody never does:
+ * the village takes a place back through a vote of its own (`role_unseat`).
  */
 import type { Pool } from "mysql2/promise";
 import { civilDateKey } from "../../shared/lunar";
@@ -121,11 +125,12 @@ export function appointmentFor<R extends PlaceRow>(
 }
 
 /**
- * Keep the history of the terms (`role_holder_terms`) true. With `ended`, that term is closed on the day it reached, by
- * nobody, and the new one is opened; without it, the end of the open term moves. The record, never the authority: the
- * gate reads `role_holders` alone, so a failure here is logged and takes nothing back.
+ * Keep the history of the terms (`role_holder_terms`) true. With `ended`, that term is closed and the new one is opened;
+ * without it, the end of the open term moves. A term that reached its day is closed on that day, by nobody; one that a
+ * vote took the place of (`byBallot`) is closed now, by that vote. The record, never the authority: the gate reads
+ * `role_holders` alone, so a failure here is logged and takes nothing back.
  */
-async function keepTermHistory(pool: Pool, row: PlaceRow, ended: PlaceRow | null): Promise<void> {
+async function keepTermHistory(pool: Pool, row: PlaceRow, ended: PlaceRow | null, byBallot: string | null = null): Promise<void> {
   const { roleId, userId } = row;
   const endsAt = instantOf(row.termEndsAt);
   try {
@@ -133,7 +138,7 @@ async function keepTermHistory(pool: Pool, row: PlaceRow, ended: PlaceRow | null
       if (endsAt) await restampOpenTerm(pool, roleId, userId, endsAt);
       return;
     }
-    const endedOn = instantOf(ended.termEndsAt) ?? new Date();
+    const endedOn = (byBallot ? null : instantOf(ended.termEndsAt)) ?? new Date();
     let open = await openTermRow(pool, roleId, userId);
     if (!open) {
       // An appointment by hand never opened one, and the row it stood in is gone now.
@@ -141,8 +146,8 @@ async function keepTermHistory(pool: Pool, row: PlaceRow, ended: PlaceRow | null
       await insertTerm(pool, { id, roleId, userId, startedAt: instantOf(ended.grantedAt) ?? endedOn, termEndsAt: endedOn, seasonId: ended.seasonId ?? null });
       open = await openTermRow(pool, roleId, userId);
     }
-    if (open) await closeTerm(pool, open.id, endedOn, null);
-    await recordTermStarted(pool, { roleId, userId, termEndsAt: endsAt, seasonId: row.seasonId ?? null, startedAt: new Date(row.grantedAt) });
+    if (open) await closeTerm(pool, open.id, endedOn, byBallot);
+    await recordTermStarted(pool, { roleId, userId, termEndsAt: endsAt, seasonId: row.seasonId ?? null, startedAt: byBallot ? endedOn : new Date(row.grantedAt) });
   } catch (err) {
     console.error(`[appoint] the term history of ${userId} in ${roleId} was not written; the place itself stands`, err);
   }
@@ -261,4 +266,54 @@ export async function appointToGroup<R extends PlaceRow>(deps: AppointDeps<R>, a
     });
   }
   return { status: 200, body: { roleId: role.id, userId: member.id, action: "add", holders, did: done.did, endsOn } };
+}
+
+/** The term a carried vote gives (`termForCarriedSeat`, server/lib/seatTermLanding.ts). */
+export type VotedTerm = Pick<Extract<SeatTerm, { ok: true }>, "endsAt" | "endsOn" | "seasonId" | "followsSeason">;
+
+/**
+ * Seat somebody by a vote that carried, and answer what was written, if anything, whether they had a place there before
+ * (running or ended), and the day they sit until now: the day the village decided, or a later one that their place had
+ * already. Null: their place has no end.
+ */
+export async function seatByVote<R extends PlaceRow>(
+  deps: Pick<AppointDeps<R>, "pool" | "calendar" | "places" | "write" | "lock">,
+  vote: { roleId: string; userId: string; ballotId: string; term: VotedTerm },
+): Promise<{ wrote: R | null; again: boolean; endsOn: string | null }> {
+  const { roleId, userId, ballotId } = vote;
+  const tz = deps.calendar.timezone;
+  const done = await deps.lock(async () => {
+    const now = new Date();
+    const places = deps.places();
+    const held = places.find((h) => h.roleId === roleId && h.userId === userId);
+    // Never sooner: a place with no end, and one that runs to that day or past it, stay as they are.
+    const ends = held ? instantOf(held.termEndsAt) : null;
+    if (held && !holdingHasLapsed(held, now) && !(ends && ends.getTime() < vote.term.endsAt.getTime())) return { next: null, answer: null, again: true, until: lastDayOf(held, tz) };
+    const answer = appointmentFor(held, {
+      id: `rh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      roleId,
+      userId,
+      by: ballotId,
+      term: { ok: true, caution: null, ...vote.term },
+      dayNamed: true,
+      // The village's yes is to whatever end the place has on the day the vote lands, and it is the village that gives the
+      // place: the stage was asked before this (`role_seat` in server/index.ts).
+      insteadOf: held ? lastDayOf(held, tz) : undefined,
+      mayMoveEnd: true, own: false, throughRole: false, belowStage: null,
+      timezone: tz,
+      now,
+    });
+    // From here on the village holds them there, whoever gave the place before.
+    const next = answer.did === "moved" ? { ...answer.row, grantedBy: ballotId } : answer.did === "appointed" || answer.did === "again" ? answer.row : null;
+    if (next) await deps.write(held ? places.map((h) => (h === held ? next : h)) : [...places, next]);
+    return { next, answer, again: !!held, until: vote.term.endsOn };
+  });
+  const { next, answer } = done;
+  if (next && answer) {
+    if (answer.did === "again") await keepTermHistory(deps.pool, next, answer.before);
+    else if (answer.did === "moved") await keepTermHistory(deps.pool, next, answer.before, ballotId);
+    // The record, never the authority: like the two above, a failure here takes nothing back.
+    else await recordTermStarted(deps.pool, { roleId, userId, termEndsAt: vote.term.endsAt, seasonId: vote.term.seasonId }).catch((err) => console.error(`[appoint] the term history of ${userId} in ${roleId} was not written; the place itself stands`, err));
+  }
+  return { wrote: next, again: done.again, endsOn: done.until };
 }

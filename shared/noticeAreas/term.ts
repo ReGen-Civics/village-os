@@ -22,6 +22,8 @@ export const TERM_NOTICE_KEYS = {
   "term.powersEnded": { type: "term_expiring", values: { roleName: "text" } },
   "term.seasonTurned": { type: "term_expiring", values: { roleName: "text", endsOn: "day" } },
   "term.seasonTurnedPowers": { type: "term_expiring", values: { roleName: "text", endsOn: "day" } },
+  "term.voteBy": { type: "term_expiring", values: { roleName: "text", endsOn: "moment", openBy: "moment" } },
+  "term.voteTooLate": { type: "term_expiring", values: { roleName: "text", endsOn: "moment", landsOn: "moment" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const TERM_NOTICE_MESSAGES = {
@@ -72,5 +74,13 @@ export const TERM_NOTICE_MESSAGES = {
   "term.seasonTurnedPowers": {
     title: { message: "A new season has begun. Say whether you carry on as {roleName}", context: "notice term, title" },
     body: { message: "Your term runs until {endsOn}, and this role is ready to be re-chosen for the new season. The powers that come with it are off until it is. Nothing renews on its own. Open your season page to carry on, or to hand the role back.", context: "notice term, body" },
+  },
+  "term.voteBy": {
+    title: { message: "Your term as {roleName} ends on {endsOn}. Open a vote by {openBy}", context: "notice term, title" },
+    body: { message: "Only a vote of the village can carry this on, and a vote needs time to take effect. Open it by {openBy} and there is no gap.", context: "notice term, body" },
+  },
+  "term.voteTooLate": {
+    title: { message: "Your term as {roleName} ends on {endsOn}. A vote opened now takes effect on {landsOn}", context: "notice term, title" },
+    body: { message: "Only a vote of the village can carry this on. A vote opened now takes effect on {landsOn}. From {endsOn} until then nobody holds this place.", context: "notice term, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof TERM_NOTICE_KEYS, NoticeKeyMessages>>;

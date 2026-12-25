@@ -39,14 +39,15 @@ import { typeConfig, type StepKey, type WizardType } from "./wizardConfig";
 import { fieldsFor, nextStep, prevStep, problemsFor, problemsInStep, stepAtIndex, walkFor } from "./wizardWalk";
 import DraftCards from "./DraftCards";
 import PracticeVote from "./PracticeVote";
-import TypeCards from "./TypeCards";
+import TypeCards, { CarriedNote } from "./TypeCards";
 import WizardField, { type MechanicsVariableLite } from "./WizardField";
 import WizardRolePreview from "./WizardRolePreview";
 import WizardSeatPreview from "./WizardSeatPreview";
 import AlignmentReview, { type ReviewAlignment } from "@/components/alignment/AlignmentReview";
 import { settingsWords } from "@shared/seatSettings";
 import WizardStepper from "./WizardStepper";
-import { isSearchSource, labelFor, loadOrg, loadPickOptions, type PickOption } from "./pickSources";
+import SeatAgainCard, { useSeatAsked } from "./SeatAgainCard";
+import { isSearchSource, labelFor, loadOrg, loadPickOptions, memberName, type PickOption } from "./pickSources";
 import { pickedSeats } from "./SeatPicksField";
 import { offerPrefill, renewalPrefill } from "./roleApplicationType";
 import SeasonStart from "./SeasonStart";
@@ -84,7 +85,9 @@ type Feedback = { ok: boolean; text: string } | null;
 
 /**
  * Where the walk starts. Absent, it opens on the type step. A seat card's door
- * passes `role_application` with the seat already picked (`roleApplicationStart`).
+ * passes `role_application` with the seat already picked (`roleApplicationStart`),
+ * and the notice before a place ends passes `role_seat` with the reader and
+ * their role (shared/seatAgain.ts).
  */
 export interface WizardStart {
   type: WizardType;
@@ -110,6 +113,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
   const [mayOpenAdvisory, setMayOpenAdvisory] = useState(false);
   /** Whether this member may open a binding vote: every `opensVote` route asks it unless `opensVoteForMembers`. */
   const [mayOpenBallot, setMayOpenBallot] = useState(false);
+  /** The kind a door led to, when its vote is not this member's to open. */
+  const [closedDoor, setClosedDoor] = useState<WizardType | null>(null);
   /** The kind being put to a practice vote, when one is being written. */
   const [practiceType, setPracticeType] = useState<WizardType | null>(null);
   const [supportThreshold, setSupportThreshold] = useState(0);
@@ -157,6 +162,11 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
   const rolePick = seatPreview ? undefined : walkFields.find((f) => f.kind === "pick" && f.source === "roles");
   const rolePreview = rolePick && String(answers[rolePick.key] ?? "") ? String(answers[rolePick.key]) : null;
   const previewPick = seatPreview ? seatPick : rolePick;
+  // Somebody the vote would seat again: the days it is about, on every step that is about them.
+  const asked = useSeatAsked(type === "role_seat", answers);
+  const seatAgain = asked && (step === "subject" || step === "terms" || step === "review") && (
+    <SeatAgainCard again={asked.again} underWay={asked.underWay} problem={step === "terms" ? null : asked.problem} />
+  );
   const preview = (look: "rail" | "inline") =>
     seatPreview ? (
       <WizardSeatPreview
@@ -234,6 +244,14 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
         setMayOpenAdvisory(!!factsAnswer.data.mayOpenAdvisory);
         setMayOpenBallot(!!factsAnswer.data.mayOpenBallot);
         setSupportThreshold(factsAnswer.data.supportThreshold);
+        // A door to a vote this member may not open says who may, over the list of kinds, and does not lead through four
+        // steps to a refusal.
+        const door = start && typeConfig(start.type);
+        if (door && door.opensVote && !door.opensVoteForMembers && !factsAnswer.data.mayOpenBallot) {
+          setClosedDoor(door.id);
+          setType(null);
+          setStep("type");
+        }
       }
       if (draftsAnswer.ok) {
         setDrafts(draftsAnswer.data.drafts);
@@ -550,6 +568,12 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
               />
             ) : (
               <>
+                {closedDoor && (
+                  <section className="rounded-xl border-2 border-notice bg-notice/10 p-4 text-sm leading-relaxed text-foreground" data-closed-door="">
+                    <p className="font-bold">{ww(typeConfig(closedDoor)?.title ?? "")}</p>
+                    <p className="mt-1"><CarriedNote /></p>
+                  </section>
+                )}
                 <DraftCards drafts={drafts} busyId={busyDraft} onContinue={continueDraft} onDiscard={discardDraft} />
                 <div>
                   <h2 ref={stepHeadingRef} tabIndex={-1} className="text-base font-bold text-foreground focus:outline-none">
@@ -578,6 +602,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
 
         {step !== "type" && step !== "review" && (
           <div className="space-y-6">
+            {/* Somebody led here by the notice before their place ends sees first what this is about; a member who picks sees it under the picks. */}
+            {(step === "terms" || (step === "subject" && start?.type === "role_seat")) && <div aria-live="polite">{seatAgain}</div>}
             {fieldsFor(type, step, answers).map((field) => (
               // Leaving any control inside the field marks it touched (focusout bubbles in React).
               <div key={field.key} onBlur={() => markTouched(field.key)}>
@@ -589,9 +615,11 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                   setAnswer={set}
                   dials={dials}
                   answers={answers}
+                  sitsUntil={asked?.again?.sitsUntil}
                 />
               </div>
             ))}
+            {step === "subject" && start?.type !== "role_seat" && <div aria-live="polite">{seatAgain}</div>}
             {/* On a phone the preview sits under the question that picked it. */}
             {previewPick && (fieldsFor(type, step, answers).includes(previewPick) || (settingsField && fieldsFor(type, step, answers).includes(settingsField))) && (
               <div className="lg:hidden">{preview("inline")}</div>
@@ -609,6 +637,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                 <Trans context="ProposalWizard, p">This is what the village will see. Everything here is still yours to change.
               </Trans></p>
             </div>
+
+            {seatAgain}
 
             {(seatPreview || rolePreview) && <div className="lg:hidden">{preview("inline")}</div>}
 
@@ -640,6 +670,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                           String(v ?? "").trim()
                           ? t({ message: `Until ${String(v).trim()}`, context: "proposal review, the end date of a role term" })
                           : t({ message: "Until the season ends", context: "proposal review, a role term with no end date" })
+                        : field.kind === "pick" && field.source === "members" && memberName(v)
+                          ? memberName(v)
                         : field.kind === "pick" && field.source && pickLists[field.source] && v
                           ? labelFor(pickLists[field.source], v)
                           : field.kind === "seatPicks"
@@ -649,7 +681,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                             : String(v ?? "");
                   return (
                     <div key={field.key} className="flex flex-wrap gap-x-4 gap-y-1 p-3">
-                      <dt className="w-40 shrink-0 text-sm font-medium text-muted-foreground">{ww(field.label)}</dt>
+                      <dt className="w-full shrink-0 text-sm font-medium text-muted-foreground sm:w-40">{ww(field.label)}</dt>
                       <dd className="min-w-0 flex-1 whitespace-pre-wrap text-sm text-foreground">
                         {shown || <span className="text-muted-foreground"><Trans context="ProposalWizard, span">Left blank</Trans></span>}
                       </dd>
