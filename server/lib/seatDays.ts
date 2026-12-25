@@ -48,8 +48,8 @@ export interface SeatAgainReads {
   getPool(): Pool;
   places(): ReadonlyArray<{ roleId: string; userId: string; termEndsAt?: string | null }>;
   roles(): ReadonlyArray<{ id: string; name?: string; capabilities?: unknown }>;
-  members: { byId(id: string): Promise<{ name?: unknown } | null | undefined> };
-  firstName(name: unknown): string;
+  members: { byId(id: string): Promise<any> };
+  firstName(name: string): string;
   calendar(): SeatCalendar;
   landing(): LandingDeps;
 }
