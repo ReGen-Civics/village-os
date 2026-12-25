@@ -576,6 +576,8 @@ export function register(app: Express, deps: Deps): void {
     if (!p) return refuse(res, 403, "camp.hostsOnly", "Deciding, and changing somebody's email, is for the people who host the camp.");
     if ("name" in p && !p.name) return refuse(res, 400, "camp.noName", "Who is it?");
     await repo.updatePerson(pool(), camp.id, before.id, p);
+    // The address was wrong, or is somebody else's now: whoever was written to at the old one is let out.
+    if ("email" in p && before.email && p.email !== before.email) await repo.newPass(pool(), camp.id, before.id);
     return done(res, camp);
   }));
 

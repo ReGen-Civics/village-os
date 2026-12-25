@@ -321,6 +321,8 @@ export async function markOpened(db: Db, id: string): Promise<void> {
 /** Every link and every device let in under the old one stops working. */
 export async function newPass(db: Db, campId: string, id: string): Promise<void> {
   await run(db, "UPDATE camp_people SET pass_version = pass_version + 1 WHERE camp_id = ? AND id = ?", [campId, id]);
+  // A code already in somebody's inbox would otherwise still let them in, under the new version.
+  await run(db, "DELETE FROM camp_codes WHERE person_id = ?", [id]);
 }
 
 /** A person leaves the list, and what they wrote stays with no name on it. */
@@ -349,7 +351,9 @@ export async function clearPractical(db: Db, campId: string, id: string): Promis
 
 /** Camps whose last day is `days` behind us and whose practical answers are still kept. */
 export async function campsToTidy(db: Db, days: number): Promise<string[]> {
-  return (await rows(db, "SELECT id FROM camps WHERE tidied_at IS NULL AND ends_on < DATE_SUB(CURRENT_DATE, INTERVAL ? DAY)", [days])).map((r) => str(r.id));
+  // A guest's page still opens after the camp, so an answer written after the first clearing is found and cleared too.
+  const told = "ride <> '' OR ride_seats > 0 OR ride_from <> '' OR with_count > 0 OR with_note <> '' OR food <> '' OR sleeping <> '' OR whatsapp <> '' OR COALESCE(for_hosts, '') <> ''";
+  return (await rows(db, `SELECT id FROM camps WHERE ends_on < DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) AND (tidied_at IS NULL OR EXISTS (SELECT 1 FROM camp_people p WHERE p.camp_id = camps.id AND (${told})))`, [days])).map((r) => str(r.id));
 }
 export async function tidyCamp(db: Db, id: string): Promise<number> {
   const n = await run(db, `UPDATE camp_people SET ${FORGET} WHERE camp_id = ?`, [id]);

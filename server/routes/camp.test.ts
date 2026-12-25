@@ -191,6 +191,24 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect((await host("POST /api/camp/desk/people/:id/link", {}, { id: maybe })).status, "no yes, no link").toBe(409);
   });
 
+  it("lets nobody in at an address a host has corrected: not by the link, the device or a code already sent", async () => {
+    const id = await add({ name: "Tess Typo", email: "wrong@example.test", decision: "invite" });
+    const key = await keyFor(id);
+    const jar = await enter(id);
+    const asked: Record<string, string> = {};
+    mail.length = 0;
+    await call("POST /api/camp/code", { jar: asked, body: { email: "wrong@example.test" } });
+    const code = /Your code is (\d{6})/.exec(mail[0].text!)![1];
+    await host("PATCH /api/camp/desk/people/:id", { name: "Tess Typo", email: "wrong@example.test" }, { id });
+    expect((await call("GET /api/camp/me", { jar })).status, "the same address changes nothing").toBe(200);
+    await host("PATCH /api/camp/desk/people/:id", { email: "right@example.test" }, { id });
+    expect((await call("GET /api/camp/me", { jar })).status).toBe(401);
+    expect((await call("POST /api/camp/enter", { body: { key } })).status).toBe(401);
+    expect((await call("POST /api/camp/code/check", { jar: asked, body: { code } })).status).toBe(401);
+    expect((await enter(id)).vos_camp).toBeTruthy();
+    await host("DELETE /api/camp/desk/people/:id", {}, { id });
+  });
+
   it("knows a member by an address their account has proved, and never by one it has not", async () => {
     const id = await add({ name: "Mo Member", email: "mo@example.test", decision: "invite" });
     expect((await call("GET /api/camp/me", { as: MEMBER })).body.me.name).toBe("Mo");
@@ -389,6 +407,9 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(await sweepCamp(pool)).toBeGreaterThan(0);
     expect((await repo.personById(pool, camp.id, gale))!).toMatchObject({ food: "", whatsapp: "", days: DAYS.slice(1, 4) });
     expect(await sweepCamp(pool), "once is enough").toBe(0);
+    await call("PUT /api/camp/me/rsvp", { jar, body: { food: "Written late" } });
+    expect(await sweepCamp(pool), "an answer written after the clearing goes too").toBeGreaterThan(0);
+    expect((await repo.personById(pool, camp.id, gale))!.food).toBe("");
     await repo.updateCamp(pool, camp.id, camp);
   });
 

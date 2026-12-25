@@ -32,6 +32,9 @@ guest's private link.
 
 They must still have a yes. Taking it back closes the page to them on their next click.
 
+Correcting somebody's address, or replacing their link, ends the old link, every device let in under it and
+any code already sent.
+
 ## What a guest never sees
 
 The votes, the decisions, who else was considered, the role anybody is being asked about, anybody's
