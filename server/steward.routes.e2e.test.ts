@@ -554,6 +554,11 @@ describe.skipIf(!DB_CONFIGURED)("voted in means voteable out", () => {
     expect(closed.status, JSON.stringify(closed.json)).toBe(200);
     expect(closed.json?.outcome).toBe("passed");
     expect(await seatedIn(ROLE_ID)).toEqual([]);
+    const [terms] = await pool.query<any[]>( // module-review-ok: a readback on the scratch schema this suite provisioned
+      "SELECT ended_by, ended_at IS NOT NULL AS closed FROM role_holder_terms WHERE role_id = ? AND user_id = ?",
+      [ROLE_ID, solId],
+    );
+    expect(terms.map((t) => [Number(t.closed), t.ended_by]), "the history of terms says that this vote ended it").toEqual([[1, String(opened.json.ballot.id)]]);
     // The pulse line records who it names, as the seating's line does.
     const [line] = await pool.query<any[]>( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
       "SELECT entity_type, entity_ref FROM health_events WHERE audience = 'public' AND text LIKE '% no longer sits in Game Steward, by a vote of the whole village.'",

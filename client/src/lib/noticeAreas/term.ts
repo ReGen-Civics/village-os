@@ -10,26 +10,39 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { TERM_NOTICE_KEYS } from "@shared/noticeAreas/term";
 
+// Said by more than one key: written once, because every member's bell carries this file.
+const NOW_ENDS = msg({ message: "Your term as {roleName} now ends on {endsOn}", context: "notice term, title" });
+const WITH_THE_SEASON = msg({ message: "This role ends with the season, and the season's end date moved, so the role moved with it. It used to end on {wasOn}.", context: "notice term, body" });
+const NUDGE = msg({ message: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again.", context: "notice term, body" });
+
 export const TERM_NOTICE_WORDS = {
+  "term.byHand": {
+    title: NOW_ENDS,
+    body: msg({ message: "It used to end on {wasOn}. On the new day the role ends, and its powers with it.", context: "notice term, body" }),
+  },
+  "term.byHandFirstEnd": {
+    title: NOW_ENDS,
+    body: msg({ message: "It had no end date until now. On that day the role ends, and its powers with it.", context: "notice term, body" }),
+  },
   "term.ended": {
     title: msg({ message: "Your term on {roleName} has ended", context: "notice term, title" }),
     body: msg({ message: "The agreement to keep holding this role unasked has run out. This role carries no permissions of its own, so nothing has been switched off, and it is the moment to say whether you want to carry on.", context: "notice term, body" }),
   },
   "term.endsSoon": {
     title: msg({ message: "Your term on {roleName} ends in {daysLeft} day(s)", context: "notice term, title" }),
-    body: msg({ message: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again.", context: "notice term, body" }),
+    body: NUDGE,
   },
   "term.endsSoonCarryOn": {
     title: msg({ message: "Carry on into the next moon? Your term on {roleName} ends in {daysLeft} day(s)", context: "notice term, title" }),
-    body: msg({ message: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again.", context: "notice term, body" }),
+    body: NUDGE,
   },
   "term.movedHolding": {
-    title: msg({ message: "Your term as {roleName} now ends on {endsOn}", context: "notice term, title" }),
-    body: msg({ message: "This role ends with the season, and the season's end date moved, so the role moved with it. It used to end on {wasOn}.", context: "notice term, body" }),
+    title: NOW_ENDS,
+    body: WITH_THE_SEASON,
   },
   "term.movedRole": {
     title: msg({ message: "Your term on {roleName} now ends on {endsOn}", context: "notice term, title" }),
-    body: msg({ message: "This role ends with the season, and the season's end date moved, so the role moved with it. It used to end on {wasOn}.", context: "notice term, body" }),
+    body: WITH_THE_SEASON,
   },
   "term.powersEndSoon": {
     title: msg({ message: "Your term as {roleName} ends in {daysLeft} day(s)", context: "notice term, title" }),

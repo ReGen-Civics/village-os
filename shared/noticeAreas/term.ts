@@ -10,6 +10,8 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const TERM_NOTICE_KEYS = {
+  "term.byHand": { type: "term_expiring", values: { roleName: "text", endsOn: "day", wasOn: "day" } },
+  "term.byHandFirstEnd": { type: "term_expiring", values: { roleName: "text", endsOn: "day" } },
   "term.ended": { type: "term_expiring", values: { roleName: "text" } },
   "term.endsSoon": { type: "term_expiring", values: { roleName: "text", daysLeft: "count" } },
   "term.endsSoonCarryOn": { type: "term_expiring", values: { roleName: "text", daysLeft: "count" } },
@@ -20,6 +22,14 @@ export const TERM_NOTICE_KEYS = {
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const TERM_NOTICE_MESSAGES = {
+  "term.byHand": {
+    title: { message: "Your term as {roleName} now ends on {endsOn}", context: "notice term, title" },
+    body: { message: "It used to end on {wasOn}. On the new day the role ends, and its powers with it.", context: "notice term, body" },
+  },
+  "term.byHandFirstEnd": {
+    title: { message: "Your term as {roleName} now ends on {endsOn}", context: "notice term, title" },
+    body: { message: "It had no end date until now. On that day the role ends, and its powers with it.", context: "notice term, body" },
+  },
   "term.ended": {
     title: { message: "Your term on {roleName} has ended", context: "notice term, title" },
     body: { message: "The agreement to keep holding this role unasked has run out. This role carries no permissions of its own, so nothing has been switched off, and it is the moment to say whether you want to carry on.", context: "notice term, body" },

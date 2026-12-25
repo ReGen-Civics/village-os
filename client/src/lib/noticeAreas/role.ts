@@ -10,6 +10,11 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { ROLE_NOTICE_KEYS } from "@shared/noticeAreas/role";
 
+// Said by more than one key: written once, because every member's bell carries this file.
+const OBJECTED = msg({ message: "A member of the circle objected to your role proposal: {roles}", context: "notice role, title" });
+const CIRCLE_ASKED = msg({ message: "Your circle is asked about a role proposal: {roles}", context: "notice role, title" });
+const CONSENT_BY = msg({ message: "Consent or object by {closesOn}. It waits under Tasks on your profile too.", context: "notice role, body" });
+
 export const ROLE_NOTICE_WORDS = {
   "role.accessToGive": {
     title: msg({ message: "Access to give for {roleName}: {item}", context: "notice role, title" }),
@@ -26,26 +31,29 @@ export const ROLE_NOTICE_WORDS = {
   "role.appointed": {
     title: msg({ message: "You were appointed to the {name}", context: "notice role, title" }),
   },
+  "role.appointedUntil": {
+    title: msg({ message: "You were appointed to the {name}, until {endsOn}", context: "notice role, title" }),
+  },
   "role.proposalAdviceAsk": {
     title: msg({ message: "You are asked to advise on a role proposal: {roles}", context: "notice role, title" }),
     body: msg({ message: "Read it and leave your advice. Advice is shared with the circle and the member; it does not count toward consent.", context: "notice role, body" }),
   },
   "role.applicationConsentAsk": {
-    title: msg({ message: "Your circle is asked about a role proposal: {roles}", context: "notice role, title" }),
-    body: msg({ message: "Consent or object by {closesOn}. It waits under Tasks on your profile too.", context: "notice role, body" }),
+    title: CIRCLE_ASKED,
+    body: CONSENT_BY,
   },
   "role.proposalConsentAsk": {
-    title: msg({ message: "Your circle is asked about a role proposal: {roles}", context: "notice role, title" }),
-    body: msg({ message: "Consent or object by {closesOn}. It waits under Tasks on your profile too.", context: "notice role, body" }),
+    title: CIRCLE_ASKED,
+    body: CONSENT_BY,
   },
   "role.proposalFeedback": {
     title: msg({ message: "A member left feedback on your role proposal", context: "notice role, title" }),
   },
   "role.proposalObjection": {
-    title: msg({ message: "A member of the circle objected to your role proposal: {roles}", context: "notice role, title" }),
+    title: OBJECTED,
   },
   "role.proposalObjectionCarried": {
-    title: msg({ message: "A member of the circle objected to your role proposal: {roles}", context: "notice role, title" }),
+    title: OBJECTED,
     body: msg({ message: "It goes to the circle's next meeting.", context: "notice role, body" }),
   },
   "role.proposalRoundStuck": {
