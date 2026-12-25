@@ -344,6 +344,11 @@ export function SendSection({ props, check, unreadableAmounts = false }: { props
             {routeWordsFor(i18n, serverRoute, serverField)}
           </p>
         )}
+        {props.sendFailed === true && (
+          <p className={`${QUIET} text-foreground`} role="alert" data-send-failed="">
+            {t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" })}
+          </p>
+        )}
         {serverRefusals.length > 0 && (
           <ul className="grid gap-2" role="alert" data-server-refusals="">
             {serverRefusals.map((code) => {

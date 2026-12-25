@@ -28,6 +28,8 @@ import { acceptAll, carryRateKey, checkOffer, partValue, personKeyOf, type Campa
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { ackVersionOf, addAgreementVersion, addInterest, campaignById, insertCampaign, readTestMark, recordAcknowledgement, recordApprovals, removeTestCampaign, replaceLotTable, setTestMark, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { OFFER_WORDS_MAX, PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
+import { draftFromEngine, offerBody, type OfferDraft } from "../../client/src/components/crowdpool/api";
+import { writtenWords } from "../../client/src/components/crowdpool/heldSaves";
 import { agreePartValue, commitmentStillLive, insertOffer, offerById, offersOfCampaign, offerValueVersion, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
 import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
@@ -107,7 +109,7 @@ const CARDS: Record<string, RoleCardTerms> = {
   "role-a": { band: { amount: 3000, currency: "EUR", per: "month" }, commitmentMin: 30 },
   "role-b": { band: null, commitmentMin: null },
 };
-const tagged: Array<{ offerId: string; partId: string }> = [];
+const tagged: Array<{ offerId: string; partId: string; season?: string }> = [];
 const opened: Array<{ offerId: string; partId: string; email: string; proved: boolean }> = [];
 const limits = new Map<string, number>();
 const held: Record<string, number> = {};
@@ -227,7 +229,9 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       tagRole: async ({ offer, part, candidate }) => {
         if (failTagging.has(part.id)) throw new Error("the roles seam is down");
         if (candidate?.belowMembers) return { ok: false, status: 403, body: { error: "members_only" } };
-        tagged.push({ offerId: offer.offer.id, partId: part.id });
+        // The member door's own refusal of a season that is over (server/routes/seatApplications.ts).
+        if (part.startSeasonId === "season-over") return { ok: false, status: 409, body: { error: "season_ended", field: "seasonId" } };
+        tagged.push({ offerId: offer.offer.id, partId: part.id, ...(part.startSeasonId ? { season: part.startSeasonId } : {}) });
         return { ok: true, kind: "application", id: `sa-${part.id}`, status: "awaiting-holder", existing: false };
       },
       tagOpenProposal: async ({ offer, part, holder }) => {
@@ -457,6 +461,31 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await put(4)).status).toBe(200);
   });
 
+  it("the page knows its own words when the village gives them back, so a save whose answer was lost is never called another window's (24 Dec 2026)", async () => {
+    // A household, lots ranked, dated cash, a thing and a role: written as people type, spaces and capitals included.
+    const draft = {
+      seatKind: "household",
+      holders: [{ ref: "self" }, { ref: "h2" }],
+      holderLabels: { h2: " Sam " },
+      holderEmails: { h2: "Sam@Example.test" },
+      place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a2", "a1"] },
+      parts: [roleIn({ years: 4, startSeasonId: "season-next" }), cashIn(2_000_00, { instalments: [{ dueOn: "2027-06-01", amountMinor: 1_000_00 }, { dueOn: "2027-09-01", amountMinor: 1_000_00 }] }), goodsIn(5_000_00, { unit: "tractor " })],
+      showName: false,
+      displayName: "",
+    } as unknown as OfferDraft;
+    const made = await call("POST", "/api/crowdpool/village/lots/offers", { user: "u-wren", body: offerBody(draft) });
+    expect(made.status).toBe(201);
+    const id = made.body.offer.id as string;
+    const read = async () => writtenWords(draftFromEngine((await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" })).body));
+    expect(await read()).toBe(writtenWords(draft));
+    // REC-06: the season the person would start in is kept, and one that is no id at all is refused by its field.
+    expect((await offerById(pool, id))!.offer.parts[0]).toMatchObject({ kind: "role", startSeasonId: "season-next" });
+    const odd = await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: { ...offerBody(draft), parts: [roleIn({ startSeasonId: "has space" })] } });
+    expect([odd.status, odd.body]).toEqual([400, { error: "BAD_BODY", field: "parts.r1.startSeasonId" }]);
+    // And a change is a change.
+    expect(writtenWords({ ...draft, parts: draft.parts.slice(0, 2) })).not.toBe(await read());
+  });
+
   // ── ENGINE-6 ──────────────────────────────────────────────────────────────
 
   it("a person without the power cannot shortlist, and a steward cannot answer their own offer", async () => {
@@ -589,6 +618,15 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const w = await call("POST", `/api/crowdpool/offers/${id}/withdraw`, { user: "u-wren" });
     expect(w.status).toBe(409);
     expect(w.body.code).toBe("NOT_YOURS");
+  });
+
+  it("REC-06: a role is asked for in the season the person chose, and in the first one after the yes when theirs is over (24 Dec 2026)", async () => {
+    const id = await acceptedOffer({ user: "u-bo" }, bodyOf([roleIn({ id: "r1", startSeasonId: "season-next" }), roleIn({ id: "r2", commitmentPct: 30, years: 2, startSeasonId: "season-over" })]));
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    const yes = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-bo", body: await yesTo(id, v1) });
+    expect(yes.status).toBe(200);
+    expect(tagged).toEqual([{ offerId: id, partId: "r1", season: "season-next" }, { offerId: id, partId: "r2" }]);
+    expect(yes.body.log.map((e: any) => e.kind)).not.toContain("role-application-waiting");
   });
 
   it("a role whose application could not be made is made on the next press, and a made one never twice", async () => {

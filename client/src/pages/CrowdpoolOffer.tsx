@@ -25,10 +25,11 @@ import { useModule, useModules } from "@/modules/ModuleProvider";
 import { useAutosave, type SaveResult } from "@/components/roleProposal/useAutosave";
 import { useSeason } from "@/lib/gameApi";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, H1, H2, LEDE, LINK, LINK_DOOR, NOTE, WORLD } from "@/components/journey/look";
-import { crowdpoolApi, type CampaignRead, type CrowdpoolRole, type OfferDraft, type RouteCode } from "@/components/crowdpool/api";
+import { answered, crowdpoolApi, type CampaignRead, type CrowdpoolRole, type OfferDraft, type RouteCode } from "@/components/crowdpool/api";
 import { routeCodeOf, routeWordsFor } from "@/components/crowdpool/words";
 import Builder from "@/components/crowdpool/Builder";
 import { CofounderGate } from "@/components/crowdpool/Cofounder";
+import { heldSaves } from "@/components/crowdpool/heldSaves";
 import { TestBanner } from "@/components/crowdpool/TestBanner";
 import { ASKED_CATEGORY_PARAM, askedCategory, chooseCategory, draftPointerKey, emptyDraft, withConfirmations } from "@/components/crowdpool/offerDraft";
 
@@ -70,6 +71,8 @@ export default function CrowdpoolOffer() {
   const [serverRefusals, setServerRefusals] = useState<RefusalCode[]>([]);
   const [serverRoute, setServerRoute] = useState<RouteCode | null>(null);
   const [serverField, setServerField] = useState<string | null>(null);
+  /** The last press of the button at the end got no answer, or one without a reason. */
+  const [sendFailed, setSendFailed] = useState(false);
   const [serverCheck, setServerCheck] = useState<OfferCheck | null>(null);
   // K47: the campaign or the offer was removed while a press waited (ENGINE 6957d758). Nothing was written, there is
   // no offer to build any more, and the pointer to it goes.
@@ -78,6 +81,9 @@ export default function CrowdpoolOffer() {
   const [older, setOlder] = useState(false);
   const idRef = useRef<string | null>(null);
   const markRef = useRef<string | null>(null);
+  const [saves] = useState(heldSaves);
+  /** A Send whose answer never came: the offer may be with the stewards already. */
+  const sendUnanswered = useRef(false);
   const draftRef = useRef<OfferDraft | null>(null);
   /** A money field on the page does not read as a number, so the draft holds nothing in its place. */
   const unreadableRef = useRef(false);
@@ -102,6 +108,8 @@ export default function CrowdpoolOffer() {
       if (pointer) {
         const o = await crowdpoolApi.offer(pointer);
         if (!live) return;
+        // No answer about the offer this browser holds: never an empty builder, whose first save would make a second offer.
+        if (!answered(o)) return setFailed("error");
         if (o.ok && canEditCore(o.data.offer.state)) {
           idRef.current = pointer;
           markRef.current = o.data.bodyMark;
@@ -167,7 +175,9 @@ export default function CrowdpoolOffer() {
     if (!d) return { ok: true };
     // The change waits, marked unsaved, until the amount reads again: saving now would write 0 over the figure saved before.
     if (unreadableRef.current) return { ok: false, error: "" };
-    const r = idRef.current ? await crowdpoolApi.saveOffer(idRef.current, d, markRef.current) : await crowdpoolApi.createOffer(slug, d);
+    const { r, latest } = await saves.save(slug, idRef.current, d, markRef.current);
+    // A newer save of this page went meanwhile: its answer is the one that counts.
+    if (!latest) return r.ok ? { ok: true } : { ok: false, error: "" };
     if (!r.ok) {
       const code = routeCodeOf(r.refusal?.error);
       if (isGone(code)) {
@@ -199,7 +209,7 @@ export default function CrowdpoolOffer() {
       }
     }
     return { ok: true };
-  }, [slug, i18n, forget]);
+  }, [slug, i18n, forget, saves]);
 
   // One group: the whole offer is saved together. `useAutosave` keeps the role proposals' four groups; this page
   // borrows one of their names and sends the whole draft whichever it is.
@@ -224,6 +234,7 @@ export default function CrowdpoolOffer() {
     setServerRefusals([]);
     setServerRoute(null);
     setServerField(null);
+    setSendFailed(false);
     if (sent) setUnsaved(true);
     else autosave.touch("settings");
   };
@@ -237,8 +248,9 @@ export default function CrowdpoolOffer() {
     setServerRefusals([]);
     setServerRoute(null);
     setServerField(null);
+    setSendFailed(false);
     try {
-      const r = await crowdpoolApi.saveOffer(id, d, markRef.current);
+      const { r } = await saves.save(slug, id, d, markRef.current);
       if (r.ok) {
         setUnsaved(false);
         navigate(`/crowdpool/offer/${encodeURIComponent(id)}?changed=1`);
@@ -250,6 +262,7 @@ export default function CrowdpoolOffer() {
       setServerRefusals(r.refusal?.codes ?? []);
       setServerRoute(code);
       setServerField(r.refusal?.field ?? null);
+      setSendFailed(code === null);
     } finally {
       setSending(false);
     }
@@ -266,31 +279,45 @@ export default function CrowdpoolOffer() {
   const onSend = async () => {
     setSending(true);
     setServerRefusals([]);
+    setSendFailed(false);
     try {
       autosave.touch("settings");
       const saved = await autosave.flush();
-      if (!saved || !idRef.current) return;
+      // The line above the form says why a save was refused; here, beside the button, that nothing was sent.
+      if (!saved || !idRef.current) return setSendFailed(true);
+      const again = sendUnanswered.current;
+      sendUnanswered.current = true;
       const r = await crowdpoolApi.submitOffer(idRef.current);
-      if (r.ok) {
+      let arrived = r.ok ? { id: r.data.id, statusToken: r.data.statusToken } : null;
+      // An earlier Send landed and its answer was lost: the offer is with the stewards, so the page goes on as if it had come.
+      if (!r.ok && again && r.refusal?.error === "NOT_A_MOVE") {
+        const held = await crowdpoolApi.offer(idRef.current);
+        if (held.ok && held.data.offer.state === "submitted") arrived = { id: idRef.current, statusToken: null };
+      }
+      if (answered(r)) sendUnanswered.current = false;
+      if (arrived) {
         const d = draftRef.current;
         // The name tick is its own act on the server (R15): sent once the offer is, with the name to show.
         // The name as the contract's rule publishes it (v1.2.5); a name it refuses is not sent, and its field said why.
         const clean = d ? publishableName(d.displayName) : null;
-        if (d && d.showName && clean) await crowdpoolApi.showName(r.data.id, true, clean);
+        // The offer is sent whether or not this lands, so the page goes on; the offer's own page shows the tick as it stands.
+        if (d && d.showName && clean) await crowdpoolApi.showName(arrived.id, true, clean);
         // The private link's token is handed back once: kept for this tab so the receipt can show it (REC-25).
         try {
-          if (r.data.statusToken) window.sessionStorage.setItem(`crowdpool-status:${r.data.id}`, r.data.statusToken);
+          if (arrived.statusToken) window.sessionStorage.setItem(`crowdpool-status:${arrived.id}`, arrived.statusToken);
         } catch {
           /* the receipt email carries the link all the same */
         }
-        navigate(`/crowdpool/offer/${encodeURIComponent(r.data.id)}?sent=1`);
+        navigate(`/crowdpool/offer/${encodeURIComponent(arrived.id)}?sent=1`);
         return;
       }
+      if (r.ok) return;
       const code = routeCodeOf(r.refusal?.error);
       if (isGone(code)) return forget(code);
       setServerRefusals(r.refusal?.codes ?? []);
       setServerRoute(code);
       setServerField(r.refusal?.field ?? null);
+      setSendFailed(code === null);
     } finally {
       setSending(false);
     }
@@ -389,6 +416,7 @@ export default function CrowdpoolOffer() {
               serverRefusals={serverRefusals}
               serverRoute={serverRoute}
               serverField={serverField}
+              sendFailed={sendFailed}
               seasons={season?.seasons ?? []}
               serverCheck={serverCheck}
               onCheckHolders={checkHolders}

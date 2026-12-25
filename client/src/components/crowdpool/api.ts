@@ -573,17 +573,29 @@ function headers(json: boolean): Record<string, string> {
   return h;
 }
 
+/**
+ * One request. No connection is an answer too, status 0 with no reason, and never a throw: a press that threw left its page
+ * silent, with the button simply back (Confirm, Withdraw, Send and the gate's tick, found 24 Dec 2026).
+ */
 async function call<T>(path: string, init: { method?: string; body?: unknown; ask?: HeadersInit } = {}): Promise<ApiResult<T>> {
-  const res = await fetch(path.startsWith("/api/") ? path : `${BASE}${path}`, {
-    method: init.method ?? "GET",
-    headers: { ...headers(init.body !== undefined), ...(init.ask as Record<string, string> | undefined) },
-    credentials: "same-origin",
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(path.startsWith("/api/") ? path : `${BASE}${path}`, {
+      method: init.method ?? "GET",
+      headers: { ...headers(init.body !== undefined), ...(init.ask as Record<string, string> | undefined) },
+      credentials: "same-origin",
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    });
+  } catch {
+    return { ok: false, status: 0, refusal: null };
+  }
   const body = (await res.json().catch(() => null)) as unknown;
   if (!res.ok) return { ok: false, status: res.status, refusal: (body as ServerRefusal | null) ?? null };
   return { ok: true, data: body as T };
 }
+
+/** The village answered: it went through, or it was refused. No connection (0) and a broken answer (500 and up) say neither. */
+export const answered = (r: { ok: true } | { ok: false; status: number }): boolean => r.ok || (r.status >= 400 && r.status < 500);
 
 const enc = encodeURIComponent;
 
@@ -689,8 +701,10 @@ export const crowdpoolApi = {
   /** The crowdpool role library (lane ROLES, ROLES-3). */
   roles: (slug: string, locale = "en") => call<{ roles: CrowdpoolRole[] }>(`/village/${enc(slug)}/roles`, { ask: readerLanguage(locale).headers }),
   /** The reader's own offers in this campaign. */
+  /** The reader's own offers here. No answer throws: "you have none" would let a page start a second offer beside the first. */
   mine: async (slug: string): Promise<ApiResult<OfferDraft & { id: string; state: OfferState; bodyMark: string | null }>[]> => {
     const r = await call<{ offers: EngineOffer[] }>(`/village/${enc(slug)}/mine`);
+    if (!answered(r)) throw new Error("no answer");
     return r.ok ? r.data.offers.map((v) => ({ ok: true as const, data: { ...draftFromEngine(v), id: v.offer.id, state: v.offer.state, bodyMark: v.bodyMark ?? null } })) : [];
   },
   /** REC-17: the offers others made that name the reader (signed in, or by the address they proved). */
