@@ -291,12 +291,16 @@ describe("somebody who holds the role now (23 Dec 2026; shared/renewalPay.ts)", 
     setUndoWaitMs(10_000);
     render(<OpenProposal />);
     const accept = await screen.findByRole("button", { name: DECIDE_WORDS.adopt });
+    accept.focus();
     fireEvent.click(accept);
     expect(await screen.findByText(renewalQuestion(renewal))).toBeTruthy();
+    // One question at a time: no second Accept stands under it.
+    expect(accept.closest("[hidden]")).not.toBeNull();
     expect(screen.queryByRole("button", { name: /^Undo/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Wait" }));
     await waitFor(() => expect(document.querySelector("[data-renewal-ask]")).toBeNull());
     expect([sent, screen.queryByRole("button", { name: /^Undo/ })]).toEqual([[], null]);
+    await waitFor(() => expect([accept.closest("[hidden]"), document.activeElement]).toEqual([null, accept]));
 
     setUndoWaitMs(0);
     fireEvent.click(accept);

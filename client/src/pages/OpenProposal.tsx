@@ -759,9 +759,10 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                         float={stage === null || stage === "agreement"}
                         label={DW.deciderHeading}
                       >
+                      {/* One question at a time: the row steps aside, and is there again, with the focus, after "Wait". */}
                       {renewal.asked && <RenewalQuestion asked={renewal.asked} />}
                       <WhatWaits left={waits} id="op-adopt-waits" />
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-2" hidden={!!renewal.asked}>
                         {p.you.mayAdopt && (
                           <button
                             type="button"
