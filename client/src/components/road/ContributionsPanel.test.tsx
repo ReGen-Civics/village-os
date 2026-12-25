@@ -12,7 +12,7 @@ const calls = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/lib/gameApi", () => ({ gameFetch: calls.fetch, authToken: () => "" }));
 vi.mock("@/components/form/GrowingTextField", () => ({ default: ({ value, onChange }: any) => <textarea aria-label="why" value={value} onChange={onChange} /> }));
 
-import ContributionsPanel, { personTyped } from "./ContributionsPanel";
+import ContributionsPanel, { peopleTyped } from "./ContributionsPanel";
 
 const line = (over: Partial<ContributionLine>): ContributionLine => ({
   id: "1", userId: "u-ana", name: "Ana", handle: "ana", tokenSlug: "credits", tokenName: "Credits", kind: "other",
@@ -79,7 +79,7 @@ describe("reaching the total and the way in", () => {
     expect(near("end")!.querySelector("form")).toBeTruthy();
     expect(near("top")!.querySelector("form")).toBeNull();
     // While it is open no other button can take a half-written line away.
-    expect(screen.queryByRole("button", { name: /Take off|Change the line/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Take off|Change):/ })).toBeNull();
   });
 
   it("has them once on a short list", async () => {
@@ -141,17 +141,27 @@ describe("adding a person", () => {
     expect(says()).toBe("");
   });
 
-  it("points at the line somebody already has, the one of the same kind where there are two", async () => {
+  it("points at the line somebody already has, and says that both are sent only where a second one can stand", async () => {
+    held = [line({})];
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Add a person" }));
+    type("Who", "ana");
+    expect(screen.getByText("Ana already has a line: 40 Credits.")).toBeTruthy();
+    expect(screen.queryByText("Both lines will be sent.")).toBeNull();
+    fireEvent.click(screen.getByLabelText("This was money, given in cash"));
+    expect(screen.getByText("Both lines will be sent.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Change that line" }));
+    expect(near("1")!.querySelector("form")).toBeTruthy();
+    expect(near("top")!.querySelector("form")).toBeNull();
+  });
+
+  it("points at the one of the same kind where somebody has two", async () => {
     held = [line({}), line({ id: "2", kind: "cash", amount: 7 })];
     draw();
     fireEvent.click(await screen.findByRole("button", { name: "Add a person" }));
     type("Who", "ana");
-    expect(screen.getByText("Ana already has a line: 40 Credits. A second line is sent as well.")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("This was money, given in cash"));
-    expect(screen.getByText("Ana already has a line: 7 Credits. A second line is sent as well.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Change that line" }));
-    expect(near("2")!.querySelector("form")).toBeTruthy();
-    expect(near("top")!.querySelector("form")).toBeNull();
+    expect(screen.getByText("Ana already has a line: 7 Credits.")).toBeTruthy();
   });
 
   it("says beside the name that nobody has it, when the box is left and when it is sent, and sends nothing", async () => {
@@ -179,13 +189,22 @@ describe("adding a person", () => {
   });
 
   it("never guesses between two members of one name", async () => {
-    const two = [{ name: "Ana Solano", handle: "" }, { name: "Ana Solano", handle: "" }, { name: "Bo", handle: "bo" }];
-    expect(personTyped(two, "Ana Solano")).toBe("several");
-    expect(personTyped(two, "@BO")).toBe(two[2]);
-    expect(personTyped(two, "Bo (@bo)")).toBe(two[2]);
-    expect(personTyped(two, "An")).toBe("none");
+    const [a, b, bo] = [{ name: "Ana Solano", handle: "" }, { name: "Ana Solano", handle: "" }, { name: "Bo", handle: "bo" }];
+    expect(peopleTyped([a, b, bo], "Ana Solano")).toEqual([a, b]);
+    expect(peopleTyped([a, b, bo], "@BO")).toEqual([bo]);
+    expect(peopleTyped([a, b, bo], "Bo (@bo)")).toEqual([bo]);
+    expect(peopleTyped([a, b, bo], "An")).toEqual([]);
     // Nobody is meant by an @ on its own, not even the one member without a handle.
-    expect(personTyped([{ name: "Ana Solano", handle: "" }], "@")).toBe("none");
+    expect(peopleTyped([a], "@")).toEqual([]);
+    // On the page: nothing is sent, and the way out is said.
+    calls.fetch.mockImplementation(() => answer(listOf([], { people: [{ ...PEOPLE[0], handle: "" }, { ...PEOPLE[1], name: "Ana", handle: "" }] })));
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Add a person" }));
+    type("Who", "Ana");
+    fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/More than one member has that name\. Name this one by their email, in a sheet/);
+    expect(document.body.textContent).not.toMatch(/wallet holds/);
+    expect(sent("POST")).toEqual([]);
   });
 });
 
@@ -198,13 +217,13 @@ describe("what an act did is said where it was pressed, and stays said", () => {
       return answer({ id: "b2" });
     };
     draw();
-    fireEvent.click(await screen.findByRole("button", { name: "Take off the line for Bo" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Take off: Bo" }));
     const undo = await screen.findByRole("button", { name: "Undo" });
     await waitFor(() => expect(document.activeElement).toBe(undo));
     await waitFor(() => expect(placesInTheList()).toEqual(["a", "undo", "c"]));
     expect(screen.getByText("Taken off: Bo, 35 Credits.")).toBeTruthy();
     fireEvent.click(undo);
-    expect(await screen.findByText("Back on the list.")).toBeTruthy();
+    expect(await screen.findByText("Bo is on the list with 35 Credits.")).toBeTruthy();
     expect(sent("POST")[0].body).toMatchObject({ userId: "u-bo", tokenSlug: "credits", total: "40", given: "5", kind: "cash", reason: "Built the water line." });
     expect(placesInTheList()).toEqual(["a", "b2", "c"]);
   });
@@ -213,7 +232,7 @@ describe("what an act did is said where it was pressed, and stays said", () => {
     held = [line({ id: "a" })];
     write = () => answer({ code: "launch.contributionsChanged", error: "Somebody else changed the list." }, 409);
     draw();
-    fireEvent.click(await screen.findByRole("button", { name: "Take off the line for Ana" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Take off: Ana" }));
     const said = await screen.findByText("Somebody else changed the list. Read it again before you save.");
     await waitFor(() => expect(calls.fetch.mock.calls.filter(([, i]) => i?.method === "GET").length).toBeGreaterThan(1));
     await new Promise((done) => setTimeout(done, 20));
@@ -229,13 +248,13 @@ describe("what an act did is said where it was pressed, and stays said", () => {
       return body.revision === 2 ? answer({ id: "a" }) : answer({ code: "launch.contributionsChanged" }, 409);
     };
     draw();
-    fireEvent.click(await screen.findByRole("button", { name: "Change the line for Ana" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change: Ana" }));
     fireEvent.click(screen.getByRole("button", { name: "Save the change" }));
     await screen.findByText("Somebody else changed the list. Read it again before you save.");
     // The line above the form now reads as the other founder left it.
     await waitFor(() => expect(within(near("a") as HTMLElement).getByText("55 Credits")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Save the change" }));
-    expect(await screen.findByText("Saved.")).toBeTruthy();
+    expect(await screen.findByText("Ana is on the list with 40 Credits.")).toBeTruthy();
     expect(sent("PUT").map((c) => c.body.revision)).toEqual([1, 2]);
   });
 
@@ -246,7 +265,7 @@ describe("what an act did is said where it was pressed, and stays said", () => {
       return answer({ code: "launch.contributionsChanged" }, 409);
     };
     draw();
-    fireEvent.click(await screen.findByRole("button", { name: "Change the line for Ana" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change: Ana" }));
     fireEvent.click(screen.getByRole("button", { name: "Save the change" }));
     await waitFor(() => expect(document.querySelector("form")).toBeNull());
     expect(near("top")!.textContent).toMatch(/Somebody else changed the list\. Read it again before you save\./);
@@ -255,8 +274,10 @@ describe("what an act did is said where it was pressed, and stays said", () => {
   it("brings the whole place back into sight, not the button alone, which would come to rest under the pinned header", async () => {
     const seen: Array<string | null> = [];
     const was = Element.prototype.scrollIntoView;
+    // A browser of today answers a scroll with a promise, which an effect must never hand on: the page broke on Cancel.
     Element.prototype.scrollIntoView = function (this: Element) {
       seen.push(this.getAttribute("data-near") ?? this.tagName);
+      return Promise.resolve() as unknown as void;
     };
     try {
       held = [line({ id: "a" })];
@@ -264,6 +285,7 @@ describe("what an act did is said where it was pressed, and stays said", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Add a person" }));
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       await waitFor(() => expect(seen).toEqual(["FORM", "top"]));
+      expect(screen.getByRole("button", { name: "Add a person" })).toBeTruthy();
     } finally {
       Element.prototype.scrollIntoView = was;
     }
@@ -329,8 +351,9 @@ describe("reading in a sheet", () => {
     expect(await screen.findByText("Row 5 (nobody): No member matches that name.")).toBeTruthy();
     const said = Array.from(document.querySelectorAll("details li")).map((n) => n.textContent);
     expect(said[0]).toMatch(/Ana@ana100 Credits.*On the list now: 95 Credits\..*so more would be sent/);
-    expect(said[1]).toMatch(/^Row 5/);
-    expect(said[2]).toMatch(/Bo@bo12 Credits.*A new line\./);
+    expect(said[1]).toMatch(/Bo@bo12 Credits.*A new line\./);
+    // What is left out stands beside the button that leaves it out.
+    expect(said[2]).toMatch(/^Row 5/);
     expect(screen.getByText("1 line to add. 1 line to change. 1 row could not be read.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save 2 lines to the list" }));
     expect(await screen.findByText(/so the sheet was read again/)).toBeTruthy();

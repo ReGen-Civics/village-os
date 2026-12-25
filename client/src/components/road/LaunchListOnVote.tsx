@@ -14,7 +14,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { FounderList } from "@shared/launchContributions";
 import { roadStonePath } from "@shared/roadStones";
 import { CHIP_SOFT, HINT, LINK_DOOR, TILE } from "@/components/journey/look";
-import { gameFetch } from "@/lib/gameApi";
+import { send } from "./contributionCalls";
 import { amountOf, sentSentence, standingOf, totalSentence } from "./launchListWords";
 import WhoAndAmount from "./WhoAndAmount";
 
@@ -28,15 +28,11 @@ export default function LaunchListOnVote({ ballotId, status }: { ballotId: strin
 
   useEffect(() => {
     let live = true;
-    void gameFetch("/api/launch/contributions")
-      .then(async (r) => {
-        if (r.status === 403) return;
-        const data = r.ok ? await r.json() : null;
-        if (!live) return;
-        setFailed(!data);
-        if (data) setList(data);
-      })
-      .catch(() => live && setFailed(true));
+    void send("GET").then((r) => {
+      if (!live || r.status === 403) return;
+      setFailed(!r.ok);
+      if (r.ok) setList(r.data);
+    });
     return () => {
       live = false;
     };

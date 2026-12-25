@@ -12,7 +12,7 @@ import { msg } from "@lingui/core/macro";
 import type { OwnContributionLine } from "@shared/launchContributions";
 import { PRIVACY_URL } from "@shared/profileInventory";
 import { HINT, TICK, TILE } from "@/components/journey/look";
-import { amountOf } from "@/components/road/launchListWords";
+import { displayLocale } from "@/lib/displayLocale";
 import { gameFetch } from "@/lib/gameApi";
 
 const STATE: Record<OwnContributionLine["state"], MessageDescriptor> = {
@@ -61,7 +61,9 @@ export default function GivenBeforeLine() {
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {lines.map((l, i) => (
           <li key={i} className="flex flex-col gap-0.5" data-given-before-line={l.state}>
-            <span className="font-semibold text-foreground">{amountOf(l.amount, l.tokenName)}</span>
+            <span className="font-semibold text-foreground">
+              {l.amount.toLocaleString(displayLocale("en"), { maximumFractionDigits: 8 })} {l.tokenName}
+            </span>
             <span className="break-words text-sm text-foreground">{l.reason}</span>
             <span className={HINT}>{i18n._(STATE[l.state])}</span>
           </li>

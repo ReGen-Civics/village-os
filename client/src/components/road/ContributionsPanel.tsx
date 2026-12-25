@@ -10,9 +10,11 @@
  * in its own place, so nothing jumps out from under a thumb. One form is open at a time, and while it is
  * the other lines offer no buttons: a half-written reason is never lost to a press on another line.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { readAmount, type ContributionLine, type FounderList } from "@shared/launchContributions";
 import { BTN_NOTICE, BTN_PRIMARY, HINT, LABEL, LINK_DOOR, TICK, TILE } from "@/components/journey/look";
 import GrowingTextField from "@/components/form/GrowingTextField";
@@ -23,7 +25,8 @@ import WhoAndAmount from "./WhoAndAmount";
 
 const INPUT = "w-full min-h-11 rounded-lg border border-border bg-card px-3 py-2 text-base text-card-foreground";
 /** Room for the pinned header above and the bar at a phone's foot below, wherever the page brings something into sight. */
-const IN_SIGHT = "scroll-my-24 scroll-mt-40 lg:scroll-mt-28";
+const PLACE = "scroll-my-24 scroll-mt-40 flex flex-col lg:scroll-mt-28";
+const SMALL = `${HINT} m-0`;
 /** Past this many lines the way in at the top is a long scroll from the end, so it stands there too. */
 const LONG = 5;
 
@@ -52,14 +55,15 @@ const draftOf = (l: ContributionLine): Draft => ({
   reason: l.reason,
 });
 
-/** The person a typed name means: the one picked, or the only one whose whole name or handle it is. Two of one name are never guessed between. */
-export function personTyped<P extends Person>(people: readonly P[], typed: string): P | "none" | "several" {
+/** Everybody a typed name fits: the one picked from the list, or whoever's whole name or handle it is. Two that fit are never guessed between. */
+export function peopleTyped<P extends Person>(people: readonly P[], typed: string): P[] {
   const key = typed.trim().toLowerCase();
-  const all = (of: (p: P) => string[]) => people.filter((p) => key && of(p).some((s) => s.toLowerCase() === key));
-  const picked = all((p) => [personWords(p)]);
-  const found = picked.length ? picked : all((p) => [p.name, p.handle, p.handle && `@${p.handle}`]);
-  return found.length === 1 ? found[0] : found.length ? "several" : "none";
+  return people.filter((p) => key && [personWords(p), p.name, p.handle, p.handle && `@${p.handle}`].some((s) => s.toLowerCase() === key));
 }
+
+const holds = (held: string): string => i18n._(msg({ message: `Their wallet holds ${held} now.`, context: "launch contributions panel" }));
+/** What stands on the list now, said after every act that put it there: added, changed, or put back. */
+const listed = (name: string, amount: string): string => i18n._(msg({ message: `${name} is on the list with ${amount}.`, context: "launch contributions panel" }));
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <label className="flex flex-col justify-end gap-1">
@@ -71,7 +75,7 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
 interface FormProps {
   list: FounderList;
   start: Draft;
-  onSaved: (id: string, draft: Draft, said: string) => void;
+  onSaved: (id: string, draft: Draft, told: string) => void;
   onStale: () => void;
   onClose: () => void;
   onChange: (line: ContributionLine) => void;
@@ -86,14 +90,17 @@ function LineForm({ list, start, onSaved, onStale, onClose, onChange }: FormProp
   /** The name was left or sent as it stands, so a name nobody has is said beside it. */
   const [named, setNamed] = useState(false);
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
-  // The whole form where the eye is, whichever line it opened under.
-  useEffect(() => form.current?.scrollIntoView?.({ block: "nearest" }), []);
+  // The whole form where the eye is, whichever line it opened under. The braces matter: a browser may answer a scroll with
+  // a promise, and an effect that hands React anything but a function breaks the page when the form closes.
+  useEffect(() => {
+    form.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
 
-  const typed = personTyped(list.people, draft.who);
-  const person = typeof typed === "string" ? undefined : typed;
+  const [person, another] = peopleTyped(list.people, draft.who);
+  const known = person && !another;
   const token = list.tokens.find((k) => k.slug === draft.tokenSlug)?.name ?? "";
   // Somebody may have two lines in one token, one of them cash: the one like this is the one to point at.
-  const theirs = draft.id ? [] : list.lines.filter((l) => l.userId === person?.id && l.tokenSlug === draft.tokenSlug);
+  const theirs = list.lines.filter((l) => known && !draft.id && l.userId === person.id && l.tokenSlug === draft.tokenSlug);
   const near = theirs.find((l) => l.kind === draft.kind) ?? theirs[0];
   const has = near ? amountOf(near.amount, token) : "";
   const name = person?.name ?? "";
@@ -103,11 +110,10 @@ function LineForm({ list, start, onSaved, onStale, onClose, onChange }: FormProp
   // To the cent, because 0.3 less 0.1 is not 0.2 to a computer.
   const sends = total !== null && given !== null ? Math.round((total - given) * 100) / 100 : 0;
   const amount = amountOf(sends, token);
-  const held = person ? amountOf(person.holds[draft.tokenSlug] ?? 0, token) : "";
 
   const save = async () => {
     setNamed(true);
-    if (!person) return form.current?.querySelector("input")?.focus();
+    if (!known) return form.current?.querySelector("input")?.focus();
     setBusy(true);
     setRefused("");
     // The revision of the line as it stands on this page now: after a refusal the list is read again, so what is
@@ -115,7 +121,7 @@ function LineForm({ list, start, onSaved, onStale, onClose, onChange }: FormProp
     const revision = list.lines.find((l) => l.id === draft.id)?.revision;
     const r = await send(draft.id ? "PUT" : "POST", draft.id ? `/${draft.id}` : "", { ...draft, userId: person.id, revision });
     setBusy(false);
-    if (r.ok) return onSaved(String(r.data?.id ?? ""), draft, draft.id ? t({ message: "Saved.", context: "launch contributions panel" }) : t({ message: `${name} is on the list with ${amount}.`, context: "launch contributions panel" }));
+    if (r.ok) return onSaved(String(r.data?.id ?? ""), draft, listed(name, amount));
     setRefused(said(r.data));
     // Somebody else may have added or changed it: read the list again so their line is in sight.
     onStale();
@@ -124,7 +130,7 @@ function LineForm({ list, start, onSaved, onStale, onClose, onChange }: FormProp
   return (
     <form
       ref={form}
-      className={`${TILE} ${IN_SIGHT} flex w-full flex-col gap-3`}
+      className={`${TILE} ${PLACE} w-full gap-3`}
       autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault();
@@ -133,8 +139,8 @@ function LineForm({ list, start, onSaved, onStale, onClose, onChange }: FormProp
     >
       <Field label={t({ message: "Who", context: "launch contributions panel" })}>
         {/* textbox-ok: a name picked from the village's own members, not written */}
-        <input list="contribution-people" className={INPUT} value={draft.who} onChange={(e) => set({ who: e.target.value })} onBlur={() => setNamed(!!draft.who.trim())} placeholder={t({ message: "Start typing a name", context: "launch contributions panel" })} autoFocus={!draft.id} />
-        <datalist id="contribution-people">
+        <input list="given-people" className={INPUT} value={draft.who} onChange={(e) => set({ who: e.target.value })} onBlur={() => setNamed(!!draft.who.trim())} placeholder={t({ message: "Start typing a name", context: "launch contributions panel" })} autoFocus={!draft.id} />
+        <datalist id="given-people">
           {list.people.map((p) => (
             <option key={p.id} value={personWords(p)} />
           ))}
@@ -143,9 +149,9 @@ function LineForm({ list, start, onSaved, onStale, onClose, onChange }: FormProp
       <Say
         bad
         text={
-          !named || person
+          !named || known
             ? ""
-            : typed === "several"
+            : another
               ? t({ message: "More than one member has that name. Name this one by their email, in a sheet, so it reaches the right person.", context: "launch contributions panel" })
               : t({ message: "Choose a person from the list of names. Somebody who is not on it has no account here yet, or has left.", context: "launch contributions panel" })
         }
@@ -156,13 +162,15 @@ function LineForm({ list, start, onSaved, onStale, onClose, onChange }: FormProp
             <option key={tk.slug} value={tk.slug}>{tk.name}</option>
           ))}
         </select>
-        {held ? <span className={HINT}>{t({ message: `Their wallet holds ${held} now.`, context: "launch contributions panel" })}</span> : null}
+        <span className={HINT}>{known ? holds(amountOf(person.holds[draft.tokenSlug] ?? 0, token)) : ""}</span>
       </Field>
       {near ? (
-        <div className="flex flex-col items-start gap-2 rounded-lg border border-notice/70 p-3" role="status">
-          <p className="m-0 text-sm text-foreground">{t({ message: `${name} already has a line: ${has}. A second line is sent as well.`, context: "launch contributions panel" })}</p>
+        <div className="flex flex-col items-start gap-2 rounded-lg border border-notice/70 p-3">
+          <Say text={t({ message: `${name} already has a line: ${has}.`, context: "launch contributions panel" })} />
+          {/* One of each kind may stand beside the other. Two of one kind may not, and the save says so. */}
+          {near.kind === draft.kind ? null : <Say text={t({ message: "Both lines will be sent.", context: "launch contributions panel" })} />}
           <Act onClick={() => onChange(near)}>
-            <Trans context="launch contributions panel">Change that line</Trans>
+            {t({ message: "Change that line", context: "launch contributions panel" })}
           </Act>
         </div>
       ) : null}
@@ -177,12 +185,12 @@ function LineForm({ list, start, onSaved, onStale, onClose, onChange }: FormProp
       <Say text={sends > 0 ? t({ message: `The launch will send ${amount}.`, context: "launch contributions panel" }) : ""} />
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-foreground">
         <input type="checkbox" className={TICK} checked={draft.kind === "cash"} onChange={(e) => set({ kind: e.target.checked ? "cash" : "other" })} />
-        <Trans context="launch contributions panel">This was money, given in cash</Trans>
+        {t({ message: "This was money, given in cash", context: "launch contributions panel" })}
       </label>
       <Field label={t({ message: "Why, in one line", context: "launch contributions panel" })}>
         {/* It grows with the words, so a spoken reason can be read whole before it is saved. It stays one line in the ledger. */}
         <GrowingTextField rows={1} className={INPUT} value={draft.reason} maxLength={500} onChange={(e) => set({ reason: e.target.value.replace(/\s*\n\s*/g, " ") })} />
-        <span className={HINT}><Trans context="launch contributions panel">They will read this line.</Trans></span>
+        <span className={HINT}>{t({ message: "They will read this line.", context: "launch contributions panel" })}</span>
       </Field>
       <Say bad text={refused} />
       <span className="flex flex-wrap gap-2">
@@ -190,7 +198,7 @@ function LineForm({ list, start, onSaved, onStale, onClose, onChange }: FormProp
           {draft.id ? t({ message: "Save the change", context: "launch contributions panel" }) : t({ message: "Add to the list", context: "launch contributions panel" })}
         </button>
         <Act onClick={onClose}>
-          <Trans context="launch contributions panel">Cancel</Trans>
+          {t({ message: "Cancel", context: "launch contributions panel" })}
         </Act>
       </span>
     </form>
@@ -206,7 +214,6 @@ function LineForm({ list, start, onSaved, onStale, onClose, onChange }: FormProp
 
 export default function ContributionsPanel({ onChanged }: { onChanged: () => void }) {
   const { t } = useLingui();
-  const root = useRef<HTMLElement>(null);
   const [list, setList] = useState<FounderList | null>(null);
   const [unread, setUnread] = useState("");
   const [told, setTold] = useState({ at: "", text: "", bad: false });
@@ -218,15 +225,15 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
   /** The place whose first button takes the focus once it is drawn. */
   const next = useRef("");
 
-  const load = useCallback(async (): Promise<FounderList | null> => {
+  const load = async (): Promise<FounderList | null> => {
     const r = await send("GET");
     setUnread(r.ok ? "" : said(r.data));
     if (r.ok) setList(r.data);
     return r.ok ? r.data : null;
-  }, []);
-  useEffect(() => void load(), [load]);
+  };
+  useEffect(() => void load(), []);
   useEffect(() => {
-    const button = next.current ? root.current?.querySelector<HTMLElement>(`[data-near="${next.current}"] button`) : null;
+    const button = next.current && document.querySelector<HTMLElement>(`[data-near="${next.current}"] button`);
     if (!button) return;
     next.current = "";
     button.focus({ preventScroll: true });
@@ -281,7 +288,7 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
     const id = String(r.data?.id ?? "");
     setUndone(null);
     next.current = id;
-    say(id, t({ message: "Back on the list.", context: "launch contributions panel" }));
+    say(id, listed(l.name, amountOf(l.amount, l.tokenName)));
   };
   const answerNone = async (none: boolean) => {
     const r = await send("PUT", "/none", { none });
@@ -295,7 +302,7 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
         <Say bad={!!unread} text={unread || t({ message: "Reading the list.", context: "road to launch, the list of contributions is loading" })} />
         {unread ? (
           <Act onClick={() => void load()}>
-            <Trans context="launch contributions panel">Read the list again</Trans>
+            {t({ message: "Read the list again", context: "launch contributions panel" })}
           </Act>
         ) : null}
       </div>
@@ -305,7 +312,7 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
   const { shut } = list;
   const { none } = list.summary;
   const count = list.lines.length;
-  const blank: Draft = { id: null, who: "", tokenSlug: list.tokens.some((k) => k.slug === lastToken) ? lastToken : (list.tokens[0]?.slug ?? ""), total: "", given: "", kind: "other", reason: "" };
+  const blank: Draft = { id: null, who: "", tokenSlug: lastToken || (list.tokens[0]?.slug ?? ""), total: "", given: "", kind: "other", reason: "" };
   /** What stands in every place: what was said there, and the form while it is open there. */
   const here = (at: string): ReactNode => (
     <>
@@ -313,14 +320,13 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
       {draft?.at === at ? <LineForm key={at} list={list} start={draft.start} onSaved={saved} onStale={() => void stale(draft.start.id)} onClose={closeForm} onChange={(l) => openForm(l.id, draftOf(l))} /> : null}
     </>
   );
-  const total = totalSentence(list.summary);
   const wayIn = (at: "top" | "end"): ReactNode => (
-    <div className={`${IN_SIGHT} flex flex-col items-start gap-3`} data-near={at}>
-      {total ? <p className="m-0 font-semibold text-foreground">{total}</p> : null}
+    <div className={`${PLACE} items-start gap-3`} data-near={at}>
+      <p className="m-0 font-semibold text-foreground empty:hidden">{totalSentence(list.summary)}</p>
       {here(at)}
       {shut || draft ? null : (
-        <Act look={at === "top" ? BTN_PRIMARY : BTN_NOTICE} onClick={() => openForm(at, blank)}>
-          <Trans context="launch contributions panel">Add a person</Trans>
+        <Act look={BTN_PRIMARY} onClick={() => openForm(at, blank)}>
+          {t({ message: "Add a person", context: "launch contributions panel" })}
         </Act>
       )}
     </div>
@@ -330,9 +336,9 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
   const shown = undone && !list.lines.some((l) => l.id === undone.id) ? [...list.lines, undone].sort((a, b) => a.name.localeCompare(b.name)) : list.lines;
 
   return (
-    <section ref={root} className="flex flex-col gap-4" data-contributions="">
+    <section className="flex flex-col gap-4">
       {shut ? (
-        <div className={`${TILE} flex flex-col items-start gap-1`}>
+        <div className={`${TILE} ${PLACE} items-start gap-1`}>
           <p className="m-0 text-base text-foreground">
             {shut.code === "open"
               ? t({ message: "The launch vote is open with this list, so it cannot change. To stop it, vote no: one no holds the launch, and the list opens again when the vote ends.", context: "launch contributions panel" })
@@ -343,24 +349,22 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
           {shut.code === "carried" && count ? <p className="m-0 font-semibold text-foreground">{sentSentence(list.lines)}</p> : null}
           {shut.ballotId ? (
             <Link href={`/decisions/${shut.ballotId}`} className={LINK_DOOR}>
-              <Trans context="launch contributions panel">Read the vote</Trans>
+              {t({ message: "Read the vote", context: "launch contributions panel" })}
             </Link>
           ) : null}
         </div>
       ) : (
         <p className="m-0 text-base text-foreground">
-          <Trans context="launch contributions panel">Nothing moves until the launch vote carries. Then each person is sent what stands on their line, once.</Trans>
+          {t({ message: "Nothing moves until the launch vote carries. Then each person is sent what stands on their line, once.", context: "launch contributions panel" })}
         </p>
       )}
       <Say bad text={unread} />
 
       {wayIn("top")}
 
-      <p className={`${HINT} m-0`}>
-        <Trans context="launch contributions panel">Every founding member reads this whole list. Each person reads their own line.</Trans>{" "}
-        {shut?.code === "carried" ? null : (
-          <Trans context="launch contributions panel">After the launch, balances show on profiles as they always do; each person can hide theirs.</Trans>
-        )}
+      <p className={SMALL}>
+        {t({ message: "Every founding member reads this whole list. Each person reads their own line.", context: "launch contributions panel" })}{" "}
+        {shut?.code === "carried" ? "" : t({ message: "After the launch, balances show on profiles as they always do; each person can hide theirs.", context: "launch contributions panel" })}
       </p>
 
       {shown.length ? (
@@ -370,24 +374,25 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
             const amount = amountOf(l.amount, l.tokenName);
             if (l.id === undone?.id) {
               return (
-                <li key={l.id} className={`${TILE} ${IN_SIGHT} flex flex-col items-start gap-2`} data-near="undo">
+                <li key={l.id} className={`${TILE} ${PLACE} items-start gap-2`} data-near="undo">
                   <Say text={t({ message: `Taken off: ${name}, ${amount}.`, context: "launch contributions panel" })} />
                   {here("undo")}
                   <Act look={BTN_NOTICE} onClick={() => void putBack(l)}>
-                    <Trans context="launch contributions panel">Undo</Trans>
+                    {t({ message: "Undo", context: "launch contributions panel" })}
                   </Act>
                 </li>
               );
             }
             const inAll = numberOf(l.total);
             const less = numberOf(l.given);
-            const held = amountOf(l.held, l.tokenName);
             const moon = numberOf(l.waitingMoon);
             const mint = numberOf(l.waitingMint);
+            // Twenty buttons say "Change". Read aloud, each says whose line it changes.
+            const whose = <span className="sr-only">: {name}</span>;
             const small = [
               l.given ? t({ message: `${inAll} in all, less ${less} already given to them.`, context: "launch contributions panel" }) : "",
               l.kind === "cash" ? t({ message: "Given in cash.", context: "launch contributions panel" }) : "",
-              l.held ? t({ message: `Their wallet holds ${held} now.`, context: "launch contributions panel" }) : "",
+              l.held ? holds(amountOf(l.held, l.tokenName)) : "",
               l.waitingMoon ? t({ message: `${moon} from a moon is also waiting for them.`, context: "launch contributions panel" }) : "",
               l.waitingMint ? t({ message: `A mint request for ${mint} is waiting for a second signer.`, context: "launch contributions panel" }) : "",
               // A founder who was erased since leaves no name to give.
@@ -395,24 +400,24 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
               changedBy ? t({ message: `Changed by ${changedBy}.`, context: "launch contributions panel" }) : "",
             ];
             return (
-              <li key={l.id} className={`${TILE} ${IN_SIGHT} flex flex-col items-start gap-1`} data-near={l.id}>
+              <li key={l.id} className={`${TILE} ${PLACE} items-start gap-1`} data-near={l.id}>
                 <WhoAndAmount who={l} amount={amount} />
                 <span className="break-words text-sm text-foreground">{l.reason}</span>
                 <span className={HINT}>{small.filter(Boolean).join(" ")}</span>
                 <span className={`text-sm font-medium empty:hidden ${l.state === "held" ? "text-destructive" : "text-foreground"}`}>{standingOf(l)}</span>
                 {l.mintCanHelp ? (
                   <span className="text-sm text-foreground">
-                    <Trans context="launch contributions panel">If it is still owed, a steward or the Treasury role can send it with a mint request. This list does not see that mint.</Trans>
+                    {t({ message: "If it is still owed, a steward or the Treasury role can send it with a mint request. This list does not see that mint.", context: "launch contributions panel" })}
                   </span>
                 ) : null}
                 {here(l.id)}
                 {shut || draft ? null : (
                   <span className="mt-1 flex flex-wrap gap-2">
-                    <Act aria-label={t({ message: `Change the line for ${name}`, context: "launch contributions panel, a button read aloud" })} onClick={() => openForm(l.id, draftOf(l))}>
-                      <Trans context="launch contributions panel">Change</Trans>
+                    <Act onClick={() => openForm(l.id, draftOf(l))}>
+                      {t({ message: "Change", context: "launch contributions panel" })}{whose}
                     </Act>
-                    <Act aria-label={t({ message: `Take off the line for ${name}`, context: "launch contributions panel, a button read aloud" })} onClick={() => void takeOff(l)}>
-                      <Trans context="launch contributions panel">Take off</Trans>
+                    <Act onClick={() => void takeOff(l)}>
+                      {t({ message: "Take off", context: "launch contributions panel" })}{whose}
                     </Act>
                   </span>
                 )}
@@ -421,7 +426,7 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
           })}
         </ul>
       ) : (
-        <p className={`${HINT} m-0`}>
+        <p className={SMALL}>
           {none ? t({ message: "A founder has said nobody gave anything before.", context: "launch contributions panel" }) : t({ message: "Nobody is on the list.", context: "launch contributions panel" })}
         </p>
       )}

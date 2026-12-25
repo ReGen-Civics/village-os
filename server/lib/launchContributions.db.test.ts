@@ -167,7 +167,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     expect(ledger).toHaveLength(2);
     expect(ledger[0]).toMatchObject({ source: LAUNCH_CONTRIBUTION_SOURCE, source_ref: ballotId, description: "Built the water line." });
     // One notice per member however often it runs: the dedupe key is the line.
-    expect(new Set(notices.map((n) => n.dedupeKey)).size).toBe(2);
+    expect(new Set(notices.filter((n) => n.type === "wallet").map((n) => n.dedupeKey)).size).toBe(2);
     expect(await checkLedgerInvariants(pool)).toMatchObject({ ok: true });
   });
 
@@ -476,7 +476,8 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
   });
 
   it("gives a founder the list by name, what each person holds now, and a vote that passed and has not taken effect", async () => {
-    await postTransfer(pool, { from: "sys:mint", to: memberAccount("m2"), tokenType: TOKEN, amount: units(3.5), source: "admin_mint", idempotencyKey: "held-before" });
+    // Nothing can be minted before the launch, so the balance is stood up by hand.
+    await q("INSERT INTO token_balances (account_id, token_type, balance) VALUES (?, ?, ?)", [memberAccount("m2"), TOKEN, units(3.5)]); // module-review-ok: a balance in the scratch schema this suite provisioned
     // Ids are random, so several lines would come back in any order without the sort.
     for (const id of ["m2", "f3", "a1", "m1", "f1"]) await addLine(deps(), "f1", line(id, 5));
     const view = await founderView(deps(), "f1");

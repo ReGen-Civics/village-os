@@ -1,6 +1,6 @@
 /**
- * How the founders' list of what people gave before the Game began talks to the village: one way to ask, the
- * refusals in this page's language, and the one quiet button both of its files draw.
+ * How the list of what people gave before the Game began is asked for, wherever it is drawn: one way to ask, the
+ * refusals in the reader's language, and the two small pieces the founders' pages draw again and again.
  */
 import type { ButtonHTMLAttributes } from "react";
 import { i18n, type MessageDescriptor } from "@lingui/core";
@@ -16,7 +16,7 @@ const changed = msg({ message: "Somebody else changed the list. Read it again be
 const never = msg({ message: "This list cannot send that token. Choose one this village issues itself.", context: "launch contributions panel" });
 
 /** By the end of the server's code (server/lib/launchContributions.ts). One with no words here is said in the server's own. */
-const REFUSALS: Record<string, MessageDescriptor> = {
+const REFUSALS: Record<string, MessageDescriptor | undefined> = {
   Changed: changed,
   ListNotEmpty: changed,
   Locked: shut,
@@ -48,21 +48,21 @@ const REFUSALS: Record<string, MessageDescriptor> = {
 
 /** The server's refusal in this page's language, or its own words. */
 export function said(body: { code?: string; error?: string } | null | undefined): string {
-  const known = body?.code?.startsWith(FAMILY) ? REFUSALS[body.code.slice(FAMILY.length)] : undefined;
+  const known = REFUSALS[body?.code?.replace(FAMILY, "") ?? ""];
   return known ? i18n._(known) : (body?.error ?? i18n._(msg({ message: "That did not reach the village. Try again.", context: "launch contributions panel" })));
 }
 
-/** One request about the list. `path` is what follows its address. Never throws: a village out of reach is a refusal too. */
-export async function send(method: string, path = "", body?: unknown): Promise<{ ok: boolean; data: any }> {
+/** One request about the list. `path` is what follows its address. Never throws: a village out of reach is a refusal too, with no status. */
+export async function send(method: string, path = "", body?: unknown): Promise<{ ok: boolean; status: number; data: any }> {
   try {
     const res = await gameFetch(`/api/launch/contributions${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-    return { ok: res.ok, data: await res.json().catch(() => null) };
+    return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
   } catch {
-    return { ok: false, data: null };
+    return { ok: false, status: 0, data: null };
   }
 }
 
-/** A button of these two files: quiet unless `look` says otherwise. */
+/** A button: quiet unless `look` says otherwise. */
 export const Act = ({ look = BTN_SECONDARY, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: string }) => <button type="button" className={look} {...rest} />;
 
 /** What an act answered: a refusal is read out at once, a yes when the reader is ready for it. */

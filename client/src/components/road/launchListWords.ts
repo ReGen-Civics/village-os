@@ -1,13 +1,16 @@
 /**
  * What more than one place says about the list of what people gave before the Game began: the founders'
- * panel (ContributionsPanel), the launch vote's own page (LaunchListOnVote), a member's own line
- * (GivenBeforeLine), and the question asked before the vote opens, on the road and on the old launch page.
+ * panel (ContributionsPanel), the launch vote's own page (LaunchListOnVote), and the question asked before
+ * the vote opens, on the road and on the old launch page.
+ *
+ * It ships with the launch's own pieces (client/src/lib/launchPieces.ts), so no page draws it into a first
+ * view. A member's own line (GivenBeforeLine) is on every profile and leaves this file alone.
  */
 import { i18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { ContributionLine, ContributionSummary, FounderList } from "@shared/launchContributions";
 import { displayLocale } from "@/lib/displayLocale";
-import { gameFetch } from "@/lib/gameApi";
+import { send } from "./contributionCalls";
 
 /** A number as the reader writes it: 12,500 is read apart from 125,000, and these are sent once, for good. */
 export const numberOf = (n: number): string => n.toLocaleString(displayLocale("en"), { maximumFractionDigits: 8 });
@@ -54,9 +57,9 @@ export function sentSentence(lines: ReadonlyArray<Pick<ContributionLine, "state"
  * the server does not hand this person the list.
  */
 export async function listInTheQuestion(): Promise<string> {
-  const r = await gameFetch("/api/launch/contributions").catch(() => null);
-  if (r?.status === 403) return "";
-  const list = (r?.ok ? await r.json().catch(() => null) : null) as FounderList | null;
+  const r = await send("GET");
+  if (r.status === 403) return "";
+  const list = (r.ok ? r.data : null) as FounderList | null;
   if (!list?.summary) return i18n._(msg({ message: "The list of what people gave before could not be read, so this question cannot say what it sends.", context: "road to launch, confirm before opening the launch vote" }));
   const { people, none } = list.summary;
   const totals = totalsOf(list.summary);
