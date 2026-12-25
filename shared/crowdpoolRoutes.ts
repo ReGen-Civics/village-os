@@ -80,6 +80,8 @@ export const CROWDPOOL_ADMIN_CODES = [
   "VALUE_MOVED",
   // K55: a press on one offer whose mark (`basedOn`) is not the offer's now: it changed since the page showed it.
   "OFFER_CHANGED",
+  // K56 point 1: a settings save that changes the currency of a campaign that has opened (only a draft's changes).
+  "CURRENCY_SETTLED",
   "HOLDER_UNVERIFIED",
   "VALUE_NOT_AGREED",
   "VALUE_BELOW_MINIMUM",

@@ -417,6 +417,29 @@ describe("K55: a press names the offer as its page showed it, and a page that ch
   });
 });
 
+describe("K56 point 1: the currency is settled when the campaign opens", () => {
+  const field = () => document.getElementById("cp-field-currency") as HTMLInputElement;
+  it("a draft campaign's currency is typed; an open one's is read only, and the page says it is settled", () => {
+    const b = fixtureBoard();
+    room({ ...b, campaign: { ...b.campaign, status: "draft" } }, "settings");
+    expect([field().readOnly, field().hasAttribute("data-crowdpool-currency-settled")]).toEqual([false, false]);
+    expect(screen.getByText("Three letters, as banks write it. Every figure is in this currency. It is settled when the campaign opens.")).toBeTruthy();
+    cleanup();
+    room(b, "settings");
+    expect([field().readOnly, field().hasAttribute("data-crowdpool-currency-settled")]).toEqual([true, true]);
+    expect(screen.getByText("Settled when the campaign opened: every figure is in this currency. A campaign in another currency is a new campaign.")).toBeTruthy();
+  });
+  it("a save refused CURRENCY_SETTLED says so in its own words", async () => {
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      calls.push({ url: String(url), method: init?.method ?? "GET", body: typeof init?.body === "string" ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify({ error: "CURRENCY_SETTLED" }), { status: 409 });
+    });
+    room(fixtureBoard(), "settings");
+    fireEvent.click(document.querySelector("[data-crowdpool-save-settings]")!);
+    await waitFor(() => expect(screen.getByText("The currency was settled when the campaign opened, so it stays. A campaign in another currency is a new campaign.")).toBeTruthy());
+  });
+});
+
 describe("ROOM-4: answers carry a reason, a decline an alternative, and the log names roles", () => {
   const openCard = (id: string, b: BoardRead = fixtureBoard()) => {
     room(b, "offers");

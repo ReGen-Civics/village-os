@@ -88,6 +88,7 @@ import {
 } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/crowdpool/digits";
 import { lostConcurrencyRace } from "../db/concurrency";
+import { CampaignBusyError, PRESS_LOCK_WAIT_SECONDS } from "../repos/crowdpool";
 
 /**
  * K5: a confirmed role period is WORK, posted under the contract's `CROWDPOOL_ROLE_SOURCE` (`crowdpool_role`, which
@@ -169,7 +170,7 @@ export function mayRecordAgain(f: Pick<DeliveryFacts, "confirmedAt" | "issuedAt"
   return f.issuedAt === null || f.endedRecord === "reversed";
 }
 
-export type KeyRefusal = "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
+export type KeyRefusal = "BUSY" | "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
 
 /**
  * K6: what a press by somebody named on the offer gets. With another live holder who is not on the offer, that holder
@@ -722,9 +723,19 @@ async function deliveryTransaction<T>(deps: Pick<DeliveryDeps, "pool" | "store">
   });
 }
 
+/**
+ * K56 point 5 (A5): a delivery's transaction waits at most `PRESS_LOCK_WAIT_SECONDS` for a lock, as a campaign's does, and
+ * puts the connection's own wait back before it returns to the pool (one it cannot put back is destroyed). A wait that ran
+ * out is `CampaignBusyError`: the press answers busy once, never "already confirmed".
+ */
 async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promise<T | { rollback: T }>): Promise<T> {
   const conn = await pool.getConnection();
+  let capped = false;
+  let clean = true;
   try {
+    await conn.query("SET @crowdpool_lock_wait = @@SESSION.innodb_lock_wait_timeout");
+    capped = true;
+    await conn.query(`SET SESSION innodb_lock_wait_timeout = ${PRESS_LOCK_WAIT_SECONDS}`);
     await conn.beginTransaction();
     const r = await fn(conn);
     if (r && typeof r === "object" && "rollback" in (r as object)) {
@@ -739,9 +750,18 @@ async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promis
     } catch {
       /* the connection is already gone */
     }
+    if ((err as { code?: unknown } | null)?.code === "ER_LOCK_WAIT_TIMEOUT" && !(err instanceof CampaignBusyError)) throw new CampaignBusyError();
     throw err;
   } finally {
-    conn.release();
+    if (capped) {
+      try {
+        await conn.query("SET SESSION innodb_lock_wait_timeout = @crowdpool_lock_wait");
+      } catch {
+        clean = false;
+      }
+    }
+    if (clean) conn.release();
+    else conn.destroy();
   }
 }
 
@@ -785,6 +805,8 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
     try {
       return await askAgainOnARace(pressOnce);
     } catch (err) {
+      // K56 point 5 (A5): a lock not granted within 5 s is busy; nothing was confirmed, and pressing again is safe.
+      if (err instanceof CampaignBusyError) return { ok: false, code: "BUSY" };
       if (lostConcurrencyRace(err)) return { ok: false, code: "ALREADY_CONFIRMED" };
       throw err;
     }
@@ -1018,7 +1040,8 @@ async function askAgainOnARace<T>(ask: () => Promise<T>): Promise<T> {
     try {
       return await ask();
     } catch (err) {
-      if (!lostConcurrencyRace(err) || attempt >= MONEY_IN_RACE_TRIES) throw err;
+      // K56 point 5: a lock wait that ran out already waited its 5 s; it is never asked again.
+      if (err instanceof CampaignBusyError || !lostConcurrencyRace(err) || attempt >= MONEY_IN_RACE_TRIES) throw err;
       await new Promise((r) => setTimeout(r, 10 * attempt + Math.floor(Math.random() * 10)));
     }
   }

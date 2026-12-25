@@ -391,8 +391,13 @@ export function SettingsPart(props: PartProps) {
         </fieldset>
         <label className="block space-y-1">
           <span className={LABEL}>{t({ message: "Currency", context: "the Store, Crowdpool: a setting" })}</span>
-          <input id="cp-field-currency" className={FIELD} value={d.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} maxLength={3} autoComplete="off" />
-          <span className={HINT}>{t({ message: "Three letters, as banks write it. Every figure is in this currency. It holds once an offer has been sent.", context: "the Store, Crowdpool: under the currency" })}</span>
+          {/* K56 point 1: settled when the campaign opens; only a draft campaign changes it. */}
+          <input id="cp-field-currency" className={FIELD} value={d.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} maxLength={3} autoComplete="off" readOnly={board.campaign.status !== "draft"} aria-readonly={board.campaign.status !== "draft"} data-crowdpool-currency-settled={board.campaign.status !== "draft" ? "" : undefined} />
+          <span className={HINT}>
+            {board.campaign.status === "draft"
+              ? t({ message: "Three letters, as banks write it. Every figure is in this currency. It is settled when the campaign opens.", context: "the Store, Crowdpool: under the currency, a draft campaign (K56)" })
+              : t({ message: "Settled when the campaign opened: every figure is in this currency. A campaign in another currency is a new campaign.", context: "the Store, Crowdpool: under the currency, settled (K56)" })}
+          </span>
         </label>
         {d.mode === "seats" ? (
           <>

@@ -316,7 +316,7 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
 describe("the person's own \"I've delivered this\" (L14)", () => {
   // The press opens a transaction and the store stands in for ENGINE's table, so a connection that does nothing is all
   // it needs: what this proves is who may say it and what saying it changes, never the SQL.
-  const quietPool = { getConnection: async () => ({ beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {} }) } as unknown as mysql.Pool;
+  const quietPool = { getConnection: async () => ({ beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {}, query: async () => [{ affectedRows: 0 }, []] }) } as unknown as mysql.Pool;
   const at = new Date("2027-02-10T15:00:00Z");
   const said = (store: DeliveryStore): DeliveryDeps => ({ pool: quietPool, store, context: async () => ({ currency: "USD", tokensPerUnit: 1 }), moneyIn: null, now: () => at, today: () => TODAY });
 
@@ -352,7 +352,7 @@ describe("the step after an issue (R19): after the commit, never inside it, and 
   // down what it was asked, and a money_in whose sign-off issues or waits on its notice.
   const log: string[] = [];
   const loggingPool = {
-    getConnection: async () => ({ beginTransaction: async () => void log.push("begin"), commit: async () => void log.push("commit"), rollback: async () => void log.push("rollback"), release: () => {} }),
+    getConnection: async () => ({ beginTransaction: async () => void log.push("begin"), commit: async () => void log.push("commit"), rollback: async () => void log.push("rollback"), release: () => {}, query: async () => [{ affectedRows: 0 }, []] }),
   } as unknown as mysql.Pool;
   const at = new Date("2027-02-10T15:00:00Z");
   const cash = (over: Partial<DeliveryFacts> = {}) => facts({ id: "dl-k2", kind: "cash", moneyInId: "mi-1", confirmedAt: at, confirmedBy: "u-steward", receivedOn: "2027-02-01", ...over });
@@ -408,7 +408,7 @@ describe("the step after an issue (R19): after the commit, never inside it, and 
 describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K35 d), and a sign-off that stood issues on the next press (F3)", () => {
   const log: string[] = [];
   const loggingPool = {
-    getConnection: async () => ({ beginTransaction: async () => void log.push("begin"), commit: async () => void log.push("commit"), rollback: async () => void log.push("rollback"), release: () => {} }),
+    getConnection: async () => ({ beginTransaction: async () => void log.push("begin"), commit: async () => void log.push("commit"), rollback: async () => void log.push("rollback"), release: () => {}, query: async () => [{ affectedRows: 0 }, []] }),
   } as unknown as mysql.Pool;
   const at = new Date("2027-02-10T15:00:00Z");
   /** Earned Equity registered as a fresh village holds it (scale 0), without a database: the pure presses below need its scale. */
@@ -933,7 +933,7 @@ describe("K30 (c): money_in is never asked while a press holds a connection (ADV
 describe("issued by money_in's own job (ADV at the integration head, finding 4)", () => {
   const log: string[] = [];
   const loggingPool = {
-    getConnection: async () => ({ beginTransaction: async () => void log.push("begin"), commit: async () => void log.push("commit"), rollback: async () => void log.push("rollback"), release: () => {} }),
+    getConnection: async () => ({ beginTransaction: async () => void log.push("begin"), commit: async () => void log.push("commit"), rollback: async () => void log.push("rollback"), release: () => {}, query: async () => [{ affectedRows: 0 }, []] }),
   } as unknown as mysql.Pool;
   const now = new Date("2027-03-02T09:00:00Z");
 
@@ -1326,9 +1326,13 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
 });
 
 describe("K46 c: a TEST campaign's delivery issues nothing, and its second key is refused before money_in is asked", () => {
-  // A connection with no `query`: a posting, a carry read or any SQL on it would throw, so a press that settles here
-  // provably wrote nothing to any ledger.
-  const bare = { getConnection: async () => ({ beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {} }) } as unknown as mysql.Pool;
+  // A connection that answers only the transaction's own lock wait (K56 point 5): a posting, a carry read or any other SQL
+  // on it throws, so a press that settles here provably wrote nothing to any ledger.
+  const bareQuery = async (q: string) => {
+    if (/innodb_lock_wait_timeout/.test(q)) return [{ affectedRows: 0 }, []];
+    throw new Error("this bare connection runs no SQL");
+  };
+  const bare = { getConnection: async () => ({ beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {}, query: bareQuery }) } as unknown as mysql.Pool;
   const at = new Date("2027-02-10T15:00:00Z");
   const registerEarnedEquity = () =>
     loadTokenRegistry({ query: async () => [[{ slug: EARNED_EQUITY_TOKEN, name: "Earned Equity", description: null, kind: "equity", governance: "platform", transferable: 0, decimals: 0, active: 1, is_example: 0, expiry_policy: null }], []] } as unknown as mysql.Pool);

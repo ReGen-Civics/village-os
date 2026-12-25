@@ -26,6 +26,8 @@ import { register } from "./crowdpoolDeliveries";
 const configured = testDbConfigured();
 let db: TestDb | undefined;
 let pool: mysql.Pool;
+/** K56 point 5: the pool the routes use while a test points them at another (one connection, a shorter lock wait). */
+let routePool: mysql.Pool | null = null;
 let server: http.Server;
 let base = "";
 let holders: string[] = ["st-1", "st-2"];
@@ -112,7 +114,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     const app = express();
     app.use(express.json());
     register(app, {
-      getPool: () => pool,
+      getPool: () => routePool ?? pool,
       async guardCapability(req, res, cap) {
         const who = String(req.headers["x-user"] ?? "");
         if (!who) return void res.status(401).json({ error: "auth_required" }), false;
@@ -567,6 +569,36 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     }
     expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "st-1", { paused: false })).status).toBe(200);
   });
+
+  it("K56 point 5 (the review's A5): a first key whose lock is not granted within 5 s answers busy, once, never ALREADY_CONFIRMED", async () => {
+    await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", [`dv-busy`, offerId, "p1", "2027-03-31", 100_000]);
+    // The review's sessions wait 3 s for a lock, less than a press's own 5 s: a press that waited and was asked again shows.
+    const one = testPool(db!, { connectionLimit: 1 });
+    await one.query("SET SESSION innodb_lock_wait_timeout = 3"); // module-review-ok: this test pool's one connection
+    routePool = one;
+    const holder = await pool.getConnection();
+    try {
+      await holder.beginTransaction();
+      await holder.query("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", [offerId]); // module-review-ok: fixture SQL, another transaction holding the offer
+      const t0 = Date.now();
+      const r = await call("POST", "/api/admin/crowdpool/deliveries/dv-busy/confirm", "st-1", {});
+      const waited = Date.now() - t0;
+      expect([r.status, r.body]).toEqual([503, { error: "BUSY" }]);
+      expect(waited).toBeGreaterThanOrEqual(4_500);
+      expect(waited).toBeLessThan(8_000);
+      // The connection's own wait is back before the pool hands it on.
+      const [[w]] = (await one.query("SELECT @@SESSION.innodb_lock_wait_timeout AS w")) as any; // module-review-ok: the connection's own lock wait
+      expect(Number(w.w)).toBe(3);
+    } finally {
+      await holder.rollback();
+      holder.release();
+      routePool = null;
+      await one.end();
+    }
+    const [[row]] = (await pool.query("SELECT `confirmed_at` FROM `crowdpool_deliveries` WHERE `id` = 'dv-busy'")) as any; // module-review-ok: fixture SQL, nothing confirmed
+    expect(row.confirmed_at).toBeNull();
+    await q("DELETE FROM `crowdpool_deliveries` WHERE `id` = 'dv-busy'");
+  }, 60_000);
 
   it("with the module off, every delivery route answers 404", async () => {
     await q("UPDATE `module_settings` SET `lifecycle` = 'off' WHERE `module_id` = 'crowdpool'"); // module-review-ok: turns the crowdpool module off in the scratch schema this suite provisioned

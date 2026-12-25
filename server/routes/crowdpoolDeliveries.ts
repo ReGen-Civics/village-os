@@ -117,6 +117,8 @@ const STATUS: Record<string, number> = {
   // K47: a write under a campaign or an offer that a removal took meanwhile writes nothing and says which is gone.
   CAMPAIGN_GONE: 404,
   OFFER_GONE: 404,
+  // K56 point 5: a press whose lock was not granted within 5 s; nothing was written, and pressing again is safe.
+  BUSY: 503,
 };
 
 function refusal(res: Response, r: { code: string; moneyInCode?: string; error?: string }): Response {

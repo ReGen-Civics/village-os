@@ -87,6 +87,7 @@ import {
   type OfferHolder,
   type OfferPart,
   type OfferPlace,
+  type OfferState,
   type RolePart,
   type ShareCategory,
   type ShareDocShared,
@@ -111,6 +112,8 @@ import {
   addInterest,
   CampaignBusyError,
   campaignById,
+  heldLockName,
+  takeNamedLocks,
   campaignBySlug,
   currentAgreement,
   listCampaigns,
@@ -640,7 +643,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
    * is kept. K53 point 4: a lot the offer holds of a category it is no longer in is cleared, with its `lot-cleared`
    * event. True when one was cleared.
    */
-  async function saveJudgedInside(conn: import("../repos/crowdpool").Db, offerId: string, campaignId: string, body: OfferBody, now: Date): Promise<boolean> {
+  async function saveJudgedInside(conn: import("../repos/crowdpool").Db, offerId: string, campaignId: string, body: OfferBody, now: Date): Promise<{ cleared: boolean; state: OfferState }> {
     const c = (await campaignById(conn, campaignId))!;
     const r = (await offerById(conn, offerId))!;
     if (r.offer.state !== "draft") {
@@ -650,9 +653,22 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       const verdict = checkOffer({ ...body, holders: holdersAsKept(body.holders, r.holders), heldUnits: r.offer.heldUnits }, c.settings, c.table, deps.today());
       if (!verdict.ok) throw new PressRefused({ status: 422, code: "OFFER_REFUSED", extra: { codes: verdict.refusals.map((x) => x.code), check: verdict } });
     }
-    if (!(await clearLotOutsideCategory(conn, offerId, now))) return false;
+    if (!(await clearLotOutsideCategory(conn, offerId, now))) return { cleared: false, state: r.offer.state };
     await appendOfferEvent(conn, { offerId, kind: "lot-cleared", actorRole: "the person", note: null }, now);
-    return true;
+    return { cleared: true, state: r.offer.state };
+  }
+
+  /**
+   * K56 point 3 (the review's A8): a save's place in line (R42), worked out from the offer and its campaign as they stand
+   * under the lock, before its write: a move another tab made meanwhile decides whether this one moves the offer into a
+   * dearer category. A draft has no place in line yet.
+   */
+  async function placeInLineInside(conn: import("../repos/crowdpool").Db, offerId: string, campaignId: string, body: OfferBody, now: Date): Promise<string | null | undefined> {
+    const c = (await campaignById(conn, campaignId))!;
+    const r = (await offerById(conn, offerId))!;
+    if (r.offer.state === "draft") return undefined;
+    const verdict = checkOffer({ ...body, holders: holdersAsKept(body.holders, r.holders), heldUnits: r.offer.heldUnits }, c.settings, c.table, deps.today());
+    return placeInLineAfterEdit(r, body.place, c.settings, !verdict.refusals.some((x) => x.code === "VALUE_BELOW_MINIMUM"), now.toISOString());
   }
   /**
    * K47: the maker's view after a write, read once the write committed. A TEST campaign removed in between leaves no
@@ -909,8 +925,10 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       // R42: a move into a dearer category, or back into one, takes a new place in line.
       committedAt = placeInLineAfterEdit(rec, read.body.place, campaign.settings, !check.refusals.some((r) => r.code === "VALUE_BELOW_MINIMUM"), deps.now().toISOString());
     }
-    // K53 point 4: set once this save cleared a lot of a category the offer is no longer in.
+    // K53 point 4: set once this save cleared a lot of a category the offer is no longer in. K56 point 3 (A3): the state
+    // the offer is in as it is saved, read inside, which decides whether a new holder is asked.
     let clearedLot = false;
+    let stateInside = rec.offer.state;
     // K47: the edit and its event in one transaction, under the campaign's lock and then the offer's.
     const now = deps.now();
     const saved = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
@@ -920,11 +938,14 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
         const held = await offerById(conn, rec.offer.id);
         if (held && offerBodyMark(held) !== basedOn) return "older";
       }
+      committedAt = await placeInLineInside(conn, rec.offer.id, campaign.id, read.body, now);
       if (!(await replaceOfferBody(conn, rec.offer.id, read.body, now, { committedAt }))) return false;
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, now);
       // K53 points 2 and 4, in this transaction before it commits: the save judged again on the offer and its campaign
       // as they stand under the lock (a refusal rolls all of it back), and a lot it held of another category cleared.
-      clearedLot = await saveJudgedInside(conn, rec.offer.id, campaign.id, read.body, now);
+      const judged = await saveJudgedInside(conn, rec.offer.id, campaign.id, read.body, now);
+      clearedLot = judged.cleared;
+      stateInside = judged.state;
       return true;
     });
     if (!saved.ok) return gone(res, saved.gone);
@@ -932,8 +953,9 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!saved.value) return no(res, 409, "NOT_EDITABLE");
     // K53 point 4: the leases of a lot cleared end with it.
     if (clearedLot) await endLeases(rec.offer.id, rec.userId ?? "the person");
-    // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link.
-    if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
+    // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link. K56 point 3 (A3):
+    // sent as it is saved, read inside, so a holder named by a draft save that lands just after Send is asked.
+    if (stateInside !== "draft") await askHolders(campaign, rec.offer.id, maker);
     const view = await viewAfterWrite(res, campaign, rec.offer.id);
     if (view) res.json(view);
   });
@@ -945,14 +967,13 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!own) return;
     const { maker, rec, campaign } = own;
     if (!(await acknowledged(maker, campaign, res))) return;
-    // R25: village equity the holders already have counts toward the minimum, snapshot as it is sent.
-    const heldUnits = await heldSnapshot(rec);
     const now = deps.now();
     /**
      * K53 point 2 (the review's N3): Send's whole check, before the lock and again inside it on the campaign and the offer
-     * read there, so a campaign closed, a currency changed or a minimum raised while the press waited is seen.
+     * read there, so a campaign closed, a currency changed or a minimum raised while the press waited is seen. R25: the
+     * village equity the holders already have counts toward the minimum, as `heldUnits` gives it.
      */
-    const check = ({ campaign: c, rec: r }: { campaign: CampaignRecord; rec: OfferRecord }): Checked<null> => {
+    const check = ({ campaign: c, rec: r }: { campaign: CampaignRecord; rec: OfferRecord }, heldUnits: HeldTokens[]): Checked<null> => {
       const move = canMove(r.offer.state, "submitted", "person");
       if (!move.ok) return refused(409, "NOT_A_MOVE", { code: move.code, state: r.offer.state });
       const closed = openRefusal(c);
@@ -964,15 +985,30 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       if (!verdict.ok) return refused(422, "OFFER_REFUSED", { codes: verdict.refusals.map((x) => x.code), check: verdict });
       return { ok: true, plan: null };
     };
+    const quick = check({ campaign, rec }, await heldSnapshot(rec));
+    if (!quick.ok) return refuse(res, quick.refusal);
+    // K56 point 2 (the review's A2): the accounts whose equity this Send counts, each under a named lock of its own.
+    const accounts = await heldAccounts(rec);
     const token = crypto.randomBytes(24).toString("base64url");
     // K47: the move, its snapshot, its link's hash and its event in one transaction, under the campaign's lock and then
     // the offer's. The move goes first, so a move that does not land writes nothing.
-    const sent = await personPress(own, check, async (conn) => {
-      if (!(await moveOffer(conn, rec.offer.id, rec.offer.state, "submitted", { submittedAt: now, committedAt: now, completedAt: now }, now))) return false;
+    const sent = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn): Promise<{ refused: Refusal } | { done: boolean }> => {
+      // K56 point 2: one named lock per account holding any equity, in sorted order, 5 s at most (then busy), before any
+      // plain read here; released with the transaction, whatever happens. So two Sends that count one person's equity, in
+      // one campaign or in two, take turns, and the second reads what the first counted.
+      await takeNamedLocks(conn, accounts.map(heldLockName));
+      const c = (await campaignById(conn, campaign.id))!;
+      const r = (await offerById(conn, rec.offer.id))!;
+      // Somebody holding equity named on the offer meanwhile is under no lock taken here: busy, and the next press takes it.
+      if ((await heldAccounts(r)).some((id) => !accounts.includes(id))) throw new CampaignBusyError();
+      const heldUnits = await heldSnapshot(r, conn);
+      const inside = check({ campaign: c, rec: r }, heldUnits);
+      if (!inside.ok) return { refused: inside.refusal };
+      if (!(await moveOffer(conn, rec.offer.id, rec.offer.state, "submitted", { submittedAt: now, committedAt: now, completedAt: now }, now))) return { done: false };
       await setHeld(conn, rec.offer.id, heldUnits);
       await setStatusTokenHash(conn, rec.offer.id, statusTokenHash(token));
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "submitted", actorRole: "the person" }, now);
-      return true;
+      return { done: true };
     });
     if (!sent.ok) return gone(res, sent.gone);
     if ("refused" in sent.value) return refuse(res, sent.value.refused);
@@ -1074,20 +1110,32 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
    * lock and what their other live offers already count (`availableHeldUnits`). Nothing when the ledger
    * read is not wired, and nothing for a holder with no account.
    */
-  async function heldSnapshot(rec: OfferRecord): Promise<HeldTokens[]> {
+  async function heldSnapshot(rec: OfferRecord, db: import("../repos/crowdpool").Db = pool()): Promise<HeldTokens[]> {
     if (!deps.equityHeld) return [];
     const out: HeldTokens[] = [];
     for (const h of rec.holders) {
       if (!h.userId) continue;
       const held = await deps.equityHeld(h.userId);
       if (!held || !(held.balanceMinor > 0)) continue;
-      const others = (await offersByMaker(pool(), { userId: h.userId, emailKey: null })).filter((o) => o.offer.id !== rec.offer.id && !["draft", "withdrawn", "declined", "lapsed", "complete"].includes(o.offer.state));
+      const others = (await offersByMaker(db, { userId: h.userId, emailKey: null })).filter((o) => o.offer.id !== rec.offer.id && !["draft", "withdrawn", "declined", "lapsed", "complete"].includes(o.offer.state));
       let countedElsewhere = 0;
       for (const o of others) for (const u of o.offer.heldUnits ?? []) if (o.holders.some((x) => x.ref === u.holderRef && x.userId === h.userId)) countedElsewhere += u.units;
-      const units = availableHeldUnits(held.balanceMinor, await leasesOfUser(pool(), h.userId), countedElsewhere, held.decimals);
+      const units = availableHeldUnits(held.balanceMinor, await leasesOfUser(db, h.userId), countedElsewhere, held.decimals);
       if (units > 0) out.push({ holderRef: h.ref, units, decimals: held.decimals });
     }
     return out;
+  }
+
+  /** K56 point 2: the accounts on an offer that hold any village equity, whose counting Send takes a named lock for. */
+  async function heldAccounts(rec: OfferRecord): Promise<string[]> {
+    if (!deps.equityHeld) return [];
+    const out: string[] = [];
+    for (const h of rec.holders) {
+      if (!h.userId || out.includes(h.userId)) continue;
+      const held = await deps.equityHeld(h.userId);
+      if (held && held.balanceMinor > 0) out.push(h.userId);
+    }
+    return out.sort();
   }
 
   /**
@@ -1103,6 +1151,17 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const confirmed = await offerById(pool(), offerId);
     if (!confirmed || !["confirmed", "delivering"].includes(confirmed.offer.state)) return;
     const confirmedOn = deps.today();
+    // K56 point 8 (B2): the roles whose link waited past the lock's 5 s, written again once, after the others.
+    const busy: Array<{ part: RolePart; tagged: TaggedAnswer | null }> = [];
+    const keep = (part: RolePart, tagged: TaggedAnswer | null) =>
+      underCampaignLock(pool(), campaign.id, offerId, async (conn) => {
+        if (tagged && tagged.ok) {
+          await linkPartApplication(conn, offerId, part.id, tagged.kind === "application" ? { applicationId: tagged.id } : { openProposalId: tagged.id });
+          await appendOfferEvent(conn, { offerId, partId: part.id, kind: tagged.kind === "application" ? "role-application" : "role-open-proposal", actorRole: "the village" }, now);
+        } else {
+          await appendOfferEvent(conn, { offerId, partId: part.id, kind: "role-application-waiting", actorRole: "the village", note: tagged && !tagged.ok ? String(tagged.body?.error ?? tagged.status) : null }, now);
+        }
+      });
     for (const part of confirmed.offer.parts) {
       if (part.kind !== "role" || !partCounts(part)) continue;
       const link = confirmed.partLinks[part.id];
@@ -1127,15 +1186,19 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       }
       // K48: the link and its event under the campaign's lock and the offer's; an offer removed meanwhile gets neither.
       const tagged = answer;
-      const kept = await underCampaignLock(pool(), campaign.id, offerId, async (conn) => {
-        if (tagged && tagged.ok) {
-          await linkPartApplication(conn, offerId, part.id, tagged.kind === "application" ? { applicationId: tagged.id } : { openProposalId: tagged.id });
-          await appendOfferEvent(conn, { offerId, partId: part.id, kind: tagged.kind === "application" ? "role-application" : "role-open-proposal", actorRole: "the village" }, now);
-        } else {
-          await appendOfferEvent(conn, { offerId, partId: part.id, kind: "role-application-waiting", actorRole: "the village", note: tagged && !tagged.ok ? String(tagged.body?.error ?? tagged.status) : null }, now);
-        }
-      });
-      if (!kept.ok) return;
+      const kept = await keep(part, tagged);
+      if (!kept.ok) {
+        if (kept.gone !== "busy") return;
+        // K56 point 8 (B2): the offer's row was held past 5 s. Said in the server's log, written again once the others are
+        // done, and the next role is still asked for.
+        console.error(`[crowdpool] the role ${offerId}/${part.id} was asked for, and its link waited past the lock's 5 s; it is written once the offer is free, or on the next yes`);
+        busy.push({ part, tagged });
+      }
+    }
+    for (const b of busy) {
+      const again = await keep(b.part, b.tagged);
+      if (!again.ok && again.gone !== "busy") return;
+      if (!again.ok) console.error(`[crowdpool] the role ${offerId}/${b.part.id} still waits for its link; the next yes writes it`);
     }
   }
 

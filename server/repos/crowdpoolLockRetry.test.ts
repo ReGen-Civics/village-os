@@ -5,7 +5,22 @@
  */
 import { describe, expect, it } from "vitest";
 import { CAMPAIGN_LOCK_TRIES, underCampaignLock } from "./crowdpoolOffers";
-import { CAMPAIGN_WRITE_TRIES, CampaignBusyError, CampaignGoneError, PRESS_LOCK_WAIT_SECONDS, replaceNeeds, withCampaignWrite } from "./crowdpool";
+import {
+  CAMPAIGN_WRITE_TRIES,
+  CampaignBusyError,
+  CampaignGoneError,
+  confirmLots,
+  heldLockName,
+  inTransaction,
+  PRESS_LOCK_WAIT_SECONDS,
+  replaceNeeds,
+  replaceValueGuides,
+  setCategoryDescription,
+  setTestMark,
+  shareCampaignIf,
+  takeNamedLocks,
+  withCampaignWrite,
+} from "./crowdpool";
 import { deliveryStore } from "./flowStore";
 import { setDeliveryPaused } from "../lib/crowdpoolDelivery";
 
@@ -180,6 +195,8 @@ describe("K50 finding 3: a delivery's press takes the offer's row first", () => 
     const said: string[] = [];
     const conn = {
       async query(q: string) {
+        // K56 point 5: a delivery press caps its own lock wait too; those statements are tested on their own below.
+        if (/innodb_lock_wait_timeout/.test(q)) return [{ affectedRows: 0 }, []];
         said.push(q.replace(/\s+/g, " ").slice(0, 60));
         return [[], []];
       },
@@ -209,5 +226,163 @@ describe("K50 finding 3: a delivery's press takes the offer's row first", () => 
       "SELECT id FROM crowdpool_offers WHERE id = ? FOR UPDATE",
       "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor,",
     ]);
+  });
+});
+
+describe("K56 point 6 (the review's A7): every campaign write asks a lost race again", () => {
+  /** A pool whose first transaction loses a race (a deadlock) at its first write, after the campaign row's lock. */
+  const losesOnce = () => {
+    const tx = { begun: 0, committed: 0, rolledBack: 0 };
+    let lost = false;
+    const conn = {
+      async query(q: string, args: unknown[] = []) {
+        if (/innodb_lock_wait_timeout/.test(q)) return [{ affectedRows: 0 }, []];
+        if (/^SELECT/.test(q)) return [[{ id: args[0], n: 0, shared: 0 }], []];
+        if (!lost) {
+          lost = true;
+          throw race("ER_LOCK_DEADLOCK");
+        }
+        return [{ affectedRows: 1, insertId: 0 }, []];
+      },
+      async beginTransaction() {
+        tx.begun++;
+      },
+      async commit() {
+        tx.committed++;
+      },
+      async rollback() {
+        tx.rolledBack++;
+      },
+      release() {},
+      destroy() {},
+    };
+    return { pool: { getConnection: async () => conn, query: conn.query } as any, tx };
+  };
+  const doors: Array<[string, (pool: any) => Promise<unknown>]> = [
+    ["the needs", (p) => replaceNeeds(p, "camp", [])],
+    ["the value guides", (p) => replaceValueGuides(p, "camp", {})],
+    ["a category's description", (p) => setCategoryDescription(p, "camp", "cat-a", "Words.")],
+    ["confirming lots", (p) => confirmLots(p, "camp", ["a1"], "u-steward")],
+    ["the share switch", (p) => shareCampaignIf(p, "camp", false)],
+    ["the TEST mark", (p) => setTestMark(p, "camp", false, "u-steward")],
+  ];
+  it.each(doors)("%s: the whole transaction again after a lost race, and it lands", async (_name, door) => {
+    const { pool, tx } = losesOnce();
+    await door(pool);
+    expect([tx.begun, tx.rolledBack, tx.committed]).toEqual([2, 1, 1]);
+  });
+});
+
+describe("K56 point 2 (the review's A2): named locks, one an account, released with the transaction", () => {
+  /** A pool whose one connection grants a named lock as `granted` says, and records what it was asked. */
+  const lockPool = (granted: (name: string) => boolean = () => true, o: { releaseFails?: boolean } = {}) => {
+    const said: string[] = [];
+    const tx = { committed: 0, rolledBack: 0, released: 0, destroyed: 0 };
+    const conn = {
+      async query(q: string, args: unknown[] = []) {
+        if (/innodb_lock_wait_timeout/.test(q)) return [{ affectedRows: 0 }, []];
+        if (/^SELECT GET_LOCK/.test(q)) {
+          said.push(`GET_LOCK ${args[0]} ${args[1]}`);
+          return [[{ got: granted(String(args[0])) ? 1 : 0 }], []];
+        }
+        said.push(q);
+        if (o.releaseFails && /RELEASE_ALL_LOCKS/.test(q)) throw new Error("connection lost");
+        return [[], []];
+      },
+      async beginTransaction() {},
+      async commit() {
+        tx.committed++;
+      },
+      async rollback() {
+        tx.rolledBack++;
+      },
+      release() {
+        tx.released++;
+      },
+      destroy() {
+        tx.destroyed++;
+      },
+    };
+    return { pool: { getConnection: async () => conn } as any, said, tx };
+  };
+  const RELEASE = "SELECT RELEASE_ALL_LOCKS()";
+
+  it("takes each name once, in sorted order, waiting at most 5 s for each, and lets them all go once it commits", async () => {
+    const { pool, said, tx } = lockPool();
+    await inTransaction(pool, (conn) => takeNamedLocks(conn, ["n-b", "n-a", "n-b"]));
+    expect(said).toEqual([`GET_LOCK n-a ${PRESS_LOCK_WAIT_SECONDS}`, `GET_LOCK n-b ${PRESS_LOCK_WAIT_SECONDS}`, RELEASE]);
+    expect([tx.committed, tx.released]).toEqual([1, 1]);
+  });
+
+  it("one not granted is busy, and those taken go with the rollback; so do they when the press throws after them", async () => {
+    const busy = lockPool((name) => name !== "n-b");
+    await expect(inTransaction(busy.pool, (conn) => takeNamedLocks(conn, ["n-b", "n-a"]))).rejects.toBeInstanceOf(CampaignBusyError);
+    expect(busy.said).toEqual([`GET_LOCK n-a ${PRESS_LOCK_WAIT_SECONDS}`, `GET_LOCK n-b ${PRESS_LOCK_WAIT_SECONDS}`, RELEASE]);
+    expect([busy.tx.rolledBack, busy.tx.released]).toEqual([1, 1]);
+    const thrown = lockPool();
+    await expect(
+      inTransaction(thrown.pool, async (conn) => {
+        await takeNamedLocks(conn, ["n-a"]);
+        throw new Error("the press's own error");
+      }),
+    ).rejects.toThrow("the press's own error");
+    expect(thrown.said).toEqual([`GET_LOCK n-a ${PRESS_LOCK_WAIT_SECONDS}`, RELEASE]);
+  });
+
+  it("asks nothing when no account holds any, and destroys a connection whose locks it cannot let go", async () => {
+    const none = lockPool();
+    await inTransaction(none.pool, (conn) => takeNamedLocks(conn, []));
+    expect(none.said).toEqual([]);
+    const lost = lockPool(() => true, { releaseFails: true });
+    await inTransaction(lost.pool, (conn) => takeNamedLocks(conn, ["n-a"]));
+    expect([lost.tx.committed, lost.tx.released, lost.tx.destroyed]).toEqual([1, 0, 1]);
+  });
+
+  it("names an account's lock by a digest of its id, within the server's 64 characters", () => {
+    const a = heldLockName("u-wren");
+    expect(a).toBe(heldLockName("u-wren"));
+    expect(a).not.toBe(heldLockName("u-ana"));
+    expect(a).not.toContain("wren");
+    expect(a.length).toBeLessThanOrEqual(64);
+  });
+});
+
+describe("K56 point 5 (the review's A5): a delivery's transaction caps its lock wait as a campaign's does", () => {
+  it("sets 5 s for the transaction and puts the connection's own wait back; one it cannot put back is destroyed", async () => {
+    const run = async (restoreFails: boolean) => {
+      const session: string[] = [];
+      const tx = { released: 0, destroyed: 0 };
+      const conn = {
+        async query(q: string) {
+          if (/innodb_lock_wait_timeout/.test(q)) {
+            session.push(q);
+            if (restoreFails && /= @crowdpool_lock_wait$/.test(q)) throw new Error("connection lost");
+            return [{ affectedRows: 0 }, []];
+          }
+          return [[], []];
+        },
+        async beginTransaction() {},
+        async commit() {},
+        async rollback() {},
+        release() {
+          tx.released++;
+        },
+        destroy() {
+          tx.destroyed++;
+        },
+      };
+      const pool = { query: async () => [[{ offer_id: "o1" }], []], getConnection: async () => conn } as any;
+      expect(await setDeliveryPaused({ pool, store: deliveryStore } as any, { deliveryId: "d1", paused: true })).toEqual({ ok: false, code: "NOT_FOUND" });
+      return { session, tx };
+    };
+    const kept = await run(false);
+    expect(kept.session).toEqual([
+      "SET @crowdpool_lock_wait = @@SESSION.innodb_lock_wait_timeout",
+      `SET SESSION innodb_lock_wait_timeout = ${PRESS_LOCK_WAIT_SECONDS}`,
+      "SET SESSION innodb_lock_wait_timeout = @crowdpool_lock_wait",
+    ]);
+    expect([kept.tx.released, kept.tx.destroyed]).toEqual([1, 0]);
+    const lost = await run(true);
+    expect([lost.tx.released, lost.tx.destroyed]).toEqual([0, 1]);
   });
 });

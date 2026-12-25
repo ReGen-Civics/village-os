@@ -371,6 +371,7 @@ export function useCrowdpoolWords(currency: string) {
       CAMPAIGN_GONE: t({ message: "This campaign was removed while the press waited, so nothing changed. Read the room again.", context: "the Store, Crowdpool: a press on a campaign removed meanwhile (K48)" }),
       OFFER_GONE: t({ message: "This offer was removed while the press waited, so nothing changed. Read the room again.", context: "the Store, Crowdpool: a press on an offer removed meanwhile (K48)" }),
       BUSY: t({ message: "The village was busy with this just then, so nothing changed. Press again.", context: "the Store, Crowdpool: a press whose lock was not granted in time (K53)" }),
+      CURRENCY_SETTLED: t({ message: "The currency was settled when the campaign opened, so it stays. A campaign in another currency is a new campaign.", context: "the Store, Crowdpool: a settings save refused, the currency settled at opening (K56)" }),
       VALUE_MOVED: t({ message: "Another steward changed this value while the press waited, so nothing changed. Read the offer again.", context: "the Store, Crowdpool: a value moved since the steward read it (K53)" }),
       LOT_OUT_OF_REACH: t({ message: "The offer does not reach that lot's own minimum, so that lot cannot be held for it.", context: "the Store, Crowdpool: a press refused" }),
       LOTS_REFUSED: t({ message: "The file has problems, so no lot was kept. Read its dry run again.", context: "the Store, Crowdpool: a press refused" }),
