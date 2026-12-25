@@ -2371,8 +2371,9 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
    * plans (2026-10-09) the link is the member's own season page: an org-chart
    * seating opens it with `?renew=<seat>`, where "Carry on" puts the renewal
    * to the village through the member door. A permission holding has no org
-   * seat to name, so it opens the page plain. The dedupe keys keep their
-   * shape, one warning per holding.
+   * seat to name, so it opens the page plain, and one that only a vote can
+   * carry on opens the form for that vote (plane two, below). The dedupe keys
+   * keep their shape, one warning per holding.
    */
 
   // Plane one: org-chart seatings. This plane carries no capabilities, so its
