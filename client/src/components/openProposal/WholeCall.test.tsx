@@ -249,7 +249,8 @@ describe("a conversation's note holds a whole call", () => {
     openForm();
     fireEvent.click(screen.getByRole("button", { name: "Save the note" }));
     await waitFor(() => expect(noteBox().value).toBe(""));
-    expect(asks()).toBe(false);
+    // It lets go of the tab in the moment after the box empties.
+    await waitFor(() => expect(asks()).toBe(false));
   });
 
   it("keeps what is written while it saves: only what was sent leaves the box", async () => {

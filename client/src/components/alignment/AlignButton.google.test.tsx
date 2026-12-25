@@ -229,7 +229,7 @@ describe("back without a yes", () => {
     fireEvent.click(await screen.findByRole("button", { name: LABEL }));
     await leaveForGoogle();
     vi.stubGlobal("location", { ...window.location, href: window.location.href, origin: window.location.origin, pathname: window.location.pathname, reload });
-    broughtOutAgain();
+    await broughtOutAgain();
     expect((await screen.findByRole("alert")).textContent).toBe("The Google confirmation was cancelled. Nothing has changed.");
     expect(reload).not.toHaveBeenCalled();
   });
@@ -243,7 +243,7 @@ describe("back without a yes", () => {
     // The act goes on the page they came back to, which is another document. This one is brought out by the Back button.
     endTrip();
     vi.stubGlobal("location", { ...window.location, href: window.location.href, origin: window.location.origin, pathname: window.location.pathname, reload });
-    broughtOutAgain();
+    await broughtOutAgain();
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
