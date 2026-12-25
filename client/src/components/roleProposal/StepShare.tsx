@@ -49,6 +49,7 @@ import DownloadCardText from "./DownloadCardText";
 import { cardTextUrl } from "./roleCardApi";
 import { useRoleCardWords } from "./roleCardWordsMirror";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
+import { startsWords } from "@/components/season/startsWords";
 import { stepTitle, type StepKey } from "./proposalWords";
 
 /** The village's own "confirm it is you", fetched only when the server asks for it. */
@@ -350,7 +351,7 @@ function SubmitPanel({
   return (
     <section aria-labelledby="rp-submit" className={`${PANEL} grid gap-3`} data-submit="">
       <h3 id="rp-submit" className="font-semibold text-foreground">
-        {RW.submit}
+        {proposal.target?.begun ? RW.submitNow : RW.submit}
       </h3>
       {blocked ? (
         <>
@@ -369,12 +370,15 @@ function SubmitPanel({
       ) : !asking ? (
         <div>
           <PressButton data-open-submit="" busy={busy} underWay={RW.gettingReady} icon={<Send className="h-4 w-4" aria-hidden="true" />} onPress={() => void open()}>
-            {RW.submit}
+            {proposal.target?.begun ? RW.submitNow : RW.submit}
           </PressButton>
         </div>
       ) : (
         <div ref={confirmBox} tabIndex={-1} className="grid scroll-mt-44 gap-3 rounded-lg border border-dash-gold bg-dash-gold/10 p-3 outline-none" data-submit-confirm="">
           <p className="font-medium text-foreground">{who ?? RW.whoApproves}</p>
+          <p className="text-sm text-foreground" data-starts="">
+            {startsWords(proposal.target && !proposal.target.begun ? proposal.target.startsOn : null)}
+          </p>
           {words && (
             <div className="grid gap-1">
               <p className="text-sm text-muted-foreground">{RW.youAlign}</p>

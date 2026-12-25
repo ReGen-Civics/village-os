@@ -13,12 +13,15 @@ export const TERM_NOTICE_KEYS = {
   "term.byHand": { type: "term_expiring", values: { roleName: "text", endsOn: "day", wasOn: "day" } },
   "term.byHandFirstEnd": { type: "term_expiring", values: { roleName: "text", endsOn: "day" } },
   "term.ended": { type: "term_expiring", values: { roleName: "text" } },
+  "term.endedPowers": { type: "term_expiring", values: { roleName: "text" } },
   "term.endsSoon": { type: "term_expiring", values: { roleName: "text", daysLeft: "count" } },
   "term.endsSoonCarryOn": { type: "term_expiring", values: { roleName: "text", daysLeft: "count" } },
   "term.movedHolding": { type: "term_expiring", values: { roleName: "text", endsOn: "day", wasOn: "day" } },
   "term.movedRole": { type: "term_expiring", values: { roleName: "text", endsOn: "day", wasOn: "day" } },
   "term.powersEndSoon": { type: "term_expiring", values: { roleName: "text", daysLeft: "count" } },
   "term.powersEnded": { type: "term_expiring", values: { roleName: "text" } },
+  "term.seasonTurned": { type: "term_expiring", values: { roleName: "text", endsOn: "day" } },
+  "term.seasonTurnedPowers": { type: "term_expiring", values: { roleName: "text", endsOn: "day" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const TERM_NOTICE_MESSAGES = {
@@ -33,6 +36,10 @@ export const TERM_NOTICE_MESSAGES = {
   "term.ended": {
     title: { message: "Your term on {roleName} has ended", context: "notice term, title" },
     body: { message: "The agreement to keep holding this role unasked has run out. This role carries no permissions of its own, so nothing has been switched off, and it is the moment to say whether you want to carry on.", context: "notice term, body" },
+  },
+  "term.endedPowers": {
+    title: { message: "Your term on {roleName} has ended", context: "notice term, title" },
+    body: { message: "The agreement to keep holding this role unasked has run out, and the powers that came with it have ended with it. It is the moment to say whether you want to carry on.", context: "notice term, body" },
   },
   "term.endsSoon": {
     title: { message: "Your term on {roleName} ends in {daysLeft} day(s)", context: "notice term, title" },
@@ -57,5 +64,13 @@ export const TERM_NOTICE_MESSAGES = {
   "term.powersEnded": {
     title: { message: "Your term as {roleName} has ended", context: "notice term, title" },
     body: { message: "The role has ended, and the powers that came with it have ended with it. Nothing was taken from you by anybody; the term simply reached its date. The village seats you again if it wants you to carry on.", context: "notice term, body" },
+  },
+  "term.seasonTurned": {
+    title: { message: "A new season has begun. Say whether you carry on as {roleName}", context: "notice term, title" },
+    body: { message: "Your term runs until {endsOn}, and this role is ready to be re-chosen for the new season. Nothing renews on its own. Open your season page to carry on, or to hand the role back.", context: "notice term, body" },
+  },
+  "term.seasonTurnedPowers": {
+    title: { message: "A new season has begun. Say whether you carry on as {roleName}", context: "notice term, title" },
+    body: { message: "Your term runs until {endsOn}, and this role is ready to be re-chosen for the new season. The powers that come with it are off until it is. Nothing renews on its own. Open your season page to carry on, or to hand the role back.", context: "notice term, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof TERM_NOTICE_KEYS, NoticeKeyMessages>>;

@@ -147,7 +147,8 @@ export interface PathFacts {
   sessionLive: { href: string; circle: string } | null;
   /** Tasks due within two days. */
   tasksDue: { count: number; nextDue: string } | null;
-  proposeWindow: { href: string; closesOn: string | null } | null;
+  /** `begun`: the season being planned is running already, so the step says "this season". */
+  proposeWindow: { href: string; closesOn: string | null; begun?: boolean } | null;
   exit: { status: "open" | "settling" } | null;
   member: MemberFacts;
   /** The village's word for what members sign. */
@@ -244,6 +245,7 @@ export const PATH_KEYS = [
   "path.declined.after",
   "path.closed.step",
   "path.proposeWindow.step",
+  "path.proposeWindow.stepNow",
   "path.proposeWindow.after",
   "path.training.step",
   "path.membershipWaiting.step",
@@ -658,7 +660,7 @@ export const PATH_RULES: readonly PathRule[] = [
         ? {
             state: "propose-window",
             whose: "yours",
-            step: stepOf("path.proposeWindow.step", f.proposeWindow.href),
+            step: stepOf(f.proposeWindow.begun ? "path.proposeWindow.stepNow" : "path.proposeWindow.step", f.proposeWindow.href),
             after: f.proposeWindow.closesOn ? line("path.proposeWindow.after", { day: f.proposeWindow.closesOn }) : null,
           }
         : null,
@@ -907,6 +909,7 @@ const EN: PathTable = {
   "path.declined.after": "You can propose again for {season}, from {day}.",
   "path.closed.step": "Look at the roles open now",
   "path.proposeWindow.step": "Propose your roles for next season",
+  "path.proposeWindow.stepNow": "Propose your roles for this season",
   "path.proposeWindow.after": "The window closes on {day}.",
   "path.training.step": "Finish your community training",
   "path.membershipWaiting.step": "Your {commitment} is with us. Take a quest while you wait",
@@ -971,6 +974,7 @@ const ES: PathTable = {
   "path.declined.after": "Puede proponer de nuevo para {season}, desde el {day}.",
   "path.closed.step": "Mire los roles abiertos ahora",
   "path.proposeWindow.step": "Proponga sus roles para la próxima temporada",
+  "path.proposeWindow.stepNow": "Proponga sus roles para esta temporada",
   "path.proposeWindow.after": "El plazo cierra el {day}.",
   "path.training.step": "Termine su formación comunitaria",
   "path.membershipWaiting.step": "Su {commitment} está con nosotros. Tome una misión mientras espera",

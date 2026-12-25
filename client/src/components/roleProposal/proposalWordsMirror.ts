@@ -17,8 +17,9 @@ export type ProposalWords = Drawn<typeof RP_WORDS>;
 
 export const RP_MIRROR: WordMirror<typeof RP_WORDS> = {
   profileKicker: msg({ message: "Next season", context: "role proposal: profileKicker" }),
+  profileKickerNow: msg({ message: "This season", context: "role proposal: profileKicker, once the season has begun" }),
   profilePropose: msg({ message: "Propose your role", context: "role proposal: profilePropose" }),
-  profileProposeLine: msg({ message: "Say the roles you will hold next season.", context: "role proposal: profileProposeLine" }),
+  profileProposeLine: msg({ message: "Say the roles you will hold.", context: "role proposal: profileProposeLine" }),
   profileContinue: msg({ message: "Continue your role proposal", context: "role proposal: profileContinue" }),
   draftLine: (done, of) => (done === 0 ? msg({ message: "Nothing written yet", context: "role proposal: draftLine, nothing yet" }) : msg({ message: `${done} of ${of} parts written`, context: "role proposal: draftLine" })),
   draftReady: msg({ message: "Ready to submit. It is not sent yet.", context: "role proposal: draftReady" }),
@@ -26,13 +27,18 @@ export const RP_MIRROR: WordMirror<typeof RP_WORDS> = {
   profileSee: msg({ message: "See where it stands", context: "role proposal: profileSee" }),
   profileFailed: msg({ message: "Your role proposal did not load.", context: "role proposal: profileFailed" }),
   title: msg({ message: "Propose my roles for next season", context: "role proposal: title" }),
+  titleNow: msg({ message: "Propose my roles for this season", context: "role proposal: title, once the season has begun" }),
   forSeason: (name, starts) => {
     const title = name.trim();
     const day = starts;
     return title ? msg({ message: `For ${title}, starting ${day}.`, context: "role proposal: forSeason" }) : msg({ message: `For next season, starting ${day}.`, context: "role proposal: forSeason, no season named" });
   },
+  forSeasonNow: (name, began) => {
+    const title = name.trim();
+    return title ? msg({ message: `For ${title}, which began on ${began}.`, context: "role proposal: forSeason, once the season has begun" }) : msg({ message: `For this season, which began on ${began}.`, context: "role proposal: forSeason, once the season has begun, no season named" });
+  },
   signIn: msg({ message: "Sign in to propose your roles.", context: "role proposal: signIn" }),
-  signInLine: msg({ message: "Propose the roles you will hold next season, and share the draft for feedback before you submit it.", context: "role proposal: signInLine" }),
+  signInLine: msg({ message: "Propose the roles you will hold, and share the draft for feedback before you submit it.", context: "role proposal: signInLine" }),
   membersOnly: msg({ message: "Proposing roles opens at the member rung.", context: "role proposal: membersOnly" }),
   starting: msg({ message: "Starting from your current card", context: "role proposal: starting" }),
   reading: msg({ message: "Reading your proposal", context: "role proposal: reading" }),
@@ -58,7 +64,7 @@ export const RP_MIRROR: WordMirror<typeof RP_WORDS> = {
   notSureLine: (partner) => msg({ message: `Leave these open. We'll fill them together with ${partner}.`, context: "role proposal: notSureLine" }),
   notSaved: msg({ message: "Not saved, try again", context: "role proposal: notSaved" }),
   tryAgain: msg({ message: "Try again", context: "role proposal: tryAgain" }),
-  rolesLede: msg({ message: "Pick the roles you will hold next season: ones you hold now, open roles, or roles someone else holds now. Or propose a new role.", context: "role proposal: rolesLede" }),
+  rolesLede: msg({ message: "Pick the roles you will hold: ones you hold now, open roles, or roles someone else holds now. Or propose a new role.", context: "role proposal: rolesLede" }),
   picked: (n, max) => msg({ message: `${n} of at most ${max} picked.`, context: "role proposal: picked" }),
   atMost: (max) => msg({ message: `One proposal holds at most ${max} roles. Take one off to add another.`, context: "role proposal: atMost" }),
   youHold: msg({ message: "Roles you hold", context: "role proposal: youHold" }),
@@ -91,7 +97,7 @@ export const RP_MIRROR: WordMirror<typeof RP_WORDS> = {
   removeNewRole: (name) => msg({ message: `Take ${name} off this proposal`, context: "role proposal: removeNewRole" }),
   newRoleTag: msg({ message: "New role", context: "role proposal: newRoleTag" }),
   noCircles: msg({ message: "This village has no circles yet, so a new role has nowhere to sit.", context: "role proposal: noCircles" }),
-  wordsLede: msg({ message: "These are the words on each role's card. Change any of them for next season. A change shows in gold.", context: "role proposal: wordsLede" }),
+  wordsLede: msg({ message: "These are the words on each role's card. Change any of them for the season. A change shows in gold.", context: "role proposal: wordsLede" }),
   pickRoleFirst: msg({ message: "Pick at least one role first, on the step before this one.", context: "role proposal: pickRoleFirst" }),
   whichRole: msg({ message: "Which role", context: "role proposal: whichRole" }),
   changed: msg({ message: "Changed from the posted role", context: "role proposal: changed" }),
@@ -107,13 +113,13 @@ export const RP_MIRROR: WordMirror<typeof RP_WORDS> = {
   fromHolder: msg({ message: "From whoever holds it now", context: "role proposal: fromHolder" }),
   fromHolderLede: msg({ message: "The runbook and how ready the role is to hand over, as they stand on the posted role.", context: "role proposal: fromHolderLede" }),
   noRunbook: msg({ message: "No runbook written yet", context: "role proposal: noRunbook" }),
-  seasonLede: msg({ message: "Your own aim and goals for next season, and how they serve the village's goals for that season.", context: "role proposal: seasonLede" }),
+  seasonLede: msg({ message: "Your own aim and goals for the season, and how they serve the village's goals for it.", context: "role proposal: seasonLede" }),
   aim: msg({ message: "Your aim for the season", context: "role proposal: aim" }),
-  aimHelp: msg({ message: "What will be true at the end of next season because of you.", context: "role proposal: aimHelp" }),
+  aimHelp: msg({ message: "What will be true at the end of the season because of you.", context: "role proposal: aimHelp" }),
   needed: msg({ message: "Needed to submit", context: "role proposal: needed, beside a part that must be written before it can be sent" }),
   writeAim: msg({ message: "Write my aim", context: "role proposal: writeAim, the button that leads to the aim" }),
-  orgGoalsHeading: msg({ message: "The village's goals for next season", context: "role proposal: orgGoalsHeading" }),
-  noOrgGoals: msg({ message: "The village hasn't set next season's goals yet.", context: "role proposal: noOrgGoals" }),
+  orgGoalsHeading: msg({ message: "The village's goals for the season", context: "role proposal: orgGoalsHeading" }),
+  noOrgGoals: msg({ message: "The village hasn't set the season's goals yet.", context: "role proposal: noOrgGoals" }),
   noOrgGoalsLine: msg({ message: "You can save your season anyway, and come back to these once they are set.", context: "role proposal: noOrgGoalsLine" }),
   termsLede: msg({ message: "One set of terms covers every role in this proposal. Each role keeps its own review date.", context: "role proposal: termsLede" }),
   reviewDates: msg({ message: "Review dates", context: "role proposal: reviewDates" }),
@@ -150,6 +156,7 @@ export const RP_MIRROR: WordMirror<typeof RP_WORDS> = {
   noFeedback: msg({ message: "No feedback yet.", context: "role proposal: noFeedback" }),
   fromWho: (from, on) => msg({ message: `${from}, ${on}`, context: "role proposal: fromWho" }),
   submit: msg({ message: "Submit for next season", context: "role proposal: submit" }),
+  submitNow: msg({ message: "Submit for this season", context: "role proposal: submit, once the season has begun" }),
   whoApproves: msg({ message: "The circle consents within 2 business days, or a founder or steward role adopts it.", context: "role proposal: whoApproves" }),
   youAlign: msg({ message: "You align with these words when you submit:", context: "role proposal: youAlign" }),
   confirm: msg({ message: "Yes, submit it", context: "role proposal: confirm" }),
@@ -176,7 +183,7 @@ export const RP_MIRROR: WordMirror<typeof RP_WORDS> = {
     return name ? msg({ message: `Role proposal for ${name}`, context: "role proposal: proposalFor" }) : msg({ message: "Role proposal for next season", context: "role proposal: proposalFor" });
   },
   draftWords: msg({ message: "Draft, not submitted yet", context: "role proposal: draftWords" }),
-  sharedTitle: msg({ message: "A role proposal for next season", context: "role proposal: sharedTitle" }),
+  sharedTitle: msg({ message: "A role proposal", context: "role proposal: sharedTitle" }),
   yourOwn: msg({ message: "This is your own proposal.", context: "role proposal: yourOwn" }),
   editYourOwn: msg({ message: "Open it to edit", context: "role proposal: editYourOwn" }),
   linkOff: msg({ message: "This link is no longer shared.", context: "role proposal: linkOff" }),

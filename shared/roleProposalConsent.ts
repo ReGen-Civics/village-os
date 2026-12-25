@@ -260,14 +260,16 @@ export const REVIEW_NUDGE_DAYS = 14;
 
 export const NUDGE_WORDS = {
   heading: "Propose your roles for next season",
+  /** Once the season has begun, while its planning is still open: "next season" would name the one after it. */
+  headingNow: "Propose your roles for this season",
   reasons: {
     "window-open": "The window is open",
     "review-due": "Your review is due",
     "window-closing": "The window closes in 2 business days",
   } satisfies Record<NudgeReason, string>,
   body: {
-    "window-open": "Planning for next season is open. Propose the roles you will hold.",
-    "review-due": "One of your roles is due its review. Propose how you will hold it next season.",
+    "window-open": "Planning is open. Propose the roles you will hold.",
+    "review-due": "One of your roles is due its review. Propose how you will hold it.",
     "window-closing": "Your role proposal is still a draft, and the window closes in 2 business days.",
   } satisfies Record<NudgeReason, string>,
   link: "Propose my roles",
@@ -276,6 +278,8 @@ export const NUDGE_WORDS = {
 /** `GET /api/governance/role-proposals/nudge`, what the profile banner reads. */
 export interface NudgePayload {
   show: boolean;
+  /** Sent only when the season being planned is running already. */
+  begun?: boolean;
   reason: NudgeReason | null;
   heading: string;
   reasonWords: string | null;
@@ -292,7 +296,7 @@ export function readNudge(v: unknown): NudgePayload | null {
   return {
     show: p.show && reason !== null,
     reason,
-    heading: NUDGE_WORDS.heading,
+    heading: p.begun === true ? NUDGE_WORDS.headingNow : NUDGE_WORDS.heading,
     reasonWords: reason ? NUDGE_WORDS.reasons[reason] : null,
     href: p.href,
     linkWords: NUDGE_WORDS.link,

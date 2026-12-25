@@ -142,8 +142,30 @@ describe("a member reading one", () => {
     expect(screen.getByText("Waiting for a role holder")).toBeTruthy();
     expect(await screen.findAllByText("Recorded here. Paid outside the platform.")).not.toHaveLength(0);
     expect(screen.getByText("I kept the orchard ledger last season.")).toBeTruthy();
-    // The civil day in words, never raw ISO (red team U6).
-    expect(screen.getByText("Until 31 December 2026.")).toBeTruthy();
+    // The civil day in words, never raw ISO (red team U6), and from when: with no first day named, the day it is accepted.
+    expect(screen.getByText("Until 31 December 2026. From the day they are accepted.")).toBeTruthy();
+  });
+
+  it("says the first day it named, and stops saying when it would begin once it is accepted", async () => {
+    answer = () => json({ application: { ...SERVED, startsOn: "2026-12-01" } });
+    render(<SeatApplication />);
+    expect(await screen.findByText("Until 31 December 2026. From 1 December 2026 at the earliest.")).toBeTruthy();
+    cleanup();
+    answer = () => json({ application: { ...SERVED, status: "adopted", statusWords: "Accepted" } });
+    render(<SeatApplication />);
+    expect(await screen.findByText("Until 31 December 2026.")).toBeTruthy();
+  });
+
+  it("says that its terms follow earlier ones when they amend nothing, and amend them when they do", async () => {
+    const alignment = { textId: "at-0000000000000001", title: "The terms for Lead steward", body: "Words.", version: 1, seatNames: ["Lead steward"], href: null, state: "pending", why: null, sealed: false, money: false, parties: [], you: null, contentHash: null, createdAt: null };
+    answer = () => json({ application: { ...SERVED, supersedesId: "sa-00000000000000aa", alignment } });
+    render(<SeatApplication />);
+    expect(await screen.findByText(/These terms follow earlier ones\./)).toBeTruthy();
+    expect(screen.queryByText(/These terms amend earlier ones/)).toBeNull();
+    cleanup();
+    answer = () => json({ application: { ...SERVED, supersedesId: "sa-00000000000000aa", alignment: { ...alignment, version: 2 } } });
+    render(<SeatApplication />);
+    expect(await screen.findByText(/These terms amend earlier ones/)).toBeTruthy();
   });
 
   it("A PACKAGE OF SEATS DRAWS ONE DRAWER, and live seats read as they stand, never Proposed (red team U11)", async () => {

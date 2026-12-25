@@ -40,7 +40,7 @@ import { openProposalHref } from "@shared/openProposals";
 import { BTN_PRIMARY, CARD, DOOR, EYEBROW, HINT } from "@/components/journey/look";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
 
-const GATE_LINE = msg({ message: "Each member's proposal for the roles they will hold next season, shared for feedback before it goes to the circle.", context: "role proposals page, why the page is closed when governance is off" });
+const GATE_LINE = msg({ message: "Each member's proposal for the roles they will hold, shared for feedback before it goes to the circle.", context: "role proposals page, why the page is closed when governance is off" });
 
 function Page({ children }: { children: ReactNode }) {
   return (
@@ -171,7 +171,7 @@ function MoonOrSeason({ offer, onSeason }: { offer: MoonOffer; onSeason: () => v
         </section>
         <button type="button" onClick={onSeason} className={`jw-btn min-h-14 ${DOOR}`} data-door="season">
           <span className="grid min-w-0 flex-1 text-left">
-            <span>{t({ message: "Your roles for next season", context: "member door choice" })}</span>
+            <span>{t({ message: "Your roles for the season", context: "member door choice" })}</span>
             <span className="text-xs font-normal text-muted-foreground">{t({ message: "Change any words, share it for feedback, then send it to the circle.", context: "member door choice" })}</span>
           </span>
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />

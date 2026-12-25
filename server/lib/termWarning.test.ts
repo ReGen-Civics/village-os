@@ -193,6 +193,68 @@ describe("the watch itself, both planes", () => {
     expect(told).toEqual([{ key: "term-soon:as-short:2026-09-18", title: "Carry on into the next moon? Your term on Host ends in 4 day(s)", body: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again." }]);
   });
 
+  it("a short term that ends with its season is not told about the next moon: its holder carries on for the season", async () => {
+    const told: Array<{ key: string; title: string; words: unknown }> = [];
+    const short = { orgRoleId: "seat-host", holderKind: "member", roleName: "Host", daysLeft: 4, termEndsAt: at("2026-09-18T00:00:00Z"), startedAt: at("2026-09-10T00:00:00Z") };
+    await runTermWatch({
+      // Only the read of which seatings end with their season answers a row.
+      pool: { query: async (sql: string) => [/term_follows_season = 1/.test(sql) ? [{ id: "as-season" }] : []] } as unknown as Pool,
+      clock: CALENDAR_CLOCK,
+      now,
+      season: { current: { id: "s-1" } },
+      seatings: [
+        { ...short, id: "as-season", userId: "m-season" },
+        { ...short, id: "as-moon", userId: "m-moon" },
+      ],
+      notify: async (n) => {
+        told.push({ key: n.dedupeKey, title: n.title, words: n.words });
+        return { fresh: true };
+      },
+      notifyAdmins: async () => {},
+    });
+    expect(told).toEqual([
+      { key: "term-soon:as-season:2026-09-18", title: "Your term on Host ends in 4 day(s)", words: { key: "term.endsSoon", params: { roleName: "Host", daysLeft: 4 } } },
+      { key: "term-soon:as-moon:2026-09-18", title: "Carry on into the next moon? Your term on Host ends in 4 day(s)", words: { key: "term.endsSoonCarryOn", params: { roleName: "Host", daysLeft: 4 } } },
+    ]);
+  });
+
+  it("a season that turned while the term runs on is no end: the holder is asked, and nobody is asked to take access back", async () => {
+    const told: Array<{ key: string; title: string; body: string; link: string }> = [];
+    const asked: string[] = [];
+    const watch = (when: string) =>
+      runTermWatch({
+        pool: { query: async (sql: string) => (/FROM org_role_assignments a LEFT JOIN/.test(sql) && asked.push(sql), [[]]) } as unknown as Pool,
+        clock: CALENDAR_CLOCK,
+        now: at(when),
+        season: { current: { id: "s-2" }, timezone: "UTC" },
+        // The season it was given in had its end moved past the turn, and the role moved with it.
+        seatings: [
+          { id: "as-runs", orgRoleId: "seat-host", holderKind: "member", userId: "m-runs", roleName: "Host", daysLeft: 78, lapsed: true, termEndsAt: at("2026-12-01T00:00:00Z"), startedAt: at("2026-03-01T00:00:00Z") },
+        ],
+        notify: async (n) => {
+          told.push({ key: n.dedupeKey, title: n.title, body: String(n.body), link: String(n.link) });
+          return { fresh: true };
+        },
+        notifyAdmins: async () => {},
+      });
+    await watch("2026-09-14T00:00:00Z");
+    expect(told).toEqual([
+      {
+        key: "term-season:as-runs:s-2",
+        title: "A new season has begun. Say whether you carry on as Host",
+        body: "Your term runs until 2026-12-01, and this role is ready to be re-chosen for the new season. Nothing renews on its own. Open your season page to carry on, or to hand the role back.",
+        link: "/season-plans/mine?renew=seat-host",
+      },
+    ]);
+    expect(asked, "a reminder to take access back reads the seating first").toEqual([]);
+    // One cycle before its own date it is told that date, as any term is, and on the date that it ended: then the access is asked for.
+    told.length = 0;
+    await watch("2026-11-05T00:00:00Z");
+    await watch("2026-12-02T00:00:00Z");
+    expect(told.map((t) => t.key)).toEqual(["term-soon:as-runs", "term-ended:as-runs"]);
+    expect(asked).toHaveLength(1);
+  });
+
   it("points the stopped-calendar notice at an admin tab that exists", async () => {
     const links: string[] = [];
     await runTermWatch({

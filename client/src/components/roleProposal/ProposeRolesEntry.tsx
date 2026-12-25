@@ -86,7 +86,7 @@ export default function ProposeRolesEntry() {
 
   return (
     <article className={`${PANEL} p-5 sm:p-6`} data-propose-entry={kind} aria-labelledby="propose-role-title">
-      <p className={KICKER}>{RW.profileKicker}</p>
+      <p className={KICKER}>{((draft ?? standing)?.target ?? mine.nextSeason)?.begun ? RW.profileKickerNow : RW.profileKicker}</p>
       <h2 id="propose-role-title" className="mt-1 font-display text-xl font-bold text-foreground">
         {title}
       </h2>

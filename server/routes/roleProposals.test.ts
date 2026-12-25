@@ -790,6 +790,27 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
     expect(settled[0].target_season_id).toBe("s-next");
   });
 
+  it("in a season's first moon, while planning is open, a proposal is for the season that has just begun", async () => {
+    await clearDraft();
+    const garden = await role("Orchard Keeper");
+    // Two days in, with the season after it dated already: that one used to take every new proposal from the first morning on.
+    h.state.seasons = [
+      { id: "s-before", name: "The season before", startsOn: iso(Date.now() - 120 * DAY), endsOn: iso(Date.now() - 2 * DAY), goals: [] },
+      { id: "s-now", name: "This season", startsOn: iso(Date.now() - 2 * DAY), endsOn: iso(Date.now() + 80 * DAY), goals: [{ text: GOAL_FOOD }] },
+      { id: "s-after", name: "The season after", startsOn: iso(Date.now() + 80 * DAY), endsOn: iso(Date.now() + 160 * DAY), goals: [] },
+    ];
+    expect((await h.call("GET", `${P}/mine`)).body.nextSeason).toMatchObject({ seasonId: "s-now", begun: true });
+    const draft = await readyDraft([garden]);
+    expect(draft.target).toMatchObject({ seasonId: "s-now", begun: true, ended: false });
+    const sent = await h.call("POST", `${P}/${draft.id}/submit`);
+    expect(sent.status, sent.text).toBe(201);
+    // Nothing to wait for: it begins the day it is accepted, and ends with that season.
+    expect(await readApplication(pool, sent.body.id)).toMatchObject({ startsAt: null, termSeasonId: "s-now", termFollowsSeason: true });
+    // CONTROL: before its first day the same season is "next", and has not begun.
+    h.state.seasons = SEASONS;
+    expect((await h.call("GET", `${P}/mine`)).body.nextSeason).toMatchObject({ seasonId: "s-next", begun: false });
+  });
+
   it("reads the member's list in a fixed number of statements however many proposals", async () => {
     const reader = "u-counted";
     PEOPLE[reader] = { id: reader, name: "Member Five" };
