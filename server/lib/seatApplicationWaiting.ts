@@ -24,6 +24,8 @@
  * hourly job can run as often as it likes and the spine writes one row. A
  * holder who acted moved the application out of `awaiting-holder`, and the
  * job reads nothing else, so nobody is reminded of a decision already made.
+ * For somebody who holds the role now that one reminder may say to wait, and
+ * names the day (shared/renewalPay.ts). It is still the one.
  */
 import type { Pool } from "mysql2/promise";
 import type { HandOpenerRule } from "../../shared/powerHands";
@@ -137,7 +139,7 @@ export async function remindWaitingHolders(deps: ReminderDeps): Promise<number> 
     const renewal = renewals.get(a.id);
     for (const holder of waitsOn(rule, a)) {
       asked += 1;
-      // Under a key of its own, so the usual reminder still comes once, on the first run after it is safe.
+      // The same key as below: a holder hears once, whichever of the two it is.
       if (renewal) {
         await deps.notify({
           userId: holder,
@@ -146,7 +148,7 @@ export async function remindWaitingHolders(deps: ReminderDeps): Promise<number> 
           body: `They hold the role now, and that invoice, due by ${renewal.dueOn}, is not in yet. Accepting sooner would leave days of pay off it. Tasks on your profile says when to accept.`,
           link: applicationHref(a.id),
           actorUserId: null,
-          dedupeKey: `sa:${a.id}:wait:${holder}`,
+          dedupeKey: `sa:${a.id}:remind:${holder}`,
           words: { key: "waiting.renewal", params: { name: renewal.name, dueOn: renewal.dueOn } },
         });
         continue;

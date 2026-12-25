@@ -7,7 +7,7 @@
  *   - the accept door asks once, with nothing written, and goes on only when it is told to; the vote's door asks as well;
  *   - nobody new to a role is ever asked about, nor somebody whose invoices are in, whose role is not paid, whose pay route never
  *     carries an invoice, or whose agreement goes on with another role; nor anybody where End of Moon is off;
- *   - the row on a holder's board and the reminder name the day while accepting would cost days, and the usual reminder comes once it is safe.
+ *   - the row on a holder's board and the one reminder name the day while accepting would cost days, and say the usual once it would not.
  */
 import http from "node:http";
 import express from "express";
@@ -241,7 +241,7 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     expect([on.status, on.body.status], on.text).toEqual([200, "voting"]);
   });
 
-  it("the board and the reminder name the day, and the reminder that asks for a decision comes once it is safe", async () => {
+  it("the board and the one reminder name the day while accepting would cost days, and say the usual once it would not", async () => {
     const role = await seat("Bridge Keeper");
     await holds([role]);
     const id = await apply([role]);
@@ -257,16 +257,16 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     };
     const [wait, ...more] = await remind();
     expect(more).toEqual([]);
-    expect([wait.dedupeKey, wait.title, wait.words?.key]).toEqual([`sa:${id}:wait:${B}`, "Wait for the invoice from Ana before you accept", "waiting.renewal"]);
+    expect([wait.dedupeKey, wait.title, wait.words?.key]).toEqual([`sa:${id}:remind:${B}`, "Wait for the invoice from Ana before you accept", "waiting.renewal"]);
     expect(wait.body).toContain(`due by ${risk!.dueOn}`);
     expect(wait.body).not.toMatch(/align for the village/);
 
-    // Her invoices are in: nothing is at stake, the row says so, and the usual reminder comes under its own key.
+    // Her invoices are in: nothing is at stake, and both say the usual. The key is the same, so whoever was told to wait hears nothing more.
     const { open, before } = moons();
     await sendInvoice(before.bounds.id);
     await sendInvoice(open.bounds.id);
     expect((await rows()).find((a) => a.id === id)?.renewal).toBeUndefined();
     const [usual] = await remind();
-    expect([usual.dedupeKey, usual.body]).toEqual([`sa:${id}:remind:${B}`, WAITING_COPY.reminderBody]);
+    expect([usual.dedupeKey, usual.body]).toEqual([wait.dedupeKey, WAITING_COPY.reminderBody]);
   });
 });
