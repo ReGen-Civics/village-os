@@ -365,8 +365,8 @@ These cases work another way.
   fixed list, such as amount, total, currency, fee, pay, price, salary, bank
   or tax. Words that only look like money, such as payload and feedback, are
   on a second list and stay. The filter also leaves out a field whose name
-  contains route, legal name, address or private detail. The rule is
-  `isRedactedKey` in `server/lib/agentMcp.ts`. In the same file,
+  contains route, legal name, address, private detail or currencies. The rule
+  is `isRedactedKey` in `server/lib/agentMcp.ts`. In the same file,
   `redactToolResult` leaves out three whole names as well (an invoice line's
   arithmetic, a payer's authority note and the overall note on a returned
   recap), keeps four keys of an invoice block (its status, its status line,

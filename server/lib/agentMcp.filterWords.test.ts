@@ -5,7 +5,9 @@
  *                   exactly as it went in, whatever the text holds
  *   the sentences   the connector's instructions, the first numbered line of the moon skill and the OpenAPI file's
  *                   summary of the connector each say "filter on field names", and none promises more than a filter
- *                   on names holds. A single tool's own description is outside this file
+ *                   on names holds. Each lists what is left out in the same words, and the filter leaves out a field
+ *                   named for each thing on that list, for one and for many. A single tool's own description is
+ *                   outside this file
  *   the tools       no fixed tool names a route under /api/governance/ballots
  *   the read floor  a list of path patterns (shared/agentAdmin.ts)
  */
@@ -56,6 +58,8 @@ describe("a text, through the connector's filter", () => {
 describe("the general sentences about the filter", () => {
   /** Sentences that promise more than a filter on names holds. */
   const WIDER = ["never shows an amount", "no result carries an amount", "nothing about money passes"];
+  /** What each sentence says the filter leaves out, in the sentences' own words. */
+  const LEFT_OUT = "a field named for pay, an amount, a currency, a pay route, a legal name or an address";
 
   it("each say what the filter does, and promise nothing wider", async () => {
     const reply = (await handleMcpMessage({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, { scopes: [], info: { name: "Example Village", version: "1.0.0" }, ctx })) as any;
@@ -77,9 +81,29 @@ describe("the general sentences about the filter", () => {
     for (const [where, text] of sentences) {
       expect(text.length, where).toBeGreaterThan(80);
       expect(text, where).toContain("filter on field names");
+      expect(text, where).toContain(LEFT_OUT);
       for (const wide of WIDER) expect(text.toLowerCase(), `${where}: ${wide}`).not.toContain(wide);
     }
     expect(firstLine.startsWith("1. No tool here moves money."), "the moon skill's first numbered line opens with what no tool does").toBe(true);
+  });
+
+  it("the filter leaves out a field named for each thing the sentences list, for one and for many", () => {
+    /** Names for each thing on the list, as a route might spell them. */
+    const NAMED: Array<[string, string[]]> = [
+      ["pay", ["pay", "payCeiling"]],
+      ["an amount", ["amount", "amountMinor", "amounts"]],
+      ["a currency", ["currency", "currencyCode", "currencies"]],
+      ["a pay route", ["payRoute", "pay_route", "payRoutes"]],
+      ["a legal name", ["legalName", "legal_name", "legalNames"]],
+      ["an address", ["address", "postalAddress", "addresses"]],
+    ];
+    for (const [thing, names] of NAMED) {
+      expect(LEFT_OUT, thing).toContain(thing);
+      for (const name of names) {
+        expect(isRedactedKey(name), `${thing}: ${name}`).toBe(true);
+        expect(redactToolResult({ id: "r-1", [name]: ["USD", "EUR"] }), `${thing}: ${name}`).toEqual({ id: "r-1" });
+      }
+    }
   });
 });
 

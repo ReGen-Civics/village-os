@@ -96,8 +96,11 @@ export const RPC = {
 
 // ── Redaction ────────────────────────────────────────────────────────────────
 
-/** Keys a connector result never carries, beside the moon pack's own list. */
-export const CONNECTOR_REDACTED_KEY = /route|legal_?name|address|private_?detail/i;
+/**
+ * Keys a connector result never carries, beside the moon pack's own list. The pack's list reads `currency`, the word
+ * for one, so the word for many is here.
+ */
+export const CONNECTOR_REDACTED_KEY = /route|legal_?name|address|private_?detail|currencies/i;
 
 /**
  * NAMES A CONNECTOR RESULT NEVER CARRIES WHOLE, each read as a whole key, word for word: `basisLine` and `basis_line`
