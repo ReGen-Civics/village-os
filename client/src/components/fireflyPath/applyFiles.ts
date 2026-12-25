@@ -64,9 +64,21 @@ export async function keepFiles(key: string, files: readonly File[], photo: File
   return kept === true;
 }
 
-/** What is kept for one proposal, or null. Anything past its days, or with no words kept beside it, goes on the way. */
+/** Whether anything is kept under this key; null when the browser's database cannot say just now. */
+export const holdsFiles = (key: string): Promise<boolean | null> => using("readonly", async (s) => (await done(s.getAllKeys())).includes(key));
+
+/** A copy held in memory, or null when the browser cannot read its own any more. */
+const inMemory = (f: File): Promise<File | null> => f.arrayBuffer().then((b) => new File([b], f.name, { type: f.type, lastModified: f.lastModified }), () => null);
+
+/**
+ * What is kept for one proposal, or null. Anything past its days, or with no words kept beside it, goes on the way.
+ *
+ * The page is handed copies held in memory, made once the store has answered: on some iPhones a file straight from the store
+ * arrives empty when it is sent, or can no longer be read once it is stored again. One that cannot be read is left out, so
+ * the form asks for it by name.
+ */
 export async function readFiles(key: string, now = Date.now()): Promise<KeptFiles | null> {
-  return using("readwrite", async (s) => {
+  const found = await using("readwrite", async (s) => {
     const keys = await done(s.getAllKeys());
     let mine: KeptFiles | null = null;
     for (const k of keys) {
@@ -74,8 +86,15 @@ export async function readFiles(key: string, now = Date.now()): Promise<KeptFile
       if (!v || now - v.savedAt > DRAFT_DAYS * 24 * 60 * 60_000 || readStored("local", String(k)).status !== "value") await done(s.delete(k));
       else if (k === key) mine = v;
     }
-    return mine;
+    return mine as KeptFiles | null;
   });
+  if (!found) return null;
+  const files: File[] = [];
+  for (const f of found.files) {
+    const copy = await inMemory(f);
+    if (copy) files.push(copy);
+  }
+  return { ...found, files, photo: found.photo && (await inMemory(found.photo)) };
 }
 
 /** Forget these proposals' files, and any others whose words are gone. */

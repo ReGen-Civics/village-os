@@ -33,7 +33,7 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { cleanCode, cleanLink, cleanWhatsapp, isInterest, isUpdatesAnswer, LINK_MAX } from "../../shared/entrance";
 import { askAgainFrom, DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type InviteRequest, type VisitorProfile } from "../../shared/visitorProfile";
 import { ipBucket } from "../../shared/openProposals";
-import { cookieValue, entryCookieHeader, readEntry, signEntry } from "../lib/entrance";
+import { cookieValue, endVisit, entryCookieHeader, readEntry, signEntry } from "../lib/entrance";
 import { makeSetPasswordToken } from "../lib/memberTokens";
 import { commsSink } from "../lib/commsSink";
 import { removeFromBrevo, type BrevoDeps } from "../lib/portalSync";
@@ -118,8 +118,6 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
 
   // The profile they fill out, as a member does: character, photo, bio (server/routes/visitorLook.ts).
   if (ctx.uploadsDir) registerVisitorLook(app, { getPool: ctx.getPool, now: ctx.now, overLimit: ctx.overLimit, uploadsDir: ctx.uploadsDir, visitorOf });
-
-  const clearEntryCookie = (req: Request) => entryCookieHeader("", ctx.secureOf(req)).replace(/Max-Age=\d+/, "Max-Age=0");
 
   // ── Signing back in ───────────────────────────────────────────────────────
 
@@ -284,12 +282,12 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     await deletePortalCodesFor(db, v.emailKey);
     await deleteVisitorAt(db, v.emailKey);
     const removed = await deletePortalEntriesFor(db, v.emailKey);
-    res.setHeader("Set-Cookie", clearEntryCookie(req));
+    endVisit(req, res);
     res.json({ ok: true, removed, withdrawn });
   });
 
   app.post("/api/visitor/me/sign-out", async (req, res) => { // limit-ok: it only clears this browser's own cookie, no database or mail work
-    res.setHeader("Set-Cookie", clearEntryCookie(req));
+    endVisit(req, res);
     res.json({ ok: true });
   });
 

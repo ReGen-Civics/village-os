@@ -4,7 +4,7 @@
  */
 import { readStoredJson, removeStored } from "@/lib/safeStorage";
 import { fromDraft, type ApplyDraft } from "./applyDraft";
-import { byReader, DRAFT_KEY_START, keptNames, whose } from "./draftKeyStart";
+import { byReader, bySomebody, DRAFT_KEY_START, keptNames, knownHere, noteReader, whose } from "./draftKeyStart";
 
 /** Whether somebody wrote anything here. A name, an email and a commitment can arrive without them, so none of those count. */
 export function hasWords(d: ApplyDraft): boolean {
@@ -37,10 +37,20 @@ export interface Unfinished {
 }
 
 /**
- * WHOSE WORDS THESE ARE. A reader we know is offered what was written as them, or with their address on it. Anybody else is
- * offered only what was written by nobody we knew, so signing out takes a person's words out of the next one's sight.
+ * WHOSE IS IT? A name with no "by" in it is from before every name said who wrote. Where somebody we know has a proposal of
+ * their own for the same role, nobody can say whose that one is: it goes only to a reader whose address is on it, and its
+ * files to nobody. It stays where it is, and is never deleted for that. `mine`: how the reader's own names start, or the one
+ * for the same role: those leave no doubt. With no name at all: whether somebody else has been known in this browser.
  */
-export const isTheirs = (by: string, email: string, reader: string): boolean => (reader ? by === byReader(reader) || whose(email) === reader : !by);
+export const unsure = (name: string, mine = ""): boolean => !name.startsWith("by:") && keptNames().some((n) => bySomebody(n) && !(mine && n.startsWith(mine)) && n.endsWith(name));
+
+/**
+ * WHOSE WORDS THESE ARE. A reader we know is offered what was written as them, or with their address on it. Anybody else is
+ * offered only what was written by nobody we knew and bears no address we have known here, so signing out takes a person's
+ * words out of the next one's sight, the ones from before they signed in with them.
+ */
+const isTheirs = (name: string, email: string, reader: string): boolean =>
+  reader ? name.startsWith(byReader(reader)) || whose(email) === reader : !bySomebody(name) && !unsure(name) && !knownHere(email);
 
 /** The draft kept under one key, or null. */
 export function draftAt(key: string, now: Date, lastStep: number): ApplyDraft | null {
@@ -52,11 +62,13 @@ export function draftAt(key: string, now: Date, lastStep: number): ApplyDraft | 
 function keptFor(reader: string, now: Date, lastStep: number): Unfinished[] {
   const out: Unfinished[] = [];
   for (const k of keptNames()) {
-    const [, by = "", link = "", roleId] = /^(by:[^:]*:)?(?:public|link:([^:]*)):(.+)$/.exec(k) ?? [];
+    const [, link = "", roleId] = /^(?:by:[^:]*:)?(?:public|link:([^:]*)):(.+)$/.exec(k) ?? [];
     if (!roleId) continue;
     const key = DRAFT_KEY_START + k;
     const draft = draftAt(key, now, lastStep);
-    if (draft && isTheirs(by, draft.email, reader)) out.push({ key, kept: true, link, roleId, draft });
+    if (!draft || !isTheirs(k, draft.email, reader)) continue;
+    if (reader) noteReader(reader, k);
+    out.push({ key, kept: true, link, roleId, draft });
   }
   return out.sort((a, b) => at(b.draft) - at(a.draft));
 }
