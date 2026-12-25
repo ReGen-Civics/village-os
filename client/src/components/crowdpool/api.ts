@@ -48,6 +48,7 @@ import {
 } from "@shared/crowdpool";
 import type { PayCeiling } from "@shared/roleCardSections";
 import { authToken } from "@/lib/gameApi";
+import { readerLanguage } from "@/lib/readerLanguage";
 
 // ── What ENGINE sends (server/routes/crowdpoolVillage.ts) ────────────────────
 
@@ -117,6 +118,8 @@ export interface EngineOffer {
    * without it answers 400 `BAD_BODY` on the field `valueVersion`.
    */
   valueVersion?: string | null;
+  /** A mark of what the person wrote. A save sends back the one it started from; an older one answers 409 `OFFER_CHANGED`. */
+  bodyMark?: string | null;
   /**
    * K36 a (ENGINE 9546d8fe): the contract's `shortlistCheck` on the offer as it stands, while it is accepted (null in
    * every other state): the same verdict the yes answers. Its lists are named `holders` and `parts`, as the admin
@@ -376,6 +379,8 @@ export interface OfferRead {
   agreement: { id: string; version: string; hash: string; url: string | null; title: string; body: string } | null;
   /** K35 a: the value version of the offer this read shows, sent back with the confirm; null when ENGINE serves none. */
   valueVersion: string | null;
+  /** A mark of what the person wrote, sent back with their next save. */
+  bodyMark: string | null;
   /** K36 a: ENGINE's verdict on the yes, in the contract's own shape; null when it serves none (or not accepted). */
   confirmCheck: ShortlistVerdict | null;
   waitlistPosition: number | null;
@@ -503,8 +508,20 @@ export function offerBody(d: OfferDraft) {
     holders: d.holders.map((h) => (h.ref === "self" ? { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null } : { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null, email: sendableEmail(d.holderEmails[h.ref]) })),
     place: d.place,
     // Walk 3 W12: a role part waiting for its role is kept on the page and saved once a role is chosen.
-    parts: d.parts.filter((p) => !(p.kind === "role" && p.roleId === "")),
+    parts: d.parts.filter((p) => !(p.kind === "role" && p.roleId === "")).map(finishedDates),
   };
+}
+
+/**
+ * A payment date not finished yet (no day, or no amount) stays on the page and is saved once it is: sent as it stood, the
+ * server could not read it and refused the whole draft, so nothing typed after "Add a payment date" was saved (walk of the
+ * live QA fixes, 24 Dec 2026). The contract's own check still holds Send while a row is unfinished.
+ */
+function finishedDates(p: OfferPart): OfferPart {
+  if (p.kind !== "cash" || p.instalments === undefined) return p;
+  const { instalments, ...cash } = p;
+  const whole = instalments.filter((i) => i.dueOn !== "" && i.amountMinor > 0);
+  return whole.length > 0 ? { ...cash, instalments: whole } : cash;
 }
 
 export function draftFromEngine(v: EngineOffer): OfferDraft {
@@ -556,17 +573,38 @@ function headers(json: boolean): Record<string, string> {
   return h;
 }
 
-async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
-  const res = await fetch(path.startsWith("/api/") ? path : `${BASE}${path}`, {
-    method: init.method ?? "GET",
-    headers: headers(init.body !== undefined),
-    credentials: "same-origin",
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  });
-  const body = (await res.json().catch(() => null)) as unknown;
-  if (!res.ok) return { ok: false, status: res.status, refusal: (body as ServerRefusal | null) ?? null };
-  return { ok: true, data: body as T };
+/** How long one request may take before the page stops waiting: long enough for a weak signal. Tests set it lower. */
+export const PATIENCE = { ms: 20_000 };
+
+/**
+ * One request. No connection is an answer too, status 0 with no reason, and never a throw: a press that threw left its page
+ * silent, with the button simply back (Confirm, Withdraw, Send and the gate's tick, found 24 Dec 2026). So is a request
+ * that takes longer than `PATIENCE`, which a browser holds open for minutes, and a yes whose words were cut off on the way:
+ * the page cannot know what was kept, so it never reads either as done.
+ */
+async function call<T>(path: string, init: { method?: string; body?: unknown; ask?: HeadersInit } = {}): Promise<ApiResult<T>> {
+  const stop = new AbortController();
+  const clock = setTimeout(() => stop.abort(), PATIENCE.ms);
+  try {
+    const res = await fetch(path.startsWith("/api/") ? path : `${BASE}${path}`, {
+      method: init.method ?? "GET",
+      headers: { ...headers(init.body !== undefined), ...(init.ask as Record<string, string> | undefined) },
+      credentials: "same-origin",
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: stop.signal,
+    });
+    if (res.ok) return { ok: true, data: (await res.json()) as T };
+    const refusal = (await res.json().catch(() => null)) as ServerRefusal | null;
+    return { ok: false, status: res.status, refusal };
+  } catch {
+    return { ok: false, status: 0, refusal: null };
+  } finally {
+    clearTimeout(clock);
+  }
 }
+
+/** The village answered: it went through, or it was refused. No connection (0) and a broken answer (500 and up) say neither. */
+export const answered = (r: { ok: true } | { ok: false; status: number }): boolean => r.ok || (r.status >= 400 && r.status < 500);
 
 const enc = encodeURIComponent;
 
@@ -606,6 +644,7 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
       acceptedAt: v.state.acceptedAt,
       agreement,
       valueVersion: typeof v.valueVersion === "string" ? v.valueVersion : null,
+      bodyMark: v.bodyMark ?? null,
       confirmCheck: confirmCheckFromEngine(v.confirmCheck),
       waitlistPosition: v.state.waitlistPosition,
       reason: v.state.reason,
@@ -620,6 +659,8 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
 
 export interface SavedOffer {
   id: string;
+  /** The mark of the offer as this save left it, sent with the next one. */
+  bodyMark: string | null;
   state: OfferState;
   check: OfferCheck | null;
   statusToken: string | null;
@@ -660,24 +701,28 @@ export function holderVerifiedOf(v: Pick<EngineOffer, "holders">): Record<string
   return Object.fromEntries(v.holders.filter((h) => !h.self).map((h) => [h.ref, h.verified === true]));
 }
 const offerIdOf = (r: ApiResult<EngineOffer>): ApiResult<SavedOffer> =>
-  r.ok ? { ok: true, data: { id: r.data.offer.id, state: r.data.offer.state, check: r.data.check ?? null, statusToken: r.data.statusToken ?? null, heldUnits: r.data.offer.heldUnits ?? [], holderVerified: holderVerifiedOf(r.data) } } : r;
+  r.ok ? { ok: true, data: { id: r.data.offer.id, state: r.data.offer.state, check: r.data.check ?? null, statusToken: r.data.statusToken ?? null, bodyMark: r.data.bodyMark ?? null, heldUnits: r.data.offer.heldUnits ?? [], holderVerified: holderVerifiedOf(r.data) } } : r;
 
 export const crowdpoolApi = {
   /** `GET /api/crowdpool/village`: the village's own campaigns (asked of ENGINE). */
   campaigns: () => call<{ campaigns: CampaignListItem[] }>(`/village`),
   campaign: campaignRead,
   /** The crowdpool role library (lane ROLES, ROLES-3). */
-  roles: (slug: string) => call<{ roles: CrowdpoolRole[] }>(`/village/${enc(slug)}/roles`),
+  roles: (slug: string, locale = "en") => call<{ roles: CrowdpoolRole[] }>(`/village/${enc(slug)}/roles`, { ask: readerLanguage(locale).headers }),
   /** The reader's own offers in this campaign. */
-  mine: async (slug: string): Promise<ApiResult<OfferDraft & { id: string; state: OfferState }>[]> => {
+  /** The reader's own offers here. No answer throws: "you have none" would let a page start a second offer beside the first. */
+  mine: async (slug: string): Promise<ApiResult<OfferDraft & { id: string; state: OfferState; bodyMark: string | null }>[]> => {
     const r = await call<{ offers: EngineOffer[] }>(`/village/${enc(slug)}/mine`);
-    return r.ok ? r.data.offers.map((v) => ({ ok: true as const, data: { ...draftFromEngine(v), id: v.offer.id, state: v.offer.state } })) : [];
+    if (!answered(r)) throw new Error("no answer");
+    return r.ok ? r.data.offers.map((v) => ({ ok: true as const, data: { ...draftFromEngine(v), id: v.offer.id, state: v.offer.state, bodyMark: v.bodyMark ?? null } })) : [];
   },
   /** REC-17: the offers others made that name the reader (signed in, or by the address they proved). */
   named: (slug: string) => call<{ offers: HolderView[] }>(`/village/${enc(slug)}/named`),
   /** The first save makes the offer as a draft; `checkOffer` may still fail on a draft. */
   createOffer: async (slug: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/village/${enc(slug)}/offers`, { method: "POST", body: offerBody(draft) })),
-  saveOffer: async (id: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}`, { method: "PUT", body: offerBody(draft) })),
+  /** `basedOn` is the mark this page's copy started from, so a copy left open elsewhere never writes over a newer one. */
+  saveOffer: async (id: string, draft: OfferDraft, basedOn: string | null) =>
+    offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}`, { method: "PUT", body: { ...offerBody(draft), ...(basedOn === null ? {} : { basedOn }) } })),
   submitOffer: async (id: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/submit`, { method: "POST", body: {} })),
   withdrawOffer: async (id: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/withdraw`, { method: "POST", body: {} })),
   /**

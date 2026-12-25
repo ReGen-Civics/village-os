@@ -368,6 +368,12 @@ export function useCrowdpoolWords(currency: string) {
       NOT_FOUND: t({ message: "That record is not on file any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       ACCEPT_THROUGH_ACCEPT_ALL: t({ message: "An offer is accepted through accept all, or by offering it a freed place.", context: "the Store, Crowdpool: a press refused" }),
       OWN_OFFER_NO_OTHER_HOLDER: t({ message: "You are named on this offer and nobody else holds the power to answer it. It waits for a village vote on who runs the crowdpool.", context: "the Store, Crowdpool: a press refused" }),
+      CAMPAIGN_GONE: t({ message: "This campaign was removed while the press waited, so nothing changed. Read the room again.", context: "the Store, Crowdpool: a press on a campaign removed meanwhile (K48)" }),
+      OFFER_GONE: t({ message: "This offer was removed while the press waited, so nothing changed. Read the room again.", context: "the Store, Crowdpool: a press on an offer removed meanwhile (K48)" }),
+      BUSY: t({ message: "The village was busy with this just then, so nothing changed. Press again.", context: "the Store, Crowdpool: a press whose lock was not granted in time (K53)" }),
+      CURRENCY_AMOUNTS_HELD: t({ message: "Amounts here are in the old currency. Take them out first, or start a new campaign.", context: "the Store, Crowdpool: a currency with other decimals while amounts are stored (K57)" }),
+      CURRENCY_SETTLED: t({ message: "The currency was settled when the campaign opened, so it stays. A campaign in another currency is a new campaign.", context: "the Store, Crowdpool: a settings save refused, the currency settled at opening (K56)" }),
+      VALUE_MOVED: t({ message: "Another steward changed this value while the press waited, so nothing changed. Read the offer again.", context: "the Store, Crowdpool: a value moved since the steward read it (K53)" }),
       LOT_OUT_OF_REACH: t({ message: "The offer does not reach that lot's own minimum, so that lot cannot be held for it.", context: "the Store, Crowdpool: a press refused" }),
       LOTS_REFUSED: t({ message: "The file has problems, so no lot was kept. Read its dry run again.", context: "the Store, Crowdpool: a press refused" }),
       VALUE_OVER_CAP: t({ message: "That value is above what this part may be agreed at.", context: "the Store, Crowdpool: a press refused" }),
@@ -382,7 +388,9 @@ export function useCrowdpoolWords(currency: string) {
       CHANNEL_INVALID: t({ message: "The way the money came in could not be read. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
       USER_ID_INVALID: t({ message: "The person named for the lease could not be read. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
       VALUE_NOT_AGREED: t({ message: "Agree the value of each part awaiting valuation first.", context: "the Store, Crowdpool: a press refused (K19)" }),
-      OFFER_CHANGED: t({ message: "A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it.", context: "the Store, Crowdpool: a press refused (K35)" }),
+      // K55: a steward's press on an offer that changed since the page showed it (its `basedOn`). The person's yes answers the
+      // same code on their own page (K35), where their own words say it.
+      OFFER_CHANGED: t({ message: "This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept.", context: "the Store, Crowdpool: a press on an offer that changed since the page showed it (K55)" }),
       VALUE_ABOVE_STATED: t({ message: "That is above what the person stated for this part. To go higher, the person edits their own offer.", context: "the Store, Crowdpool: a press refused (K18)" }),
       NOTICE_REQUIRED: t({ message: "Everyone who holds the power is named on this offer, so its keys wait for the village's notice.", context: "the Store, Crowdpool: a press refused" }),
       ALREADY_CONFIRMED: t({ message: "It was already confirmed. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),

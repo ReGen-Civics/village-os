@@ -87,6 +87,8 @@ export default function CrowdpoolOfferStatus() {
   const [membershipNote, setMembershipNote] = useState<"changed" | "signed" | "failed" | null>(null);
   const tokens = tokensNoun(useShareNames().equity);
   const justSent = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sent") === "1";
+  // A change to a sent offer, saved from the builder (live QA, 23 Dec 2026).
+  const justChanged = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("changed") === "1";
   const key = byId ? `id:${idParams?.id ?? ""}` : `token:${tokenParams?.token ?? ""}`;
   // The private link from the receipt reads signed out too (REC-25): ENGINE's status read takes the token as its key,
   // and a members-only module is left out of a signed-out visitor's manifest (listed in `signInToSee`).
@@ -146,13 +148,13 @@ export default function CrowdpoolOfferStatus() {
     if (!slug) return;
     let live = true;
     crowdpoolApi
-      .roles(slug)
+      .roles(slug, i18n.locale)
       .then((r) => live && r.ok && setRoleTitles(Object.fromEntries(r.data.roles.map((x) => [x.roleId, x.name]))))
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [slug]);
+  }, [slug, i18n.locale]);
 
   if (modules.loaded && !open) return <ModuleGate moduleId="crowdpool" name="Crowdpool" />;
 
@@ -174,8 +176,9 @@ export default function CrowdpoolOfferStatus() {
         setActError(code ? routeWordsFor(i18n, code, field) : t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
         // K35 a: a steward changed a value since this page read the offer, or the read carried no version. Read it
         // again, so the person sees the values as they stand and the next confirm carries their version; the sentence
-        // stays until the next press.
-        if (code === "OFFER_CHANGED" || (code === "BAD_BODY" && field === "valueVersion")) setAttempt((n) => n + 1);
+        // stays until the next press. The same when the press is not open from the offer's state any more: an earlier press
+        // landed and its answer was lost, or a steward moved the offer.
+        if (code === "OFFER_CHANGED" || code === "NOT_A_MOVE" || (code === "BAD_BODY" && field === "valueVersion")) setAttempt((n) => n + 1);
       }
     } finally {
       setBusy(false);
@@ -271,6 +274,11 @@ export default function CrowdpoolOfferStatus() {
     };
     return (
       <>
+        {justChanged && (
+          <p className={`${QUIET} text-foreground`} role="status" data-changes-saved="">
+            {t({ message: "Your changes are saved. The stewards now see your offer as it reads below.", context: "crowdpool status: after changing an offer already sent" })}
+          </p>
+        )}
         {justSent && (
           <section className={CARD_FEATURED} data-receipt="">
             <p className={EYEBROW}>{t({ message: "Sent", context: "crowdpool status: the receipt's eyebrow" })}</p>

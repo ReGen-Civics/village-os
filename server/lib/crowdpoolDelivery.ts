@@ -88,6 +88,7 @@ import {
 } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/crowdpool/digits";
 import { lostConcurrencyRace } from "../db/concurrency";
+import { CampaignBusyError, capLockWait, keepLockWait, putBackLockWait } from "../repos/crowdpool";
 
 /**
  * K5: a confirmed role period is WORK, posted under the contract's `CROWDPOOL_ROLE_SOURCE` (`crowdpool_role`, which
@@ -169,7 +170,7 @@ export function mayRecordAgain(f: Pick<DeliveryFacts, "confirmedAt" | "issuedAt"
   return f.issuedAt === null || f.endedRecord === "reversed";
 }
 
-export type KeyRefusal = "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
+export type KeyRefusal = "BUSY" | "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
 
 /**
  * K6: what a press by somebody named on the offer gets. With another live holder who is not on the offer, that holder
@@ -354,6 +355,13 @@ export interface DeliveryOutcome {
 export interface DeliveryStore {
   /** The delivery and what it needs, `SELECT ... FOR UPDATE`. Null when there is none. */
   lockForUpdate(conn: PoolConnection, deliveryId: string): Promise<DeliveryFacts | null>;
+  /**
+   * K50 finding 3: the delivery's offer, read on the POOL before a press's transaction opens (a delivery's offer never
+   * changes), so the transaction can lock the offer first (`lockOffer`) and no read view precedes a lock. Optional: a
+   * store without it locks in the order `lockForUpdate` takes.
+   */
+  offerOfDelivery?(pool: Pool, of: { deliveryId: string } | { moneyInId: string }): Promise<string | null>;
+  lockOffer?(conn: PoolConnection, offerId: string): Promise<void>;
   recordConfirm(conn: PoolConnection, deliveryId: string, change: { confirmedBy: string; confirmedAt: Date; receivedOn: string | null }): Promise<void>;
   recordSignOff(conn: PoolConnection, deliveryId: string, change: { secondKeyBy: string; issuedAt: Date | null }): Promise<void>;
   recordOutcome(conn: PoolConnection, deliveryId: string, outcome: DeliveryOutcome): Promise<void>;
@@ -680,7 +688,10 @@ async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: 
     console.warn("[crowdpool] money_in could not be asked for a delivery's record; the issue press asks again", err);
     return settled;
   }
-  return inTransaction<DeliveryOutcome | null>(deps.pool, async (conn) => {
+  // K57 C7: money_in has answered. A row not granted now never says the press did not get through: it answers what stands,
+  // and the issue press asks money_in again (its receipt key gives the same record) and writes it on the delivery.
+  const standing = (): DeliveryOutcome | null => (settled && r.ok ? { ...settled, holds: ["awaiting-money-in"], moneyInId: r.moneyInId, refusal: null } : settled);
+  return whenGranted(standing, "a first key's record", () => deliveryTransaction<DeliveryOutcome | null>(deps, { deliveryId: p.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, p.deliveryId);
     if (!f) return settled;
     // The outcome the press settled, never one rebuilt from the row read back: an arrival day a later press was handed
@@ -699,12 +710,50 @@ async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: 
     const outcome: DeliveryOutcome = r.ok ? fromRecord(r.moneyInId) : { ...base, holds: ["refused"], moneyInId: null, refusal: r.error };
     await deps.store.recordOutcome(conn, f.id, outcome);
     return outcome;
+  }));
+}
+
+/**
+ * K57 C7: a delivery's own write after money_in has answered. Its row is waited for 5 s like any press's; one not granted
+ * leaves money_in's answer standing, so the press answers that (`standing`) and the delivery catches up on the next press,
+ * the issue press or the daily heal, which read money_in again. Nothing is asked of money_in twice here.
+ */
+async function whenGranted<T>(standing: () => T, what: string, write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (err) {
+    if (!(err instanceof CampaignBusyError)) throw err;
+    console.warn(`[crowdpool] ${what}: money_in answered, and the delivery's row was not granted within 5 s; it catches up on the next press`);
+    return standing();
+  }
+}
+
+/**
+ * K50 finding 3: a delivery's press takes its rows in the order every door takes them (campaign, offer, parts, holders,
+ * deliveries, events): its OFFER first, then the delivery, its part and its holders (`lockForUpdate`). The role link
+ * locks the offer and then the part, so a press that locked the part first waited on it in a ring.
+ */
+async function deliveryTransaction<T>(deps: Pick<DeliveryDeps, "pool" | "store">, of: { deliveryId: string } | { moneyInId: string }, fn: (conn: PoolConnection) => Promise<T | { rollback: T }>): Promise<T> {
+  const offerId = deps.store.offerOfDelivery && deps.store.lockOffer ? await deps.store.offerOfDelivery(deps.pool, of) : null;
+  return inTransaction<T>(deps.pool, async (conn) => {
+    if (offerId !== null) await deps.store.lockOffer!(conn, offerId);
+    return fn(conn);
   });
 }
 
+/**
+ * K56 point 5 (A5): a delivery's transaction waits at most `PRESS_LOCK_WAIT_SECONDS` for a lock, as a campaign's does
+ * (`capLockWait`), and puts the connection's own wait back before it returns to the pool (one it cannot put back is
+ * destroyed). A wait that ran out is `CampaignBusyError`: the press answers busy once, never "already confirmed".
+ */
 async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promise<T | { rollback: T }>): Promise<T> {
   const conn = await pool.getConnection();
+  let capped = false;
+  let clean = true;
   try {
+    await keepLockWait(conn);
+    capped = true;
+    await capLockWait(conn);
     await conn.beginTransaction();
     const r = await fn(conn);
     if (r && typeof r === "object" && "rollback" in (r as object)) {
@@ -719,9 +768,18 @@ async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promis
     } catch {
       /* the connection is already gone */
     }
+    if ((err as { code?: unknown } | null)?.code === "ER_LOCK_WAIT_TIMEOUT" && !(err instanceof CampaignBusyError)) throw new CampaignBusyError();
     throw err;
   } finally {
-    conn.release();
+    if (capped) {
+      try {
+        await putBackLockWait(conn);
+      } catch {
+        clean = false;
+      }
+    }
+    if (clean) conn.release();
+    else conn.destroy();
   }
 }
 
@@ -735,7 +793,7 @@ export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
 export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; receivedOn?: string | null; channel?: string | null; holders?: readonly string[] }): Promise<PressResult> {
   const after: { issued: IssuedFor | null; record: PendingRecord | null; refusedRecord: string | null } = { issued: null, record: null, refusedRecord: null };
   const pressOnce = () =>
-    inTransaction<PressResult>(deps.pool, async (conn) => {
+    deliveryTransaction<PressResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
       after.issued = null;
       after.record = null;
       after.refusedRecord = null;
@@ -765,6 +823,8 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
     try {
       return await askAgainOnARace(pressOnce);
     } catch (err) {
+      // K56 point 5 (A5): a lock not granted within 5 s is busy; nothing was confirmed, and pressing again is safe.
+      if (err instanceof CampaignBusyError) return { ok: false, code: "BUSY" };
       if (lostConcurrencyRace(err)) return { ok: false, code: "ALREADY_CONFIRMED" };
       throw err;
     }
@@ -902,7 +962,7 @@ export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: s
   // K30 (c): the checks under the row lock, committed; money_in is asked with no connection held; then the delivery
   // says so. money_in decides who may sign and answers a second signer itself, so two presses at once never sign twice.
   type Checked = { ok: true; moneyInId: string; offerId: string; recipientUserId: string | null; secondKeyBy: string | null; seam: MoneyInSeam };
-  const checked = await inTransaction<Checked | SignOffResult>(deps.pool, async (conn) => {
+  const checked = await deliveryTransaction<Checked | SignOffResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     // K46 (c): a TEST campaign's second key is refused here, before money_in is asked to sign or to issue anything.
@@ -940,7 +1000,7 @@ export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: s
     if (!i.ok && i.code === MONEY_IN_BUSY) return { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: i.code, error: i.error };
     // A record money_in still holds (the cash switch, a member notice), or cannot issue: nothing is left for a press.
     if (!i.ok || !i.issued) return { ok: false, code: "ALREADY_SIGNED_OFF" };
-    const stamped = await inTransaction<boolean>(deps.pool, (conn) => deps.store.recordIssued(conn, input.deliveryId, issuedMoment(i.issuedAt)));
+    const stamped = await whenGranted(() => false, "a second key's issue", () => inTransaction<boolean>(deps.pool, (conn) => deps.store.recordIssued(conn, input.deliveryId, issuedMoment(i.issuedAt))));
     if (stamped) await afterCommit(deps, forLease);
     return { ok: true, issued: true };
   }
@@ -977,10 +1037,13 @@ export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: s
    * write that stamped the delivery runs it (money_in's issued listener may have stamped it first, and ran it then).
    */
   async function mirror(signedBy: string, s: { ok: true; issued: boolean; issuedAt?: string | null }): Promise<SignOffResult> {
-    const stamped = await inTransaction<boolean>(deps.pool, async (conn) => {
-      await deps.store.recordSignOff(conn, input.deliveryId, { secondKeyBy: signedBy, issuedAt: null });
-      return s.issued ? deps.store.recordIssued(conn, input.deliveryId, issuedMoment(s.issuedAt)) : false;
-    });
+    // K57 C7: money_in has signed (and issued). A row not granted now answers what money_in made stand.
+    const stamped = await whenGranted(() => false, "a second key", () =>
+      inTransaction<boolean>(deps.pool, async (conn) => {
+        await deps.store.recordSignOff(conn, input.deliveryId, { secondKeyBy: signedBy, issuedAt: null });
+        return s.issued ? deps.store.recordIssued(conn, input.deliveryId, issuedMoment(s.issuedAt)) : false;
+      }),
+    );
     if (stamped) await afterCommit(deps, forLease);
     return { ok: true, issued: s.issued };
   }
@@ -998,7 +1061,8 @@ async function askAgainOnARace<T>(ask: () => Promise<T>): Promise<T> {
     try {
       return await ask();
     } catch (err) {
-      if (!lostConcurrencyRace(err) || attempt >= MONEY_IN_RACE_TRIES) throw err;
+      // K56 point 5: a lock wait that ran out already waited its 5 s; it is never asked again.
+      if (err instanceof CampaignBusyError || !lostConcurrencyRace(err) || attempt >= MONEY_IN_RACE_TRIES) throw err;
       await new Promise((r) => setTimeout(r, 10 * attempt + Math.floor(Math.random() * 10)));
     }
   }
@@ -1013,7 +1077,7 @@ export type PersonYesResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "N
  */
 export async function personSaysYes(deps: DeliveryDeps, input: { deliveryId: string; userId: string; fingerprint: string }): Promise<PersonYesResult> {
   // K30 (c): the delivery is read and checked, its connection given back, and only then is money_in asked.
-  const checked = await inTransaction<{ ok: true; moneyInId: string; seam: MoneyInSeam } | PersonYesResult>(deps.pool, async (conn) => {
+  const checked = await deliveryTransaction<{ ok: true; moneyInId: string; seam: MoneyInSeam } | PersonYesResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (f.recipientUserId === null || f.recipientUserId !== input.userId) return { rollback: { ok: false, code: "NOT_YOURS" } };
@@ -1035,7 +1099,7 @@ export type SaidResult = { ok: true; fresh: boolean } | { ok: false; code: "NO_A
  */
 export async function saySaidDelivered(deps: DeliveryDeps, input: { deliveryId: string; userId: string }): Promise<SaidResult> {
   if (!input.userId) return { ok: false, code: "NO_ACTOR" };
-  return inTransaction<SaidResult>(deps.pool, async (conn) => {
+  return deliveryTransaction<SaidResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (f.recipientUserId === null || f.recipientUserId !== input.userId) return { rollback: { ok: false, code: "NOT_YOURS" } };
@@ -1057,7 +1121,7 @@ export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
  */
 export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: string, opts: { channel?: string | null; receivedOn?: string | null; by?: string | null; byEmailKeys?: readonly (string | null | undefined)[] } = {}): Promise<IssueResult> {
   const after: { issued: IssuedFor | null; record: PendingRecord | null } = { issued: null, record: null };
-  const result = await inTransaction<IssueResult>(deps.pool, async (conn) => {
+  const result = await deliveryTransaction<IssueResult>(deps, { deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     // A press by a person (the route's) names who pressed: nobody the offer names settles it, since a cash arrival day is theirs to give (K6).
@@ -1091,7 +1155,7 @@ export async function moneyInIssued(
 ): Promise<{ stamped: boolean }> {
   const at = input.issuedAt ? new Date(input.issuedAt) : deps.now();
   const none = { stamped: false, issued: null };
-  const r = await inTransaction<{ stamped: boolean; issued: IssuedFor | null }>(deps.pool, async (conn) => {
+  const r = await deliveryTransaction<{ stamped: boolean; issued: IssuedFor | null }>(deps, { moneyInId: input.moneyInId }, async (conn) => {
     const id = await deps.store.deliveryOfMoneyIn(conn, input.moneyInId);
     if (id === null) return none;
     const f = await deps.store.lockForUpdate(conn, id);
@@ -1166,7 +1230,7 @@ export async function moneyInDisowned(deps: Pick<DeliveryDeps, "pool" | "store">
  * it, and set aside only while it still names that record (another press may have recorded it again meanwhile).
  */
 export async function moneyInSetAsideAt(deps: Pick<DeliveryDeps, "pool" | "store">, input: { deliveryId: string; moneyInId: string; mark: SetAsideMark }): Promise<{ setAside: boolean }> {
-  return inTransaction<{ setAside: boolean }>(deps.pool, async (conn) => {
+  return deliveryTransaction<{ setAside: boolean }>(deps, { deliveryId: input.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f || f.moneyInId !== input.moneyInId) return { setAside: false };
     return { setAside: await deps.store.recordSetAside(conn, input.deliveryId, input.mark) };
@@ -1175,7 +1239,7 @@ export async function moneyInSetAsideAt(deps: Pick<DeliveryDeps, "pool" | "store
 
 /** Sets a delivery aside under its lock, issued or not (its stamp kept), by the mark money_in's record gave it. */
 export async function moneyInSetAside(deps: Pick<DeliveryDeps, "pool" | "store">, input: { moneyInId: string; mark: SetAsideMark }): Promise<{ setAside: boolean }> {
-  return inTransaction<{ setAside: boolean }>(deps.pool, async (conn) => {
+  return deliveryTransaction<{ setAside: boolean }>(deps, { moneyInId: input.moneyInId }, async (conn) => {
     const id = await deps.store.deliveryOfMoneyIn(conn, input.moneyInId);
     if (id === null) return { setAside: false };
     const f = await deps.store.lockForUpdate(conn, id);
@@ -1188,7 +1252,7 @@ export type PauseResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ALREA
 
 /** Pause or resume a delivery's chase (L11). A confirmed delivery has nothing left to chase. */
 export async function setDeliveryPaused(deps: DeliveryDeps, input: { deliveryId: string; paused: boolean }): Promise<PauseResult> {
-  return inTransaction<PauseResult>(deps.pool, async (conn) => {
+  return deliveryTransaction<PauseResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (f.confirmedAt) return { rollback: { ok: false, code: "ALREADY_CONFIRMED" } };

@@ -47,6 +47,8 @@ vi.mock("@/lib/myCapabilities", async (orig) => {
 });
 
 import CrowdpoolRoom, { BoardReady, sharesByCategory, tallyPart, testBannerFontSize, type PartKey } from "./CrowdpoolRoom";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { lastAcceptAll } from "./CrowdpoolBoard";
 import { boardFigures } from "./CrowdpoolFigures";
 import { PLACE, storeView } from "./place";
@@ -379,6 +381,93 @@ describe("a blank figure is said once, never drawn as zeros", () => {
   });
 });
 
+describe("K55: a press names the offer as its page showed it, and a page that changed reads it again", () => {
+  const MARK = "0123456789abcdef0123456789abcdef";
+  const marked = (id: string): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, facts: b.facts.map((f) => (f.offerId === id ? { ...f, mark: MARK } : f)) };
+  };
+  it("the answer sends the offer's mark; OFFER_CHANGED says why, reads the room again, and keeps the reason typed", async () => {
+    const reload = vi.fn();
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      const u = String(url);
+      calls.push({ url: u, method: init?.method ?? "GET", body: typeof init?.body === "string" ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify({ error: "OFFER_CHANGED", field: "basedOn" }), { status: 409 });
+    });
+    render(<BoardReady token="tok" board={marked("o3")} reload={reload} firstPart="offers" />);
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    const card = document.querySelector('[data-crowdpool-offer="o3"]') as HTMLElement;
+    fireEvent.click(within(card).getByText("Waitlist"));
+    fireEvent.change(card.querySelector("[data-crowdpool-answer-reason]")!, { target: { value: "Category A is full for now" } });
+    fireEvent.click(card.querySelector('[data-crowdpool-answer-send="waitlisted"]')!);
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(posts()[0]!.body).toEqual({ to: "waitlisted", reason: "Category A is full for now", alternative: null, basedOn: MARK });
+    expect(within(card).getByText("This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept.")).toBeTruthy();
+    expect((card.querySelector("[data-crowdpool-answer-reason]") as HTMLTextAreaElement).value).toBe("Category A is full for now");
+  });
+  it("another refusal reads nothing again", async () => {
+    const reload = vi.fn();
+    vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ error: "NOT_A_MOVE", code: "NOT_A_MOVE" }), { status: 409 }));
+    render(<BoardReady token="tok" board={marked("o3")} reload={reload} firstPart="offers" />);
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    const card = document.querySelector('[data-crowdpool-offer="o3"]') as HTMLElement;
+    fireEvent.click(within(card).getByText("Waitlist"));
+    fireEvent.change(card.querySelector("[data-crowdpool-answer-reason]")!, { target: { value: "Full" } });
+    fireEvent.click(card.querySelector('[data-crowdpool-answer-send="waitlisted"]')!);
+    await waitFor(() => expect(within(card).getByText("That answer is not open from the offer's state.")).toBeTruthy());
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe("K56 point 1: the currency is settled when the campaign opens", () => {
+  const field = () => document.getElementById("cp-field-currency") as HTMLInputElement;
+  it("a draft campaign's currency is typed; an open one's is read only, and the page says it is settled", () => {
+    const b = fixtureBoard();
+    room({ ...b, campaign: { ...b.campaign, status: "draft" } }, "settings");
+    expect([field().readOnly, field().hasAttribute("data-crowdpool-currency-settled")]).toEqual([false, false]);
+    expect(screen.getByText("Three letters, as banks write it. Every figure is in this currency. It is settled when the campaign opens.")).toBeTruthy();
+    cleanup();
+    room(b, "settings");
+    expect([field().readOnly, field().hasAttribute("data-crowdpool-currency-settled")]).toEqual([true, true]);
+    expect(screen.getByText("Settled when the campaign opened: every figure is in this currency. A campaign in another currency is a new campaign.")).toBeTruthy();
+  });
+  it("a save refused CURRENCY_SETTLED says so in its own words", async () => {
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      calls.push({ url: String(url), method: init?.method ?? "GET", body: typeof init?.body === "string" ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify({ error: "CURRENCY_SETTLED" }), { status: 409 });
+    });
+    room(fixtureBoard(), "settings");
+    fireEvent.click(document.querySelector("[data-crowdpool-save-settings]")!);
+    await waitFor(() => expect(screen.getByText("The currency was settled when the campaign opened, so it stays. A campaign in another currency is a new campaign.")).toBeTruthy());
+  });
+});
+
+describe("K57: accept all names each offer as the board drew it (C5), and a chosen button shows as chosen (F19)", () => {
+  it("accept all carries each offer's mark from the board", async () => {
+    const b = fixtureBoardOpen();
+    const v = acceptAll(b.offers, b.settings, b.table);
+    const marks = Object.fromEntries(v.toAccept.map((id, i) => [id, String(i).padStart(32, "a")]));
+    room({ ...b, facts: b.facts.map((f) => ({ ...f, mark: marks[f.offerId] ?? f.mark })) }, "shortlist");
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.body).toEqual({ expect: v.toAccept, marks });
+  });
+  it("a pressed answer or filter is bolder and underlined, beside the gold border, so it is never told by colour alone", () => {
+    // The room's own stylesheet, as the page loads it (a ?raw import reads empty under the test's CSS handling).
+    const style = document.createElement("style");
+    style.textContent = readFileSync(resolve(__dirname, "CrowdpoolRoom.css"), "utf8");
+    document.head.appendChild(style);
+    try {
+      render(<div data-store-view="crowdpool"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Waiting</button></div>);
+      const [on, off] = Array.from(document.querySelectorAll("button"));
+      expect([getComputedStyle(on!).fontWeight, getComputedStyle(on!).textDecoration]).toEqual(["700", "underline"]);
+      expect([getComputedStyle(off!).fontWeight, getComputedStyle(off!).textDecoration]).not.toEqual(["700", "underline"]);
+    } finally {
+      style.remove();
+    }
+  });
+});
+
 describe("ROOM-4: answers carry a reason, a decline an alternative, and the log names roles", () => {
   const openCard = (id: string, b: BoardRead = fixtureBoard()) => {
     room(b, "offers");
@@ -487,6 +576,18 @@ describe("ROOM-4: answers carry a reason, a decline an alternative, and the log 
 });
 
 describe("ROOM-5: accept all", () => {
+  it("K50 finding 6: the note after the press counts the offers the server accepted, never the list the press sent", async () => {
+    const b = fixtureBoardOpen();
+    const v = acceptAll(b.offers, b.settings, b.table);
+    expect(v.toAccept.length).toBeGreaterThan(1);
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      init?.method === "POST" && String(url).includes("/accept-all") ? new Response(JSON.stringify({ accepted: [v.toAccept[0]] }), { status: 200 }) : base(url, init),
+    );
+    room(b, "shortlist");
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    await waitFor(() => expect(document.body.textContent).toContain("Done. 1 person was emailed to confirm."));
+  });
   it("has no button while acceptAll is not ok, and says why with each gap", () => {
     const b = fixtureBoard();
     const v = acceptAll(b.offers, b.settings, b.table);
@@ -540,7 +641,8 @@ describe("ROOM-5: accept all", () => {
     fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
     await waitFor(() => expect(posts().length).toBe(1));
     expect(posts()[0]!.url).toContain("/api/admin/crowdpool/campaigns/camp/accept-all");
-    expect(posts()[0]!.body).toEqual({ expect: v.toAccept });
+    // K57 C5: the marks ride beside it (the K57 test below holds them).
+    expect(posts()[0]!.body).toMatchObject({ expect: v.toAccept });
   });
   it("shows the lot conflicts the contract finds", () => {
     room(fixtureBoard(), "shortlist");
@@ -1300,7 +1402,8 @@ describe("K35 (fix wave 4): what a steward reads when a record or a value moved"
 
   it("K35 a: OFFER_CHANGED reads in words; before the confirm, a value that changes says the person is emailed and reads the offer again", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
-    expect(w.pressRefused("OFFER_CHANGED", null)).toBe("A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it.");
+    // K55: in the room OFFER_CHANGED answers a steward's own press on an offer that changed since the page showed it.
+    expect(w.pressRefused("OFFER_CHANGED", null)).toBe("This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept.");
     expect(beforeConfirm("accepted")).toBe(true);
     expect(beforeConfirm("confirmed")).toBe(false);
     const box = offerCard("o3").querySelector('[data-crowdpool-part-value="o3-goods"]')!;

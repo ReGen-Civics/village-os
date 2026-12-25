@@ -105,7 +105,7 @@ function MoneyField({ id, minor, currency, onChange, label, hintId }: { id: stri
 function QuantityField({ id, quantity, onChange, label }: { id: string; quantity: number; onChange: (n: number) => void; label: string }) {
   const [text, setText] = useState(String(quantity));
   return (
-    <div className="grid gap-1">
+    <div className="grid content-start gap-1">
       <label htmlFor={id} className={LABEL}>{label}</label>
       <input
         id={id}
@@ -346,8 +346,10 @@ function CashBlock({ part, read, draft, onChange }: { part: CashPart; read: Camp
         <p className={LABEL}>{t({ message: "Payment dates (optional)", context: "crowdpool builder: proposed cash dates, clarify Q21" })}</p>
         <p className={HINT}>{t({ message: "Propose when you would pay. Nothing falls due before the village accepts the offers, and the dates add up to the cash above.", context: "crowdpool builder: what proposed dates mean, clarify Q21" })}</p>
         {instalments.map((i, n) => (
-          <div key={n} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2" data-instalment={n}>
-            <div className="grid gap-1">
+          // On a phone the date takes its own line: three across could not shrink, so the amount had 60 px and the section ran
+          // past the screen's edge (walk of the live QA fixes, 24 Dec 2026).
+          <div key={n} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" data-instalment={n}>
+            <div className="col-span-2 grid min-w-0 gap-1 sm:col-span-1">
               <label htmlFor={`${ids}-due-${n}`} className={LABEL}>{t({ message: "Date", context: "crowdpool builder: an instalment's date" })}</label>
               <input id={`${ids}-due-${n}`} type="date" className={FIELD} value={i.dueOn} onChange={(e) => set({ instalments: instalments.map((x, k) => (k === n ? { ...x, dueOn: e.target.value } : x)) })} />
             </div>
@@ -419,7 +421,7 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
       </fieldset>
       )}
       {counted ? (
-      <div className="grid grid-cols-[minmax(6rem,1fr)_2fr] gap-2">
+      <div className="grid gap-2 sm:grid-cols-[minmax(6rem,1fr)_2fr]">
         <QuantityField id={`${ids}-qty`} quantity={part.quantity} onChange={(quantity) => set({ quantity })} label={t({ message: "How many", context: "crowdpool builder: goods quantity" })} />
         <div className="grid gap-1">
           <label htmlFor={`${ids}-unit`} className={LABEL}>{t({ message: "Of what", context: "crowdpool builder: goods unit" })}</label>
@@ -458,7 +460,12 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
           ))}
         </select>
       </div>
-      <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={() => onChange(removePart(draft, part.id))}>
+      <button
+        type="button"
+        className={`${BTN_SECONDARY} justify-self-start`}
+        onClick={() => onChange(removePart(draft, part.id))}
+        aria-label={t({ message: `Remove: ${partKindWord(i18n, part.kind)}`, context: "crowdpool builder: remove a part, for screen readers, which heard the same word on every part" })}
+      >
         <Trash2 className="size-4" aria-hidden="true" />
         {t({ message: "Remove", context: "crowdpool builder: remove a part" })}
       </button>

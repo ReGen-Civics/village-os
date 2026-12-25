@@ -193,6 +193,8 @@ export interface StewardOffer {
   acknowledgements?: Array<{ who: string; acknowledgedAt: string | null }>;
   /** GAP (K6, K14): the 7-day member notice an act on the steward's own offer opens, when there is no other holder. */
   notice?: { act: string; opensAt: string; endsAt: string; stoppedAt: string | null } | null;
+  /** K55: the offer as this read showed it, opaque; a press on the offer sends it back as `basedOn`. */
+  mark?: string;
   /**
    * ENGINE's `stewardNamesOf` (admin only, never public): the maker by their account's name, else the name they typed,
    * and each holder's account name beside the name the maker typed. Walk 3 (W17): the person's "show my name" choice is
@@ -539,6 +541,8 @@ export interface OfferFacts {
   /** Null until ENGINE serves acknowledgements (R32). */
   acknowledgements: StewardOffer["acknowledgements"] | null;
   notice: StewardOffer["notice"] | null;
+  /** K55: the offer's mark as the board read it, sent back with a press on it (`basedOn`); null from an older server. */
+  mark: string | null;
 }
 
 /** Everything the room computes from, put together from the reads. */
@@ -652,6 +656,7 @@ export function roomReadOf(
       confirmedAt: s.confirmedAt,
       acknowledgements: s.acknowledgements ?? null,
       notice: s.notice ?? null,
+      mark: s.mark ?? null,
       };
     }),
     deliveries: extra.deliveries,
@@ -811,6 +816,8 @@ export interface CampaignBody {
 export interface MoveBody {
   to: OfferState;
   reason: string | null;
+  /** K55: the offer's mark as the page showed it. */
+  basedOn?: string;
   /** For a decline: the one real alternative (REC-27). */
   alternative: string | null;
   /** By lots: the lot the steward holds it for when shortlisting; absent leaves it to first come. */
@@ -830,18 +837,20 @@ export const moveCampaign = (token: string, id: string, to: "open" | "closed") =
 export const recordApprovals = (token: string, id: string, note: string) => send<unknown>(CROWDPOOL_ROUTES.approvals(id), token, "POST", { note });
 export const writeAgreement = (token: string, id: string, title: string, body: string) => send<{ agreement: AgreementVersion }>(CROWDPOOL_ROUTES.agreement(id), token, "POST", { title, body });
 export const moveOffer = (token: string, offerId: string, body: MoveBody) => send<unknown>(CROWDPOOL_ROUTES.move(offerId), token, "POST", body);
-export const holdLot = (token: string, offerId: string, lotId: string | null) => send<unknown>(CROWDPOOL_ROUTES.lot(offerId), token, "POST", { lotId });
-export const offerPlace = (token: string, offerId: string, lotId: string | null) => send<unknown>(CROWDPOOL_ROUTES.offerPlace(offerId), token, "POST", lotId ? { lotId } : {});
+export const holdLot = (token: string, offerId: string, lotId: string | null, basedOn?: string) => send<unknown>(CROWDPOOL_ROUTES.lot(offerId), token, "POST", { lotId, basedOn });
+export const offerPlace = (token: string, offerId: string, lotId: string | null, basedOn?: string) => send<unknown>(CROWDPOOL_ROUTES.offerPlace(offerId), token, "POST", lotId ? { lotId, basedOn } : { basedOn });
+/** K55: an offer's mark as the board read it, for a press on that offer; undefined from an older server (the press works as before). */
+export const markOf = (board: Pick<BoardRead, "facts">, offerId: string): string | undefined => board.facts.find((f) => f.offerId === offerId)?.mark ?? undefined;
 /**
  * A part's value (K18): never above `agreedValueCeiling`. Where the person stated none, the first steward's figure is
  * proposed (ENGINE answers 202 with `secondKeyNeeded`) and another steward's `secondKey` agrees that same figure.
  */
-export const agreePart = (token: string, offerId: string, partId: string, body: { valueMinor?: number | null; secondKey?: true; addOn?: "accepted" | "declined" }) => send<unknown>(CROWDPOOL_ROUTES.agree(offerId, partId), token, "POST", body);
+export const agreePart = (token: string, offerId: string, partId: string, body: { valueMinor?: number | null; secondKey?: true; addOn?: "accepted" | "declined"; basedOn?: string }) => send<unknown>(CROWDPOOL_ROUTES.agree(offerId, partId), token, "POST", body);
 /**
  * Accept all shortlisted offers (R4). The press carries the list its preview showed (`expect`), and ENGINE refuses
  * `PREVIEW_STALE` when its own list differs, so nobody is emailed whom the steward never saw.
  */
-export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[]) => send<{ accepted: string[] }>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { expect: offerIds });
+export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[], marks?: Record<string, string | undefined>) => send<{ accepted: string[] }>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { expect: offerIds, marks });
 /**
  * FLOW's delivery presses (`server/routes/crowdpoolDeliveries.ts`, K15). The first key on cash carries the day it
  * arrived (`receivedOn`, never later than today); pause carries `paused`; the second key carries nothing.
