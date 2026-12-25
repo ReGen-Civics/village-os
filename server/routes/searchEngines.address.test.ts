@@ -41,6 +41,16 @@ interface Answer {
 }
 
 /**
+ * The request's own address, put together the way server/index.ts does it (requestOrigin): the first value of
+ * X-Forwarded-Proto, then the Host header. A request that carries no X-Forwarded-Proto reads as https here.
+ */
+const requestOrigin = (req: express.Request): string => {
+  const proto = String(req.headers["x-forwarded-proto"] ?? "https").split(",")[0].trim();
+  const host = String(req.headers.host ?? "").trim();
+  return host ? `${proto}://${host}` : "";
+};
+
+/**
  * A village started with this site address, or with none. `get` asks on the host given, village.example by
  * default. The address a village's pages are named at is held once for the process, as on a real server, so a
  * case that starts a second village has finished with the first.
@@ -49,10 +59,10 @@ function village(siteAddress = "") {
   vi.stubEnv("FRONTEND_URL", siteAddress);
   const lines: string[] = [];
   const app = express();
-  register(app, { origin: (req) => `https://${req.headers.host}`, say: (line) => lines.push(line) });
+  register(app, { origin: requestOrigin, say: (line) => lines.push(line) });
   // A page, sent the way server/index.ts sends one.
   app.get("/{*splat}", (req, res) => {
-    const meta = sitePageMeta(req.path, `https://${req.headers.host}`, CONFIG, null);
+    const meta = sitePageMeta(req.path, requestOrigin(req), CONFIG, null);
     res.type("html").set("Cache-Control", "no-cache").send(spliceMeta(SHELL, meta));
   });
   const server = app.listen(0);
@@ -128,6 +138,34 @@ describe("a named village's own address", () => {
       const v = village(SITE);
       expect((await v.get("/quests", "provider.example")).body, `before ${first}`).toContain(canonical("https://provider.example", "/quests"));
       await v.get(first);
+      await expectNamedAt(v, "provider.example", SITE);
+    }
+  });
+
+  it("a request on another host is no arrival, whatever its X-Forwarded-Proto holds", async () => {
+    for (const proto of [SITE, `${SITE}/`, `${SITE}/x?`, `${SITE}/#`, `${SITE}\\`, "http://village.example/x?", "https:village.example/"]) {
+      const v = village(SITE);
+      for (const path of ["/quests", "/robots.txt", "/sitemap.xml"]) {
+        expect((await v.get(path, "provider.example", { "X-Forwarded-Proto": proto })).status, `${path} with ${proto}`).toBe(200);
+      }
+      await expectNamedAt(v, "provider.example", "https://provider.example");
+    }
+  });
+
+  it("a request whose Host holds more than the site address's host is no arrival", async () => {
+    for (const host of ["somebody@village.example", "@village.example", "village.example/", "village.example/x", "village.example?x", "village.example#x"]) {
+      const v = village(SITE);
+      for (const path of ["/quests", "/robots.txt", "/sitemap.xml"]) {
+        expect((await v.get(path, host)).status, `${path} on ${host}`).toBe(200);
+      }
+      await expectNamedAt(v, "provider.example", "https://provider.example");
+    }
+  });
+
+  it("a request on the site address counts, forwarded as http or as a list of protocols", async () => {
+    for (const proto of ["http", "https, http", "HTTPS"]) {
+      const v = village(SITE);
+      expect((await v.get("/robots.txt", "village.example", { "X-Forwarded-Proto": proto })).status, proto).toBe(200);
       await expectNamedAt(v, "provider.example", SITE);
     }
   });

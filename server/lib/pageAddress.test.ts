@@ -73,10 +73,63 @@ describe("the one address pages are named at", () => {
     expect(pageOrigin("https://provider.example")).toBe("https://village.example");
   });
 
+  it("counts a request that writes out the port its scheme already means, or its scheme in capitals", () => {
+    for (const address of ["https://village.example:443", "http://village.example:80", "HTTPS://Village.Example"]) {
+      namePagesAt("https://village.example");
+      expect(pageOrigin(address), address).toBe("https://village.example");
+      expect(pageOrigin("https://provider.example"), address).toBe("https://village.example");
+    }
+  });
+
   it("does not count a request on another port of the same name", () => {
     namePagesAt("https://village.example");
     expect(pageOrigin("https://village.example:8443")).toBe("https://village.example:8443");
+    expect(pageOrigin("http://village.example:443")).toBe("http://village.example:443");
     expect(pageOrigin("https://provider.example")).toBe("https://provider.example");
+  });
+
+  it("counts a request only when its own address is a scheme and the site address's host, with nothing more in it", () => {
+    namePagesAt("https://village.example");
+    const more = [
+      // The site address first, and the request's own host after it.
+      "https://village.example://provider.example",
+      "https://village.example/x://provider.example",
+      "https://village.example/x?://provider.example",
+      "https://village.example/?://provider.example",
+      "https://village.example/#://provider.example",
+      "https://village.example#://provider.example",
+      "https://village.example\\://provider.example",
+      "https://village.example:443/://provider.example",
+      "https:village.example/://provider.example",
+      "http://village.example/x?://provider.example",
+      // A host with more written around the site address's own.
+      "https://somebody@village.example",
+      "https://@village.example",
+      "https://village.example/",
+      "https://village.example/x",
+      "https://village.example?",
+      "https://village.example?x",
+      "https://village.example#",
+      "https://village.example#x",
+      "https://village.example\\",
+      "https://village.example:",
+      "https://village.example:0443",
+      "https://vill%61ge.example",
+      "https://vill\tage.example",
+      "https://village.example\n",
+      // A scheme that is neither http nor https.
+      "ftp://village.example",
+      "ws://village.example",
+      "https:village.example",
+      "://village.example",
+      "village.example",
+    ];
+    for (const address of more) expect(pageOrigin(address), JSON.stringify(address)).toBe(address);
+    // None of them was an arrival, so the next request still keeps its own address.
+    expect(pageOrigin("https://provider.example")).toBe("https://provider.example");
+    // The control: the site address itself is one.
+    expect(pageOrigin("https://village.example")).toBe("https://village.example");
+    expect(pageOrigin("https://provider.example")).toBe("https://village.example");
   });
 
   it("starts over when the address is set again", () => {
@@ -105,20 +158,24 @@ describe("the one address pages are named at", () => {
     const lines: string[] = [];
     namePagesAt("https://village.example", (line) => lines.push(line));
     pageOrigin("https://village.example");
-    for (const address of ["", "not an address", "https://two words.example", "https://one.example%0Atwo.example"]) {
+    for (const address of ["", "not an address", "https://two words.example", "https://one.example%0Atwo.example", "https://one.example/x?://two.example", "https://somebody@one.example"]) {
       expect(pageOrigin(address), address).toBe("https://village.example");
     }
     expect(lines).toEqual([]);
   });
 
-  it("writes each line on one line, whatever the request's address held", () => {
+  it("writes no line for an address that holds a line break, and one line for the address beside it", () => {
     const lines: string[] = [];
     namePagesAt("https://village.example", (line) => lines.push(line));
     pageOrigin("https://village.example");
-    expect(pageOrigin("https://one.example\ntwo.example")).toBe("https://village.example");
+    for (const address of ["https://one.example\ntwo.example", "https://one.example\r\ntwo.example", "https://one.example\n", "https\n://one.example"]) {
+      expect(pageOrigin(address), JSON.stringify(address)).toBe("https://village.example");
+    }
+    expect(lines).toEqual([]);
+    expect(pageOrigin("https://one.example")).toBe("https://village.example");
     expect(lines).toHaveLength(1);
     expect(lines[0]).not.toMatch(/[\r\n]/);
-    expect(lines[0]).toContain("a request on one.exampletwo.example was answered with https://village.example");
+    expect(lines[0]).toContain("a request on one.example was answered with https://village.example");
   });
 
   it("a log that throws costs no answer", () => {

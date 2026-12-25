@@ -261,8 +261,8 @@ describe.skipIf(!DB_CONFIGURED)("Village Comms, the words", () => {
  *
  * This suite's server is started with one (FRONTEND_URL above) and the test client reaches it on localhost, so
  * localhost is another address the same village answers on. /quests is sent by the quest board's sender and /
- * by the sender of every other page. The cases run IN ORDER: the second reads the village before any request
- * has arrived on its site address, and the third makes that request.
+ * by the sender of every other page. The cases run IN ORDER: the second and the third read the village before any
+ * request has arrived on its site address, and the fourth makes that request.
  */
 const SITE = "https://village.example.test";
 const onLocalhost = async (route: string) => (await fetch(BASE + route)).text(); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
@@ -285,6 +285,17 @@ describe.skipIf(!DB_CONFIGURED)("the village's one address", () => {
   });
 
   it("keeps the address asked until a request arrives on the site address", async () => {
+    expect(await onLocalhost("/quests")).toContain(`<link rel="canonical" href="http://localhost:${PORT}/quests" />`);
+    expect(await onLocalhost("/sitemap.xml")).toContain(`<loc>http://localhost:${PORT}/quests</loc>`);
+  });
+
+  it("counts no arrival for a request on another address, whatever its X-Forwarded-Proto holds", async () => {
+    // The request's own address is its forwarded protocol and its Host, and its Host is localhost.
+    for (const route of ["/quests", "/robots.txt", "/sitemap.xml"]) {
+      const res = await fetch(BASE + route, { headers: { "X-Forwarded-Proto": `${SITE}/x?` } }); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+      expect(res.status, route).toBe(200);
+      await res.text();
+    }
     expect(await onLocalhost("/quests")).toContain(`<link rel="canonical" href="http://localhost:${PORT}/quests" />`);
     expect(await onLocalhost("/sitemap.xml")).toContain(`<loc>http://localhost:${PORT}/quests</loc>`);
   });

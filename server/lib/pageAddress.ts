@@ -9,8 +9,9 @@
  *
  * BOTH OF THESE HOLD, or every byte keeps the address of its own request:
  *   1. The value is an https origin with nothing after it.
- *   2. A request has arrived on that address since this process started. An
- *      address that never reaches this village is never named.
+ *   2. A request has arrived on that address since this process started: its
+ *      own Host header was that address's host. An address that never reaches
+ *      this village is never named.
  *
  * Only the variable says what the address is. No header a caller writes is
  * read for it (server/index.ts, requestOrigin). A share picture keeps the
@@ -41,8 +42,21 @@ export function pageAddressNote(env: Record<string, string | undefined> = proces
     : null;
 }
 
-/** The host of an origin as the URL parser reads it: lower case, no default port, and "" for anything that does not parse. */
+/**
+ * An address that is a scheme and a host and nothing more: http or https, then
+ * a name or an address in brackets, then a port if it has one. A request's own
+ * address is put together from two of its headers (server/index.ts,
+ * requestOrigin), so it is held to this shape before its host is read.
+ */
+const SCHEME_AND_HOST = /^https?:\/\/(?:[a-z0-9._-]+|\[[0-9a-f:.]+\])(?::[1-9][0-9]{0,4})?$/i;
+
+/**
+ * The host of such an address as the URL parser reads it: lower case, no
+ * default port. "" for an address with anything more in it, and for one that
+ * does not parse.
+ */
 const hostOf = (origin: string): string => {
+  if (!SCHEME_AND_HOST.test(origin)) return "";
   try {
     return new URL(origin).host;
   } catch {
@@ -69,7 +83,11 @@ export function namePagesAt(origin: string | null, log: (line: string) => void =
 /**
  * The origin a page's own address is written on: the village's site address
  * once a request has arrived on it, and until then the origin of this request.
- * Hosts are compared, so a request that came in as http counts as an arrival.
+ *
+ * A request has arrived when its own address is a scheme and the site
+ * address's host, with nothing more in it. Hosts are compared, so a request
+ * that came in as http counts. Once one has arrived, a request that carried no
+ * address of its own is named at the site address too.
  */
 export function pageOrigin(requestOrigin: string): string {
   if (!site) return requestOrigin;
@@ -81,8 +99,8 @@ export function pageOrigin(requestOrigin: string): string {
   if (!arrived) return requestOrigin;
   if (asked && said.size < OTHER_ADDRESSES_SAID && !said.has(asked)) {
     said.add(asked);
-    // The host comes from the request's own header. The URL parser lets no line break through, and they are
-    // taken out again here, where the line is written, so one request is one line of the log.
+    // The host comes from the request's own header. An address that holds a line break has no host here, and
+    // line breaks are taken out again where the line is written, so one request is one line of the log.
     const printed = asked.replace(/\n|\r/g, "");
     try {
       say(`[page address] a request on ${printed} was answered with ${site} as this village's address`);
