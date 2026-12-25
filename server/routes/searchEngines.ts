@@ -96,9 +96,11 @@ const GATED_PATHS: Array<[string, string]> = [["/network", "network"], ["/contri
 
 /** sitemap.xml: the public pages this village serves, on one origin. */
 export function sitemapXml(origin: string): string {
+  // A page behind the portal entrance is no page for a crawler, whichever of the two lists it is on.
+  const behindEntrance = (p: string): boolean => boolVar("entrance.required") && pageBehindEntrance(p);
   const paths = [
-    ...PUBLIC_PATHS.filter((p) => brochurePageServed(p) && !(boolVar("entrance.required") && pageBehindEntrance(p))), // a page behind the portal entrance is no page for a crawler
-    ...GATED_PATHS.filter(([, id]) => effectiveLifecycle(id) === "public").map(([p]) => p),
+    ...PUBLIC_PATHS.filter((p) => brochurePageServed(p) && !behindEntrance(p)),
+    ...GATED_PATHS.filter(([p, id]) => effectiveLifecycle(id) === "public" && !behindEntrance(p)).map(([p]) => p),
   ];
   const urls = paths.map((p) => `  <url><loc>${escapeHtml(origin + p)}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
