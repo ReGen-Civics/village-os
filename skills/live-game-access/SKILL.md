@@ -24,7 +24,7 @@ When you leave the seat, the live view ends on your very next request.
 ## Step 2: make your own live view token
 
 1. Sign in to the game site by hand.
-2. Open your profile, then **Your agent**, then **Mint a token**.
+2. Open **the Macaw Nest** at **Mint a token**: `/nest#make-your-token` on the village's own site (put it after the site's address). Every signed-in member has this page.
 3. Give it a name you will recognise, such as `QA laptop`.
 4. Tick **live.view** and nothing else. The scope is only offered while your seat carries the power, and a token that mixes it with another scope is refused.
 5. Press **Mint token**. The value is shown once. Copy it straight into your own Infisical as `LIVE_QA_TOKEN` (a personal project or environment that only you can read), then press **I have copied it**.

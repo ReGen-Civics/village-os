@@ -2217,6 +2217,10 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 
 - No env var and nothing at boot. A village's places start as a seed file beside its other records (Amora's is `server/seeds/amora/places-seed.json`); a holder of `place.tend` imports it by posting `{ seed }` to `POST /api/place-registry/import`, which refuses the whole seed, naming every problem, when it drops a key on the published map or claims a standing stage for an unconfirmed place. A second import adds only what is new. The module ships off.
 
+## Letters to applicants through a person's own agent (game variable `agents.send_applicant_letters`, 2026-12-25, no migration)
+
+- On by default, and it opens nothing by itself: the connector's `send_applicant_letters` waits for the Anchor's recorded approval of AI agents and for each person's own grant of the `applications.letters` scope, and sends only on the person's quoted yes after showing every letter. Turn the variable off to close it. A person connected before this release connects again to grant the scope.
+
 ## Lead-approved connector writes (game variable `agents.lead_approved_writes`, 2026-11-11, no migration)
 
 - On by default since 2026-11-11 (the lead): it opens nothing by itself, because the agent paths list is still saved only by a person and every write still carries a person's approval note. A village sets `agents.lead_approved_writes` off in Admin, Game Mechanics, Connector, and then nothing changes for it. To use it: with the variable on (the default); the connector acts as the admin who connected it (its `vat_` token or OAuth grant carries the `admin` scope, given only to an admin), so the route gates (`story.tell`, `org.seat`, `dial.set`) ask that person's own account: an admin passes on a key the village has not taken up, and on a key the village holds they need a live seat carrying it, as in the app; nothing extra is granted to any agent account; then a person saves the agent paths list (Admin, Agents) naming the lead-approved routes with confirm `agent`. Amora's list is `server/seeds/amora/agent-paths-seed.json`. The rules are `LEAD_APPROVED_WRITES` in `shared/agentAdmin.ts`.

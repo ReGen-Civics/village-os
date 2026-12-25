@@ -31,7 +31,7 @@ const REAL: ReadonlyArray<{ group: ProtectedGroup; text: string; file: string }>
   { group: "payment", text: "Which credits", file: "client/src/pages/Pay.tsx" },
   { group: "agreements", text: "Resident rights", file: "client/src/pages/RightsAndAgreements.tsx" },
   { group: "agreements", text: "Your password", file: "client/src/components/alignment/AlignButton.tsx" },
-  { group: "consent_boxes", text: "I have read this and I agree to the background check.", file: "client/src/components/openProposal/AboutYou.tsx" },
+  { group: "consent_boxes", text: "I have read this and I agree to the background check.", file: "client/src/components/openProposal/ReferencesBlock.tsx" },
   { group: "leaving", text: "Before you erase a member", file: "client/src/components/yourList/ErasePrepPanel.tsx" },
   { group: "leaving", text: "Send privately", file: "client/src/components/rights/LeavingWellChapter.tsx" },
   { group: "voting", text: "Votes are locked. Nothing happens on a timer here: this decision is {0}.", file: "client/src/components/governance/VoteWidget.tsx" },

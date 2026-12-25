@@ -100,13 +100,3 @@ export function roleFromLink(wanted: readonly string[], roles: ReadonlyArray<{ i
   return { id: offered[0] ?? null, gone: wanted.length > 0 && offered.length < wanted.length && offered.length === 0, more: offered.slice(1, max) };
 }
 
-/** The address bar follows the role chosen, so a reload or a shared link opens the same application. */
-export function showRoleInAddress(roleId: string | null) {
-  if (typeof window === "undefined") return;
-  const q = new URLSearchParams(window.location.search);
-  q.delete("role");
-  if (roleId) q.set("role", roleId);
-  const s = q.toString();
-  window.history.replaceState?.(window.history.state, "", `${window.location.pathname}${s ? `?${s}` : ""}`);
-}
-
