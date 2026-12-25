@@ -27,6 +27,7 @@ import { namesOf } from "./CrowdpoolBoard";
 import { LeasesCard } from "./CrowdpoolLease";
 import { DebtsCard, DeclineMoneyIn, MoneyInActs } from "./CrowdpoolMoneyIn";
 import type { PartProps } from "./CrowdpoolRoom";
+import { Labelled } from "./CrowdpoolLabelled";
 
 type Said = { text: string; alert?: boolean } | null;
 const SaidLine = ({ said }: { said: Said }) =>
@@ -558,14 +559,12 @@ export function SharePart({ token, board, w, reload }: PartProps) {
             ))}
           </ul>
         ) : null}
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "Its title", context: "the Store, Crowdpool: an update's title" })}</span>
+        <Labelled label={t({ message: "Its title", context: "the Store, Crowdpool: an update's title" })}>
           <MicInput className={FIELD} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
-        </label>
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "What happened", context: "the Store, Crowdpool: an update's body" })}</span>
+        </Labelled>
+        <Labelled label={t({ message: "What happened", context: "the Store, Crowdpool: an update's body" })}>
           <KitTextBox className={FIELD} value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} />
-        </label>
+        </Labelled>
         <KitAct
           kind="sends"
           does={t({ message: "Posts the update on the campaign page, with its date. It stays there for everyone who reads the page.", context: "the Store, Crowdpool: what posting an update does" })}

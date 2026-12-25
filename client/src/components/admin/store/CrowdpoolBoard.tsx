@@ -29,6 +29,7 @@ import { ValueAgreement } from "./CrowdpoolValue";
 import { RoleSeats } from "./CrowdpoolRoles";
 import { whenText, type CrowdpoolWords } from "./CrowdpoolWords";
 import type { PartProps } from "./CrowdpoolRoom";
+import { Labelled } from "./CrowdpoolLabelled";
 
 type Said = { text: string; alert?: boolean } | null;
 
@@ -506,8 +507,7 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
       {to ? (
         <div className="space-y-3">
           {choosesLot ? (
-            <label className="block space-y-1">
-              <span className={LABEL}>{t({ message: "The lot it is held for", context: "the Store, Crowdpool: assigning a lot" })}</span>
+            <Labelled label={t({ message: "The lot it is held for", context: "the Store, Crowdpool: assigning a lot" })}>
               <select className={FIELD} value={lotId} onChange={(e) => setLotId(e.target.value)} data-crowdpool-answer-lot="">
                 <option value="">
                   {firstCome
@@ -528,7 +528,7 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
                   {t({ message: `Out of this offer's reach: ${outOfReach.map((l) => l.label).join(", ")}. Its value does not meet their own minimums.`, context: "the Store, Crowdpool: lots an offer cannot be held for (K10)" })}
                 </span>
               ) : null}
-            </label>
+            </Labelled>
           ) : null}
           <label className="block space-y-1">
             <span className={LABEL}>
@@ -537,11 +537,10 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
             <KitTextBox className={FIELD} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={600} data-crowdpool-answer-reason="" />
           </label>
           {to === "declined" ? (
-            <label className="block space-y-1">
-              <span className={LABEL}>{t({ message: "One real alternative for them (needed)", context: "the Store, Crowdpool: the alternative box" })}</span>
+            <Labelled label={t({ message: "One real alternative for them (needed)", context: "the Store, Crowdpool: the alternative box" })}>
               <KitTextBox className={FIELD} value={alternative} onChange={(e) => setAlternative(e.target.value)} maxLength={300} data-crowdpool-answer-alternative="" />
               <span className={HINT}>{t({ message: "For example a role still open, or a partner place that takes no lot.", context: "the Store, Crowdpool: under the alternative box" })}</span>
-            </label>
+            </Labelled>
           ) : null}
           {!ready ? (
             <p className={HINT} data-crowdpool-answer-needs="">
