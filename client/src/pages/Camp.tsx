@@ -90,7 +90,7 @@ export default function Camp() {
     }
   };
 
-  if (modules.loaded && !on) return <ModuleGate moduleId={CAMP_MODULE} name={t({ message: "Camp", context: "camp" })} />;
+  if (modules.loaded && !on) return <ModuleGate moduleId="camp" name={t({ message: "Camp", context: "camp" })} />;
   if (!modules.loaded || !door) {
     return (
       <Layout>

@@ -486,7 +486,7 @@ export const MODULE_CATALOG: Record<string, ModuleCatalogEntry> = {
     setupSummary: "Seat somebody who holds the camp, then start it at /camp/admin: its dates, its words and its guest list. Make the module public when guests without an account should reach it.",
     dataSummary: "The guest list with each person's email, the team's votes and decisions, and what each guest answered: their days, sleeping, rides, food and a phone number. The practical answers are cleared 30 days after the last day.",
     hue: 30,
-    emblem: "Circle",
+    emblem: "Users",
   },
   rites: {
     promise: "A newcomer goes from an invitation to a member through rites the village names, each witnessed by somebody already in.",

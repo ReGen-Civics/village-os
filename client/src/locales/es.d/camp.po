@@ -6,6 +6,16 @@ msgstr ""
 "Language: es\n"
 
 # needs-native-review: the camp, 2026-12-25
+msgctxt "browser tab: a page's name"
+msgid "Camp"
+msgstr "Campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "browser tab: a page's name"
+msgid "Camp desk"
+msgstr "Mesa del campamento"
+
+# needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
 msgid "A few words about it"
 msgstr "Unas palabras sobre ella"

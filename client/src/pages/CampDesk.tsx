@@ -132,8 +132,8 @@ export default function CampDesk() {
   };
 
   const title = t({ message: "Camp desk", context: "camp desk, the page's name" });
-  if (modules.loaded && !on) return <ModuleGate moduleId={CAMP_MODULE} name={title} />;
-  if (modules.loaded && !signingIn && !user) return <SignInToSee moduleId={CAMP_MODULE} name={title} />;
+  if (modules.loaded && !on) return <ModuleGate moduleId="camp" name={title} />;
+  if (modules.loaded && !signingIn && !user) return <SignInToSee moduleId="camp" name={title} />;
   if (closed) {
     return (
       <Layout>

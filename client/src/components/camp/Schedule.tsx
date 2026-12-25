@@ -116,7 +116,7 @@ export default function Schedule({ view, act }: { view: GuestView; act: Act }) {
 
       <div className="mt-4 flex flex-wrap gap-1 rounded-xl border border-border p-1" role="group" aria-label={t({ message: "Choose a day", context: "camp" })}>
         {view.days.map((d) => (
-          <button key={d} type="button" aria-pressed={d === chosen} aria-label={longDay(d)} className={`${d === chosen ? TAB_ON : TAB} flex-col gap-0 px-1 py-1`} onClick={() => { setDay(d); setAdding(false); setEditing(""); setOffering(""); }}>
+          <button key={d} type="button" aria-pressed={d === chosen} aria-label={longDay(d)} className={`${d === chosen ? TAB_ON : TAB} max-sm:px-1! flex-col gap-0 py-1`} onClick={() => { setDay(d); setAdding(false); setEditing(""); setOffering(""); }}>
             <span>{shortWeekday(d)}</span>
             <span className="whitespace-nowrap text-xs font-normal">{shortDate(d)}</span>
           </button>
