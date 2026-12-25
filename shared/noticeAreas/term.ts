@@ -61,11 +61,11 @@ export const TERM_NOTICE_MESSAGES = {
     body: { message: "The role has ended, and the powers that came with it have ended with it. Nothing was taken from you by anybody; the term simply reached its date. The village seats you again if it wants you to carry on.", context: "notice term, body" },
   },
   "term.voteBy": {
-    title: { message: "Your term as {roleName} ends on {endsOn}", context: "notice term, title" },
+    title: { message: "Your term as {roleName} ends on {endsOn}. Open a vote by {openBy}", context: "notice term, title" },
     body: { message: "Only a vote of the village can carry this on, and a vote needs time to take effect. Open it by {openBy} and there is no gap.", context: "notice term, body" },
   },
   "term.voteTooLate": {
-    title: { message: "Your term as {roleName} ends on {endsOn}", context: "notice term, title" },
+    title: { message: "Your term as {roleName} ends on {endsOn}. A vote opened now takes effect on {landsOn}", context: "notice term, title" },
     body: { message: "Only a vote of the village can carry this on. A vote opened now takes effect on {landsOn}. From {endsOn} until then nobody holds this place.", context: "notice term, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof TERM_NOTICE_KEYS, NoticeKeyMessages>>;

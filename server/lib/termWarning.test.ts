@@ -266,13 +266,13 @@ describe("a place only a vote of the village can carry on", () => {
       "2027-03-21 perm-term-ended:rh-ana",
     ]);
     expect(told[0]).toMatchObject({
-      title: "Your term as Game Steward ends on 21 March 2027",
+      title: "Your term as Game Steward ends on 21 March 2027. Open a vote by 28 February 2027",
       body: "Only a vote of the village can carry this on, and a vote needs time to take effect. Open it by 28 February 2027 and there is no gap.",
       link: "/propose?type=role_seat&role=game-steward&member=me",
       words: { key: "term.voteBy", params: { roleName: "Game Steward", endsOn: ENDS, openBy: at("2027-03-01T05:59:59Z") } },
     });
     expect(told[1]).toMatchObject({
-      title: "Your term as Game Steward ends on 21 March 2027",
+      title: "Your term as Game Steward ends on 21 March 2027. A vote opened now takes effect on 6 April 2027",
       body: "Only a vote of the village can carry this on. A vote opened now takes effect on 6 April 2027. From 21 March 2027 until then nobody holds this place.",
       link: "/propose?type=role_seat&role=game-steward&member=me",
       words: { key: "term.voteTooLate", params: { roleName: "Game Steward", endsOn: ENDS, landsOn: at("2027-04-06T23:52:00Z") } },

@@ -568,18 +568,17 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
    * steward is voted in for one season at a time (the founder, 14 Sep 2026: "this includes stewards where all seats are
    * reset each season at a max"), so nobody can be asked for beyond the season that comes next.
    */
-  function askedTerm(member: { id: string; name: string }, role: any, requestedEndsOn: unknown, durationDays: number) {
+  function askedTerm(member: { id: string; firstName: string }, role: any, requestedEndsOn: unknown, durationDays: number) {
     const sits = loadRoleHolders().find((h) => h.roleId === role.id && h.userId === member.id);
     const calendar = seatCalendar();
     const steward = ((role.capabilities ?? []) as string[]).includes(STEWARD_VETO);
     const days = seatDays(sits, seatVoteLandsAt(landingDeps(), durationDays), calendar.timezone);
     const term = resolveSeatTerm({ requestedEndsOn, calendar, capAtSeasonEnd: steward, now: new Date(), startsNoEarlierThan: days.startsAt });
-    const name = firstName(member.name);
     const turns = civilDateInstant(calendar.seasons.find((s) => s.id === calendar.currentSeasonId)?.endsOn, calendar.timezone);
     const cannot = sits && !sits.termEndsAt
-      ? refusalWords("power.alreadySitsThereNothingVillage", "{firstName} already sits in {roleName}. There is nothing for the village to decide here.", { firstName: name, roleName: role.name ?? role.id })
+      ? refusalWords("power.alreadySitsThereNothingVillage", "{firstName} already sits in {roleName}. There is nothing for the village to decide here.", { firstName: member.firstName, roleName: role.name ?? role.id })
       : steward && days.goesOn && days.sitsUntil && turns && days.startsAt.getTime() > turns.getTime()
-        ? refusalWords("power.stewardVotedInAlready", "{firstName} is voted in until {endsOn} already. A steward role lasts one season at a time, so open this vote once that season has begun.", { firstName: name, endsOn: days.sitsUntil })
+        ? refusalWords("power.stewardVotedInAlready", "{firstName} is voted in until {endsOn} already. A steward role lasts one season at a time, so open this vote once that season has begun.", { firstName: member.firstName, endsOn: days.sitsUntil })
         : steward && !term.ok && term.code === "no_next_season"
           ? refusalWords("power.stewardNextSeasonNotSet", "A steward role lasts one season, and the season after this one is not set yet. Add it in Admin first, then open this vote.")
           : steward && !term.ok && (term.code === "no_season" || term.code === "open_ended_season")
@@ -663,7 +662,7 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
     // holders would then count.
     if (!member || isTombstone({ email: String(member.email ?? "") })) return no(404, { ...refusalWords("power.thereNoMemberId", "There is no member by that id.") });
     if (isExampleUser(member)) return no(409, EXAMPLE_REFUSAL_BODY);
-    const { days, term, cannot } = askedTerm(member, role, ask.termEndsOn, roleVoteDays());
+    const { days, term, cannot } = askedTerm({ id: member.id, firstName: firstName(member.name) }, role, ask.termEndsOn, roleVoteDays());
     if (cannot) return no(409, { ...cannot });
     // A role can require a minimum stage, and an appointment made by the whole
     // village respects the ladder the same way an admin's does. Asked again at
@@ -781,9 +780,10 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
     const role = rolesRepo.all().find((r: any) => r.id === String(req.query.roleId ?? "").trim()) as any;
     const member = role ? await findPerson(members, req.query.userId) : null;
     if (!role || !member) return res.json({ again: null, underWay: null, problem: null } satisfies SeatAsked);
-    const { days, term, cannot } = askedTerm(member, role, req.query.termEndsOn, roleVoteDays());
+    const name = firstName(member.name);
+    const { days, term, cannot } = askedTerm({ id: member.id, firstName: name }, role, req.query.termEndsOn, roleVoteDays());
     res.json({
-      again: seatAgain(days, { name: firstName(member.name), roleName: role.name ?? role.id }, term.ok ? term.endsOn : null),
+      again: seatAgain(days, { name, roleName: role.name ?? role.id }, term.ok ? term.endsOn : null),
       underWay: (await seatVotesUnderWay(getPool())).get(`${member.id}@${role.id}`) ?? null,
       problem: cannot,
     } satisfies SeatAsked);

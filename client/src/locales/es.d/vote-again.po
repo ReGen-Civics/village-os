@@ -5,8 +5,13 @@ msgstr "{firstName} ocupa el rol {roleName} hasta el {endsOn}. Indique una fecha
 
 # needs-native-review: a vote to seat somebody again, 24 Dec 2026
 msgctxt "notice term, title"
-msgid "Your term as {roleName} ends on {endsOn}"
-msgstr "Su período como {roleName} termina el {endsOn}"
+msgid "Your term as {roleName} ends on {endsOn}. Open a vote by {openBy}"
+msgstr "Su período como {roleName} termina el {endsOn}. Abra una votación a más tardar el {openBy}"
+
+# needs-native-review: a vote to seat somebody again, 24 Dec 2026
+msgctxt "notice term, title"
+msgid "Your term as {roleName} ends on {endsOn}. A vote opened now takes effect on {landsOn}"
+msgstr "Su período como {roleName} termina el {endsOn}. Una votación que se abra ahora entra en vigor el {landsOn}"
 
 # needs-native-review: a vote to seat somebody again, 24 Dec 2026
 msgctxt "notice term, body"

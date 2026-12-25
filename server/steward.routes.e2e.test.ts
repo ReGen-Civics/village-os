@@ -626,9 +626,10 @@ describe.skipIf(!DB_CONFIGURED)("the village seats somebody again", () => {
     await expect.poll(async () => (await noticesOf(solId, "perm-term-%")).length, { timeout: 150_000, interval: 1000 }).toBeGreaterThan(0);
     const told = await noticesOf(solId, "perm-term-%");
     expect(told).toHaveLength(1);
-    expect(told[0]).toMatchObject({ title: `Your term as Game Steward ends on ${civilDayWords(dayFromNow(3))}`, link: "/propose?type=role_seat&role=game-steward&member=me" });
+    expect(told[0].link).toBe("/propose?type=role_seat&role=game-steward&member=me");
     const words = /^Only a vote of the village can carry this on\. A vote opened now takes effect on (.+)\. From (.+) until then nobody holds this place\.$/.exec(String(told[0].body));
     expect(words?.[2]).toBe(civilDayWords(dayFromNow(3)));
+    expect(told[0].title, "both days in the title: a daily email lists titles alone").toBe(`Your term as Game Steward ends on ${words?.[2]}. A vote opened now takes effect on ${words?.[1]}`);
     expect(told[0].words, "with its key and its instants, for the bell in Spanish").toMatchObject({ key: "term.voteTooLate", params: { roleName: "Game Steward", endsOn: noonIn(3).toISOString() } });
     expect(new Date(told[0].words.params.landsOn).getTime(), "a vote lasts seven days here, and waits three more at the least").toBeGreaterThan(noonIn(9).getTime());
   }, 240_000);

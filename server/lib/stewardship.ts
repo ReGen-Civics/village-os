@@ -2467,13 +2467,14 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
     const w = h.ended ? null : warningOf(h);
     if (!h.ended && !w) continue;
     if (h.ended) report.lapsed += 1;
-    // One key for each way the sentence reads: ended, open the vote by a day, too late for that, and ending.
+    // One key for each way the sentence reads: ended, open the vote by a day, too late for that, and ending. The titles
+    // of the two in the middle carry both days, because a daily email lists titles alone (server/lib/notify.ts).
     let r: Awaited<ReturnType<typeof deps.notify>>;
     if (w?.say === "openBy") {
       r = await deps.notify({
         userId: h.userId,
         type: "term_expiring",
-        title: `Your term as ${h.roleName} ends on ${deadlineInVillage(h.termEndsAt)}`,
+        title: `Your term as ${h.roleName} ends on ${deadlineInVillage(h.termEndsAt)}. Open a vote by ${deadlineInVillage(w.openBy)}`,
         body: `Only a vote of the village can carry this on, and a vote needs time to take effect. Open it by ${deadlineInVillage(w.openBy)} and there is no gap.`,
         link: seatAgainLink(h.roleId),
         dedupeKey: openByKey(h),
@@ -2483,7 +2484,7 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
       r = await deps.notify({
         userId: h.userId,
         type: "term_expiring",
-        title: `Your term as ${h.roleName} ends on ${deadlineInVillage(h.termEndsAt)}`,
+        title: `Your term as ${h.roleName} ends on ${deadlineInVillage(h.termEndsAt)}. A vote opened now takes effect on ${deadlineInVillage(w.landsAt)}`,
         body: `Only a vote of the village can carry this on. A vote opened now takes effect on ${deadlineInVillage(w.landsAt)}. From ${deadlineInVillage(h.termEndsAt)} until then nobody holds this place.`,
         link: seatAgainLink(h.roleId),
         dedupeKey: gapKey(h),
