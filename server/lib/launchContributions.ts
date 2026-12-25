@@ -64,7 +64,7 @@ import { readGameStart } from "./gameStart";
 import { DEPARTED_RECIPIENT, departedRecipient } from "./departed";
 import { mintRecipientRefusal } from "./gratitude";
 import { launchedByBallotIdOf } from "./launch";
-import { inOrderOfName, keepWhoIsListed, type ListedPerson } from "./launchProposal";
+import { inOrderOfName, keepWhoIsListed, votesThatList, type ListedPerson } from "./launchProposal";
 import { launchHeldOf } from "./launchSeasonFrozen";
 import { refusalWords } from "./refuse";
 import { allTokens, memberAccount, tokenDef } from "./ledger";
@@ -486,7 +486,7 @@ function whyOf(owed: OwedPostingRow | undefined): ContributionLine["why"] {
 /** The whole list, for a founder, with everything the page needs to fill it and to read where each line stands. */
 export async function founderView(deps: Deps, viewerId = ""): Promise<FounderList> {
   const pool = deps.getPool();
-  const [rows, everyone, shut, waiting, carried, running, votes, held] = await Promise.all([
+  const [rows, everyone, shut, waiting, carried, running, votes, held, listing] = await Promise.all([
     contributionRows(pool),
     deps.members.all(),
     whyShut(pool),
@@ -495,6 +495,7 @@ export async function founderView(deps: Deps, viewerId = ""): Promise<FounderLis
     openBallotFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF),
     ballotsFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF),
     heldByAccount(pool),
+    votesThatList(pool),
   ]);
   const holding = (userId: string, slug: string) => fromLedgerUnits(slug, held.get(`${memberAccount(userId)}|${slug}`) ?? 0);
   const posted = carried ? await owedPostingsFor(pool, launchClaimId(carried)) : [];
@@ -552,6 +553,7 @@ export async function founderView(deps: Deps, viewerId = ""): Promise<FounderLis
           : carried
             ? { code: "carried", ballotId: carried }
             : { code: "landing", ballotId: votes[0]?.id ?? null },
+    namedIn: listing.map((v) => v.ballotId),
     people: present.map((m) => ({ id: String(m.id), name: String(m.name ?? ""), handle: String(m.handle ?? ""), holds: holds(String(m.id)) })).sort((a, b) => a.name.localeCompare(b.name)),
     tokens,
   };

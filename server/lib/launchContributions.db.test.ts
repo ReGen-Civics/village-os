@@ -120,6 +120,15 @@ async function withErasure<T>(run: (d: ErasureDeps) => Promise<T>): Promise<T> {
     fs.rmSync(uploadsDir, { recursive: true, force: true });
   }
 }
+/** An account that is gone, and an erasure that has come as far as the lines they were listed with: that step alone is left. */
+const LINES_STEP = "launch-contributions-after-tombstone";
+async function erasedAsFarAsTheirLines(id: string): Promise<void> {
+  await q("UPDATE users SET name = 'A departed member', handle = NULL, password_hash = '', email = ? WHERE id = ?", [`deleted-${id}@anonymized.invalid`, id]);
+  await q("INSERT INTO member_erasures (user_id, started_at, finished_at, attempts, last_attempt_at, steps_done) VALUES (?, NOW(), NOW(), 1, NOW(), ?)", [
+    id,
+    JSON.stringify(sweepStepNames().filter((s) => s !== LINES_STEP)),
+  ]);
+}
 const eraseForReal = (id: string) => withErasure(async (d) => anonymizeMember(pool, await usersRepo(pool).byId(id), "a1", d));
 /** Who each vote keeps its lines for, by ballot. */
 const whoIsListed = async (): Promise<Record<string, string[]>> =>
@@ -289,11 +298,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     await addLine(deps(), "f1", line("m2", 6));
     // The document is written while they are still here. Then their account goes, and the erasure has come as far as their lines.
     const read = await contributionsForVote(deps());
-    const step = "launch-contributions-after-tombstone";
-    await q("UPDATE users SET name = 'A departed member', handle = NULL, password_hash = '', email = 'deleted-m1@anonymized.invalid' WHERE id = 'm1'");
-    await q("INSERT INTO member_erasures (user_id, started_at, finished_at, attempts, last_attempt_at, steps_done) VALUES ('m1', NOW(), NOW(), 1, NOW(), ?)", [
-      JSON.stringify(sweepStepNames().filter((s) => s !== step)),
-    ]);
+    await erasedAsFarAsTheirLines("m1");
     // The vote holds the lines it stamps until it stands, so the step that takes them off waits for it.
     let stamped!: () => void;
     let stand!: () => void;
@@ -305,9 +310,45 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     await new Promise((done) => setTimeout(done, 500));
     stand();
     const ballotId = await opening;
-    expect(await erasing).toEqual([step]);
+    expect(await erasing).toEqual([LINES_STEP]);
     const token = read.summary.totals[0].tokenName;
     expect(listIn(await docOf(ballotId)).people).toEqual([`- A departed member: 5 ${token}`, `- Person m2: 6 ${token}`]);
+  });
+
+  it("tells the founders that a line fell away even where the document could not be reached, and takes the name off the next time", async () => {
+    await addLine(deps(), "f1", line("m1", 5));
+    await addLine(deps(), "f1", line("m2", 6));
+    const ballotId = await openVote();
+    const [theirs, other] = listIn(await docOf(ballotId)).people;
+    await erasedAsFarAsTheirLines("m1");
+    // Everything the step reads and writes goes through, except the one place that rewrites a document.
+    const failing = new Proxy(pool, {
+      get: (real, key) => {
+        if (key === "getConnection") return () => Promise.reject(new Error("the connection was lost"));
+        const at = (real as any)[key];
+        return typeof at === "function" ? at.bind(real) : at;
+      },
+    });
+    const told = () => notices.filter((n) => n.words?.key === "governance.contributionLineFell").map((n) => n.userId).sort();
+    await expect(withErasure((d) => backfillFinishedErasure(failing, "m1", d))).rejects.toThrow("the connection was lost");
+    expect(told()).toEqual(["f1", "f2", "f3"]);
+    expect(await fellEvents()).toHaveLength(1);
+    expect(listIn(await docOf(ballotId)).people).toEqual([theirs, other]);
+    // The next run finds no rows left to speak of, and finishes what was left.
+    expect(await withErasure((d) => backfillFinishedErasure(pool, "m1", d))).toEqual([LINES_STEP]);
+    expect(listIn(await docOf(ballotId)).people).toEqual([theirs.replace("Person m1", "A departed member"), other]);
+    expect(told()).toHaveLength(3);
+  });
+
+  it("tells a founder which votes' documents name people, for as long as they can be read", async () => {
+    expect((await founderView(deps(), "f1")).namedIn).toEqual([]);
+    const only = (await addLine(deps(), "f1", line("m1", 5))) as { id: string };
+    const missed = await openVote();
+    await closeVote(missed, "failed");
+    await removeLine(deps(), "f1", only.id, 1);
+    // A vote over an empty list names nobody.
+    await closeVote(await openVote(), "failed");
+    expect(await founderView(deps(), "f1")).toMatchObject({ lines: [], shut: null, namedIn: [missed] });
   });
 
   it("shows neither name, handle nor mark for an account that was erased and still stands on the list", async () => {

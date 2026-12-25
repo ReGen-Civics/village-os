@@ -1999,20 +1999,21 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       },
     },
     {
-      // What they gave before the Game began (0476): their own lines go, and their id comes off lines they entered. Then
-      // their name comes off every launch document that lists them, after the rows, for the reason ballotErasure.ts gives.
+      // What they gave before the Game began (0476): their own lines go, and their id comes off lines they entered.
       name: "launch-contributions-after-tombstone",
       run: async () => {
         const carried = await carriedBallot(pool);
         const gone = await forgetContributionsOf(pool, target.id);
-        const { left } = await forgetLaunchListLinesOf(pool, target.id);
-        if (left) console.error(`[erasure] ${left} launch document(s) list somebody who was erased and could not be read, so their name may still stand there`);
         // Before the vote has carried, each line that fell away is kept by its id and the founders are told at once, with
         // no name, as the job does for somebody who left. A line the vote has sent did not fall away: the ledger holds it.
-        if (gone.length === 0 || carried) return;
-        for (const id of gone) await noteFell(pool, id);
-        if (!deps.notify) return;
-        await tellLineFell({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify }, { userId: target.id, name: "", lineId: gone[0] }).catch((e) => console.error("[erasure] the founders could not be told that a line fell away", e));
+        for (const id of carried ? [] : gone) await noteFell(pool, id);
+        if (gone.length && !carried && deps.notify) {
+          await tellLineFell({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify }, { userId: target.id, name: "", lineId: gone[0] }).catch((e) => console.error("[erasure] the founders could not be told that a line fell away", e));
+        }
+        // Their name comes off every launch document that lists them: after the rows, for the reason ballotErasure.ts gives,
+        // and last, because a run that stops here finds no rows the next time and would have nothing left to tell.
+        const { left } = await forgetLaunchListLinesOf(pool, target.id);
+        if (left) console.error(`[erasure] ${left} launch document(s) list somebody who was erased and could not be read, so their name may still stand there`);
       },
     },
     {

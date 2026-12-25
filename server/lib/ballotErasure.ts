@@ -57,7 +57,7 @@ import {
 } from "../repos/ballotWords";
 import { SUBJECT_FOR_ITEM_KIND, VILLAGE_LAUNCH } from "../../shared/ballotSubjects";
 import { HAND_NOTE_OPENS, HAND_RAISED_LINE, SEAT_VOTE_REASON_HEADING } from "../../shared/powerHands";
-import { listsNaming, renameOnTheList } from "./launchProposal";
+import { renameOnTheList, votesThatList } from "./launchProposal";
 import { isTombstone } from "./oauthAccounts";
 
 /** What the member's name reads as inside a ballot's words. */
@@ -285,7 +285,8 @@ export function scrubProposedBy(doc: string): string {
 const LAUNCH_OPENER: ReadonlyArray<[RegExp, string]> = [
   [/^.+ (opened this vote and chose who it puts forward\. )/, `${DEPARTED_OPENS_A_SENTENCE} $1`],
   [/^.+ (named nobody for the steward role, so the village starts with it empty\. )/, `${DEPARTED_OPENS_A_SENTENCE} $1`],
-  [/^(Every item on the journey to launch read done when ).+( opened this, on \d{4}-\d{2}-\d{2}\.\r?)$/, `$1${DEPARTED_IN_A_BALLOT}$2`],
+  // It ends at the date, or goes on to what only the host can set.
+  [/^(Every item on the journey to launch read done when ).+( opened this, on \d{4}-\d{2}-\d{2}(?:\.|, except what only the host can set, .*)\r?)$/, `$1${DEPARTED_IN_A_BALLOT}$2`],
 ];
 
 /** A launch vote's document with its opener named nowhere. */
@@ -403,8 +404,9 @@ export async function forgetProposalBallotWordsOf(
  * withdrawn are each found. A document whose lines and record disagree is left
  * as it is and counted.
  *
- * CALLED AFTER THE PERSON'S OWN ROWS ARE DELETED, in the same step
- * ("launch-contributions-after-tombstone", server/lib/erasure.ts). A vote that
+ * CALLED AFTER THE PERSON'S OWN ROWS ARE DELETED, as the last thing the same step
+ * does ("launch-contributions-after-tombstone", server/lib/erasure.ts), so a
+ * fault in here cannot cost the founders their notice. A vote that
  * is opening in that moment, over a document that was written before the
  * tombstone, holds those rows locked until it stands: either it finds them
  * gone and opens nothing, or it stands with its record before this looks.
@@ -421,8 +423,10 @@ export interface LaunchListErasureCounts {
 export async function forgetLaunchListLinesOf(pool: Pool, userId: string): Promise<LaunchListErasureCounts> {
   const counts: LaunchListErasureCounts = { lines: 0, left: 0 };
   if (!userId) return counts;
-  for (const { ballotId, place, of } of await listsNaming(pool, userId)) {
-    const done = await rewriteBallotDocument(pool, ballotId, (doc) => renameOnTheList(doc, place, of, DEPARTED_OPENS_A_SENTENCE));
+  for (const { ballotId, people } of await votesThatList(pool)) {
+    const place = people.indexOf(userId);
+    if (place < 0) continue;
+    const done = await rewriteBallotDocument(pool, ballotId, (doc) => renameOnTheList(doc, place, people.length, DEPARTED_OPENS_A_SENTENCE));
     if (done === "changed") counts.lines += 1;
     if (done === "unread") counts.left += 1;
   }

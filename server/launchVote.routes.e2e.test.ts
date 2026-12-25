@@ -738,10 +738,17 @@ describe.skipIf(!DB_CONFIGURED)("the third founder arrives and the vote can be a
     } finally {
       await isAgent(0);
     }
-    // What the launch changes gives the total to a founder, and to an agent the token without its amount.
-    const changes = async (headers?: Record<string, string>) => String((await call("GET", "/api/admin/launch/carry-changes", { headers })).json?.changes?.find((c: any) => c.id === "given-before")?.after);
-    expect(await changes()).toContain(`8 people receive what is listed: ${LISTED_TOTAL} `);
-    expect(await changes({ "x-village-connector": "1" })).toMatch(/^8 people receive what is listed: [^\d]+\. It cannot be taken back\.$/);
+    // What the launch changes gives the total to a founder, and to an agent the token without its amount. Two addresses hand on that list.
+    const lists: Array<[string, (json: any) => any[]]> = [["/api/admin/launch/carry-changes", (j) => j.changes], ["/api/admin/launch/preflight", (j) => j.changes.changes]];
+    for (const [list, of] of lists) {
+      const answer = async (headers?: Record<string, string>) => (await call("GET", list, { headers })).json;
+      const given = (json: any) => String(of(json).find((c) => c.id === "given-before")?.after);
+      expect(given(await answer()), list).toContain(`8 people receive what is listed: ${LISTED_TOTAL} `);
+      const toAnAgent = await answer({ "x-village-connector": "1" });
+      expect(given(toAnAgent), list).toMatch(/^8 people receive what is listed: [^\d]+\. It cannot be taken back\.$/);
+      // Founders are named here for what the launch does to their powers, so it is the figures that must be nowhere.
+      expect(heldBy(toAnAgent).filter((w) => /\d/.test(w)), list).toEqual([]);
+    }
 
     // Nobody signed in, and Una, who is on the list herself and holds no vote yet: no text, not even where the village shows
     // its votes to everybody. While they are for members, a visitor is not answered at all.
@@ -834,6 +841,12 @@ describe.skipIf(!DB_CONFIGURED)("two founders say yes and the third never answer
     });
     expect(closed.status, JSON.stringify(closed.json)).toBe(200);
     expect(closed.json?.outcome).toBe("no_quorum");
+    // Asked again, both doors say it is closed and hand on no text: its own address says who may read that.
+    for (const door of ["close", "withdraw"]) {
+      const again = await call("POST", `/api/governance/ballots/${running.id}/${door}`, { body: { outcomeNote: "Asked a second time.", reason: "Asked a second time." } });
+      expect(again.status, JSON.stringify(again.json)).toBe(409);
+      expect(again.json?.ballot).toMatchObject({ id: running.id, status: "no_quorum", docMarkdown: "" });
+    }
 
     expect(await gameStartRow()).toBeNull();
     const status = await call("GET", "/api/admin/launch");

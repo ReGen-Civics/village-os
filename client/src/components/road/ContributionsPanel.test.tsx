@@ -33,6 +33,7 @@ const listOf = (lines: ContributionLine[], over: Partial<FounderList> = {}): Fou
     none: false,
   },
   shut: null,
+  namedIn: [],
   people: PEOPLE,
   tokens: [{ slug: "credits", name: "Credits", decimals: 2 }, { slug: "voice", name: "Voice", decimals: 2 }],
   ...over,

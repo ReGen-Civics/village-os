@@ -23465,7 +23465,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,
         result,
-        { ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed, req) : undefined });
+        { ballot: result.alreadyClosed ? { ...(await serveBallot(result.alreadyClosed, req)), docMarkdown: "" } : undefined }); // its text is read at its own address, which says who may
     }
     /*
      * THE QUORUM FALLBACK ASKED AGAIN (0334). Nothing was decided, so nothing
@@ -23588,7 +23588,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,
         result,
-        { ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed, req) : undefined });
+        { ballot: result.alreadyClosed ? { ...(await serveBallot(result.alreadyClosed, req)), docMarkdown: "" } : undefined }); // its text is read at its own address, which says who may
     }
     /*
      * The subject goes back exactly where it stood before the ballot opened,

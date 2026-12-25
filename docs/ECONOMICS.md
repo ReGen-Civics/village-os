@@ -763,7 +763,8 @@ marked as cash given posts `launch_contribution_cash`, classed with money, so a 
 cash sees it. A count of work-earned Voice reads `sys:voice-mint` only (`server/lib/voiceProvenance.ts`), so it
 sees neither these lines nor a hand mint. **These two sources alone are left out of the moon's issuance count**, because the village voted the
 amounts in with the launch. The launch document names each person with what the launch sends
-them, under every token's total; why they receive it is read by them and the founding members only. Every other way
+them, under every token's total, and says that somebody who has left by the time the vote carries is not sent theirs; why they
+receive it is read by them and the founding members only. Every other way
 of issuing still counts.
 
 ## 5. The gratitude cycle

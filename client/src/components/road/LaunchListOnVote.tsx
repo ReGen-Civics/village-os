@@ -45,16 +45,20 @@ export default function LaunchListOnVote({ ballotId, status }: { ballotId: strin
       </p>
     );
   }
-  if (!list?.lines.length) return null;
+  if (!list) return null;
 
   const open = status === "open";
   // This vote's own list, and where its sending stands. An older vote's page has no list of its own to show.
   const stage = open ? "open" : list.shut?.ballotId === ballotId ? list.shut.code : null;
+  // Its document names people however the list has changed since, down to nobody being on it any more.
+  const named = list.namedIn.includes(ballotId);
+  if (!list.lines.length && !(stage === null && named)) return null;
   if (stage === null) {
     return list.shut ? null : (
       <div className={`${TILE} flex flex-col gap-1`} data-launch-list="missed">
         <p className="m-0 text-sm text-foreground">
           <Trans context="the list of contributions on the launch vote page">This vote did not start the Game, so nothing on the list of what people gave before was sent. The list is open again for the next vote.</Trans>
+          {named ? <>{" "}<Trans context="the list of contributions on the launch vote page">This vote's document still shows who was listed and for how much.</Trans></> : null}
         </p>
         <Link href={roadStonePath("honour")} className={LINK_DOOR}>
           <Trans context="the list of contributions on the launch vote page">Open the list</Trans>

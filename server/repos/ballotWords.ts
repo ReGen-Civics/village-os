@@ -154,8 +154,9 @@ export async function slatesHolding(pool: Pool, userId: string): Promise<Array<{
 }
 
 /**
- * Rewrite one ballot's document from what it says now, read under the row's own lock, so two erasures at the same moment
- * each keep what the other took out. `change` answers null for a document it cannot read, which is then left as it is.
+ * Rewrite one ballot's document from what it says now, read under the row's own lock, so two of these at the same moment
+ * each keep what the other took out (`rewriteBallotWords`, below, takes no lock). `change` answers null for a document it
+ * cannot read, which is then left as it is.
  */
 export async function rewriteBallotDocument(pool: Pool, id: string, change: (doc: string) => string | null): Promise<"changed" | "same" | "unread"> {
   const conn = await pool.getConnection();

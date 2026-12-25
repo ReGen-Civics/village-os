@@ -359,7 +359,7 @@ describe("the launch vote's gates, said on the card before anybody asks", () => 
     await waitFor(() => expect((ask as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(ask);
     await waitFor(() => expect(asked).toHaveBeenCalled());
-    expect(asked.mock.calls[0][0]).toMatch(/is sent to 20 people: 1,285 Credits\. What is sent cannot be taken back\.$/);
+    expect(asked.mock.calls[0][0]).toMatch(/is sent to 20 people: 1,285 Credits\. What is sent cannot be taken back\. Once it opens, everyone who can vote sees each person's name and what they receive\.$/);
     // The answer was no, so the button is itself again.
     await waitFor(() => expect((screen.getByRole("button", { name: "Ask the village" }) as HTMLButtonElement).disabled).toBe(false));
   });

@@ -303,8 +303,11 @@ export function launchProposalDoc(input: LaunchProposalDocInput): string {
 export const LIST_HEADING = "## What people gave before the Game began";
 /** Between the totals and the people. */
 const EACH_PERSON = "Each person, and what they receive:";
-/** Stands where the section stood, for an agent. */
-export const LIST_FOR_PEOPLE = "Who receives what is for people to read, on this vote's page.";
+/** The whole section where the founders answered that there is nobody to list. */
+const NOBODY_GAVE = "The founders say nobody gave anything before the Game began.";
+/** Stands where the section stood, for an agent: what the vote does, and where a person reads for whom. */
+export const LIST_FOR_PEOPLE =
+  "This vote also sends tokens to people for what they gave before, and that cannot be taken back. Who receives what is for people to read, on this vote's page.";
 
 /** One person on the list. `name` is as their line writes it (`inOrderOfName`). */
 export interface ListedPerson {
@@ -347,11 +350,15 @@ const HIDES_A_WORD = new RegExp("[\\p{M}\\p{Cf}]", "gu");
 const label = (name: string): string =>
   WRITES_THE_LINE.test(name.normalize("NFKD").replace(HIDES_A_WORD, "").toLowerCase()) ? `"${name.replace(/"/g, "'")}"` : name;
 
+/** What a reader does not see in a name. Two names that differ by nothing else are one name to them, and a name made of it is none. */
+const UNSEEN = new RegExp("[\\p{Cf}\\p{Default_Ignorable_Code_Point}\\u2800]", "gu");
+const asSeen = (name: string): string => name.normalize("NFKC").replace(UNSEEN, "").replace(/\s+/g, " ").trim().toLowerCase();
+
 /** The people on the list as the document names them, in the order it lists them: by name, and two people of one name each with their handle. */
 export function inOrderOfName(people: ReadonlyArray<Omit<ListedPerson, "name"> & { name: unknown; handle: unknown }>): ListedPerson[] {
   const rows = people.map((person) => {
     const name = nameOnALine(person.name);
-    return { person, name, same: name.normalize("NFKC").toLowerCase(), handle: String(person.handle ?? "").replace(/[^\w-]/g, "") };
+    return { person, name, same: asSeen(name), handle: String(person.handle ?? "").replace(/[^\w-]/g, "") };
   });
   const sharing = new Map<string, number>();
   for (const r of rows) sharing.set(r.same, (sharing.get(r.same) ?? 0) + 1);
@@ -359,7 +366,7 @@ export function inOrderOfName(people: ReadonlyArray<Omit<ListedPerson, "name"> &
     .sort((a, b) => a.name.localeCompare(b.name, "en") || a.handle.localeCompare(b.handle, "en") || a.person.userId.localeCompare(b.person.userId, "en"))
     .map(({ person: { userId, founder, amounts }, name, same, handle }) => {
       const at = handle ? `@${handle}` : "";
-      return { userId, founder, amounts, name: !name ? at || "Someone" : at && sharing.get(same)! > 1 ? `${label(name)} ${at}` : label(name) };
+      return { userId, founder, amounts, name: !same ? at || "Someone" : at && sharing.get(same)! > 1 ? `${label(name)} ${at}` : label(name) };
     });
 }
 
@@ -374,7 +381,7 @@ const PERSON_LINE = /^- (?:"[^"]*")?[^":]*: (.+)$/;
 function contributionSection(input: LaunchProposalDocInput): string[] {
   const c = input.contributions;
   if (!c || (c.people === 0 && !c.none)) return [];
-  if (c.people === 0) return [LIST_HEADING, "", "The founders say nobody gave anything before the Game began.", ""];
+  if (c.people === 0) return [LIST_HEADING, "", NOBODY_GAVE, ""];
   const weighted = c.totals.filter((t) => c.weighted?.includes(t.tokenSlug));
   return [
     LIST_HEADING,
@@ -389,7 +396,7 @@ function contributionSection(input: LaunchProposalDocInput): string[] {
     "",
     "Why each person receives it stays between them and the founding members. These tokens are not counted against the moon's issuance limit.",
     "",
-    "What this vote sends cannot be taken back.",
+    "What this vote sends cannot be taken back. Somebody who has left the village by the time this carries is not sent theirs.",
     "",
     ...weighted.flatMap((t) => [`A line in ${t.tokenName} changes that member's voting weight from the first ordinary vote after the launch. It does not change this vote, where each person counts once.`, ""]),
   ];
@@ -407,14 +414,10 @@ export async function keepWhoIsListed(conn: Pool | PoolConnection, ballotId: str
   if (each.length) await writeConfigDocument(conn, `${LAUNCH_LIST_KEY_PREFIX}${ballotId}`, { ballotId, people: each.map((p) => p.userId) });
 }
 
-/** Every launch vote whose list has this person on it, with the place of their line and how many lines there are. */
-export async function listsNaming(pool: Pool, userId: string): Promise<Array<{ ballotId: string; place: number; of: number }>> {
+/** Every launch vote whose document names people, with who they are in the order of its lines. */
+export async function votesThatList(pool: Pool): Promise<Array<{ ballotId: string; people: string[] }>> {
   const kept = await readConfigDocumentsByPrefix<{ ballotId?: unknown; people?: unknown }>(pool, LAUNCH_LIST_KEY_PREFIX);
-  return kept.flatMap(({ doc }) => {
-    const people = Array.isArray(doc.people) ? doc.people.map(String) : [];
-    const place = people.indexOf(userId);
-    return place < 0 ? [] : [{ ballotId: String(doc.ballotId ?? ""), place, of: people.length }];
-  });
+  return kept.map(({ doc }) => ({ ballotId: String(doc.ballotId ?? ""), people: Array.isArray(doc.people) ? doc.people.map(String) : [] }));
 }
 
 /**
@@ -436,22 +439,32 @@ export function renameOnTheList(doc: string, place: number, of: number, as: stri
   return lines.join("\n");
 }
 
-/** Whether an agent asks: through the connector, by the mark its open reads carry, or signed in to an agent's own account. */
+/**
+ * Whether an agent asks: through the connector, by the mark its open reads carry, with a live-view token (the founders'
+ * own list refuses that one too, server/routes/launchContributions.ts), or signed in to an agent's own account. The
+ * account is the one handed in, or else the one an admin route let through (`isAdmin` leaves it on the request).
+ */
 export async function askedByAnAgent(req: unknown, pool: Pool, userId?: string): Promise<boolean> {
-  return readsAsPlainMember(req) || cameThroughAnAgent(req) || (!!userId && (await isAgentAccount(pool, userId)));
+  const { liveView, adminUser } = (req ?? {}) as { liveView?: unknown; adminUser?: { id?: unknown } };
+  if (liveView || readsAsPlainMember(req) || cameThroughAnAgent(req)) return true;
+  const id = userId ?? adminUser?.id;
+  return !!id && (await isAgentAccount(pool, String(id)));
 }
 
 /**
  * A ballot's text as whoever asks may read it. A person reads it whole. An agent reads the launch vote without the
  * section above, totals and names alike, from its heading to the next, and can still help its person with the rest. A
- * text without the section is every other ballot's, and passes as it is.
+ * section that only says nobody gave anything holds nothing to keep, and a text without it is every other ballot's:
+ * both pass as they are.
  */
 export async function ballotTextFor(doc: string, req: unknown, pool: Pool, viewerId?: string): Promise<string> {
   const lines = doc.split("\n");
   const heading = lines.indexOf(LIST_HEADING);
   if (heading < 0 || !(await askedByAnAgent(req, pool, viewerId))) return doc;
   const next = lines.findIndex((l, i) => i > heading && /^#{1,6} /.test(l));
-  return [...lines.slice(0, heading), LIST_FOR_PEOPLE, "", ...(next < 0 ? [] : lines.slice(next))].join("\n");
+  const end = next < 0 ? lines.length : next;
+  if (lines.slice(heading, end).includes(NOBODY_GAVE)) return doc;
+  return [...lines.slice(0, heading), LIST_FOR_PEOPLE, "", ...lines.slice(end)].join("\n");
 }
 
 /**

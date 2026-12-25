@@ -20,7 +20,7 @@ const line = (over: Partial<ContributionLine>): ContributionLine => ({
   state: "before", why: null, waitingMoon: 0, waitingMint: 0, mine: false, founder: false, mintCanHelp: false,
   ...over,
 });
-const listOf = (lines: ContributionLine[], shut: FounderList["shut"], none = false): FounderList => ({
+const listOf = (lines: ContributionLine[], shut: FounderList["shut"], none = false, namedIn: string[] = []): FounderList => ({
   lines,
   revision: "r",
   summary: {
@@ -29,6 +29,7 @@ const listOf = (lines: ContributionLine[], shut: FounderList["shut"], none = fal
     none,
   },
   shut,
+  namedIn,
   people: [],
   tokens: [],
 });
@@ -89,6 +90,27 @@ describe("the list on the launch vote's own page", () => {
     expect(older.container.textContent).toBe("");
   });
 
+  it("says of a vote that ended without carrying that its document still names who was listed, and only where it does", async () => {
+    const still = "This vote's document still shows who was listed and for how much.";
+    const drawn = async (list: FounderList, status: string) => {
+      calls.fetch.mockReset();
+      calls.fetch.mockImplementation(() => answer(list));
+      const { container, unmount } = render(<LaunchListOnVote ballotId="bal" status={status} />);
+      await waitFor(() => expect(calls.fetch).toHaveBeenCalled());
+      await Promise.resolve();
+      const text = container.textContent ?? "";
+      unmount();
+      return text;
+    };
+    for (const status of ["failed", "no_quorum", "withdrawn"]) expect(await drawn(listOf([line({})], null, false, ["bal"]), status), status).toContain(still);
+    // Everybody has been taken off since: the document has not changed.
+    expect(await drawn(listOf([], null, false, ["bal"]), "failed")).toContain(still);
+    // This vote's document named nobody, whatever another's did.
+    expect(await drawn(listOf([line({})], null, false, ["another"]), "failed")).toMatch(/The list is open again for the next vote\.(?!.*still shows)/);
+    expect(await drawn(listOf([], null, false, ["another"]), "failed")).toBe("");
+    expect(await drawn(listOf([line({})], { code: "open", ballotId: "bal" }, false, ["bal"]), "open")).not.toContain(still);
+  });
+
   it("says that a passed vote has not taken effect while it waits", async () => {
     calls.fetch.mockImplementation(() => answer(listOf([line({})], { code: "landing", ballotId: "bal" })));
     render(<LaunchListOnVote ballotId="bal" status="passed" />);
@@ -110,7 +132,7 @@ describe("the list on the launch vote's own page", () => {
 describe("the question asked before the vote opens", () => {
   it("says what the list sends and to how many, as it stands at the press", async () => {
     calls.fetch.mockImplementation(() => answer(listOf([line({ amount: 12500 }), line({ amount: 0.5 })], null)));
-    expect(await listInTheQuestion()).toBe("When it carries, the list of what people gave before is sent to 2 people: 12,500.5 Credits. What is sent cannot be taken back.");
+    expect(await listInTheQuestion()).toBe("When it carries, the list of what people gave before is sent to 2 people: 12,500.5 Credits. What is sent cannot be taken back. Once it opens, everyone who can vote sees each person's name and what they receive.");
   });
 
   it("says that an unanswered list sends nothing, and nothing where a founder answered that nobody gave", async () => {

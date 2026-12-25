@@ -5,7 +5,8 @@
  * "round 2, 6: a ballot about the member".
  */
 import { describe, expect, it } from "vitest";
-import { forgetHandNoteIn, HAND_NOTE_WENT, nameInTitle, scrubBallotText, spellingsOf } from "./ballotErasure";
+import { forgetHandNoteIn, HAND_NOTE_WENT, nameInTitle, scrubBallotText, scrubLaunchOpener, spellingsOf } from "./ballotErasure";
+import { launchProposalDoc } from "./launchProposal";
 import { badgeGrantTitle } from "./badgeGrantCloser";
 import { HAND_WROTE_NOTHING, handVoteReason, SEAT_VOTE_REASON_HEADING } from "../../shared/powerHands";
 
@@ -39,6 +40,18 @@ describe("forgetHandNoteIn", () => {
     const typed = seatDoc("Wren has kept the books for a year.\n\nThey wrote:\n\n> a line somebody quoted");
     expect(forgetHandNoteIn(typed)).toBe(typed);
     expect(forgetHandNoteIn("# A ballot\n\nNo reason heading here.\n")).toBe("# A ballot\n\nNo reason heading here.\n");
+  });
+});
+
+describe("scrubLaunchOpener", () => {
+  it("takes the opener out of the last sentence whether it ends at the date or goes on to what only the host can set", () => {
+    for (const carriedOpen of [[], ["The village's own address", "A key for its mail"]]) {
+      const doc = launchProposalDoc({ villageName: "Village", quorumPct: 100, unityPct: 100, onTheRoll: 3, weightNote: "", openedBy: "Wren", openedOn: "2026-10-05", slate: [], handover: [], carriedOpen });
+      expect(doc.match(/\bWren\b/g), "the control: the template names her twice").toHaveLength(2);
+      const out = scrubLaunchOpener(doc);
+      expect(out).toBe(doc.replace("Wren named nobody", "A departed member named nobody").replace("when Wren opened this", "when a departed member opened this"));
+      expect(scrubLaunchOpener(out), "a second run writes the same text").toBe(out);
+    }
   });
 });
 

@@ -264,7 +264,7 @@ describe("what people gave before the Game began, in the frozen document", () =>
         "",
         "Why each person receives it stays between them and the founding members. These tokens are not counted against the moon's issuance limit.",
         "",
-        "What this vote sends cannot be taken back.",
+        "What this vote sends cannot be taken back. Somebody who has left the village by the time this carries is not sent theirs.",
         "",
         "",
       ].join("\n"),
@@ -281,6 +281,15 @@ describe("what people gave before the Game began, in the frozen document", () =>
     expect(personLines(read(listOf(people))).sort()).toEqual(["- Ann Smith @ann: 45 Credits", "- Ben Ode: 45 Credits", "- ann smith @ann-of-the-mill (founding member): 9 Credits"]);
     // No name at all is still somebody.
     expect(personLines(read(listOf([somebody("  ", undefined, { handle: "cal" })])))).toEqual(["- @cal: 45 Credits"]);
+  });
+
+  it("tells two names apart that look the same to a reader, and shows the handle of a name nobody can see", () => {
+    // José and Jose are two names to a reader, so neither needs a handle beside it.
+    const people = [["Ann Smith", "ann"], ["Ann\u200b Smith", "ann-2"], ["José Prat", "jose"], ["Jose Prat", "jose-2"], ["Ben Ode", "ben"]].map(([name, handle]) => somebody(name, undefined, { handle }));
+    expect(personLines(read(listOf(people))).sort()).toEqual(
+      ["- Ann Smith @ann: 45 Credits", "- Ann\u200b Smith @ann-2: 45 Credits", "- Ben Ode: 45 Credits", "- Jose Prat: 45 Credits", "- José Prat: 45 Credits"].sort(),
+    );
+    for (const blank of ["\u3164", "\u200b\u2060", "\u2800"]) expect(personLines(read(listOf([somebody(blank, undefined, { handle: "cal" })])))).toEqual(["- @cal: 45 Credits"]);
   });
 
   it("writes an ordinary name as it stands, brackets included, and puts quotes round one that holds a colon, a quotation mark or the words of our mark", () => {
@@ -369,15 +378,27 @@ describe("what people gave before the Game began, in the frozen document", () =>
     const accounts = { query: async (_sql: string, [id]: unknown[]) => [[{ is_agent: id === "u-agent" ? 1 : null }]] } as never;
     const list = listOf([somebody("Ann Smith", [credits(1234.5)], { founder: true }), somebody("Ben Ode", [voice(678)])], { weighted: ["voice"] });
     const doc = read(list);
-    const agents: Array<[object, string?]> = [[{ headers: asPlainMemberHeaders() }], [{ headers: { "x-village-connector": "1" } }], [{ headers: {} }, "u-agent"]];
+    const agents: Array<[object, string?]> = [
+      [{ headers: asPlainMemberHeaders() }],
+      [{ headers: { "x-village-connector": "1" } }],
+      [{ headers: {} }, "u-agent"],
+      // An admin route leaves the account it let through on the request, and a live-view token leaves its own mark.
+      [{ headers: {}, adminUser: { id: "u-agent" } }],
+      [{ headers: {}, liveView: { tokenId: "t", prefix: "p" } }, "u-person"],
+    ];
+    const nobody = read({ totals: [], each: [], people: 0, none: true });
     for (const [req, viewer] of agents) {
       const text = await ballotTextFor(doc, req, accounts, viewer);
-      expect(text).toBe(doc.replace(section(doc), "Who receives what is for people to read, on this vote's page.\n\n"));
+      expect(text).toBe(
+        doc.replace(section(doc), "This vote also sends tokens to people for what they gave before, and that cannot be taken back. Who receives what is for people to read, on this vote's page.\n\n"),
+      );
       expect(text).not.toMatch(/Ann Smith|Ben Ode|1,?234|678/);
       expect(text).toContain("## What this vote asks");
       const other = "# Another vote\n\n- Ann Smith: 45 Credits\n";
       expect(await ballotTextFor(other, req, accounts, viewer)).toBe(other);
       expect(await ballotTextFor(launchProposalDoc(BASE), req, accounts, viewer)).toBe(launchProposalDoc(BASE));
+      // Where the founders say nobody gave anything there is nothing to keep, and no list to send anybody to.
+      expect(await ballotTextFor(nobody, req, accounts, viewer)).toBe(nobody);
     }
     for (const viewer of ["u-person", undefined]) expect(await ballotTextFor(doc, { headers: {} }, accounts, viewer), "a person reads it whole").toBe(doc);
   });

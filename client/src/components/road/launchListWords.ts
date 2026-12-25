@@ -68,7 +68,7 @@ export async function listInTheQuestion(): Promise<string> {
   const { people, none } = list.summary;
   const totals = totalsOf(list.summary);
   if (totals) {
-    return i18n._(
+    const sends = i18n._(
       msg({
         message: plural(people, {
           one: `When it carries, the list of what people gave before is sent to # person: ${totals}. What is sent cannot be taken back.`,
@@ -77,6 +77,9 @@ export async function listInTheQuestion(): Promise<string> {
         context: "road to launch, confirm before opening the launch vote",
       }),
     );
+    // The press that opens the vote is the one that shows the names, whether it carries or not.
+    const shows = i18n._(msg({ message: "Once it opens, everyone who can vote sees each person's name and what they receive.", context: "road to launch, confirm before opening the launch vote" }));
+    return `${sends} ${shows}`;
   }
   return none ? "" : i18n._(msg({ message: "Nobody is on the list of what people gave before, so this vote sends nothing for it.", context: "road to launch, confirm before opening the launch vote" }));
 }
