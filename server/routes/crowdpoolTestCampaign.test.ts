@@ -28,7 +28,9 @@ vi.mock("../repos/crowdpool", async (importOriginal) => {
     ...m,
     campaignById: async () => mem.campaign,
     slugTaken: async () => false,
-    updateCampaign: async () => (mem.calls.push("updateCampaign"), true),
+    // K52 point 3: the settings save writes settings only, in its own transaction under the campaign row's lock.
+    updateCampaignSettings: async () => (mem.calls.push("updateCampaignSettings"), true),
+    withCampaignWrite: async (_p: unknown, _id: string, fn: (conn: unknown) => unknown) => fn({}),
     insertCampaign: async () => (mem.calls.push("insertCampaign"), "cp-new"),
     setTestMark: async (_p: unknown, id: string, test: boolean) => (mem.calls.push(`setTestMark:${id}:${test}`), mem.mark),
     shareCampaignIf: async (_p: unknown, id: string, shared: boolean) => (mem.calls.push(`share:${id}:${shared}`), mem.share),
@@ -47,6 +49,9 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
     offersOfCampaign: async () => mem.offers,
     // The holder's confirm link (K46: its answer carries the campaign's mark).
     confirmHolderByToken: async (_p: unknown, link: string) => (link === mem.link ? { offerId: "co-1", ref: "h2" } : null),
+    // K48: the link names its offer first, and the press runs under the campaign's lock and the offer's.
+    offerOfHolderToken: async (_p: unknown, link: string) => (link === mem.link ? { offerId: "co-1", campaignId: "cp-1" } : null),
+    underCampaignLock: async (_p: unknown, _c: string, _o: string | null, fn: (conn: unknown) => Promise<unknown>) => ({ ok: true, value: await fn({}) }),
     offerById: async (_p: unknown, id: string) => (id === "co-1" ? { offer: { id, campaignId: "cp-1" } } : null),
     appendOfferEvent: async () => undefined,
   };
@@ -98,7 +103,8 @@ function standIn(o: StandIn) {
       if (/COUNT\(\*\) AS `n` FROM `crowdpool_offers`/.test(q)) return [[{ n: o.offers ?? 0 }], []];
       if (/FROM `crowdpool_deliveries` d JOIN/.test(q)) return [[{ n: o.issuedDeliveries ?? 0 }], []];
       if (/COUNT\(\*\) AS `n` FROM `crowdpool_token_carry`/.test(q)) return [[{ n: o.carry ?? 0 }], []];
-      if (/^SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = \?$/.test(q)) return [(o.offerIds ?? []).map((id) => ({ id })), []];
+      // K50 finding 3: the removal locks its offers' rows next after the campaign's, before any plain read or child.
+      if (/^SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = \?( ORDER BY `id` FOR UPDATE)?$/.test(q)) return [(o.offerIds ?? []).map((id) => ({ id })), []];
       if (/^SELECT `id` FROM `crowdpool_offers` WHERE `id` = \? AND `campaign_id` = \? FOR UPDATE$/.test(q)) return [o.offerGone ? [] : [{ id: "co-1" }], []];
       if (/^SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` IN \(\?\)/.test(q)) return [(o.deliveryIds ?? []).map((id) => ({ id })), []];
       if (/^(INSERT|DELETE|UPDATE)\b/.test(q)) return [{ affectedRows: /crowdpool_lots`/.test(q) ? 3 : /crowdpool_deliveries`/.test(q) ? 4 : 1 }, []];
@@ -269,6 +275,9 @@ describe("K46 (e): the store removes a TEST campaign whole, or nothing", () => {
     expect(await store.removeTestCampaign(s.pool, "cp-1")).toEqual({ outcome: "removed", offers: 1, lots: 3, deliveries: 4, lanes: {} });
     const order = shape(s.said);
     expect(order[0]).toBe("SELECT crowdpool_campaigns X");
+    // K50 finding 3: its offers' rows next, exclusively, before any plain read and before any of their children, in the
+    // order every door takes them (campaign, offer, parts, holders, deliveries, events).
+    expect(order[1]).toBe("SELECT crowdpool_offers X");
     const deletes = order.filter((q) => q.startsWith("DELETE"));
     expect(deletes).toEqual([
       "DELETE crowdpool_offer_holders",
@@ -287,6 +296,8 @@ describe("K46 (e): the store removes a TEST campaign whole, or nothing", () => {
       "DELETE crowdpool_approvals",
       "DELETE crowdpool_updates",
       "DELETE crowdpool_token_carry",
+      // K14: a TEST campaign's member notices (it opens no village vote, so none of them is anywhere else).
+      "DELETE crowdpool_notices",
       "DELETE crowdpool_campaigns",
       "DELETE app_config",
     ]);
@@ -373,7 +384,7 @@ beforeEach(() => {
 describe("K46 through the steward's routes: the mark and the hub", () => {
   it("the settings write sets the mark first, and a locked mark refuses the whole write", async () => {
     expect((await call("PUT", "/api/admin/crowdpool/campaigns/cp-1", { ...BODY, test: true })).status).toBe(200);
-    expect(mem.calls).toEqual(["setTestMark:cp-1:true", "updateCampaign"]);
+    expect(mem.calls).toEqual(["setTestMark:cp-1:true", "updateCampaignSettings"]);
     mem.calls.length = 0;
     mem.mark = "locked";
     const r = await call("PUT", "/api/admin/crowdpool/campaigns/cp-1", { ...BODY, test: false });
@@ -384,7 +395,7 @@ describe("K46 through the steward's routes: the mark and the hub", () => {
 
   it("a settings write without `test` leaves the mark alone; a `test` that is no boolean is a bad body", async () => {
     expect((await call("PUT", "/api/admin/crowdpool/campaigns/cp-1", BODY)).status).toBe(200);
-    expect(mem.calls).toEqual(["updateCampaign"]);
+    expect(mem.calls).toEqual(["updateCampaignSettings"]);
     expect((await call("PUT", "/api/admin/crowdpool/campaigns/cp-1", { ...BODY, test: "yes" })).body).toEqual({ error: "BAD_BODY", field: "test" });
   });
 

@@ -108,9 +108,13 @@ export function nameInTitle(subjectType: string, title: string): string | null {
         ? /^.+: the village asks (.+) to sit in it$/.exec(title)
         : subjectType === "badge_grant"
           ? /^.+: the village asks to (?:give it to|take it back from) (.+)$/.exec(title)
-          : null;
+          : subjectType === "crowdpool_notice"
+            ? // K51 point 7: the steward's first name as the vote holds it, so a steward renamed since is found too.
+              // "a steward" is the vote's own words for one with no name, never a spelling.
+              /^Stop (.+) from answering their own offer\?$/.exec(title)
+            : null;
   const name = m?.[1]?.trim() ?? "";
-  return name && !NEVER_A_SPELLING.has(name) ? name : null;
+  return name && !NEVER_A_SPELLING.has(name) && !(subjectType === "crowdpool_notice" && name === "a steward") ? name : null;
 }
 
 /** Every spelling to take out, longest first so "Ana Q" goes before "Ana". */

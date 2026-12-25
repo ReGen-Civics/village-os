@@ -354,6 +354,13 @@ export interface DeliveryOutcome {
 export interface DeliveryStore {
   /** The delivery and what it needs, `SELECT ... FOR UPDATE`. Null when there is none. */
   lockForUpdate(conn: PoolConnection, deliveryId: string): Promise<DeliveryFacts | null>;
+  /**
+   * K50 finding 3: the delivery's offer, read on the POOL before a press's transaction opens (a delivery's offer never
+   * changes), so the transaction can lock the offer first (`lockOffer`) and no read view precedes a lock. Optional: a
+   * store without it locks in the order `lockForUpdate` takes.
+   */
+  offerOfDelivery?(pool: Pool, of: { deliveryId: string } | { moneyInId: string }): Promise<string | null>;
+  lockOffer?(conn: PoolConnection, offerId: string): Promise<void>;
   recordConfirm(conn: PoolConnection, deliveryId: string, change: { confirmedBy: string; confirmedAt: Date; receivedOn: string | null }): Promise<void>;
   recordSignOff(conn: PoolConnection, deliveryId: string, change: { secondKeyBy: string; issuedAt: Date | null }): Promise<void>;
   recordOutcome(conn: PoolConnection, deliveryId: string, outcome: DeliveryOutcome): Promise<void>;
@@ -680,7 +687,7 @@ async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: 
     console.warn("[crowdpool] money_in could not be asked for a delivery's record; the issue press asks again", err);
     return settled;
   }
-  return inTransaction<DeliveryOutcome | null>(deps.pool, async (conn) => {
+  return deliveryTransaction<DeliveryOutcome | null>(deps, { deliveryId: p.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, p.deliveryId);
     if (!f) return settled;
     // The outcome the press settled, never one rebuilt from the row read back: an arrival day a later press was handed
@@ -699,6 +706,19 @@ async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: 
     const outcome: DeliveryOutcome = r.ok ? fromRecord(r.moneyInId) : { ...base, holds: ["refused"], moneyInId: null, refusal: r.error };
     await deps.store.recordOutcome(conn, f.id, outcome);
     return outcome;
+  });
+}
+
+/**
+ * K50 finding 3: a delivery's press takes its rows in the order every door takes them (campaign, offer, parts, holders,
+ * deliveries, events): its OFFER first, then the delivery, its part and its holders (`lockForUpdate`). The role link
+ * locks the offer and then the part, so a press that locked the part first waited on it in a ring.
+ */
+async function deliveryTransaction<T>(deps: Pick<DeliveryDeps, "pool" | "store">, of: { deliveryId: string } | { moneyInId: string }, fn: (conn: PoolConnection) => Promise<T | { rollback: T }>): Promise<T> {
+  const offerId = deps.store.offerOfDelivery && deps.store.lockOffer ? await deps.store.offerOfDelivery(deps.pool, of) : null;
+  return inTransaction<T>(deps.pool, async (conn) => {
+    if (offerId !== null) await deps.store.lockOffer!(conn, offerId);
+    return fn(conn);
   });
 }
 
@@ -735,7 +755,7 @@ export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
 export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; receivedOn?: string | null; channel?: string | null; holders?: readonly string[] }): Promise<PressResult> {
   const after: { issued: IssuedFor | null; record: PendingRecord | null; refusedRecord: string | null } = { issued: null, record: null, refusedRecord: null };
   const pressOnce = () =>
-    inTransaction<PressResult>(deps.pool, async (conn) => {
+    deliveryTransaction<PressResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
       after.issued = null;
       after.record = null;
       after.refusedRecord = null;
@@ -902,7 +922,7 @@ export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: s
   // K30 (c): the checks under the row lock, committed; money_in is asked with no connection held; then the delivery
   // says so. money_in decides who may sign and answers a second signer itself, so two presses at once never sign twice.
   type Checked = { ok: true; moneyInId: string; offerId: string; recipientUserId: string | null; secondKeyBy: string | null; seam: MoneyInSeam };
-  const checked = await inTransaction<Checked | SignOffResult>(deps.pool, async (conn) => {
+  const checked = await deliveryTransaction<Checked | SignOffResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     // K46 (c): a TEST campaign's second key is refused here, before money_in is asked to sign or to issue anything.
@@ -1013,7 +1033,7 @@ export type PersonYesResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "N
  */
 export async function personSaysYes(deps: DeliveryDeps, input: { deliveryId: string; userId: string; fingerprint: string }): Promise<PersonYesResult> {
   // K30 (c): the delivery is read and checked, its connection given back, and only then is money_in asked.
-  const checked = await inTransaction<{ ok: true; moneyInId: string; seam: MoneyInSeam } | PersonYesResult>(deps.pool, async (conn) => {
+  const checked = await deliveryTransaction<{ ok: true; moneyInId: string; seam: MoneyInSeam } | PersonYesResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (f.recipientUserId === null || f.recipientUserId !== input.userId) return { rollback: { ok: false, code: "NOT_YOURS" } };
@@ -1035,7 +1055,7 @@ export type SaidResult = { ok: true; fresh: boolean } | { ok: false; code: "NO_A
  */
 export async function saySaidDelivered(deps: DeliveryDeps, input: { deliveryId: string; userId: string }): Promise<SaidResult> {
   if (!input.userId) return { ok: false, code: "NO_ACTOR" };
-  return inTransaction<SaidResult>(deps.pool, async (conn) => {
+  return deliveryTransaction<SaidResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (f.recipientUserId === null || f.recipientUserId !== input.userId) return { rollback: { ok: false, code: "NOT_YOURS" } };
@@ -1057,7 +1077,7 @@ export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
  */
 export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: string, opts: { channel?: string | null; receivedOn?: string | null; by?: string | null; byEmailKeys?: readonly (string | null | undefined)[] } = {}): Promise<IssueResult> {
   const after: { issued: IssuedFor | null; record: PendingRecord | null } = { issued: null, record: null };
-  const result = await inTransaction<IssueResult>(deps.pool, async (conn) => {
+  const result = await deliveryTransaction<IssueResult>(deps, { deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     // A press by a person (the route's) names who pressed: nobody the offer names settles it, since a cash arrival day is theirs to give (K6).
@@ -1091,7 +1111,7 @@ export async function moneyInIssued(
 ): Promise<{ stamped: boolean }> {
   const at = input.issuedAt ? new Date(input.issuedAt) : deps.now();
   const none = { stamped: false, issued: null };
-  const r = await inTransaction<{ stamped: boolean; issued: IssuedFor | null }>(deps.pool, async (conn) => {
+  const r = await deliveryTransaction<{ stamped: boolean; issued: IssuedFor | null }>(deps, { moneyInId: input.moneyInId }, async (conn) => {
     const id = await deps.store.deliveryOfMoneyIn(conn, input.moneyInId);
     if (id === null) return none;
     const f = await deps.store.lockForUpdate(conn, id);
@@ -1166,7 +1186,7 @@ export async function moneyInDisowned(deps: Pick<DeliveryDeps, "pool" | "store">
  * it, and set aside only while it still names that record (another press may have recorded it again meanwhile).
  */
 export async function moneyInSetAsideAt(deps: Pick<DeliveryDeps, "pool" | "store">, input: { deliveryId: string; moneyInId: string; mark: SetAsideMark }): Promise<{ setAside: boolean }> {
-  return inTransaction<{ setAside: boolean }>(deps.pool, async (conn) => {
+  return deliveryTransaction<{ setAside: boolean }>(deps, { deliveryId: input.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f || f.moneyInId !== input.moneyInId) return { setAside: false };
     return { setAside: await deps.store.recordSetAside(conn, input.deliveryId, input.mark) };
@@ -1175,7 +1195,7 @@ export async function moneyInSetAsideAt(deps: Pick<DeliveryDeps, "pool" | "store
 
 /** Sets a delivery aside under its lock, issued or not (its stamp kept), by the mark money_in's record gave it. */
 export async function moneyInSetAside(deps: Pick<DeliveryDeps, "pool" | "store">, input: { moneyInId: string; mark: SetAsideMark }): Promise<{ setAside: boolean }> {
-  return inTransaction<{ setAside: boolean }>(deps.pool, async (conn) => {
+  return deliveryTransaction<{ setAside: boolean }>(deps, { moneyInId: input.moneyInId }, async (conn) => {
     const id = await deps.store.deliveryOfMoneyIn(conn, input.moneyInId);
     if (id === null) return { setAside: false };
     const f = await deps.store.lockForUpdate(conn, id);
@@ -1188,7 +1208,7 @@ export type PauseResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ALREA
 
 /** Pause or resume a delivery's chase (L11). A confirmed delivery has nothing left to chase. */
 export async function setDeliveryPaused(deps: DeliveryDeps, input: { deliveryId: string; paused: boolean }): Promise<PauseResult> {
-  return inTransaction<PauseResult>(deps.pool, async (conn) => {
+  return deliveryTransaction<PauseResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (f.confirmedAt) return { rollback: { ok: false, code: "ALREADY_CONFIRMED" } };

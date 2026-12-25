@@ -847,9 +847,21 @@ const NOTHING: DerivationCounts = { added: 0, changed: 0, removed: 0, eligible: 
  * Refuses quietly on a ballot that is not taking votes, so a caller may hand
  * it any ballot id without checking the clock first.
  */
+/**
+ * WHO A CHAIN MAY NOT PASS THROUGH, on one subject's votes (the crowdpool's K49 point 6: on the vote that can stop a
+ * steward's answer to their own offer, no delegated vote passes through anybody the offer names). A subject registers
+ * how to name those people for one ballot, from its subject_ref; a member whose chain reaches one of them, or ends at
+ * one, is derived as if no delegation stood, exactly as the agents' rule below does for an agent account.
+ */
+export type DelegationChainBlock = (pool: Pool, subjectRef: string, userIds: readonly string[]) => Promise<ReadonlySet<string>>;
+const CHAIN_BLOCKS = new Map<string, DelegationChainBlock>();
+export function registerDelegationChainBlock(subjectType: string, block: DelegationChainBlock): void {
+  CHAIN_BLOCKS.set(subjectType, block);
+}
+
 export async function applyDelegatedVotes(pool: Pool, ballotId: string): Promise<DerivationCounts> {
   const [ballotRows] = await pool.query<RowDataPacket[]>( // module-review-ok: a read of the ballot's own clock and frozen dials, beside the derivation they gate (the ballots.ts pattern)
-    "SELECT status, closes_at, subject_type, method, unity_pct FROM ballots WHERE id = ?",
+    "SELECT status, closes_at, subject_type, subject_ref, method, unity_pct FROM ballots WHERE id = ?",
     [ballotId],
   );
   const ballot = ballotRows[0];
@@ -912,12 +924,15 @@ export async function applyDelegatedVotes(pool: Pool, ballotId: string): Promise
   // An agent account follows nobody and decides for nobody, even on a roll frozen before agents left the rolls, or
   // through a delegation given before giving one was refused: its row is derived as if no delegation stood.
   const agents = await agentsAmong(pool, [...rollRows.map((r) => String(r.user_id)), ...Array.from(map.keys()), ...Array.from(map.values())]);
+  // A subject that names people no chain may pass through (`registerDelegationChainBlock`), read once for the ballot.
+  const block = CHAIN_BLOCKS.get(String(ballot.subject_type));
+  const passesNobody = block ? await block(pool, String(ballot.subject_ref ?? ""), Array.from(new Set([...Array.from(map.keys()), ...Array.from(map.values())]))) : new Set<string>();
 
   for (const r of rollRows) {
     const member = String(r.user_id);
     if (own.has(member)) continue;
     const { finalId, chain } = resolveFinal(map, member);
-    const followsNobody = chain.some((id) => agents.has(id)) || agents.has(finalId);
+    const followsNobody = chain.some((id) => agents.has(id) || passesNobody.has(id)) || agents.has(finalId) || passesNobody.has(finalId);
     const decidedChoice = finalId === member || followsNobody ? undefined : own.get(finalId);
     const standing = delegated.get(member);
 

@@ -220,6 +220,20 @@ export async function updateCampaign(db: Db, id: string, w: CampaignWrite, now: 
 }
 
 /**
+ * K52 point 3: a settings save writes the settings only, never `status` nor `shared` (nor when it was first shared), so a
+ * colleague's close, reopening or share is never undone by a save read before it.
+ */
+export async function updateCampaignSettings(db: Db, id: string, w: CampaignWrite, now: Date = new Date()): Promise<boolean> {
+  const values = campaignValues(id, w, null, now, now);
+  const settable = CAMPAIGN_COLUMNS.map((c, i) => [c, values[i]] as const).filter(([c]) => !["id", "created_by", "created_at", "status", "shared", "first_shared_at"].includes(c));
+  const [r] = await db.query<ResultSetHeader>(
+    `UPDATE \`crowdpool_campaigns\` SET ${settable.map(([c]) => `\`${c}\` = ?`).join(", ")} WHERE \`id\` = ?`,
+    [...settable.map(([, v]) => v), id],
+  );
+  return r.affectedRows > 0;
+}
+
+/**
  * The share switch. Turning it on stamps `first_shared_at` the first time and never again, so the
  * share route can tell a campaign that was shared and withdrawn from a slug that never was.
  */
@@ -399,9 +413,29 @@ export async function lockCampaignShared(conn: Db, id: string): Promise<void> {
   await conn.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", [id]);
 }
 
-/** K39 c: the campaign row taken exclusively, first, by a settings write that runs in a transaction of its own. */
+/** K50 finding 4: a campaign write met a campaign a TEST campaign's removal took meanwhile; nothing was written. */
+export class CampaignGoneError extends Error {
+  constructor(id: string) {
+    super(`crowdpool campaign ${id} is gone`);
+    this.name = "CampaignGoneError";
+  }
+}
+
+/**
+ * K39 c: the campaign row taken exclusively, first, by a settings write that runs in a transaction of its own. K50
+ * finding 4: and found still there, or the write throws `CampaignGoneError` and writes nothing.
+ */
 async function lockCampaignForWrite(conn: Db, id: string): Promise<void> {
-  await conn.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [id]);
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [id]);
+  if (rows.length === 0) throw new CampaignGoneError(id);
+}
+
+/** K50 finding 4: one campaign write in its own transaction, under the campaign row's exclusive lock (`CampaignGoneError` when it went). */
+export async function withCampaignWrite<T>(pool: Pool, campaignId: string, fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
+  return inTransaction(pool, async (conn) => {
+    await lockCampaignForWrite(conn, campaignId);
+    return fn(conn);
+  });
 }
 
 // ── K46: a TEST campaign ────────────────────────────────────────────────────
@@ -518,6 +552,8 @@ const CAMPAIGN_TABLES = [
   "crowdpool_approvals",
   "crowdpool_updates",
   "crowdpool_token_carry",
+  // K14: a TEST campaign's member notices (a TEST campaign opens no village vote, so nothing of them is outside).
+  "crowdpool_notices",
 ] as const;
 
 /**
@@ -532,8 +568,10 @@ export async function removeTestCampaign(pool: Pool, campaignId: string, lanes: 
   return inTransaction(pool, async (conn) => {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
     if (!rows[0]) return { outcome: "no-campaign" as const };
+    // K50 finding 3: its offers' rows next, before any plain read and before their children (campaign, offer, parts,
+    // holders, deliveries, events), so a press holding one of them finishes first and nothing waits in a ring.
+    const [offerRows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = ? ORDER BY `id` FOR UPDATE", [campaignId]);
     if (!(await readTestMark(conn, campaignId))) return { outcome: "not-test" as const };
-    const [offerRows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = ?", [campaignId]);
     const offerIds = offerRows.map((o) => String(o.id));
     let deliveryIds: string[] = [];
     if (offerIds.length > 0) {
@@ -574,24 +612,39 @@ export async function replaceLotTable(
 ): Promise<void> {
   await inTransaction(pool, async (conn) => {
     await lockCampaignForWrite(conn, campaignId);
-    await conn.query("DELETE FROM `crowdpool_lot_categories` WHERE `campaign_id` = ?", [campaignId]);
-    await conn.query("DELETE FROM `crowdpool_lots` WHERE `campaign_id` = ? AND `source` = 'hand'", [campaignId]);
-    let sort = 0;
-    for (const c of categories) {
-      await conn.query(
-        "INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `description`, `sort`) VALUES (?, ?, ?, ?, ?, ?)",
-        [campaignId, c.id, c.label, c.minimumMinor, c.description ?? null, sort++],
-      );
-    }
-    sort = 0;
-    for (const l of handLots) {
-      await conn.query(
-        "INSERT INTO `crowdpool_lots` (`campaign_id`, `id`, `category_id`, `label`, `minimum_minor`, `place_ref`, `source`, `confirmed`, `confirmed_by`, `confirmed_at`, `sort`) " +
-          "VALUES (?, ?, ?, ?, ?, ?, 'hand', 1, ?, ?, ?)",
-        [campaignId, l.id, l.categoryId, l.label, l.minimumMinor, l.placeRef, confirmedBy, now, sort++],
-      );
-    }
+    await replaceLotTableLocked(conn, campaignId, categories, handLots, confirmedBy, now);
   });
+}
+
+/**
+ * K52 point 2: the table replaced on a connection that already holds the campaign row exclusively, so the route judges
+ * the lots offers hold, and writes, under one lock.
+ */
+export async function replaceLotTableLocked(
+  conn: Db,
+  campaignId: string,
+  categories: readonly LotCategory[],
+  handLots: readonly Lot[],
+  confirmedBy: string | null,
+  now: Date = new Date(),
+): Promise<void> {
+  await conn.query("DELETE FROM `crowdpool_lot_categories` WHERE `campaign_id` = ?", [campaignId]);
+  await conn.query("DELETE FROM `crowdpool_lots` WHERE `campaign_id` = ? AND `source` = 'hand'", [campaignId]);
+  let sort = 0;
+  for (const c of categories) {
+    await conn.query(
+      "INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `description`, `sort`) VALUES (?, ?, ?, ?, ?, ?)",
+      [campaignId, c.id, c.label, c.minimumMinor, c.description ?? null, sort++],
+    );
+  }
+  sort = 0;
+  for (const l of handLots) {
+    await conn.query(
+      "INSERT INTO `crowdpool_lots` (`campaign_id`, `id`, `category_id`, `label`, `minimum_minor`, `place_ref`, `source`, `confirmed`, `confirmed_by`, `confirmed_at`, `sort`) " +
+        "VALUES (?, ?, ?, ?, ?, ?, 'hand', 1, ?, ?, ?)",
+      [campaignId, l.id, l.categoryId, l.label, l.minimumMinor, l.placeRef, confirmedBy, now, sort++],
+    );
+  }
 }
 
 /**
@@ -619,6 +672,8 @@ export async function addDraftLots(db: Db, campaignId: string, lots: readonly Lo
  */
 export async function setCategoryDescription(pool: Pool, campaignId: string, categoryId: string, description: string | null): Promise<boolean> {
   return inTransaction(pool, async (conn) => {
+    // K50 finding 4: the campaign row first, exclusively, and still there.
+    await lockCampaignForWrite(conn, campaignId);
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? AND `id` = ? FOR UPDATE", [campaignId, categoryId]);
     if (rows.length === 0) return false;
     await conn.query("UPDATE `crowdpool_lot_categories` SET `description` = ? WHERE `campaign_id` = ? AND `id` = ?", [description, campaignId, categoryId]);
@@ -635,21 +690,26 @@ export async function setCategoryDescription(pool: Pool, campaignId: string, cat
 export async function mergeCategories(pool: Pool, campaignId: string, categories: readonly LotCategory[]): Promise<{ added: string[]; differing: string[]; describedOtherwise: string[] }> {
   return inTransaction(pool, async (conn) => {
     await lockCampaignForWrite(conn, campaignId);
-    const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `minimum_minor`, `description`, `sort` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? FOR UPDATE", [campaignId]);
-    const have = new Map(rows.map((r) => [String(r.id), num(r.minimum_minor)]));
-    const described = new Map(rows.map((r) => [String(r.id), r.description == null ? null : String(r.description)]));
-    const differing = categories.filter((c) => have.has(c.id) && have.get(c.id) !== c.minimumMinor).map((c) => c.id);
-    const describedOtherwise = categories.filter((c) => have.has(c.id) && c.description !== undefined && described.get(c.id) !== c.description).map((c) => c.id);
-    if (differing.length > 0 || describedOtherwise.length > 0) return { added: [], differing, describedOtherwise };
-    let sort = rows.reduce((m, r) => Math.max(m, Number(r.sort) + 1), 0);
-    const added: string[] = [];
-    for (const c of categories) {
-      if (have.has(c.id)) continue;
-      await conn.query("INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `description`, `sort`) VALUES (?, ?, ?, ?, ?, ?)", [campaignId, c.id, c.label, c.minimumMinor, c.description ?? null, sort++]);
-      added.push(c.id);
-    }
-    return { added, differing: [], describedOtherwise: [] };
+    return mergeCategoriesLocked(conn, campaignId, categories);
   });
+}
+
+/** K52 point 1: the merge on a connection that already holds the campaign row exclusively (the CSV import's one lock). */
+export async function mergeCategoriesLocked(conn: Db, campaignId: string, categories: readonly LotCategory[]): Promise<{ added: string[]; differing: string[]; describedOtherwise: string[] }> {
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `minimum_minor`, `description`, `sort` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? FOR UPDATE", [campaignId]);
+  const have = new Map(rows.map((r) => [String(r.id), num(r.minimum_minor)]));
+  const described = new Map(rows.map((r) => [String(r.id), r.description == null ? null : String(r.description)]));
+  const differing = categories.filter((c) => have.has(c.id) && have.get(c.id) !== c.minimumMinor).map((c) => c.id);
+  const describedOtherwise = categories.filter((c) => have.has(c.id) && c.description !== undefined && described.get(c.id) !== c.description).map((c) => c.id);
+  if (differing.length > 0 || describedOtherwise.length > 0) return { added: [], differing, describedOtherwise };
+  let sort = rows.reduce((m, r) => Math.max(m, Number(r.sort) + 1), 0);
+  const added: string[] = [];
+  for (const c of categories) {
+    if (have.has(c.id)) continue;
+    await conn.query("INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `description`, `sort`) VALUES (?, ?, ?, ?, ?, ?)", [campaignId, c.id, c.label, c.minimumMinor, c.description ?? null, sort++]);
+    added.push(c.id);
+  }
+  return { added, differing: [], describedOtherwise: [] };
 }
 
 /** A steward confirms draft lots by id (R23). Returns how many changed. */
@@ -669,6 +729,8 @@ export async function confirmLots(db: Db, campaignId: string, lotIds: readonly s
 
 export async function replaceValueGuides(pool: Pool, campaignId: string, guides: ValueTable["guides"]): Promise<void> {
   await inTransaction(pool, async (conn) => {
+    // K50 finding 4: the campaign row first, exclusively, and still there.
+    await lockCampaignForWrite(conn, campaignId);
     await conn.query("DELETE FROM `crowdpool_value_guides` WHERE `campaign_id` = ?", [campaignId]);
     for (const kind of APPRAISED_KINDS) {
       const g = guides[kind];
@@ -707,6 +769,8 @@ export async function needsOf(db: Db, campaignId: string): Promise<StoredNeed[]>
 /** Replaces the campaign's needs whole. A need keeps its id when the caller hands it back. */
 export async function replaceNeeds(pool: Pool, campaignId: string, needs: ReadonlyArray<Omit<StoredNeed, "id"> & { id?: string | null }>): Promise<string[]> {
   return inTransaction(pool, async (conn) => {
+    // K50 finding 4: the campaign row first, exclusively, and still there.
+    await lockCampaignForWrite(conn, campaignId);
     await conn.query("DELETE FROM `crowdpool_needs` WHERE `campaign_id` = ?", [campaignId]);
     const ids: string[] = [];
     let sort = 0;

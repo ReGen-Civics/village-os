@@ -49,6 +49,13 @@ describe("nameInTitle", () => {
     expect(nameInTitle("advisory", "Treasurer: the village asks Wren to sit in it")).toBeNull();
   });
 
+  it("K51 point 7: reads the steward's first name off a crowdpool stop vote, so a steward renamed since is found (finding 9)", () => {
+    expect(nameInTitle("crowdpool_notice", "Stop Sam from answering their own offer?")).toBe("Sam");
+    // The vote's own words for a steward with no name are never a spelling to take out.
+    expect(nameInTitle("crowdpool_notice", "Stop a steward from answering their own offer?")).toBeNull();
+    expect(nameInTitle("role_seat", "Stop Sam from answering their own offer?")).toBeNull();
+  });
+
   it("reads the name a badge vote wrote, both ways (gap 6)", () => {
     expect(nameInTitle("badge_grant", badgeGrantTitle("Calendar Keeper", "Wren", false))).toBe("Wren");
     expect(nameInTitle("badge_grant", badgeGrantTitle("Calendar Keeper", "Wren", true))).toBe("Wren");

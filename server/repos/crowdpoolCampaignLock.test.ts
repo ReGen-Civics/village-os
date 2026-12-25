@@ -21,8 +21,10 @@ function standInPool() {
       said.push("ROLLBACK");
     },
     release() {},
-    async query(sql: string) {
+    async query(sql: string, args: unknown[] = []) {
       said.push(sql.replace(/\s+/g, " ").trim());
+      // K50 finding 4: the campaign row's exclusive lock finds its row (a campaign write refuses one that is gone).
+      if (/FROM `crowdpool_campaigns` WHERE `id` = \? FOR UPDATE/.test(sql)) return [[{ id: args[0] }], []];
       if (/^SELECT/.test(sql)) return [[], []];
       return [{ affectedRows: 1 }, []];
     },

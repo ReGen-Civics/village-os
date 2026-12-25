@@ -172,6 +172,8 @@
     "POST /api/admin/crowdpool/offers/:id/lease": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/offers/:id/lot": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/offers/:id/move": [401, 401, 401, 401, 404, 404],
+    "GET /api/admin/crowdpool/offers/:id/notice": [401, 401, 401, 401, 404, 404],
+    "POST /api/admin/crowdpool/offers/:id/notice": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/offers/:id/offer-place": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree": [401, 401, 401, 401, 404, 404],
     "GET /api/admin/crowdpool/offers/:id/role-seats": [401, 401, 401, 401, 200, 200],

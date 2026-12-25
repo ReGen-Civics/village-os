@@ -33,6 +33,10 @@ const mem = vi.hoisted(() => ({
   logged: [] as Array<{ kind: string; partId?: string | null }>,
   /** K47: which row the person's door finds gone under its locks (a TEST campaign removed while it waited). */
   goneUnderLock: null as null | "campaign" | "offer",
+  /** K50 findings 5 and 7: run after a read of the offer, and as the agreement is read: a removal landing then. */
+  onOfferRead: null as null | (() => void),
+  onAgreement: null as null | (() => void),
+  noAgreement: false,
   /** K47: the stood-in writes a person's door made (replaceOfferBody, addOnPart, setHeld, setStatusTokenHash). */
   wrote: [] as string[],
 }));
@@ -112,7 +116,10 @@ vi.mock("../repos/crowdpool", async (importOriginal) => {
       textVersion,
       at: "2026-12-01T00:00:00.000Z",
     }),
-    currentAgreement: async () => ({ id: "ag-1", version: 1, title: "Agreement", body: "The words.", contentHash: "hash-1" }),
+    currentAgreement: async () => {
+      mem.onAgreement?.();
+      return mem.noAgreement ? null : { id: "ag-1", version: 1, title: "Agreement", body: "The words.", contentHash: "hash-1" };
+    },
   };
 });
 
@@ -134,7 +141,13 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
   };
   return {
     ...m,
-    offerById: async (_db: unknown, id: string) => copy(mem.offers.get(id)),
+    offerById: async (_db: unknown, id: string) => {
+      const r = copy(mem.offers.get(id));
+      mem.onOfferRead?.();
+      return r;
+    },
+    // K52 point 1: a steward's press judges the offer among its rivals, before its lock and inside it.
+    offersOfCampaign: async (_db: unknown, campaignId: string) => Array.from(mem.offers.values()).filter((r: any) => r.offer.campaignId === campaignId).map(copy),
     offerEvents: async () => [],
     deliveriesOfOffer: async () => [],
     appendOfferEvent: async (_db: unknown, e: { kind: string; partId?: string | null }) => {
@@ -174,6 +187,9 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
     },
   };
 });
+
+// K49: the steward's read carries the offer's member notices, and the person's edit or withdrawal ends a live one; this rig's offers have none.
+vi.mock("../repos/crowdpoolNotices", async (importOriginal) => ({ ...(await importOriginal<any>()), noticesOfOffer: async () => [], liveNoticeOfOffer: async () => null }));
 
 const { offerValueVersion } = await import("../repos/crowdpoolOffers");
 // The store's own locked writes, never the stand-ins the routes are handed above.
@@ -304,6 +320,9 @@ beforeEach(() => {
   mem.campaignUnderLock = null;
   mem.afterCommit = null;
   mem.goneUnderLock = null;
+  mem.onOfferRead = null;
+  mem.onAgreement = null;
+  mem.noAgreement = false;
   mem.wrote.length = 0;
   mem.sql.length = 0;
   mem.logged.length = 0;
@@ -1024,6 +1043,13 @@ describe("K47: a person's door finds its campaign or offer gone under its locks,
     { name: "Send", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer({ state: "draft" }, [cash(1, { id: "c1" })]))), go: () => call("POST", `/api/crowdpool/offers/${OFFER_ID}/submit`, "u-wren") },
     { name: "Save", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer({ state: "draft" }))), go: () => call("PUT", `/api/crowdpool/offers/${OFFER_ID}`, "u-wren", body([roleIn])) },
     { name: "an add-on", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer())), go: () => call("POST", `/api/crowdpool/offers/${OFFER_ID}/add-ons`, "u-wren", { part: { id: "c9", kind: "cash", amountMinor: 50000, years: 1 } }) },
+    // K48: the person's other doors, and a steward's, write their event in the same transaction under the same locks.
+    { name: "a withdrawal", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer({ state: "submitted" }))), go: () => call("POST", `/api/crowdpool/offers/${OFFER_ID}/withdraw`, "u-wren") },
+    { name: "the name choice", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer({ state: "submitted" }))), go: () => call("PUT", `/api/crowdpool/offers/${OFFER_ID}/show-name`, "u-wren", { show: false }) },
+    { name: "a steward's value", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer())), go: () => call("POST", AGREE("g1"), "u-steward", { valueMinor: 750000 }) },
+    // K50 finding 1 (b): the person's yes moves the offer and writes its event in ONE transaction under both locks, so a
+    // campaign gone under them leaves the offer accepted, never confirmed without its event.
+    { name: "the person's yes", prep: () => mem.offers.set(OFFER_ID, recOf(theOffer())), go: () => call("POST", CONFIRM, "u-wren", yes(offerValueVersion(theOffer(), S, T))) },
   ];
   const lockShape = () => mem.sql.filter((q) => /LOCK IN SHARE MODE$|FOR UPDATE$/.test(q)).map((q) => (/crowdpool_campaigns.*LOCK IN SHARE MODE$/.test(q) ? "campaign S" : /crowdpool_offers.*campaign_id.*FOR UPDATE$/.test(q) ? "offer X" : q));
   const reset = () => {
@@ -1041,7 +1067,8 @@ describe("K47: a person's door finds its campaign or offer gone under its locks,
       expect(r.status, d.name).toBeLessThan(300);
       expect(lockShape().slice(0, 2), d.name).toEqual(["campaign S", "offer X"]);
       expect(mem.wrote.length + mem.sql.filter((q) => q.startsWith("UPDATE")).length, d.name).toBeGreaterThan(0);
-      expect(mem.logged.length, d.name).toBe(1);
+      // The door's own event; the yes's role link writes its own after the commit (K48), in a transaction of its own.
+      expect(mem.logged.filter((e) => !e.kind.startsWith("role-")).length, d.name).toBe(1);
     }
   });
 
@@ -1060,6 +1087,36 @@ describe("K47: a person's door finds its campaign or offer gone under its locks,
       }
     });
   }
+
+  it("K50 finding 5: a repeat yes whose offer a removal took meanwhile answers 404 OFFER_GONE, never a 500 on the missing row", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({ state: "confirmed" })));
+    mem.onOfferRead = () => {
+      mem.offers.delete(OFFER_ID);
+      mem.onOfferRead = null;
+    };
+    const r = await call("POST", CONFIRM, "u-wren", yes(offerValueVersion(theOffer(), S, T)));
+    expect([r.status, r.body]).toEqual([404, { error: "OFFER_GONE" }]);
+  });
+
+  it("K50 finding 7: a yes whose campaign a removal took before its agreement was read answers 404 CAMPAIGN_GONE; with the campaign there, NO_AGREEMENT", async () => {
+    for (const { campaignToo, answer } of [
+      { campaignToo: true, answer: [404, { error: "CAMPAIGN_GONE" }] },
+      { campaignToo: false, answer: [409, { error: "NO_AGREEMENT" }] },
+    ]) {
+      mem.offers.set(OFFER_ID, recOf(theOffer()));
+      const camp = mem.campaigns.get("camp");
+      mem.onAgreement = () => {
+        mem.noAgreement = true;
+        if (campaignToo) mem.campaigns.delete("camp");
+      };
+      const r = await call("POST", CONFIRM, "u-wren", yes(offerValueVersion(theOffer(), S, T)));
+      mem.onAgreement = null;
+      mem.noAgreement = false;
+      mem.campaigns.set("camp", camp);
+      expect([r.status, r.body], campaignToo ? "the campaign gone" : "the campaign there").toEqual(answer);
+      expect(stateNow()).toBe("accepted");
+    }
+  });
 
   it("an offer removed after its write committed answers 404 with what is gone, never a 500 on the missing row", async () => {
     const camp = mem.campaigns.get("camp");

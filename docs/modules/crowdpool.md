@@ -130,8 +130,34 @@ removed with the rest) or wholly after it. Making an offer, saving an edit, send
 ONE transaction (`underCampaignLock`): the campaign row's shared lock, then the offer row's, both read again once
 granted, then every row the door writes, its history event included. A campaign gone by then answers 404
 `CAMPAIGN_GONE`, an offer gone 404 `OFFER_GONE`, and nothing is written; an offer removed after its write committed
-answers the same 404 when the door reads it back, never a 500. The person's other doors and the stewards' still write
-their history event after the move, in a transaction of their own.
+answers the same 404 when the door reads it back, never a 500. K48 does the same for every other door that writes
+under a campaign: the person's confirm (its event, and each role tag's link and event), withdrawal (which also ends the
+offer's member notices), name choice and holder's link, the acknowledgement and the interest (campaign rows, under the
+campaign's lock alone), and the stewards' move, lot, value, add-on answer, freed place and each offer of accept all. A
+steward's door answers `CAMPAIGN_GONE` / `OFFER_GONE` too (both in `CROWDPOOL_ADMIN_CODES`), and a steward's view
+after a write reads the offer again and answers the same 404 when it went.
+
+**One lock order, and a lost race asked again (K50, the review of the locks).** Every door takes its rows in one order:
+the campaign, the offer, its parts, its holders, its deliveries, its events. A delivery's press reads its offer before
+its transaction opens (a delivery's offer never changes) and locks the offer first; a TEST campaign's removal locks
+its offers right after the campaign row, before any of their children. `underCampaignLock` runs its transaction
+again, three tries in all, when it lost a race (a deadlock, a lock wait, MariaDB's `ER_CHECKREAD`), so no door answers
+a 503 alone. The person's yes moves the offer and writes its event in that one transaction. Accept all is ONE
+transaction under the campaign row's EXCLUSIVE lock: it reads the campaign, its offers and each own offer's notice
+again there, and accepts everybody in its set or nobody (`PREVIEW_STALE`); a campaign gone meanwhile is
+`CAMPAIGN_GONE`, never a 200 with nobody in it, and the room counts the people it emailed from the answer.
+
+**A steward's press checks what it writes, under the lock (K52, the second review of the locks).** Every steward press
+that writes on a campaign's offers or lots (a move, the lot press, a freed place, a value, accept all, the lot table, the
+CSV import) takes the campaign row EXCLUSIVELY, always, and runs its whole check again inside on the campaign, the offer
+and its rivals read there (`stewardPress`: one check a press, for the quick answer before the lock and the real one
+inside). No press decides its lock, or skips a check, from what it read before, so three stewards at once never give
+one lot to two offers and a person's edit while a press waits is judged as edited. A person's own presses keep the
+shared lock. The lot table judges `LOT_HELD` inside the lock that replaces it, so a lot an offer holds is never
+removed. A settings save writes settings only, never `status` nor `shared`. Every campaign write (settings, status,
+share, lots, categories, needs, guides, the agreement, an update, approvals, the CSV import), the member notice's own
+row and the lease note take the campaign row and find it still there (`CampaignGoneError`, 404 `CAMPAIGN_GONE`), or
+write nothing; the read after a write answers `CAMPAIGN_GONE` too, never a 500.
 
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
 carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,
@@ -272,9 +298,56 @@ the spelling (K26, the contract's `personKeyOf`): it is compared after NFKC, low
 in the local part, with the domain's trailing dot dropped and its punycode and Unicode spellings
 read as one, so steward+cp@ is the steward. Gmail dots, -tags and look-alike letters are not folded:
 while another holder of the power exists, the act is refused `OWN_OFFER` and the other holder
-answers it; with nobody else, it is refused `OWN_OFFER_NO_OTHER_HOLDER`, naming the village vote
-as its path. (K6 asks for a 7-day member notice a vote can stop, investor path R2's fallback; no
-server door builds that notice yet, so nothing moves until one does.)
+answers it; with nobody else, the answer waits on a member notice the village can stop (K49, below).
+
+**The member notice (K49, which replaced K14's notice per act after the review of #2542; K51 after its second review).** A steward's press on an
+offer that names them, with nobody else holding the power to answer it, writes nothing and answers `NOTICE_NEEDED`.
+"Named" means by account or by address, and the presser by every address they hold, the one their device proved at
+the entrance too (point 12; the same match decides who counts as somebody else). The room then shows ONE panel
+(`GET /api/admin/crowdpool/offers/:id/notice`): what members will read, word for word, and one button
+(`POST`, carrying the words' hash, so what opens is what was read) that is the steward's consent to show those figures.
+
+- **One notice an offer** (`crowdpool_notices`, 0474; the rules in shared/crowdpoolNotice.ts), one vote, one bell. The
+  vote is a real ballot (subject `crowdpool_notice`, opened by the system, its reference `<steward>@<notice>` so
+  erasure finds it by the person, and by the first name its title holds). The roll leaves out everyone the offer names,
+  and no delegated vote passes through them (`registerDelegationChainBlock`); one person one vote; more yes than no
+  stops it once 20% have voted, or the village's own lower quorum; a tie stops nothing. The numbers live in
+  `NOTICE_RULES` alone (Rye's to change). The words are plain text: "Stop Sol from answering their own offer?", the
+  first name only, the total and the value per kind at the most the steward may agree (the person's stated figure, K51
+  point 3), how many people, the campaign's title on one line of at most 80 characters with no quotation, control or
+  direction marks, and the rule in the people the quorum counts. On this vote the buttons read "Stop it" and "Let it go
+  ahead"; the words quote neither.
+- **The vote and the permission are two things (K51 point 1).** `closeBallot` refuses this subject before its close for
+  anybody, the system included, and `withdrawBallot` refuses it for everybody. Ending a notice takes back the permission
+  only: its vote runs its days, the roll is told once that nothing goes ahead on it now and the vote still counts, and a
+  carried vote stops the person whatever state the notice is in, found by its own reference, whatever governance is set
+  to. While such a vote runs, or has closed and is not read, no fresh notice opens on that offer or for that steward in
+  that campaign (`NOTICE_RUNNING`). It is in `NO_WINDOW_SUBJECTS`, so the steward it is about holds no veto window.
+- **Passed, it covers the whole answer to the offer as sent for 30 days, then expires:** agreeing values at or under
+  what the person stated, shortlisting and accepting, on the lot it names
+  when the offer asks for a lot. Each act checks it again under the campaign lock, in the transaction that writes, on
+  the offer and the campaign as read under that lock (`noticeAllows`); there is no claim to spend. A fingerprint of the
+  offer as sent, the campaign's token rate, the named lot's label, place and price and its category's minimum ends it
+  when any of them moves (never a steward's or a delivery's figure). Anything else (declining, a clear, a value above
+  the person's own or needing a second key, an add-on's value or answer, waitlisting, another lot) is
+  `NOTICE_NOT_COVERED`: somebody else's (K51 point 6). Its lots are judged on the values the person stated (K51 point 5),
+  and when none can be named the panel says why in place of the button; past the 30 days the button works at once.
+- **A stop is final** in that campaign (`NOTICE_STOPPED`), whatever is changed or sent again, and covers the offer as
+  well as the person (K51 point 2): the person stopped answers no offer that names them, nobody named on the stopped
+  offer answers it, and nobody answers their own offer that names the person stopped.
+- **It ends on its own** when the person edits or withdraws the offer, anybody declines it, the campaign closes, or
+  governance drops below members (on the switch itself, through `onModuleLifecycleChange`, and again at a close that
+  did not carry); its vote runs on (above). One left with no vote after 5 minutes adopts the vote that names it, or ends. It opens only when
+  governance is at members or wider, read again right before the vote opens (K52 point 5); a TEST campaign opens no
+  vote and its notice passes after 7 days. The vote's id is stored on the notice before any bell; a notice that ended
+  while members were being told answers `NOTICE_ENDED` (its vote, if one opened, runs and counts).
+- **Accept all** leaves out an own offer with no passed notice covering it on the lot it would hold (the planned one,
+  else the one it holds already: K51 point 4), says which (`skipped`), and accepts the rest.
+- **Deliveries leave the notice:** an own delivery always needs somebody else's key, and a pause or a lease by anybody
+  the offer names is refused (`OWN_DELIVERY`). Money in keeps its own `in_notice`.
+
+The steward's offer read carries `notice` (the one running or passed, else the newest) and `notices`; the room draws one
+line a state, with its date and a link to the vote, never in the alarm colour.
 
 | Route | What decides |
 |---|---|
@@ -332,7 +405,6 @@ listener that throws is logged and the act stands.
 - `forgetCrowdpoolPerson` is written and tested but not yet called by the erasure sweep.
 - Lots' leases are lane FLOW's; ENGINE calls FLOW's `endLotLease` (injected) when an offer is
   withdrawn or completed and when its lot moves, so every lease's units are freed exactly once.
-- The 7-day member notice K6 asks for with no other holder (K14) is its own follow-up change.
 
 ## The hub bridge (the second mode)
 

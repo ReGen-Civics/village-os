@@ -35,6 +35,7 @@ export const DECISION_NOUN_WORDS: Readonly<Record<string, MessageDescriptor>> = 
   "A suggested change to an admin control": msg({ message: "A suggested change to an admin control", context: "proposal wizard" }),
   "One copy of the village's database": msg({ message: "One copy of the village's database", context: "proposal wizard" }),
   "The quests a funding round's two counts disagree on": msg({ message: "The quests a funding round's two counts disagree on", context: "proposal wizard" }),
+  "A steward's act on an offer that names them": msg({ message: "A steward's act on an offer that names them", context: "proposal wizard" }),
   "How votes are counted": msg({ message: "How votes are counted", context: "proposal wizard" }),
   "Decision": msg({ message: "Decision", context: "proposal wizard" }),
 };

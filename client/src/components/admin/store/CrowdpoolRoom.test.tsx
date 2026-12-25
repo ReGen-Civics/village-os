@@ -481,9 +481,31 @@ describe("ROOM-4: answers carry a reason, a decline an alternative, and the log 
     expect(second.textContent).toContain("Ana Moana");
     expect(o10.querySelector('[data-crowdpool-ack-person="maker"]')!.getAttribute("data-current")).toBe("yes");
   });
-  it("K6: the member notice on an offer a steward is named on", () => {
-    expect(openCard("o10").querySelector("[data-crowdpool-offer-notice]")!.textContent).toContain("A village vote can stop it.");
+  it("K6: the member notice on an offer a steward is named on, with the way to its vote", () => {
+    const line = openCard("o10").querySelector("[data-crowdpool-offer-notice]")!;
+    expect(line.textContent).toContain("A member notice runs on this offer. Its vote closes");
+    expect(line.querySelector("a")!.getAttribute("href")).toBe("/decisions/b-notice");
+    // K49 point 14: information, never the alarm colour.
+    expect(line.className).not.toContain("destructive");
   });
+  // K49 point 14: one line a state, as ENGINE serves it. One card each (a room drawn twice in one test keeps both in the page).
+  for (const [state, extra, said] of [
+    ["open", {}, "Its vote closes"],
+    ["passed", { coversUntil: "2027-01-16T12:00:00.000Z", lotId: "a1" }, "shortlist it and accept it on lot a1"],
+    ["stopped", { stoppedAt: "2026-12-17T12:00:00.000Z" }, "Somebody else who holds the power answers them."],
+    ["expired", {}, "A press asks for a fresh one."],
+    ["ended", { endedAt: "2026-12-12T12:00:00.000Z", endReason: "offer-changed" }, "ended without a decision"],
+    // K51 point 1: ended, its vote still runs and still counts.
+    ["ended", { endedAt: "2026-12-12T12:00:00.000Z", endReason: "offer-changed", voteStillCounts: true }, "nothing goes ahead on it now, and its vote still counts until"],
+  ] as const) {
+    it(`K49: a notice ${state}${"voteStillCounts" in extra ? " while its vote still counts (K51)" : ""} says so on the offer`, () => {
+      const b = fixtureBoard();
+      const f = b.facts.find((x) => x.offerId === "o10")!;
+      f.notice = { id: "cn-1", state, lotId: null, opensAt: "2026-12-10T12:00:00.000Z", endsAt: "2026-12-17T12:00:00.000Z", coversUntil: null, stoppedAt: null, endedAt: null, endReason: null, ballotId: "b-1", voteStillCounts: false, test: false, ...extra } as never;
+      const el = openCard("o10", b).querySelector("[data-crowdpool-offer-notice]")!;
+      expect([el.getAttribute("data-crowdpool-offer-notice"), el.textContent]).toEqual([state, expect.stringContaining(said)]);
+    });
+  }
 });
 
 describe("ROOM-5: accept all", () => {
@@ -541,6 +563,18 @@ describe("ROOM-5: accept all", () => {
     await waitFor(() => expect(posts().length).toBe(1));
     expect(posts()[0]!.url).toContain("/api/admin/crowdpool/campaigns/camp/accept-all");
     expect(posts()[0]!.body).toEqual({ expect: v.toAccept });
+  });
+  it("K50 finding 6: the note after the press counts the offers the server accepted, never the list the press sent", async () => {
+    const b = fixtureBoardOpen();
+    const v = acceptAll(b.offers, b.settings, b.table);
+    expect(v.toAccept.length).toBeGreaterThan(1);
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      init?.method === "POST" && String(url).includes("/accept-all") ? new Response(JSON.stringify({ accepted: [v.toAccept[0]], skipped: [] }), { status: 200 }) : base(url, init),
+    );
+    room(b, "shortlist");
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    await waitFor(() => expect(document.body.textContent).toContain("Done. 1 person was emailed to confirm."));
   });
   it("shows the lot conflicts the contract finds", () => {
     room(fixtureBoard(), "shortlist");
