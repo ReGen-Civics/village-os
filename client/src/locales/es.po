@@ -3408,6 +3408,12 @@ msgctxt "governance page: who decides what"
 msgid "how it is made"
 msgstr "cómo se toma"
 
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+#: client/src/pages/OAuthAuthorize.tsx
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "Send your letters to the applicants you name, a no included, after showing you each one whole and on your yes in the chat. A letter cannot be taken back"
+msgstr "Enviar tus cartas a las personas que postulan y que tú nombres, incluso un no, después de mostrarte cada una completa y con tu sí en el chat. Una carta no se puede retirar"
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the connection line, live, no test yet"
@@ -4631,6 +4637,12 @@ msgstr "Avanzada, hecho fuera de línea"
 #~ msgctxt "Review, h1"
 #~ msgid "Review"
 #~ msgstr "Revisión"
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+#: client/src/pages/gameMechanicsDialWords3.ts
+msgctxt "game variable agents.send_applicant_letters, description"
+msgid "When on, a person's own agent may send letters to the applicants that person names, or close an application with the person's own letter. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant."
+msgstr "Si está activado, el propio agente de una persona puede enviar cartas a quienes postulan y que esa persona nombre, o cerrar una solicitud con la carta de esa persona. Primero muestra cada carta completa y solo actúa con el sí de la persona, citado del chat, y solo donde la persona podría hacerlo por sí misma. Funciona solo cuando el Anchor registró su aprobación de los agentes de IA y la persona le dio este permiso a su agente. Si está desactivado, ningún agente envía una carta a quien postula."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/HiddenMapConfigPanel.tsx
@@ -8077,6 +8089,12 @@ msgstr "Guía de cocreadores"
 msgctxt "signing key"
 msgid "Village signing key"
 msgstr "Clave de firma de la aldea"
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+#: client/src/pages/gameMechanicsDialWords3.ts
+msgctxt "game variable agents.send_applicant_letters, label"
+msgid "A person's agent may send the letters they approve to applicants"
+msgstr "El agente de una persona puede enviar a quienes postulan las cartas que esa persona aprueba"
 
 # needs-native-review: what the guide can see and do, 23 Dec 2026
 #: client/src/components/admin/dock/WhatICanSee.tsx
@@ -53491,6 +53509,12 @@ msgctxt "admin gate card, the comments did not load"
 msgid "The comments did not load."
 msgstr "Los comentarios no cargaron."
 
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp letters"
+msgid "Row {row} names an application another row already names. Each application is named once."
+msgstr "La fila {row} nombra una solicitud que otra fila ya nombra. Cada solicitud se nombra una sola vez."
+
 # needs-native-review: the Power groups page, 1 Dec 2026
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "power groups, the page's lede"
@@ -63008,6 +63032,12 @@ msgstr "Gracias por la temporada"
 msgctxt "server message: power hands"
 msgid "That is one of the platform's example roles, not one of this village's. Declare a role of your own first."
 msgstr "Ese es uno de los roles de ejemplo de la plataforma, no uno de esta aldea. Primero declare un rol propio."
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp letters"
+msgid "This village has switched off letters to applicants sent by a person's own agent."
+msgstr "Esta aldea desactivó las cartas a quienes postulan enviadas por el agente de una persona."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -160283,6 +160313,12 @@ msgstr "Unas palabras para nosotros"
 #~ msgid "{0}/{1} stops"
 #~ msgstr "{0}/{1} paradas"
 
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "send your letters to the applicants you name, and close the ones you name with a no: it shows you every letter whole first, and sends on your yes quoted from the chat. A letter cannot be taken back"
+msgstr "enviar tus cartas a las personas que postulan y que tú nombres, y cerrar con un no las que tú nombres: primero te muestra cada carta completa y la envía con tu sí citado del chat. Una carta no se puede retirar"
+
 # needs-native-review: what people's reports changed, 4 Dec 2026
 #: client/src/pages/Fixes.tsx
 msgctxt "fixes page: the lede"
@@ -165158,6 +165194,12 @@ msgstr ""
 msgctxt "admin gate, the next act is for the application's own team (the server answered: not here for you)"
 msgid "What comes next is with this proposal's own team."
 msgstr "Lo que sigue está en manos del equipo de esta propuesta."
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp letters"
+msgid "rows holds one row for each application the person named, from 1 to {max}."
+msgstr "rows lleva una fila por cada solicitud que la persona nombró, de 1 a {max}."
 
 # needs-native-review: the booking calendar on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
