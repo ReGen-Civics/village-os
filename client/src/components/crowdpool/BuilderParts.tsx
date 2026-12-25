@@ -3,8 +3,8 @@
  * tens of a percent and years (R5, R8, R20; research REC-06, REC-14), cash and goods under the member who brings them
  * (research REC-11, REC-17, REC-23), and the field helpers they share.
  */
-import { createContext, useContext, useEffect, useId, useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { createContext, useContext, useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
+import { Plus, Trash2, X, type LucideIcon } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 import { APPRAISED_KINDS, isCountedKind, partValue, rolePeriodValueMinor, type AppraisedKind, type CashPart, type GoodsPart, type RolePart } from "@shared/crowdpool";
@@ -22,14 +22,42 @@ import { MAKER_REF, addPart, newCashPart, newGoodsPart, newRolePart, removePart,
 import { partKindWord, perWord } from "./words";
 import type { BuilderProps } from "./Builder";
 
+/** A button led by an icon no screen reader reads. What it is given besides goes on the button. */
+export function IconButton({ icon: Icon, children, ...button }: ComponentProps<"button"> & { icon: LucideIcon }) {
+  return (
+    <button type="button" {...button}>
+      <Icon className="size-4" aria-hidden="true" />
+      {children}
+    </button>
+  );
+}
+
+/** A field under its label. What it is given besides goes on the box around the two. */
+export function Labelled({ id, label, children, ...box }: { id: string; label: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-1" {...box}>
+      <label htmlFor={id} className={LABEL}>{label}</label>
+      {children}
+    </div>
+  );
+}
+
+/** The people on the offer, to choose who holds a role or brings a part. */
+function HolderOptions({ draft }: { draft: OfferDraft }) {
+  const { t } = useLingui();
+  return draft.holders.map((h) => (
+    <option key={h.ref} value={h.ref}>
+      {h.ref === MAKER_REF ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : draft.holderLabels[h.ref] || h.ref}
+    </option>
+  ));
+}
+
 function BroughtBy({ part, draft, onChange }: { part: CashPart | GoodsPart; draft: OfferDraft; onChange: (d: OfferDraft) => void }) {
   const { t } = useLingui();
   const ids = useId();
   if (draft.holders.length < 2) return null;
-  const name = (ref: string) => (ref === MAKER_REF ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : draft.holderLabels[ref] || ref);
   return (
-    <div className="grid gap-1" data-brought-by="">
-      <label htmlFor={`${ids}-by`} className={LABEL}>{t({ message: "Brought by", context: "crowdpool builder: which member brings a part" })}</label>
+    <Labelled id={`${ids}-by`} label={t({ message: "Brought by", context: "crowdpool builder: which member brings a part" })} data-brought-by="">
       <select
         id={`${ids}-by`}
         className={FIELD}
@@ -37,20 +65,27 @@ function BroughtBy({ part, draft, onChange }: { part: CashPart | GoodsPart; draf
         onChange={(e) => onChange(updatePart(draft, part.id, (p) => ({ ...(p as CashPart | GoodsPart), holderRef: e.target.value || null })))}
       >
         <option value="">{t({ message: "All of us together", context: "crowdpool builder: a part the household brings as a whole" })}</option>
-        {draft.holders.map((h) => (
-          <option key={h.ref} value={h.ref}>
-            {name(h.ref)}
-          </option>
-        ))}
+        <HolderOptions draft={draft} />
       </select>
-    </div>
+    </Labelled>
   );
 }
 
-/** The facts each refusal's sentence may name, formatted for the reader. */
-function yearsOptions(max: number): number[] {
-  const top = Math.max(1, Math.floor(max));
-  return Array.from({ length: top }, (_, i) => i + 1);
+/** For how many years, from 1 to the campaign's most. What it is given besides goes on the choice, and what it holds stands under it. */
+function YearsField({ id, label, most, years, onYears, children, ...choice }: { id: string; label: string; most: number; years: number; onYears: (years: number) => void; children?: ReactNode }) {
+  const { t } = useLingui();
+  return (
+    <Labelled id={id} label={label}>
+      <select id={id} className={FIELD} value={years} onChange={(e) => onYears(Number(e.target.value))} {...choice}>
+        {Array.from({ length: Math.max(1, Math.floor(most)) }, (_, i) => i + 1).map((y) => (
+          <option key={y} value={y}>
+            {t({ message: `${plural(y, { one: "# year", other: "# years" })}`, context: "crowdpool builder: a number of years" })}
+          </option>
+        ))}
+      </select>
+      {children}
+    </Labelled>
+  );
 }
 
 /**
@@ -67,10 +102,7 @@ function MoneyField({ id, minor, currency, onChange, label, hintId }: { id: stri
   const [bad, setBad] = useState(false);
   useEffect(() => () => mark(id, false), [id, mark]);
   return (
-    <div className="grid gap-1">
-      <label htmlFor={id} className={LABEL}>
-        {label} <span className="font-normal text-muted-foreground">({currency})</span>
-      </label>
+    <Labelled id={id} label={<>{label} <span className="font-normal text-muted-foreground">({currency})</span></>}>
       <input
         id={id}
         inputMode="decimal"
@@ -93,7 +125,7 @@ function MoneyField({ id, minor, currency, onChange, label, hintId }: { id: stri
           {t({ message: "Write a number, like 18000.", context: "crowdpool builder: a money field that does not read as a number, walk W14" })}
         </p>
       )}
-    </div>
+    </Labelled>
   );
 }
 
@@ -105,8 +137,7 @@ function MoneyField({ id, minor, currency, onChange, label, hintId }: { id: stri
 function QuantityField({ id, quantity, onChange, label }: { id: string; quantity: number; onChange: (n: number) => void; label: string }) {
   const [text, setText] = useState(String(quantity));
   return (
-    <div className="grid content-start gap-1">
-      <label htmlFor={id} className={LABEL}>{label}</label>
+    <Labelled id={id} label={label} className="grid content-start gap-1">
       <input
         id={id}
         type="number"
@@ -123,7 +154,7 @@ function QuantityField({ id, quantity, onChange, label }: { id: string; quantity
         }}
         onBlur={() => setText(String(quantity))}
       />
-    </div>
+    </Labelled>
   );
 }
 
@@ -143,13 +174,11 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
   const y = part.years;
   const years = t({ message: `${plural(y, { one: "# year", other: "# years" })}`, context: "crowdpool builder: a number of years" });
   const set = (change: Partial<RolePart>) => onChange(updatePart(draft, part.id, (p) => ({ ...(p as RolePart), ...change })));
-  const holderName = (ref: string) => (ref === MAKER_REF ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : draft.holderLabels[ref] || ref);
   // Walk 3 W12: a role part starts with no role chosen; the rest of the block waits for the choice.
   const chosen = part.roleId !== "";
   return (
     <div className={`${TILE} grid gap-4`} data-role-block={part.id} data-role-chosen={chosen ? "yes" : "no"}>
-      <div className="grid gap-1">
-        <label htmlFor={`${ids}-role`} className={LABEL}>{t({ message: "Role", context: "crowdpool builder: the role picker" })}</label>
+      <Labelled id={`${ids}-role`} label={t({ message: "Role", context: "crowdpool builder: the role picker" })}>
         <select
           id={`${ids}-role`}
           className={FIELD}
@@ -172,22 +201,17 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
           ))}
         </select>
         {role?.aim && <p className={HINT}>{role.aim}</p>}
-      </div>
+      </Labelled>
 
       {chosen && (
       <>
 
       {draft.holders.length > 1 && (
-        <div className="grid gap-1">
-          <label htmlFor={`${ids}-holder`} className={LABEL}>{t({ message: "Who holds it", context: "crowdpool builder: the role's holder" })}</label>
+        <Labelled id={`${ids}-holder`} label={t({ message: "Who holds it", context: "crowdpool builder: the role's holder" })}>
           <select id={`${ids}-holder`} className={FIELD} value={part.holderRef} onChange={(e) => set({ holderRef: e.target.value })}>
-            {draft.holders.map((h) => (
-              <option key={h.ref} value={h.ref}>
-                {holderName(h.ref)}
-              </option>
-            ))}
+            <HolderOptions draft={draft} />
           </select>
-        </div>
+        </Labelled>
       )}
 
       {/* Commitment in tens of a percent, never hours (research section 0, correction 3; StepTerms.tsx). */}
@@ -203,21 +227,12 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
         />
       )}
 
-      <div className="grid gap-1">
-        <label htmlFor={`${ids}-years`} className={LABEL}>{t({ message: "For how many years", context: "crowdpool builder: the role's years" })}</label>
-        <select id={`${ids}-years`} className={FIELD} value={part.years} onChange={(e) => set({ years: Number(e.target.value) })} data-role-years="">
-          {yearsOptions(s.maxYears).map((y) => (
-            <option key={y} value={y}>
-              {t({ message: `${plural(y, { one: "# year", other: "# years" })}`, context: "crowdpool builder: a number of years" })}
-            </option>
-          ))}
-        </select>
+      <YearsField id={`${ids}-years`} label={t({ message: "For how many years", context: "crowdpool builder: the role's years" })} most={s.maxYears} years={part.years} onYears={(years) => set({ years })} data-role-years="">
         <p className={HINT}>{t({ message: `Up to ${s.maxYears} years, counted from when you confirm.`, context: "crowdpool builder: the most years, R20" })}</p>
-      </div>
+      </YearsField>
 
       {seasons.length > 0 && (
-        <div className="grid gap-1" data-role-season="">
-          <label htmlFor={`${ids}-season`} className={LABEL}>{t({ message: "Starting in", context: "crowdpool builder: the role's first season, research REC-06" })}</label>
+        <Labelled id={`${ids}-season`} label={t({ message: "Starting in", context: "crowdpool builder: the role's first season, research REC-06" })} data-role-season="">
           <select id={`${ids}-season`} className={FIELD} value={part.startSeasonId ?? ""} onChange={(e) => set({ startSeasonId: e.target.value || null })}>
             <option value="">{t({ message: "The first season after I confirm", context: "crowdpool builder: no first season chosen" })}</option>
             {seasons.map((se) => (
@@ -226,7 +241,7 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
               </option>
             ))}
           </select>
-        </div>
+        </Labelled>
       )}
 
       {byFigure && (
@@ -269,10 +284,9 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
       <ValueCallout />
       </>
       )}
-      <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={() => onChange(removePart(draft, part.id))}>
-        <Trash2 className="size-4" aria-hidden="true" />
+      <IconButton icon={Trash2} className={`${BTN_SECONDARY} justify-self-start`} onClick={() => onChange(removePart(draft, part.id))}>
         {t({ message: "Remove this role", context: "crowdpool builder: remove a role" })}
-      </button>
+      </IconButton>
     </div>
   );
 }
@@ -295,10 +309,9 @@ export function RoleSection({ read, roles, draft, onChange, seasons }: { read: C
         ))}
       </div>
       {canAdd && (
-        <button type="button" className={`${BTN_NOTICE} mt-4`} onClick={() => onChange(addPart(draft, newRolePart(null, MAKER_REF, read.settings)))} data-add-role="">
-          <Plus className="size-4" aria-hidden="true" />
+        <IconButton icon={Plus} className={`${BTN_NOTICE} mt-4`} onClick={() => onChange(addPart(draft, newRolePart(null, MAKER_REF, read.settings)))} data-add-role="">
           {roleParts.length === 0 ? t({ message: "Choose a role", context: "crowdpool builder: add the first role" }) : t({ message: "Add another role", context: "crowdpool builder: a household adds a role" })}
-        </button>
+        </IconButton>
       )}
     </section>
   );
@@ -332,16 +345,7 @@ function CashBlock({ part, read, draft, onChange }: { part: CashPart; read: Camp
           {t({ message: `This place's share of the cash still needed is ${moneyNeeded(share, cur)}. Offers that bring at least that are more likely to be accepted.`, context: "crowdpool builder: cash guidance beside the cash part, R2 and REC-23" })}
         </p>
       )}
-      <div className="grid gap-1">
-        <label htmlFor={`${ids}-years`} className={LABEL}>{t({ message: "Paid within", context: "crowdpool builder: years to pay cash" })}</label>
-        <select id={`${ids}-years`} className={FIELD} value={part.years} onChange={(e) => set({ years: Number(e.target.value) })}>
-          {yearsOptions(s.maxYears).map((y) => (
-            <option key={y} value={y}>
-              {t({ message: `${plural(y, { one: "# year", other: "# years" })}`, context: "crowdpool builder: a number of years" })}
-            </option>
-          ))}
-        </select>
-      </div>
+      <YearsField id={`${ids}-years`} label={t({ message: "Paid within", context: "crowdpool builder: years to pay cash" })} most={s.maxYears} years={part.years} onYears={(years) => set({ years })} />
       <div className="grid gap-2" data-instalments="">
         <p className={LABEL}>{t({ message: "Payment dates (optional)", context: "crowdpool builder: proposed cash dates, clarify Q21" })}</p>
         <p className={HINT}>{t({ message: "Propose when you would pay. Nothing falls due before the village accepts the offers, and the dates add up to the cash above.", context: "crowdpool builder: what proposed dates mean, clarify Q21" })}</p>
@@ -349,25 +353,20 @@ function CashBlock({ part, read, draft, onChange }: { part: CashPart; read: Camp
           // On a phone the date takes its own line: three across could not shrink, so the amount had 60 px and the section ran
           // past the screen's edge (walk of the live QA fixes, 24 Dec 2026).
           <div key={n} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" data-instalment={n}>
-            <div className="col-span-2 grid min-w-0 gap-1 sm:col-span-1">
-              <label htmlFor={`${ids}-due-${n}`} className={LABEL}>{t({ message: "Date", context: "crowdpool builder: an instalment's date" })}</label>
+            <Labelled id={`${ids}-due-${n}`} label={t({ message: "Date", context: "crowdpool builder: an instalment's date" })} className="col-span-2 grid min-w-0 gap-1 sm:col-span-1">
               <input id={`${ids}-due-${n}`} type="date" className={FIELD} value={i.dueOn} onChange={(e) => set({ instalments: instalments.map((x, k) => (k === n ? { ...x, dueOn: e.target.value } : x)) })} />
-            </div>
+            </Labelled>
             <MoneyField id={`${ids}-amt-${n}`} minor={i.amountMinor} currency={cur} onChange={(m) => set({ instalments: instalments.map((x, k) => (k === n ? { ...x, amountMinor: m } : x)) })} label={t({ message: "Amount", context: "crowdpool builder: an instalment's amount" })} />
-            <button type="button" className={BTN_SECONDARY} onClick={() => { const rest = instalments.filter((_, k) => k !== n); set({ instalments: rest.length ? rest : undefined }); }} aria-label={t({ message: "Remove this date", context: "crowdpool builder: remove an instalment" })}>
-              <X className="size-4" aria-hidden="true" />
-            </button>
+            <IconButton icon={X} className={BTN_SECONDARY} onClick={() => { const rest = instalments.filter((_, k) => k !== n); set({ instalments: rest.length ? rest : undefined }); }} aria-label={t({ message: "Remove this date", context: "crowdpool builder: remove an instalment" })} />
           </div>
         ))}
-        <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={() => set({ instalments: [...instalments, { dueOn: "", amountMinor: 0 }] })}>
-          <Plus className="size-4" aria-hidden="true" />
+        <IconButton icon={Plus} className={`${BTN_SECONDARY} justify-self-start`} onClick={() => set({ instalments: [...instalments, { dueOn: "", amountMinor: 0 }] })}>
           {t({ message: "Add a payment date", context: "crowdpool builder: add an instalment" })}
-        </button>
+        </IconButton>
       </div>
-      <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={() => onChange(removePart(draft, part.id))}>
-        <Trash2 className="size-4" aria-hidden="true" />
+      <IconButton icon={Trash2} className={`${BTN_SECONDARY} justify-self-start`} onClick={() => onChange(removePart(draft, part.id))}>
         {t({ message: "Remove cash", context: "crowdpool builder: remove the cash part" })}
-      </button>
+      </IconButton>
     </div>
   );
 }
@@ -423,18 +422,18 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
       {counted ? (
       <div className="grid gap-2 sm:grid-cols-[minmax(6rem,1fr)_2fr]">
         <QuantityField id={`${ids}-qty`} quantity={part.quantity} onChange={(quantity) => set({ quantity })} label={t({ message: "How many", context: "crowdpool builder: goods quantity" })} />
-        <div className="grid gap-1">
-          <label htmlFor={`${ids}-unit`} className={LABEL}>{t({ message: "Of what", context: "crowdpool builder: goods unit" })}</label>
+        <Labelled id={`${ids}-unit`} label={t({ message: "Of what", context: "crowdpool builder: goods unit" })}>
           <WordsField id={`${ids}-unit`} value={part.unit} onChange={(unit) => set({ unit })} placeholder={t({ message: "small tractors, seedlings", context: "crowdpool builder: goods unit examples" })} />
-        </div>
+        </Labelled>
       </div>
       ) : (
-        <div className="grid gap-1" data-part-shared="">
-          <label htmlFor={`${ids}-unit`} className={LABEL}>
-            {part.kind === "knowledge"
-              ? t({ message: "What you know", context: "crowdpool builder: the know-how a person brings" })
-              : t({ message: "Who you can connect the village with", context: "crowdpool builder: the connections a person brings" })}
-          </label>
+        <Labelled
+          id={`${ids}-unit`}
+          label={part.kind === "knowledge"
+            ? t({ message: "What you know", context: "crowdpool builder: the know-how a person brings" })
+            : t({ message: "Who you can connect the village with", context: "crowdpool builder: the connections a person brings" })}
+          data-part-shared=""
+        >
           <WordsField
             id={`${ids}-unit`}
             value={part.unit}
@@ -443,32 +442,22 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
               ? t({ message: "permaculture design, building with bamboo", context: "crowdpool builder: know-how examples" })
               : t({ message: "a land lawyer, a seed bank", context: "crowdpool builder: connection examples" })}
           />
-        </div>
+        </Labelled>
       )}
       <MoneyField id={`${ids}-value`} minor={part.statedValueMinor} currency={cur} onChange={(m) => set({ statedValueMinor: m })} label={t({ message: "What you think it is worth", context: "crowdpool builder: stated value" })} />
       <p className={HINT}>
         {t({ message: "A steward agrees the value with you. Until then your figure counts.", context: "crowdpool builder: stated values are agreed later" })}
         {guide && ` ${t({ message: `The village's guide: ${moneyRate(guide.valuePerUnitMinor, cur)} per ${guide.unit}.`, context: "crowdpool builder: the village's per-unit guide" })}`}
       </p>
-      <div className="grid gap-1">
-        <label htmlFor={`${ids}-years`} className={LABEL}>{t({ message: "Delivered within", context: "crowdpool builder: years to deliver" })}</label>
-        <select id={`${ids}-years`} className={FIELD} value={part.years} onChange={(e) => set({ years: Number(e.target.value) })}>
-          {yearsOptions(s.maxYears).map((y) => (
-            <option key={y} value={y}>
-              {t({ message: `${plural(y, { one: "# year", other: "# years" })}`, context: "crowdpool builder: a number of years" })}
-            </option>
-          ))}
-        </select>
-      </div>
-      <button
-        type="button"
+      <YearsField id={`${ids}-years`} label={t({ message: "Delivered within", context: "crowdpool builder: years to deliver" })} most={s.maxYears} years={part.years} onYears={(years) => set({ years })} />
+      <IconButton
+        icon={Trash2}
         className={`${BTN_SECONDARY} justify-self-start`}
         onClick={() => onChange(removePart(draft, part.id))}
         aria-label={t({ message: `Remove: ${partKindWord(i18n, part.kind)}`, context: "crowdpool builder: remove a part, for screen readers, which heard the same word on every part" })}
       >
-        <Trash2 className="size-4" aria-hidden="true" />
         {t({ message: "Remove", context: "crowdpool builder: remove a part" })}
-      </button>
+      </IconButton>
     </div>
   );
 }
@@ -486,16 +475,14 @@ export function PartsSection({ read, draft, onChange }: { read: CampaignRead; dr
       </div>
       <div className="mt-4 flex flex-wrap gap-2" data-add-parts="">
         {!hasCash && (
-          <button type="button" className={BTN_NOTICE} onClick={() => onChange(addPart(draft, newCashPart()))} data-add-part="cash">
-            <Plus className="size-4" aria-hidden="true" />
+          <IconButton icon={Plus} className={BTN_NOTICE} onClick={() => onChange(addPart(draft, newCashPart()))} data-add-part="cash">
             {partKindWord(i18n, "cash")}
-          </button>
+          </IconButton>
         )}
         {APPRAISED_KINDS.map((k) => (
-          <button key={k} type="button" className={BTN_NOTICE} onClick={() => onChange(addPart(draft, newGoodsPart(k)))} data-add-part={k}>
-            <Plus className="size-4" aria-hidden="true" />
+          <IconButton key={k} icon={Plus} className={BTN_NOTICE} onClick={() => onChange(addPart(draft, newGoodsPart(k)))} data-add-part={k}>
             {partKindWord(i18n, k)}
-          </button>
+          </IconButton>
         ))}
       </div>
     </section>

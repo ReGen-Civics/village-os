@@ -259,7 +259,7 @@ describe("a household's parts under each member (research REC-17, contract v1.2)
 
 describe("the village's token already held (R25)", () => {
   it("counts toward the minimum by the contract's own figure, and can lift an offer over it", () => {
-    const withRate = fixtureCampaign({ settings: { maxYears: 7 }, table: { tokensPerUnit: 1 }, withSettings: true });
+    const withRate = fixtureCampaign({ settings: { maxYears: 7 }, table: { tokensPerUnit: 1 } });
     const base = emptyDraft(withRate.settings);
     const start = { ...base, place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null }, parts: [role({ id: "r9", years: 1, commitmentPct: 30 })] };
     const short = checkOffer(start, withRate.settings, withRate.table);
@@ -275,7 +275,7 @@ describe("the village's token already held (R25)", () => {
   });
 
   it("prices them at a fractional rate as the contract does: 2 tokens per 3 euros (v1.2.4)", () => {
-    const withRate = fixtureCampaign({ settings: { maxYears: 7 }, table: { tokensPerUnit: { numerator: 2, denominator: 3 } }, withSettings: true });
+    const withRate = fixtureCampaign({ settings: { maxYears: 7 }, table: { tokensPerUnit: { numerator: 2, denominator: 3 } } });
     const start = { ...emptyDraft(withRate.settings), place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null }, parts: [role({ id: "r9", years: 1, commitmentPct: 30 })] };
     // 200 whole tokens at 2 per 3 euros are worth 300 euros.
     render(<Harness read={withRate} start={{ ...start, heldUnits: [{ holderRef: "self", units: 200, decimals: 0 }] }} />);
@@ -410,7 +410,7 @@ describe("parts with no value yet, and stated values awaiting a steward (v1.2.3,
 describe("the approvals record stays with the stewards in the builder (ENGINE 49f5b6f9)", () => {
   it("shows neither who recorded the approvals nor their note", () => {
     const approvals = { recordedBy: "Ana Ruiz-Steward", recordedAt: "2026-11-30T10:00:00Z", approved: true as const, note: "Counsel advised yes on the thirtieth" };
-    const withRecord = fixtureCampaign({ settings: { maxYears: 7, approvals }, withSettings: true });
+    const withRecord = fixtureCampaign({ settings: { maxYears: 7, approvals } });
     render(<Harness read={withRecord} start={addPart(chooseCategoryOf(emptyDraft(withRecord.settings), CAT_A), newRolePart(FIXTURE_ROLES[0], MAKER_REF, withRecord.settings))} />);
     const text = document.body.textContent ?? "";
     expect(text).not.toContain("Ana Ruiz-Steward");
@@ -532,7 +532,7 @@ describe("each category's own line in the choice (K34, contract v1.2.13)", () =>
   it("shows it under the category's name and describes the radio by it; one the contract refuses shows nothing", () => {
     const RYE = "Each comes with its condo built. The sooner you reserve, the more say you have in its design.";
     const [a, b, ...rest] = read.settings.categories;
-    const described = fixtureCampaign({ settings: { maxYears: 7, categories: [{ ...a, description: RYE }, { ...b, description: "Call 0412 345 678 to reserve" }, ...rest] }, withSettings: true });
+    const described = fixtureCampaign({ settings: { maxYears: 7, categories: [{ ...a, description: RYE }, { ...b, description: "Call 0412 345 678 to reserve" }, ...rest] } });
     render(<Harness read={described} />);
     const optA = q(`[data-category-option="${a.id}"]`) as HTMLElement;
     const aboutA = optA.querySelector("[data-category-description]") as HTMLElement;
